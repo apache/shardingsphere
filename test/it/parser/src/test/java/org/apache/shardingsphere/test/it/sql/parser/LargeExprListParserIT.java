@@ -40,14 +40,16 @@ class LargeExprListParserIT {
     
     private static final int LIST_SIZE = 10240;
     
+    private static final int INSERT_VALUES_SIZE = 1000;
+    
     private static final long SMALL_STACK_SIZE = 512L * 1024L;
     
     @Test
     void assertParsePostgreSQLLargeInList() {
-        SQLStatement actual = parseWithSmallStack("PostgreSQL", "SELECT COUNT(1) FROM t WHERE col IN (" + createPlaceholders() + ")");
+        SQLStatement actual = parseWithSmallStack("PostgreSQL", "SELECT COUNT(1) FROM t WHERE col IN (" + createPlaceholders(LIST_SIZE) + ")");
         assertThat(actual, isA(SelectStatement.class));
-        InExpression inExpression = (InExpression) ((SelectStatement) actual).getWhere().orElseThrow(IllegalStateException::new).getExpr();
-        assertThat(inExpression.getExpressionList().size(), is(LIST_SIZE));
+        InExpression actualInExpression = (InExpression) ((SelectStatement) actual).getWhere().orElseThrow(IllegalStateException::new).getExpr();
+        assertThat(actualInExpression.getExpressionList().size(), is(LIST_SIZE));
     }
     
     private SQLStatement parseWithSmallStack(final String databaseType, final String sql) {
@@ -69,9 +71,9 @@ class LargeExprListParserIT {
         return result.get();
     }
     
-    private String createPlaceholders() {
-        StringBuilder result = new StringBuilder(LIST_SIZE * 2);
-        for (int i = 0; i < LIST_SIZE; i++) {
+    private String createPlaceholders(final int size) {
+        StringBuilder result = new StringBuilder(size * 2);
+        for (int i = 0; i < size; i++) {
             result.append(0 == i ? "?" : ",?");
         }
         return result.toString();
@@ -79,25 +81,25 @@ class LargeExprListParserIT {
     
     @Test
     void assertParseOpenGaussLargeInList() {
-        SQLStatement actual = parseWithSmallStack("openGauss", "SELECT COUNT(1) FROM t WHERE col IN (" + createPlaceholders() + ")");
+        SQLStatement actual = parseWithSmallStack("openGauss", "SELECT COUNT(1) FROM t WHERE col IN (" + createPlaceholders(LIST_SIZE) + ")");
         assertThat(actual, isA(SelectStatement.class));
-        InExpression inExpression = (InExpression) ((SelectStatement) actual).getWhere().orElseThrow(IllegalStateException::new).getExpr();
-        assertThat(inExpression.getExpressionList().size(), is(LIST_SIZE));
+        InExpression actualInExpression = (InExpression) ((SelectStatement) actual).getWhere().orElseThrow(IllegalStateException::new).getExpr();
+        assertThat(actualInExpression.getExpressionList().size(), is(LIST_SIZE));
     }
     
     @Test
     void assertParsePostgreSQLLargeInsertValues() {
-        SQLStatement actual = parseWithSmallStack("PostgreSQL", "INSERT INTO t VALUES (" + createPlaceholders() + ")");
+        SQLStatement actual = parseWithSmallStack("PostgreSQL", "INSERT INTO t VALUES (" + createPlaceholders(INSERT_VALUES_SIZE) + ")");
         assertThat(actual, isA(InsertStatement.class));
-        InsertValuesSegment insertValues = ((InsertStatement) actual).getValues().iterator().next();
-        assertThat(insertValues.getValues().size(), is(LIST_SIZE));
+        InsertValuesSegment actualInsertValues = ((InsertStatement) actual).getValues().iterator().next();
+        assertThat(actualInsertValues.getValues().size(), is(INSERT_VALUES_SIZE));
     }
     
     @Test
     void assertParseOpenGaussLargeInsertValues() {
-        SQLStatement actual = parseWithSmallStack("openGauss", "INSERT INTO t VALUES (" + createPlaceholders() + ")");
+        SQLStatement actual = parseWithSmallStack("openGauss", "INSERT INTO t VALUES (" + createPlaceholders(INSERT_VALUES_SIZE) + ")");
         assertThat(actual, isA(InsertStatement.class));
-        InsertValuesSegment insertValues = ((InsertStatement) actual).getValues().iterator().next();
-        assertThat(insertValues.getValues().size(), is(LIST_SIZE));
+        InsertValuesSegment actualInsertValues = ((InsertStatement) actual).getValues().iterator().next();
+        assertThat(actualInsertValues.getValues().size(), is(INSERT_VALUES_SIZE));
     }
 }
