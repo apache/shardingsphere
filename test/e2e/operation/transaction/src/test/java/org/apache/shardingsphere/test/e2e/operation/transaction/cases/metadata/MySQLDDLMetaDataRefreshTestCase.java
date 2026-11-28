@@ -32,10 +32,6 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * MySQL DDL meta data refresh in transaction integration test.
- *
- * <p>MySQL commits the active transaction implicitly when it executes DDL, so the altered table is already visible to other
- * connections while the logical transaction is still open. Its meta data is therefore refreshed immediately rather than deferred to
- * the end of the transaction, and a later rollback cannot undo it.</p>
  */
 @TransactionTestCase(dbTypes = TransactionTestConstants.MYSQL, adapters = TransactionTestConstants.PROXY, transactionTypes = TransactionType.LOCAL)
 public final class MySQLDDLMetaDataRefreshTestCase extends BaseTransactionTestCase {

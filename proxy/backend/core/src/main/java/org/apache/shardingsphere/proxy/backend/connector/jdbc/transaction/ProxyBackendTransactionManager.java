@@ -158,12 +158,6 @@ public final class ProxyBackendTransactionManager {
     /**
      * Reconcile deferred meta data against the committed state, if this transaction deferred any.
      *
-     * <p>Reconciliation loads each affected table's current metadata through a new connection. Releasing the transaction's own
-     * connections first, rather than only via the later post-execution cleanup, avoids contending with them for a connection-pool
-     * slot that may not have one to spare. This only runs when a transaction actually deferred table DDL, so a transaction with a
-     * pending result set still awaiting delivery over one of these connections, such as a broadcast {@code INSERT ... RETURNING},
-     * is unaffected.</p>
-     *
      * @throws SQLException SQL exception thrown while releasing execution connections
      */
     private void reconcileDeferredMetaDataIfAny() throws SQLException {

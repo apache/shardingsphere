@@ -296,10 +296,6 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     /**
      * Check whether the statement is a table DDL whose metadata refresh can be deferred to the end of the transaction.
      *
-     * <p>{@code ALTER TABLE ... SET SCHEMA} is excluded: the parser captures its destination schema, but the proxy has
-     * no reconciliation path that moves a table's metadata to a different schema, so deferring it would silently lose
-     * the table's metadata at commit rather than fail fast as the pre-existing restriction does.</p>
-     *
      * @param sqlStatement SQL statement
      * @return whether the statement is a deferrable table DDL
      */
@@ -352,10 +348,6 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     /**
      * Get the rename-destination segments mapped to the table whose schema they inherit.
      *
-     * <p>Renaming a table never changes its schema, but the parsed destination identifier is bound like any other
-     * unqualified table reference, which resolves it to the database's default schema instead of the source table's
-     * actual schema. The destination must therefore be reconciled under the source table's schema, not its own.</p>
-     *
      * @return rename-destination segments mapped to their schema-defining source segment
      */
     private Map<SimpleTableSegment, SimpleTableSegment> getRenameSchemaSources() {
@@ -378,16 +370,6 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     
     /**
      * Get the tables this DDL statement targets, for deferring their meta data refresh.
-     *
-     * <p>{@code TablesContext} drops every table named {@code DUAL}, case-insensitively, to exclude the SQL pseudo-table
-     * convention from ordinary query processing. That filter also drops a real table legitimately named {@code dual},
-     * including a DDL statement's own target, so this reads the statement's own target table(s) directly instead of
-     * {@code TablesContext}.</p>
-     *
-     * <p>{@code CreateTableStatement} and {@code AlterTableStatement} additionally expose their foreign-key referenced
-     * tables through the shared {@code TableSQLStatementAttribute}, for binding purposes. Those referenced tables are
-     * never actually created, altered or dropped by this statement, so they are deliberately excluded here: deferring
-     * one would reconcile it against a route unit it was never routed to, risking an incorrect drop of its meta data.</p>
      *
      * @return tables this statement targets
      */

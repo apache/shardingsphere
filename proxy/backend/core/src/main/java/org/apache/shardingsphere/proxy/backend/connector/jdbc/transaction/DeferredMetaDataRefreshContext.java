@@ -28,13 +28,6 @@ import java.util.LinkedHashSet;
 
 /**
  * Deferred meta data refresh context.
- *
- * <p>Meta data refresh loads the altered schema through a new physical connection, which cannot see DDL that the current transaction
- * has not committed yet. Tables touched by DDL are therefore collected here and reloaded once the transaction ends. Reloading reads the
- * committed state of each table, so it reports the tables a renamed or dropped object left behind, and it stays correct whether the
- * backend keeps DDL transactional. Each table is created, altered or dropped in meta data according to its committed state, so a
- * sequence such as create and then rename is applied by its final effect. Table names keep their parsed identifier so that a quoted
- * identifier is not reconciled as an unquoted one.</p>
  */
 public final class DeferredMetaDataRefreshContext {
     

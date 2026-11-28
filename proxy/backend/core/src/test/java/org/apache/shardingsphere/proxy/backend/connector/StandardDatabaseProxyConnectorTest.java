@@ -412,8 +412,7 @@ class StandardDatabaseProxyConnectorTest {
         IdentifierValue tableName = new IdentifierValue("foo");
         DatabaseType protocolType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
         DatabaseType storageType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
-        AlterTableStatement alterTableStatement = AlterTableStatement.builder().databaseType(protocolType)
-                .table(new SimpleTableSegment(new TableNameSegment(0, 0, tableName))).build();
+        AlterTableStatement alterTableStatement = AlterTableStatement.builder().databaseType(protocolType).table(new SimpleTableSegment(new TableNameSegment(0, 0, tableName))).build();
         SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(alterTableStatement);
         when(databaseConnectionManager.getConnectionSession().getTransactionStatus().isInTransaction()).thenReturn(true);
         when(databaseConnectionManager.getConnectionSession().getConnectionContext().getTransactionContext().getTransactionType()).thenReturn(Optional.of("LOCAL"));

@@ -289,9 +289,6 @@ public final class ContextManager implements AutoCloseable {
     /**
      * Reconcile table meta data against the committed state of the table.
      *
-     * <p>The table is created, altered or dropped in meta data according to whether it exists in the database and in meta data, so a
-     * sequence of DDL statements can be applied by its final effect instead of by replaying each statement.</p>
-     *
      * @param database database
      * @param schemaName schema name
      * @param logicDataSourceName logic data source name the table is routed to

@@ -34,10 +34,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * PostgreSQL DDL meta data refresh in transaction integration test.
- *
- * <p>A meta data refresh is persisted to the governance center and applied to the in-memory meta data asynchronously, so every
- * assertion below waits for that propagation. Each phase uses its own column name so that one phase never depends on the
- * propagation of another phase's DDL.</p>
  */
 @TransactionTestCase(dbTypes = TransactionTestConstants.POSTGRESQL, adapters = TransactionTestConstants.PROXY, transactionTypes = {TransactionType.LOCAL, TransactionType.XA})
 public final class PostgreSQLDDLMetaDataRefreshTestCase extends BaseTransactionTestCase {
