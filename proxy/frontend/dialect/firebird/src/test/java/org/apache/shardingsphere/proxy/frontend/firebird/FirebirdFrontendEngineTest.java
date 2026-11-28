@@ -126,7 +126,10 @@ class FirebirdFrontendEngineTest {
     }
     
     private static Stream<Arguments> recoverableExceptionArguments() {
-        return Stream.of(Arguments.of(new InTransactionException()), Arguments.of(new InvalidBatchStatementTypeException()), Arguments.of(new InvalidBatchHandleException(1)),
+        return Stream.of(
+                Arguments.of(new InTransactionException()),
+                Arguments.of(new InvalidBatchStatementTypeException()),
+                Arguments.of(new InvalidBatchHandleException(1)),
                 Arguments.of(new InvalidTransactionHandleException(42)));
     }
 }
