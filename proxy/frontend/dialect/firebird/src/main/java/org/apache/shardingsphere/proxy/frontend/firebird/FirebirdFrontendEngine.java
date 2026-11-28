@@ -55,14 +55,6 @@ public final class FirebirdFrontendEngine implements DatabaseProtocolFrontendEng
         }
     }
     
-    /**
-     * Judge whether an exception names something other than the session's own tracked transaction, so rejecting it never leaves that transaction
-     * in error. An unknown transaction handle ({@link InvalidTransactionHandleException}) names a transaction other than the one this session is
-     * tracking; marking the tracked transaction failed here would roll back its otherwise-successful work at commit.
-     *
-     * @param exception exception to judge
-     * @return whether the exception is recoverable
-     */
     private boolean isRecoverableException(final Exception exception) {
         return exception instanceof InTransactionException || exception instanceof InvalidBatchStatementTypeException || exception instanceof InvalidBatchHandleException
                 || exception instanceof InvalidTransactionHandleException;
