@@ -371,6 +371,15 @@ class JDBCMemoryQueryResultTest {
     }
     
     @Test
+    void assertGetAsciiInputStreamWithNonAsciiVarchar() throws SQLException, IOException {
+        ResultSet resultSet = getMockedResultSet(Types.VARCHAR);
+        when(resultSet.getString(1)).thenReturn("é");
+        JDBCMemoryQueryResult queryResult = new JDBCMemoryQueryResult(resultSet, databaseType);
+        queryResult.next();
+        assertThat(ByteStreams.toByteArray(queryResult.getInputStream(1, "Ascii")), is(new byte[]{'?'}));
+    }
+    
+    @Test
     void assertGetInputStreamWithVarBinary() throws SQLException, IOException {
         ResultSet resultSet = getMockedResultSet(Types.VARBINARY);
         when(resultSet.getBytes(1)).thenReturn(new byte[]{1, 2, 3});

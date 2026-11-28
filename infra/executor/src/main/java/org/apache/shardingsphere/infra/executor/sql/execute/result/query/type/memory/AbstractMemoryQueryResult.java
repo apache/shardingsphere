@@ -105,7 +105,7 @@ public abstract class AbstractMemoryQueryResult implements QueryResult {
             return ((SQLXML) value).getBinaryStream();
         }
         // TODO Support connection property character encoding
-        return new ByteArrayInputStream(value.toString().getBytes(StandardCharsets.UTF_8));
+        return new ByteArrayInputStream(value.toString().getBytes("Ascii".equals(type) ? StandardCharsets.US_ASCII : StandardCharsets.UTF_8));
     }
     
     @Override
