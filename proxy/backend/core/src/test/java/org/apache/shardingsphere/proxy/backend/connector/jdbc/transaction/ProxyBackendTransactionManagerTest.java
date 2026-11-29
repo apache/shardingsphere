@@ -45,6 +45,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Answers;
 import org.mockito.Mock;
@@ -215,18 +216,30 @@ class ProxyBackendTransactionManagerTest {
         verify(connectionContext).close();
     }
     
-    @Test
-    void assertCommitWhenBeforeCommitFailed() throws SQLException {
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = TransactionType.class, names = {"LOCAL", "XA"})
+    void assertRollbackAfterBeforeCommitFailed(final TransactionType transactionType) throws SQLException {
         when(transactionStatus.isInTransaction()).thenReturn(true);
         when(ConnectionSavepointManager.getInstance()).thenReturn(mock(ConnectionSavepointManager.class));
         TransactionHook transactionHook = mock(TransactionHook.class);
         doThrow(SQLException.class).when(transactionHook).beforeCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
-        mockProxyContext(TransactionType.LOCAL, null, Collections.singletonMap(mock(ShardingSphereRule.class), transactionHook));
+        ShardingSphereTransactionManagerEngine transactionManagerEngine = mock(ShardingSphereTransactionManagerEngine.class);
+        when(transactionManagerEngine.getTransactionManager(transactionType)).thenReturn(distributedTransactionManager);
+        mockProxyContext(transactionType, transactionManagerEngine, Collections.singletonMap(mock(ShardingSphereRule.class), transactionHook));
         ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
         setLocalTransactionManager(transactionManager);
+        transactionContext.beginTransaction(transactionType.name(), distributedTransactionManager);
         assertThrows(SQLException.class, transactionManager::commit);
         verify(localTransactionManager, never()).commit();
+        verify(distributedTransactionManager, never()).commit(anyBoolean());
         verify(transactionHook, never()).afterCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+        verify(transactionStatus, never()).setInTransaction(false);
+        transactionManager.rollback();
+        if (TransactionType.LOCAL == transactionType) {
+            verify(localTransactionManager).rollback();
+        } else {
+            verify(distributedTransactionManager).rollback();
+        }
         verify(transactionStatus).setInTransaction(false);
     }
     

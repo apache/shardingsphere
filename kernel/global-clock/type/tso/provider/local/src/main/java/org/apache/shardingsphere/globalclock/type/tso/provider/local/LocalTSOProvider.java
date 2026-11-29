@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.globalclock.type.tso.provider.local;
 
 import org.apache.shardingsphere.globalclock.type.tso.provider.TSOProvider;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -42,6 +43,7 @@ public final class LocalTSOProvider implements TSOProvider {
         return localClock.incrementAndGet();
     }
     
+    @HighFrequencyInvocation
     @Override
     public boolean tryLock(final long timeoutMillis) {
         try {
@@ -52,6 +54,7 @@ public final class LocalTSOProvider implements TSOProvider {
         }
     }
     
+    @HighFrequencyInvocation
     @Override
     public void unlock() {
         lock.unlock();

@@ -18,15 +18,23 @@
 package org.apache.shardingsphere.globalclock.type.tso.provider.redis;
 
 import com.google.common.base.Strings;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.globalclock.type.tso.provider.TSOProvider;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisPool;
 import redis.clients.jedis.JedisPoolConfig;
+import redis.clients.jedis.exceptions.JedisException;
 import redis.clients.jedis.params.SetParams;
 
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Properties;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
@@ -34,6 +42,7 @@ import java.util.concurrent.locks.ReentrantLock;
 /**
  * Redis TSO provider.
  */
+@Slf4j
 public final class RedisTSOProvider implements TSOProvider {
     
     private static final String CSN_KEY = "csn";
@@ -44,9 +53,23 @@ public final class RedisTSOProvider implements TSOProvider {
     
     private static final String LOCK_KEY = "csn_lock";
     
+    private static final List<String> LOCK_KEYS = Collections.singletonList(LOCK_KEY);
+    
     private static final String UNLOCK_SCRIPT = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
     
+    private static final String RENEW_SCRIPT = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('pexpire', KEYS[1], ARGV[2]) else return 0 end";
+    
     private static final long LOCK_EXPIRE_MILLIS = 30000L;
+    
+    private static final long LOCK_RENEW_INTERVAL_MILLIS = LOCK_EXPIRE_MILLIS / 3L;
+    
+    private static final SetParams LOCK_PARAMS = SetParams.setParams().nx().px(LOCK_EXPIRE_MILLIS);
+    
+    private static final ScheduledExecutorService LOCK_RENEW_EXECUTOR = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        Thread result = new Thread(runnable, "redis-tso-lock-renew");
+        result.setDaemon(true);
+        return result;
+    });
     
     private static final long LOCK_RETRY_INTERVAL_MILLIS = 10L;
     
@@ -54,9 +77,15 @@ public final class RedisTSOProvider implements TSOProvider {
     
     private final String lockToken = UUID.randomUUID().toString();
     
+    private final List<String> unlockArgs = Collections.singletonList(lockToken);
+    
+    private final List<String> renewArgs = Arrays.asList(lockToken, String.valueOf(LOCK_EXPIRE_MILLIS));
+    
     private final ReentrantLock localLock = new ReentrantLock();
     
     private JedisPool jedisPool;
+    
+    private ScheduledFuture<?> lockRenewFuture;
     
     @Override
     public void init(final Properties props) {
@@ -108,12 +137,16 @@ public final class RedisTSOProvider implements TSOProvider {
         }
     }
     
+    @HighFrequencyInvocation
     @Override
     public boolean tryLock(final long timeoutMillis) {
         long deadlineMillis = System.currentTimeMillis() + timeoutMillis;
         boolean result = false;
         try {
             result = localLock.tryLock(timeoutMillis, TimeUnit.MILLISECONDS) && tryLockRedis(deadlineMillis);
+            if (result) {
+                lockRenewFuture = LOCK_RENEW_EXECUTOR.scheduleWithFixedDelay(this::renewLock, LOCK_RENEW_INTERVAL_MILLIS, LOCK_RENEW_INTERVAL_MILLIS, TimeUnit.MILLISECONDS);
+            }
         } catch (final InterruptedException ex) {
             Thread.currentThread().interrupt();
         } finally {
@@ -126,7 +159,7 @@ public final class RedisTSOProvider implements TSOProvider {
     
     private boolean tryLockRedis(final long deadlineMillis) throws InterruptedException {
         try (Jedis jedis = jedisPool.getResource()) {
-            while (null == jedis.set(LOCK_KEY, lockToken, SetParams.setParams().nx().px(LOCK_EXPIRE_MILLIS))) {
+            while (null == jedis.set(LOCK_KEY, lockToken, LOCK_PARAMS)) {
                 if (System.currentTimeMillis() >= deadlineMillis) {
                     return false;
                 }
@@ -142,10 +175,22 @@ public final class RedisTSOProvider implements TSOProvider {
         }
     }
     
+    private void renewLock() {
+        try (Jedis jedis = jedisPool.getResource()) {
+            if (Long.valueOf(0L).equals(jedis.eval(RENEW_SCRIPT, LOCK_KEYS, renewArgs))) {
+                log.warn("Global clock commit lock expired before renewal.");
+            }
+        } catch (final JedisException ex) {
+            log.warn("Renew global clock commit lock failed.", ex);
+        }
+    }
+    
+    @HighFrequencyInvocation
     @Override
     public void unlock() {
+        lockRenewFuture.cancel(false);
         try (Jedis jedis = jedisPool.getResource()) {
-            jedis.eval(UNLOCK_SCRIPT, Collections.singletonList(LOCK_KEY), Collections.singletonList(lockToken));
+            jedis.eval(UNLOCK_SCRIPT, LOCK_KEYS, unlockArgs);
         } finally {
             localLock.unlock();
         }
