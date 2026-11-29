@@ -72,7 +72,7 @@ class MySQLProjectionMetadataResolverTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("projectionArguments")
-    void assertResolveProjectionPackets(final String name, final int jdbcType, final String typeName, final DatabaseType storageType, final boolean federationEnabled,
+    void assertResolveProjectionPackets(final String name, final int jdbcType, final String typeName, final int nullable, final DatabaseType storageType, final boolean federationEnabled,
                                         final MySQLBinaryColumnType expectedColumnType, final int expectedFlags, final int expectedStorageLookups) throws SQLException {
         SelectStatementContext selectStatementContext = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
         when(selectStatementContext.getTablesContext().getDatabaseName()).thenReturn(Optional.of("foo_db"));
@@ -80,7 +80,7 @@ class MySQLProjectionMetadataResolverTest {
         PreparedStatement preparedStatement = mock(PreparedStatement.class, RETURNS_DEEP_STUBS);
         ResultSetMetaData resultSetMetaData = mock(ResultSetMetaData.class);
         when(preparedStatement.getMetaData()).thenReturn(resultSetMetaData);
-        mockResultSetMetaData(resultSetMetaData, jdbcType, typeName);
+        mockResultSetMetaData(resultSetMetaData, jdbcType, typeName, nullable);
         if (Types.TIMESTAMP == jdbcType && "DATETIME".equalsIgnoreCase(typeName) && !federationEnabled) {
             Connection connection = mock(Connection.class);
             DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class);
@@ -119,7 +119,7 @@ class MySQLProjectionMetadataResolverTest {
         verify(preparedStatement).close();
     }
     
-    private void mockResultSetMetaData(final ResultSetMetaData resultSetMetaData, final int jdbcType, final String typeName) throws SQLException {
+    private void mockResultSetMetaData(final ResultSetMetaData resultSetMetaData, final int jdbcType, final String typeName, final int nullable) throws SQLException {
         when(resultSetMetaData.getColumnCount()).thenReturn(2);
         for (int columnIndex = 1; columnIndex <= 2; columnIndex++) {
             when(resultSetMetaData.getColumnName(columnIndex)).thenReturn("content" + columnIndex);
@@ -127,7 +127,7 @@ class MySQLProjectionMetadataResolverTest {
             when(resultSetMetaData.getColumnType(columnIndex)).thenReturn(jdbcType);
             when(resultSetMetaData.getColumnTypeName(columnIndex)).thenReturn(typeName);
             when(resultSetMetaData.getColumnDisplaySize(columnIndex)).thenReturn(1024);
-            when(resultSetMetaData.isNullable(columnIndex)).thenReturn(ResultSetMetaData.columnNullable);
+            when(resultSetMetaData.isNullable(columnIndex)).thenReturn(nullable);
             when(resultSetMetaData.getTableName(columnIndex)).thenReturn("");
         }
     }
@@ -150,17 +150,21 @@ class MySQLProjectionMetadataResolverTest {
     private static Stream<Arguments> projectionArguments() {
         DatabaseType mysql = TypedSPILoader.getService(DatabaseType.class, "MySQL");
         DatabaseType sqlserver = mock(DatabaseType.class);
+        int expectedUnsignedFlag = MySQLColumnDefinitionFlag.UNSIGNED.getValue();
         return Stream.of(
-                Arguments.of("character-large-object", Types.CLOB, "BLOB SUB_TYPE TEXT", mysql, false, MySQLBinaryColumnType.BLOB, MySQLColumnDefinitionFlag.BLOB.getValue(), 0),
-                Arguments.of("mysql-datetime", Types.TIMESTAMP, "DATETIME", mysql, false, MySQLBinaryColumnType.DATETIME, MySQLColumnDefinitionFlag.UNSIGNED.getValue(), 1),
-                Arguments.of("case-insensitive-datetime", Types.TIMESTAMP, "datetime", mysql, false, MySQLBinaryColumnType.DATETIME, MySQLColumnDefinitionFlag.UNSIGNED.getValue(), 1),
-                Arguments.of("federation-enabled", Types.TIMESTAMP, "DATETIME", mysql, true, MySQLBinaryColumnType.TIMESTAMP, MySQLColumnDefinitionFlag.UNSIGNED.getValue(), 0),
-                Arguments.of("mysql-trunk-only-datetime", Types.TIMESTAMP, "DATETIME", TypedSPILoader.getService(DatabaseType.class, "H2"), false, MySQLBinaryColumnType.TIMESTAMP,
-                        MySQLColumnDefinitionFlag.UNSIGNED.getValue(), 1),
-                Arguments.of("sqlserver-datetime", Types.TIMESTAMP, "DATETIME", sqlserver, false, MySQLBinaryColumnType.TIMESTAMP, MySQLColumnDefinitionFlag.UNSIGNED.getValue(), 1),
-                Arguments.of("timestamp", Types.TIMESTAMP, "TIMESTAMP", mysql, false, MySQLBinaryColumnType.TIMESTAMP, MySQLColumnDefinitionFlag.UNSIGNED.getValue(), 0),
-                Arguments.of("date", Types.DATE, "DATETIME", mysql, false, MySQLBinaryColumnType.DATE, MySQLColumnDefinitionFlag.UNSIGNED.getValue(), 0),
-                Arguments.of("missing-type-name", Types.TIMESTAMP, "", mysql, false, MySQLBinaryColumnType.TIMESTAMP, MySQLColumnDefinitionFlag.UNSIGNED.getValue(), 0));
+                Arguments.of("character-large-object", Types.CLOB, "BLOB SUB_TYPE TEXT", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.BLOB,
+                        MySQLColumnDefinitionFlag.BLOB.getValue(), 0),
+                Arguments.of("unsigned-not-null-bigint", Types.BIGINT, "BIGINT UNSIGNED", ResultSetMetaData.columnNoNulls, mysql, false, MySQLBinaryColumnType.LONGLONG,
+                        expectedUnsignedFlag | MySQLColumnDefinitionFlag.NOT_NULL.getValue(), 0),
+                Arguments.of("mysql-datetime", Types.TIMESTAMP, "DATETIME", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.DATETIME, expectedUnsignedFlag, 1),
+                Arguments.of("case-insensitive-datetime", Types.TIMESTAMP, "datetime", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.DATETIME, expectedUnsignedFlag, 1),
+                Arguments.of("federation-enabled", Types.TIMESTAMP, "DATETIME", ResultSetMetaData.columnNullable, mysql, true, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0),
+                Arguments.of("mysql-trunk-only-datetime", Types.TIMESTAMP, "DATETIME", ResultSetMetaData.columnNullable, TypedSPILoader.getService(DatabaseType.class, "H2"), false,
+                        MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 1),
+                Arguments.of("sqlserver-datetime", Types.TIMESTAMP, "DATETIME", ResultSetMetaData.columnNullable, sqlserver, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 1),
+                Arguments.of("timestamp", Types.TIMESTAMP, "TIMESTAMP", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0),
+                Arguments.of("date", Types.DATE, "DATETIME", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.DATE, expectedUnsignedFlag, 0),
+                Arguments.of("missing-type-name", Types.TIMESTAMP, "", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0));
     }
     
     @Test

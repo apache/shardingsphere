@@ -155,8 +155,8 @@ public final class MySQLComStmtPrepareExecutor implements CommandExecutor {
             ColumnProjection columnProjection = (ColumnProjection) each;
             result.add(Optional.ofNullable(schema.getTable(columnProjection.getOriginalTable().getValue()))
                     .map(table -> table.getColumn(columnProjection.getOriginalColumn().getValue()))
-                    .map(optional -> createMySQLColumnDefinition41Packet(characterSet, calculateProjectionColumnDefinitionFlag(optional),
-                            MySQLBinaryColumnType.valueOfJDBCType(optional.getDataType())))
+                    .map(column -> createMySQLColumnDefinition41Packet(characterSet, calculateProjectionColumnDefinitionFlag(column),
+                            MySQLBinaryColumnType.valueOfJDBCType(column.getDataType())))
                     .orElseGet(() -> createMySQLColumnDefinition41Packet(characterSet, 0, MySQLBinaryColumnType.VAR_STRING)));
         }
         return result;

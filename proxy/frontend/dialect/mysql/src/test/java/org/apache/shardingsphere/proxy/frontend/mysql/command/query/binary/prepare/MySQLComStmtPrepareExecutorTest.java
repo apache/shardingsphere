@@ -119,7 +119,7 @@ class MySQLComStmtPrepareExecutorTest {
     private ConnectionSession connectionSession;
     
     @BeforeEach
-    void setup() throws SQLException {
+    void setup() {
         when(connectionSession.getServerPreparedStatementRegistry()).thenReturn(new ServerPreparedStatementRegistry());
         when(connectionSession.getAttributeMap().attr(MySQLConstants.CHARACTER_SET_ATTRIBUTE_KEY).get()).thenReturn(MySQLCharacterSets.UTF8MB4_UNICODE_CI);
     }

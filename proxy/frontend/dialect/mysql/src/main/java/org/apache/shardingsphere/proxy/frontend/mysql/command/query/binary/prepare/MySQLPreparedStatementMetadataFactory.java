@@ -35,8 +35,8 @@ import org.apache.shardingsphere.proxy.frontend.mysql.command.query.binary.MySQL
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 
 /**
  * Metadata factory for MySQL prepared statements.
@@ -53,25 +53,18 @@ public final class MySQLPreparedStatementMetadataFactory {
      * @throws SQLException SQL exception
      */
     public static PreparedStatement load(final ConnectionSession connectionSession, final MySQLServerPreparedStatement preparedStatement) throws SQLException {
-        ExecutionContext executionContext = createExecutionContext(connectionSession, preparedStatement);
-        ExecutionUnit executionUnit = executionContext.getExecutionUnits().iterator().next();
-        return getConnection(connectionSession, executionContext, executionUnit).prepareStatement(executionUnit.getSqlUnit().getSql());
-    }
-    
-    private static ExecutionContext createExecutionContext(final ConnectionSession connectionSession, final MySQLServerPreparedStatement preparedStatement) {
         ShardingSphereMetaData metaData = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData();
         QueryContext queryContext = new QueryContext(preparedStatement.getSqlStatementContext(), preparedStatement.getSql(),
                 Collections.emptyList(), preparedStatement.getHintValueContext(), connectionSession.getConnectionContext(), metaData);
-        ExecutionContext result = new KernelProcessor().generateExecutionContext(queryContext, metaData.getGlobalRuleMetaData(), metaData.getProps());
-        ShardingSpherePreconditions.checkNotEmpty(result.getExecutionUnits(), () -> new PreparedStatementMetadataResolutionException("no execution unit was generated"));
-        return result;
-    }
-    
-    private static Connection getConnection(final ConnectionSession connectionSession, final ExecutionContext executionContext, final ExecutionUnit executionUnit) throws SQLException {
+        ExecutionContext executionContext = new KernelProcessor().generateExecutionContext(queryContext, metaData.getGlobalRuleMetaData(), metaData.getProps());
+        ShardingSpherePreconditions.checkNotEmpty(executionContext.getExecutionUnits(),
+                () -> new PreparedStatementMetadataResolutionException("no execution unit was generated"));
+        ExecutionUnit executionUnit = executionContext.getExecutionUnits().iterator().next();
         ProxyDatabaseConnectionManager databaseConnectionManager = connectionSession.getDatabaseConnectionManager();
-        Collection<Connection> connections = databaseConnectionManager.getConnections(
-                executionContext.getQueryContext().getUsedDatabase().getName(), executionUnit.getDataSourceName(), 0, 1, ConnectionMode.CONNECTION_STRICTLY);
-        ShardingSpherePreconditions.checkNotEmpty(connections, () -> new PreparedStatementMetadataResolutionException("no backend connection was acquired"));
-        return connections.iterator().next();
+        List<Connection> connections = databaseConnectionManager.getConnections(
+                queryContext.getUsedDatabase().getName(), executionUnit.getDataSourceName(), 0, 1, ConnectionMode.CONNECTION_STRICTLY);
+        ShardingSpherePreconditions.checkNotEmpty(connections,
+                () -> new PreparedStatementMetadataResolutionException("no backend connection was acquired"));
+        return connections.iterator().next().prepareStatement(executionUnit.getSqlUnit().getSql());
     }
 }

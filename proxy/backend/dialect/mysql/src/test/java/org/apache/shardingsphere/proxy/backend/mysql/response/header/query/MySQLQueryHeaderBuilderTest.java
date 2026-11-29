@@ -93,7 +93,8 @@ class MySQLQueryHeaderBuilderTest {
     @Test
     void assertBuild() throws SQLException {
         ShardingSphereResultSetMetaData resultSetMetaData = createResultSetMetaData();
-        QueryHeader actual = new MySQLQueryHeaderBuilder().build(resultSetMetaData, createDatabase(), "order_id", "order_id", 1);
+        when(resultSetMetaData.getColumnLabel(1)).thenReturn("order_id");
+        QueryHeader actual = new MySQLQueryHeaderBuilder().build(resultSetMetaData, createDatabase(), resultSetMetaData.getColumnName(1), resultSetMetaData.getColumnLabel(1), 1);
         assertThat(actual.getSchema(), is("foo_db"));
         assertThat(actual.getTable(), is("t_logic_order"));
         assertThat(actual.getColumnLabel(), is("order_id"));
@@ -114,6 +115,7 @@ class MySQLQueryHeaderBuilderTest {
     private ShardingSphereResultSetMetaData createResultSetMetaData(final String tableName, final int columnIndex) throws SQLException {
         ShardingSphereResultSetMetaData result = mock(ShardingSphereResultSetMetaData.class);
         when(result.getTableName(columnIndex)).thenReturn(tableName);
+        when(result.getColumnName(columnIndex)).thenReturn(1 == columnIndex ? "order_id" : "expr");
         when(result.getColumnType(columnIndex)).thenReturn(Types.INTEGER);
         when(result.isSigned(columnIndex)).thenReturn(true);
         when(result.isAutoIncrement(columnIndex)).thenReturn(true);
@@ -137,13 +139,12 @@ class MySQLQueryHeaderBuilderTest {
     @Test
     void assertBuildWithoutPrimaryKeyColumn() throws SQLException {
         ShardingSphereResultSetMetaData resultSetMetaData = createResultSetMetaData("t_logic_order", 2);
-        assertFalse(new MySQLQueryHeaderBuilder().build(resultSetMetaData, createDatabase(), "expr", "expr", 2).isPrimaryKey());
+        assertFalse(new MySQLQueryHeaderBuilder().build(resultSetMetaData, createDatabase(), resultSetMetaData.getColumnName(2), resultSetMetaData.getColumnLabel(2), 2).isPrimaryKey());
     }
     
     @Test
     void assertBuildWithAliasColumnAndOriginalPrimaryKey() throws SQLException {
         ShardingSphereResultSetMetaData resultSetMetaData = createResultSetMetaData();
-        when(resultSetMetaData.getColumnName(1)).thenReturn("order_id");
         QueryHeader actual = new MySQLQueryHeaderBuilder().build(resultSetMetaData, createDatabase(), "order_id_alias", "order_id_alias", 1);
         assertTrue(actual.isPrimaryKey());
     }
@@ -151,7 +152,7 @@ class MySQLQueryHeaderBuilderTest {
     @Test
     void assertBuildWithNullDatabase() throws SQLException {
         ShardingSphereResultSetMetaData resultSetMetaData = createActualResultSetMetaData("t_order");
-        QueryHeader actual = new MySQLQueryHeaderBuilder().build(resultSetMetaData, null, "order_id", "order_id", 1);
+        QueryHeader actual = new MySQLQueryHeaderBuilder().build(resultSetMetaData, null, resultSetMetaData.getColumnName(1), resultSetMetaData.getColumnLabel(1), 1);
         assertFalse(actual.isPrimaryKey());
         assertThat(actual.getTable(), is("t_order"));
     }
@@ -159,6 +160,8 @@ class MySQLQueryHeaderBuilderTest {
     private ShardingSphereResultSetMetaData createActualResultSetMetaData(final String tableName) throws SQLException {
         ResultSetMetaData result = mock(ResultSetMetaData.class);
         when(result.getTableName(1)).thenReturn(tableName);
+        when(result.getColumnLabel(1)).thenReturn("order_id");
+        when(result.getColumnName(1)).thenReturn("order_id");
         when(result.getColumnType(1)).thenReturn(Types.INTEGER);
         when(result.isSigned(1)).thenReturn(true);
         when(result.isAutoIncrement(1)).thenReturn(true);
@@ -172,7 +175,7 @@ class MySQLQueryHeaderBuilderTest {
     void assertBuildWithNullSchema() throws SQLException {
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
         ShardingSphereResultSetMetaData resultSetMetaData = createResultSetMetaData("t_order", 1);
-        QueryHeader actual = new MySQLQueryHeaderBuilder().build(resultSetMetaData, database, "order_id", "order_id", 1);
+        QueryHeader actual = new MySQLQueryHeaderBuilder().build(resultSetMetaData, database, resultSetMetaData.getColumnName(1), resultSetMetaData.getColumnLabel(1), 1);
         assertFalse(actual.isPrimaryKey());
         assertThat(actual.getTable(), is("t_order"));
     }
@@ -180,7 +183,8 @@ class MySQLQueryHeaderBuilderTest {
     @Test
     void assertBuildWithoutDataNodeContainedRule() throws SQLException {
         ShardingSphereResultSetMetaData resultSetMetaData = createResultSetMetaData();
-        QueryHeader actual = new MySQLQueryHeaderBuilder().build(resultSetMetaData, mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS), "order_id", "order_id", 1);
+        QueryHeader actual = new MySQLQueryHeaderBuilder().build(
+                resultSetMetaData, mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS), resultSetMetaData.getColumnName(1), resultSetMetaData.getColumnLabel(1), 1);
         assertFalse(actual.isPrimaryKey());
         assertThat(actual.getTable(), is(actual.getTable()));
     }

@@ -83,8 +83,8 @@ public final class MySQLProjectionMetadataResolver {
             QueryHeaderBuilderEngine queryHeaderBuilderEngine = new QueryHeaderBuilderEngine(database.getProtocolType());
             int visibleColumnCount = ShardingSphereResultSetUtils.getVisibleColumnCount(selectStatementContext, actualResultSetMetaData);
             Collection<MySQLPacket> result = new ArrayList<>(visibleColumnCount);
-            boolean federationEnabled = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData()
-                    .getGlobalRuleMetaData().getSingleRule(SQLFederationRule.class).isSqlFederationEnabled();
+            boolean federationEnabled = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getSingleRule(SQLFederationRule.class)
+                    .isSqlFederationEnabled();
             DatabaseType actualType = null;
             for (int columnIndex = 1; columnIndex <= visibleColumnCount; columnIndex++) {
                 QueryHeader queryHeader = queryHeaderBuilderEngine.build(selectStatementContext, resultSetMetaData, database, columnIndex);

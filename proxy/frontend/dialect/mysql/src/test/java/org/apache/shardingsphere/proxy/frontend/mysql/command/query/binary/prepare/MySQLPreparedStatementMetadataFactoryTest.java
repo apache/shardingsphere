@@ -136,8 +136,7 @@ class MySQLPreparedStatementMetadataFactoryTest {
     }
     
     private MockedConstruction<KernelProcessor> mockKernelProcessor(final ExecutionContext executionContext) {
-        return mockConstruction(KernelProcessor.class, (mock, context) -> when(mock.generateExecutionContext(any(), any(), any()))
-                .thenAnswer(invocation -> new ExecutionContext(invocation.getArgument(0), executionContext.getExecutionUnits(), executionContext.getRouteContext())));
+        return mockConstruction(KernelProcessor.class, (mock, context) -> when(mock.generateExecutionContext(any(), any(), any())).thenReturn(executionContext));
     }
     
     private ExecutionContext createExecutionContext(final Collection<ExecutionUnit> executionUnits) {
