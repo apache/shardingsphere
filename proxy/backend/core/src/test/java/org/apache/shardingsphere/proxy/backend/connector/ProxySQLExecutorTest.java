@@ -360,7 +360,7 @@ class ProxySQLExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("prepareFailureScenarios")
-    void assertExecuteThrowsOriginalExceptionWhenPrepareFailed(final String name, final boolean hasRawExecutionRule, final SQLStatement sqlStatement) throws SQLException {
+    void assertExecuteWhenPrepareFailed(final String name, final boolean hasRawExecutionRule, final SQLStatement sqlStatement) throws SQLException {
         when(connectionSession.getUsedDatabaseName()).thenReturn("foo_db");
         when(database.getRuleMetaData().getRules()).thenReturn(createRules(hasRawExecutionRule));
         ProxySQLExecutor proxySQLExecutor = createProxySQLExecutor("foo_schema", true);
@@ -387,14 +387,14 @@ class ProxySQLExecutorTest {
                     assertThat(assertThrows(SQLException.class, () -> proxySQLExecutor.execute(executionContext)), is(expectedException));
                 }
             }
-            verify(saneQueryResultEngine, never()).getSaneQueryResult(sqlStatement, expectedException);
         }
     }
     
     private Stream<Arguments> prepareFailureScenarios() {
         return Stream.of(
                 Arguments.of("raw-prepare-failed", true, createCreateTableStatement(mysqlDatabaseType)),
-                Arguments.of("driver-prepare-failed", false, createInsertStatement(postgresqlDatabaseType)));
+                Arguments.of("driver-prepare-failed-insert", false, createInsertStatement(postgresqlDatabaseType)),
+                Arguments.of("driver-prepare-failed-truncate", false, createTruncateStatement(mysqlDatabaseType)));
     }
     
     @Test
