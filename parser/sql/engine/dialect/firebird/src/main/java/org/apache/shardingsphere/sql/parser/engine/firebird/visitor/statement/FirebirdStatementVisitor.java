@@ -26,6 +26,7 @@ import org.antlr.v4.runtime.misc.Interval;
 import org.antlr.v4.runtime.tree.TerminalNode;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.NullsOrderType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.sql.parser.api.ASTNode;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementBaseVisitor;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.AggregationFunctionContext;
@@ -166,8 +167,13 @@ public abstract class FirebirdStatementVisitor extends FirebirdStatementBaseVisi
         return new StringLiteralValue(ctx.STRING_().stream().map(each -> new StringLiteralValue(getSingleQuotedText(each.getText()))).collect(Collectors.toList()));
     }
     
+    @HighFrequencyInvocation
     private String getSingleQuotedText(final String text) {
-        return '\'' == text.charAt(0) ? text : "'" + text.substring(3, text.length() - 2).replace("'", "''") + "'";
+        return '\'' == text.charAt(0) ? text : quote(text.substring(3, text.length() - 2).replace("'", "''"));
+    }
+    
+    private String quote(final String content) {
+        return new StringBuilder(content.length() + 2).append('\'').append(content).append('\'').toString();
     }
     
     @Override
