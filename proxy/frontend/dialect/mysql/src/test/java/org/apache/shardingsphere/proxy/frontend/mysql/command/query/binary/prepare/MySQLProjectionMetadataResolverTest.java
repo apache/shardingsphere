@@ -28,6 +28,8 @@ import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.My
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.MySQLColumnDefinitionFlag;
 import org.apache.shardingsphere.database.protocol.mysql.payload.MySQLPacketPayload;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.Projection;
+import org.apache.shardingsphere.infra.binder.context.segment.select.projection.ProjectionsContext;
+import org.apache.shardingsphere.infra.binder.context.segment.select.projection.impl.ShorthandProjection;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
@@ -47,7 +49,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
-import java.sql.DatabaseMetaData;
 import java.sql.PreparedStatement;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
@@ -62,6 +63,7 @@ import static org.hamcrest.Matchers.is;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -80,29 +82,16 @@ class MySQLProjectionMetadataResolverTest {
         PreparedStatement preparedStatement = mock(PreparedStatement.class, RETURNS_DEEP_STUBS);
         ResultSetMetaData resultSetMetaData = mock(ResultSetMetaData.class);
         when(preparedStatement.getMetaData()).thenReturn(resultSetMetaData);
-        mockResultSetMetaData(resultSetMetaData, jdbcType, typeName, nullable);
+        mockResultSetMetaData(resultSetMetaData, jdbcType, typeName, nullable, 2);
         if (Types.TIMESTAMP == jdbcType && "DATETIME".equalsIgnoreCase(typeName) && !federationEnabled) {
-            Connection connection = mock(Connection.class);
-            DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class);
+            Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
             when(preparedStatement.getConnection()).thenReturn(connection);
-            when(connection.getMetaData()).thenReturn(databaseMetaData);
-            when(DatabaseTypeFactory.get(databaseMetaData)).thenReturn(storageType);
+            when(DatabaseTypeFactory.get(connection.getMetaData())).thenReturn(storageType);
         }
         ConnectionSession connectionSession = mock(ConnectionSession.class);
         MySQLServerPreparedStatement serverPreparedStatement = mock(MySQLServerPreparedStatement.class);
         when(MySQLPreparedStatementMetadataFactory.load(connectionSession, serverPreparedStatement)).thenReturn(preparedStatement);
-        ContextManager contextManager = mock(ContextManager.class, RETURNS_DEEP_STUBS);
-        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
-        when(database.getName()).thenReturn("foo_db");
-        when(database.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.emptyList()));
-        DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
-        when(database.getProtocolType()).thenReturn(databaseType);
-        when(contextManager.getMetaDataContexts().getMetaData().getDatabase("foo_db")).thenReturn(database);
-        when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        RuleMetaData globalRuleMetaData = contextManager.getMetaDataContexts().getMetaData().getGlobalRuleMetaData();
-        SQLFederationRule sqlFederationRule = mock(SQLFederationRule.class);
-        doReturn(sqlFederationRule).when(globalRuleMetaData).getSingleRule(SQLFederationRule.class);
-        when(sqlFederationRule.isSqlFederationEnabled()).thenReturn(federationEnabled);
+        mockContextManager(federationEnabled);
         int expectedCharacterSet = MySQLCharacterSets.UTF8MB4_UNICODE_CI.getId();
         Collection<MySQLPacket> actual = MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, selectStatementContext, expectedCharacterSet);
         assertThat(actual.size(), is(2));
@@ -119,9 +108,9 @@ class MySQLProjectionMetadataResolverTest {
         verify(preparedStatement).close();
     }
     
-    private void mockResultSetMetaData(final ResultSetMetaData resultSetMetaData, final int jdbcType, final String typeName, final int nullable) throws SQLException {
-        when(resultSetMetaData.getColumnCount()).thenReturn(2);
-        for (int columnIndex = 1; columnIndex <= 2; columnIndex++) {
+    private void mockResultSetMetaData(final ResultSetMetaData resultSetMetaData, final int jdbcType, final String typeName, final int nullable, final int columnCount) throws SQLException {
+        when(resultSetMetaData.getColumnCount()).thenReturn(columnCount);
+        for (int columnIndex = 1; columnIndex <= columnCount; columnIndex++) {
             when(resultSetMetaData.getColumnName(columnIndex)).thenReturn("content" + columnIndex);
             when(resultSetMetaData.getColumnLabel(columnIndex)).thenReturn("content" + columnIndex);
             when(resultSetMetaData.getColumnType(columnIndex)).thenReturn(jdbcType);
@@ -130,6 +119,21 @@ class MySQLProjectionMetadataResolverTest {
             when(resultSetMetaData.isNullable(columnIndex)).thenReturn(nullable);
             when(resultSetMetaData.getTableName(columnIndex)).thenReturn("");
         }
+    }
+    
+    private void mockContextManager(final boolean federationEnabled) {
+        ContextManager contextManager = mock(ContextManager.class, RETURNS_DEEP_STUBS);
+        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
+        when(database.getName()).thenReturn("foo_db");
+        when(database.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.emptyList()));
+        DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
+        when(database.getProtocolType()).thenReturn(databaseType);
+        when(contextManager.getMetaDataContexts().getMetaData().getDatabase("foo_db")).thenReturn(database);
+        when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
+        RuleMetaData globalRuleMetaData = contextManager.getMetaDataContexts().getMetaData().getGlobalRuleMetaData();
+        SQLFederationRule sqlFederationRule = mock(SQLFederationRule.class);
+        doReturn(sqlFederationRule).when(globalRuleMetaData).getSingleRule(SQLFederationRule.class);
+        when(sqlFederationRule.isSqlFederationEnabled()).thenReturn(federationEnabled);
     }
     
     private MySQLPacketPayload createPayload(final MySQLColumnDefinition41Packet packet) {
@@ -165,6 +169,38 @@ class MySQLProjectionMetadataResolverTest {
                 Arguments.of("timestamp", Types.TIMESTAMP, "TIMESTAMP", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0),
                 Arguments.of("date", Types.DATE, "DATETIME", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.DATE, expectedUnsignedFlag, 0),
                 Arguments.of("missing-type-name", Types.TIMESTAMP, "", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0));
+    }
+    
+    @Test
+    void assertResolveProjectionPacketsWithUnexpandedShorthandProjection() throws SQLException {
+        ProjectionsContext projectionsContext = new ProjectionsContext(0, 0, false, Collections.singletonList(new ShorthandProjection(null, Collections.emptyList())));
+        SelectStatementContext selectStatementContext = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
+        when(selectStatementContext.getTablesContext().getDatabaseName()).thenReturn(Optional.of("foo_db"));
+        when(selectStatementContext.getProjectionsContext()).thenReturn(projectionsContext);
+        when(selectStatementContext.containsDerivedProjections()).thenAnswer(ignored -> !selectStatementContext.getProjectionsContext().getExpandProjections().isEmpty());
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        ResultSetMetaData resultSetMetaData = mock(ResultSetMetaData.class);
+        when(preparedStatement.getMetaData()).thenReturn(resultSetMetaData);
+        mockResultSetMetaData(resultSetMetaData, Types.VARCHAR, "VARCHAR", ResultSetMetaData.columnNullable, 3);
+        ConnectionSession connectionSession = mock(ConnectionSession.class);
+        MySQLServerPreparedStatement serverPreparedStatement = mock(MySQLServerPreparedStatement.class);
+        when(MySQLPreparedStatementMetadataFactory.load(connectionSession, serverPreparedStatement)).thenReturn(preparedStatement);
+        mockContextManager(false);
+        Collection<MySQLPacket> actual = MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, selectStatementContext, 45);
+        assertThat(actual.size(), is(3));
+        int columnIndex = 1;
+        for (MySQLPacket each : actual) {
+            MySQLPacketPayload payload = createPayload((MySQLColumnDefinition41Packet) each);
+            payload.readStringLenenc();
+            payload.readStringLenenc();
+            payload.readStringLenenc();
+            payload.readStringLenenc();
+            assertThat(payload.readStringLenenc(), is("content" + columnIndex));
+            assertThat(payload.readStringLenenc(), is("content" + columnIndex));
+            columnIndex++;
+        }
+        verify(preparedStatement, never()).getConnection();
+        verify(preparedStatement).close();
     }
     
     @Test
