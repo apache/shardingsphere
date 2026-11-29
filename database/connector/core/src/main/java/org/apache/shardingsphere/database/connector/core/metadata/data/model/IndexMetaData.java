@@ -17,14 +17,16 @@
 
 package org.apache.shardingsphere.database.connector.core.metadata.data.model;
 
-import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedList;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * Index meta data.
@@ -32,7 +34,6 @@ import java.util.LinkedList;
 @RequiredArgsConstructor
 @Getter
 @Setter
-@EqualsAndHashCode
 @ToString
 public final class IndexMetaData {
     
@@ -45,5 +46,26 @@ public final class IndexMetaData {
     public IndexMetaData(final String name, final Collection<String> columns) {
         this.name = name;
         this.columns = columns;
+    }
+    
+    @Override
+    public boolean equals(final Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (!(obj instanceof IndexMetaData)) {
+            return false;
+        }
+        IndexMetaData other = (IndexMetaData) obj;
+        return unique == other.unique && Objects.equals(name, other.name) && Objects.equals(toOrderedList(columns), toOrderedList(other.columns));
+    }
+    
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, toOrderedList(columns), unique);
+    }
+    
+    private static List<String> toOrderedList(final Collection<String> columns) {
+        return null == columns ? null : new ArrayList<>(columns);
     }
 }
