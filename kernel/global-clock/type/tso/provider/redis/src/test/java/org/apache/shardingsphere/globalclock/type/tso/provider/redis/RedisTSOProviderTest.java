@@ -60,7 +60,9 @@ class RedisTSOProviderTest {
     void assertTryLock() {
         when(jedis.set(eq(LOCK_KEY), anyString(), any(SetParams.class))).thenReturn("OK");
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
-            assertTrue(createProvider().tryLock(0L));
+            GlobalClockProvider provider = createProvider();
+            assertTrue(provider.tryLock(0L));
+            provider.unlock();
         }
     }
     
@@ -68,7 +70,9 @@ class RedisTSOProviderTest {
     void assertTryLockAfterRetry() {
         when(jedis.set(eq(LOCK_KEY), anyString(), any(SetParams.class))).thenReturn(null, "OK");
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
-            assertTrue(createProvider().tryLock(1000L));
+            GlobalClockProvider provider = createProvider();
+            assertTrue(provider.tryLock(1000L));
+            provider.unlock();
         }
     }
     
@@ -90,6 +94,7 @@ class RedisTSOProviderTest {
             assertThrows(JedisConnectionException.class, () -> provider.tryLock(0L));
             assertTrue(CompletableFuture.supplyAsync(() -> provider.tryLock(0L)).get());
         }
+        verify(jedis).eval(contains("del"), eq(Collections.singletonList(LOCK_KEY)), anyList());
     }
     
     @Test
@@ -134,7 +139,7 @@ class RedisTSOProviderTest {
             assertTrue(provider.tryLock(0L));
             ScheduledFuture<?> lockRenewFuture = (ScheduledFuture<?>) Plugins.getMemberAccessor().get(RedisTSOProvider.class.getDeclaredField("lockRenewFuture"), provider);
             assertFalse(lockRenewFuture.isDone());
-            Plugins.getMemberAccessor().invoke(RedisTSOProvider.class.getDeclaredMethod("renewLock"), provider);
+            getLockRenewTask(provider).run();
             provider.unlock();
             assertTrue(lockRenewFuture.isCancelled());
         }
@@ -150,11 +155,16 @@ class RedisTSOProviderTest {
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
             GlobalClockProvider provider = createProvider();
             assertTrue(provider.tryLock(0L));
-            assertDoesNotThrow(() -> Plugins.getMemberAccessor().invoke(RedisTSOProvider.class.getDeclaredMethod("renewLock"), provider));
+            assertDoesNotThrow(getLockRenewTask(provider)::run);
             provider.unlock();
         }
     }
     
+    private Runnable getLockRenewTask(final GlobalClockProvider provider) throws ReflectiveOperationException {
+        return (Runnable) Plugins.getMemberAccessor().get(RedisTSOProvider.class.getDeclaredField("lockRenewTask"), provider);
+    }
+    
+    // AutoMockExtension cannot stub JedisPool#getResource before TypedSPILoader initializes the provider with the pool, so construction is mocked directly.
     private MockedConstruction<JedisPool> mockJedisPool() {
         return mockConstruction(JedisPool.class, (mock, context) -> when(mock.getResource()).thenReturn(jedis));
     }

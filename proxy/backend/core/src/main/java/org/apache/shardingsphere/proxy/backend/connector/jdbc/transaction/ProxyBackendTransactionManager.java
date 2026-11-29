@@ -106,6 +106,7 @@ public final class ProxyBackendTransactionManager {
      *
      * @throws SQLException SQL exception
      */
+    @HighFrequencyInvocation
     public void commit() throws SQLException {
         if (!connection.getConnectionSession().getTransactionStatus().isInTransaction()) {
             return;
@@ -121,7 +122,6 @@ public final class ProxyBackendTransactionManager {
         }
     }
     
-    @HighFrequencyInvocation
     private void commitWithAfterCommitHooks(final DatabaseType databaseType) throws SQLException {
         try {
             if (TransactionType.LOCAL == TransactionUtils.getTransactionType(transactionContext) || null == distributedTransactionManager) {

@@ -32,9 +32,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
 import java.util.UUID;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
@@ -65,11 +64,7 @@ public final class RedisTSOProvider implements TSOProvider {
     
     private static final SetParams LOCK_PARAMS = SetParams.setParams().nx().px(LOCK_EXPIRE_MILLIS);
     
-    private static final ScheduledExecutorService LOCK_RENEW_EXECUTOR = Executors.newSingleThreadScheduledExecutor(runnable -> {
-        Thread result = new Thread(runnable, "redis-tso-lock-renew");
-        result.setDaemon(true);
-        return result;
-    });
+    private static final ScheduledThreadPoolExecutor LOCK_RENEW_EXECUTOR = createLockRenewExecutor();
     
     private static final long LOCK_RETRY_INTERVAL_MILLIS = 10L;
     
@@ -85,7 +80,19 @@ public final class RedisTSOProvider implements TSOProvider {
     
     private JedisPool jedisPool;
     
+    private final Runnable lockRenewTask = this::renewLock;
+    
     private ScheduledFuture<?> lockRenewFuture;
+    
+    private static ScheduledThreadPoolExecutor createLockRenewExecutor() {
+        ScheduledThreadPoolExecutor result = new ScheduledThreadPoolExecutor(1, runnable -> {
+            Thread thread = new Thread(runnable, "redis-tso-lock-renew");
+            thread.setDaemon(true);
+            return thread;
+        });
+        result.setRemoveOnCancelPolicy(true);
+        return result;
+    }
     
     @Override
     public void init(final Properties props) {
@@ -145,7 +152,7 @@ public final class RedisTSOProvider implements TSOProvider {
         try {
             result = localLock.tryLock(timeoutMillis, TimeUnit.MILLISECONDS) && tryLockRedis(deadlineMillis);
             if (result) {
-                lockRenewFuture = LOCK_RENEW_EXECUTOR.scheduleWithFixedDelay(this::renewLock, LOCK_RENEW_INTERVAL_MILLIS, LOCK_RENEW_INTERVAL_MILLIS, TimeUnit.MILLISECONDS);
+                lockRenewFuture = LOCK_RENEW_EXECUTOR.scheduleWithFixedDelay(lockRenewTask, LOCK_RENEW_INTERVAL_MILLIS, LOCK_RENEW_INTERVAL_MILLIS, TimeUnit.MILLISECONDS);
             }
         } catch (final InterruptedException ex) {
             Thread.currentThread().interrupt();
@@ -166,6 +173,17 @@ public final class RedisTSOProvider implements TSOProvider {
                 Thread.sleep(LOCK_RETRY_INTERVAL_MILLIS);
             }
             return true;
+        } catch (final JedisException ex) {
+            deleteLockAfterFailedAcquire(ex);
+            throw ex;
+        }
+    }
+    
+    private void deleteLockAfterFailedAcquire(final JedisException cause) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            jedis.eval(UNLOCK_SCRIPT, LOCK_KEYS, unlockArgs);
+        } catch (final JedisException ex) {
+            cause.addSuppressed(ex);
         }
     }
     
