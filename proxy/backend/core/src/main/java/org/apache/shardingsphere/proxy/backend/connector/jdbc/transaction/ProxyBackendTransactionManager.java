@@ -112,8 +112,16 @@ public final class ProxyBackendTransactionManager {
             return;
         }
         DatabaseType databaseType = ProxyContext.getInstance().getContextManager().getDatabaseType();
-        for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
-            entry.getValue().beforeCommit(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
+        int beforeCommitHookCount = 0;
+        try {
+            for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
+                entry.getValue().beforeCommit(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
+                beforeCommitHookCount++;
+            }
+        } finally {
+            if (beforeCommitHookCount < transactionHooks.size()) {
+                callAfterCommitHooks(transactionHooks.keySet().iterator(), beforeCommitHookCount, databaseType);
+            }
         }
         try {
             commitWithAfterCommitHooks(databaseType);
@@ -130,9 +138,19 @@ public final class ProxyBackendTransactionManager {
                 distributedTransactionManager.commit(transactionContext.isExceptionOccur());
             }
         } finally {
-            for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
-                entry.getValue().afterCommit(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
-            }
+            callAfterCommitHooks(transactionHooks.keySet().iterator(), transactionHooks.size(), databaseType);
+        }
+    }
+    
+    private void callAfterCommitHooks(final Iterator<ShardingSphereRule> rules, final int hookCount, final DatabaseType databaseType) {
+        if (0 == hookCount || !rules.hasNext()) {
+            return;
+        }
+        ShardingSphereRule rule = rules.next();
+        try {
+            transactionHooks.get(rule).afterCommit(rule, databaseType, connection.getCachedConnections().values(), transactionContext);
+        } finally {
+            callAfterCommitHooks(rules, hookCount - 1, databaseType);
         }
     }
     

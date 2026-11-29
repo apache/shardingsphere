@@ -56,6 +56,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -236,6 +237,38 @@ class ProxyBackendTransactionManagerTest {
     }
     
     @Test
+    void assertCommitWhenLaterBeforeCommitFailed() throws SQLException {
+        when(transactionStatus.isInTransaction()).thenReturn(true);
+        TransactionHook firstHook = mock(TransactionHook.class);
+        TransactionHook secondHook = mock(TransactionHook.class);
+        doThrow(SQLException.class).when(secondHook).beforeCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+        mockProxyContext(TransactionType.LOCAL, null, createTransactionHooks(firstHook, secondHook));
+        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
+        setLocalTransactionManager(transactionManager);
+        assertThrows(SQLException.class, transactionManager::commit);
+        verify(localTransactionManager, never()).commit();
+        verify(firstHook).afterCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+        verify(secondHook, never()).afterCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+    }
+    
+    @Test
+    void assertCommitWhenAfterCommitFailed() throws SQLException {
+        when(transactionStatus.isInTransaction()).thenReturn(true);
+        when(ConnectionSavepointManager.getInstance()).thenReturn(mock(ConnectionSavepointManager.class));
+        TransactionHook firstHook = mock(TransactionHook.class);
+        TransactionHook secondHook = mock(TransactionHook.class);
+        IllegalStateException expectedException = new IllegalStateException("foo_error");
+        doThrow(expectedException).when(firstHook).afterCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+        mockProxyContext(TransactionType.LOCAL, null, createTransactionHooks(firstHook, secondHook));
+        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
+        setLocalTransactionManager(transactionManager);
+        assertThat(assertThrows(IllegalStateException.class, transactionManager::commit), is(expectedException));
+        verify(localTransactionManager).commit();
+        verify(secondHook).afterCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+        verify(transactionStatus).setInTransaction(false);
+    }
+    
+    @Test
     void assertCommitWhenCommitFailed() throws SQLException {
         when(transactionStatus.isInTransaction()).thenReturn(true);
         when(ConnectionSavepointManager.getInstance()).thenReturn(mock(ConnectionSavepointManager.class));
@@ -389,6 +422,13 @@ class ProxyBackendTransactionManagerTest {
         ProxyBackendTransactionManager result = new ProxyBackendTransactionManager(databaseConnectionManager);
         setLocalTransactionManager(result);
         transactionContext.beginTransaction(transactionType.name(), distributedTransactionManager);
+        return result;
+    }
+    
+    private Map<ShardingSphereRule, TransactionHook> createTransactionHooks(final TransactionHook firstHook, final TransactionHook secondHook) {
+        Map<ShardingSphereRule, TransactionHook> result = new LinkedHashMap<>(2, 1F);
+        result.put(mock(ShardingSphereRule.class), firstHook);
+        result.put(mock(ShardingSphereRule.class), secondHook);
         return result;
     }
     
