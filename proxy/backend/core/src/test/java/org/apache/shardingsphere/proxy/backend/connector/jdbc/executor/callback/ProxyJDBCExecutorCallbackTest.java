@@ -109,12 +109,15 @@ class ProxyJDBCExecutorCallbackTest {
         setContextManager(mock(ContextManager.class));
         Statement streamStatement = mock(Statement.class);
         ResultSet streamResultSet = mock(ResultSet.class);
+        ResultSetMetaData streamMetaData = mock(ResultSetMetaData.class);
         when(streamStatement.getResultSet()).thenReturn(streamResultSet);
-        when(streamResultSet.getMetaData()).thenReturn(mock());
+        when(streamResultSet.getMetaData()).thenReturn(streamMetaData);
         Statement memoryStatement = mock(Statement.class);
         ResultSet memoryResultSet = mock(ResultSet.class);
+        ResultSetMetaData memoryMetaData = mock(ResultSetMetaData.class);
         when(memoryStatement.getResultSet()).thenReturn(memoryResultSet);
-        when(memoryResultSet.getMetaData()).thenReturn(mock());
+        when(memoryResultSet.getMetaData()).thenReturn(memoryMetaData);
+        when(memoryMetaData.getColumnCount()).thenReturn(0);
         ProxyJDBCExecutorCallback callback = mockCallback(true, true, true, true);
         QueryResult actualStreamResult = (QueryResult) callback.executeSQL("foo_sql", streamStatement, ConnectionMode.MEMORY_STRICTLY, databaseType);
         QueryResult actualMemoryResult = (QueryResult) callback.executeSQL("bar_sql", memoryStatement, ConnectionMode.CONNECTION_STRICTLY, databaseType);
