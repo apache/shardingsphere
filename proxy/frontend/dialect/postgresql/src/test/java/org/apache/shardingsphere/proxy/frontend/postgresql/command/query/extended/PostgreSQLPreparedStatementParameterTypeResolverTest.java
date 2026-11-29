@@ -118,7 +118,7 @@ class PostgreSQLPreparedStatementParameterTypeResolverTest {
         return new PostgreSQLServerPreparedStatement(sql, sqlStatementContext, new HintValueContext(), parameterTypes, actualParameterMarkerIndexes);
     }
     
-    private List<Object> getRouteValues(final List<Object> params) {
+    private List<Object> getRouteValues(final Collection<Object> params) {
         List<Object> result = new ArrayList<>(params.size());
         for (Object each : params) {
             result.add(((PostgreSQLTypeUnspecifiedRouteValueParameter) each).getRouteValue());
