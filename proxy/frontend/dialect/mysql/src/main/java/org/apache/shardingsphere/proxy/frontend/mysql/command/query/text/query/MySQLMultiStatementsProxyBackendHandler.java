@@ -119,12 +119,22 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
     
     private ResponseHeader executeMultiStatements(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine) throws SQLException {
         Collection<ExecutionContext> executionContexts = createExecutionContexts();
+        boolean insertValueSplit = isInsertValueSplit(executionContexts);
         ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext =
                 prepareEngine.prepare(connectionSession.getUsedDatabaseName(), executionContexts.iterator().next(), createExecutionUnits(),
                         new ExecutionGroupReportContext(connectionSession.getProcessId(), connectionSession.getUsedDatabaseName(), connectionSession.getConnectionContext().getGrantee()));
         batchExecutor.init(executionGroupContext);
         executeAddBatch(executionGroupContext);
-        return new MultiStatementsUpdateResponseHeader(buildUpdateResponseHeaders(batchExecutor.executeBatch(multiSQLQueryContexts.iterator().next().getSqlStatementContext())));
+        return new MultiStatementsUpdateResponseHeader(buildUpdateResponseHeaders(batchExecutor.executeBatch(multiSQLQueryContexts.iterator().next().getSqlStatementContext(), insertValueSplit)));
+    }
+    
+    private boolean isInsertValueSplit(final Collection<ExecutionContext> executionContexts) {
+        for (ExecutionContext each : executionContexts) {
+            if (!each.getRouteContext().getRouteUnitInsertValueIndexes().isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
     
     private List<ExecutionUnit> createExecutionUnits() {

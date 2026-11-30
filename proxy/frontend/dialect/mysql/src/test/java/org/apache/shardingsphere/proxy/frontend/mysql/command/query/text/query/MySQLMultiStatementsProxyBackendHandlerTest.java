@@ -20,8 +20,16 @@ package org.apache.shardingsphere.proxy.frontend.mysql.command.query.text.query;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
+import org.apache.shardingsphere.infra.connection.kernel.KernelProcessor;
 import org.apache.shardingsphere.infra.executor.kernel.ExecutorEngine;
+import org.apache.shardingsphere.infra.executor.kernel.model.ExecutionGroup;
+import org.apache.shardingsphere.infra.executor.kernel.model.ExecutionGroupContext;
+import org.apache.shardingsphere.infra.executor.sql.context.ExecutionContext;
+import org.apache.shardingsphere.infra.executor.sql.context.ExecutionUnit;
+import org.apache.shardingsphere.infra.executor.sql.context.SQLUnit;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMode;
+import org.apache.shardingsphere.infra.executor.sql.execute.engine.driver.jdbc.JDBCExecutionUnit;
+import org.apache.shardingsphere.infra.executor.sql.execute.engine.driver.jdbc.JDBCExecutor;
 import org.apache.shardingsphere.infra.executor.sql.prepare.driver.jdbc.StatementOption;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
@@ -30,6 +38,10 @@ import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
+import org.apache.shardingsphere.infra.route.context.RouteContext;
+import org.apache.shardingsphere.infra.route.context.RouteMapper;
+import org.apache.shardingsphere.infra.route.context.RouteUnit;
+import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.parser.rule.SQLParserRule;
@@ -50,6 +62,7 @@ import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExt
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.MockedConstruction;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
@@ -57,9 +70,15 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -73,6 +92,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
@@ -179,6 +199,95 @@ class MySQLMultiStatementsProxyBackendHandlerTest {
         assertThat(responseHeader.getSqlStatement(), is(expectedStatement));
     }
     
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void assertExecuteWithSplitInsertReturnsAccumulatedUpdateCounts() throws SQLException {
+        String sql = "INSERT INTO t (id, v) VALUES (1, 1), (2, 1) ON DUPLICATE KEY UPDATE v = 2;"
+                + "INSERT INTO t (id, v) VALUES (3, 1) ON DUPLICATE KEY UPDATE v = 3;"
+                + "INSERT INTO t (id, v) VALUES (4, 1) ON DUPLICATE KEY UPDATE v = 4";
+        ConnectionSession connectionSession = mockConnectionSession();
+        UpdateStatement expectedStatement = mock(UpdateStatement.class);
+        ContextManager contextManager = mockContextManager(true);
+        initBackendExecutorContext(contextManager);
+        List<Collection<ExecutionUnit>> statementExecutionUnits = createStatementExecutionUnits();
+        List<RouteContext> statementRouteContexts = createStatementRouteContexts();
+        try (
+                MockedConstruction<KernelProcessor> mockedKernelProcessors = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> {
+                            int index = context.getCount() - 1;
+                            when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class)))
+                                    .thenAnswer(invocation -> new ExecutionContext(invocation.getArgument(0), statementExecutionUnits.get(index), statementRouteContexts.get(index)));
+                        });
+                MockedConstruction<JDBCExecutor> mockedJdbcExecutors = mockConstruction(JDBCExecutor.class,
+                        (mock, context) -> when(mock.execute(any(ExecutionGroupContext.class), any())).thenAnswer(invocation -> createUpdateResults(invocation.getArgument(0))))) {
+            ResponseHeader actual = new MySQLMultiStatementsProxyBackendHandler(connectionSession, expectedStatement, sql).execute();
+            assertThat(actual, isA(MultiStatementsUpdateResponseHeader.class));
+            Iterator<UpdateResponseHeader> iterator = ((MultiStatementsUpdateResponseHeader) actual).getUpdateResponseHeaders().iterator();
+            UpdateResponseHeader responseHeader = iterator.next();
+            assertThat(responseHeader.getUpdateCount(), is(3L));
+            assertThat(responseHeader.getSqlStatement(), is(expectedStatement));
+            responseHeader = iterator.next();
+            assertThat(responseHeader.getUpdateCount(), is(4L));
+            assertThat(responseHeader.getSqlStatement(), is(expectedStatement));
+            responseHeader = iterator.next();
+            assertThat(responseHeader.getUpdateCount(), is(5L));
+            assertThat(responseHeader.getSqlStatement(), is(expectedStatement));
+        }
+    }
+    
+    private List<Collection<ExecutionUnit>> createStatementExecutionUnits() {
+        List<Collection<ExecutionUnit>> result = new ArrayList<>(3);
+        result.add(Arrays.asList(
+                new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (2, 1) ON DUPLICATE KEY UPDATE v = 2", Collections.emptyList())),
+                new ExecutionUnit("shadow_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (1, 1) ON DUPLICATE KEY UPDATE v = 2", Collections.emptyList()))));
+        result.add(Collections.singletonList(
+                new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (3, 1) ON DUPLICATE KEY UPDATE v = 3", Collections.emptyList()))));
+        result.add(Collections.singletonList(
+                new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (4, 1) ON DUPLICATE KEY UPDATE v = 4", Collections.emptyList()))));
+        return result;
+    }
+    
+    private List<RouteContext> createStatementRouteContexts() {
+        List<RouteContext> result = new ArrayList<>(3);
+        RouteContext splitRouteContext = new RouteContext();
+        RouteUnit productionRouteUnit = new RouteUnit(new RouteMapper("foo_ds", "foo_ds"), Collections.singleton(new RouteMapper("t", "t")));
+        RouteUnit shadowRouteUnit = new RouteUnit(new RouteMapper("foo_ds", "shadow_ds"), Collections.singleton(new RouteMapper("t", "t")));
+        splitRouteContext.getRouteUnits().add(productionRouteUnit);
+        splitRouteContext.getRouteUnits().add(shadowRouteUnit);
+        splitRouteContext.getRouteUnitInsertValueIndexes().put(productionRouteUnit, Collections.singletonList(0));
+        splitRouteContext.getRouteUnitInsertValueIndexes().put(shadowRouteUnit, Collections.singletonList(1));
+        result.add(splitRouteContext);
+        result.add(new RouteContext());
+        result.add(new RouteContext());
+        return result;
+    }
+    
+    private List<int[]> createUpdateResults(final ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext) {
+        List<int[]> result = new ArrayList<>(4);
+        for (ExecutionGroup<JDBCExecutionUnit> eachGroup : executionGroupContext.getInputGroups()) {
+            for (JDBCExecutionUnit each : eachGroup.getInputs()) {
+                result.add(createUpdateResult(each.getExecutionUnit().getSqlUnit().getSql()));
+            }
+        }
+        return result;
+    }
+    
+    private int[] createUpdateResult(final String sql) {
+        if (sql.contains("(1, 1)")) {
+            return new int[]{1};
+        }
+        if (sql.contains("(2, 1)")) {
+            return new int[]{2};
+        }
+        if (sql.contains("(3, 1)")) {
+            return new int[]{4};
+        }
+        if (sql.contains("(4, 1)")) {
+            return new int[]{5};
+        }
+        throw new IllegalArgumentException(sql);
+    }
+    
     private void initBackendExecutorContext(final ContextManager contextManager) {
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
         BackendExecutorContext.getInstance().init();
@@ -203,18 +312,31 @@ class MySQLMultiStatementsProxyBackendHandlerTest {
     }
     
     private ContextManager mockContextManager() {
-        ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
+        return mockContextManager(false);
+    }
+    
+    private ContextManager mockContextManager(final boolean containsShadowDataSource) {
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
         ResourceMetaData resourceMetaData = mock(ResourceMetaData.class, RETURNS_DEEP_STUBS);
         when(database.getResourceMetaData()).thenReturn(resourceMetaData);
-        when(resourceMetaData.getAllInstanceDataSourceNames()).thenReturn(Collections.singletonList("foo_ds"));
+        Map<String, StorageUnit> storageUnits = new HashMap<>(2, 1F);
         StorageUnit storageUnit = mock(StorageUnit.class, RETURNS_DEEP_STUBS);
         when(storageUnit.getStorageType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
-        when(resourceMetaData.getStorageUnits()).thenReturn(Collections.singletonMap("foo_ds", storageUnit));
+        storageUnits.put("foo_ds", storageUnit);
+        Collection<String> instanceDataSourceNames = new LinkedList<>(Collections.singletonList("foo_ds"));
+        if (containsShadowDataSource) {
+            StorageUnit shadowStorageUnit = mock(StorageUnit.class, RETURNS_DEEP_STUBS);
+            when(shadowStorageUnit.getStorageType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
+            storageUnits.put("shadow_ds", shadowStorageUnit);
+            instanceDataSourceNames.add("shadow_ds");
+        }
+        when(resourceMetaData.getAllInstanceDataSourceNames()).thenReturn(instanceDataSourceNames);
+        when(resourceMetaData.getStorageUnits()).thenReturn(storageUnits);
         when(database.getProtocolType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
         when(database.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.emptyList()));
         RuleMetaData globalRuleMetaData = new RuleMetaData(
                 Arrays.asList(new SQLParserRule(new DefaultSQLParserRuleConfigurationBuilder().build()), new SQLTranslatorRule(new DefaultSQLTranslatorRuleConfigurationBuilder().build())));
+        ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
         when(result.getMetaDataContexts().getMetaData().getGlobalRuleMetaData()).thenReturn(globalRuleMetaData);
         when(result.getMetaDataContexts().getMetaData().getProps().<Integer>getValue(ConfigurationPropertyKey.KERNEL_EXECUTOR_SIZE)).thenReturn(1);
         when(result.getMetaDataContexts().getMetaData().getProps().<Boolean>getValue(ConfigurationPropertyKey.SQL_SHOW)).thenReturn(false);
