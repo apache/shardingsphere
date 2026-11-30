@@ -130,6 +130,18 @@ public final class ProxyBackendTransactionManager {
         }
     }
     
+    private void callAfterCommitHooks(final Iterator<ShardingSphereRule> rules, final int hookCount, final DatabaseType databaseType) {
+        if (0 == hookCount) {
+            return;
+        }
+        ShardingSphereRule rule = rules.next();
+        try {
+            transactionHooks.get(rule).afterCommit(rule, databaseType, connection.getCachedConnections().values(), transactionContext);
+        } finally {
+            callAfterCommitHooks(rules, hookCount - 1, databaseType);
+        }
+    }
+    
     private void commitWithAfterCommitHooks(final DatabaseType databaseType) throws SQLException {
         try {
             if (TransactionType.LOCAL == TransactionUtils.getTransactionType(transactionContext) || null == distributedTransactionManager) {
@@ -139,18 +151,6 @@ public final class ProxyBackendTransactionManager {
             }
         } finally {
             callAfterCommitHooks(transactionHooks.keySet().iterator(), transactionHooks.size(), databaseType);
-        }
-    }
-    
-    private void callAfterCommitHooks(final Iterator<ShardingSphereRule> rules, final int hookCount, final DatabaseType databaseType) {
-        if (0 == hookCount || !rules.hasNext()) {
-            return;
-        }
-        ShardingSphereRule rule = rules.next();
-        try {
-            transactionHooks.get(rule).afterCommit(rule, databaseType, connection.getCachedConnections().values(), transactionContext);
-        } finally {
-            callAfterCommitHooks(rules, hookCount - 1, databaseType);
         }
     }
     
