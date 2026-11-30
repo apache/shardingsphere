@@ -604,6 +604,24 @@ class FirebirdPrepareStatementCommandExecutorTest {
     }
     
     @Test
+    void assertDescribeBetweenAndInCastParameters() throws Exception {
+        when(packet.getSQL()).thenReturn(
+                "INSERT INTO foo_tbl (id) SELECT id FROM foo_tbl WHERE id BETWEEN CAST(? AS INTEGER) AND CAST(? AS INTEGER) OR id IN (CAST(? AS INTEGER), CAST(? AS VARCHAR(5)))");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(4));
+        assertParameterType(actualReturnPacket.getDescribeBind().get(0), FirebirdBinaryColumnType.LONG);
+        assertParameterType(actualReturnPacket.getDescribeBind().get(1), FirebirdBinaryColumnType.LONG);
+        assertParameterType(actualReturnPacket.getDescribeBind().get(2), FirebirdBinaryColumnType.LONG);
+        FirebirdPacketPayload varcharPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(3).write(varcharPayload);
+        verify(varcharPayload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(varcharPayload).writeInt4LE(20);
+    }
+    
+    @Test
     void assertDescribeCharacterCastParametersWithMultibyteLength() throws Exception {
         when(packet.getSQL()).thenReturn("SELECT CAST(? AS VARCHAR(5) CHARACTER SET UTF8), CAST(? AS CHAR), CAST(? AS VARCHAR(10000)), CAST(? AS CHAR(32767) CHARACTER SET ISO8859_1) FROM foo_tbl");
         when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
@@ -629,17 +647,29 @@ class FirebirdPrepareStatementCommandExecutorTest {
     
     @Test
     void assertDescribeBlobAndDomainCastParameters() throws Exception {
-        when(packet.getSQL()).thenReturn("SELECT CAST(? AS BLOB SUB_TYPE TEXT), CAST(? AS BLOB_NUMBER) FROM foo_tbl");
-        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
+        when(packet.getSQL()).thenReturn("SELECT CAST(? AS BLOB SUB_TYPE TEXT), CAST(? AS BLOB), CAST(? AS BLOB (80, 1)), CAST(? AS BLOB CHARACTER SET UTF8), CAST(? AS BLOB_NUMBER) FROM foo_tbl");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, true, false);
         when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+                FirebirdSQLInfoPacketType.SUB_TYPE, FirebirdSQLInfoPacketType.SUB_TYPE, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH,
+                FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
         FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
-        assertThat(actualReturnPacket.getDescribeBind().size(), is(2));
-        FirebirdPacketPayload blobPayload = mock(FirebirdPacketPayload.class);
-        actualReturnPacket.getDescribeBind().get(0).write(blobPayload);
-        verify(blobPayload).writeInt4LE(FirebirdBinaryColumnType.BLOB.getValue() + 1);
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(5));
+        FirebirdPacketPayload textBlobPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(0).write(textBlobPayload);
+        verify(textBlobPayload).writeInt4LE(FirebirdBinaryColumnType.BLOB.getValue() + 1);
+        verify(textBlobPayload).writeInt4LE(1);
+        FirebirdPacketPayload binaryBlobPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(1).write(binaryBlobPayload);
+        verify(binaryBlobPayload).writeInt4LE(FirebirdBinaryColumnType.BLOB.getValue() + 1);
+        verify(binaryBlobPayload).writeInt4LE(0);
+        FirebirdPacketPayload abbreviatedTextBlobPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(2).write(abbreviatedTextBlobPayload);
+        verify(abbreviatedTextBlobPayload).writeInt4LE(1);
+        FirebirdPacketPayload characterSetBlobPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(3).write(characterSetBlobPayload);
+        verify(characterSetBlobPayload).writeInt4LE(1);
         FirebirdPacketPayload domainPayload = mock(FirebirdPacketPayload.class);
-        actualReturnPacket.getDescribeBind().get(1).write(domainPayload);
+        actualReturnPacket.getDescribeBind().get(4).write(domainPayload);
         verify(domainPayload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
         verify(domainPayload).writeInt4LE(32765);
     }

@@ -117,6 +117,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Firebird prepare transaction command executor.
@@ -135,6 +137,12 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     private static final int MAX_FLOAT_PRECISION = 24;
     
     private static final Collection<String> COMPARISON_OPERATORS = new HashSet<>(Arrays.asList("=", "<>", "!=", ">", ">=", "<", "<=", "<=>", "IS DISTINCT FROM", "IS NOT DISTINCT FROM"));
+    
+    private static final List<String> BLOB_SUB_TYPE_NAMES = Arrays.asList("BINARY", "TEXT", "BLR", "ACL", "RANGES", "SUMMARY", "FORMAT", "TRANSACTION_DESCRIPTION", "EXTERNAL_FILE_DESCRIPTION");
+    
+    private static final Pattern BLOB_SUB_TYPE_PATTERN = Pattern.compile("SUB_TYPE\\s+(\\w+)|,\\s*(\\w+)\\s*\\)");
+    
+    private static final Pattern BLOB_CHARACTER_SET_PATTERN = Pattern.compile("\\bCHAR(ACTER)?\\s+SET\\b");
     
     private static final Map<String, Integer> CAST_DATA_TYPES = new HashMap<>(22, 1F);
     
@@ -598,6 +606,23 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             putCastDataType(((BinaryOperationExpression) expr).getRight(), castDataTypes);
             return;
         }
+        if (expr instanceof BetweenExpression) {
+            putCastDataType(((BetweenExpression) expr).getLeft(), castDataTypes);
+            putCastDataType(((BetweenExpression) expr).getBetweenExpr(), castDataTypes);
+            putCastDataType(((BetweenExpression) expr).getAndExpr(), castDataTypes);
+            return;
+        }
+        if (expr instanceof InExpression) {
+            putCastDataType(((InExpression) expr).getLeft(), castDataTypes);
+            putCastDataType(((InExpression) expr).getRight(), castDataTypes);
+            return;
+        }
+        if (expr instanceof ListExpression) {
+            for (ExpressionSegment each : ((ListExpression) expr).getItems()) {
+                putCastDataType(each, castDataTypes);
+            }
+            return;
+        }
         if (!(expr instanceof FunctionSegment)) {
             return;
         }
@@ -628,7 +653,9 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         int maxColumnLength = Types.CHAR == castDataType.get() ? MAX_CHAR_LENGTH : MAX_VARCHAR_LENGTH;
         int columnLength = dataType.getDataTypeLength().map(optional -> Math.min(optional.getPrecision() * MAX_BYTES_PER_CHARACTER, maxColumnLength))
                 .orElse(Types.CHAR == castDataType.get() ? MAX_BYTES_PER_CHARACTER : MAX_VARCHAR_LENGTH);
-        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, idx, LITERAL_TABLE, column, null, null, owner, columnLength, false, null));
+        boolean blobColumn = Types.BLOB == castDataType.get();
+        Integer blobSubtype = blobColumn ? getCastBlobSubtype(dataType.getDataTypeName().toUpperCase(Locale.ENGLISH)) : null;
+        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, idx, LITERAL_TABLE, column, null, null, owner, columnLength, blobColumn, blobSubtype));
     }
     
     private Optional<Integer> findCastDataType(final DataTypeSegment dataType) {
@@ -640,6 +667,15 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             return Optional.of(Types.DOUBLE);
         }
         return Optional.ofNullable(CAST_DATA_TYPES.get(dataTypeName));
+    }
+    
+    private int getCastBlobSubtype(final String dataTypeName) {
+        Matcher matcher = BLOB_SUB_TYPE_PATTERN.matcher(dataTypeName);
+        if (!matcher.find()) {
+            return BLOB_SUB_TYPE_NAMES.indexOf(BLOB_CHARACTER_SET_PATTERN.matcher(dataTypeName).find() ? "TEXT" : "BINARY");
+        }
+        String subtype = null == matcher.group(1) ? matcher.group(2) : matcher.group(1);
+        return Character.isDigit(subtype.charAt(0)) ? Integer.parseInt(subtype) : BLOB_SUB_TYPE_NAMES.indexOf(subtype);
     }
     
     private void processUnknownParameter(final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems, final int idx) {

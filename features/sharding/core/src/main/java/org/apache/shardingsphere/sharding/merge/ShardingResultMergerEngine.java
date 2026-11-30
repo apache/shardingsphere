@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.sharding.merge;
 
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.InsertStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
@@ -58,6 +59,7 @@ public final class ShardingResultMergerEngine implements ResultMergerEngine<Shar
         return new TransparentResultMerger();
     }
     
+    @HighFrequencyInvocation
     private boolean isShardingInsertWithReturning(final ShardingRule shardingRule, final InsertStatement insertStatement) {
         return insertStatement.getReturning().isPresent() && insertStatement.getTable().map(optional -> shardingRule.isShardingTable(optional.getTableName().getIdentifier().getValue())).orElse(false);
     }
