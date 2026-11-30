@@ -45,8 +45,6 @@ public final class FirebirdBlrRowMetadata {
     /**
      * Parse FirebirdBlrRowMetadata from BLR buffer.
      *
-     * <p>Character set and length are kept for {@code blr_text2} and {@code blr_varying2} columns; other columns get {@code 0}.</p>
-     *
      * @param blrBuffer BLR buffer
      * @return row binary
      */
