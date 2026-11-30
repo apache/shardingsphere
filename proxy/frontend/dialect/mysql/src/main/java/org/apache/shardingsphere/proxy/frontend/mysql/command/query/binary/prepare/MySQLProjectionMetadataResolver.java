@@ -32,6 +32,7 @@ import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
+import org.apache.shardingsphere.proxy.backend.mysql.response.header.query.MySQLQueryHeaderBuilder;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeaderBuilderEngine;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
@@ -88,16 +89,20 @@ public final class MySQLProjectionMetadataResolver {
             DatabaseType actualType = null;
             for (int columnIndex = 1; columnIndex <= visibleColumnCount; columnIndex++) {
                 QueryHeader queryHeader = queryHeaderBuilderEngine.build(selectStatementContext, resultSetMetaData, database, columnIndex);
-                boolean mysqlDatetime = !federationEnabled && isDatetime(actualResultSetMetaData, columnIndex);
-                if (mysqlDatetime) {
+                boolean mysqlTemporal = !federationEnabled && isTemporal(actualResultSetMetaData, columnIndex, queryHeader.getDecimals());
+                if (mysqlTemporal) {
                     if (null == actualType) {
                         actualType = DatabaseTypeFactory.get(actualPreparedStatement.getConnection().getMetaData());
                     }
-                    mysqlDatetime = "MySQL".equals(actualType.getType());
+                    mysqlTemporal = "MySQL".equals(actualType.getType());
                 }
-                MySQLBinaryColumnType columnType = mysqlDatetime && Types.TIMESTAMP == queryHeader.getColumnType()
-                        ? MySQLBinaryColumnType.DATETIME
-                        : MySQLBinaryColumnType.valueOfJDBCType(queryHeader.getColumnType());
+                if (mysqlTemporal) {
+                    MySQLQueryHeaderBuilder.appendTemporalPrecision(queryHeader);
+                }
+                MySQLBinaryColumnType columnType = mysqlTemporal && Types.TIMESTAMP == queryHeader.getColumnType()
+                        && "DATETIME".equalsIgnoreCase(actualResultSetMetaData.getColumnTypeName(columnIndex))
+                                ? MySQLBinaryColumnType.DATETIME
+                                : MySQLBinaryColumnType.valueOfJDBCType(queryHeader.getColumnType());
                 result.add(createMySQLColumnDefinition41Packet(queryHeader, characterSet, columnType));
             }
             return result;
@@ -112,14 +117,16 @@ public final class MySQLProjectionMetadataResolver {
         return result;
     }
     
-    private static boolean isDatetime(final ResultSetMetaData resultSetMetaData, final int columnIndex) throws SQLException {
-        return Types.TIMESTAMP == resultSetMetaData.getColumnType(columnIndex) && "DATETIME".equalsIgnoreCase(resultSetMetaData.getColumnTypeName(columnIndex));
+    private static boolean isTemporal(final ResultSetMetaData resultSetMetaData, final int columnIndex, final int decimals) throws SQLException {
+        return Types.TIMESTAMP == resultSetMetaData.getColumnType(columnIndex) && ("DATETIME".equalsIgnoreCase(resultSetMetaData.getColumnTypeName(columnIndex))
+                || 0 == decimals && "TIMESTAMP".equalsIgnoreCase(resultSetMetaData.getColumnTypeName(columnIndex)));
     }
     
     private static MySQLColumnDefinition41Packet createMySQLColumnDefinition41Packet(final QueryHeader queryHeader, final int characterSet, final MySQLBinaryColumnType columnType) {
         int actualCharacterSet = BINARY_TYPES.contains(queryHeader.getColumnType()) ? MySQLCharacterSets.BINARY.getId() : characterSet;
+        int decimals = (int) queryHeader.getProtocolAttributes().getOrDefault(MySQLQueryHeaderBuilder.DECIMALS, queryHeader.getDecimals());
         return new MySQLColumnDefinition41Packet(actualCharacterSet, getColumnDefinitionFlag(queryHeader), queryHeader.getSchema(), queryHeader.getTable(), queryHeader.getTable(),
-                queryHeader.getColumnLabel(), queryHeader.getColumnName(), queryHeader.getColumnLength(), columnType, queryHeader.getDecimals(), false);
+                queryHeader.getColumnLabel(), queryHeader.getColumnName(), queryHeader.getColumnLength(), columnType, decimals, false);
     }
     
     private static int getColumnDefinitionFlag(final QueryHeader queryHeader) {

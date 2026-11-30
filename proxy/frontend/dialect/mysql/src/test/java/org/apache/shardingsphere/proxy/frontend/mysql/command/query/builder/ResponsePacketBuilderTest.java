@@ -106,8 +106,11 @@ class ResponsePacketBuilderTest {
     }
     
     private static Stream<Arguments> queryResponsePacketsProvider() {
-        QueryHeader mysqlDatetimeHeader = new QueryHeader("foo_db", "foo_table", "foo_datetime", "foo_datetime", Types.TIMESTAMP, "DATETIME", 26, 6, true, false, false, false);
+        QueryHeader mysqlDatetimeHeader = new QueryHeader("foo_db", "foo_table", "foo_datetime", "foo_datetime", Types.TIMESTAMP, "DATETIME", 26, 0, true, false, false, false);
         mysqlDatetimeHeader.getProtocolAttributes().put(MySQLQueryHeaderBuilder.COLUMN_TYPE, MySQLBinaryColumnType.DATETIME);
+        mysqlDatetimeHeader.getProtocolAttributes().put(MySQLQueryHeaderBuilder.DECIMALS, 6);
+        QueryHeader mysqlTimestampHeader = new QueryHeader("foo_db", "foo_table", "foo_timestamp", "foo_timestamp", Types.TIMESTAMP, "TIMESTAMP", 23, 0, true, false, false, false);
+        mysqlTimestampHeader.getProtocolAttributes().put(MySQLQueryHeaderBuilder.DECIMALS, 3);
         return Stream.of(
                 Arguments.of(
                         "Non-binary column uses session charset and unsigned/auto_increment flags",
@@ -161,6 +164,7 @@ class ResponsePacketBuilderTest {
                 Arguments.of("time-microseconds", new QueryHeader("foo_db", "foo_table", "foo_time", "foo_time", Types.TIME, "TIME", 17, 6, true, false, false, false),
                         SESSION_CHARACTER_SET, 0, MySQLCharacterSets.BINARY.getId(), MySQLBinaryColumnType.TIME, 0, 6),
                 Arguments.of("mysql-datetime", mysqlDatetimeHeader, SESSION_CHARACTER_SET, 0, SESSION_CHARACTER_SET, MySQLBinaryColumnType.DATETIME, 0, 6),
+                Arguments.of("mysql-timestamp-precision", mysqlTimestampHeader, SESSION_CHARACTER_SET, 0, SESSION_CHARACTER_SET, MySQLBinaryColumnType.TIMESTAMP, 0, 3),
                 Arguments.of("timestamp", new QueryHeader("foo_db", "foo_table", "foo_timestamp", "foo_timestamp", Types.TIMESTAMP, "TIMESTAMP", 26, 6, true, false, false, false),
                         SESSION_CHARACTER_SET, 0, SESSION_CHARACTER_SET, MySQLBinaryColumnType.TIMESTAMP, 0, 6),
                 Arguments.of("unconfirmed-datetime", new QueryHeader("foo_db", "foo_table", "foo_datetime", "foo_datetime", Types.TIMESTAMP, "DATETIME", 26, 6, true, false, false, false),

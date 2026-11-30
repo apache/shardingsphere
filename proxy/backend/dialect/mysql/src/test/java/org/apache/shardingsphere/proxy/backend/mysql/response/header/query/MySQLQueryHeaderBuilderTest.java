@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.proxy.backend.mysql.response.header.query;
 
+import com.google.common.collect.ImmutableMap;
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeFactory;
@@ -88,6 +89,23 @@ class MySQLQueryHeaderBuilderTest {
                 Arguments.of("unknown-width", Types.TIME, 0, 0, 0),
                 Arguments.of("excessive-width", Types.TIME, 18, 0, 0),
                 Arguments.of("non-time", Types.INTEGER, 14, 0, 0));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("temporalPrecisionArguments")
+    void assertAppendTemporalPrecision(final String name, final int columnLength, final int decimals, final int expected) {
+        QueryHeader actual = new QueryHeader("foo_db", "foo_table", "foo_datetime", "foo_datetime", Types.TIMESTAMP, "DATETIME", columnLength, decimals, true, false, false, false);
+        MySQLQueryHeaderBuilder.appendTemporalPrecision(actual);
+        assertThat(actual.getProtocolAttributes().getOrDefault(MySQLQueryHeaderBuilder.DECIMALS, actual.getDecimals()), is(expected));
+    }
+    
+    private static Stream<Arguments> temporalPrecisionArguments() {
+        return Stream.of(
+                Arguments.of("whole-second", 19, 0, 0),
+                Arguments.of("one-fractional-digit", 21, 0, 1),
+                Arguments.of("milliseconds", 23, 0, 3),
+                Arguments.of("microseconds", 26, 0, 6),
+                Arguments.of("explicit-scale", 26, 3, 3));
     }
     
     @Test
@@ -190,10 +208,11 @@ class MySQLQueryHeaderBuilderTest {
     }
     
     @ParameterizedTest(name = "{0}")
-    @MethodSource("datetimeStorageArguments")
-    void assertAppendProtocolAttributesWithDatetime(final String name, final DatabaseType storageType, final Map<String, Object> expected) throws SQLException {
+    @MethodSource("temporalStorageArguments")
+    void assertAppendProtocolAttributesWithTemporalPrecision(final String name, final String typeName, final int columnLength, final int decimals,
+                                                             final DatabaseType storageType, final Map<String, Object> expected) throws SQLException {
         mockFederationRule();
-        QueryHeader actual = new QueryHeader("foo_db", "foo_table", "foo_datetime", "foo_datetime", Types.TIMESTAMP, "DATETIME", 26, 6, true, false, false, false);
+        QueryHeader actual = new QueryHeader("foo_db", "foo_table", "foo_temporal", "foo_temporal", Types.TIMESTAMP, typeName, columnLength, decimals, true, false, false, false);
         ResultSet resultSet = mock(ResultSet.class, RETURNS_DEEP_STUBS);
         when(DatabaseTypeFactory.get(resultSet.getStatement().getConnection().getMetaData())).thenReturn(storageType);
         queryHeaderBuilder.appendProtocolAttributes(Collections.singleton(actual), resultSet);
@@ -209,20 +228,32 @@ class MySQLQueryHeaderBuilderTest {
         return result;
     }
     
-    private static Stream<Arguments> datetimeStorageArguments() {
+    private static Stream<Arguments> temporalStorageArguments() {
+        DatabaseType mysql = TypedSPILoader.getService(DatabaseType.class, "MySQL");
         DatabaseType sqlserver = mock(DatabaseType.class);
         when(sqlserver.getType()).thenReturn("SQLServer");
         return Stream.of(
-                Arguments.of("mysql", TypedSPILoader.getService(DatabaseType.class, "MySQL"), Collections.singletonMap(MySQLQueryHeaderBuilder.COLUMN_TYPE, MySQLBinaryColumnType.DATETIME)),
-                Arguments.of("sqlserver", sqlserver, Collections.emptyMap()),
-                Arguments.of("mysql-trunk-only", TypedSPILoader.getService(DatabaseType.class, "H2"), Collections.emptyMap()));
+                Arguments.of("mysql-explicit-scale", "DATETIME", 26, 6, mysql, Collections.singletonMap(MySQLQueryHeaderBuilder.COLUMN_TYPE, MySQLBinaryColumnType.DATETIME)),
+                Arguments.of("sqlserver-explicit-scale", "DATETIME", 26, 6, sqlserver, Collections.emptyMap()),
+                Arguments.of("mysql-trunk-only-explicit-scale", "DATETIME", 26, 6, TypedSPILoader.getService(DatabaseType.class, "H2"), Collections.emptyMap()),
+                Arguments.of("datetime-whole-second", "DATETIME", 19, 0, mysql, Collections.singletonMap(MySQLQueryHeaderBuilder.COLUMN_TYPE, MySQLBinaryColumnType.DATETIME)),
+                Arguments.of("datetime-milliseconds", "DATETIME", 23, 0, mysql,
+                        ImmutableMap.of(MySQLQueryHeaderBuilder.COLUMN_TYPE, MySQLBinaryColumnType.DATETIME, MySQLQueryHeaderBuilder.DECIMALS, 3)),
+                Arguments.of("datetime-microseconds", "DATETIME", 26, 0, mysql,
+                        ImmutableMap.of(MySQLQueryHeaderBuilder.COLUMN_TYPE, MySQLBinaryColumnType.DATETIME, MySQLQueryHeaderBuilder.DECIMALS, 6)),
+                Arguments.of("timestamp-whole-second", "TIMESTAMP", 19, 0, mysql, Collections.emptyMap()),
+                Arguments.of("timestamp-milliseconds", "TIMESTAMP", 23, 0, mysql, Collections.singletonMap(MySQLQueryHeaderBuilder.DECIMALS, 3)),
+                Arguments.of("timestamp-microseconds", "TIMESTAMP", 26, 0, mysql, Collections.singletonMap(MySQLQueryHeaderBuilder.DECIMALS, 6)),
+                Arguments.of("sqlserver-datetime", "DATETIME", 26, 0, sqlserver, Collections.emptyMap()),
+                Arguments.of("sqlserver-timestamp", "TIMESTAMP", 26, 0, sqlserver, Collections.emptyMap()),
+                Arguments.of("mysql-trunk-only", "TIMESTAMP", 26, 0, TypedSPILoader.getService(DatabaseType.class, "H2"), Collections.emptyMap()));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("nonDatetimeArguments")
-    void assertAppendProtocolAttributesWithoutDatetime(final String name, final int jdbcType, final String typeName) throws SQLException {
+    void assertAppendProtocolAttributesWithoutDatetime(final String name, final int jdbcType, final String typeName, final int decimals) throws SQLException {
         mockFederationRule();
-        QueryHeader actual = new QueryHeader("foo_db", "foo_table", "foo_column", "foo_column", jdbcType, typeName, 26, 6, true, false, false, false);
+        QueryHeader actual = new QueryHeader("foo_db", "foo_table", "foo_column", "foo_column", jdbcType, typeName, 26, decimals, true, false, false, false);
         ResultSet resultSet = mock(ResultSet.class);
         queryHeaderBuilder.appendProtocolAttributes(Collections.singleton(actual), resultSet);
         assertTrue(actual.getProtocolAttributes().isEmpty());
@@ -230,7 +261,8 @@ class MySQLQueryHeaderBuilderTest {
     }
     
     private static Stream<Arguments> nonDatetimeArguments() {
-        return Stream.of(Arguments.of("non-temporal", Types.INTEGER, "INTEGER"), Arguments.of("timestamp", Types.TIMESTAMP, "TIMESTAMP"), Arguments.of("missing-type-name", Types.TIMESTAMP, ""));
+        return Stream.of(Arguments.of("non-temporal", Types.INTEGER, "INTEGER", 6), Arguments.of("timestamp", Types.TIMESTAMP, "TIMESTAMP", 6),
+                Arguments.of("missing-type-name", Types.TIMESTAMP, "", 0));
     }
     
     @Test
@@ -251,11 +283,13 @@ class MySQLQueryHeaderBuilderTest {
     @Test
     void assertAppendProtocolAttributesWithFederationEnabled() throws SQLException {
         SQLFederationRule federationRule = mockFederationRule();
-        QueryHeader actual = new QueryHeader("foo_db", "foo_table", "foo_datetime", "foo_datetime", Types.TIMESTAMP, "DATETIME", 26, 6, true, false, false, false);
+        QueryHeader actualDatetime = new QueryHeader("foo_db", "foo_table", "foo_datetime", "foo_datetime", Types.TIMESTAMP, "DATETIME", 26, 0, true, false, false, false);
+        QueryHeader actualTimestamp = new QueryHeader("foo_db", "foo_table", "foo_timestamp", "foo_timestamp", Types.TIMESTAMP, "TIMESTAMP", 26, 0, true, false, false, false);
         when(federationRule.isSqlFederationEnabled()).thenReturn(true);
         ResultSet resultSet = mock(ResultSet.class);
-        queryHeaderBuilder.appendProtocolAttributes(Collections.singleton(actual), resultSet);
-        assertTrue(actual.getProtocolAttributes().isEmpty());
+        queryHeaderBuilder.appendProtocolAttributes(Arrays.asList(actualDatetime, actualTimestamp), resultSet);
+        assertTrue(actualDatetime.getProtocolAttributes().isEmpty());
+        assertTrue(actualTimestamp.getProtocolAttributes().isEmpty());
         verifyNoInteractions(resultSet);
     }
 }

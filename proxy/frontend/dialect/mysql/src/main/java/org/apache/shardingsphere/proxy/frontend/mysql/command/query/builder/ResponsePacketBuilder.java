@@ -69,8 +69,9 @@ public final class ResponsePacketBuilder {
         for (QueryHeader each : queryHeaders) {
             int characterSet = BINARY_TYPES.contains(each.getColumnType()) || Types.TIME == each.getColumnType() ? MySQLCharacterSets.BINARY.getId() : sessionCharacterSet;
             MySQLBinaryColumnType columnType = (MySQLBinaryColumnType) each.getProtocolAttributes().get(MySQLQueryHeaderBuilder.COLUMN_TYPE);
+            int decimals = (int) each.getProtocolAttributes().getOrDefault(MySQLQueryHeaderBuilder.DECIMALS, each.getDecimals());
             result.add(new MySQLColumnDefinition41Packet(characterSet, getColumnDefinitionFlag(each), each.getSchema(), each.getTable(), each.getTable(), each.getColumnLabel(), each.getColumnName(),
-                    each.getColumnLength(), null == columnType ? MySQLBinaryColumnType.valueOfJDBCType(each.getColumnType()) : columnType, each.getDecimals(), false));
+                    each.getColumnLength(), null == columnType ? MySQLBinaryColumnType.valueOfJDBCType(each.getColumnType()) : columnType, decimals, false));
         }
         result.add(new MySQLEofPacket(statusFlags));
         return result;

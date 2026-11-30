@@ -74,16 +74,17 @@ class MySQLProjectionMetadataResolverTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("projectionArguments")
-    void assertResolveProjectionPackets(final String name, final int jdbcType, final String typeName, final int nullable, final DatabaseType storageType, final boolean federationEnabled,
-                                        final MySQLBinaryColumnType expectedColumnType, final int expectedFlags, final int expectedStorageLookups) throws SQLException {
+    void assertResolveProjectionPackets(final String name, final int jdbcType, final String typeName, final int columnLength, final int decimals, final int nullable, final DatabaseType storageType,
+                                        final boolean federationEnabled, final MySQLBinaryColumnType expectedColumnType, final int expectedFlags, final int expectedDecimals,
+                                        final int expectedStorageLookups) throws SQLException {
         SelectStatementContext selectStatementContext = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
         when(selectStatementContext.getTablesContext().getDatabaseName()).thenReturn(Optional.of("foo_db"));
         when(selectStatementContext.getProjectionsContext().getExpandProjections()).thenReturn(Collections.nCopies(2, mock(Projection.class)));
         PreparedStatement preparedStatement = mock(PreparedStatement.class, RETURNS_DEEP_STUBS);
         ResultSetMetaData resultSetMetaData = mock(ResultSetMetaData.class);
         when(preparedStatement.getMetaData()).thenReturn(resultSetMetaData);
-        mockResultSetMetaData(resultSetMetaData, jdbcType, typeName, nullable, 2);
-        if (Types.TIMESTAMP == jdbcType && "DATETIME".equalsIgnoreCase(typeName) && !federationEnabled) {
+        mockResultSetMetaData(resultSetMetaData, jdbcType, typeName, nullable, 2, columnLength, decimals);
+        if (0 != expectedStorageLookups) {
             Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
             when(preparedStatement.getConnection()).thenReturn(connection);
             when(DatabaseTypeFactory.get(connection.getMetaData())).thenReturn(storageType);
@@ -103,19 +104,24 @@ class MySQLProjectionMetadataResolverTest {
             payload.skipReserved(4);
             assertThat(payload.readInt1(), is(expectedColumnType.getValue()));
             assertThat(payload.readInt2(), is(expectedFlags));
+            assertThat(payload.readInt1(), is(expectedDecimals));
         }
         verify(preparedStatement, times(expectedStorageLookups)).getConnection();
         verify(preparedStatement).close();
     }
     
-    private void mockResultSetMetaData(final ResultSetMetaData resultSetMetaData, final int jdbcType, final String typeName, final int nullable, final int columnCount) throws SQLException {
+    private void mockResultSetMetaData(final ResultSetMetaData resultSetMetaData, final int jdbcType, final String typeName, final int nullable, final int columnCount, final int columnLength,
+                                       final int decimals) throws SQLException {
         when(resultSetMetaData.getColumnCount()).thenReturn(columnCount);
         for (int columnIndex = 1; columnIndex <= columnCount; columnIndex++) {
             when(resultSetMetaData.getColumnName(columnIndex)).thenReturn("content" + columnIndex);
             when(resultSetMetaData.getColumnLabel(columnIndex)).thenReturn("content" + columnIndex);
             when(resultSetMetaData.getColumnType(columnIndex)).thenReturn(jdbcType);
             when(resultSetMetaData.getColumnTypeName(columnIndex)).thenReturn(typeName);
-            when(resultSetMetaData.getColumnDisplaySize(columnIndex)).thenReturn(1024);
+            when(resultSetMetaData.getColumnDisplaySize(columnIndex)).thenReturn(columnLength);
+            if (0 != decimals) {
+                when(resultSetMetaData.getScale(columnIndex)).thenReturn(decimals);
+            }
             when(resultSetMetaData.isNullable(columnIndex)).thenReturn(nullable);
             when(resultSetMetaData.getTableName(columnIndex)).thenReturn("");
         }
@@ -156,19 +162,34 @@ class MySQLProjectionMetadataResolverTest {
         DatabaseType sqlserver = mock(DatabaseType.class);
         int expectedUnsignedFlag = MySQLColumnDefinitionFlag.UNSIGNED.getValue();
         return Stream.of(
-                Arguments.of("character-large-object", Types.CLOB, "BLOB SUB_TYPE TEXT", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.BLOB,
-                        MySQLColumnDefinitionFlag.BLOB.getValue(), 0),
-                Arguments.of("unsigned-not-null-bigint", Types.BIGINT, "BIGINT UNSIGNED", ResultSetMetaData.columnNoNulls, mysql, false, MySQLBinaryColumnType.LONGLONG,
-                        expectedUnsignedFlag | MySQLColumnDefinitionFlag.NOT_NULL.getValue(), 0),
-                Arguments.of("mysql-datetime", Types.TIMESTAMP, "DATETIME", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.DATETIME, expectedUnsignedFlag, 1),
-                Arguments.of("case-insensitive-datetime", Types.TIMESTAMP, "datetime", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.DATETIME, expectedUnsignedFlag, 1),
-                Arguments.of("federation-enabled", Types.TIMESTAMP, "DATETIME", ResultSetMetaData.columnNullable, mysql, true, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0),
-                Arguments.of("mysql-trunk-only-datetime", Types.TIMESTAMP, "DATETIME", ResultSetMetaData.columnNullable, TypedSPILoader.getService(DatabaseType.class, "H2"), false,
-                        MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 1),
-                Arguments.of("sqlserver-datetime", Types.TIMESTAMP, "DATETIME", ResultSetMetaData.columnNullable, sqlserver, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 1),
-                Arguments.of("timestamp", Types.TIMESTAMP, "TIMESTAMP", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0),
-                Arguments.of("date", Types.DATE, "DATETIME", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.DATE, expectedUnsignedFlag, 0),
-                Arguments.of("missing-type-name", Types.TIMESTAMP, "", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0));
+                Arguments.of("character-large-object", Types.CLOB, "BLOB SUB_TYPE TEXT", 1024, 0, ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.BLOB,
+                        MySQLColumnDefinitionFlag.BLOB.getValue(), 0, 0),
+                Arguments.of("unsigned-not-null-bigint", Types.BIGINT, "BIGINT UNSIGNED", 1024, 0, ResultSetMetaData.columnNoNulls, mysql, false, MySQLBinaryColumnType.LONGLONG,
+                        expectedUnsignedFlag | MySQLColumnDefinitionFlag.NOT_NULL.getValue(), 0, 0),
+                Arguments.of("mysql-datetime-whole-second", Types.TIMESTAMP, "DATETIME", 19, 0, ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.DATETIME, expectedUnsignedFlag, 0,
+                        1),
+                Arguments.of("mysql-datetime-milliseconds", Types.TIMESTAMP, "DATETIME", 23, 0, ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.DATETIME, expectedUnsignedFlag, 3,
+                        1),
+                Arguments.of("case-insensitive-datetime", Types.TIMESTAMP, "datetime", 26, 0, ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.DATETIME, expectedUnsignedFlag, 6,
+                        1),
+                Arguments.of("datetime-explicit-scale", Types.TIMESTAMP, "DATETIME", 26, 3, ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.DATETIME, expectedUnsignedFlag, 3, 1),
+                Arguments.of("federation-enabled", Types.TIMESTAMP, "DATETIME", 26, 0, ResultSetMetaData.columnNullable, mysql, true, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0, 0),
+                Arguments.of("federation-timestamp", Types.TIMESTAMP, "TIMESTAMP", 26, 0, ResultSetMetaData.columnNullable, mysql, true, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0, 0),
+                Arguments.of("mysql-trunk-only-datetime", Types.TIMESTAMP, "DATETIME", 26, 0, ResultSetMetaData.columnNullable, TypedSPILoader.getService(DatabaseType.class, "H2"), false,
+                        MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0, 1),
+                Arguments.of("sqlserver-datetime", Types.TIMESTAMP, "DATETIME", 26, 0, ResultSetMetaData.columnNullable, sqlserver, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0, 1),
+                Arguments.of("sqlserver-timestamp", Types.TIMESTAMP, "TIMESTAMP", 26, 0, ResultSetMetaData.columnNullable, sqlserver, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0,
+                        1),
+                Arguments.of("timestamp-whole-second", Types.TIMESTAMP, "TIMESTAMP", 19, 0, ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0,
+                        1),
+                Arguments.of("timestamp-milliseconds", Types.TIMESTAMP, "TIMESTAMP", 23, 0, ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 3,
+                        1),
+                Arguments.of("timestamp-microseconds", Types.TIMESTAMP, "TIMESTAMP", 26, 0, ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 6,
+                        1),
+                Arguments.of("timestamp-explicit-scale", Types.TIMESTAMP, "TIMESTAMP", 26, 3, ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 3,
+                        0),
+                Arguments.of("date", Types.DATE, "DATETIME", 1024, 0, ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.DATE, expectedUnsignedFlag, 0, 0),
+                Arguments.of("missing-type-name", Types.TIMESTAMP, "", 26, 0, ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0, 0));
     }
     
     @Test
@@ -181,7 +202,7 @@ class MySQLProjectionMetadataResolverTest {
         PreparedStatement preparedStatement = mock(PreparedStatement.class);
         ResultSetMetaData resultSetMetaData = mock(ResultSetMetaData.class);
         when(preparedStatement.getMetaData()).thenReturn(resultSetMetaData);
-        mockResultSetMetaData(resultSetMetaData, Types.VARCHAR, "VARCHAR", ResultSetMetaData.columnNullable, 3);
+        mockResultSetMetaData(resultSetMetaData, Types.VARCHAR, "VARCHAR", ResultSetMetaData.columnNullable, 3, 1024, 0);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
         MySQLServerPreparedStatement serverPreparedStatement = mock(MySQLServerPreparedStatement.class);
         when(MySQLPreparedStatementMetadataFactory.load(connectionSession, serverPreparedStatement)).thenReturn(preparedStatement);
