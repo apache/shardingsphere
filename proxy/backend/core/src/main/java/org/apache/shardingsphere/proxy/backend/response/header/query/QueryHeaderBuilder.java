@@ -24,6 +24,7 @@ import org.apache.shardingsphere.infra.spi.annotation.SingletonSPI;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Collection;
 
 /**
  * Query header builder.
@@ -45,12 +46,12 @@ public interface QueryHeaderBuilder extends DatabaseTypedSPI {
     QueryHeader build(ShardingSphereResultSetMetaData resultSetMetaData, ShardingSphereDatabase database, String columnName, String columnLabel, int columnIndex) throws SQLException;
     
     /**
-     * Append protocol attributes to a query header built by this builder before it is published.
+     * Append protocol attributes to query headers.
      *
-     * @param queryHeader query header
+     * @param queryHeaders query headers
      * @param resultSet JDBC result set
      * @throws SQLException SQL exception
      */
-    default void appendProtocolAttributes(final QueryHeader queryHeader, final ResultSet resultSet) throws SQLException {
+    default void appendProtocolAttributes(final Collection<QueryHeader> queryHeaders, final ResultSet resultSet) throws SQLException {
     }
 }

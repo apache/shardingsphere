@@ -19,6 +19,8 @@ package org.apache.shardingsphere.proxy.frontend.mysql.command.query.binary.prep
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeFactory;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLCharacterSets;
 import org.apache.shardingsphere.database.protocol.mysql.packet.MySQLPacket;
@@ -26,6 +28,7 @@ import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.My
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.MySQLColumnDefinitionFlag;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetMetaData;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetUtils;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
@@ -33,6 +36,7 @@ import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeaderBuilderEngine;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.mysql.command.query.binary.MySQLServerPreparedStatement;
+import org.apache.shardingsphere.sqlfederation.rule.SQLFederationRule;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSetMetaData;
@@ -65,6 +69,7 @@ public final class MySQLProjectionMetadataResolver {
      * @return column definition packets
      * @throws SQLException SQL exception
      */
+    @HighFrequencyInvocation
     public static Collection<MySQLPacket> resolveProjectionPackets(final ConnectionSession connectionSession, final MySQLServerPreparedStatement preparedStatement,
                                                                    final SelectStatementContext selectStatementContext, final int characterSet) throws SQLException {
         try (PreparedStatement actualPreparedStatement = MySQLPreparedStatementMetadataFactory.load(connectionSession, preparedStatement)) {
@@ -78,9 +83,22 @@ public final class MySQLProjectionMetadataResolver {
             QueryHeaderBuilderEngine queryHeaderBuilderEngine = new QueryHeaderBuilderEngine(database.getProtocolType());
             int visibleColumnCount = ShardingSphereResultSetUtils.getVisibleColumnCount(selectStatementContext, actualResultSetMetaData);
             Collection<MySQLPacket> result = new ArrayList<>(visibleColumnCount);
+            boolean federationEnabled = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getSingleRule(SQLFederationRule.class)
+                    .isSqlFederationEnabled();
+            DatabaseType actualType = null;
             for (int columnIndex = 1; columnIndex <= visibleColumnCount; columnIndex++) {
                 QueryHeader queryHeader = queryHeaderBuilderEngine.build(selectStatementContext, resultSetMetaData, database, columnIndex);
-                result.add(createMySQLColumnDefinition41Packet(queryHeader, characterSet));
+                boolean mysqlDatetime = !federationEnabled && isDatetime(actualResultSetMetaData, columnIndex);
+                if (mysqlDatetime) {
+                    if (null == actualType) {
+                        actualType = DatabaseTypeFactory.get(actualPreparedStatement.getConnection().getMetaData());
+                    }
+                    mysqlDatetime = "MySQL".equals(actualType.getType());
+                }
+                MySQLBinaryColumnType columnType = mysqlDatetime && Types.TIMESTAMP == queryHeader.getColumnType()
+                        ? MySQLBinaryColumnType.DATETIME
+                        : MySQLBinaryColumnType.valueOfJDBCType(queryHeader.getColumnType());
+                result.add(createMySQLColumnDefinition41Packet(queryHeader, characterSet, columnType));
             }
             return result;
         }
@@ -94,11 +112,14 @@ public final class MySQLProjectionMetadataResolver {
         return result;
     }
     
-    private static MySQLColumnDefinition41Packet createMySQLColumnDefinition41Packet(final QueryHeader queryHeader, final int characterSet) {
+    private static boolean isDatetime(final ResultSetMetaData resultSetMetaData, final int columnIndex) throws SQLException {
+        return Types.TIMESTAMP == resultSetMetaData.getColumnType(columnIndex) && "DATETIME".equalsIgnoreCase(resultSetMetaData.getColumnTypeName(columnIndex));
+    }
+    
+    private static MySQLColumnDefinition41Packet createMySQLColumnDefinition41Packet(final QueryHeader queryHeader, final int characterSet, final MySQLBinaryColumnType columnType) {
         int actualCharacterSet = BINARY_TYPES.contains(queryHeader.getColumnType()) ? MySQLCharacterSets.BINARY.getId() : characterSet;
         return new MySQLColumnDefinition41Packet(actualCharacterSet, getColumnDefinitionFlag(queryHeader), queryHeader.getSchema(), queryHeader.getTable(), queryHeader.getTable(),
-                queryHeader.getColumnLabel(), queryHeader.getColumnName(), queryHeader.getColumnLength(), MySQLBinaryColumnType.valueOfJDBCType(queryHeader.getColumnType()),
-                queryHeader.getDecimals(), false);
+                queryHeader.getColumnLabel(), queryHeader.getColumnName(), queryHeader.getColumnLength(), columnType, queryHeader.getDecimals(), false);
     }
     
     private static int getColumnDefinitionFlag(final QueryHeader queryHeader) {
