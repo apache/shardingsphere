@@ -348,7 +348,7 @@ class JDBCMemoryQueryResultTest {
     void assertGetInputStream() throws SQLException, IOException {
         JDBCMemoryQueryResult queryResult = new JDBCMemoryQueryResult(mockResultSet(), databaseType);
         queryResult.next();
-        assertThat(ByteStreams.toByteArray(queryResult.getInputStream(1, "Unicode")), is("1".getBytes(StandardCharsets.UTF_8)));
+        assertThat(ByteStreams.toByteArray(queryResult.getInputStream(1, "Unicode")), is("1".getBytes(StandardCharsets.UTF_16BE)));
     }
     
     @Test
@@ -367,7 +367,7 @@ class JDBCMemoryQueryResultTest {
         when(resultSet.getString(1)).thenReturn("é");
         JDBCMemoryQueryResult queryResult = new JDBCMemoryQueryResult(resultSet, databaseType);
         queryResult.next();
-        assertThat(ByteStreams.toByteArray(queryResult.getInputStream(1, "Unicode")), is(new byte[]{(byte) 0xC3, (byte) 0xA9}));
+        assertThat(ByteStreams.toByteArray(queryResult.getInputStream(1, "Unicode")), is(new byte[]{0x00, (byte) 0xE9}));
     }
     
     @Test
@@ -420,6 +420,40 @@ class JDBCMemoryQueryResultTest {
         JDBCMemoryQueryResult queryResult = new JDBCMemoryQueryResult(resultSet, databaseType);
         queryResult.next();
         assertThat(ByteStreams.toByteArray(queryResult.getInputStream(1, "Binary")), is("<foo>bar</foo>".getBytes(StandardCharsets.UTF_8)));
+    }
+    
+    @Test
+    void assertGetUnicodeInputStreamWithClob() throws SQLException, IOException {
+        ResultSet resultSet = getMockedResultSet(Types.CLOB);
+        Clob clob = mock(Clob.class);
+        when(clob.length()).thenReturn(1L);
+        when(clob.getSubString(1L, 1)).thenReturn("é");
+        when(resultSet.getClob(1)).thenReturn(clob);
+        JDBCMemoryQueryResult queryResult = new JDBCMemoryQueryResult(resultSet, databaseType);
+        queryResult.next();
+        assertThat(ByteStreams.toByteArray(queryResult.getInputStream(1, "Unicode")), is(new byte[]{0x00, (byte) 0xE9}));
+    }
+    
+    @Test
+    void assertGetAsciiInputStreamWithNonAsciiSQLXML() throws SQLException, IOException {
+        ResultSet resultSet = getMockedResultSet(Types.SQLXML);
+        SQLXML sqlXML = mock(SQLXML.class);
+        when(sqlXML.getString()).thenReturn("<foo>é</foo>");
+        when(resultSet.getObject(1)).thenReturn(sqlXML);
+        JDBCMemoryQueryResult queryResult = new JDBCMemoryQueryResult(resultSet, databaseType);
+        queryResult.next();
+        assertThat(ByteStreams.toByteArray(queryResult.getInputStream(1, "Ascii")), is("<foo>?</foo>".getBytes(StandardCharsets.US_ASCII)));
+    }
+    
+    @Test
+    void assertGetUnicodeInputStreamWithNonAsciiSQLXML() throws SQLException, IOException {
+        ResultSet resultSet = getMockedResultSet(Types.SQLXML);
+        SQLXML sqlXML = mock(SQLXML.class);
+        when(sqlXML.getString()).thenReturn("<foo>é</foo>");
+        when(resultSet.getObject(1)).thenReturn(sqlXML);
+        JDBCMemoryQueryResult queryResult = new JDBCMemoryQueryResult(resultSet, databaseType);
+        queryResult.next();
+        assertThat(ByteStreams.toByteArray(queryResult.getInputStream(1, "Unicode")), is("<foo>é</foo>".getBytes(StandardCharsets.UTF_16BE)));
     }
     
     @Test

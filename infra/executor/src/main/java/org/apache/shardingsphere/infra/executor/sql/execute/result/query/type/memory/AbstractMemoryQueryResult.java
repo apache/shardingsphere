@@ -98,14 +98,27 @@ public abstract class AbstractMemoryQueryResult implements QueryResult {
         if (value instanceof Blob) {
             return ((Blob) value).getBinaryStream();
         }
+        if ("Unicode".equals(type)) {
+            return new ByteArrayInputStream(getString(value).getBytes(StandardCharsets.UTF_16BE));
+        }
         if (value instanceof Clob) {
             return ((Clob) value).getAsciiStream();
         }
         if (value instanceof SQLXML) {
-            return ((SQLXML) value).getBinaryStream();
+            return "Ascii".equals(type) ? new ByteArrayInputStream(((SQLXML) value).getString().getBytes(StandardCharsets.US_ASCII)) : ((SQLXML) value).getBinaryStream();
         }
         // TODO Support connection property character encoding
         return new ByteArrayInputStream(value.toString().getBytes("Ascii".equals(type) ? StandardCharsets.US_ASCII : StandardCharsets.UTF_8));
+    }
+    
+    private String getString(final Object value) throws SQLException {
+        if (value instanceof Clob) {
+            return ((Clob) value).getSubString(1L, (int) ((Clob) value).length());
+        }
+        if (value instanceof SQLXML) {
+            return ((SQLXML) value).getString();
+        }
+        return value.toString();
     }
     
     @Override
