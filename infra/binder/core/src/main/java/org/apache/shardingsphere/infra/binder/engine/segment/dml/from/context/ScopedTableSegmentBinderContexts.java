@@ -35,7 +35,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Table segment binder contexts of enclosing scopes, which keep every context for unqualified lookup and the scope of each context for owner lookup.
+ * Scoped table segment binder contexts.
  */
 @HighFrequencyInvocation
 public final class ScopedTableSegmentBinderContexts extends ForwardingMultimap<CaseInsensitiveString, TableSegmentBinderContext> {
@@ -62,10 +62,7 @@ public final class ScopedTableSegmentBinderContexts extends ForwardingMultimap<C
     }
     
     /**
-     * Get table segment binder contexts of the nearest scope which declares the owner.
-     *
-     * <p>When the owner is qualified, only a scope which declares the owner table in the qualified schema for dialects with schema support,
-     * or in the qualified database otherwise, is taken into account.</p>
+     * Get nearest scope table segment binder contexts.
      *
      * @param owner owner
      * @param databaseType database type
