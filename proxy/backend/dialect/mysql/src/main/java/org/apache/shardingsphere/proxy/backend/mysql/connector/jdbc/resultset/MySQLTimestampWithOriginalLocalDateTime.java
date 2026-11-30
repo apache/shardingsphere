@@ -15,7 +15,7 @@
  * limitations under the License.
  */
 
-package org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.util;
+package org.apache.shardingsphere.proxy.backend.mysql.connector.jdbc.resultset;
 
 import lombok.Getter;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
@@ -24,17 +24,17 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 
 /**
- * Timestamp retaining its original JDBC local date-time.
+ * MySQL timestamp retaining its original JDBC local date-time.
  */
 @Getter
-public final class TimestampWithOriginalLocalDateTime extends Timestamp {
+public final class MySQLTimestampWithOriginalLocalDateTime extends Timestamp {
     
     private static final long serialVersionUID = 1L;
     
     private final LocalDateTime originalLocalDateTime;
     
     @HighFrequencyInvocation
-    public TimestampWithOriginalLocalDateTime(final Timestamp timestamp, final LocalDateTime originalLocalDateTime) {
+    public MySQLTimestampWithOriginalLocalDateTime(final Timestamp timestamp, final LocalDateTime originalLocalDateTime) {
         super(timestamp.getTime());
         setNanos(timestamp.getNanos());
         this.originalLocalDateTime = originalLocalDateTime;

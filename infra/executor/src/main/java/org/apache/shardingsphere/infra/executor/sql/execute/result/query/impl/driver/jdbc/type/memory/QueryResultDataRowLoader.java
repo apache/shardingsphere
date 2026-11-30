@@ -20,14 +20,11 @@ package org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.d
 import org.apache.shardingsphere.database.connector.core.resultset.ResultSetMapper;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
-import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.util.TimestampWithOriginalLocalDateTime;
+import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResultValueConverter;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.type.memory.row.MemoryQueryResultDataRow;
 
 import java.sql.ResultSet;
-import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedList;
@@ -38,27 +35,25 @@ import java.util.List;
  */
 public final class QueryResultDataRowLoader {
     
-    private static final boolean[] EMPTY_TIMESTAMP_COLUMNS = new boolean[0];
-    
     private final DatabaseType databaseType;
     
-    private final boolean preserveTimestampWallTime;
+    private final QueryResultValueConverter valueConverter;
     
     @HighFrequencyInvocation
     public QueryResultDataRowLoader(final DatabaseType databaseType) {
-        this(databaseType, false);
+        this(databaseType, QueryResultValueConverter.IDENTITY);
     }
     
     /**
-     * Create a row loader with optional preservation of original MySQL TIMESTAMP wall times.
+     * Create a row loader with value conversion.
      *
      * @param databaseType database type
-     * @param preserveTimestampWallTime whether to retain original TIMESTAMP wall times
+     * @param valueConverter value converter
      */
     @HighFrequencyInvocation
-    public QueryResultDataRowLoader(final DatabaseType databaseType, final boolean preserveTimestampWallTime) {
+    public QueryResultDataRowLoader(final DatabaseType databaseType, final QueryResultValueConverter valueConverter) {
         this.databaseType = databaseType;
-        this.preserveTimestampWallTime = preserveTimestampWallTime;
+        this.valueConverter = valueConverter;
     }
     
     /**
@@ -76,34 +71,17 @@ public final class QueryResultDataRowLoader {
             return result;
         }
         ResultSetMapper resultSetMapper = new ResultSetMapper(databaseType);
-        boolean[] timestampColumns = getTimestampColumns(columnCount, resultSet);
         do {
-            result.add(loadRow(columnCount, resultSet, resultSetMapper, timestampColumns));
+            result.add(loadRow(columnCount, resultSet, resultSetMapper));
         } while (resultSet.next());
         return result;
     }
     
-    @HighFrequencyInvocation
-    private boolean[] getTimestampColumns(final int columnCount, final ResultSet resultSet) throws SQLException {
-        if (!preserveTimestampWallTime) {
-            return EMPTY_TIMESTAMP_COLUMNS;
-        }
-        boolean[] result = new boolean[columnCount];
-        ResultSetMetaData metaData = resultSet.getMetaData();
-        for (int columnIndex = 1; columnIndex <= columnCount; columnIndex++) {
-            result[columnIndex - 1] = "TIMESTAMP".equalsIgnoreCase(metaData.getColumnTypeName(columnIndex));
-        }
-        return result;
-    }
-    
-    private MemoryQueryResultDataRow loadRow(final int columnCount, final ResultSet resultSet, final ResultSetMapper resultSetMapper, final boolean[] timestampColumns) throws SQLException {
+    private MemoryQueryResultDataRow loadRow(final int columnCount, final ResultSet resultSet, final ResultSetMapper resultSetMapper) throws SQLException {
         List<Object> rowData = new ArrayList<>(columnCount);
         for (int columnIndex = 1; columnIndex <= columnCount; columnIndex++) {
             Object rowValue = resultSetMapper.load(resultSet, columnIndex);
-            if (preserveTimestampWallTime && rowValue instanceof Timestamp && timestampColumns[columnIndex - 1]) {
-                rowValue = new TimestampWithOriginalLocalDateTime((Timestamp) rowValue, resultSet.getObject(columnIndex, LocalDateTime.class));
-            }
-            rowData.add(resultSet.wasNull() ? null : rowValue);
+            rowData.add(resultSet.wasNull() ? null : valueConverter.convert(columnIndex, rowValue));
         }
         return new MemoryQueryResultDataRow(rowData);
     }

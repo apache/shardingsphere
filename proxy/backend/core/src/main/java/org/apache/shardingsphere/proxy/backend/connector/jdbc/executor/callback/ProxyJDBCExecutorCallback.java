@@ -25,6 +25,7 @@ import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMod
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.driver.jdbc.JDBCExecutorCallback;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.ExecuteResult;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
+import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResultValueConverter;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.memory.JDBCMemoryQueryResult;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.stream.JDBCStreamQueryResult;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.update.UpdateResult;
@@ -49,7 +50,7 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
     
     private final DatabaseProxyConnector databaseProxyConnector;
     
-    private final boolean mysqlProtocol;
+    private final DatabaseType protocolType;
     
     private final boolean isReturnGeneratedKeys;
     
@@ -63,7 +64,7 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
                                         final boolean isReturnGeneratedKeys, final boolean isExceptionThrown, final boolean fetchMetaData) {
         super(protocolType, resourceMetaData, sqlStatement, isExceptionThrown);
         this.databaseProxyConnector = databaseProxyConnector;
-        mysqlProtocol = "MySQL".equals(protocolType.getType());
+        this.protocolType = protocolType;
         this.isReturnGeneratedKeys = isReturnGeneratedKeys;
         this.fetchMetaData = fetchMetaData;
     }
@@ -84,9 +85,10 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
     
     @HighFrequencyInvocation
     private QueryResult createQueryResult(final ResultSet resultSet, final ConnectionMode connectionMode, final DatabaseType storageType) throws SQLException {
-        boolean preserveTimestampWallTime = mysqlProtocol && "MySQL".equals(storageType.getType());
-        return ConnectionMode.MEMORY_STRICTLY == connectionMode ? new JDBCStreamQueryResult(resultSet, storageType, true, preserveTimestampWallTime)
-                : new JDBCMemoryQueryResult(resultSet, storageType, true, preserveTimestampWallTime);
+        Optional<DialectQueryResultValueConverterFactory> valueConverterFactory = TypedSPILoader.findService(DialectQueryResultValueConverterFactory.class, protocolType);
+        QueryResultValueConverter valueConverter = valueConverterFactory.isPresent() ? valueConverterFactory.get().create(resultSet, storageType) : QueryResultValueConverter.IDENTITY;
+        return ConnectionMode.MEMORY_STRICTLY == connectionMode ? new JDBCStreamQueryResult(resultSet, storageType, true, valueConverter)
+                : new JDBCMemoryQueryResult(resultSet, storageType, true, valueConverter);
     }
     
     private long getGeneratedKey(final Statement statement) throws SQLException {

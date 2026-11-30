@@ -21,14 +21,12 @@ import org.apache.shardingsphere.database.connector.core.resultset.DialectResult
 import org.apache.shardingsphere.database.connector.core.resultset.ResultSetTimeValueReader;
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
-import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.util.TimestampWithOriginalLocalDateTime;
+import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResultValueConverter;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
 import java.sql.Array;
@@ -43,7 +41,6 @@ import java.sql.Time;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -61,6 +58,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
@@ -426,99 +424,88 @@ class JDBCStreamQueryResultTest {
         assertThat(new JDBCStreamQueryResult(resultSet, databaseType, true).getJDBCResultSet().get(), sameInstance(resultSet));
     }
     
-    @ParameterizedTest(name = "{0} with {1} nanos")
-    @CsvSource({"TIMESTAMP, 0, 12", "TIMESTAMP, 123456000, 20", "timestamp, 1000, 12"})
-    void assertGetValueWithTimestampPreservation(final String columnTypeName, final int nanos, final int hour) throws SQLException {
-        DatabaseType storageType = mock(DatabaseType.class);
-        when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, storageType)).thenReturn(Optional.empty());
+    @Test
+    void assertGetValueWithValueConversion() throws SQLException {
+        when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType)).thenReturn(Optional.empty());
         ResultSet resultSet = mock(ResultSet.class);
-        ResultSetMetaData metaData = mock(ResultSetMetaData.class);
-        when(resultSet.getMetaData()).thenReturn(metaData);
-        when(metaData.getColumnType(1)).thenReturn(Types.TIMESTAMP);
-        when(metaData.getColumnTypeName(1)).thenReturn(columnTypeName);
-        Timestamp timestamp = Timestamp.from(Instant.parse("2024-01-15T12:34:56Z"));
-        timestamp.setNanos(nanos);
-        LocalDateTime expected = LocalDateTime.of(2024, 1, 15, hour, 34, 56, nanos);
-        when(resultSet.getTimestamp(1)).thenReturn(timestamp);
-        when(resultSet.getObject(1, LocalDateTime.class)).thenReturn(expected);
-        TimestampWithOriginalLocalDateTime actual = (TimestampWithOriginalLocalDateTime) new JDBCStreamQueryResult(resultSet, storageType, false, true).getValue(1, Object.class);
-        assertThat(actual.toInstant(), is(timestamp.toInstant()));
-        assertThat(actual.getOriginalLocalDateTime(), is(expected));
+        when(resultSet.getObject(2)).thenReturn("foo_value");
+        QueryResultValueConverter valueConverter = mock(QueryResultValueConverter.class);
+        when(valueConverter.convert(2, "foo_value")).thenReturn("foo_converted");
+        JDBCStreamQueryResult actual = new JDBCStreamQueryResult(resultSet, databaseType, true, valueConverter);
+        assertThat(actual.getValue(2, Object.class), is("foo_converted"));
+        assertThat(actual.getJDBCResultSet().get(), sameInstance(resultSet));
     }
     
     @Test
-    void assertGetNullValueWithTimestampPreservation() throws SQLException {
-        DatabaseType storageType = mock(DatabaseType.class);
-        when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, storageType)).thenReturn(Optional.empty());
+    void assertGetNullValueWithValueConversion() throws SQLException {
+        when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType)).thenReturn(Optional.empty());
+        ResultSet resultSet = mock(ResultSet.class);
+        QueryResultValueConverter valueConverter = mock(QueryResultValueConverter.class);
+        assertNull(new JDBCStreamQueryResult(resultSet, databaseType, false, valueConverter).getValue(1, Object.class));
+        verify(valueConverter).convert(1, null);
+        verify(resultSet, never()).wasNull();
+    }
+    
+    @Test
+    void assertGetValueWithConvertedDialectTimeReader() throws SQLException {
         ResultSet resultSet = mock(ResultSet.class);
         ResultSetMetaData metaData = mock(ResultSetMetaData.class);
         when(resultSet.getMetaData()).thenReturn(metaData);
-        when(metaData.getColumnType(1)).thenReturn(Types.TIMESTAMP);
-        when(metaData.getColumnTypeName(1)).thenReturn("TIMESTAMP");
-        assertNull(new JDBCStreamQueryResult(resultSet, storageType, false, true).getValue(1, Object.class));
-        verify(resultSet, never()).getObject(1, LocalDateTime.class);
+        when(metaData.getColumnType(1)).thenReturn(Types.TIME);
+        DialectResultSetMapper dialectMapper = mock(DialectResultSetMapper.class);
+        ResultSetTimeValueReader timeReader = mock(ResultSetTimeValueReader.class);
+        when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType)).thenReturn(Optional.of(dialectMapper));
+        when(dialectMapper.createTimeValueReader()).thenReturn(Optional.of(timeReader));
+        LocalTime timeValue = LocalTime.of(12, 34, 56, 123456000);
+        when(timeReader.read(resultSet, 1)).thenReturn(timeValue);
+        QueryResultValueConverter valueConverter = mock(QueryResultValueConverter.class);
+        when(valueConverter.convert(1, timeValue)).thenReturn("foo_converted_time");
+        assertThat(new JDBCStreamQueryResult(resultSet, databaseType, false, valueConverter).getValue(1, Object.class), is("foo_converted_time"));
         verify(resultSet, never()).getObject(1);
     }
     
     @Test
-    void assertGetValueWithDatetimePreservation() throws SQLException {
-        DatabaseType storageType = mock(DatabaseType.class);
-        when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, storageType)).thenReturn(Optional.empty());
-        ResultSet resultSet = mock(ResultSet.class);
-        ResultSetMetaData metaData = mock(ResultSetMetaData.class);
-        when(resultSet.getMetaData()).thenReturn(metaData);
-        when(metaData.getColumnType(1)).thenReturn(Types.TIMESTAMP);
-        when(metaData.getColumnTypeName(1)).thenReturn("DATETIME");
-        LocalDateTime expected = LocalDateTime.of(2024, 1, 15, 12, 34, 56, 123456000);
-        when(resultSet.getObject(1)).thenReturn(expected);
-        assertThat(new JDBCStreamQueryResult(resultSet, storageType, false, true).getValue(1, Object.class), sameInstance(expected));
-        verify(resultSet, never()).getObject(1, LocalDateTime.class);
-        verify(resultSet, never()).getTimestamp(1);
-    }
-    
-    @Test
-    void assertGetValueWithDatePreservation() throws SQLException {
-        DatabaseType storageType = mock(DatabaseType.class);
-        when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, storageType)).thenReturn(Optional.empty());
-        ResultSet resultSet = mock(ResultSet.class);
-        ResultSetMetaData metaData = mock(ResultSetMetaData.class);
-        when(resultSet.getMetaData()).thenReturn(metaData);
-        when(metaData.getColumnType(1)).thenReturn(Types.DATE);
-        Date expected = Date.valueOf("2024-01-15");
-        when(resultSet.getObject(1)).thenReturn(expected);
-        assertThat(new JDBCStreamQueryResult(resultSet, storageType, false, true).getValue(1, Object.class), sameInstance(expected));
-        verify(resultSet, never()).getObject(1, LocalDateTime.class);
-    }
-    
-    @Test
-    void assertGetValueWithoutTimestampPreservation() throws SQLException {
-        ResultSet resultSet = mock(ResultSet.class);
+    void assertGetValueWithConversionException() throws SQLException {
         when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType)).thenReturn(Optional.empty());
+        ResultSet resultSet = mock(ResultSet.class);
+        when(resultSet.getObject(1)).thenReturn("foo_value");
+        QueryResultValueConverter valueConverter = mock(QueryResultValueConverter.class);
+        SQLException expected = new SQLException("foo_conversion");
+        when(valueConverter.convert(1, "foo_value")).thenThrow(expected);
+        JDBCStreamQueryResult queryResult = new JDBCStreamQueryResult(resultSet, databaseType, false, valueConverter);
+        assertThat(assertThrows(SQLException.class, () -> queryResult.getValue(1, Object.class)), sameInstance(expected));
+    }
+    
+    @Test
+    void assertGetValueWithIdentityConversion() throws SQLException {
+        when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType)).thenReturn(Optional.empty());
+        ResultSet resultSet = mock(ResultSet.class);
+        when(resultSet.getMetaData()).thenReturn(mock(ResultSetMetaData.class));
         Timestamp expected = Timestamp.from(Instant.parse("2024-01-15T12:34:56.123456Z"));
         when(resultSet.getObject(1)).thenReturn(expected);
         assertThat(new JDBCStreamQueryResult(resultSet, databaseType, true).getValue(1, Object.class), sameInstance(expected));
-        verify(resultSet, never()).getObject(1, LocalDateTime.class);
+        verify(resultSet.getMetaData(), never()).getColumnTypeName(1);
     }
     
     @Test
-    void assertGetValueWithAssignableTimestampHint() throws SQLException {
-        DatabaseType storageType = mock(DatabaseType.class);
-        when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, storageType)).thenReturn(Optional.empty());
+    void assertGetValueWithAssignableHintBypassesConversion() throws SQLException {
+        when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType)).thenReturn(Optional.empty());
         ResultSet resultSet = mock(ResultSet.class);
         Timestamp expected = Timestamp.from(Instant.parse("2024-01-15T12:34:56.123456Z"));
         when(resultSet.getObject(1)).thenReturn(expected);
-        assertThat(new JDBCStreamQueryResult(resultSet, storageType, false, true).getValue(1, Comparable.class), sameInstance(expected));
-        verify(resultSet, never()).getObject(1, LocalDateTime.class);
+        QueryResultValueConverter valueConverter = mock(QueryResultValueConverter.class);
+        assertThat(new JDBCStreamQueryResult(resultSet, databaseType, false, valueConverter).getValue(1, Comparable.class), sameInstance(expected));
+        verifyNoInteractions(valueConverter);
     }
     
     @Test
-    void assertGetValueWithNativeTimestampHint() throws SQLException {
-        DatabaseType storageType = mock(DatabaseType.class);
-        when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, storageType)).thenReturn(Optional.empty());
+    void assertGetValueWithNativeHintBypassesConversion() throws SQLException {
+        when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType)).thenReturn(Optional.empty());
         ResultSet resultSet = mock(ResultSet.class);
         Timestamp expected = Timestamp.from(Instant.parse("2024-01-15T12:34:56.123456Z"));
         when(resultSet.getTimestamp(1)).thenReturn(expected);
-        assertThat(new JDBCStreamQueryResult(resultSet, storageType, false, true).getValue(1, Timestamp.class), sameInstance(expected));
-        verify(resultSet, never()).getObject(1, LocalDateTime.class);
+        QueryResultValueConverter valueConverter = mock(QueryResultValueConverter.class);
+        assertThat(new JDBCStreamQueryResult(resultSet, databaseType, false, valueConverter).getValue(1, Timestamp.class), sameInstance(expected));
+        verifyNoInteractions(valueConverter);
     }
 }

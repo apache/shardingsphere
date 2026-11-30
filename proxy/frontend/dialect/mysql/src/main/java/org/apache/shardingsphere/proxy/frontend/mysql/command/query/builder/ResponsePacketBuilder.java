@@ -19,21 +19,29 @@ package org.apache.shardingsphere.proxy.frontend.mysql.command.query.builder;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.apache.shardingsphere.database.protocol.binary.BinaryCell;
+import org.apache.shardingsphere.database.protocol.binary.BinaryRow;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLCharacterSets;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.MySQLColumnDefinition41Packet;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.MySQLColumnDefinitionFlag;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.MySQLFieldCountPacket;
+import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.binary.execute.MySQLBinaryResultSetRowPacket;
+import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.text.MySQLTextResultSetRowPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.generic.MySQLEofPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.generic.MySQLOKPacket;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.apache.shardingsphere.proxy.backend.mysql.connector.jdbc.resultset.MySQLTimestampWithOriginalLocalDateTime;
 import org.apache.shardingsphere.proxy.backend.mysql.response.header.query.MySQLQueryHeaderBuilder;
+import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseCell;
+import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseRow;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResponseHeader;
 
 import java.sql.Types;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -102,6 +110,46 @@ public final class ResponsePacketBuilder {
     
     private static boolean isCharacterLargeObject(final int jdbcType) {
         return Types.CLOB == jdbcType || Types.NCLOB == jdbcType;
+    }
+    
+    /**
+     * Build a text result row packet.
+     *
+     * @param queryResponseRow query response row
+     * @return text row packet
+     */
+    @HighFrequencyInvocation
+    public static MySQLTextResultSetRowPacket buildTextRowPacket(final QueryResponseRow queryResponseRow) {
+        Collection<Object> result = new ArrayList<>(queryResponseRow.getCells().size());
+        for (QueryResponseCell each : queryResponseRow.getCells()) {
+            result.add(getOutputValue(each.getData()));
+        }
+        return new MySQLTextResultSetRowPacket(result);
+    }
+    
+    /**
+     * Get an output value, retaining SQL {@code NULL}.
+     *
+     * @param value query cell value, or {@code null} for SQL {@code NULL}
+     * @return output value, or {@code null} for SQL {@code NULL}
+     */
+    private static Object getOutputValue(final Object value) {
+        return value instanceof MySQLTimestampWithOriginalLocalDateTime ? ((MySQLTimestampWithOriginalLocalDateTime) value).getOriginalLocalDateTime() : value;
+    }
+    
+    /**
+     * Build a binary result row packet.
+     *
+     * @param queryResponseRow query response row
+     * @return binary row packet
+     */
+    @HighFrequencyInvocation
+    public static MySQLBinaryResultSetRowPacket buildBinaryRowPacket(final QueryResponseRow queryResponseRow) {
+        List<BinaryCell> result = new ArrayList<>(queryResponseRow.getCells().size());
+        for (QueryResponseCell each : queryResponseRow.getCells()) {
+            result.add(new BinaryCell(MySQLBinaryColumnType.valueOfJDBCType(each.getJdbcType()), getOutputValue(each.getData())));
+        }
+        return new MySQLBinaryResultSetRowPacket(new BinaryRow(result));
     }
     
     /**

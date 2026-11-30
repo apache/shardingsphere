@@ -15,7 +15,7 @@
  * limitations under the License.
  */
 
-package org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.util;
+package org.apache.shardingsphere.proxy.backend.mysql.connector.jdbc.resultset;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -27,15 +27,15 @@ import java.time.LocalDateTime;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 
-class TimestampWithOriginalLocalDateTimeTest {
+class MySQLTimestampWithOriginalLocalDateTimeTest {
     
-    @ParameterizedTest(name = "with {0} nanos")
+    @ParameterizedTest(name = "with {0} nanos and local hour {1}")
     @CsvSource({"0, 12", "123456000, 20", "1000, 12"})
     void assertConstructor(final int nanos, final int hour) {
         Timestamp timestamp = Timestamp.from(Instant.parse("2024-01-15T12:34:56Z"));
         timestamp.setNanos(nanos);
         LocalDateTime expected = LocalDateTime.of(2024, 1, 15, hour, 34, 56, nanos);
-        TimestampWithOriginalLocalDateTime actual = new TimestampWithOriginalLocalDateTime(timestamp, expected);
+        MySQLTimestampWithOriginalLocalDateTime actual = new MySQLTimestampWithOriginalLocalDateTime(timestamp, expected);
         assertThat(actual.toInstant(), is(timestamp.toInstant()));
         assertThat(actual.getOriginalLocalDateTime(), is(expected));
     }

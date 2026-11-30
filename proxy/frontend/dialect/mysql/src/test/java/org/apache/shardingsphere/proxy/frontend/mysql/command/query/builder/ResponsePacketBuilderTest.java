@@ -19,16 +19,22 @@ package org.apache.shardingsphere.proxy.frontend.mysql.command.query.builder;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import org.apache.shardingsphere.database.protocol.binary.BinaryRow;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLCharacterSets;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.MySQLColumnDefinition41Packet;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.MySQLColumnDefinitionFlag;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.MySQLFieldCountPacket;
+import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.binary.execute.MySQLBinaryResultSetRowPacket;
+import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.text.MySQLTextResultSetRowPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.generic.MySQLEofPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.generic.MySQLOKPacket;
 import org.apache.shardingsphere.database.protocol.mysql.payload.MySQLPacketPayload;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.proxy.backend.mysql.connector.jdbc.resultset.MySQLTimestampWithOriginalLocalDateTime;
 import org.apache.shardingsphere.proxy.backend.mysql.response.header.query.MySQLQueryHeaderBuilder;
+import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseCell;
+import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseRow;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResponseHeader;
@@ -36,9 +42,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.internal.configuration.plugins.Plugins;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
 import java.sql.Types;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -48,6 +57,8 @@ import java.util.stream.Stream;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -88,6 +99,73 @@ class ResponsePacketBuilderTest {
         assertThat(actualDecimals, is(expectedDecimals));
         MySQLEofPacket eofPacket = (MySQLEofPacket) actualPackets.get(2);
         assertThat(eofPacket.getStatusFlags(), is(statusFlags));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("textRowPacketArguments")
+    void assertBuildTextRowPacket(final String scenario, final int jdbcType, final Object value, final Object expected) {
+        QueryResponseRow row = new QueryResponseRow(Collections.singletonList(new QueryResponseCell(jdbcType, value)));
+        MySQLTextResultSetRowPacket actual = ResponsePacketBuilder.buildTextRowPacket(row);
+        assertThat(actual.getData(), is(Collections.singletonList(expected)));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("binaryRowPacketArguments")
+    void assertBuildBinaryRowPacket(final String scenario, final int jdbcType, final Object value, final Object expected,
+                                    final MySQLBinaryColumnType expectedColumnType) throws ReflectiveOperationException {
+        QueryResponseRow row = new QueryResponseRow(Collections.singletonList(new QueryResponseCell(jdbcType, value)));
+        MySQLBinaryResultSetRowPacket actual = ResponsePacketBuilder.buildBinaryRowPacket(row);
+        BinaryRow actualRow = getBinaryRow(actual);
+        assertThat(actualRow.getCells().iterator().next().getData(), is(expected));
+        assertThat(actualRow.getCells().iterator().next().getColumnType(), is(expectedColumnType));
+    }
+    
+    private BinaryRow getBinaryRow(final MySQLBinaryResultSetRowPacket packet) throws ReflectiveOperationException {
+        return (BinaryRow) Plugins.getMemberAccessor().get(MySQLBinaryResultSetRowPacket.class.getDeclaredField("row"), packet);
+    }
+    
+    private static Stream<Arguments> textRowPacketArguments() {
+        Timestamp timestamp = Timestamp.valueOf("2024-01-15 12:34:56.123456");
+        LocalDateTime wallTime = LocalDateTime.parse("2024-01-15T20:34:56.123456");
+        return Stream.of(
+                Arguments.of("timestamp with source wall time", Types.TIMESTAMP, new MySQLTimestampWithOriginalLocalDateTime(timestamp, wallTime), wallTime),
+                Arguments.of("ordinary timestamp", Types.TIMESTAMP, timestamp, timestamp),
+                Arguments.of("datetime wall time", Types.TIMESTAMP, wallTime, wallTime),
+                Arguments.of("integer", Types.INTEGER, 1, 1));
+    }
+    
+    private static Stream<Arguments> binaryRowPacketArguments() {
+        Timestamp timestamp = Timestamp.valueOf("2024-01-15 12:34:56.123456");
+        LocalDateTime wallTime = LocalDateTime.parse("2024-01-15T20:34:56.123456");
+        return Stream.of(
+                Arguments.of("timestamp with source wall time", Types.TIMESTAMP, new MySQLTimestampWithOriginalLocalDateTime(timestamp, wallTime), wallTime, MySQLBinaryColumnType.TIMESTAMP),
+                Arguments.of("ordinary timestamp", Types.TIMESTAMP, timestamp, timestamp, MySQLBinaryColumnType.TIMESTAMP),
+                Arguments.of("datetime wall time", Types.TIMESTAMP, wallTime, wallTime, MySQLBinaryColumnType.TIMESTAMP),
+                Arguments.of("integer", Types.INTEGER, 1, 1, MySQLBinaryColumnType.LONG));
+    }
+    
+    @Test
+    void assertBuildTextRowPacketWithNull() {
+        MySQLTextResultSetRowPacket actual = ResponsePacketBuilder.buildTextRowPacket(new QueryResponseRow(Collections.singletonList(new QueryResponseCell(Types.TIMESTAMP, null))));
+        assertNull(actual.getData().iterator().next());
+    }
+    
+    @Test
+    void assertBuildBinaryRowPacketWithNull() throws ReflectiveOperationException {
+        MySQLBinaryResultSetRowPacket actual = ResponsePacketBuilder.buildBinaryRowPacket(new QueryResponseRow(Collections.singletonList(new QueryResponseCell(Types.TIMESTAMP, null))));
+        assertNull(getBinaryRow(actual).getCells().iterator().next().getData());
+    }
+    
+    @Test
+    void assertBuildTextRowPacketWithoutCells() {
+        MySQLTextResultSetRowPacket actual = ResponsePacketBuilder.buildTextRowPacket(new QueryResponseRow(Collections.emptyList()));
+        assertTrue(actual.getData().isEmpty());
+    }
+    
+    @Test
+    void assertBuildBinaryRowPacketWithoutCells() throws ReflectiveOperationException {
+        MySQLBinaryResultSetRowPacket actual = ResponsePacketBuilder.buildBinaryRowPacket(new QueryResponseRow(Collections.emptyList()));
+        assertTrue(getBinaryRow(actual).getCells().isEmpty());
     }
     
     @Test

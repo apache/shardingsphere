@@ -43,7 +43,6 @@ import org.apache.shardingsphere.infra.executor.sql.context.ExecutionUnit;
 import org.apache.shardingsphere.infra.executor.sql.context.SQLUnit;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResultMetaData;
-import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.util.TimestampWithOriginalLocalDateTime;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.update.UpdateResult;
 import org.apache.shardingsphere.infra.executor.sql.prepare.driver.jdbc.JDBCDriverType;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
@@ -75,7 +74,6 @@ import org.apache.shardingsphere.proxy.backend.connector.jdbc.statement.JDBCBack
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyBackendTransactionManager;
 import org.apache.shardingsphere.proxy.backend.context.BackendExecutorContext;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
-import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseCell;
 import org.apache.shardingsphere.proxy.backend.response.header.ResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeaderBuilder;
@@ -118,10 +116,7 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.sql.Timestamp;
 import java.sql.Types;
-import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -899,41 +894,6 @@ class StandardDatabaseProxyConnectorTest {
         setField(engine, "mergedResult", mergedResult);
         assertFalse(engine.next());
         verify(mergedResult).next();
-    }
-    
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("getRowDataArguments")
-    void assertGetRowDataWithValues(final String scenario, final int jdbcType, final String columnTypeName, final Object value, final Object expected) throws SQLException {
-        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
-        MergedResult mergedResult = mock(MergedResult.class);
-        when(mergedResult.getValue(1, Object.class)).thenReturn(value);
-        setField(engine, "mergedResult", mergedResult);
-        setField(engine, "queryHeaders", Collections.singletonList(new QueryHeader("", "", "foo_value", "foo_value", jdbcType, columnTypeName, 26, 6, true, false, false, false)));
-        QueryResponseCell actual = engine.getRowData().getCells().get(0);
-        assertThat(actual.getData(), is(expected));
-        assertThat(actual.getJdbcType(), is(jdbcType));
-        assertThat(actual.getColumnTypeName(), is(Optional.of(columnTypeName)));
-    }
-    
-    private static Stream<Arguments> getRowDataArguments() {
-        Timestamp timestamp = Timestamp.from(Instant.parse("2024-01-15T12:34:56.123456Z"));
-        LocalDateTime localDateTime = LocalDateTime.parse("2024-01-15T20:34:56.123456");
-        return Stream.of(
-                Arguments.of("timestamp with original wall time", Types.TIMESTAMP, "TIMESTAMP", new TimestampWithOriginalLocalDateTime(timestamp, localDateTime), localDateTime),
-                Arguments.of("ordinary timestamp", Types.TIMESTAMP, "TIMESTAMP", timestamp, timestamp),
-                Arguments.of("datetime wall time", Types.TIMESTAMP, "DATETIME", localDateTime, localDateTime),
-                Arguments.of("ordinary integer", Types.INTEGER, "INT", 1, 1));
-    }
-    
-    @Test
-    void assertGetRowDataWithNull() throws SQLException {
-        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
-        setField(engine, "mergedResult", mock(MergedResult.class));
-        setField(engine, "queryHeaders", Collections.singletonList(new QueryHeader("", "", "foo_value", "foo_value", Types.TIMESTAMP, "TIMESTAMP", 26, 6, true, false, false, false)));
-        QueryResponseCell actual = engine.getRowData().getCells().get(0);
-        assertNull(actual.getData());
-        assertThat(actual.getJdbcType(), is(Types.TIMESTAMP));
-        assertThat(actual.getColumnTypeName(), is(Optional.of("TIMESTAMP")));
     }
     
     @Test

@@ -26,8 +26,8 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.kernel.data.UnsupportedDataTypeConversionException;
 import org.apache.shardingsphere.infra.exception.kernel.data.UnsupportedStreamCharsetConversionException;
+import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResultValueConverter;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.metadata.JDBCQueryResultMetaData;
-import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.util.TimestampWithOriginalLocalDateTime;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.type.stream.AbstractStreamQueryResult;
 
 import java.io.InputStream;
@@ -43,7 +43,6 @@ import java.sql.SQLXML;
 import java.sql.Time;
 import java.sql.Timestamp;
 import java.sql.Types;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
 import java.util.Calendar;
@@ -66,7 +65,7 @@ public final class JDBCStreamQueryResult extends AbstractStreamQueryResult {
     private ResultSetTimeValueReader timeValueReader;
     
     @Getter(AccessLevel.NONE)
-    private boolean preserveTimestampWallTime;
+    private QueryResultValueConverter valueConverter = QueryResultValueConverter.IDENTITY;
     
     public JDBCStreamQueryResult(final ResultSet resultSet) throws SQLException {
         this(resultSet, false);
@@ -84,23 +83,23 @@ public final class JDBCStreamQueryResult extends AbstractStreamQueryResult {
     
     @HighFrequencyInvocation
     public JDBCStreamQueryResult(final ResultSet resultSet, final DatabaseType storageType, final boolean containsJDBCResultSet) throws SQLException {
-        this(resultSet, storageType, containsJDBCResultSet, false);
+        this(resultSet, storageType, containsJDBCResultSet, QueryResultValueConverter.IDENTITY);
     }
     
     /**
-     * Create a query result with optional preservation of original MySQL TIMESTAMP wall times.
+     * Create a query result with object value conversion.
      *
      * @param resultSet JDBC result set
      * @param storageType storage type
      * @param containsJDBCResultSet whether to expose the JDBC result set
-     * @param preserveTimestampWallTime whether to retain original TIMESTAMP wall times
+     * @param valueConverter object value converter
      * @throws SQLException SQL exception
      */
     @HighFrequencyInvocation
-    public JDBCStreamQueryResult(final ResultSet resultSet, final DatabaseType storageType, final boolean containsJDBCResultSet, final boolean preserveTimestampWallTime) throws SQLException {
+    public JDBCStreamQueryResult(final ResultSet resultSet, final DatabaseType storageType, final boolean containsJDBCResultSet, final QueryResultValueConverter valueConverter) throws SQLException {
         this(resultSet, containsJDBCResultSet);
         timeValueReader = DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, storageType).flatMap(DialectResultSetMapper::createTimeValueReader).orElse(null);
-        this.preserveTimestampWallTime = preserveTimestampWallTime;
+        this.valueConverter = valueConverter;
     }
     
     @Override
@@ -180,15 +179,10 @@ public final class JDBCStreamQueryResult extends AbstractStreamQueryResult {
      * @throws SQLException SQL exception
      */
     private Object getObjectValue(final int columnIndex, final Class<?> type) throws SQLException {
-        if (Object.class == type && null != timeValueReader && Types.TIME == getMetaData().getColumnType(columnIndex)) {
-            return timeValueReader.read(resultSet, columnIndex);
-        }
-        if (Object.class == type && preserveTimestampWallTime && Types.TIMESTAMP == getMetaData().getColumnType(columnIndex)
-                && "TIMESTAMP".equalsIgnoreCase(getMetaData().getColumnTypeName(columnIndex))) {
-            Timestamp timestamp = resultSet.getTimestamp(columnIndex);
-            return null == timestamp ? null : new TimestampWithOriginalLocalDateTime(timestamp, resultSet.getObject(columnIndex, LocalDateTime.class));
-        }
-        return resultSet.getObject(columnIndex);
+        Object result = Object.class == type && null != timeValueReader && Types.TIME == getMetaData().getColumnType(columnIndex)
+                ? timeValueReader.read(resultSet, columnIndex)
+                : resultSet.getObject(columnIndex);
+        return Object.class == type ? valueConverter.convert(columnIndex, result) : result;
     }
     
     @Override

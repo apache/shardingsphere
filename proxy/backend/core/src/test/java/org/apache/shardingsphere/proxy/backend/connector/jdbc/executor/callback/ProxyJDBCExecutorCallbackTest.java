@@ -24,6 +24,7 @@ import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMode;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.ExecuteResult;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
+import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResultValueConverter;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.memory.JDBCMemoryQueryResult;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.stream.JDBCStreamQueryResult;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.update.UpdateResult;
@@ -137,38 +138,43 @@ class ProxyJDBCExecutorCallbackTest {
         verify(databaseProxyConnector).add(memoryResultSet);
     }
     
-    @ParameterizedTest(name = "{0}: protocol={1}, storage={2}")
-    @MethodSource("getTimestampPreservationArguments")
-    void assertExecuteSQLWithTimestampPreservation(final ConnectionMode connectionMode, final String protocolTypeName, final String storageTypeName,
-                                                   final boolean preserveTimestampWallTime) throws ReflectiveOperationException, SQLException {
+    @ParameterizedTest(name = "{0}: converter factory={1}")
+    @MethodSource("getValueConversionArguments")
+    void assertExecuteSQLWithValueConversion(final ConnectionMode connectionMode, final boolean factoryAvailable) throws ReflectiveOperationException, SQLException {
         setContextManager(mock(ContextManager.class));
-        DatabaseType protocolType = TypedSPILoader.getService(DatabaseType.class, protocolTypeName);
-        DatabaseType storageType = TypedSPILoader.getService(DatabaseType.class, storageTypeName);
+        DatabaseType protocolType = mock(DatabaseType.class);
         Statement statement = mock(Statement.class);
         ResultSet resultSet = mock(ResultSet.class);
         when(statement.getResultSet()).thenReturn(resultSet);
-        ProxyJDBCExecutorCallback callback = mock(ProxyJDBCExecutorCallback.class, withSettings().useConstructor(protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, false, false,
-                false).defaultAnswer(CALLS_REAL_METHODS));
-        when(callback.execute("foo_sql", statement, false)).thenReturn(true);
-        try (
-                MockedConstruction<JDBCStreamQueryResult> streamQueryResults = mockConstruction(JDBCStreamQueryResult.class,
-                        (mock, context) -> assertThat(context.arguments(), is(Arrays.asList(resultSet, storageType, true, preserveTimestampWallTime))));
-                MockedConstruction<JDBCMemoryQueryResult> memoryQueryResults = mockConstruction(JDBCMemoryQueryResult.class,
-                        (mock, context) -> assertThat(context.arguments(), is(Arrays.asList(resultSet, storageType, true, preserveTimestampWallTime))))) {
-            callback.executeSQL("foo_sql", statement, connectionMode, storageType);
-            assertThat(streamQueryResults.constructed().size(), is(ConnectionMode.MEMORY_STRICTLY == connectionMode ? 1 : 0));
-            assertThat(memoryQueryResults.constructed().size(), is(ConnectionMode.CONNECTION_STRICTLY == connectionMode ? 1 : 0));
+        QueryResultValueConverter expected = factoryAvailable ? mock(QueryResultValueConverter.class) : QueryResultValueConverter.IDENTITY;
+        try (MockedStatic<TypedSPILoader> spiLoader = mockStatic(TypedSPILoader.class)) {
+            if (factoryAvailable) {
+                DialectQueryResultValueConverterFactory factory = mock(DialectQueryResultValueConverterFactory.class);
+                spiLoader.when(() -> TypedSPILoader.findService(DialectQueryResultValueConverterFactory.class, protocolType)).thenReturn(Optional.of(factory));
+                when(factory.create(resultSet, databaseType)).thenReturn(expected);
+            }
+            ProxyJDBCExecutorCallback callback = mock(ProxyJDBCExecutorCallback.class, withSettings().useConstructor(protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, false, false,
+                    false).defaultAnswer(CALLS_REAL_METHODS));
+            when(callback.execute("foo_sql", statement, false)).thenReturn(true);
+            try (
+                    MockedConstruction<JDBCStreamQueryResult> streamQueryResults = mockConstruction(JDBCStreamQueryResult.class,
+                            (mock, context) -> assertThat(context.arguments(), is(Arrays.asList(resultSet, databaseType, true, expected))));
+                    MockedConstruction<JDBCMemoryQueryResult> memoryQueryResults = mockConstruction(JDBCMemoryQueryResult.class,
+                            (mock, context) -> assertThat(context.arguments(), is(Arrays.asList(resultSet, databaseType, true, expected))))) {
+                callback.executeSQL("foo_sql", statement, connectionMode, databaseType);
+                assertThat(streamQueryResults.constructed().size(), is(ConnectionMode.MEMORY_STRICTLY == connectionMode ? 1 : 0));
+                assertThat(memoryQueryResults.constructed().size(), is(ConnectionMode.CONNECTION_STRICTLY == connectionMode ? 1 : 0));
+            }
+            verify(protocolType, never()).getTrunkDatabaseType();
         }
     }
     
-    private static Stream<Arguments> getTimestampPreservationArguments() {
+    private static Stream<Arguments> getValueConversionArguments() {
         return Stream.of(
-                Arguments.of(ConnectionMode.MEMORY_STRICTLY, "MySQL", "MySQL", true),
-                Arguments.of(ConnectionMode.MEMORY_STRICTLY, "MySQL", "FIXTURE", false),
-                Arguments.of(ConnectionMode.MEMORY_STRICTLY, "FIXTURE", "MySQL", false),
-                Arguments.of(ConnectionMode.CONNECTION_STRICTLY, "MySQL", "MySQL", true),
-                Arguments.of(ConnectionMode.CONNECTION_STRICTLY, "MySQL", "FIXTURE", false),
-                Arguments.of(ConnectionMode.CONNECTION_STRICTLY, "FIXTURE", "MySQL", false));
+                Arguments.of(ConnectionMode.MEMORY_STRICTLY, true),
+                Arguments.of(ConnectionMode.MEMORY_STRICTLY, false),
+                Arguments.of(ConnectionMode.CONNECTION_STRICTLY, true),
+                Arguments.of(ConnectionMode.CONNECTION_STRICTLY, false));
     }
     
     @Test
