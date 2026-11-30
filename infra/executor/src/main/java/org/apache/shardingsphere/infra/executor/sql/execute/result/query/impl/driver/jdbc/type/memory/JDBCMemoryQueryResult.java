@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.memory;
 
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.metadata.JDBCQueryResultMetaData;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.type.memory.AbstractMemoryQueryResult;
 
@@ -36,8 +37,23 @@ public final class JDBCMemoryQueryResult extends AbstractMemoryQueryResult {
         this(resultSet, databaseType, false);
     }
     
+    @HighFrequencyInvocation
     public JDBCMemoryQueryResult(final ResultSet resultSet, final DatabaseType databaseType, final boolean containsJDBCResultSet) throws SQLException {
-        super(new JDBCQueryResultMetaData(resultSet.getMetaData()), new QueryResultDataRowLoader(databaseType).load(resultSet.getMetaData().getColumnCount(), resultSet));
+        this(resultSet, databaseType, containsJDBCResultSet, false);
+    }
+    
+    /**
+     * Create a query result with optional preservation of original MySQL TIMESTAMP wall times.
+     *
+     * @param resultSet JDBC result set
+     * @param databaseType database type
+     * @param containsJDBCResultSet whether to expose the JDBC result set
+     * @param preserveTimestampWallTime whether to retain original TIMESTAMP wall times
+     * @throws SQLException SQL exception
+     */
+    @HighFrequencyInvocation
+    public JDBCMemoryQueryResult(final ResultSet resultSet, final DatabaseType databaseType, final boolean containsJDBCResultSet, final boolean preserveTimestampWallTime) throws SQLException {
+        super(new JDBCQueryResultMetaData(resultSet.getMetaData()), new QueryResultDataRowLoader(databaseType, preserveTimestampWallTime).load(resultSet.getMetaData().getColumnCount(), resultSet));
         jdbcResultSet = containsJDBCResultSet ? resultSet : null;
     }
     

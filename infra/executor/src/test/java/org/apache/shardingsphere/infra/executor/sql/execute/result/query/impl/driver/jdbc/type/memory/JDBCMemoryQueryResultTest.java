@@ -19,6 +19,7 @@ package org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.d
 
 import com.google.common.io.CharStreams;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.util.TimestampWithOriginalLocalDateTime;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.hamcrest.core.Is;
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,8 @@ import java.sql.SQLXML;
 import java.sql.Time;
 import java.sql.Timestamp;
 import java.sql.Types;
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Calendar;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -54,6 +57,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class JDBCMemoryQueryResultTest {
@@ -261,6 +266,35 @@ class JDBCMemoryQueryResultTest {
         assertTrue(actual.next());
         assertThat(actual.getValue(1, Timestamp.class), is(new Timestamp(0L)));
         assertFalse(actual.next());
+    }
+    
+    @Test
+    void assertConstructorWithTimestampPreservation() throws SQLException {
+        DatabaseType storageType = mock(DatabaseType.class);
+        ResultSet resultSet = getMockedResultSet(Types.TIMESTAMP);
+        when(resultSet.getMetaData().getColumnTypeName(1)).thenReturn("TIMESTAMP");
+        Timestamp timestamp = Timestamp.from(Instant.parse("2024-01-15T12:34:56.123456Z"));
+        LocalDateTime expected = LocalDateTime.of(2024, 1, 15, 20, 34, 56, 123456000);
+        when(resultSet.getTimestamp(1)).thenReturn(timestamp);
+        when(resultSet.getObject(1, LocalDateTime.class)).thenReturn(expected);
+        JDBCMemoryQueryResult actualQueryResult = new JDBCMemoryQueryResult(resultSet, storageType, false, true);
+        assertTrue(actualQueryResult.next());
+        TimestampWithOriginalLocalDateTime actual = (TimestampWithOriginalLocalDateTime) actualQueryResult.getValue(1, Object.class);
+        assertThat(actual.toInstant(), is(timestamp.toInstant()));
+        assertThat(actual.getOriginalLocalDateTime(), is(expected));
+    }
+    
+    @Test
+    void assertConstructorWithoutTimestampPreservation() throws SQLException {
+        DatabaseType storageType = mock(DatabaseType.class);
+        ResultSet resultSet = getMockedResultSet(Types.TIMESTAMP);
+        Timestamp expected = Timestamp.from(Instant.parse("2024-01-15T12:34:56.123456Z"));
+        when(resultSet.getTimestamp(1)).thenReturn(expected);
+        JDBCMemoryQueryResult actualQueryResult = new JDBCMemoryQueryResult(resultSet, storageType, true);
+        assertTrue(actualQueryResult.next());
+        assertThat(actualQueryResult.getValue(1, Object.class), sameInstance(expected));
+        assertThat(actualQueryResult.getJDBCResultSet().get(), sameInstance(resultSet));
+        verify(resultSet, never()).getObject(1, LocalDateTime.class);
     }
     
     @Test

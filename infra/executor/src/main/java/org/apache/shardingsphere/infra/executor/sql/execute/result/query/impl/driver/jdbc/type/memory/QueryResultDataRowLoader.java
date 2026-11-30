@@ -17,14 +17,17 @@
 
 package org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.memory;
 
-import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.resultset.ResultSetMapper;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.util.TimestampWithOriginalLocalDateTime;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.type.memory.row.MemoryQueryResultDataRow;
 
 import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedList;
@@ -33,10 +36,30 @@ import java.util.List;
 /**
  * Query result data row loader.
  */
-@RequiredArgsConstructor
 public final class QueryResultDataRowLoader {
     
+    private static final boolean[] EMPTY_TIMESTAMP_COLUMNS = new boolean[0];
+    
     private final DatabaseType databaseType;
+    
+    private final boolean preserveTimestampWallTime;
+    
+    @HighFrequencyInvocation
+    public QueryResultDataRowLoader(final DatabaseType databaseType) {
+        this(databaseType, false);
+    }
+    
+    /**
+     * Create a row loader with optional preservation of original MySQL TIMESTAMP wall times.
+     *
+     * @param databaseType database type
+     * @param preserveTimestampWallTime whether to retain original TIMESTAMP wall times
+     */
+    @HighFrequencyInvocation
+    public QueryResultDataRowLoader(final DatabaseType databaseType, final boolean preserveTimestampWallTime) {
+        this.databaseType = databaseType;
+        this.preserveTimestampWallTime = preserveTimestampWallTime;
+    }
     
     /**
      * Load query result data row.
@@ -53,16 +76,33 @@ public final class QueryResultDataRowLoader {
             return result;
         }
         ResultSetMapper resultSetMapper = new ResultSetMapper(databaseType);
+        boolean[] timestampColumns = getTimestampColumns(columnCount, resultSet);
         do {
-            result.add(loadRow(columnCount, resultSet, resultSetMapper));
+            result.add(loadRow(columnCount, resultSet, resultSetMapper, timestampColumns));
         } while (resultSet.next());
         return result;
     }
     
-    private MemoryQueryResultDataRow loadRow(final int columnCount, final ResultSet resultSet, final ResultSetMapper resultSetMapper) throws SQLException {
+    @HighFrequencyInvocation
+    private boolean[] getTimestampColumns(final int columnCount, final ResultSet resultSet) throws SQLException {
+        if (!preserveTimestampWallTime) {
+            return EMPTY_TIMESTAMP_COLUMNS;
+        }
+        boolean[] result = new boolean[columnCount];
+        ResultSetMetaData metaData = resultSet.getMetaData();
+        for (int columnIndex = 1; columnIndex <= columnCount; columnIndex++) {
+            result[columnIndex - 1] = "TIMESTAMP".equalsIgnoreCase(metaData.getColumnTypeName(columnIndex));
+        }
+        return result;
+    }
+    
+    private MemoryQueryResultDataRow loadRow(final int columnCount, final ResultSet resultSet, final ResultSetMapper resultSetMapper, final boolean[] timestampColumns) throws SQLException {
         List<Object> rowData = new ArrayList<>(columnCount);
         for (int columnIndex = 1; columnIndex <= columnCount; columnIndex++) {
             Object rowValue = resultSetMapper.load(resultSet, columnIndex);
+            if (preserveTimestampWallTime && rowValue instanceof Timestamp && timestampColumns[columnIndex - 1]) {
+                rowValue = new TimestampWithOriginalLocalDateTime((Timestamp) rowValue, resultSet.getObject(columnIndex, LocalDateTime.class));
+            }
             rowData.add(resultSet.wasNull() ? null : rowValue);
         }
         return new MemoryQueryResultDataRow(rowData);

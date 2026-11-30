@@ -225,6 +225,7 @@ class MySQLTextResultSetRowPacketTest {
                 Arguments.of("WithoutNanos", LocalDateTime.of(2024, 5, 1, 11, 22, 33), "2024-05-01 11:22:33"),
                 Arguments.of("NoTrailingMicrosecondZero", LocalDateTime.of(2024, 5, 1, 11, 22, 33, 123456000), "2024-05-01 11:22:33.123456"),
                 Arguments.of("WithTrailingMicrosecondZero", LocalDateTime.of(2024, 5, 1, 11, 22, 33, 123450000), "2024-05-01 11:22:33.12345"),
+                Arguments.of("LeadingMicrosecondZeros", LocalDateTime.of(2024, 5, 1, 11, 22, 33, 1000), "2024-05-01 11:22:33.000001"),
                 Arguments.of("AllMicrosecondsZero", LocalDateTime.of(2024, 5, 1, 11, 22, 33, 1), "2024-05-01 11:22:33"));
     }
     

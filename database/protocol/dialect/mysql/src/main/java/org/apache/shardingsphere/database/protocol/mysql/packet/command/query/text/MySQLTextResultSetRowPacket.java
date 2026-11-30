@@ -23,6 +23,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.protocol.mysql.packet.MySQLPacket;
 import org.apache.shardingsphere.database.protocol.mysql.payload.MySQLPacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.generic.UnknownSQLException;
 import org.apache.shardingsphere.infra.util.datetime.DateTimeFormatterFactory;
 
@@ -111,22 +112,21 @@ public final class MySQLTextResultSetRowPacket extends MySQLPacket {
         }
     }
     
+    @HighFrequencyInvocation
     private String formatLocalDateTime(final LocalDateTime value) {
         int nanos = value.getNano();
         if (0 == nanos) {
             return DateTimeFormatterFactory.getDatetimeFormatter().format(value);
         }
-        StringBuilder result = new StringBuilder(DateTimeFormatterFactory.getDatetimeFormatter().format(value)).append('.');
-        String microsecondsText = String.format("%06d", nanos / 1000);
-        int endIndex = microsecondsText.length();
-        while (endIndex > 0 && '0' == microsecondsText.charAt(endIndex - 1)) {
+        String result = DateTimeFormatterFactory.getFullMillisDatetimeFormatter().format(value);
+        int endIndex = result.length();
+        while ('0' == result.charAt(endIndex - 1)) {
             endIndex--;
         }
-        if (0 == endIndex) {
-            return result.substring(0, result.length() - 1);
+        if ('.' == result.charAt(endIndex - 1)) {
+            endIndex--;
         }
-        result.append(microsecondsText, 0, endIndex);
-        return result.toString();
+        return result.substring(0, endIndex);
     }
     
     private String formatLocalTime(final LocalTime value) {

@@ -41,7 +41,11 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatemen
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
+import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.mockito.internal.configuration.plugins.Plugins;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -59,6 +63,7 @@ import java.util.Collections;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.Queue;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -73,6 +78,7 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -129,6 +135,40 @@ class ProxyJDBCExecutorCallbackTest {
         verify(databaseProxyConnector).add(streamResultSet);
         verify(databaseProxyConnector).add(memoryStatement);
         verify(databaseProxyConnector).add(memoryResultSet);
+    }
+    
+    @ParameterizedTest(name = "{0}: protocol={1}, storage={2}")
+    @MethodSource("getTimestampPreservationArguments")
+    void assertExecuteSQLWithTimestampPreservation(final ConnectionMode connectionMode, final String protocolTypeName, final String storageTypeName,
+                                                   final boolean preserveTimestampWallTime) throws ReflectiveOperationException, SQLException {
+        setContextManager(mock(ContextManager.class));
+        DatabaseType protocolType = TypedSPILoader.getService(DatabaseType.class, protocolTypeName);
+        DatabaseType storageType = TypedSPILoader.getService(DatabaseType.class, storageTypeName);
+        Statement statement = mock(Statement.class);
+        ResultSet resultSet = mock(ResultSet.class);
+        when(statement.getResultSet()).thenReturn(resultSet);
+        ProxyJDBCExecutorCallback callback = mock(ProxyJDBCExecutorCallback.class, withSettings().useConstructor(protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, false, false,
+                false).defaultAnswer(CALLS_REAL_METHODS));
+        when(callback.execute("foo_sql", statement, false)).thenReturn(true);
+        try (
+                MockedConstruction<JDBCStreamQueryResult> streamQueryResults = mockConstruction(JDBCStreamQueryResult.class,
+                        (mock, context) -> assertThat(context.arguments(), is(Arrays.asList(resultSet, storageType, true, preserveTimestampWallTime))));
+                MockedConstruction<JDBCMemoryQueryResult> memoryQueryResults = mockConstruction(JDBCMemoryQueryResult.class,
+                        (mock, context) -> assertThat(context.arguments(), is(Arrays.asList(resultSet, storageType, true, preserveTimestampWallTime))))) {
+            callback.executeSQL("foo_sql", statement, connectionMode, storageType);
+            assertThat(streamQueryResults.constructed().size(), is(ConnectionMode.MEMORY_STRICTLY == connectionMode ? 1 : 0));
+            assertThat(memoryQueryResults.constructed().size(), is(ConnectionMode.CONNECTION_STRICTLY == connectionMode ? 1 : 0));
+        }
+    }
+    
+    private static Stream<Arguments> getTimestampPreservationArguments() {
+        return Stream.of(
+                Arguments.of(ConnectionMode.MEMORY_STRICTLY, "MySQL", "MySQL", true),
+                Arguments.of(ConnectionMode.MEMORY_STRICTLY, "MySQL", "FIXTURE", false),
+                Arguments.of(ConnectionMode.MEMORY_STRICTLY, "FIXTURE", "MySQL", false),
+                Arguments.of(ConnectionMode.CONNECTION_STRICTLY, "MySQL", "MySQL", true),
+                Arguments.of(ConnectionMode.CONNECTION_STRICTLY, "MySQL", "FIXTURE", false),
+                Arguments.of(ConnectionMode.CONNECTION_STRICTLY, "FIXTURE", "MySQL", false));
     }
     
     @Test
