@@ -44,6 +44,8 @@ public final class MySQLQueryHeaderBuilder implements QueryHeaderBuilder {
     
     public static final String COLUMN_TYPE = "columnType";
     
+    public static final String DECIMALS = "decimals";
+    
     @Override
     @HighFrequencyInvocation
     public QueryHeader build(final ShardingSphereResultSetMetaData resultSetMetaData, final ShardingSphereDatabase database, final String columnName, final String columnLabel,
@@ -91,16 +93,36 @@ public final class MySQLQueryHeaderBuilder implements QueryHeaderBuilder {
         }
         DatabaseType storageType = null;
         for (QueryHeader each : queryHeaders) {
-            if (Types.TIMESTAMP != each.getColumnType() || !"DATETIME".equalsIgnoreCase(each.getColumnTypeName())) {
+            if (Types.TIMESTAMP != each.getColumnType()) {
+                continue;
+            }
+            boolean datetime = "DATETIME".equalsIgnoreCase(each.getColumnTypeName());
+            if (!datetime && (0 != each.getDecimals() || !"TIMESTAMP".equalsIgnoreCase(each.getColumnTypeName()))) {
                 continue;
             }
             if (null == storageType) {
                 storageType = DatabaseTypeFactory.get(resultSet.getStatement().getConnection().getMetaData());
             }
             if ("MySQL".equals(storageType.getType())) {
-                each.getProtocolAttributes().put(COLUMN_TYPE, MySQLBinaryColumnType.DATETIME);
+                if (datetime) {
+                    each.getProtocolAttributes().put(COLUMN_TYPE, MySQLBinaryColumnType.DATETIME);
+                }
+                appendTemporalPrecision(each);
             }
         }
+    }
+    
+    /**
+     * Append fractional precision for native MySQL DATETIME and TIMESTAMP headers.
+     *
+     * @param queryHeader native MySQL temporal query header
+     */
+    @HighFrequencyInvocation
+    public static void appendTemporalPrecision(final QueryHeader queryHeader) {
+        if (0 != queryHeader.getDecimals() || 19 == queryHeader.getColumnLength()) {
+            return;
+        }
+        queryHeader.getProtocolAttributes().put(DECIMALS, queryHeader.getColumnLength() - 20);
     }
     
     @Override
