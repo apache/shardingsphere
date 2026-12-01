@@ -114,7 +114,8 @@ public final class PostgreSQLDDLMetaDataRefreshTestCase extends BaseTransactionT
     }
     
     private void awaitColumnPresence(final Connection connection, final String columnName, final boolean expected, final String message) {
-        Awaitility.await(message).atMost(REFRESH_TIMEOUT_SECONDS, TimeUnit.SECONDS).pollInterval(500L, TimeUnit.MILLISECONDS).until(() -> expected == containsColumn(connection, columnName));
+        Awaitility.await(message).atMost(REFRESH_TIMEOUT_SECONDS, TimeUnit.SECONDS).pollInterval(500L, TimeUnit.MILLISECONDS).ignoreExceptions()
+                .until(() -> expected == containsColumn(connection, columnName));
     }
     
     private boolean containsColumn(final Connection connection, final String columnName) throws SQLException {

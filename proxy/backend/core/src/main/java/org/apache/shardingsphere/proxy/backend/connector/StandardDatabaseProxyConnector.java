@@ -385,7 +385,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
             alterTableStatement.getRenameTable().ifPresent(result::add);
             return result;
         }
-        return sqlStatement.getAttributes().findAttribute(TableSQLStatementAttribute.class).map(TableSQLStatementAttribute::getTables).orElse(Collections.emptyList());
+        return sqlStatement.getAttributes().getAttribute(TableSQLStatementAttribute.class).getTables();
     }
     
     private Optional<IdentifierValue> getBoundSchemaName(final SimpleTableSegment tableSegment) {
