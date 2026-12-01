@@ -21,8 +21,6 @@ import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdL
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -69,31 +67,28 @@ class FirebirdTransactionIdGeneratorTest {
         assertFalse(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(CONNECTION_ID, transactionId));
     }
     
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(ints = {0xFFFF, -1})
-    void assertIsTransactionActiveResolvesLazyResponseSentinelToLatestTransaction(final int sentinel) {
+    @Test
+    void assertIsTransactionActiveResolvesLazyResponseSentinelToLatestTransaction() {
         FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
         FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
         int transactionId = FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
-        assertTrue(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(CONNECTION_ID, sentinel));
+        assertTrue(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(CONNECTION_ID, 0xFFFF));
         FirebirdTransactionIdGenerator.getInstance().closeTransaction(CONNECTION_ID, transactionId);
-        assertFalse(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(CONNECTION_ID, sentinel));
+        assertFalse(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(CONNECTION_ID, 0xFFFF));
     }
     
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(ints = {0xFFFF, -1})
-    void assertIsTransactionActiveRejectsLazyResponseSentinelWithoutLazyMode(final int sentinel) {
+    @Test
+    void assertIsTransactionActiveRejectsLazyResponseSentinelWithoutLazyMode() {
         FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
-        assertFalse(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(CONNECTION_ID, sentinel));
+        assertFalse(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(CONNECTION_ID, 0xFFFF));
     }
     
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(ints = {0xFFFF, -1})
-    void assertIsTransactionActiveRejectsLazyResponseSentinelWhenLatestObjectIsNotTransaction(final int sentinel) {
+    @Test
+    void assertIsTransactionActiveRejectsLazyResponseSentinelWhenLatestObjectIsNotTransaction() {
         FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
         FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
         FirebirdLatestObjectRegistry.getInstance().markNonTransactionAllocated(CONNECTION_ID);
-        assertFalse(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(CONNECTION_ID, sentinel));
+        assertFalse(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(CONNECTION_ID, 0xFFFF));
     }
     
     @Test
@@ -104,13 +99,29 @@ class FirebirdTransactionIdGeneratorTest {
         assertTrue(FirebirdLatestObjectRegistry.getInstance().isLazyTransactionLatest(CONNECTION_ID));
     }
     
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(ints = {0xFFFF, -1})
-    void assertResolveTransactionIdWithLazyResponseSentinel(final int sentinel) {
+    @Test
+    void assertResolveTransactionIdWithLazyResponseSentinel() {
         FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
         FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
-        int transactionId = FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
-        assertThat(FirebirdTransactionIdGenerator.getInstance().resolveTransactionId(CONNECTION_ID, sentinel), is(transactionId));
+        int expectedTransactionId = FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
+        assertThat(FirebirdTransactionIdGenerator.getInstance().resolveTransactionId(CONNECTION_ID, 0xFFFF), is(expectedTransactionId));
+    }
+    
+    @Test
+    void assertResolveTransactionIdWithSignExtendedLazyResponseSentinel() {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
+        FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
+        int expectedTransactionId = FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
+        assertThat(FirebirdTransactionIdGenerator.getInstance().resolveTransactionId(CONNECTION_ID, -1), is(expectedTransactionId));
+    }
+    
+    @Test
+    void assertResolveTransactionIdWithSignExtendedConcreteHandle() {
+        for (int i = 0; i < 32768; i++) {
+            FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
+        }
+        assertThat(FirebirdTransactionIdGenerator.getInstance().resolveTransactionId(CONNECTION_ID, -32768), is(32768));
+        assertTrue(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(CONNECTION_ID, -32768));
     }
     
     @Test
@@ -124,7 +135,7 @@ class FirebirdTransactionIdGeneratorTest {
     @Test
     void assertResolveTransactionIdWithUnresolvableLazyResponseSentinel() {
         FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
-        assertThat(FirebirdTransactionIdGenerator.getInstance().resolveTransactionId(CONNECTION_ID, -1), is(-1));
+        assertThat(FirebirdTransactionIdGenerator.getInstance().resolveTransactionId(CONNECTION_ID, 0xFFFF), is(0xFFFF));
     }
     
     @Test

@@ -19,6 +19,7 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 
 import java.util.Map;
@@ -27,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Latest object registry for Firebird.
  */
-@NoArgsConstructor(access = AccessLevel.NONE)
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class FirebirdLatestObjectRegistry {
     
     private static final FirebirdLatestObjectRegistry INSTANCE = new FirebirdLatestObjectRegistry();
@@ -61,13 +62,24 @@ public final class FirebirdLatestObjectRegistry {
         getConnectionObjects(connectionId).lazy = true;
     }
     
+    private ConnectionObjects getConnectionObjects(final int connectionId) {
+        ConnectionObjects result = connectionRegistry.get(connectionId);
+        ShardingSpherePreconditions.checkNotNull(result, () -> new IllegalStateException(String.format("No latest object registry found for connectionId: %d", connectionId)));
+        return result;
+    }
+    
     /**
      * Mark that the latest allocated object of connection is a transaction.
      *
      * @param connectionId connection ID
      */
+    @HighFrequencyInvocation
     public void markTransactionAllocated(final int connectionId) {
         setLatestObjectTransaction(connectionId, true);
+    }
+    
+    private void setLatestObjectTransaction(final int connectionId, final boolean transaction) {
+        getConnectionObjects(connectionId).latestObjectTransaction = transaction;
     }
     
     /**
@@ -75,6 +87,7 @@ public final class FirebirdLatestObjectRegistry {
      *
      * @param connectionId connection ID
      */
+    @HighFrequencyInvocation
     public void markNonTransactionAllocated(final int connectionId) {
         setLatestObjectTransaction(connectionId, false);
     }
@@ -85,6 +98,7 @@ public final class FirebirdLatestObjectRegistry {
      * @param connectionId connection ID
      * @return whether connection is in lazy mode and its latest allocated object is a transaction
      */
+    @HighFrequencyInvocation
     public boolean isLazyTransactionLatest(final int connectionId) {
         ConnectionObjects connectionObjects = connectionRegistry.get(connectionId);
         return null != connectionObjects && connectionObjects.lazy && connectionObjects.latestObjectTransaction;
@@ -97,16 +111,6 @@ public final class FirebirdLatestObjectRegistry {
      */
     public void unregisterConnection(final int connectionId) {
         connectionRegistry.remove(connectionId);
-    }
-    
-    private void setLatestObjectTransaction(final int connectionId, final boolean transaction) {
-        getConnectionObjects(connectionId).latestObjectTransaction = transaction;
-    }
-    
-    private ConnectionObjects getConnectionObjects(final int connectionId) {
-        ConnectionObjects result = connectionRegistry.get(connectionId);
-        ShardingSpherePreconditions.checkNotNull(result, () -> new IllegalStateException("No latest object registry found for connectionId: " + connectionId));
-        return result;
     }
     
     private static final class ConnectionObjects {

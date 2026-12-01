@@ -64,6 +64,10 @@ public final class FirebirdAcceptPacket extends FirebirdPacket {
         return LAZY_SEND == getType();
     }
     
+    private int getType() {
+        return Math.min(protocol.getMaxType() & MASK, LAZY_SEND);
+    }
+    
     /**
      * Set accepted data packet.
      *
@@ -88,9 +92,5 @@ public final class FirebirdAcceptPacket extends FirebirdPacket {
         if (null != acceptDataPacket) {
             acceptDataPacket.write(payload);
         }
-    }
-    
-    private int getType() {
-        return Math.min(protocol.getMaxType() & MASK, LAZY_SEND);
     }
 }
