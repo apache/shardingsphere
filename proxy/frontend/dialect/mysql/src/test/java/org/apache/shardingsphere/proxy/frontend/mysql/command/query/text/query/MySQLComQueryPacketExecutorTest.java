@@ -17,13 +17,18 @@
 
 package org.apache.shardingsphere.proxy.frontend.mysql.command.query.text.query;
 
+import io.netty.buffer.Unpooled;
+import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLCharacterSets;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLConstants;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.text.MySQLTextResultSetRowPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.text.query.MySQLComQueryPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.generic.MySQLOKPacket;
+import org.apache.shardingsphere.database.protocol.mysql.payload.MySQLPacketPayload;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
+import org.apache.shardingsphere.proxy.backend.mysql.response.header.query.MySQLQueryHeaderBuilder;
+import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseCell;
 import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseRow;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryResponseHeader;
@@ -37,18 +42,25 @@ import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockS
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.nio.charset.StandardCharsets;
+import java.sql.Date;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Iterator;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -105,9 +117,7 @@ class MySQLComQueryPacketExecutorTest {
                 .thenReturn(new MultiStatementsUpdateResponseHeader(Arrays.asList(new UpdateResponseHeader(mock(SQLStatement.class)), new UpdateResponseHeader(mock(SQLStatement.class)))));
         Collection<DatabasePacket> actualPackets = actual.execute();
         assertThat(actualPackets.size(), is(2));
-        Iterator<DatabasePacket> iterator = actualPackets.iterator();
-        assertThat(iterator.next(), isA(MySQLOKPacket.class));
-        assertThat(iterator.next(), isA(MySQLOKPacket.class));
+        assertThat(actualPackets, contains(isA(MySQLOKPacket.class), isA(MySQLOKPacket.class)));
     }
     
     @Test
@@ -120,7 +130,46 @@ class MySQLComQueryPacketExecutorTest {
     
     @Test
     void assertGetQueryRowPacket() throws SQLException {
-        assertThat(new MySQLComQueryPacketExecutor(packet, connectionSession).getQueryRowPacket(), isA(MySQLTextResultSetRowPacket.class));
+        when(proxyBackendHandler.execute()).thenReturn(new QueryResponseHeader(Collections.emptyList()));
+        MySQLComQueryPacketExecutor executor = new MySQLComQueryPacketExecutor(packet, connectionSession);
+        executor.execute();
+        assertThat(executor.getQueryRowPacket(), isA(MySQLTextResultSetRowPacket.class));
+    }
+    
+    @ParameterizedTest(name = "{0}: {1}: {2}: native={3}")
+    @MethodSource("textColumnValues")
+    void assertGetQueryRowPacketWithYear(final int jdbcType, final String columnTypeName, final Object value, final boolean nativeYear, final byte[] expected) throws SQLException {
+        when(proxyBackendHandler.getRowData()).thenReturn(new QueryResponseRow(Arrays.asList(new QueryResponseCell(jdbcType, value, columnTypeName), new QueryResponseCell(Types.INTEGER, 0))));
+        QueryHeader yearHeader = createQueryHeader(jdbcType, columnTypeName);
+        if (nativeYear) {
+            yearHeader.getProtocolAttributes().put(MySQLQueryHeaderBuilder.COLUMN_TYPE, MySQLBinaryColumnType.YEAR);
+        }
+        when(proxyBackendHandler.execute()).thenReturn(new QueryResponseHeader(Arrays.asList(yearHeader, createQueryHeader(Types.INTEGER, "INTEGER"))));
+        MySQLComQueryPacketExecutor executor = new MySQLComQueryPacketExecutor(packet, connectionSession);
+        executor.execute();
+        MySQLPacketPayload payload = new MySQLPacketPayload(Unpooled.buffer(), StandardCharsets.UTF_8);
+        try {
+            executor.getQueryRowPacket().write(payload);
+            assertThat(payload.readStringEOFByBytes(), is(expected));
+        } finally {
+            payload.getByteBuf().release();
+        }
+    }
+    
+    private QueryHeader createQueryHeader(final int jdbcType, final String typeName) {
+        return new QueryHeader("foo_db", "foo_table", "foo_column", "foo_column", jdbcType, typeName, 4, 0, false, false, false, false);
+    }
+    
+    private static Stream<Arguments> textColumnValues() {
+        return Stream.of(
+                Arguments.of(Types.DATE, "YEAR", 0, true, new byte[]{4, '0', '0', '0', '0', 1, '0'}),
+                Arguments.of(Types.DATE, "YEAR", 2000, true, new byte[]{4, '2', '0', '0', '0', 1, '0'}),
+                Arguments.of(Types.SMALLINT, "year", 2023, true, new byte[]{4, '2', '0', '2', '3', 1, '0'}),
+                Arguments.of(Types.DATE, "YEAR", null, true, new byte[]{(byte) 0xfb, 1, '0'}),
+                Arguments.of(Types.INTEGER, "YEAR", 0, false, new byte[]{1, '0', 1, '0'}),
+                Arguments.of(Types.INTEGER, "INTEGER", 0, false, new byte[]{1, '0', 1, '0'}),
+                Arguments.of(Types.SMALLINT, "YEAR", (short) 0, false, new byte[]{1, '0', 1, '0'}),
+                Arguments.of(Types.DATE, "YEAR", Date.valueOf("2000-01-01"), false, new byte[]{10, '2', '0', '0', '0', '-', '0', '1', '-', '0', '1', 1, '0'}));
     }
     
     @Test

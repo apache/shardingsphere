@@ -31,6 +31,7 @@ import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.bi
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.binary.execute.MySQLBinaryResultSetRowPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.binary.execute.MySQLComStmtExecutePacket;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.aware.ParameterAware;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
@@ -38,9 +39,10 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandlerFactory;
+import org.apache.shardingsphere.proxy.backend.mysql.response.header.query.MySQLQueryHeaderBuilder;
 import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseCell;
-import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseRow;
 import org.apache.shardingsphere.proxy.backend.response.header.ResponseHeader;
+import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResponseHeader;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
@@ -67,6 +69,8 @@ public final class MySQLComStmtExecuteExecutor implements QueryCommandExecutor {
     private final ConnectionSession connectionSession;
     
     private ProxyBackendHandler proxyBackendHandler;
+    
+    private List<QueryHeader> queryHeaders;
     
     @Getter
     private ResponseType responseType;
@@ -142,7 +146,9 @@ public final class MySQLComStmtExecuteExecutor implements QueryCommandExecutor {
         return result;
     }
     
+    @HighFrequencyInvocation
     private Collection<DatabasePacket> processQuery(final QueryResponseHeader queryResponseHeader) {
+        queryHeaders = queryResponseHeader.getQueryHeaders();
         responseType = ResponseType.QUERY;
         int characterSet = connectionSession.getAttributeMap().attr(MySQLConstants.CHARACTER_SET_ATTRIBUTE_KEY).get().getId();
         return ResponsePacketBuilder.buildQueryResponsePackets(queryResponseHeader, characterSet, ServerStatusFlagCalculator.calculateFor(connectionSession, true));
@@ -159,15 +165,18 @@ public final class MySQLComStmtExecuteExecutor implements QueryCommandExecutor {
     }
     
     @Override
+    @HighFrequencyInvocation
     public MySQLPacket getQueryRowPacket() throws SQLException {
-        QueryResponseRow queryResponseRow = proxyBackendHandler.getRowData();
-        return new MySQLBinaryResultSetRowPacket(createBinaryRow(queryResponseRow));
+        return new MySQLBinaryResultSetRowPacket(createBinaryRow(proxyBackendHandler.getRowData().getCells()));
     }
     
-    private BinaryRow createBinaryRow(final QueryResponseRow queryResponseRow) {
-        List<BinaryCell> result = new ArrayList<>(queryResponseRow.getCells().size());
-        for (QueryResponseCell each : queryResponseRow.getCells()) {
-            result.add(new BinaryCell(MySQLBinaryColumnType.valueOfJDBCType(each.getJdbcType()), each.getData()));
+    @HighFrequencyInvocation
+    private BinaryRow createBinaryRow(final Collection<QueryResponseCell> cells) {
+        Collection<BinaryCell> result = new ArrayList<>(cells.size());
+        int columnIndex = 0;
+        for (QueryResponseCell each : cells) {
+            boolean yearColumn = MySQLBinaryColumnType.YEAR == queryHeaders.get(columnIndex++).getProtocolAttributes().get(MySQLQueryHeaderBuilder.COLUMN_TYPE);
+            result.add(new BinaryCell(yearColumn ? MySQLBinaryColumnType.YEAR : MySQLBinaryColumnType.valueOfJDBCType(each.getJdbcType()), each.getData()));
         }
         return new BinaryRow(result);
     }

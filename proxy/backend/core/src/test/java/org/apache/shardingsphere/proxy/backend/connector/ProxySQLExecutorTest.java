@@ -302,10 +302,10 @@ class ProxySQLExecutorTest {
                             assertThat(statementOption.isReturnGeneratedKeys(), is(isReturnGeneratedKeys));
                             when(mock.prepare(anyString(), eq(executionContext), anyCollection(), any(ExecutionGroupReportContext.class))).thenReturn(jdbcExecutionGroupContext);
                         })) {
-            when(regularExecutor.execute(any(), eq(jdbcExecutionGroupContext), eq(isReturnGeneratedKeys), anyBoolean())).thenReturn(expected);
+            when(regularExecutor.execute(any(), eq(jdbcExecutionGroupContext), eq(isReturnGeneratedKeys), anyBoolean(), eq(false))).thenReturn(expected);
             assertThat(proxySQLExecutor.execute(executionContext), is(expected));
         }
-        verify(regularExecutor).execute(any(), eq(jdbcExecutionGroupContext), eq(isReturnGeneratedKeys), anyBoolean());
+        verify(regularExecutor).execute(any(), eq(jdbcExecutionGroupContext), eq(isReturnGeneratedKeys), anyBoolean(), eq(false));
         if (expectedHookInvoked) {
             verify(transactionHook).beforeExecuteSQL(eq(shardingSphereRule), eq(fixtureDatabaseType), anyCollection(), eq(transactionConnectionContext), eq(TransactionIsolationLevel.READ_COMMITTED));
         } else {
@@ -354,7 +354,7 @@ class ProxySQLExecutorTest {
                 MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class, CALLS_REAL_METHODS)) {
             spiLoader.when(() -> DatabaseTypedSPILoader.findService(DialectJDBCResultMetadataChecker.class, fixtureDatabaseType)).thenReturn(Optional.of(checker));
             assertThat(assertThrows(SQLException.class, () -> proxySQLExecutor.execute(executionContext)), is(expected));
-            verify(regularExecutor, never()).execute(any(), any(), anyBoolean(), anyBoolean());
+            verify(regularExecutor, never()).execute(any(), any(), anyBoolean(), anyBoolean(), anyBoolean());
         }
     }
     

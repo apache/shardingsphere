@@ -19,6 +19,7 @@ package org.apache.shardingsphere.proxy.backend.connector.jdbc.executor;
 
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.executor.kernel.model.ExecutionGroupContext;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.driver.jdbc.JDBCExecutionUnit;
@@ -64,6 +65,23 @@ public final class ProxyJDBCExecutor {
      */
     public List<ExecuteResult> execute(final QueryContext queryContext, final ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext,
                                        final boolean isReturnGeneratedKeys, final boolean isExceptionThrown) throws SQLException {
+        return execute(queryContext, executionGroupContext, isReturnGeneratedKeys, isExceptionThrown, false);
+    }
+    
+    /**
+     * Execute with dialect query result creation.
+     *
+     * @param queryContext query context
+     * @param executionGroupContext execution group context
+     * @param isReturnGeneratedKeys is return generated keys
+     * @param isExceptionThrown is exception thrown
+     * @param useDialectQueryResultFactory whether dialect query result creation is enabled
+     * @return execute results
+     * @throws SQLException SQL exception
+     */
+    @HighFrequencyInvocation
+    public List<ExecuteResult> execute(final QueryContext queryContext, final ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext, final boolean isReturnGeneratedKeys,
+                                       final boolean isExceptionThrown, final boolean useDialectQueryResultFactory) throws SQLException {
         try {
             ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase(connectionSession.getUsedDatabaseName());
             DatabaseType protocolType = database.getProtocolType();
@@ -71,11 +89,9 @@ public final class ProxyJDBCExecutor {
             SQLStatementContext context = queryContext.getSqlStatementContext();
             return jdbcExecutor.execute(executionGroupContext,
                     ProxyJDBCExecutorCallbackFactory.newInstance(type, protocolType, database.getResourceMetaData(), context.getSqlStatement(), databaseProxyConnector, isReturnGeneratedKeys,
-                            isExceptionThrown,
-                            true),
+                            isExceptionThrown, true, useDialectQueryResultFactory),
                     ProxyJDBCExecutorCallbackFactory.newInstance(type, protocolType, database.getResourceMetaData(), context.getSqlStatement(), databaseProxyConnector, isReturnGeneratedKeys,
-                            isExceptionThrown,
-                            false));
+                            isExceptionThrown, false, useDialectQueryResultFactory));
         } finally {
             processEngine.completeSQLExecution(executionGroupContext.getReportContext().getProcessId());
         }

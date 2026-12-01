@@ -18,13 +18,18 @@
 package org.apache.shardingsphere.proxy.frontend.mysql.command.query.text.query;
 
 import lombok.Getter;
+import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLConstants;
 import org.apache.shardingsphere.database.protocol.mysql.packet.MySQLPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.text.MySQLTextResultSetRowPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.text.query.MySQLComQueryPacket;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
+import org.apache.shardingsphere.proxy.backend.mysql.response.header.query.MySQLQueryHeaderBuilder;
+import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseCell;
 import org.apache.shardingsphere.proxy.backend.response.header.ResponseHeader;
+import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.update.MultiStatementsUpdateResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResponseHeader;
@@ -35,8 +40,10 @@ import org.apache.shardingsphere.proxy.frontend.mysql.command.ServerStatusFlagCa
 import org.apache.shardingsphere.proxy.frontend.mysql.command.query.builder.ResponsePacketBuilder;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedList;
+import java.util.List;
 
 /**
  * COM_QUERY command packet executor for MySQL.
@@ -48,6 +55,8 @@ public final class MySQLComQueryPacketExecutor implements QueryCommandExecutor {
     private final ProxyBackendHandler proxyBackendHandler;
     
     private final int characterSet;
+    
+    private List<QueryHeader> queryHeaders;
     
     @Getter
     private volatile ResponseType responseType;
@@ -71,7 +80,9 @@ public final class MySQLComQueryPacketExecutor implements QueryCommandExecutor {
         return processUpdate((UpdateResponseHeader) responseHeader);
     }
     
+    @HighFrequencyInvocation
     private Collection<DatabasePacket> processQuery(final QueryResponseHeader queryResponseHeader) {
+        queryHeaders = queryResponseHeader.getQueryHeaders();
         responseType = ResponseType.QUERY;
         return ResponsePacketBuilder.buildQueryResponsePackets(queryResponseHeader, characterSet, ServerStatusFlagCalculator.calculateFor(connectionSession, true));
     }
@@ -96,8 +107,17 @@ public final class MySQLComQueryPacketExecutor implements QueryCommandExecutor {
     }
     
     @Override
+    @HighFrequencyInvocation
     public MySQLPacket getQueryRowPacket() throws SQLException {
-        return new MySQLTextResultSetRowPacket(proxyBackendHandler.getRowData().getData());
+        Collection<QueryResponseCell> cells = proxyBackendHandler.getRowData().getCells();
+        Collection<Object> data = new ArrayList<>(cells.size());
+        int columnIndex = 0;
+        for (QueryResponseCell each : cells) {
+            Object value = each.getData();
+            boolean yearColumn = MySQLBinaryColumnType.YEAR == queryHeaders.get(columnIndex++).getProtocolAttributes().get(MySQLQueryHeaderBuilder.COLUMN_TYPE);
+            data.add(yearColumn && Integer.valueOf(0).equals(value) ? "0000" : value);
+        }
+        return new MySQLTextResultSetRowPacket(data);
     }
     
     @Override

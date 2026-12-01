@@ -19,7 +19,6 @@ package org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.callback
 
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
-import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMode;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.ExecuteResult;
@@ -31,16 +30,16 @@ import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
-import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
-import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.proxy.backend.connector.DatabaseProxyConnector;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJDBCQueryResultFactory;
 import org.apache.shardingsphere.proxy.backend.connector.sane.DialectSaneQueryResultEngine;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.internal.configuration.plugins.Plugins;
@@ -57,7 +56,6 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Optional;
-import java.util.Properties;
 import java.util.Queue;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -65,12 +63,14 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -118,7 +118,7 @@ class ProxyJDBCExecutorCallbackTest {
         when(memoryStatement.getResultSet()).thenReturn(memoryResultSet);
         when(memoryResultSet.getMetaData()).thenReturn(memoryMetaData);
         when(memoryMetaData.getColumnCount()).thenReturn(0);
-        ProxyJDBCExecutorCallback callback = mockCallback(true, true, true, true);
+        ProxyJDBCExecutorCallback callback = mockCallback(databaseType, false, true, true, true, true);
         QueryResult actualStreamResult = (QueryResult) callback.executeSQL("foo_sql", streamStatement, ConnectionMode.MEMORY_STRICTLY, databaseType);
         QueryResult actualMemoryResult = (QueryResult) callback.executeSQL("bar_sql", memoryStatement, ConnectionMode.CONNECTION_STRICTLY, databaseType);
         assertThat(actualStreamResult, isA(JDBCStreamQueryResult.class));
@@ -129,6 +129,118 @@ class ProxyJDBCExecutorCallbackTest {
         verify(databaseProxyConnector).add(streamResultSet);
         verify(databaseProxyConnector).add(memoryStatement);
         verify(databaseProxyConnector).add(memoryResultSet);
+    }
+    
+    @Test
+    void assertExecuteSQLWithCachedQueryResultFactory() throws ReflectiveOperationException, SQLException {
+        setContextManager(mock(ContextManager.class));
+        Statement statement = mock(Statement.class);
+        ResultSet resultSet = mock(ResultSet.class);
+        when(statement.getResultSet()).thenReturn(resultSet);
+        DialectJDBCQueryResultFactory factory = mock(DialectJDBCQueryResultFactory.class);
+        QueryResult expected = mock(QueryResult.class);
+        when(factory.create(resultSet, ConnectionMode.MEMORY_STRICTLY, databaseType)).thenReturn(Optional.of(expected));
+        try (MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class, CALLS_REAL_METHODS)) {
+            spiLoader.when(() -> DatabaseTypedSPILoader.findService(DialectJDBCQueryResultFactory.class, databaseType)).thenReturn(Optional.of(factory));
+            ProxyJDBCExecutorCallback callback = mockCallback(databaseType, true, false, false, true, true);
+            QueryResult actualFirst = (QueryResult) callback.executeSQL("foo_sql", statement, ConnectionMode.MEMORY_STRICTLY, databaseType);
+            QueryResult actualSecond = (QueryResult) callback.executeSQL("bar_sql", statement, ConnectionMode.MEMORY_STRICTLY, databaseType);
+            assertThat(actualFirst, sameInstance(expected));
+            assertThat(actualSecond, sameInstance(expected));
+            spiLoader.verify(() -> DatabaseTypedSPILoader.findService(DialectJDBCQueryResultFactory.class, databaseType));
+            InOrder order = inOrder(databaseProxyConnector, factory);
+            order.verify(databaseProxyConnector).add(statement);
+            order.verify(databaseProxyConnector).add(resultSet);
+            order.verify(factory).create(resultSet, ConnectionMode.MEMORY_STRICTLY, databaseType);
+            order.verify(databaseProxyConnector).add(statement);
+            order.verify(databaseProxyConnector).add(resultSet);
+            order.verify(factory).create(resultSet, ConnectionMode.MEMORY_STRICTLY, databaseType);
+            verify(resultSet, never()).next();
+        }
+    }
+    
+    @Test
+    void assertExecuteSQLWithDecliningQueryResultFactory() throws ReflectiveOperationException, SQLException {
+        setContextManager(mock(ContextManager.class));
+        Statement statement = mock(Statement.class);
+        ResultSet resultSet = mock(ResultSet.class, RETURNS_DEEP_STUBS);
+        when(statement.getResultSet()).thenReturn(resultSet);
+        when(resultSet.getMetaData().getColumnCount()).thenReturn(1);
+        when(resultSet.getMetaData().getColumnType(1)).thenReturn(Types.INTEGER);
+        when(resultSet.getMetaData().isSigned(1)).thenReturn(true);
+        when(resultSet.next()).thenReturn(true, false);
+        when(resultSet.getInt(1)).thenReturn(42);
+        DialectJDBCQueryResultFactory factory = mock(DialectJDBCQueryResultFactory.class);
+        when(factory.create(resultSet, ConnectionMode.CONNECTION_STRICTLY, databaseType)).thenAnswer(invocation -> {
+            verify(resultSet, never()).next();
+            return Optional.empty();
+        });
+        try (MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class, CALLS_REAL_METHODS)) {
+            spiLoader.when(() -> DatabaseTypedSPILoader.findService(DialectJDBCQueryResultFactory.class, databaseType)).thenReturn(Optional.of(factory));
+            ProxyJDBCExecutorCallback callback = mockCallback(databaseType, true, false, false, true);
+            QueryResult actual = (QueryResult) callback.executeSQL("foo_sql", statement, ConnectionMode.CONNECTION_STRICTLY, databaseType);
+            assertThat(actual, isA(JDBCMemoryQueryResult.class));
+            assertTrue(actual.next());
+            assertThat(actual.getValue(1, Object.class), is(42));
+            assertFalse(actual.next());
+            assertThat(actual.getJDBCResultSet().get(), sameInstance(resultSet));
+        }
+    }
+    
+    @Test
+    void assertExecuteSQLWithoutQueryResultFactory() throws ReflectiveOperationException, SQLException {
+        setContextManager(mock(ContextManager.class));
+        Statement statement = mock(Statement.class);
+        ResultSet resultSet = mock(ResultSet.class, RETURNS_DEEP_STUBS);
+        when(statement.getResultSet()).thenReturn(resultSet);
+        Object expected = new Object();
+        when(resultSet.getObject(1)).thenReturn(expected);
+        try (MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class, CALLS_REAL_METHODS)) {
+            spiLoader.when(() -> DatabaseTypedSPILoader.findService(DialectJDBCQueryResultFactory.class, databaseType)).thenReturn(Optional.empty());
+            ProxyJDBCExecutorCallback callback = mockCallback(databaseType, true, false, false, true);
+            QueryResult actual = (QueryResult) callback.executeSQL("foo_sql", statement, ConnectionMode.MEMORY_STRICTLY, databaseType);
+            assertThat(actual, isA(JDBCStreamQueryResult.class));
+            assertThat(actual.getValue(1, Object.class), sameInstance(expected));
+            assertThat(actual.getJDBCResultSet().get(), sameInstance(resultSet));
+            verify(resultSet, never()).next();
+        }
+    }
+    
+    @Test
+    void assertExecuteSQLWithLegacyCallbackConstructor() throws ReflectiveOperationException, SQLException {
+        setContextManager(mock(ContextManager.class));
+        Statement statement = mock(Statement.class);
+        ResultSet resultSet = mock(ResultSet.class, RETURNS_DEEP_STUBS);
+        when(statement.getResultSet()).thenReturn(resultSet);
+        Object expected = new Object();
+        when(resultSet.getObject(1)).thenReturn(expected);
+        try (MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class, CALLS_REAL_METHODS)) {
+            ProxyJDBCExecutorCallback callback = mock(ProxyJDBCExecutorCallback.class, withSettings().useConstructor(databaseType, resourceMetaData, sqlStatement,
+                    databaseProxyConnector, false, false, false).defaultAnswer(CALLS_REAL_METHODS));
+            when(callback.execute("foo_sql", statement, false)).thenReturn(true);
+            QueryResult actual = (QueryResult) callback.executeSQL("foo_sql", statement, ConnectionMode.MEMORY_STRICTLY, databaseType);
+            assertThat(actual.getValue(1, Object.class), sameInstance(expected));
+            spiLoader.verify(() -> DatabaseTypedSPILoader.findService(DialectJDBCQueryResultFactory.class, databaseType), never());
+        }
+    }
+    
+    @Test
+    void assertExecuteSQLWithQueryResultFactoryFailure() throws ReflectiveOperationException, SQLException {
+        setContextManager(mock(ContextManager.class));
+        Statement statement = mock(Statement.class);
+        ResultSet resultSet = mock(ResultSet.class);
+        when(statement.getResultSet()).thenReturn(resultSet);
+        DialectJDBCQueryResultFactory factory = mock(DialectJDBCQueryResultFactory.class);
+        SQLException expected = new SQLException("foo_query_result_failure");
+        when(factory.create(resultSet, ConnectionMode.CONNECTION_STRICTLY, databaseType)).thenThrow(expected);
+        try (MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class, CALLS_REAL_METHODS)) {
+            spiLoader.when(() -> DatabaseTypedSPILoader.findService(DialectJDBCQueryResultFactory.class, databaseType)).thenReturn(Optional.of(factory));
+            ProxyJDBCExecutorCallback callback = mockCallback(databaseType, true, false, false, true);
+            assertThat(assertThrows(SQLException.class, () -> callback.executeSQL("foo_sql", statement, ConnectionMode.CONNECTION_STRICTLY, databaseType)), sameInstance(expected));
+            verify(databaseProxyConnector).add(resultSet);
+            verify(resultSet, never()).next();
+            verify(resultSet, never()).getMetaData();
+        }
     }
     
     @Test
@@ -158,7 +270,7 @@ class ProxyJDBCExecutorCallbackTest {
         Statement unsupportedStatement = mock(Statement.class);
         when(unsupportedStatement.getUpdateCount()).thenReturn(6);
         when(unsupportedStatement.getGeneratedKeys()).thenThrow(new SQLFeatureNotSupportedException());
-        ProxyJDBCExecutorCallback callback = mockCallback(true, false, false, false, false, false);
+        ProxyJDBCExecutorCallback callback = mockCallback(databaseType, false, true, false, false, false, false, false);
         UpdateResult integerUpdate = (UpdateResult) callback.executeSQL("int_sql", integerStatement, ConnectionMode.MEMORY_STRICTLY, databaseType);
         assertThat(integerUpdate.getUpdateCount(), is(3));
         assertThat(integerUpdate.getLastInsertId(), is(99L));
@@ -179,7 +291,7 @@ class ProxyJDBCExecutorCallbackTest {
         setContextManager(mock(ContextManager.class));
         Statement statement = mock(Statement.class);
         when(statement.getUpdateCount()).thenReturn(7);
-        ProxyJDBCExecutorCallback callback = mockCallback(false, false, false);
+        ProxyJDBCExecutorCallback callback = mockCallback(databaseType, false, false, false, false);
         UpdateResult updateResult = (UpdateResult) callback.executeSQL("no_key_sql", statement, ConnectionMode.CONNECTION_STRICTLY, databaseType);
         assertThat(updateResult.getUpdateCount(), is(7));
         assertThat(updateResult.getLastInsertId(), is(0L));
@@ -188,13 +300,12 @@ class ProxyJDBCExecutorCallbackTest {
     
     @Test
     void assertGetSaneResultReturnsEngineResult() throws ReflectiveOperationException, SQLException {
-        ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class);
-        when(metaData.getProps()).thenReturn(
-                new ConfigurationProperties(PropertiesBuilder.build(new Property(ConfigurationPropertyKey.PROXY_FRONTEND_DATABASE_PROTOCOL_TYPE.getKey(), databaseType.getType()))));
+        ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class, RETURNS_DEEP_STUBS);
+        when(metaData.getProps().<DatabaseType>getValue(ConfigurationPropertyKey.PROXY_FRONTEND_DATABASE_PROTOCOL_TYPE)).thenReturn(databaseType);
         ContextManager contextManager = mock(ContextManager.class, RETURNS_DEEP_STUBS);
         when(contextManager.getMetaDataContexts().getMetaData()).thenReturn(metaData);
         setContextManager(contextManager);
-        ProxyJDBCExecutorCallback callback = mockCallback(false, false);
+        ProxyJDBCExecutorCallback callback = mockCallback(databaseType, false, false, false);
         try (MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class)) {
             DialectSaneQueryResultEngine saneQueryResultEngine = mock(DialectSaneQueryResultEngine.class);
             ExecuteResult executeResult = mock(ExecuteResult.class);
@@ -208,12 +319,11 @@ class ProxyJDBCExecutorCallbackTest {
     
     @Test
     void assertGetSaneResultReturnsEmptyWhenNoDatabaseConfigured() throws ReflectiveOperationException, SQLException {
-        ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class);
-        when(metaData.getProps()).thenReturn(new ConfigurationProperties(new Properties()));
+        ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class, RETURNS_DEEP_STUBS);
         ContextManager contextManager = mock(ContextManager.class, RETURNS_DEEP_STUBS);
         when(contextManager.getMetaDataContexts().getMetaData()).thenReturn(metaData);
         setContextManager(contextManager);
-        ProxyJDBCExecutorCallback callback = mockCallback(false, false);
+        ProxyJDBCExecutorCallback callback = mockCallback(databaseType, false, false, false);
         try (MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader = mockStatic(DatabaseTypedSPILoader.class)) {
             databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.findService(DialectSaneQueryResultEngine.class, databaseType)).thenReturn(Optional.empty());
             assertFalse(callback.getSaneResult(sqlStatement, sqlException).isPresent());
@@ -223,13 +333,12 @@ class ProxyJDBCExecutorCallbackTest {
     @Test
     void assertGetSaneResultUsesExistingDatabaseProtocolType() throws ReflectiveOperationException, SQLException {
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
-        ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class);
-        when(metaData.getProps()).thenReturn(new ConfigurationProperties(new Properties()));
+        ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class, RETURNS_DEEP_STUBS);
         when(metaData.getAllDatabases()).thenReturn(Collections.singletonList(database));
         ContextManager contextManager = mock(ContextManager.class, RETURNS_DEEP_STUBS);
         when(contextManager.getMetaDataContexts().getMetaData()).thenReturn(metaData);
         setContextManager(contextManager);
-        ProxyJDBCExecutorCallback callback = mockCallback(false, false);
+        ProxyJDBCExecutorCallback callback = mockCallback(databaseType, false, false, false);
         try (MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class)) {
             spiLoader.when(() -> DatabaseTypedSPILoader.findService(DialectSaneQueryResultEngine.class, databaseType)).thenReturn(Optional.empty());
             Optional<ExecuteResult> actual = callback.getSaneResult(sqlStatement, sqlException);
@@ -242,7 +351,7 @@ class ProxyJDBCExecutorCallbackTest {
         setContextManager(mock(ContextManager.class));
         Statement statement = mock(Statement.class);
         when(statement.getUpdateCount()).thenReturn(1);
-        ProxyJDBCExecutorCallback callback = mockCallback(false, false, false);
+        ProxyJDBCExecutorCallback callback = mockCallback(databaseType, false, false, false, false);
         callback.executeSQL("insert_sql", statement, ConnectionMode.MEMORY_STRICTLY, databaseType);
         verify(statement, never()).getGeneratedKeys();
     }
@@ -261,7 +370,7 @@ class ProxyJDBCExecutorCallbackTest {
         when(metaData.getColumnType(1)).thenReturn(Types.INTEGER);
         when(resultSet.getLong(1)).thenReturn(99L);
         
-        ProxyJDBCExecutorCallback callback = mockCallback(true, false, false);
+        ProxyJDBCExecutorCallback callback = mockCallback(databaseType, false, true, false, false);
         callback.executeSQL("insert_sql", statement, ConnectionMode.MEMORY_STRICTLY, databaseType);
         verify(statement).getGeneratedKeys();
     }
@@ -274,9 +383,10 @@ class ProxyJDBCExecutorCallbackTest {
         Plugins.getMemberAccessor().set(contextManagerField, ProxyContext.getInstance(), contextManager);
     }
     
-    private ProxyJDBCExecutorCallback mockCallback(final boolean isReturnGeneratedKeys, final boolean fetchMetaData, final Boolean... executeResults) throws SQLException {
-        ProxyJDBCExecutorCallback result = mock(ProxyJDBCExecutorCallback.class, withSettings().useConstructor(
-                databaseType, resourceMetaData, sqlStatement, databaseProxyConnector, isReturnGeneratedKeys, false, fetchMetaData).defaultAnswer(CALLS_REAL_METHODS));
+    private ProxyJDBCExecutorCallback mockCallback(final DatabaseType protocolType, final boolean useDialectQueryResultFactory, final boolean isReturnGeneratedKeys, final boolean fetchMetaData,
+                                                   final Boolean... executeResults) throws SQLException {
+        ProxyJDBCExecutorCallback result = mock(ProxyJDBCExecutorCallback.class, withSettings().useConstructor(protocolType, resourceMetaData, sqlStatement, databaseProxyConnector,
+                isReturnGeneratedKeys, false, fetchMetaData, useDialectQueryResultFactory).defaultAnswer(CALLS_REAL_METHODS));
         Queue<Boolean> executeResultQueue = new ArrayDeque<>(Arrays.asList(executeResults));
         lenient().when(result.execute(anyString(), any(Statement.class), anyBoolean())).thenAnswer(invocation -> !executeResultQueue.isEmpty() && executeResultQueue.remove());
         return result;

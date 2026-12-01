@@ -95,6 +95,8 @@ import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
@@ -199,8 +201,8 @@ class MySQLComStmtPrepareExecutorTest {
         when(connectionSession.getCurrentDatabaseName()).thenReturn("foo_db");
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt()))
-                .thenThrow(AssertionError.class);
+        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt(), anyBoolean(),
+                anyCollection())).thenThrow(SQLException.class);
         MySQLStatementIdGenerator.getInstance().registerConnection(connectionId);
         try {
             Iterator<DatabasePacket> actual = new MySQLComStmtPrepareExecutor(packet, connectionSession).execute().iterator();
@@ -234,14 +236,52 @@ class MySQLComStmtPrepareExecutorTest {
         return new MySQLPacketPayload(byteBuf, StandardCharsets.UTF_8);
     }
     
+    @ParameterizedTest(name = "{0}: federation={1}")
+    @MethodSource("yearProjectionArguments")
+    void assertPrepareYearProjection(final String columnName, final boolean federationEnabled, final MySQLBinaryColumnType expectedType, final int expectedMetadataCalls) throws SQLException {
+        when(packet.getSQL()).thenReturn(String.format("SELECT %s FROM foo_db.user", columnName));
+        when(packet.getHintValueContext()).thenReturn(new HintValueContext());
+        when(connectionSession.getConnectionId()).thenReturn(17);
+        when(connectionSession.getCurrentDatabaseName()).thenReturn("foo_db");
+        ContextManager contextManager = mockContextManager();
+        when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
+        SQLFederationRule sqlFederationRule = contextManager.getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getSingleRule(SQLFederationRule.class);
+        when(sqlFederationRule.isSqlFederationEnabled()).thenReturn(federationEnabled);
+        int[] actualMetadataCalls = {0};
+        MySQLColumnDefinition41Packet yearPacket = new MySQLColumnDefinition41Packet(45, 0, "", "", "", "", "", 4, MySQLBinaryColumnType.YEAR, 0, false);
+        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt(), eq(true),
+                anyCollection())).thenAnswer(invocation -> {
+                    actualMetadataCalls[0]++;
+                    return Collections.singletonList(yearPacket);
+                });
+        MySQLStatementIdGenerator.getInstance().registerConnection(17);
+        try {
+            Iterator<DatabasePacket> actual = new MySQLComStmtPrepareExecutor(packet, connectionSession).execute().iterator();
+            assertThat(actual.next(), isA(MySQLComStmtPrepareOKPacket.class));
+            assertThat(getColumnDefinitionType((MySQLColumnDefinition41Packet) actual.next()), is(expectedType.getValue()));
+            assertThat(actual.next(), isA(MySQLEofPacket.class));
+            assertFalse(actual.hasNext());
+            assertThat(actualMetadataCalls[0], is(expectedMetadataCalls));
+        } finally {
+            MySQLStatementIdGenerator.getInstance().unregisterConnection(17);
+        }
+    }
+    
+    private static Stream<Arguments> yearProjectionArguments() {
+        return Stream.of(
+                Arguments.of("foo_date", false, MySQLBinaryColumnType.YEAR, 1),
+                Arguments.of("foo_date", true, MySQLBinaryColumnType.DATE, 0),
+                Arguments.of("age", false, MySQLBinaryColumnType.SHORT, 0));
+    }
+    
     @Test
     void assertPrepareLocalTemporalProjectionWithFederation() throws SQLException {
         ContextManager contextManager = mockLocalTemporalContext();
         RuleMetaData globalRuleMetaData = contextManager.getMetaDataContexts().getMetaData().getGlobalRuleMetaData();
         SQLFederationRule sqlFederationRule = globalRuleMetaData.getSingleRule(SQLFederationRule.class);
         when(sqlFederationRule.isSqlFederationEnabled()).thenReturn(true);
-        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt()))
-                .thenThrow(AssertionError.class);
+        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt(), anyBoolean(),
+                anyCollection())).thenThrow(AssertionError.class);
         MySQLStatementIdGenerator.getInstance().registerConnection(17);
         try {
             Iterator<DatabasePacket> actual = new MySQLComStmtPrepareExecutor(packet, connectionSession).execute().iterator();
@@ -270,8 +310,8 @@ class MySQLComStmtPrepareExecutorTest {
         mockLocalTemporalContext();
         String sql = "SELECT mysql_datetime, mysql_timestamp FROM foo_db.user WHERE " + predicate;
         when(packet.getSQL()).thenReturn(sql);
-        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt()))
-                .thenThrow(AssertionError.class);
+        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt(), anyBoolean(),
+                anyCollection())).thenThrow(AssertionError.class);
         MySQLStatementIdGenerator.getInstance().registerConnection(17);
         try {
             Iterator<DatabasePacket> actual = new MySQLComStmtPrepareExecutor(packet, connectionSession).execute().iterator();
@@ -332,8 +372,8 @@ class MySQLComStmtPrepareExecutorTest {
     void assertPrepareNonlocalProjectionWithSQLException() throws SQLException {
         mockLocalTemporalContext();
         when(packet.getSQL()).thenReturn("SELECT COUNT(id) FROM foo_db.user");
-        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt()))
-                .thenThrow(SQLException.class);
+        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt(), anyBoolean(),
+                anyCollection())).thenThrow(SQLException.class);
         MySQLStatementIdGenerator.getInstance().registerConnection(17);
         try {
             Iterator<DatabasePacket> actual = new MySQLComStmtPrepareExecutor(packet, connectionSession).execute().iterator();
@@ -348,8 +388,8 @@ class MySQLComStmtPrepareExecutorTest {
     void assertPrepareNonlocalProjectionWithUnavailableMetadata() throws SQLException {
         mockLocalTemporalContext();
         when(packet.getSQL()).thenReturn("SELECT COUNT(id) FROM foo_db.user");
-        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt()))
-                .thenThrow(new PreparedStatementMetadataResolutionException("no execution unit was generated"));
+        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt(), anyBoolean(),
+                anyCollection())).thenThrow(new PreparedStatementMetadataResolutionException("no execution unit was generated"));
         MySQLStatementIdGenerator.getInstance().registerConnection(17);
         try {
             assertThrows(PreparedStatementMetadataResolutionException.class, () -> new MySQLComStmtPrepareExecutor(packet, connectionSession).execute());
@@ -363,8 +403,8 @@ class MySQLComStmtPrepareExecutorTest {
     void assertPrepareLocalNonTemporalProjection(final String column, final MySQLBinaryColumnType expectedType) throws SQLException {
         mockLocalTemporalContext();
         when(packet.getSQL()).thenReturn("SELECT " + column + " FROM foo_db.user");
-        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt()))
-                .thenThrow(AssertionError.class);
+        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt(), anyBoolean(),
+                anyCollection())).thenThrow(AssertionError.class);
         MySQLStatementIdGenerator.getInstance().registerConnection(17);
         try {
             Iterator<DatabasePacket> actual = new MySQLComStmtPrepareExecutor(packet, connectionSession).execute().iterator();
@@ -377,7 +417,7 @@ class MySQLComStmtPrepareExecutorTest {
     }
     
     private static Stream<Arguments> nonTemporalProjectionArguments() {
-        return Stream.of(Arguments.of("name", MySQLBinaryColumnType.VAR_STRING), Arguments.of("age", MySQLBinaryColumnType.SHORT), Arguments.of("foo_date", MySQLBinaryColumnType.DATE));
+        return Stream.of(Arguments.of("name", MySQLBinaryColumnType.VAR_STRING), Arguments.of("age", MySQLBinaryColumnType.SHORT), Arguments.of("id", MySQLBinaryColumnType.LONGLONG));
     }
     
     @Test
@@ -432,8 +472,8 @@ class MySQLComStmtPrepareExecutorTest {
         MySQLColumnDefinition41Packet expectedProjectionPacket = new MySQLColumnDefinition41Packet(MySQLCharacterSets.UTF8MB4_UNICODE_CI.getId(),
                 MySQLColumnDefinitionFlag.UNSIGNED.getValue() + MySQLColumnDefinitionFlag.NOT_NULL.getValue(), "foo_db", "", "", "bitwise_not", "bitwise_not", 20,
                 MySQLBinaryColumnType.LONGLONG, 0, false);
-        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt()))
-                .thenReturn(Collections.singleton(expectedProjectionPacket));
+        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt(), anyBoolean(),
+                anyCollection())).thenReturn(Collections.singleton(expectedProjectionPacket));
         Iterator<DatabasePacket> actualIterator = new MySQLComStmtPrepareExecutor(packet, connectionSession).execute().iterator();
         assertThat(actualIterator.next(), isA(MySQLComStmtPrepareOKPacket.class));
         DatabasePacket actualProjectionPacket = actualIterator.next();
@@ -622,8 +662,8 @@ class MySQLComStmtPrepareExecutorTest {
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
         int physicalColumnCount = 3;
-        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt()))
-                .thenReturn(Collections.nCopies(physicalColumnCount, mock(MySQLColumnDefinition41Packet.class)));
+        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt(), anyBoolean(),
+                anyCollection())).thenReturn(Collections.nCopies(physicalColumnCount, mock(MySQLColumnDefinition41Packet.class)));
         Iterator<DatabasePacket> actualIterator = new MySQLComStmtPrepareExecutor(packet, connectionSession).execute().iterator();
         MySQLComStmtPrepareOKPacket okPacket = (MySQLComStmtPrepareOKPacket) actualIterator.next();
         ByteBuf okBuf = Unpooled.buffer();

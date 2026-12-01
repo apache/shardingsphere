@@ -22,10 +22,12 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeFactor
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLBinaryColumnType;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetMetaData;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
+import org.apache.shardingsphere.proxy.backend.mysql.connector.jdbc.MySQLYearQueryResult;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeaderBuilder;
 import org.apache.shardingsphere.sqlfederation.rule.SQLFederationRule;
@@ -99,6 +101,22 @@ public final class MySQLQueryHeaderBuilder implements QueryHeaderBuilder {
             }
             if ("MySQL".equals(storageType.getType())) {
                 each.getProtocolAttributes().put(COLUMN_TYPE, MySQLBinaryColumnType.DATETIME);
+            }
+        }
+    }
+    
+    @Override
+    @HighFrequencyInvocation
+    public void appendQueryResultProtocolAttributes(final Collection<QueryHeader> queryHeaders, final QueryResult queryResult) throws SQLException {
+        QueryHeaderBuilder.super.appendQueryResultProtocolAttributes(queryHeaders, queryResult);
+        if (!(queryResult instanceof MySQLYearQueryResult)) {
+            return;
+        }
+        MySQLYearQueryResult mysqlQueryResult = (MySQLYearQueryResult) queryResult;
+        int columnIndex = 0;
+        for (QueryHeader each : queryHeaders) {
+            if (mysqlQueryResult.isYearColumn(++columnIndex)) {
+                each.getProtocolAttributes().put(COLUMN_TYPE, MySQLBinaryColumnType.YEAR);
             }
         }
     }

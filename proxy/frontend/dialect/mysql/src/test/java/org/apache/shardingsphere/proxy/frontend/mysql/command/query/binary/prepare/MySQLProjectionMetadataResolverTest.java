@@ -53,6 +53,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Optional;
@@ -83,7 +84,7 @@ class MySQLProjectionMetadataResolverTest {
         ResultSetMetaData resultSetMetaData = mock(ResultSetMetaData.class);
         when(preparedStatement.getMetaData()).thenReturn(resultSetMetaData);
         mockResultSetMetaData(resultSetMetaData, jdbcType, typeName, nullable, 2);
-        if (Types.TIMESTAMP == jdbcType && "DATETIME".equalsIgnoreCase(typeName) && !federationEnabled) {
+        if (!federationEnabled && ("YEAR".equalsIgnoreCase(typeName) || Types.TIMESTAMP == jdbcType && "DATETIME".equalsIgnoreCase(typeName))) {
             Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
             when(preparedStatement.getConnection()).thenReturn(connection);
             when(DatabaseTypeFactory.get(connection.getMetaData())).thenReturn(storageType);
@@ -91,9 +92,10 @@ class MySQLProjectionMetadataResolverTest {
         ConnectionSession connectionSession = mock(ConnectionSession.class);
         MySQLServerPreparedStatement serverPreparedStatement = mock(MySQLServerPreparedStatement.class);
         when(MySQLPreparedStatementMetadataFactory.load(connectionSession, serverPreparedStatement)).thenReturn(preparedStatement);
-        mockContextManager(federationEnabled);
+        mockContextManager(federationEnabled, true);
         int expectedCharacterSet = MySQLCharacterSets.UTF8MB4_UNICODE_CI.getId();
-        Collection<MySQLPacket> actual = MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, selectStatementContext, expectedCharacterSet);
+        Collection<MySQLPacket> actual = MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, selectStatementContext, expectedCharacterSet,
+                !federationEnabled, Collections.emptyList());
         assertThat(actual.size(), is(2));
         for (MySQLPacket each : actual) {
             MySQLPacketPayload payload = createPayload((MySQLColumnDefinition41Packet) each);
@@ -121,11 +123,13 @@ class MySQLProjectionMetadataResolverTest {
         }
     }
     
-    private void mockContextManager(final boolean federationEnabled) {
+    private void mockContextManager(final boolean federationEnabled, final boolean buildQueryHeaders) {
         ContextManager contextManager = mock(ContextManager.class, RETURNS_DEEP_STUBS);
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
-        when(database.getName()).thenReturn("foo_db");
-        when(database.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.emptyList()));
+        if (buildQueryHeaders) {
+            when(database.getName()).thenReturn("foo_db");
+            when(database.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.emptyList()));
+        }
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
         when(database.getProtocolType()).thenReturn(databaseType);
         when(contextManager.getMetaDataContexts().getMetaData().getDatabase("foo_db")).thenReturn(database);
@@ -160,6 +164,12 @@ class MySQLProjectionMetadataResolverTest {
                         MySQLColumnDefinitionFlag.BLOB.getValue(), 0),
                 Arguments.of("unsigned-not-null-bigint", Types.BIGINT, "BIGINT UNSIGNED", ResultSetMetaData.columnNoNulls, mysql, false, MySQLBinaryColumnType.LONGLONG,
                         expectedUnsignedFlag | MySQLColumnDefinitionFlag.NOT_NULL.getValue(), 0),
+                Arguments.of("mysql-year-date", Types.DATE, "YEAR", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.YEAR, expectedUnsignedFlag, 1),
+                Arguments.of("mysql-year-smallint", Types.SMALLINT, "YEAR", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.YEAR, expectedUnsignedFlag, 1),
+                Arguments.of("non-mysql-year", Types.DATE, "YEAR", ResultSetMetaData.columnNullable, sqlserver, false, MySQLBinaryColumnType.DATE, expectedUnsignedFlag, 1),
+                Arguments.of("non-mysql-year-integer", Types.INTEGER, "YEAR", ResultSetMetaData.columnNullable, sqlserver, false, MySQLBinaryColumnType.LONG, expectedUnsignedFlag, 1),
+                Arguments.of("federation-year-date", Types.DATE, "YEAR", ResultSetMetaData.columnNullable, mysql, true, MySQLBinaryColumnType.DATE, expectedUnsignedFlag, 0),
+                Arguments.of("federation-year-smallint", Types.SMALLINT, "YEAR", ResultSetMetaData.columnNullable, mysql, true, MySQLBinaryColumnType.SHORT, expectedUnsignedFlag, 0),
                 Arguments.of("mysql-datetime", Types.TIMESTAMP, "DATETIME", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.DATETIME, expectedUnsignedFlag, 1),
                 Arguments.of("case-insensitive-datetime", Types.TIMESTAMP, "datetime", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.DATETIME, expectedUnsignedFlag, 1),
                 Arguments.of("federation-enabled", Types.TIMESTAMP, "DATETIME", ResultSetMetaData.columnNullable, mysql, true, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0),
@@ -169,6 +179,82 @@ class MySQLProjectionMetadataResolverTest {
                 Arguments.of("timestamp", Types.TIMESTAMP, "TIMESTAMP", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0),
                 Arguments.of("date", Types.DATE, "DATETIME", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.DATE, expectedUnsignedFlag, 0),
                 Arguments.of("missing-type-name", Types.TIMESTAMP, "", ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.TIMESTAMP, expectedUnsignedFlag, 0));
+    }
+    
+    @ParameterizedTest(name = "{0}: {1}, native={2}")
+    @MethodSource("yearMetadataArguments")
+    void assertResolveLocalYearProjection(final int jdbcType, final String typeName, final boolean useNativeYearType, final MySQLBinaryColumnType expectedType,
+                                          final int expectedConnectionCalls) throws SQLException {
+        SelectStatementContext selectStatementContext = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
+        when(selectStatementContext.getTablesContext().getDatabaseName()).thenReturn(Optional.of("foo_db"));
+        PreparedStatement preparedStatement = mock(PreparedStatement.class, RETURNS_DEEP_STUBS);
+        ResultSetMetaData resultSetMetaData = mock(ResultSetMetaData.class);
+        when(preparedStatement.getMetaData()).thenReturn(resultSetMetaData);
+        boolean yearColumn = "YEAR".equalsIgnoreCase(typeName);
+        if (useNativeYearType && yearColumn) {
+            mockResultSetMetaData(resultSetMetaData, jdbcType, typeName, ResultSetMetaData.columnNullable, 2);
+            when(resultSetMetaData.getColumnTypeName(3)).thenReturn("DATETIME");
+            Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
+            when(preparedStatement.getConnection()).thenReturn(connection);
+            when(DatabaseTypeFactory.get(connection.getMetaData())).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
+        } else if (useNativeYearType) {
+            when(resultSetMetaData.getColumnTypeName(1)).thenReturn(typeName);
+            when(resultSetMetaData.getColumnTypeName(2)).thenReturn(typeName);
+            when(resultSetMetaData.getColumnTypeName(3)).thenReturn("DATETIME");
+        }
+        when(resultSetMetaData.getColumnCount()).thenReturn(3);
+        ConnectionSession connectionSession = mock(ConnectionSession.class);
+        MySQLServerPreparedStatement serverPreparedStatement = mock(MySQLServerPreparedStatement.class);
+        when(MySQLPreparedStatementMetadataFactory.load(connectionSession, serverPreparedStatement, true)).thenReturn(preparedStatement);
+        mockContextManager(!useNativeYearType, useNativeYearType && yearColumn);
+        Collection<MySQLPacket> localPackets = Arrays.asList(
+                new MySQLColumnDefinition41Packet(45, 0, "", "", "", "", "", 0, MySQLBinaryColumnType.DATE, 0, false),
+                new MySQLColumnDefinition41Packet(45, 0, "", "", "", "", "", 0, MySQLBinaryColumnType.DATE, 0, false),
+                new MySQLColumnDefinition41Packet(45, 0, "", "", "", "", "", 0, MySQLBinaryColumnType.TIMESTAMP, 0, false));
+        Collection<MySQLPacket> actual = MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, selectStatementContext, 45, useNativeYearType,
+                localPackets);
+        assertThat(actual.size(), is(3));
+        int columnIndex = 0;
+        for (MySQLPacket each : actual) {
+            assertThat(getColumnDefinitionType(each), is(columnIndex++ < 2 ? expectedType.getValue() : MySQLBinaryColumnType.TIMESTAMP.getValue()));
+        }
+        assertThat(getColumnDefinitionType(localPackets.iterator().next()), is(MySQLBinaryColumnType.DATE.getValue()));
+        verify(preparedStatement, times(expectedConnectionCalls)).getConnection();
+        verify(preparedStatement).close();
+    }
+    
+    private int getColumnDefinitionType(final MySQLPacket packet) {
+        MySQLPacketPayload payload = createPayload((MySQLColumnDefinition41Packet) packet);
+        try {
+            skipColumnDefinitionStrings(payload);
+            payload.readIntLenenc();
+            payload.skipReserved(6);
+            return payload.readInt1();
+        } finally {
+            payload.getByteBuf().release();
+        }
+    }
+    
+    private static Stream<Arguments> yearMetadataArguments() {
+        return Stream.of(
+                Arguments.of(Types.DATE, "YEAR", true, MySQLBinaryColumnType.YEAR, 1),
+                Arguments.of(Types.SMALLINT, "YEAR", true, MySQLBinaryColumnType.YEAR, 1),
+                Arguments.of(Types.DATE, "year", true, MySQLBinaryColumnType.YEAR, 1),
+                Arguments.of(Types.DATE, "YEAR", false, MySQLBinaryColumnType.DATE, 0),
+                Arguments.of(Types.DATE, "DATE", true, MySQLBinaryColumnType.DATE, 0));
+    }
+    
+    @Test
+    void assertResolveLocalProjectionWithNullMetadata() throws SQLException {
+        ConnectionSession connectionSession = mock(ConnectionSession.class);
+        MySQLServerPreparedStatement serverPreparedStatement = mock(MySQLServerPreparedStatement.class);
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        when(MySQLPreparedStatementMetadataFactory.load(connectionSession, serverPreparedStatement, true)).thenReturn(preparedStatement);
+        SelectStatementContext selectStatementContext = mock(SelectStatementContext.class);
+        Collection<MySQLPacket> localPackets = Collections.singletonList(new MySQLColumnDefinition41Packet(45, 0, "", "", "", "", "", 0, MySQLBinaryColumnType.DATE, 0, false));
+        Collection<MySQLPacket> actual = MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, selectStatementContext, 45, true, localPackets);
+        assertThat(getColumnDefinitionType(actual.iterator().next()), is(MySQLBinaryColumnType.DATE.getValue()));
+        verify(preparedStatement).close();
     }
     
     @Test
@@ -185,8 +271,9 @@ class MySQLProjectionMetadataResolverTest {
         ConnectionSession connectionSession = mock(ConnectionSession.class);
         MySQLServerPreparedStatement serverPreparedStatement = mock(MySQLServerPreparedStatement.class);
         when(MySQLPreparedStatementMetadataFactory.load(connectionSession, serverPreparedStatement)).thenReturn(preparedStatement);
-        mockContextManager(false);
-        Collection<MySQLPacket> actual = MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, selectStatementContext, 45);
+        mockContextManager(false, true);
+        Collection<MySQLPacket> actual = MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, selectStatementContext, 45, true,
+                Collections.emptyList());
         assertThat(actual.size(), is(3));
         int columnIndex = 1;
         for (MySQLPacket each : actual) {
@@ -211,7 +298,8 @@ class MySQLProjectionMetadataResolverTest {
         when(MySQLPreparedStatementMetadataFactory.load(connectionSession, serverPreparedStatement)).thenReturn(preparedStatement);
         SelectStatementContext selectStatementContext = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
         when(selectStatementContext.getProjectionsContext().getExpandProjections()).thenReturn(Collections.singletonList(mock(Projection.class)));
-        Collection<MySQLPacket> actual = MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, selectStatementContext, 45);
+        Collection<MySQLPacket> actual = MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, selectStatementContext, 45, true,
+                Collections.emptyList());
         MySQLPacketPayload payload = createPayload((MySQLColumnDefinition41Packet) actual.iterator().next());
         skipColumnDefinitionStrings(payload);
         payload.readIntLenenc();

@@ -25,6 +25,7 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegist
 import org.apache.shardingsphere.database.exception.core.SQLExceptionTransformEngine;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetMetaData;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetUtils;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.segment.insert.keygen.GeneratedKeyContext;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.ddl.CursorHeldSQLStatementContext;
@@ -98,7 +99,6 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
 
 /**
  * Standard database proxy connector.
@@ -231,6 +231,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         return result;
     }
     
+    @HighFrequencyInvocation
     private ResponseHeader doExecute(final ExecutionContext executionContext) throws SQLException {
         if (executionContext.getExecutionUnits().isEmpty()) {
             return new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement());
@@ -238,8 +239,9 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         new PushDownSQLExecutionCheckEngine().check(database, executionContext);
         proxySQLExecutor.checkExecutePrerequisites(executionContext.getSqlStatementContext());
         Collection<AdvancedProxySQLExecutor> advancedExecutors = ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class);
+        boolean useDialectQueryResultFactory = advancedExecutors.isEmpty() && !proxySQLExecutor.getSqlFederationEngine().isSQLFederationEnabled();
         List<ExecuteResult> executeResults = advancedExecutors.isEmpty()
-                ? proxySQLExecutor.execute(executionContext)
+                ? proxySQLExecutor.execute(executionContext, useDialectQueryResultFactory)
                 : advancedExecutors.iterator().next().execute(executionContext, contextManager, database, this);
         if (isCurrentTransactionCommitRequired(queryContext.getSqlStatementContext().getSqlStatement())) {
             ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
@@ -251,9 +253,18 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
                     database, contextManager.getMetaDataContexts().getMetaData().getProps(), executionContext.getRouteContext().getRouteUnits());
         }
         Object executeResultSample = executeResults.iterator().next();
-        return executeResultSample instanceof QueryResult
-                ? processExecuteQuery(queryContext.getSqlStatementContext(), executeResults.stream().map(QueryResult.class::cast).collect(Collectors.toList()), (QueryResult) executeResultSample)
-                : processExecuteUpdate(executeResults.stream().map(UpdateResult.class::cast).collect(Collectors.toList()));
+        if (executeResultSample instanceof QueryResult) {
+            List<QueryResult> queryResults = new ArrayList<>(executeResults.size());
+            for (ExecuteResult each : executeResults) {
+                queryResults.add((QueryResult) each);
+            }
+            return processExecuteQuery(queryContext.getSqlStatementContext(), queryResults, (QueryResult) executeResultSample);
+        }
+        Collection<UpdateResult> updateResults = new ArrayList<>(executeResults.size());
+        for (ExecuteResult each : executeResults) {
+            updateResults.add((UpdateResult) each);
+        }
+        return processExecuteUpdate(updateResults);
     }
     
     private boolean isCurrentTransactionCommitRequired(final SQLStatement sqlStatement) {
@@ -308,10 +319,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         for (int columnIndex = 1; columnIndex <= columnCount; columnIndex++) {
             result.add(queryHeaderBuilderEngine.build(sqlStatementContext, resultSetMetaData, database, columnIndex));
         }
-        Optional<ResultSet> jdbcResultSet = queryResultSample.getJDBCResultSet();
-        if (jdbcResultSet.isPresent()) {
-            queryHeaderBuilderEngine.appendProtocolAttributes(result, jdbcResultSet.get());
-        }
+        queryHeaderBuilderEngine.appendQueryResultProtocolAttributes(result, queryResultSample);
         return result;
     }
     
