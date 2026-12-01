@@ -96,6 +96,10 @@ public final class CircuitBreakerPreparedStatement extends AbstractUnsupportedOp
     }
     
     @Override
+    public void setNString(final int parameterIndex, final String x) {
+    }
+    
+    @Override
     public void setBytes(final int parameterIndex, final byte[] x) {
     }
     
