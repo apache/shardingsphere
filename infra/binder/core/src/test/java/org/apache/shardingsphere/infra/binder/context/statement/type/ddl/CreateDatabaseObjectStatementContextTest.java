@@ -18,6 +18,8 @@
 package org.apache.shardingsphere.infra.binder.context.statement.type.ddl;
 
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.binder.context.SQLStatementContextFactory;
+import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.packages.PackageSegment;
@@ -32,7 +34,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.procedure.Pro
 import org.apache.shardingsphere.sql.parser.statement.core.segment.procedure.SQLStatementSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.SQLStatementAttributes;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.type.InternalSQLStatementsSQLStatementAttribute;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.type.TableSQLStatementAttribute;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.DDLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.pkg.CreatePackageStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.procedure.CreateProcedureStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.trigger.CreateTriggerStatement;
@@ -95,7 +99,7 @@ class CreateDatabaseObjectStatementContextTest {
     void assertNewInstanceWithPackageInternalSQLTablesContext() {
         PackageSQLStatement sqlStatement = new PackageSQLStatement(databaseType);
         sqlStatement.getSqlStatements().add(new SQLStatementSegment(0, 0, new TableAwareSQLStatement("t_encrypt")));
-        CreateDatabaseObjectStatementContext actual = new CreateDatabaseObjectStatementContext(sqlStatement, "foo_db", mock(ShardingSphereMetaData.class));
+        SQLStatementContext actual = SQLStatementContextFactory.newInstance(mock(ShardingSphereMetaData.class), sqlStatement, "foo_db");
         assertThat(actual.getSqlStatement(), is(sqlStatement));
         assertThat(actual.getTablesContext().getTableNames(), is(Collections.singleton("t_encrypt")));
     }
@@ -126,7 +130,7 @@ class CreateDatabaseObjectStatementContextTest {
         }
     }
     
-    private static final class PackageSQLStatement extends SQLStatement implements CreatePackageStatement {
+    private static final class PackageSQLStatement extends DDLStatement implements CreatePackageStatement {
         
         private final Collection<SQLStatementSegment> sqlStatements = new LinkedList<>();
         
@@ -134,7 +138,7 @@ class CreateDatabaseObjectStatementContextTest {
         
         private PackageSQLStatement(final DatabaseType databaseType) {
             super(databaseType);
-            attributes = new SQLStatementAttributes();
+            attributes = new SQLStatementAttributes(new InternalSQLStatementsSQLStatementAttribute(sqlStatements));
         }
         
         private PackageSQLStatement(final DatabaseType databaseType, final TableSQLStatementAttribute tableSQLStatementAttribute) {

@@ -566,7 +566,11 @@ public final class OracleDMLStatementVisitor extends OracleStatementVisitor impl
     
     @Override
     public SelectStatement visitSelectIntoStatement(final SelectIntoStatementContext ctx) {
-        SelectStatement.SelectStatementBuilder result = SelectStatement.builder().databaseType(getDatabaseType()).projections((ProjectionsSegment) visit(ctx.selectList()));
+        SelectStatement.SelectStatementBuilder result = SelectStatement.builder().databaseType(getDatabaseType());
+        if (null != ctx.withClause()) {
+            result.with((WithSegment) visit(ctx.withClause()));
+        }
+        result.projections((ProjectionsSegment) visit(ctx.selectList()));
         // TODO Visit selectIntoClause, bulkCollectIntoClause
         result.from((TableSegment) visit(ctx.fromClauseList()));
         if (null != ctx.whereClause()) {

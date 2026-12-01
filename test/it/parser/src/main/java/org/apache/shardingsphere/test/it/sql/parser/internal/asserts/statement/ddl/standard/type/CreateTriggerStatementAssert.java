@@ -65,6 +65,9 @@ public final class CreateTriggerStatementAssert {
         if (!expected.getTables().isEmpty()) {
             TableAssert.assertIs(assertContext, actual.getTables(), expected.getTables());
         }
+        if (!expected.getUpdateColumns().isEmpty()) {
+            ColumnAssert.assertIs(assertContext, actual.getUpdateColumns(), expected.getUpdateColumns());
+        }
         if (!expected.getPseudoColumns().isEmpty()) {
             ColumnAssert.assertIs(assertContext, actual.getTriggerPseudoColumns(), expected.getPseudoColumns());
         }
