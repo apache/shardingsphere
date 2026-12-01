@@ -108,7 +108,6 @@ public final class MySQLQueryHeaderBuilder implements QueryHeaderBuilder {
     @Override
     @HighFrequencyInvocation
     public void appendQueryResultProtocolAttributes(final Collection<QueryHeader> queryHeaders, final QueryResult queryResult) throws SQLException {
-        QueryHeaderBuilder.super.appendQueryResultProtocolAttributes(queryHeaders, queryResult);
         if (!(queryResult instanceof MySQLYearQueryResult)) {
             return;
         }

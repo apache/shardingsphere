@@ -143,6 +143,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
@@ -579,6 +580,10 @@ class StandardDatabaseProxyConnectorTest {
         QueryHeader textQueryHeader = new QueryHeader("", "", "foo_text", "foo_text", Types.VARCHAR, "varchar", 32, 0, false, false, false, false);
         when(queryHeaderBuilder.build(any(ShardingSphereResultSetMetaData.class), any(), eq("order_id"), eq("order_id"), eq(1))).thenReturn(queryHeader);
         when(queryHeaderBuilder.build(any(ShardingSphereResultSetMetaData.class), any(), eq("foo_text"), eq("foo_text"), eq(2))).thenReturn(textQueryHeader);
+        doAnswer(invocation -> {
+            verify(queryHeaderBuilder).appendProtocolAttributes(Arrays.asList(queryHeader, textQueryHeader), resultSet);
+            return null;
+        }).when(queryHeaderBuilder).appendQueryResultProtocolAttributes(Arrays.asList(queryHeader, textQueryHeader), queryResult);
         try (
                 MockedConstruction<KernelProcessor> mockedKernelProcessor = mockConstruction(KernelProcessor.class,
                         (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));
@@ -598,6 +603,7 @@ class StandardDatabaseProxyConnectorTest {
             assertNotNull(engine.getRowData());
             verify(queryHeaderBuilder).build(any(ShardingSphereResultSetMetaData.class), any(), eq("order_id"), eq("order_id"), eq(1));
             verify(queryHeaderBuilder).build(any(ShardingSphereResultSetMetaData.class), any(), eq("foo_text"), eq("foo_text"), eq(2));
+            verify(queryHeaderBuilder).appendProtocolAttributes(Arrays.asList(queryHeader, textQueryHeader), resultSet);
             verify(queryHeaderBuilder).appendQueryResultProtocolAttributes(Arrays.asList(queryHeader, textQueryHeader), queryResult);
         }
     }
@@ -656,6 +662,7 @@ class StandardDatabaseProxyConnectorTest {
             QueryResponseHeader actual = (QueryResponseHeader) engine.execute();
             assertTrue(engine.isDialectQueryResultEnabled() == (!advanced && !federationEnabled));
             assertThat(actual.getQueryHeaders().get(0), sameInstance(expectedHeader));
+            verify(queryHeaderBuilder, never()).appendProtocolAttributes(any(), any());
             verify(queryHeaderBuilder).appendQueryResultProtocolAttributes(actual.getQueryHeaders(), queryResult);
             QueryResponseCell actualCell = engine.getRowData().getCells().iterator().next();
             assertThat(actualCell.getJdbcType(), is(Types.DATE));
