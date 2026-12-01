@@ -31,6 +31,7 @@ import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.bi
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.binary.execute.MySQLBinaryResultSetRowPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.binary.execute.MySQLComStmtExecutePacket;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.aware.ParameterAware;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
@@ -51,6 +52,7 @@ import org.apache.shardingsphere.proxy.frontend.mysql.command.query.binary.MySQL
 import org.apache.shardingsphere.proxy.frontend.mysql.command.query.builder.ResponsePacketBuilder;
 
 import java.sql.SQLException;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -67,6 +69,10 @@ public final class MySQLComStmtExecuteExecutor implements QueryCommandExecutor {
     private final ConnectionSession connectionSession;
     
     private ProxyBackendHandler proxyBackendHandler;
+    
+    private QueryResponseHeader queryResponseHeader;
+    
+    private ZoneId timestampTimeZone;
     
     @Getter
     private ResponseType responseType;
@@ -142,10 +148,13 @@ public final class MySQLComStmtExecuteExecutor implements QueryCommandExecutor {
         return result;
     }
     
-    private Collection<DatabasePacket> processQuery(final QueryResponseHeader queryResponseHeader) {
+    @HighFrequencyInvocation
+    private Collection<DatabasePacket> processQuery(final QueryResponseHeader header) throws SQLException {
+        queryResponseHeader = header;
+        timestampTimeZone = ResponsePacketBuilder.getTimestampTimeZone(header, connectionSession);
         responseType = ResponseType.QUERY;
         int characterSet = connectionSession.getAttributeMap().attr(MySQLConstants.CHARACTER_SET_ATTRIBUTE_KEY).get().getId();
-        return ResponsePacketBuilder.buildQueryResponsePackets(queryResponseHeader, characterSet, ServerStatusFlagCalculator.calculateFor(connectionSession, true));
+        return ResponsePacketBuilder.buildQueryResponsePackets(header, characterSet, ServerStatusFlagCalculator.calculateFor(connectionSession, true));
     }
     
     private Collection<DatabasePacket> processUpdate(final UpdateResponseHeader updateResponseHeader) {
@@ -159,6 +168,7 @@ public final class MySQLComStmtExecuteExecutor implements QueryCommandExecutor {
     }
     
     @Override
+    @HighFrequencyInvocation
     public MySQLPacket getQueryRowPacket() throws SQLException {
         QueryResponseRow queryResponseRow = proxyBackendHandler.getRowData();
         return new MySQLBinaryResultSetRowPacket(createBinaryRow(queryResponseRow));
@@ -166,8 +176,11 @@ public final class MySQLComStmtExecuteExecutor implements QueryCommandExecutor {
     
     private BinaryRow createBinaryRow(final QueryResponseRow queryResponseRow) {
         List<BinaryCell> result = new ArrayList<>(queryResponseRow.getCells().size());
+        int index = 0;
         for (QueryResponseCell each : queryResponseRow.getCells()) {
-            result.add(new BinaryCell(MySQLBinaryColumnType.valueOfJDBCType(each.getJdbcType()), each.getData()));
+            Object value = null == timestampTimeZone ? each.getData() : ResponsePacketBuilder.convertQueryValue(each.getData(), queryResponseHeader.getQueryHeaders().get(index), timestampTimeZone);
+            result.add(new BinaryCell(MySQLBinaryColumnType.valueOfJDBCType(each.getJdbcType()), value));
+            index++;
         }
         return new BinaryRow(result);
     }
