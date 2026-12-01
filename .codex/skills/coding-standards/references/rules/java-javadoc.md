@@ -29,6 +29,7 @@ In a standalone audit, do not use these task-delta writing rules to demand chang
 - Do not expand ordinary declaration descriptions into implementation steps, design rationale, usage instructions, scenario lists, per-field explanations, visible collection properties, or default-behavior explanations.
   Do not add generalized claims such as unused fields being nullable merely because the implementation permits them.
 - A non-obvious implementation fact does not justify extra Javadoc for an ordinary declaration.
-- Do not repeat an unchanged inherited contract; keep a required new obligation on an override concise.
+- Do not add Javadoc to methods annotated with `@Override`, including `{@inheritDoc}`-only blocks, unless required to document a new contract obligation.
+  Do not repeat an unchanged inherited contract; keep a required new obligation on an override concise.
 - Do not add paragraph or layout tags such as `<p>` to a simple description.
   Keep useful standard Javadoc tags and `{@code ...}`; this restriction does not prohibit all Javadoc markup.
