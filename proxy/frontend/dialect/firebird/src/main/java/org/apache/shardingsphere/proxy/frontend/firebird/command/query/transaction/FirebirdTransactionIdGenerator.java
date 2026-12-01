@@ -19,6 +19,7 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.transact
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdLatestObjectRegistry;
 
@@ -32,6 +33,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 @NoArgsConstructor(access = AccessLevel.NONE)
 public final class FirebirdTransactionIdGenerator {
+    
+    private static final int WIRE_HANDLE_MASK = 0xFFFF;
     
     private static final int LAZY_RESPONSE_OBJECT_ID = 0xFFFF;
     
@@ -81,9 +84,10 @@ public final class FirebirdTransactionIdGenerator {
      * @param transactionHandle transaction handle received from the client
      * @return resolved transaction ID
      */
+    @HighFrequencyInvocation
     public int resolveTransactionId(final int connectionId, final int transactionHandle) {
-        boolean lazyResponseObjectId = LAZY_RESPONSE_OBJECT_ID == transactionHandle || -1 == transactionHandle;
-        return lazyResponseObjectId && FirebirdLatestObjectRegistry.getInstance().isLazyTransactionLatest(connectionId) ? getTransactionId(connectionId) : transactionHandle;
+        int wireHandle = transactionHandle & WIRE_HANDLE_MASK;
+        return LAZY_RESPONSE_OBJECT_ID == wireHandle && FirebirdLatestObjectRegistry.getInstance().isLazyTransactionLatest(connectionId) ? getTransactionId(connectionId) : wireHandle;
     }
     
     /**

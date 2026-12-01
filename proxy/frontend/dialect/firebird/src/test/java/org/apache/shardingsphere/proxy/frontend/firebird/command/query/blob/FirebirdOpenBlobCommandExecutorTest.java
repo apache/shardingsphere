@@ -42,8 +42,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -188,28 +186,11 @@ class FirebirdOpenBlobCommandExecutorTest {
         assertThrows(InvalidTransactionHandleException.class, executor::execute);
     }
     
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(ints = {0xFFFF, -1})
-    void assertExecuteWithLazyResponseSentinel(final int transactionHandle) {
+    @Test
+    void assertExecuteWithLazyResponseSentinel() {
         FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
-        FirebirdOpenBlobCommandExecutor executor = new FirebirdOpenBlobCommandExecutor(createPacket(transactionHandle), connectionSession);
+        FirebirdOpenBlobCommandExecutor executor = new FirebirdOpenBlobCommandExecutor(createPacket(-1), connectionSession);
         assertThat(((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getHandle(), is(1));
-    }
-    
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(ints = {0xFFFF, -1})
-    void assertExecuteWithLazyResponseSentinelWithoutLazyMode(final int transactionHandle) {
-        FirebirdOpenBlobCommandExecutor executor = new FirebirdOpenBlobCommandExecutor(createPacket(transactionHandle), connectionSession);
-        assertThrows(InvalidTransactionHandleException.class, executor::execute);
-    }
-    
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(ints = {0xFFFF, -1})
-    void assertExecuteWithLazyResponseSentinelWhenLatestObjectIsNotTransaction(final int transactionHandle) {
-        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
-        FirebirdLatestObjectRegistry.getInstance().markNonTransactionAllocated(CONNECTION_ID);
-        FirebirdOpenBlobCommandExecutor executor = new FirebirdOpenBlobCommandExecutor(createPacket(transactionHandle), connectionSession);
-        assertThrows(InvalidTransactionHandleException.class, executor::execute);
     }
     
     private FirebirdOpenBlobCommandPacket createPacket(final int transactionHandle) {
@@ -218,6 +199,29 @@ class FirebirdOpenBlobCommandExecutorTest {
         byteBuf.writeInt(transactionHandle);
         byteBuf.writeLong(0L);
         return new FirebirdOpenBlobCommandPacket(FirebirdCommandPacketType.OPEN_BLOB, new FirebirdPacketPayload(byteBuf, StandardCharsets.UTF_8));
+    }
+    
+    @Test
+    void assertExecuteWithLazyResponseSentinelWithoutLazyMode() {
+        FirebirdOpenBlobCommandExecutor executor = new FirebirdOpenBlobCommandExecutor(createPacket(0xFFFF), connectionSession);
+        assertThrows(InvalidTransactionHandleException.class, executor::execute);
+    }
+    
+    @Test
+    void assertExecuteWithLazyResponseSentinelWhenLatestObjectIsNotTransaction() {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
+        FirebirdLatestObjectRegistry.getInstance().markNonTransactionAllocated(CONNECTION_ID);
+        FirebirdOpenBlobCommandExecutor executor = new FirebirdOpenBlobCommandExecutor(createPacket(0xFFFF), connectionSession);
+        assertThrows(InvalidTransactionHandleException.class, executor::execute);
+    }
+    
+    @Test
+    void assertExecuteWithSignExtendedConcreteTransactionHandle() {
+        for (int i = transactionId; i < 32768; i++) {
+            transactionId = FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
+        }
+        FirebirdOpenBlobCommandExecutor executor = new FirebirdOpenBlobCommandExecutor(createPacket(-32768), connectionSession);
+        assertThat(((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getHandle(), is(1));
     }
     
     private FirebirdGenericResponsePacket createBlobWithSegment(final byte[] segment, final boolean streamBlob) {

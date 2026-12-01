@@ -28,8 +28,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.MockedConstruction;
@@ -123,11 +121,10 @@ class FirebirdCommitTransactionCommandExecutorTest {
         }
     }
     
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(ints = {0xFFFF, -1})
-    void assertExecuteWithLazyResponseSentinel(final int sentinel) throws SQLException {
+    @Test
+    void assertExecuteWithLazyResponseSentinel() throws SQLException {
         FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
-        when(packet.getTransactionId()).thenReturn(sentinel);
+        when(packet.getTransactionId()).thenReturn(-1);
         try (MockedConstruction<ProxyBackendTransactionManager> mocked = mockConstruction(ProxyBackendTransactionManager.class)) {
             new FirebirdCommitTransactionCommandExecutor(packet, connectionSession).execute();
             verify(mocked.constructed().get(0)).commit();
@@ -135,10 +132,9 @@ class FirebirdCommitTransactionCommandExecutorTest {
         assertFalse(FirebirdTransactionIdGenerator.getInstance().hasActiveTransaction(CONNECTION_ID));
     }
     
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(ints = {0xFFFF, -1})
-    void assertExecuteWithLazyResponseSentinelWithoutLazyMode(final int sentinel) {
-        when(packet.getTransactionId()).thenReturn(sentinel);
+    @Test
+    void assertExecuteWithLazyResponseSentinelWithoutLazyMode() {
+        when(packet.getTransactionId()).thenReturn(0xFFFF);
         try (MockedConstruction<ProxyBackendTransactionManager> mocked = mockConstruction(ProxyBackendTransactionManager.class)) {
             assertThrows(InvalidTransactionHandleException.class, () -> new FirebirdCommitTransactionCommandExecutor(packet, connectionSession).execute());
             assertTrue(mocked.constructed().isEmpty());
@@ -146,12 +142,11 @@ class FirebirdCommitTransactionCommandExecutorTest {
         assertTrue(FirebirdTransactionIdGenerator.getInstance().hasActiveTransaction(CONNECTION_ID));
     }
     
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(ints = {0xFFFF, -1})
-    void assertExecuteWithLazyResponseSentinelWhenLatestObjectIsNotTransaction(final int sentinel) {
+    @Test
+    void assertExecuteWithLazyResponseSentinelWhenLatestObjectIsNotTransaction() {
         FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
         FirebirdLatestObjectRegistry.getInstance().markNonTransactionAllocated(CONNECTION_ID);
-        when(packet.getTransactionId()).thenReturn(sentinel);
+        when(packet.getTransactionId()).thenReturn(0xFFFF);
         try (MockedConstruction<ProxyBackendTransactionManager> mocked = mockConstruction(ProxyBackendTransactionManager.class)) {
             assertThrows(InvalidTransactionHandleException.class, () -> new FirebirdCommitTransactionCommandExecutor(packet, connectionSession).execute());
             assertTrue(mocked.constructed().isEmpty());
