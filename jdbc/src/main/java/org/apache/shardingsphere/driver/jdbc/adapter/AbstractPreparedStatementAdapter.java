@@ -99,6 +99,11 @@ public abstract class AbstractPreparedStatementAdapter extends AbstractUnsupport
     }
     
     @Override
+    public final void setNString(final int parameterIndex, final String x) throws SQLException {
+        setParameter(parameterIndex, x);
+    }
+    
+    @Override
     public final void setBigDecimal(final int parameterIndex, final BigDecimal x) throws SQLException {
         setParameter(parameterIndex, x);
     }

@@ -131,6 +131,12 @@ class PreparedStatementAdapterTest {
     }
     
     @Test
+    void assertSetNString() throws SQLException {
+        shardingSpherePreparedStatement.setNString(1, "0");
+        assertParameter(shardingSpherePreparedStatement, 1, "0");
+    }
+    
+    @Test
     void assertSetBigDecimal() throws SQLException {
         shardingSpherePreparedStatement.setBigDecimal(1, BigDecimal.ZERO);
         assertParameter(shardingSpherePreparedStatement, 1, BigDecimal.ZERO);
