@@ -20,7 +20,6 @@ package org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.callback
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
-import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.executor.sql.prepare.driver.jdbc.JDBCDriverType;
 import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
@@ -32,7 +31,6 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatemen
 /**
  * Proxy JDBC executor callback factory.
  */
-@HighFrequencyInvocation
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ProxyJDBCExecutorCallbackFactory {
     
@@ -53,34 +51,11 @@ public final class ProxyJDBCExecutorCallbackFactory {
     public static ProxyJDBCExecutorCallback newInstance(final JDBCDriverType type, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final SQLStatement sqlStatement,
                                                         final DatabaseProxyConnector databaseProxyConnector, final boolean isReturnGeneratedKeys, final boolean isExceptionThrown,
                                                         final boolean isFetchMetaData) {
-        return newInstance(type, protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, isReturnGeneratedKeys, isExceptionThrown, isFetchMetaData, false);
-    }
-    
-    /**
-     * Create new instance of Proxy JDBC executor callback.
-     *
-     * @param type driver type
-     * @param protocolType protocol type
-     * @param resourceMetaData resource meta data
-     * @param sqlStatement SQL statement
-     * @param databaseProxyConnector database proxy connector
-     * @param isReturnGeneratedKeys is return generated keys or not
-     * @param isExceptionThrown is exception thrown or not
-     * @param isFetchMetaData is fetch meta data or not
-     * @param useDialectQueryResultFactory whether dialect query result creation is enabled
-     * @return created instance
-     * @throws UnsupportedSQLOperationException unsupported SQL operation exception
-     */
-    public static ProxyJDBCExecutorCallback newInstance(final JDBCDriverType type, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final SQLStatement sqlStatement,
-                                                        final DatabaseProxyConnector databaseProxyConnector, final boolean isReturnGeneratedKeys, final boolean isExceptionThrown,
-                                                        final boolean isFetchMetaData, final boolean useDialectQueryResultFactory) {
         if (JDBCDriverType.STATEMENT == type) {
-            return new ProxyStatementExecutorCallback(protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, isReturnGeneratedKeys, isExceptionThrown, isFetchMetaData,
-                    useDialectQueryResultFactory);
+            return new ProxyStatementExecutorCallback(protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, isReturnGeneratedKeys, isExceptionThrown, isFetchMetaData);
         }
         if (JDBCDriverType.PREPARED_STATEMENT == type) {
-            return new ProxyPreparedStatementExecutorCallback(protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, isReturnGeneratedKeys, isExceptionThrown, isFetchMetaData,
-                    useDialectQueryResultFactory);
+            return new ProxyPreparedStatementExecutorCallback(protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, isReturnGeneratedKeys, isExceptionThrown, isFetchMetaData);
         }
         throw new UnsupportedSQLOperationException(String.format("Unsupported driver type: `%s`", type));
     }

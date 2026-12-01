@@ -148,6 +148,7 @@ class ProxyJDBCExecutorCallbackTest {
             assertThat(actualFirst, sameInstance(expected));
             assertThat(actualSecond, sameInstance(expected));
             spiLoader.verify(() -> DatabaseTypedSPILoader.findService(DialectJDBCQueryResultFactory.class, databaseType));
+            verify(databaseProxyConnector).isDialectQueryResultEnabled();
             InOrder order = inOrder(databaseProxyConnector, factory);
             order.verify(databaseProxyConnector).add(statement);
             order.verify(databaseProxyConnector).add(resultSet);
@@ -207,16 +208,17 @@ class ProxyJDBCExecutorCallbackTest {
     }
     
     @Test
-    void assertExecuteSQLWithLegacyCallbackConstructor() throws ReflectiveOperationException, SQLException {
+    void assertExecuteSQLWithoutDialectQueryResult() throws ReflectiveOperationException, SQLException {
         setContextManager(mock(ContextManager.class));
         Statement statement = mock(Statement.class);
         ResultSet resultSet = mock(ResultSet.class, RETURNS_DEEP_STUBS);
         when(statement.getResultSet()).thenReturn(resultSet);
         Object expected = new Object();
         when(resultSet.getObject(1)).thenReturn(expected);
+        DatabaseProxyConnector connector = mock(DatabaseProxyConnector.class, CALLS_REAL_METHODS);
         try (MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class, CALLS_REAL_METHODS)) {
-            ProxyJDBCExecutorCallback callback = mock(ProxyJDBCExecutorCallback.class, withSettings().useConstructor(databaseType, resourceMetaData, sqlStatement,
-                    databaseProxyConnector, false, false, false).defaultAnswer(CALLS_REAL_METHODS));
+            ProxyJDBCExecutorCallback callback = mock(ProxyJDBCExecutorCallback.class, withSettings().useConstructor(databaseType, resourceMetaData, sqlStatement, connector, false, false,
+                    false).defaultAnswer(CALLS_REAL_METHODS));
             when(callback.execute("foo_sql", statement, false)).thenReturn(true);
             QueryResult actual = (QueryResult) callback.executeSQL("foo_sql", statement, ConnectionMode.MEMORY_STRICTLY, databaseType);
             assertThat(actual.getValue(1, Object.class), sameInstance(expected));
@@ -385,8 +387,9 @@ class ProxyJDBCExecutorCallbackTest {
     
     private ProxyJDBCExecutorCallback mockCallback(final DatabaseType protocolType, final boolean useDialectQueryResultFactory, final boolean isReturnGeneratedKeys, final boolean fetchMetaData,
                                                    final Boolean... executeResults) throws SQLException {
+        when(databaseProxyConnector.isDialectQueryResultEnabled()).thenReturn(useDialectQueryResultFactory);
         ProxyJDBCExecutorCallback result = mock(ProxyJDBCExecutorCallback.class, withSettings().useConstructor(protocolType, resourceMetaData, sqlStatement, databaseProxyConnector,
-                isReturnGeneratedKeys, false, fetchMetaData, useDialectQueryResultFactory).defaultAnswer(CALLS_REAL_METHODS));
+                isReturnGeneratedKeys, false, fetchMetaData).defaultAnswer(CALLS_REAL_METHODS));
         Queue<Boolean> executeResultQueue = new ArrayDeque<>(Arrays.asList(executeResults));
         lenient().when(result.execute(anyString(), any(Statement.class), anyBoolean())).thenAnswer(invocation -> !executeResultQueue.isEmpty() && executeResultQueue.remove());
         return result;

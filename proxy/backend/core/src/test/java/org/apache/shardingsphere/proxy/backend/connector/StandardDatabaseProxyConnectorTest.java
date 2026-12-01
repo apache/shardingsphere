@@ -140,7 +140,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
@@ -236,7 +235,7 @@ class StandardDatabaseProxyConnectorTest {
         ExecutionContext executionContext = mock(ExecutionContext.class, RETURNS_DEEP_STUBS);
         when(executionContext.getExecutionUnits()).thenReturn(Arrays.asList(mock(ExecutionUnit.class), mock(ExecutionUnit.class)));
         when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
-        when(proxySQLExecutor.execute(eq(executionContext), anyBoolean())).thenReturn(Collections.singletonList(new UpdateResult(1, 0L)));
+        when(proxySQLExecutor.execute(executionContext)).thenReturn(Collections.singletonList(new UpdateResult(1, 0L)));
         try (
                 MockedConstruction<KernelProcessor> mockedKernelProcessor = mockConstruction(KernelProcessor.class,
                         (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));
@@ -265,7 +264,7 @@ class StandardDatabaseProxyConnectorTest {
         ExecutionContext executionContext = mock(ExecutionContext.class, RETURNS_DEEP_STUBS);
         when(executionContext.getExecutionUnits()).thenReturn(Arrays.asList(mock(ExecutionUnit.class), mock(ExecutionUnit.class)));
         when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
-        when(proxySQLExecutor.execute(eq(executionContext), anyBoolean())).thenThrow(RuntimeException.class);
+        when(proxySQLExecutor.execute(executionContext)).thenThrow(RuntimeException.class);
         try (
                 MockedConstruction<KernelProcessor> mockedKernelProcessor = mockConstruction(KernelProcessor.class,
                         (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));
@@ -448,6 +447,7 @@ class StandardDatabaseProxyConnectorTest {
         try (MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class)) {
             spiLoader.when(() -> DatabaseTypedSPILoader.getService(eq(QueryHeaderBuilder.class), any(DatabaseType.class))).thenReturn(new QueryHeaderBuilderFixture());
             assertThat(engine.execute(), isA(QueryResponseHeader.class));
+            assertFalse(engine.isDialectQueryResultEnabled());
         }
         verify(sqlFederationEngine).executeQuery(any(), fixture.callbackCaptor.capture(), any());
         QueryResult actual = (QueryResult) fixture.callbackCaptor.getValue().executeSQL(fixture.sql, fixture.statement, fixture.connectionMode, databaseType);
@@ -533,7 +533,7 @@ class StandardDatabaseProxyConnectorTest {
         ExecutionContext executionContext = mock(ExecutionContext.class);
         when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
         when(executionContext.getExecutionUnits()).thenReturn(Collections.singletonList(mock(ExecutionUnit.class)));
-        when(proxySQLExecutor.execute(eq(executionContext), anyBoolean())).thenReturn(Collections.singletonList(new UpdateResult(1, 0L)));
+        when(proxySQLExecutor.execute(executionContext)).thenReturn(Collections.singletonList(new UpdateResult(1, 0L)));
         try (
                 MockedConstruction<KernelProcessor> mockedKernelProcessor = mockConstruction(KernelProcessor.class,
                         (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));
@@ -544,7 +544,7 @@ class StandardDatabaseProxyConnectorTest {
             assertThat(engine.execute(), isA(UpdateResponseHeader.class));
             assertThat(mockedKernelProcessor.constructed().size(), is(1));
             assertThat(mockedDatabaseTypeRegistry.constructed().size(), is(1));
-            verify(proxySQLExecutor).execute(executionContext, true);
+            verify(proxySQLExecutor).execute(executionContext);
         }
     }
     
@@ -565,7 +565,7 @@ class StandardDatabaseProxyConnectorTest {
         when(queryResult.getMetaData().getResultSetMetaData().getColumnName(2)).thenReturn("foo_text");
         when(queryResult.getMetaData().getResultSetMetaData().getColumnLabel(2)).thenReturn("foo_text");
         when(queryResult.getJDBCResultSet()).thenReturn(Optional.of(resultSet));
-        when(proxySQLExecutor.execute(eq(executionContext), anyBoolean())).thenReturn(Arrays.asList(queryResult, mock(QueryResult.class)));
+        when(proxySQLExecutor.execute(executionContext)).thenReturn(Arrays.asList(queryResult, mock(QueryResult.class)));
         ResultSet otherResultSet = mock(ResultSet.class);
         setField(engine, "cachedResultSets", Arrays.asList(otherResultSet, resultSet));
         MergedResult mergedResult = mock(MergedResult.class);
@@ -630,7 +630,7 @@ class StandardDatabaseProxyConnectorTest {
         if (advanced) {
             when(advancedExecutor.execute(eq(executionContext), any(ContextManager.class), eq(database), any(DatabaseProxyConnector.class))).thenReturn(Collections.singletonList(queryResult));
         } else {
-            when(proxySQLExecutor.execute(executionContext, !federationEnabled)).thenReturn(Collections.singletonList(queryResult));
+            when(proxySQLExecutor.execute(executionContext)).thenReturn(Collections.singletonList(queryResult));
         }
         MergedResult mergedResult = mock(MergedResult.class);
         Object expected = new Object();
@@ -652,14 +652,16 @@ class StandardDatabaseProxyConnectorTest {
             spiLoader.when(() -> DatabaseTypedSPILoader.getService(eq(QueryHeaderBuilder.class), any(DatabaseType.class))).thenReturn(queryHeaderBuilder);
             serviceLoader.when(() -> ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class))
                     .thenReturn(advanced ? Collections.singletonList(advancedExecutor) : Collections.emptyList());
+            assertFalse(engine.isDialectQueryResultEnabled());
             QueryResponseHeader actual = (QueryResponseHeader) engine.execute();
+            assertTrue(engine.isDialectQueryResultEnabled() == (!advanced && !federationEnabled));
             assertThat(actual.getQueryHeaders().get(0), sameInstance(expectedHeader));
             verify(queryHeaderBuilder).appendQueryResultProtocolAttributes(actual.getQueryHeaders(), queryResult);
             QueryResponseCell actualCell = engine.getRowData().getCells().iterator().next();
             assertThat(actualCell.getJdbcType(), is(Types.DATE));
             assertThat(actualCell.getColumnTypeName(), is(Optional.of("DATE")));
             assertThat(actualCell.getData(), sameInstance(expected));
-            verify(proxySQLExecutor, times(advanced ? 0 : 1)).execute(executionContext, !federationEnabled);
+            verify(proxySQLExecutor, times(advanced ? 0 : 1)).execute(executionContext);
         }
     }
     
@@ -697,7 +699,7 @@ class StandardDatabaseProxyConnectorTest {
         when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
         QueryResult queryResult = mock(QueryResult.class);
         when(queryResult.getMetaData()).thenReturn(mock(QueryResultMetaData.class));
-        when(proxySQLExecutor.execute(eq(executionContext), anyBoolean())).thenReturn(Collections.singletonList(queryResult));
+        when(proxySQLExecutor.execute(executionContext)).thenReturn(Collections.singletonList(queryResult));
         MergedResult mergedResult = mock(MergedResult.class);
         try (
                 MockedConstruction<KernelProcessor> mockedKernelProcessor = mockConstruction(KernelProcessor.class,
@@ -728,7 +730,7 @@ class StandardDatabaseProxyConnectorTest {
         ExecutionContext executionContext = mock(ExecutionContext.class, RETURNS_DEEP_STUBS);
         when(executionContext.getExecutionUnits()).thenReturn(Collections.singletonList(mock(ExecutionUnit.class)));
         when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
-        when(proxySQLExecutor.execute(eq(executionContext), anyBoolean())).thenReturn(Collections.singletonList(new UpdateResult(1, 0L)));
+        when(proxySQLExecutor.execute(executionContext)).thenReturn(Collections.singletonList(new UpdateResult(1, 0L)));
         DialectDatabaseMetaData dialectDatabaseMetaData = mock(DialectDatabaseMetaData.class);
         DialectTransactionOption dialectTransactionOption = mock(DialectTransactionOption.class);
         when(dialectDatabaseMetaData.getTransactionOption()).thenReturn(dialectTransactionOption);
@@ -760,7 +762,7 @@ class StandardDatabaseProxyConnectorTest {
         ExecutionContext executionContext = mock(ExecutionContext.class, RETURNS_DEEP_STUBS);
         when(executionContext.getExecutionUnits()).thenReturn(Collections.singletonList(mock(ExecutionUnit.class)));
         when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
-        when(proxySQLExecutor.execute(eq(executionContext), anyBoolean())).thenReturn(Arrays.asList(new UpdateResult(1, 4L), new UpdateResult(2, 5L)));
+        when(proxySQLExecutor.execute(executionContext)).thenReturn(Arrays.asList(new UpdateResult(1, 4L), new UpdateResult(2, 5L)));
         try (
                 MockedConstruction<KernelProcessor> mockedKernelProcessor = mockConstruction(KernelProcessor.class,
                         (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));
@@ -802,7 +804,7 @@ class StandardDatabaseProxyConnectorTest {
         ExecutionContext executionContext = mock(ExecutionContext.class);
         when(executionContext.getExecutionUnits()).thenReturn(Collections.singletonList(mock(ExecutionUnit.class)));
         when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
-        when(proxySQLExecutor.execute(eq(executionContext), anyBoolean())).thenReturn(Collections.singletonList(new UpdateResult(1, 0L)));
+        when(proxySQLExecutor.execute(executionContext)).thenReturn(Collections.singletonList(new UpdateResult(1, 0L)));
         try (
                 MockedConstruction<KernelProcessor> mockedKernelProcessor = mockConstruction(KernelProcessor.class,
                         (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));
@@ -849,7 +851,7 @@ class StandardDatabaseProxyConnectorTest {
         when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
         when(executionContext.getExecutionUnits()).thenReturn(IntStream.range(0, executionUnitCount)
                 .mapToObj(index -> new ExecutionUnit("foo_ds", new SQLUnit("SELECT id FROM foo_table", Collections.emptyList()))).collect(Collectors.toList()));
-        when(proxySQLExecutor.execute(eq(executionContext), anyBoolean())).thenReturn(Collections.singletonList(new UpdateResult(1, 0L)));
+        when(proxySQLExecutor.execute(executionContext)).thenReturn(Collections.singletonList(new UpdateResult(1, 0L)));
         try (
                 MockedConstruction<KernelProcessor> ignoredKernelProcessor = mockConstruction(KernelProcessor.class,
                         (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));

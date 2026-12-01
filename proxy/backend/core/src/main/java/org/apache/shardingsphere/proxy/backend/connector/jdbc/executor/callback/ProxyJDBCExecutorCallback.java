@@ -58,20 +58,14 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
     
     private boolean hasMetaData;
     
-    protected ProxyJDBCExecutorCallback(final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final SQLStatement sqlStatement,
-                                        final DatabaseProxyConnector databaseProxyConnector,
-                                        final boolean isReturnGeneratedKeys, final boolean isExceptionThrown, final boolean fetchMetaData) {
-        this(protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, isReturnGeneratedKeys, isExceptionThrown, fetchMetaData, false);
-    }
-    
     @HighFrequencyInvocation
     protected ProxyJDBCExecutorCallback(final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final SQLStatement sqlStatement, final DatabaseProxyConnector databaseProxyConnector,
-                                        final boolean isReturnGeneratedKeys, final boolean isExceptionThrown, final boolean fetchMetaData, final boolean useDialectQueryResultFactory) {
+                                        final boolean isReturnGeneratedKeys, final boolean isExceptionThrown, final boolean fetchMetaData) {
         super(protocolType, resourceMetaData, sqlStatement, isExceptionThrown);
         this.databaseProxyConnector = databaseProxyConnector;
         this.isReturnGeneratedKeys = isReturnGeneratedKeys;
         this.fetchMetaData = fetchMetaData;
-        queryResultFactory = useDialectQueryResultFactory ? DatabaseTypedSPILoader.findService(DialectJDBCQueryResultFactory.class, protocolType) : Optional.empty();
+        queryResultFactory = databaseProxyConnector.isDialectQueryResultEnabled() ? DatabaseTypedSPILoader.findService(DialectJDBCQueryResultFactory.class, protocolType) : Optional.empty();
     }
     
     @Override

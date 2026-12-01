@@ -127,6 +127,8 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     
     private MergedResult mergedResult;
     
+    private boolean ordinaryExecution;
+    
     public StandardDatabaseProxyConnector(final JDBCDriverType driverType, final QueryContext queryContext, final ProxyDatabaseConnectionManager databaseConnectionManager) {
         this.driverType = driverType;
         this.queryContext = queryContext;
@@ -179,6 +181,12 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     @Override
     public void add(final ResultSet resultSet) {
         cachedResultSets.add(resultSet);
+    }
+    
+    @HighFrequencyInvocation
+    @Override
+    public boolean isDialectQueryResultEnabled() {
+        return ordinaryExecution && !proxySQLExecutor.getSqlFederationEngine().isSQLFederationEnabled();
     }
     
     @Override
@@ -239,9 +247,9 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         new PushDownSQLExecutionCheckEngine().check(database, executionContext);
         proxySQLExecutor.checkExecutePrerequisites(executionContext.getSqlStatementContext());
         Collection<AdvancedProxySQLExecutor> advancedExecutors = ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class);
-        boolean useDialectQueryResultFactory = advancedExecutors.isEmpty() && !proxySQLExecutor.getSqlFederationEngine().isSQLFederationEnabled();
-        List<ExecuteResult> executeResults = advancedExecutors.isEmpty()
-                ? proxySQLExecutor.execute(executionContext, useDialectQueryResultFactory)
+        ordinaryExecution = advancedExecutors.isEmpty();
+        List<ExecuteResult> executeResults = ordinaryExecution
+                ? proxySQLExecutor.execute(executionContext)
                 : advancedExecutors.iterator().next().execute(executionContext, contextManager, database, this);
         if (isCurrentTransactionCommitRequired(queryContext.getSqlStatementContext().getSqlStatement())) {
             ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
