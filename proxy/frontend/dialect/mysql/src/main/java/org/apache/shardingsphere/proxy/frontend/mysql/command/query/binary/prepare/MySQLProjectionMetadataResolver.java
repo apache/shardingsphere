@@ -92,7 +92,7 @@ public final class MySQLProjectionMetadataResolver {
                     .isSqlFederationEnabled();
             return localPackets.isEmpty()
                     ? createProjectionPackets(actualPreparedStatement, selectStatementContext, resultSetMetaData, database, visibleColumnCount, characterSet, useNativeYearType, federationEnabled)
-                    : replaceLocalYearPackets(actualPreparedStatement, selectStatementContext, resultSetMetaData, database, visibleColumnCount, characterSet, useNativeYearType, localPackets);
+                    : replaceLocalYearPackets(selectStatementContext, resultSetMetaData, database, visibleColumnCount, characterSet, useNativeYearType, localPackets);
         }
     }
     
@@ -174,23 +174,17 @@ public final class MySQLProjectionMetadataResolver {
         return Types.CLOB == jdbcType || Types.NCLOB == jdbcType;
     }
     
-    private static Collection<MySQLPacket> replaceLocalYearPackets(final PreparedStatement preparedStatement, final SelectStatementContext selectStatementContext,
-                                                                   final ShardingSphereResultSetMetaData resultSetMetaData, final ShardingSphereDatabase database, final int visibleColumnCount,
-                                                                   final int characterSet, final boolean useNativeYearType, final Collection<MySQLPacket> localPackets) throws SQLException {
+    private static Collection<MySQLPacket> replaceLocalYearPackets(final SelectStatementContext selectStatementContext, final ShardingSphereResultSetMetaData resultSetMetaData,
+                                                                   final ShardingSphereDatabase database, final int visibleColumnCount, final int characterSet, final boolean useNativeYearType,
+                                                                   final Collection<MySQLPacket> localPackets) throws SQLException {
         QueryHeaderBuilderEngine queryHeaderBuilderEngine = new QueryHeaderBuilderEngine(database.getProtocolType());
         List<MySQLPacket> result = new ArrayList<>(localPackets);
-        DatabaseType actualType = null;
         for (int columnIndex = 1; columnIndex <= visibleColumnCount; columnIndex++) {
             if (!useNativeYearType || !"YEAR".equalsIgnoreCase(resultSetMetaData.getColumnTypeName(columnIndex))) {
                 continue;
             }
-            if (null == actualType) {
-                actualType = DatabaseTypeFactory.get(preparedStatement.getConnection().getMetaData());
-            }
-            if ("MySQL".equals(actualType.getType())) {
-                QueryHeader queryHeader = queryHeaderBuilderEngine.build(selectStatementContext, resultSetMetaData, database, columnIndex);
-                result.set(columnIndex - 1, createMySQLColumnDefinition41Packet(queryHeader, characterSet, MySQLBinaryColumnType.YEAR));
-            }
+            QueryHeader queryHeader = queryHeaderBuilderEngine.build(selectStatementContext, resultSetMetaData, database, columnIndex);
+            result.set(columnIndex - 1, createMySQLColumnDefinition41Packet(queryHeader, characterSet, MySQLBinaryColumnType.YEAR));
         }
         return result;
     }

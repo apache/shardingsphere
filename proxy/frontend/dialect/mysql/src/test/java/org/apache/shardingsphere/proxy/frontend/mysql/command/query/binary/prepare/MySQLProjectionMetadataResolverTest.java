@@ -183,8 +183,7 @@ class MySQLProjectionMetadataResolverTest {
     
     @ParameterizedTest(name = "{0}: {1}, native={2}")
     @MethodSource("yearMetadataArguments")
-    void assertResolveLocalYearProjection(final int jdbcType, final String typeName, final boolean useNativeYearType, final MySQLBinaryColumnType expectedType,
-                                          final int expectedConnectionCalls) throws SQLException {
+    void assertResolveLocalYearProjection(final int jdbcType, final String typeName, final boolean useNativeYearType, final MySQLBinaryColumnType expectedType) throws SQLException {
         SelectStatementContext selectStatementContext = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
         when(selectStatementContext.getTablesContext().getDatabaseName()).thenReturn(Optional.of("foo_db"));
         PreparedStatement preparedStatement = mock(PreparedStatement.class, RETURNS_DEEP_STUBS);
@@ -194,9 +193,6 @@ class MySQLProjectionMetadataResolverTest {
         if (useNativeYearType && yearColumn) {
             mockResultSetMetaData(resultSetMetaData, jdbcType, typeName, ResultSetMetaData.columnNullable, 2);
             when(resultSetMetaData.getColumnTypeName(3)).thenReturn("DATETIME");
-            Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
-            when(preparedStatement.getConnection()).thenReturn(connection);
-            when(DatabaseTypeFactory.get(connection.getMetaData())).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
         } else if (useNativeYearType) {
             when(resultSetMetaData.getColumnTypeName(1)).thenReturn(typeName);
             when(resultSetMetaData.getColumnTypeName(2)).thenReturn(typeName);
@@ -219,7 +215,7 @@ class MySQLProjectionMetadataResolverTest {
             assertThat(getColumnDefinitionType(each), is(columnIndex++ < 2 ? expectedType.getValue() : MySQLBinaryColumnType.TIMESTAMP.getValue()));
         }
         assertThat(getColumnDefinitionType(localPackets.iterator().next()), is(MySQLBinaryColumnType.DATE.getValue()));
-        verify(preparedStatement, times(expectedConnectionCalls)).getConnection();
+        verify(preparedStatement, never()).getConnection();
         verify(preparedStatement).close();
     }
     
@@ -237,11 +233,11 @@ class MySQLProjectionMetadataResolverTest {
     
     private static Stream<Arguments> yearMetadataArguments() {
         return Stream.of(
-                Arguments.of(Types.DATE, "YEAR", true, MySQLBinaryColumnType.YEAR, 1),
-                Arguments.of(Types.SMALLINT, "YEAR", true, MySQLBinaryColumnType.YEAR, 1),
-                Arguments.of(Types.DATE, "year", true, MySQLBinaryColumnType.YEAR, 1),
-                Arguments.of(Types.DATE, "YEAR", false, MySQLBinaryColumnType.DATE, 0),
-                Arguments.of(Types.DATE, "DATE", true, MySQLBinaryColumnType.DATE, 0));
+                Arguments.of(Types.DATE, "YEAR", true, MySQLBinaryColumnType.YEAR),
+                Arguments.of(Types.SMALLINT, "YEAR", true, MySQLBinaryColumnType.YEAR),
+                Arguments.of(Types.DATE, "year", true, MySQLBinaryColumnType.YEAR),
+                Arguments.of(Types.DATE, "YEAR", false, MySQLBinaryColumnType.DATE),
+                Arguments.of(Types.DATE, "DATE", true, MySQLBinaryColumnType.DATE));
     }
     
     @Test

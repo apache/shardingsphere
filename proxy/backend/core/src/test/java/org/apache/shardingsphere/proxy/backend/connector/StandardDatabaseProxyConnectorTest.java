@@ -437,6 +437,7 @@ class StandardDatabaseProxyConnectorTest {
         ProxySQLExecutor proxySQLExecutor = mock(ProxySQLExecutor.class, RETURNS_DEEP_STUBS);
         SQLFederationEngine sqlFederationEngine = mock(SQLFederationEngine.class);
         when(proxySQLExecutor.getSqlFederationEngine()).thenReturn(sqlFederationEngine);
+        when(sqlFederationEngine.isSQLFederationEnabled()).thenReturn(true);
         when(sqlFederationEngine.decide(any(QueryContext.class), any(RuleMetaData.class))).thenReturn(true);
         when(sqlFederationEngine.executeQuery(any(), any(), any())).thenReturn(resultSet);
         when(databaseConnectionManager.getConnectionSession().getStatementManager()).thenReturn(mock(JDBCBackendStatement.class));
@@ -658,7 +659,7 @@ class StandardDatabaseProxyConnectorTest {
             spiLoader.when(() -> DatabaseTypedSPILoader.getService(eq(QueryHeaderBuilder.class), any(DatabaseType.class))).thenReturn(queryHeaderBuilder);
             serviceLoader.when(() -> ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class))
                     .thenReturn(advanced ? Collections.singletonList(advancedExecutor) : Collections.emptyList());
-            assertFalse(engine.isDialectQueryResultEnabled());
+            assertTrue(engine.isDialectQueryResultEnabled() == (!advanced && !federationEnabled));
             QueryResponseHeader actual = (QueryResponseHeader) engine.execute();
             assertTrue(engine.isDialectQueryResultEnabled() == (!advanced && !federationEnabled));
             assertThat(actual.getQueryHeaders().get(0), sameInstance(expectedHeader));

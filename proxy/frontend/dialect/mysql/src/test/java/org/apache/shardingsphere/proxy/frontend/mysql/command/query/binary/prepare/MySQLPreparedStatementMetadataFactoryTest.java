@@ -21,7 +21,6 @@ import com.mysql.cj.jdbc.JdbcConnection;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
-import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeFactory;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.mysql.packet.MySQLPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.MySQLColumnDefinition41Packet;
@@ -99,7 +98,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
-@StaticMockSettings({ProxyContext.class, DatabaseTypeFactory.class, ExecutionContextBuilder.class})
+@StaticMockSettings({ProxyContext.class, ExecutionContextBuilder.class})
 class MySQLPreparedStatementMetadataFactoryTest {
     
     @Mock
@@ -269,7 +268,7 @@ class MySQLPreparedStatementMetadataFactoryTest {
         
         private final Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
         
-        private final JdbcConnection nativeConnection = mock(JdbcConnection.class, RETURNS_DEEP_STUBS);
+        private final JdbcConnection nativeConnection = mock(JdbcConnection.class);
         
         private final PreparedStatement preparedStatement = mock(PreparedStatement.class);
         
@@ -342,8 +341,6 @@ class MySQLPreparedStatementMetadataFactoryTest {
             when(connection.getMetaData().getDriverMajorVersion()).thenReturn(driverMajorVersion);
             when(connection.unwrap(JdbcConnection.class)).thenReturn(nativeConnection);
             when(nativeConnection.serverPrepareStatement("SELECT year_value FROM foo_table")).thenReturn(preparedStatement);
-            when(preparedStatement.getConnection()).thenReturn(nativeConnection);
-            when(DatabaseTypeFactory.get(nativeConnection.getMetaData())).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
             ResultSetMetaData resultSetMetaData = mock(ResultSetMetaData.class);
             when(preparedStatement.getMetaData()).thenReturn(resultSetMetaData);
             when(resultSetMetaData.getColumnCount()).thenReturn(1);

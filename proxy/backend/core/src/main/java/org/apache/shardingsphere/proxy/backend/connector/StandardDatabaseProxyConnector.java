@@ -127,8 +127,6 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     
     private MergedResult mergedResult;
     
-    private boolean ordinaryExecution;
-    
     public StandardDatabaseProxyConnector(final JDBCDriverType driverType, final QueryContext queryContext, final ProxyDatabaseConnectionManager databaseConnectionManager) {
         this.driverType = driverType;
         this.queryContext = queryContext;
@@ -186,7 +184,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     @HighFrequencyInvocation
     @Override
     public boolean isDialectQueryResultEnabled() {
-        return ordinaryExecution && !proxySQLExecutor.getSqlFederationEngine().isSQLFederationEnabled();
+        return !proxySQLExecutor.getSqlFederationEngine().isSQLFederationEnabled() && ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class).isEmpty();
     }
     
     @Override
@@ -247,8 +245,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         new PushDownSQLExecutionCheckEngine().check(database, executionContext);
         proxySQLExecutor.checkExecutePrerequisites(executionContext.getSqlStatementContext());
         Collection<AdvancedProxySQLExecutor> advancedExecutors = ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class);
-        ordinaryExecution = advancedExecutors.isEmpty();
-        List<ExecuteResult> executeResults = ordinaryExecution
+        List<ExecuteResult> executeResults = advancedExecutors.isEmpty()
                 ? proxySQLExecutor.execute(executionContext)
                 : advancedExecutors.iterator().next().execute(executionContext, contextManager, database, this);
         if (isCurrentTransactionCommitRequired(queryContext.getSqlStatementContext().getSqlStatement())) {
