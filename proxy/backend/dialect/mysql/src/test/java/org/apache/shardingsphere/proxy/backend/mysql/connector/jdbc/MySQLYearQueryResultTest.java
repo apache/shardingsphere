@@ -161,7 +161,6 @@ class MySQLYearQueryResultTest {
         when(resultSet.getInt(1)).thenReturn(0);
         when(resultSet.getInt(2)).thenReturn(0);
         when(resultSet.getInt(3)).thenReturn(2000);
-        when(resultSet.getInt(4)).thenReturn(0);
         when(resultSet.wasNull()).thenReturn(true, false, false, true);
         MySQLYearQueryResult actual = new MySQLYearQueryResult(resultSet, ConnectionMode.CONNECTION_STRICTLY, storageType, yearColumnIndexes);
         assertTrue(actual.next());
