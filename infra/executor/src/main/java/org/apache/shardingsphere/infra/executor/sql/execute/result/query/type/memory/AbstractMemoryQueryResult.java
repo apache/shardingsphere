@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.infra.executor.sql.execute.result.query.type.memory;
 
+import com.google.common.io.BaseEncoding;
 import lombok.Getter;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResultMetaData;
@@ -52,12 +53,19 @@ public abstract class AbstractMemoryQueryResult implements QueryResult {
     @Getter
     private long rowCount;
     
+    private final boolean hexadecimalBinaryCharacterStream;
+    
     private boolean wasNull;
     
     protected AbstractMemoryQueryResult(final QueryResultMetaData metaData, final Collection<MemoryQueryResultDataRow> rows) {
+        this(metaData, rows, false);
+    }
+    
+    protected AbstractMemoryQueryResult(final QueryResultMetaData metaData, final Collection<MemoryQueryResultDataRow> rows, final boolean hexadecimalBinaryCharacterStream) {
         this.metaData = metaData;
         this.rows = rows.iterator();
         rowCount = rows.size();
+        this.hexadecimalBinaryCharacterStream = hexadecimalBinaryCharacterStream;
     }
     
     @Override
@@ -93,7 +101,7 @@ public abstract class AbstractMemoryQueryResult implements QueryResult {
             return null;
         }
         if (value instanceof byte[]) {
-            return new ByteArrayInputStream((byte[]) value);
+            return hexadecimalBinaryCharacterStream && !"Binary".equals(type) ? getHexadecimalInputStream((byte[]) value, type) : new ByteArrayInputStream((byte[]) value);
         }
         if (value instanceof Blob) {
             return ((Blob) value).getBinaryStream();
@@ -109,6 +117,10 @@ public abstract class AbstractMemoryQueryResult implements QueryResult {
         }
         // TODO Support connection property character encoding
         return new ByteArrayInputStream(value.toString().getBytes("Ascii".equals(type) ? StandardCharsets.US_ASCII : StandardCharsets.UTF_8));
+    }
+    
+    private InputStream getHexadecimalInputStream(final byte[] value, final String type) {
+        return new ByteArrayInputStream(BaseEncoding.base16().encode(value).getBytes("Unicode".equals(type) ? StandardCharsets.UTF_16BE : StandardCharsets.US_ASCII));
     }
     
     private String getString(final Object value) throws SQLException {

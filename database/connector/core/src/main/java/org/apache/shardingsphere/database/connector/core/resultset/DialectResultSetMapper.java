@@ -72,4 +72,13 @@ public interface DialectResultSetMapper extends DatabaseTypedSPI {
     default Object getDefaultValue(final ResultSet resultSet, final int columnIndex, final int columnType) throws SQLException {
         return resultSet.getObject(columnIndex);
     }
+    
+    /**
+     * Judge whether ASCII and Unicode streams of binary values are hexadecimal text.
+     *
+     * @return is hexadecimal binary character stream or not
+     */
+    default boolean isHexadecimalBinaryCharacterStream() {
+        return false;
+    }
 }
