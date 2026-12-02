@@ -25,6 +25,7 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeFactory;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLBinaryColumnType;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetMetaData;
+import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
@@ -34,6 +35,7 @@ import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSp
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
+import org.apache.shardingsphere.proxy.backend.mysql.connector.jdbc.MySQLYearQueryResult;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeaderBuilder;
 import org.apache.shardingsphere.sqlfederation.rule.SQLFederationRule;
@@ -46,7 +48,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.sql.Connection;
-import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
@@ -61,6 +62,7 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -264,6 +266,28 @@ class MySQLQueryHeaderBuilderTest {
         verifyNoInteractions(resultSet);
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("nonDatetimeArguments")
+    void assertAppendProtocolAttributesWithoutDatetime(final String name, final int jdbcType, final String typeName, final int decimals, final boolean federationEnabled) throws SQLException {
+        SQLFederationRule federationRule = mockFederationRule();
+        when(federationRule.isSqlFederationEnabled()).thenReturn(federationEnabled);
+        QueryHeader actual = new QueryHeader("foo_db", "foo_table", "foo_column", "foo_column", jdbcType, typeName, 26, decimals, true, false, false, false);
+        ResultSet resultSet = mock(ResultSet.class);
+        queryHeaderBuilder.appendProtocolAttributes(Collections.singleton(actual), resultSet);
+        assertTrue(actual.getProtocolAttributes().isEmpty());
+        verifyNoInteractions(resultSet);
+    }
+    
+    private static Stream<Arguments> nonDatetimeArguments() {
+        return Stream.of(
+                Arguments.of("non-temporal", Types.INTEGER, "INTEGER", 6, false),
+                Arguments.of("missing-type-name", Types.TIMESTAMP, "", 0, false),
+                Arguments.of("unselected-year-date", Types.DATE, "YEAR", 6, false),
+                Arguments.of("unselected-year-smallint", Types.SMALLINT, "YEAR", 6, false),
+                Arguments.of("federation-year-date", Types.DATE, "YEAR", 6, true),
+                Arguments.of("federation-year-smallint", Types.SMALLINT, "YEAR", 6, true));
+    }
+    
     @ParameterizedTest(name = "{0}, federation enabled={1}")
     @MethodSource("timestampInstantArguments")
     void assertAppendTimestampInstant(final String connectionTimeZone, final boolean federationEnabled) throws SQLException {
@@ -360,13 +384,24 @@ class MySQLQueryHeaderBuilderTest {
         QueryHeader first = new QueryHeader("foo_db", "foo_table", "foo_first", "foo_first", Types.TIMESTAMP, "DATETIME", 26, 6, true, false, false, false);
         QueryHeader second = new QueryHeader("foo_db", "foo_table", "foo_second", "foo_second", Types.TIMESTAMP, "datetime", 26, 6, true, false, false, false);
         ResultSet resultSet = mock(ResultSet.class, RETURNS_DEEP_STUBS);
-        DatabaseMetaData metaData = mock(DatabaseMetaData.class);
-        when(resultSet.getStatement().getConnection().getMetaData()).thenReturn(metaData);
-        when(DatabaseTypeFactory.get(metaData)).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
+        when(DatabaseTypeFactory.get(resultSet.getStatement().getConnection().getMetaData())).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
+        clearInvocations(resultSet.getStatement().getConnection());
         queryHeaderBuilder.appendProtocolAttributes(Arrays.asList(first, second), resultSet);
         assertThat(first.getProtocolAttributes(), is(Collections.singletonMap(MySQLQueryHeaderBuilder.COLUMN_TYPE, MySQLBinaryColumnType.DATETIME)));
         assertThat(second.getProtocolAttributes(), is(Collections.singletonMap(MySQLQueryHeaderBuilder.COLUMN_TYPE, MySQLBinaryColumnType.DATETIME)));
         verify(resultSet.getStatement().getConnection()).getMetaData();
+    }
+    
+    @Test
+    void assertAppendQueryResultProtocolAttributesWithMixedNativeColumns() throws SQLException {
+        QueryHeader first = new QueryHeader("foo_db", "foo_table", "foo_year", "foo_year", Types.DATE, "YEAR", 4, 0, false, false, false, false);
+        QueryHeader second = new QueryHeader("foo_db", "foo_table", "foo_datetime", "foo_datetime", Types.TIMESTAMP, "DATETIME", 26, 6, true, false, false, false);
+        second.getProtocolAttributes().put(MySQLQueryHeaderBuilder.COLUMN_TYPE, MySQLBinaryColumnType.DATETIME);
+        MySQLYearQueryResult queryResult = mock(MySQLYearQueryResult.class);
+        when(queryResult.isYearColumn(1)).thenReturn(true);
+        queryHeaderBuilder.appendQueryResultProtocolAttributes(Arrays.asList(first, second), queryResult);
+        assertThat(first.getProtocolAttributes(), is(Collections.singletonMap(MySQLQueryHeaderBuilder.COLUMN_TYPE, MySQLBinaryColumnType.YEAR)));
+        assertThat(second.getProtocolAttributes(), is(Collections.singletonMap(MySQLQueryHeaderBuilder.COLUMN_TYPE, MySQLBinaryColumnType.DATETIME)));
     }
     
     @Test
@@ -379,5 +414,25 @@ class MySQLQueryHeaderBuilderTest {
         queryHeaderBuilder.appendProtocolAttributes(Arrays.asList(actualDatetime, actualTimestamp), resultSet);
         assertTrue(actualDatetime.getProtocolAttributes().isEmpty());
         assertTrue(actualTimestamp.getProtocolAttributes().isEmpty());
+    }
+    
+    @Test
+    void assertAppendQueryResultProtocolAttributesWithSelectedYear() throws SQLException {
+        QueryHeader actual = new QueryHeader("foo_db", "foo_table", "foo_year", "foo_year", Types.SMALLINT, "YEAR", 4, 0, false, false, false, false);
+        actual.getProtocolAttributes().put("existing", "retained");
+        MySQLYearQueryResult queryResult = mock(MySQLYearQueryResult.class);
+        when(queryResult.isYearColumn(1)).thenReturn(true);
+        queryHeaderBuilder.appendQueryResultProtocolAttributes(Collections.singleton(actual), queryResult);
+        assertThat(actual.getColumnType(), is(Types.SMALLINT));
+        assertThat(actual.getProtocolAttributes().size(), is(2));
+        assertThat(actual.getProtocolAttributes().get("existing"), is("retained"));
+        assertThat(actual.getProtocolAttributes().get(MySQLQueryHeaderBuilder.COLUMN_TYPE), is(MySQLBinaryColumnType.YEAR));
+    }
+    
+    @Test
+    void assertAppendQueryResultProtocolAttributesWithUnadaptedYear() throws SQLException {
+        QueryHeader actual = new QueryHeader("foo_db", "foo_table", "foo_year", "foo_year", Types.INTEGER, "YEAR", 4, 0, false, false, false, false);
+        queryHeaderBuilder.appendQueryResultProtocolAttributes(Collections.singleton(actual), mock(QueryResult.class));
+        assertTrue(actual.getProtocolAttributes().isEmpty());
     }
 }

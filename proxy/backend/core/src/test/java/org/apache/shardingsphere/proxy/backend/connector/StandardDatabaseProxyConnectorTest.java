@@ -41,6 +41,7 @@ import org.apache.shardingsphere.infra.exception.kernel.metadata.rule.EmptyRuleE
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionContext;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionUnit;
 import org.apache.shardingsphere.infra.executor.sql.context.SQLUnit;
+import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMode;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResultMetaData;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.update.UpdateResult;
@@ -69,11 +70,13 @@ import org.apache.shardingsphere.mode.metadata.refresher.federation.FederationMe
 import org.apache.shardingsphere.mode.metadata.refresher.pushdown.PushDownMetaDataRefreshEngine;
 import org.apache.shardingsphere.parser.config.SQLParserRuleConfiguration;
 import org.apache.shardingsphere.parser.rule.SQLParserRule;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.callback.ProxyJDBCExecutorCallback;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.fixture.QueryHeaderBuilderFixture;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.statement.JDBCBackendStatement;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyBackendTransactionManager;
 import org.apache.shardingsphere.proxy.backend.context.BackendExecutorContext;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
+import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseCell;
 import org.apache.shardingsphere.proxy.backend.response.header.ResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeaderBuilder;
@@ -104,6 +107,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Answers;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
@@ -111,9 +115,9 @@ import org.mockito.internal.configuration.plugins.Plugins;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
@@ -139,11 +143,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -422,25 +428,36 @@ class StandardDatabaseProxyConnectorTest {
         assertNotNull(createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(sqlStatementContext, mockDatabase())));
     }
     
-    @Test
-    void assertExecuteWithFederation() throws SQLException {
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("getFederationQueryExecutions")
+    void assertExecuteWithFederation(final FederationQueryFixture fixture) throws SQLException {
+        ShardingSphereDatabase database = mockDatabase();
         SQLStatementContext sqlStatementContext = createSQLStatementContext(SelectStatement.builder().databaseType(databaseType).build());
-        QueryContext queryContext = createQueryContext(sqlStatementContext, mockDatabase());
+        QueryContext queryContext = createQueryContext(sqlStatementContext, database);
         ProxySQLExecutor proxySQLExecutor = mock(ProxySQLExecutor.class, RETURNS_DEEP_STUBS);
         SQLFederationEngine sqlFederationEngine = mock(SQLFederationEngine.class);
         when(proxySQLExecutor.getSqlFederationEngine()).thenReturn(sqlFederationEngine);
+        when(sqlFederationEngine.isSQLFederationEnabled()).thenReturn(true);
         when(sqlFederationEngine.decide(any(QueryContext.class), any(RuleMetaData.class))).thenReturn(true);
         when(sqlFederationEngine.executeQuery(any(), any(), any())).thenReturn(resultSet);
         when(databaseConnectionManager.getConnectionSession().getStatementManager()).thenReturn(mock(JDBCBackendStatement.class));
         when(resultSet.getMetaData().getColumnCount()).thenReturn(1);
         when(resultSet.getMetaData().getColumnName(1)).thenReturn("order_id");
         when(resultSet.getMetaData().getColumnLabel(1)).thenReturn("order_id");
-        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, queryContext);
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(fixture.driverType, queryContext);
         setField(engine, "proxySQLExecutor", proxySQLExecutor);
         try (MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class)) {
             spiLoader.when(() -> DatabaseTypedSPILoader.getService(eq(QueryHeaderBuilder.class), any(DatabaseType.class))).thenReturn(new QueryHeaderBuilderFixture());
             assertThat(engine.execute(), isA(QueryResponseHeader.class));
         }
+        verify(sqlFederationEngine).executeQuery(any(), fixture.callbackCaptor.capture(), any());
+        QueryResult actual = (QueryResult) fixture.callbackCaptor.getValue().executeSQL(fixture.sql, fixture.statement, fixture.connectionMode, databaseType);
+        assertTrue(actual.next());
+        assertThat(actual.getValue(1, Object.class), is(fixture.expected));
+    }
+    
+    private static Stream<Arguments> getFederationQueryExecutions() throws SQLException {
+        return FederationQueryFixture.getExecutions();
     }
     
     @ParameterizedTest(name = "{0}, Federation enabled: {1}, SELECT: {2}")
@@ -542,16 +559,12 @@ class StandardDatabaseProxyConnectorTest {
         ExecutionContext executionContext = mock(ExecutionContext.class, RETURNS_DEEP_STUBS);
         when(executionContext.getExecutionUnits()).thenReturn(Collections.singletonList(mock(ExecutionUnit.class)));
         when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
-        QueryResult queryResult = mock(QueryResult.class);
-        QueryResultMetaData queryResultMetaData = mock(QueryResultMetaData.class);
-        ResultSetMetaData resultSetMetaData = mock(ResultSetMetaData.class);
-        when(queryResultMetaData.getColumnCount()).thenReturn(2);
-        when(queryResultMetaData.getResultSetMetaData()).thenReturn(resultSetMetaData);
-        when(resultSetMetaData.getColumnName(1)).thenReturn("order_id");
-        when(resultSetMetaData.getColumnLabel(1)).thenReturn("order_id");
-        when(resultSetMetaData.getColumnName(2)).thenReturn("foo_text");
-        when(resultSetMetaData.getColumnLabel(2)).thenReturn("foo_text");
-        when(queryResult.getMetaData()).thenReturn(queryResultMetaData);
+        QueryResult queryResult = mock(QueryResult.class, RETURNS_DEEP_STUBS);
+        when(queryResult.getMetaData().getColumnCount()).thenReturn(2);
+        when(queryResult.getMetaData().getResultSetMetaData().getColumnName(1)).thenReturn("order_id");
+        when(queryResult.getMetaData().getResultSetMetaData().getColumnLabel(1)).thenReturn("order_id");
+        when(queryResult.getMetaData().getResultSetMetaData().getColumnName(2)).thenReturn("foo_text");
+        when(queryResult.getMetaData().getResultSetMetaData().getColumnLabel(2)).thenReturn("foo_text");
         when(queryResult.getJDBCResultSet()).thenReturn(Optional.of(resultSet));
         when(proxySQLExecutor.execute(executionContext)).thenReturn(Arrays.asList(queryResult, mock(QueryResult.class)));
         ResultSet otherResultSet = mock(ResultSet.class);
@@ -567,6 +580,10 @@ class StandardDatabaseProxyConnectorTest {
         QueryHeader textQueryHeader = new QueryHeader("", "", "foo_text", "foo_text", Types.VARCHAR, "varchar", 32, 0, false, false, false, false);
         when(queryHeaderBuilder.build(any(ShardingSphereResultSetMetaData.class), any(), eq("order_id"), eq("order_id"), eq(1))).thenReturn(queryHeader);
         when(queryHeaderBuilder.build(any(ShardingSphereResultSetMetaData.class), any(), eq("foo_text"), eq("foo_text"), eq(2))).thenReturn(textQueryHeader);
+        doAnswer(invocation -> {
+            verify(queryHeaderBuilder).appendProtocolAttributes(Arrays.asList(queryHeader, textQueryHeader), resultSet);
+            return null;
+        }).when(queryHeaderBuilder).appendQueryResultProtocolAttributes(Arrays.asList(queryHeader, textQueryHeader), queryResult);
         try (
                 MockedConstruction<KernelProcessor> mockedKernelProcessor = mockConstruction(KernelProcessor.class,
                         (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));
@@ -587,7 +604,72 @@ class StandardDatabaseProxyConnectorTest {
             verify(queryHeaderBuilder).build(any(ShardingSphereResultSetMetaData.class), any(), eq("order_id"), eq("order_id"), eq(1));
             verify(queryHeaderBuilder).build(any(ShardingSphereResultSetMetaData.class), any(), eq("foo_text"), eq("foo_text"), eq(2));
             verify(queryHeaderBuilder).appendProtocolAttributes(Arrays.asList(queryHeader, textQueryHeader), resultSet);
+            verify(queryHeaderBuilder).appendQueryResultProtocolAttributes(Arrays.asList(queryHeader, textQueryHeader), queryResult);
         }
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("getQueryResultProtocolAttributeExecutions")
+    void assertExecuteWithQueryResultProtocolAttributes(final String name, final boolean federationEnabled, final boolean advanced) throws SQLException {
+        ShardingSphereDatabase database = mockDatabase();
+        SQLStatementContext sqlStatementContext = createSQLStatementContext(new SQLStatement(databaseType));
+        QueryContext queryContext = createQueryContext(sqlStatementContext, database);
+        ProxySQLExecutor proxySQLExecutor = mock(ProxySQLExecutor.class, RETURNS_DEEP_STUBS);
+        SQLFederationEngine federationEngine = mock(SQLFederationEngine.class);
+        when(federationEngine.isSQLFederationEnabled()).thenReturn(federationEnabled);
+        when(proxySQLExecutor.getSqlFederationEngine()).thenReturn(federationEngine);
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, queryContext);
+        setField(engine, "proxySQLExecutor", proxySQLExecutor);
+        ExecutionContext executionContext = mock(ExecutionContext.class, RETURNS_DEEP_STUBS);
+        when(executionContext.getExecutionUnits()).thenReturn(Collections.singletonList(mock(ExecutionUnit.class)));
+        when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
+        QueryResult queryResult = mock(QueryResult.class, RETURNS_DEEP_STUBS);
+        when(queryResult.getMetaData().getColumnCount()).thenReturn(1);
+        when(queryResult.getMetaData().getResultSetMetaData().getColumnName(1)).thenReturn("foo_col");
+        when(queryResult.getMetaData().getResultSetMetaData().getColumnLabel(1)).thenReturn("foo_label");
+        AdvancedProxySQLExecutor advancedExecutor = mock(AdvancedProxySQLExecutor.class);
+        if (advanced) {
+            when(advancedExecutor.execute(eq(executionContext), any(ContextManager.class), eq(database), any(DatabaseProxyConnector.class))).thenReturn(Collections.singletonList(queryResult));
+        } else {
+            when(proxySQLExecutor.execute(executionContext)).thenReturn(Collections.singletonList(queryResult));
+        }
+        MergedResult mergedResult = mock(MergedResult.class);
+        Object expected = new Object();
+        when(mergedResult.getValue(1, Object.class)).thenReturn(expected);
+        DialectDatabaseMetaData dialectDatabaseMetaData = mock(DialectDatabaseMetaData.class);
+        when(dialectDatabaseMetaData.getTransactionOption()).thenReturn(mock(DialectTransactionOption.class));
+        QueryHeaderBuilder queryHeaderBuilder = mock(QueryHeaderBuilder.class);
+        QueryHeader expectedHeader = new QueryHeader("foo_schema", "foo_table", "foo_label", "foo_col", Types.DATE, "DATE", 4, 0, false, true, true, true);
+        expectedHeader.getProtocolAttributes().put("foo_attribute", "foo_value");
+        when(queryHeaderBuilder.build(any(ShardingSphereResultSetMetaData.class), any(), eq("foo_col"), eq("foo_label"), eq(1))).thenReturn(expectedHeader);
+        try (
+                MockedConstruction<KernelProcessor> ignoredKernel = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));
+                MockedConstruction<DatabaseTypeRegistry> ignoredRegistry = mockConstruction(DatabaseTypeRegistry.class,
+                        (mock, context) -> when(mock.getDialectDatabaseMetaData()).thenReturn(dialectDatabaseMetaData));
+                MockedConstruction<MergeEngine> ignoredMerge = mockConstruction(MergeEngine.class, (mock, context) -> when(mock.merge(anyList(), any(QueryContext.class))).thenReturn(mergedResult));
+                MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class);
+                MockedStatic<ShardingSphereServiceLoader> serviceLoader = mockStatic(ShardingSphereServiceLoader.class)) {
+            spiLoader.when(() -> DatabaseTypedSPILoader.getService(eq(QueryHeaderBuilder.class), any(DatabaseType.class))).thenReturn(queryHeaderBuilder);
+            serviceLoader.when(() -> ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class))
+                    .thenReturn(advanced ? Collections.singletonList(advancedExecutor) : Collections.emptyList());
+            QueryResponseHeader actual = (QueryResponseHeader) engine.execute();
+            assertThat(actual.getQueryHeaders().get(0), sameInstance(expectedHeader));
+            verify(queryHeaderBuilder, never()).appendProtocolAttributes(any(), any());
+            verify(queryHeaderBuilder).appendQueryResultProtocolAttributes(actual.getQueryHeaders(), queryResult);
+            QueryResponseCell actualCell = engine.getRowData().getCells().iterator().next();
+            assertThat(actualCell.getJdbcType(), is(Types.DATE));
+            assertThat(actualCell.getColumnTypeName(), is(Optional.of("DATE")));
+            assertThat(actualCell.getData(), sameInstance(expected));
+            verify(proxySQLExecutor, times(advanced ? 0 : 1)).execute(executionContext);
+        }
+    }
+    
+    private static Stream<Arguments> getQueryResultProtocolAttributeExecutions() {
+        return Stream.of(
+                Arguments.of("ordinary-disabled", false, false),
+                Arguments.of("ordinary-federation-pushdown", true, false),
+                Arguments.of("advanced-disabled", false, true));
     }
     
     @Test
@@ -990,5 +1072,55 @@ class StandardDatabaseProxyConnectorTest {
     @SneakyThrows(ReflectiveOperationException.class)
     private void setField(final DatabaseProxyConnector target, final String fieldName, final Object value) {
         Plugins.getMemberAccessor().set(StandardDatabaseProxyConnector.class.getDeclaredField(fieldName), target, value);
+    }
+    
+    private static final class FederationQueryFixture {
+        
+        private final JDBCDriverType driverType;
+        
+        private final ConnectionMode connectionMode;
+        
+        private final ArgumentCaptor<ProxyJDBCExecutorCallback> callbackCaptor = ArgumentCaptor.forClass(ProxyJDBCExecutorCallback.class);
+        
+        private final Date expected = Date.valueOf("2000-01-01");
+        
+        private final String sql = "SELECT foo_date FROM foo_table";
+        
+        private final Statement statement;
+        
+        private FederationQueryFixture(final JDBCDriverType driverType, final ConnectionMode connectionMode) throws SQLException {
+            this.driverType = driverType;
+            this.connectionMode = connectionMode;
+            ResultSet resultSet = mock(ResultSet.class, RETURNS_DEEP_STUBS);
+            when(resultSet.getMetaData().getColumnCount()).thenReturn(1);
+            when(resultSet.getMetaData().getColumnType(1)).thenReturn(Types.DATE);
+            when(resultSet.getMetaData().getColumnTypeName(1)).thenReturn("DATE");
+            if (ConnectionMode.MEMORY_STRICTLY == connectionMode) {
+                when(resultSet.getObject(1)).thenReturn(expected);
+            } else {
+                when(resultSet.getDate(1)).thenReturn(expected);
+            }
+            when(resultSet.next()).thenReturn(true, false);
+            statement = JDBCDriverType.STATEMENT == driverType ? mock(Statement.class) : mock(PreparedStatement.class);
+            if (JDBCDriverType.STATEMENT == driverType) {
+                when(statement.execute(sql, Statement.NO_GENERATED_KEYS)).thenReturn(true);
+            } else {
+                when(((PreparedStatement) statement).execute()).thenReturn(true);
+            }
+            when(statement.getResultSet()).thenReturn(resultSet);
+        }
+        
+        private static Stream<Arguments> getExecutions() throws SQLException {
+            return Stream.of(
+                    Arguments.of(new FederationQueryFixture(JDBCDriverType.STATEMENT, ConnectionMode.MEMORY_STRICTLY)),
+                    Arguments.of(new FederationQueryFixture(JDBCDriverType.STATEMENT, ConnectionMode.CONNECTION_STRICTLY)),
+                    Arguments.of(new FederationQueryFixture(JDBCDriverType.PREPARED_STATEMENT, ConnectionMode.MEMORY_STRICTLY)),
+                    Arguments.of(new FederationQueryFixture(JDBCDriverType.PREPARED_STATEMENT, ConnectionMode.CONNECTION_STRICTLY)));
+        }
+        
+        @Override
+        public String toString() {
+            return driverType + ", " + connectionMode;
+        }
     }
 }

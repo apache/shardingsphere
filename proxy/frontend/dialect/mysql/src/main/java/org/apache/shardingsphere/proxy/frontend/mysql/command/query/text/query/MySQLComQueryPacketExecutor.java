@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.proxy.frontend.mysql.command.query.text.query;
 
 import lombok.Getter;
+import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLConstants;
 import org.apache.shardingsphere.database.protocol.mysql.packet.MySQLPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.text.MySQLTextResultSetRowPacket;
@@ -25,6 +26,8 @@ import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.te
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
+import org.apache.shardingsphere.proxy.backend.mysql.response.header.query.MySQLQueryHeaderBuilder;
+import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseCell;
 import org.apache.shardingsphere.proxy.backend.response.header.ResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryResponseHeader;
@@ -38,6 +41,7 @@ import org.apache.shardingsphere.proxy.frontend.mysql.command.query.builder.Resp
 
 import java.sql.SQLException;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
@@ -109,13 +113,16 @@ public final class MySQLComQueryPacketExecutor implements QueryCommandExecutor {
     @Override
     @HighFrequencyInvocation
     public MySQLPacket getQueryRowPacket() throws SQLException {
-        List<Object> result = proxyBackendHandler.getRowData().getData();
-        if (null != timestampTimeZone) {
-            for (int i = 0; i < queryHeaders.size(); i++) {
-                result.set(i, ResponsePacketBuilder.convertQueryValue(result.get(i), queryHeaders.get(i), timestampTimeZone));
-            }
+        Collection<QueryResponseCell> cells = proxyBackendHandler.getRowData().getCells();
+        Collection<Object> data = new ArrayList<>(cells.size());
+        int columnIndex = 0;
+        for (QueryResponseCell each : cells) {
+            QueryHeader queryHeader = queryHeaders.get(columnIndex++);
+            Object value = null == timestampTimeZone ? each.getData() : ResponsePacketBuilder.convertQueryValue(each.getData(), queryHeader, timestampTimeZone);
+            boolean yearColumn = MySQLBinaryColumnType.YEAR == queryHeader.getProtocolAttributes().get(MySQLQueryHeaderBuilder.COLUMN_TYPE);
+            data.add(yearColumn && Integer.valueOf(0).equals(value) ? "0000" : value);
         }
-        return new MySQLTextResultSetRowPacket(result);
+        return new MySQLTextResultSetRowPacket(data);
     }
     
     @Override

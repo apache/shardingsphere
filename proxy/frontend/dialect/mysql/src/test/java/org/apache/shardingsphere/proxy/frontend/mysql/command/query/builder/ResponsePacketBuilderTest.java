@@ -257,6 +257,8 @@ class ResponsePacketBuilderTest {
     private static Stream<Arguments> queryResponsePacketsProvider() {
         QueryHeader mysqlDatetimeHeader = new QueryHeader("foo_db", "foo_table", "foo_datetime", "foo_datetime", Types.TIMESTAMP, "DATETIME", 26, 0, true, false, false, false);
         mysqlDatetimeHeader.getProtocolAttributes().put(MySQLQueryHeaderBuilder.COLUMN_TYPE, MySQLBinaryColumnType.DATETIME);
+        QueryHeader mysqlYearHeader = new QueryHeader("foo_db", "foo_table", "foo_year", "foo_year", Types.DATE, "YEAR", 4, 0, false, false, false, false);
+        mysqlYearHeader.getProtocolAttributes().put(MySQLQueryHeaderBuilder.COLUMN_TYPE, MySQLBinaryColumnType.YEAR);
         mysqlDatetimeHeader.getProtocolAttributes().put(MySQLQueryHeaderBuilder.DECIMALS, 6);
         QueryHeader mysqlTimestampHeader = new QueryHeader("foo_db", "foo_table", "foo_timestamp", "foo_timestamp", Types.TIMESTAMP, "TIMESTAMP", 23, 0, true, false, false, false);
         mysqlTimestampHeader.getProtocolAttributes().put(MySQLQueryHeaderBuilder.DECIMALS, 3);
@@ -306,6 +308,17 @@ class ResponsePacketBuilderTest {
                         MySQLBinaryColumnType.BLOB,
                         MySQLColumnDefinitionFlag.BLOB.getValue(),
                         0),
+                Arguments.of("native-year", mysqlYearHeader, SESSION_CHARACTER_SET, 0, SESSION_CHARACTER_SET, MySQLBinaryColumnType.YEAR, MySQLColumnDefinitionFlag.UNSIGNED.getValue(), 0),
+                Arguments.of("unconfirmed-year-as-integer", new QueryHeader("foo_db", "foo_table", "foo_year", "foo_year", Types.INTEGER, "YEAR", 4, 0, false, false, false, false),
+                        SESSION_CHARACTER_SET, 0, SESSION_CHARACTER_SET, MySQLBinaryColumnType.LONG, MySQLColumnDefinitionFlag.UNSIGNED.getValue(), 0),
+                Arguments.of("legacy-year-as-date", new QueryHeader("foo_db", "foo_table", "foo_year", "foo_year", Types.DATE, "YEAR", 4, 0, false, false, false, false), SESSION_CHARACTER_SET, 0,
+                        SESSION_CHARACTER_SET, MySQLBinaryColumnType.DATE, MySQLColumnDefinitionFlag.UNSIGNED.getValue(), 0),
+                Arguments.of("legacy-year-as-smallint", new QueryHeader("foo_db", "foo_table", "foo_year", "foo_year", Types.SMALLINT, "year", 4, 0, false, false, false, false), SESSION_CHARACTER_SET,
+                        0, SESSION_CHARACTER_SET, MySQLBinaryColumnType.SHORT, MySQLColumnDefinitionFlag.UNSIGNED.getValue(), 0),
+                Arguments.of("ordinary-date", new QueryHeader("foo_db", "foo_table", "foo_date", "foo_date", Types.DATE, "DATE", 10, 0, false, false, false, false), SESSION_CHARACTER_SET, 0,
+                        SESSION_CHARACTER_SET, MySQLBinaryColumnType.DATE, MySQLColumnDefinitionFlag.UNSIGNED.getValue(), 0),
+                Arguments.of("ordinary-smallint", new QueryHeader("foo_db", "foo_table", "foo_short", "foo_short", Types.SMALLINT, "SMALLINT", 6, 0, true, false, false, false), SESSION_CHARACTER_SET,
+                        0, SESSION_CHARACTER_SET, MySQLBinaryColumnType.SHORT, 0, 0),
                 Arguments.of("time-whole-second", new QueryHeader("foo_db", "foo_table", "foo_time", "foo_time", Types.TIME, "TIME", 10, 0, true, false, false, false),
                         SESSION_CHARACTER_SET, 0, MySQLCharacterSets.BINARY.getId(), MySQLBinaryColumnType.TIME, 0, 0),
                 Arguments.of("time-milliseconds", new QueryHeader("foo_db", "foo_table", "foo_time", "foo_time", Types.TIME, "TIME", 14, 3, true, false, false, false),
