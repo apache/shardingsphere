@@ -98,10 +98,8 @@ public final class MySQLProjectionMetadataResolver {
             ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getDatabase(databaseName);
             ShardingSphereResultSetMetaData resultSetMetaData = new ShardingSphereResultSetMetaData(actualResultSetMetaData, database, selectStatementContext);
             int visibleColumnCount = ShardingSphereResultSetUtils.getVisibleColumnCount(selectStatementContext, actualResultSetMetaData);
-            boolean federationEnabled = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getSingleRule(SQLFederationRule.class)
-                    .isSqlFederationEnabled();
             return localPackets.isEmpty()
-                    ? createProjectionPackets(actualPreparedStatement, selectStatementContext, resultSetMetaData, database, visibleColumnCount, characterSet, nativeYearTypeEnabled, federationEnabled)
+                    ? createProjectionPackets(actualPreparedStatement, selectStatementContext, resultSetMetaData, database, visibleColumnCount, characterSet, nativeYearTypeEnabled)
                     : replaceLocalYearPackets(selectStatementContext, resultSetMetaData, database, visibleColumnCount, characterSet, nativeYearTypeEnabled, localPackets);
         }
     }
@@ -116,7 +114,9 @@ public final class MySQLProjectionMetadataResolver {
     
     private static Collection<MySQLPacket> createProjectionPackets(final PreparedStatement preparedStatement, final SelectStatementContext selectStatementContext,
                                                                    final ShardingSphereResultSetMetaData resultSetMetaData, final ShardingSphereDatabase database, final int visibleColumnCount,
-                                                                   final int characterSet, final boolean useNativeYearType, final boolean federationEnabled) throws SQLException {
+                                                                   final int characterSet, final boolean useNativeYearType) throws SQLException {
+        boolean federationEnabled = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getSingleRule(SQLFederationRule.class)
+                .isSqlFederationEnabled();
         QueryHeaderBuilderEngine queryHeaderBuilderEngine = new QueryHeaderBuilderEngine(database.getProtocolType());
         Collection<MySQLPacket> result = new ArrayList<>(visibleColumnCount);
         DatabaseType actualType = null;

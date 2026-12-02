@@ -97,7 +97,11 @@ class MySQLProjectionMetadataResolverTest {
             ConnectionSession connectionSession = mock(ConnectionSession.class);
             MySQLServerPreparedStatement serverPreparedStatement = mock(MySQLServerPreparedStatement.class);
             when(MySQLPreparedStatementMetadataFactory.load(connectionSession, serverPreparedStatement)).thenReturn(preparedStatement);
-            mockContextManager(federationEnabled, true);
+            mockContextManager(true);
+            RuleMetaData globalRuleMetaData = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData();
+            SQLFederationRule sqlFederationRule = mock(SQLFederationRule.class);
+            doReturn(sqlFederationRule).when(globalRuleMetaData).getSingleRule(SQLFederationRule.class);
+            when(sqlFederationRule.isSqlFederationEnabled()).thenReturn(federationEnabled);
             int expectedCharacterSet = MySQLCharacterSets.UTF8MB4_UNICODE_CI.getId();
             Collection<MySQLPacket> actual = MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, selectStatementContext, expectedCharacterSet,
                     !federationEnabled, Collections.emptyList());
@@ -141,7 +145,7 @@ class MySQLProjectionMetadataResolverTest {
         }
     }
     
-    private void mockContextManager(final boolean federationEnabled, final boolean buildQueryHeaders) {
+    private void mockContextManager(final boolean buildQueryHeaders) {
         ContextManager contextManager = mock(ContextManager.class, RETURNS_DEEP_STUBS);
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
         if (buildQueryHeaders) {
@@ -152,10 +156,6 @@ class MySQLProjectionMetadataResolverTest {
         when(database.getProtocolType()).thenReturn(databaseType);
         when(contextManager.getMetaDataContexts().getMetaData().getDatabase("foo_db")).thenReturn(database);
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        RuleMetaData globalRuleMetaData = contextManager.getMetaDataContexts().getMetaData().getGlobalRuleMetaData();
-        SQLFederationRule sqlFederationRule = mock(SQLFederationRule.class);
-        doReturn(sqlFederationRule).when(globalRuleMetaData).getSingleRule(SQLFederationRule.class);
-        when(sqlFederationRule.isSqlFederationEnabled()).thenReturn(federationEnabled);
     }
     
     private MySQLPacketPayload createPayload(final MySQLColumnDefinition41Packet packet) {
@@ -245,7 +245,7 @@ class MySQLProjectionMetadataResolverTest {
             ConnectionSession connectionSession = mock(ConnectionSession.class);
             MySQLServerPreparedStatement serverPreparedStatement = mock(MySQLServerPreparedStatement.class);
             when(MySQLPreparedStatementMetadataFactory.load(connectionSession, serverPreparedStatement, true)).thenReturn(preparedStatement);
-            mockContextManager(!useNativeYearType, useNativeYearType && yearColumn);
+            mockContextManager(useNativeYearType && yearColumn);
             Collection<MySQLPacket> localPackets = Arrays.asList(
                     new MySQLColumnDefinition41Packet(45, 0, "", "", "", "", "", 0, MySQLBinaryColumnType.DATE, 0, false),
                     new MySQLColumnDefinition41Packet(45, 0, "", "", "", "", "", 0, MySQLBinaryColumnType.DATE, 0, false),
@@ -325,7 +325,11 @@ class MySQLProjectionMetadataResolverTest {
         ConnectionSession connectionSession = mock(ConnectionSession.class);
         MySQLServerPreparedStatement serverPreparedStatement = mock(MySQLServerPreparedStatement.class);
         when(MySQLPreparedStatementMetadataFactory.load(connectionSession, serverPreparedStatement)).thenReturn(preparedStatement);
-        mockContextManager(false, true);
+        mockContextManager(true);
+        RuleMetaData globalRuleMetaData = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData();
+        SQLFederationRule sqlFederationRule = mock(SQLFederationRule.class);
+        doReturn(sqlFederationRule).when(globalRuleMetaData).getSingleRule(SQLFederationRule.class);
+        when(sqlFederationRule.isSqlFederationEnabled()).thenReturn(false);
         Collection<MySQLPacket> actual = MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, selectStatementContext, 45, true,
                 Collections.emptyList());
         assertThat(actual.size(), is(3));
