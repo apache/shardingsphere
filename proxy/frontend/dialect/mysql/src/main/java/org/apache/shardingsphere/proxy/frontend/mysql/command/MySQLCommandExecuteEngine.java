@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.proxy.frontend.mysql.command;
 
 import io.netty.channel.ChannelHandlerContext;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.database.protocol.mysql.packet.MySQLPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.MySQLCommandPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.MySQLCommandPacketType;
@@ -43,6 +44,7 @@ import java.util.Optional;
 /**
  * Command execute engine for MySQL.
  */
+@Slf4j
 public final class MySQLCommandExecuteEngine implements CommandExecuteEngine {
     
     @Override
@@ -73,21 +75,38 @@ public final class MySQLCommandExecuteEngine implements CommandExecuteEngine {
     @Override
     public void writeQueryData(final ChannelHandlerContext context,
                                final ProxyDatabaseConnectionManager databaseConnectionManager, final QueryCommandExecutor queryCommandExecutor, final int headerPackagesCount) throws SQLException {
-        if (ResponseType.QUERY != queryCommandExecutor.getResponseType() || !context.channel().isActive()) {
+        if (ResponseType.QUERY != queryCommandExecutor.getResponseType()) {
             return;
         }
         int count = 0;
         int flushThreshold = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getProps().<Integer>getValue(ConfigurationPropertyKey.PROXY_FRONTEND_FLUSH_THRESHOLD);
-        while (queryCommandExecutor.next()) {
-            count++;
-            databaseConnectionManager.getConnectionResourceLock().doAwait(context);
-            DatabasePacket dataValue = queryCommandExecutor.getQueryRowPacket();
-            context.write(dataValue);
-            if (flushThreshold == count) {
-                context.flush();
-                count = 0;
+        try {
+            // Always drive the backend read loop, even after the frontend channel is closed. The executing thread must consume
+            // the streaming result, including the ERR packet produced by KILL QUERY, otherwise Connector/J keeps the streaming
+            // state set on the physical connection when it is returned to the pool.
+            while (queryCommandExecutor.next()) {
+                if (!context.channel().isActive()) {
+                    continue;
+                }
+                count++;
+                databaseConnectionManager.getConnectionResourceLock().doAwait(context);
+                DatabasePacket dataValue = queryCommandExecutor.getQueryRowPacket();
+                context.write(dataValue);
+                if (flushThreshold == count) {
+                    context.flush();
+                    count = 0;
+                }
             }
+            if (context.channel().isActive()) {
+                context.write(new MySQLEofPacket(ServerStatusFlagCalculator.calculateFor(databaseConnectionManager.getConnectionSession(), true)));
+            }
+        } catch (final SQLException ex) {
+            if (context.channel().isActive()) {
+                throw ex;
+            }
+            // The client is gone, so the exception (e.g. the query interrupted by KILL QUERY) has terminated the stream.
+            // Swallow it so the command thread can finish draining and clear the streaming state on the connection.
+            log.debug("Swallowed exception from backend read loop after frontend channel disconnected: {}", ex.getMessage());
         }
-        context.write(new MySQLEofPacket(ServerStatusFlagCalculator.calculateFor(databaseConnectionManager.getConnectionSession(), true)));
     }
 }

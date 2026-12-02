@@ -65,9 +65,11 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
@@ -172,6 +174,19 @@ class ProxyJDBCExecutorCallbackTest {
         assertThat(unsupportedUpdate.getUpdateCount(), is(6));
         assertThat(unsupportedUpdate.getLastInsertId(), is(0L));
         verify(databaseProxyConnector, times(4)).add(any(Statement.class));
+    }
+    
+    @Test
+    void assertExecuteSQLAbortsWhenFrontendDisconnected() throws ReflectiveOperationException, SQLException {
+        setContextManager(mock(ContextManager.class));
+        Statement statement = mock(Statement.class);
+        when(databaseProxyConnector.isDisconnected()).thenReturn(true);
+        ProxyJDBCExecutorCallback callback = mockCallback(false, false);
+        SQLException actual = assertThrows(SQLException.class,
+                () -> callback.executeSQL("foo_sql", statement, ConnectionMode.MEMORY_STRICTLY, databaseType));
+        assertThat(actual.getMessage(), is("Execution aborted because frontend channel disconnected, SQL: foo_sql"));
+        verify(databaseProxyConnector).add(statement);
+        verify(statement, never()).execute(anyString(), anyInt());
     }
     
     @Test

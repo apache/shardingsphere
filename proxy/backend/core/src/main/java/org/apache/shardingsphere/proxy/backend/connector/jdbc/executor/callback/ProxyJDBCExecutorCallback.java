@@ -67,6 +67,11 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
     public ExecuteResult executeSQL(final String sql, final Statement statement, final ConnectionMode connectionMode, final DatabaseType storageType) throws SQLException {
         hasMetaData = fetchMetaData && !hasMetaData;
         databaseProxyConnector.add(statement);
+        // The client may have disconnected while this task was queued. The disconnect cleanup has already run and may have
+        // missed this statement, so abandon the execution before it reaches the database instead of starting a new backend operation.
+        if (databaseProxyConnector.isDisconnected()) {
+            throw new SQLException(String.format("Execution aborted because frontend channel disconnected, SQL: %s", sql));
+        }
         if (execute(sql, statement, isReturnGeneratedKeys)) {
             ResultSet resultSet = statement.getResultSet();
             databaseProxyConnector.add(resultSet);

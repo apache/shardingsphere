@@ -122,6 +122,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -847,6 +848,53 @@ class StandardDatabaseProxyConnectorTest {
         engine.close();
         verify(preparedStatement, never()).cancel();
         verify(preparedStatement, never()).close();
+    }
+    
+    @Test
+    void assertCancel() throws SQLException {
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        engine.add(resultSet);
+        engine.add(statement);
+        engine.cancel();
+        verify(resultSet, never()).close();
+        verify(statement).cancel();
+        verify(statement, never()).close();
+    }
+    
+    @Test
+    void assertCancelWithClosedStatement() throws SQLException {
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        when(statement.isClosed()).thenReturn(true);
+        engine.add(statement);
+        engine.cancel();
+        verify(statement, never()).cancel();
+    }
+    
+    @Test
+    void assertCancelSkipCachedPreparedStatement() throws SQLException {
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        when(databaseConnectionManager.getConnectionSession().getPreparedStatementCacheContext().contains(preparedStatement)).thenReturn(true);
+        engine.add(preparedStatement);
+        engine.cancel();
+        verify(preparedStatement, never()).cancel();
+    }
+    
+    @Test
+    void assertCancelWithExceptionThrown() throws SQLException {
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        SQLException expected = new SQLException("Statement");
+        doThrow(expected).when(statement).cancel();
+        engine.add(statement);
+        SQLException actual = assertThrows(SQLException.class, engine::cancel);
+        assertThat(actual.getNextException(), sameInstance(expected));
+    }
+    
+    @Test
+    void assertIsDisconnected() throws SQLException {
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        when(databaseConnectionManager.getClosed()).thenReturn(new AtomicBoolean(true));
+        assertTrue(engine.isDisconnected());
     }
     
     @Test
