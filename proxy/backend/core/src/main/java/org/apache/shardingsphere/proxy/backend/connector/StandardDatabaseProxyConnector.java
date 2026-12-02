@@ -83,7 +83,6 @@ import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResp
 import org.apache.shardingsphere.proxy.backend.session.transaction.TransactionStatus;
 import org.apache.shardingsphere.proxy.backend.util.TransactionUtils;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.cursor.CursorNameSegment;
-import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.table.RenameTableDefinitionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.TableSegmentBoundInfo;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
@@ -94,7 +93,6 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.DD
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.AlterTableStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.CreateTableStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.DropTableStatement;
-import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.RenameTableStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DMLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
@@ -110,7 +108,6 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -303,7 +300,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         if (sqlStatement instanceof AlterTableStatement) {
             return !((AlterTableStatement) sqlStatement).getSetSchemaDefinition().isPresent();
         }
-        return sqlStatement instanceof CreateTableStatement || sqlStatement instanceof DropTableStatement || sqlStatement instanceof RenameTableStatement;
+        return sqlStatement instanceof CreateTableStatement || sqlStatement instanceof DropTableStatement;
     }
     
     private boolean isCurrentTransactionCommitRequired(final SQLStatement sqlStatement) {
@@ -356,14 +353,6 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
             AlterTableStatement alterTableStatement = (AlterTableStatement) sqlStatement;
             return alterTableStatement.getRenameTable().<Map<SimpleTableSegment, SimpleTableSegment>>map(optional -> Collections.singletonMap(optional, alterTableStatement.getTable()))
                     .orElseGet(Collections::emptyMap);
-        }
-        if (sqlStatement instanceof RenameTableStatement) {
-            Collection<RenameTableDefinitionSegment> renameTables = ((RenameTableStatement) sqlStatement).getRenameTables();
-            Map<SimpleTableSegment, SimpleTableSegment> result = new HashMap<>(renameTables.size());
-            for (RenameTableDefinitionSegment each : renameTables) {
-                result.put(each.getRenameTable(), each.getTable());
-            }
-            return result;
         }
         return Collections.emptyMap();
     }

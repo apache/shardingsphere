@@ -298,8 +298,8 @@ public final class ContextManager implements AutoCloseable {
         MetaDataManagerPersistService metaDataManagerPersistService = persistServiceFacade.getModeFacade().getMetaDataManagerService();
         try {
             String candidateTableName = TableRefreshUtils.getTableLoadCandidateName(database, tableName);
-            boolean wasAlreadyRouted = database.getRuleMetaData().getAttributes(MutableDataNodeRuleAttribute.class)
-                    .stream().anyMatch(each -> each.findTableDataNode(schemaName, candidateTableName).isPresent());
+            boolean wasAlreadyRouted = database.getRuleMetaData().getAttributes(MutableDataNodeRuleAttribute.class).stream()
+                    .anyMatch(each -> each.findTableDataNode(schemaName, candidateTableName).isPresent());
             ShardingSphereTable loadedTable = new TableMetaDataRefresherLoader().loadCreatedTable(database, logicDataSourceName, schemaName, tableName, metaDataContexts.getMetaData().getProps(),
                     database.getAllSchemas());
             if (null == loadedTable) {
