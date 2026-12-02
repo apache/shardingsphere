@@ -40,12 +40,15 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatemen
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.mockito.internal.configuration.plugins.Plugins;
 
 import java.sql.SQLException;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -54,6 +57,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -81,10 +85,6 @@ class ProxyJDBCExecutorTest {
     @Test
     void assertExecuteWithCallbacks() throws SQLException, ReflectiveOperationException {
         Object originalContextManager = Plugins.getMemberAccessor().get(ProxyContext.class.getDeclaredField("contextManager"), ProxyContext.getInstance());
-        assertExecuteWithCallbacks(originalContextManager);
-    }
-    
-    private void assertExecuteWithCallbacks(final Object originalContextManager) throws SQLException, ReflectiveOperationException {
         ContextManager contextManager = mock(ContextManager.class, RETURNS_DEEP_STUBS);
         try {
             ProxyContext.init(contextManager);
@@ -100,17 +100,20 @@ class ProxyJDBCExecutorTest {
             ProxyJDBCExecutorCallback firstCallback = mock(ProxyJDBCExecutorCallback.class);
             ProxyJDBCExecutorCallback secondCallback = mock(ProxyJDBCExecutorCallback.class);
             List<ExecuteResult> expected = Collections.singletonList(mock(ExecuteResult.class));
+            Function<DatabaseType, Optional<DialectJDBCQueryResultFactory>> queryResultFactorySelector = ignored -> Optional.empty();
             try (MockedStatic<ProxyJDBCExecutorCallbackFactory> mockedStatic = mockStatic(ProxyJDBCExecutorCallbackFactory.class)) {
                 ResourceMetaData resourceMetaData = contextManager.getDatabase("logic_db").getResourceMetaData();
                 DatabaseType protocolType = contextManager.getDatabase("logic_db").getProtocolType();
-                mockedStatic.when(() -> ProxyJDBCExecutorCallbackFactory.newInstance(type, protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, true, false, true))
-                        .thenReturn(firstCallback);
-                mockedStatic.when(() -> ProxyJDBCExecutorCallbackFactory.newInstance(type, protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, true, false, false))
-                        .thenReturn(secondCallback);
+                mockedStatic.when(() -> ProxyJDBCExecutorCallbackFactory.newInstance(type, protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, true, false, true,
+                        queryResultFactorySelector)).thenReturn(firstCallback);
+                mockedStatic.when(() -> ProxyJDBCExecutorCallbackFactory.newInstance(type, protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, true, false, false,
+                        queryResultFactorySelector)).thenReturn(secondCallback);
                 when(jdbcExecutor.execute(executionGroupContext, firstCallback, secondCallback)).thenReturn(expected);
-                assertThat(executor.execute(queryContext, executionGroupContext, true, false), is(expected));
-                mockedStatic.verify(() -> ProxyJDBCExecutorCallbackFactory.newInstance(type, protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, true, false, true));
-                mockedStatic.verify(() -> ProxyJDBCExecutorCallbackFactory.newInstance(type, protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, true, false, false));
+                assertThat(executor.execute(queryContext, executionGroupContext, true, false, queryResultFactorySelector), is(expected));
+                mockedStatic.verify(() -> ProxyJDBCExecutorCallbackFactory.newInstance(type, protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, true, false, true,
+                        queryResultFactorySelector));
+                mockedStatic.verify(() -> ProxyJDBCExecutorCallbackFactory.newInstance(type, protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, true, false, false,
+                        queryResultFactorySelector));
             }
         } finally {
             ProcessRegistry.getInstance().remove("pid");
@@ -133,7 +136,8 @@ class ProxyJDBCExecutorTest {
             ProcessEngine processEngine = mock(ProcessEngine.class);
             Plugins.getMemberAccessor().set(ProxyJDBCExecutor.class.getDeclaredField("processEngine"), executor, processEngine);
             ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext = new ExecutionGroupContext<>(Collections.emptyList(), new ExecutionGroupReportContext("foo_pid", "foo_db"));
-            assertThat(assertThrows(UnknownDatabaseException.class, () -> executor.execute(mock(QueryContext.class), executionGroupContext, false, true)), sameInstance(expected));
+            assertThat(assertThrows(UnknownDatabaseException.class, () -> executor.execute(mock(QueryContext.class), executionGroupContext, false, true, ignored -> Optional.empty())),
+                    sameInstance(expected));
             verify(processEngine).completeSQLExecution("foo_pid");
             verifyNoInteractions(jdbcExecutor);
         } finally {
@@ -157,8 +161,36 @@ class ProxyJDBCExecutorTest {
             SQLException expected = new SQLException("foo execution failure");
             when(jdbcExecutor.execute(eq(executionGroupContext), any(), any())).thenThrow(expected);
             QueryContext queryContext = mockQueryContext(mock(SQLStatement.class));
-            assertThat(assertThrows(SQLException.class, () -> executor.execute(queryContext, executionGroupContext, false, true)), sameInstance(expected));
+            assertThat(assertThrows(SQLException.class, () -> executor.execute(queryContext, executionGroupContext, false, true, ignored -> Optional.empty())), sameInstance(expected));
             verify(processEngine).completeSQLExecution("foo_pid");
+        } finally {
+            Plugins.getMemberAccessor().set(ProxyContext.class.getDeclaredField("contextManager"), ProxyContext.getInstance(), originalContextManager);
+        }
+    }
+    
+    @Test
+    void assertExecuteWithQueryResultFactorySelectionFailure() throws ReflectiveOperationException {
+        Object originalContextManager = Plugins.getMemberAccessor().get(ProxyContext.class.getDeclaredField("contextManager"), ProxyContext.getInstance());
+        ContextManager contextManager = mock(ContextManager.class, RETURNS_DEEP_STUBS);
+        try {
+            ProxyContext.init(contextManager);
+            ConnectionSession connectionSession = mock(ConnectionSession.class);
+            when(connectionSession.getUsedDatabaseName()).thenReturn("foo_db");
+            JDBCExecutor jdbcExecutor = mock(JDBCExecutor.class);
+            ProxyJDBCExecutor executor = new ProxyJDBCExecutor(JDBCDriverType.STATEMENT, connectionSession, mock(DatabaseProxyConnector.class), jdbcExecutor);
+            ProcessEngine processEngine = mock(ProcessEngine.class);
+            Plugins.getMemberAccessor().set(ProxyJDBCExecutor.class.getDeclaredField("processEngine"), executor, processEngine);
+            ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext = new ExecutionGroupContext<>(Collections.emptyList(), new ExecutionGroupReportContext("foo_pid", "foo_db"));
+            QueryContext queryContext = mockQueryContext(mock(SQLStatement.class));
+            IllegalStateException expected = new IllegalStateException("foo_factory_selection_failure");
+            Function<DatabaseType, Optional<DialectJDBCQueryResultFactory>> queryResultFactorySelector = ignored -> {
+                throw expected;
+            };
+            assertThat(assertThrows(IllegalStateException.class, () -> executor.execute(queryContext, executionGroupContext, false, true, queryResultFactorySelector)), sameInstance(expected));
+            InOrder order = inOrder(processEngine);
+            order.verify(processEngine).executeSQL(executionGroupContext, queryContext);
+            order.verify(processEngine).completeSQLExecution("foo_pid");
+            verifyNoInteractions(jdbcExecutor);
         } finally {
             Plugins.getMemberAccessor().set(ProxyContext.class.getDeclaredField("contextManager"), ProxyContext.getInstance(), originalContextManager);
         }

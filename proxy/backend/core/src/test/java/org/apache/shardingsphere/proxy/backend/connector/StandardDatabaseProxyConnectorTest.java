@@ -449,7 +449,6 @@ class StandardDatabaseProxyConnectorTest {
         try (MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class)) {
             spiLoader.when(() -> DatabaseTypedSPILoader.getService(eq(QueryHeaderBuilder.class), any(DatabaseType.class))).thenReturn(new QueryHeaderBuilderFixture());
             assertThat(engine.execute(), isA(QueryResponseHeader.class));
-            assertFalse(engine.isDialectQueryResultEnabled());
         }
         verify(sqlFederationEngine).executeQuery(any(), fixture.callbackCaptor.capture(), any());
         QueryResult actual = (QueryResult) fixture.callbackCaptor.getValue().executeSQL(fixture.sql, fixture.statement, fixture.connectionMode, databaseType);
@@ -610,8 +609,8 @@ class StandardDatabaseProxyConnectorTest {
     }
     
     @ParameterizedTest(name = "{0}")
-    @MethodSource("getQueryResultFactorySelections")
-    void assertExecuteWithQueryResultFactoryEligibility(final String name, final boolean federationEnabled, final boolean replacementEnabled, final boolean advanced) throws SQLException {
+    @MethodSource("getQueryResultProtocolAttributeExecutions")
+    void assertExecuteWithQueryResultProtocolAttributes(final String name, final boolean federationEnabled, final boolean advanced) throws SQLException {
         ShardingSphereDatabase database = mockDatabase();
         SQLStatementContext sqlStatementContext = createSQLStatementContext(new SQLStatement(databaseType));
         QueryContext queryContext = createQueryContext(sqlStatementContext, database);
@@ -621,11 +620,6 @@ class StandardDatabaseProxyConnectorTest {
         when(proxySQLExecutor.getSqlFederationEngine()).thenReturn(federationEngine);
         DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, queryContext);
         setField(engine, "proxySQLExecutor", proxySQLExecutor);
-        SQLFederationRule replacement = mock(SQLFederationRule.class);
-        when(replacement.isSqlFederationEnabled()).thenReturn(replacementEnabled);
-        RuleMetaData globalRuleMetaData = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData();
-        globalRuleMetaData.getRules().remove(sqlFederationRule);
-        globalRuleMetaData.getRules().add(replacement);
         ExecutionContext executionContext = mock(ExecutionContext.class, RETURNS_DEEP_STUBS);
         when(executionContext.getExecutionUnits()).thenReturn(Collections.singletonList(mock(ExecutionUnit.class)));
         when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
@@ -659,9 +653,7 @@ class StandardDatabaseProxyConnectorTest {
             spiLoader.when(() -> DatabaseTypedSPILoader.getService(eq(QueryHeaderBuilder.class), any(DatabaseType.class))).thenReturn(queryHeaderBuilder);
             serviceLoader.when(() -> ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class))
                     .thenReturn(advanced ? Collections.singletonList(advancedExecutor) : Collections.emptyList());
-            assertTrue(engine.isDialectQueryResultEnabled() == (!advanced && !federationEnabled));
             QueryResponseHeader actual = (QueryResponseHeader) engine.execute();
-            assertTrue(engine.isDialectQueryResultEnabled() == (!advanced && !federationEnabled));
             assertThat(actual.getQueryHeaders().get(0), sameInstance(expectedHeader));
             verify(queryHeaderBuilder, never()).appendProtocolAttributes(any(), any());
             verify(queryHeaderBuilder).appendQueryResultProtocolAttributes(actual.getQueryHeaders(), queryResult);
@@ -673,12 +665,11 @@ class StandardDatabaseProxyConnectorTest {
         }
     }
     
-    private static Stream<Arguments> getQueryResultFactorySelections() {
+    private static Stream<Arguments> getQueryResultProtocolAttributeExecutions() {
         return Stream.of(
-                Arguments.of("ordinary-disabled", false, false, false),
-                Arguments.of("ordinary-captured-disabled", false, true, false),
-                Arguments.of("ordinary-captured-enabled", true, false, false),
-                Arguments.of("advanced-disabled", false, false, true));
+                Arguments.of("ordinary-disabled", false, false),
+                Arguments.of("ordinary-federation-pushdown", true, false),
+                Arguments.of("advanced-disabled", false, true));
     }
     
     @Test

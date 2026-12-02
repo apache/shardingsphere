@@ -40,13 +40,4 @@ public interface DatabaseProxyConnector extends DatabaseProxyBackendHandler {
      * @param resultSet result set to be added
      */
     void add(ResultSet resultSet);
-    
-    /**
-     * Check whether dialect query results are enabled for the current execution.
-     *
-     * @return whether dialect query results are enabled, false by default
-     */
-    default boolean isDialectQueryResultEnabled() {
-        return false;
-    }
 }

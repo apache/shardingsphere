@@ -181,12 +181,6 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         cachedResultSets.add(resultSet);
     }
     
-    @HighFrequencyInvocation
-    @Override
-    public boolean isDialectQueryResultEnabled() {
-        return !proxySQLExecutor.getSqlFederationEngine().isSQLFederationEnabled() && ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class).isEmpty();
-    }
-    
     @Override
     public ResponseHeader execute() throws SQLException {
         if (proxySQLExecutor.getSqlFederationEngine().decide(queryContext, contextManager.getMetaDataContexts().getMetaData().getGlobalRuleMetaData())) {
@@ -284,7 +278,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         boolean isReturnGeneratedKeys = ProxySQLExecutor.isReturnGeneratedKeys(queryContext.getSqlStatementContext(), dialectDatabaseMetaData, queryContext.getParameters());
         DatabaseType protocolType = database.getProtocolType();
         ProxyJDBCExecutorCallback callback = ProxyJDBCExecutorCallbackFactory.newInstance(driverType, protocolType, database.getResourceMetaData(),
-                sqlStatement, this, isReturnGeneratedKeys, SQLExecutorExceptionHandler.isExceptionThrown(), true);
+                sqlStatement, this, isReturnGeneratedKeys, SQLExecutorExceptionHandler.isExceptionThrown(), true, ignored -> Optional.empty());
         DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine = createDriverExecutionPrepareEngine(isReturnGeneratedKeys, contextManager.getMetaDataContexts());
         SQLFederationContext context = new SQLFederationContext(false, queryContext, contextManager.getMetaDataContexts().getMetaData(),
                 databaseConnectionManager.getConnectionSession().getProcessId());

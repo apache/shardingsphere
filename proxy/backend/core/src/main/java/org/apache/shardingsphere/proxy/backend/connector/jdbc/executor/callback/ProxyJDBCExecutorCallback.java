@@ -42,6 +42,7 @@ import java.sql.SQLFeatureNotSupportedException;
 import java.sql.Statement;
 import java.sql.Types;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * JDBC executor callback for proxy.
@@ -60,12 +61,13 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
     
     @HighFrequencyInvocation
     protected ProxyJDBCExecutorCallback(final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final SQLStatement sqlStatement, final DatabaseProxyConnector databaseProxyConnector,
-                                        final boolean isReturnGeneratedKeys, final boolean isExceptionThrown, final boolean fetchMetaData) {
+                                        final boolean isReturnGeneratedKeys, final boolean isExceptionThrown, final boolean fetchMetaData,
+                                        final Function<DatabaseType, Optional<DialectJDBCQueryResultFactory>> queryResultFactorySelector) {
         super(protocolType, resourceMetaData, sqlStatement, isExceptionThrown);
         this.databaseProxyConnector = databaseProxyConnector;
         this.isReturnGeneratedKeys = isReturnGeneratedKeys;
         this.fetchMetaData = fetchMetaData;
-        queryResultFactory = databaseProxyConnector.isDialectQueryResultEnabled() ? DatabaseTypedSPILoader.findService(DialectJDBCQueryResultFactory.class, protocolType) : Optional.empty();
+        queryResultFactory = queryResultFactorySelector.apply(protocolType);
     }
     
     @Override
