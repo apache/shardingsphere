@@ -62,6 +62,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.Fe
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.MoveStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.index.CreateIndexStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.schema.CreateSchemaStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.AlterTableStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.CreateTableStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.trigger.CreateTriggerStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DeleteStatement;
@@ -98,6 +99,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -1157,5 +1159,29 @@ class InternalPostgreSQLParserIT extends InternalSQLParserIT {
                 Arguments.of("Descending bigint range", "INCREMENT BY -1 START WITH -1 MINVALUE -9223372036854775808 MAXVALUE -1"),
                 Arguments.of("Explicit positive signs", "INCREMENT BY +2 START WITH +5 MINVALUE +1 MAXVALUE +100"),
                 Arguments.of("Zero start and minimum", "INCREMENT 1 START 0 MINVALUE 0 MAXVALUE 100"));
+    }
+    
+    @Test
+    void assertAddColumnIfNotExists() {
+        assertTrue(parseAlterTable("ALTER TABLE t ADD COLUMN IF NOT EXISTS c INTEGER").getAddColumnDefinitions().iterator().next().isIfNotExists());
+    }
+    
+    @Test
+    void assertAddColumnWithoutIfNotExists() {
+        assertFalse(parseAlterTable("ALTER TABLE t ADD COLUMN c INTEGER").getAddColumnDefinitions().iterator().next().isIfNotExists());
+    }
+    
+    @Test
+    void assertDropColumnIfExists() {
+        assertTrue(parseAlterTable("ALTER TABLE t DROP COLUMN IF EXISTS c").getDropColumnDefinitions().iterator().next().isIfExists());
+    }
+    
+    @Test
+    void assertDropColumnWithoutIfExists() {
+        assertFalse(parseAlterTable("ALTER TABLE t DROP COLUMN c").getDropColumnDefinitions().iterator().next().isIfExists());
+    }
+    
+    private AlterTableStatement parseAlterTable(final String sql) {
+        return (AlterTableStatement) new SQLStatementVisitorEngine("PostgreSQL").visit(new SQLParserEngine("PostgreSQL", new CacheOption(128, 1024L)).parse(sql, false));
     }
 }

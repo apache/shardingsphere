@@ -67,7 +67,7 @@ public final class AlterTableMetadataCheckUtils {
         for (AddColumnDefinitionSegment each : addColumns) {
             for (ColumnDefinitionSegment columnDefinition : each.getColumnDefinitions()) {
                 IdentifierValue addColumnName = columnDefinition.getColumnName().getIdentifier();
-                ShardingSpherePreconditions.checkState(!containsColumn(table, addColumnName), () -> new DuplicateColumnException(addColumnName.getValue()));
+                ShardingSpherePreconditions.checkState(each.isIfNotExists() || !containsColumn(table, addColumnName), () -> new DuplicateColumnException(addColumnName.getValue()));
             }
         }
     }
@@ -101,7 +101,7 @@ public final class AlterTableMetadataCheckUtils {
         for (DropColumnDefinitionSegment each : dropColumns) {
             for (ColumnSegment column : each.getColumns()) {
                 IdentifierValue columnName = column.getIdentifier();
-                ShardingSpherePreconditions.checkState(containsColumn(table, columnName), () -> new ColumnNotFoundException(columnName.getValue(), table.getName()));
+                ShardingSpherePreconditions.checkState(each.isIfExists() || containsColumn(table, columnName), () -> new ColumnNotFoundException(columnName.getValue(), table.getName()));
             }
         }
     }
