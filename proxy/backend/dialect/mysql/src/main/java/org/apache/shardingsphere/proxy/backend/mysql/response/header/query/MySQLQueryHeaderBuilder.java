@@ -95,24 +95,29 @@ public final class MySQLQueryHeaderBuilder implements QueryHeaderBuilder {
     public void appendProtocolAttributes(final Collection<QueryHeader> queryHeaders, final ResultSet resultSet) throws SQLException {
         boolean federationEnabled =
                 ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getSingleRule(SQLFederationRule.class).isSqlFederationEnabled();
-        boolean timestampInstantAppended = false;
+        for (QueryHeader each : queryHeaders) {
+            if (isTimestamp(each)) {
+                appendTimestampInstant(queryHeaders, resultSet);
+                break;
+            }
+        }
+        if (federationEnabled) {
+            return;
+        }
         DatabaseType storageType = null;
         for (QueryHeader each : queryHeaders) {
             if (Types.TIMESTAMP != each.getColumnType()) {
                 continue;
             }
-            if (!timestampInstantAppended && isTimestamp(each)) {
-                appendTimestampInstant(queryHeaders, resultSet);
-                timestampInstantAppended = true;
-            }
-            if (federationEnabled || !isTemporalPrecisionCandidate(each)) {
+            boolean datetime = "DATETIME".equalsIgnoreCase(each.getColumnTypeName());
+            if (!datetime && (0 != each.getDecimals() || !"TIMESTAMP".equalsIgnoreCase(each.getColumnTypeName()))) {
                 continue;
             }
             if (null == storageType) {
                 storageType = DatabaseTypeFactory.get(resultSet.getStatement().getConnection().getMetaData());
             }
             if ("MySQL".equals(storageType.getType())) {
-                if ("DATETIME".equalsIgnoreCase(each.getColumnTypeName())) {
+                if (datetime) {
                     each.getProtocolAttributes().put(COLUMN_TYPE, MySQLBinaryColumnType.DATETIME);
                 }
                 appendTemporalPrecision(each);
@@ -154,10 +159,6 @@ public final class MySQLQueryHeaderBuilder implements QueryHeaderBuilder {
         }
         String connectionTimeZone = jdbcConnection.getPropertySet().getStringProperty(PropertyKey.connectionTimeZone).getValue();
         return "UTC".equals(connectionTimeZone) || "SERVER".equals(connectionTimeZone);
-    }
-    
-    private boolean isTemporalPrecisionCandidate(final QueryHeader queryHeader) {
-        return "DATETIME".equalsIgnoreCase(queryHeader.getColumnTypeName()) || 0 == queryHeader.getDecimals() && isTimestamp(queryHeader);
     }
     
     /**

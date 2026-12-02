@@ -282,7 +282,7 @@ class MySQLQueryHeaderBuilderTest {
         when(connection.unwrap(JdbcConnection.class)).thenReturn(connection);
         when(connection.getPropertySet().getBooleanProperty(PropertyKey.preserveInstants).getValue()).thenReturn(true);
         when(connection.getPropertySet().getStringProperty(PropertyKey.connectionTimeZone).getValue()).thenReturn(connectionTimeZone);
-        queryHeaderBuilder.appendProtocolAttributes(Arrays.asList(actualWholeSecond, actualMicrosecond, actualDatetime, actualInteger), resultSet);
+        queryHeaderBuilder.appendProtocolAttributes(Arrays.asList(actualDatetime, actualInteger, actualWholeSecond, actualMicrosecond), resultSet);
         assertThat(actualWholeSecond.getProtocolAttributes(), is(Collections.singletonMap(MySQLQueryHeaderBuilder.TIMESTAMP_INSTANT, true)));
         assertThat(actualMicrosecond.getProtocolAttributes(), is(Collections.singletonMap(MySQLQueryHeaderBuilder.TIMESTAMP_INSTANT, true)));
         assertThat(actualDatetime.getProtocolAttributes(),
