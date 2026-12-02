@@ -38,6 +38,8 @@ public final class FirebirdTransactionIdGenerator {
     
     private static final int LAZY_RESPONSE_OBJECT_ID = 0xFFFF;
     
+    private static final int MAX_TRANSACTION_ID = LAZY_RESPONSE_OBJECT_ID - 1;
+    
     private static final FirebirdTransactionIdGenerator INSTANCE = new FirebirdTransactionIdGenerator();
     
     private final Map<Integer, AtomicInteger> connectionRegistry = new ConcurrentHashMap<>();
@@ -71,7 +73,7 @@ public final class FirebirdTransactionIdGenerator {
      * @return generated transaction ID
      */
     public int nextTransactionId(final int connectionId) {
-        int result = getTransactionCounter(connectionId).incrementAndGet();
+        int result = getTransactionCounter(connectionId).updateAndGet(optional -> MAX_TRANSACTION_ID == optional ? 1 : optional + 1);
         getActiveTransactions(connectionId).add(result);
         FirebirdLatestObjectRegistry.getInstance().markTransactionAllocated(connectionId);
         return result;

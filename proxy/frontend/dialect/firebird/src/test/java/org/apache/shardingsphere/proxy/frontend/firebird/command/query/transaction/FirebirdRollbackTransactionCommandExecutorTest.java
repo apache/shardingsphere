@@ -122,6 +122,20 @@ class FirebirdRollbackTransactionCommandExecutorTest {
     }
     
     @Test
+    void assertExecuteAfterTransactionHandleWrapsWithinWireRange() throws SQLException {
+        FirebirdTransactionIdGenerator.getInstance().closeTransaction(CONNECTION_ID, 1);
+        for (int i = 0; i < 65535; i++) {
+            FirebirdTransactionIdGenerator.getInstance().closeTransaction(CONNECTION_ID, FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID));
+        }
+        when(packet.getTransactionId()).thenReturn(FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID));
+        try (MockedConstruction<ProxyBackendTransactionManager> mocked = mockConstruction(ProxyBackendTransactionManager.class)) {
+            new FirebirdRollbackTransactionCommandExecutor(packet, connectionSession).execute();
+            verify(mocked.constructed().get(0)).rollback();
+        }
+        assertFalse(FirebirdTransactionIdGenerator.getInstance().hasActiveTransaction(CONNECTION_ID));
+    }
+    
+    @Test
     void assertExecuteWithLazyResponseSentinel() throws SQLException {
         FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
         when(packet.getTransactionId()).thenReturn(-1);
