@@ -359,8 +359,8 @@ class ProxySQLExecutorTest {
     }
     
     @ParameterizedTest(name = "{0}")
-    @MethodSource("executeFallbackScenarios")
-    void assertExecuteFallback(final String name, final boolean hasRawExecutionRule, final SQLStatement sqlStatement, final boolean hasSaneResult) throws SQLException {
+    @MethodSource("prepareFailureScenarios")
+    void assertExecuteWhenPrepareFailed(final String name, final boolean hasRawExecutionRule, final SQLStatement sqlStatement) throws SQLException {
         when(connectionSession.getUsedDatabaseName()).thenReturn("foo_db");
         when(database.getRuleMetaData().getRules()).thenReturn(createRules(hasRawExecutionRule));
         ProxySQLExecutor proxySQLExecutor = createProxySQLExecutor("foo_schema", true);
@@ -371,51 +371,30 @@ class ProxySQLExecutorTest {
         SQLException expectedException = new SQLException("mock prepare failure");
         try (MockedStatic<DatabaseTypedSPILoader> mockedDatabaseTypedSPILoader = mockStatic(DatabaseTypedSPILoader.class, CALLS_REAL_METHODS)) {
             mockedDatabaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.findService(DialectSaneQueryResultEngine.class, fixtureDatabaseType)).thenReturn(Optional.of(saneQueryResultEngine));
-            if (hasSaneResult) {
-                ExecuteResult saneExecuteResult = mock(ExecuteResult.class);
-                when(saneQueryResultEngine.getSaneQueryResult(sqlStatement, expectedException)).thenReturn(Optional.of(saneExecuteResult));
-                if (hasRawExecutionRule) {
-                    try (
-                            MockedConstruction<RawExecutionPrepareEngine> ignored = mockConstruction(RawExecutionPrepareEngine.class,
-                                    (mock, context) -> when(mock.prepare(anyString(), eq(executionContext), anyCollection(), any(ExecutionGroupReportContext.class)))
-                                            .thenThrow(expectedException))) {
-                        assertThat(proxySQLExecutor.execute(executionContext), is(Collections.singletonList(saneExecuteResult)));
-                    }
-                    return;
-                }
-                try (
-                        MockedConstruction<DriverExecutionPrepareEngine> ignored = mockConstruction(DriverExecutionPrepareEngine.class,
-                                (mock, context) -> when(mock.prepare(anyString(), eq(executionContext), anyCollection(), any(ExecutionGroupReportContext.class)))
-                                        .thenThrow(expectedException))) {
-                    assertThat(proxySQLExecutor.execute(executionContext), is(Collections.singletonList(saneExecuteResult)));
-                }
-                return;
-            }
-            when(saneQueryResultEngine.getSaneQueryResult(sqlStatement, expectedException)).thenReturn(Optional.empty());
+            when(saneQueryResultEngine.getSaneQueryResult(sqlStatement, expectedException)).thenReturn(Optional.of(mock(ExecuteResult.class)));
             if (hasRawExecutionRule) {
                 try (
                         MockedConstruction<RawExecutionPrepareEngine> ignored = mockConstruction(RawExecutionPrepareEngine.class,
                                 (mock, context) -> when(mock.prepare(anyString(), eq(executionContext), anyCollection(), any(ExecutionGroupReportContext.class)))
                                         .thenThrow(expectedException))) {
-                    SQLException actual = assertThrows(SQLException.class, () -> proxySQLExecutor.execute(executionContext));
-                    assertThat(actual, is(expectedException));
+                    assertThat(assertThrows(SQLException.class, () -> proxySQLExecutor.execute(executionContext)), is(expectedException));
                 }
-                return;
-            }
-            try (
-                    MockedConstruction<DriverExecutionPrepareEngine> ignored = mockConstruction(DriverExecutionPrepareEngine.class,
-                            (mock, context) -> when(mock.prepare(anyString(), eq(executionContext), anyCollection(), any(ExecutionGroupReportContext.class)))
-                                    .thenThrow(expectedException))) {
-                assertThat(assertThrows(SQLException.class, () -> proxySQLExecutor.execute(executionContext)), is(expectedException));
+            } else {
+                try (
+                        MockedConstruction<DriverExecutionPrepareEngine> ignored = mockConstruction(DriverExecutionPrepareEngine.class,
+                                (mock, context) -> when(mock.prepare(anyString(), eq(executionContext), anyCollection(), any(ExecutionGroupReportContext.class)))
+                                        .thenThrow(expectedException))) {
+                    assertThat(assertThrows(SQLException.class, () -> proxySQLExecutor.execute(executionContext)), is(expectedException));
+                }
             }
         }
     }
     
-    private Stream<Arguments> executeFallbackScenarios() {
+    private Stream<Arguments> prepareFailureScenarios() {
         return Stream.of(
-                Arguments.of("raw-prepare-failed-with-sane-result", true, createCreateTableStatement(mysqlDatabaseType), true),
-                Arguments.of("driver-prepare-failed-with-sane-result", false, createInsertStatement(postgresqlDatabaseType), true),
-                Arguments.of("driver-prepare-failed-throws-original", false, createInsertStatement(postgresqlDatabaseType), false));
+                Arguments.of("raw-prepare-failed", true, createCreateTableStatement(mysqlDatabaseType)),
+                Arguments.of("driver-prepare-failed-insert", false, createInsertStatement(postgresqlDatabaseType)),
+                Arguments.of("driver-prepare-failed-truncate", false, createTruncateStatement(mysqlDatabaseType)));
     }
     
     @Test

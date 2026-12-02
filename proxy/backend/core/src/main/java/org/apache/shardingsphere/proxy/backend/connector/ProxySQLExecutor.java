@@ -58,7 +58,6 @@ import org.apache.shardingsphere.mode.metadata.MetaDataContexts;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJDBCResultMetadataChecker;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.ProxyJDBCExecutor;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.statement.JDBCBackendStatement;
-import org.apache.shardingsphere.proxy.backend.connector.sane.DialectSaneQueryResultEngine;
 import org.apache.shardingsphere.proxy.backend.context.BackendExecutorContext;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
@@ -83,7 +82,6 @@ import org.apache.shardingsphere.transaction.spi.TransactionHook;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -210,15 +208,10 @@ public final class ProxySQLExecutor {
     
     private List<ExecuteResult> rawExecute(final ExecutionContext executionContext, final Collection<ShardingSphereRule> rules, final int maxConnectionsSizePerQuery) throws SQLException {
         RawExecutionPrepareEngine prepareEngine = new RawExecutionPrepareEngine(maxConnectionsSizePerQuery, rules);
-        ExecutionGroupContext<RawSQLExecutionUnit> executionGroupContext;
-        try {
-            String databaseName = databaseConnectionManager.getConnectionSession().getUsedDatabaseName();
-            executionGroupContext = prepareEngine.prepare(databaseName, executionContext, executionContext.getExecutionUnits(),
-                    new ExecutionGroupReportContext(databaseConnectionManager.getConnectionSession().getProcessId(),
-                            databaseName, databaseConnectionManager.getConnectionSession().getConnectionContext().getGrantee()));
-        } catch (final SQLException ex) {
-            return getSaneExecuteResults(executionContext, ex);
-        }
+        String databaseName = databaseConnectionManager.getConnectionSession().getUsedDatabaseName();
+        ExecutionGroupContext<RawSQLExecutionUnit> executionGroupContext = prepareEngine.prepare(databaseName, executionContext, executionContext.getExecutionUnits(),
+                new ExecutionGroupReportContext(databaseConnectionManager.getConnectionSession().getProcessId(),
+                        databaseName, databaseConnectionManager.getConnectionSession().getConnectionContext().getGrantee()));
         // TODO handle query header
         return rawExecutor.execute(executionGroupContext, executionContext.getQueryContext(), new RawSQLExecutorCallback());
     }
@@ -230,14 +223,9 @@ public final class ProxySQLExecutor {
         DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine = new DriverExecutionPrepareEngine<>(
                 type, maxConnectionsSizePerQuery, databaseConnectionManager, statementManager, new StatementOption(isReturnGeneratedKeys), rules,
                 ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData());
-        ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext;
-        try {
-            executionGroupContext = prepareEngine.prepare(databaseName, executionContext, executionContext.getExecutionUnits(),
-                    new ExecutionGroupReportContext(databaseConnectionManager.getConnectionSession().getProcessId(),
-                            databaseName, databaseConnectionManager.getConnectionSession().getConnectionContext().getGrantee()));
-        } catch (final SQLException ex) {
-            return getSaneExecuteResults(executionContext, ex);
-        }
+        ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext = prepareEngine.prepare(databaseName, executionContext, executionContext.getExecutionUnits(),
+                new ExecutionGroupReportContext(databaseConnectionManager.getConnectionSession().getProcessId(),
+                        databaseName, databaseConnectionManager.getConnectionSession().getConnectionContext().getGrantee()));
         if (executionContext.getExecutionUnits().size() > 1) {
             DatabaseType databaseType = ProxyContext.getInstance().getContextManager().getDatabase(databaseName).getProtocolType();
             Optional<DialectJDBCResultMetadataChecker> checker = DatabaseTypedSPILoader.findService(DialectJDBCResultMetadataChecker.class, databaseType);
@@ -264,13 +252,6 @@ public final class ProxySQLExecutor {
     
     private TransactionConnectionContext getTransactionContext(final ConnectionSession connectionSession) {
         return connectionSession.getDatabaseConnectionManager().getConnectionSession().getConnectionContext().getTransactionContext();
-    }
-    
-    private List<ExecuteResult> getSaneExecuteResults(final ExecutionContext executionContext, final SQLException originalException) throws SQLException {
-        DatabaseType databaseType = ProxyContext.getInstance().getContextManager().getDatabase(databaseConnectionManager.getConnectionSession().getUsedDatabaseName()).getProtocolType();
-        Optional<ExecuteResult> executeResult = DatabaseTypedSPILoader.findService(DialectSaneQueryResultEngine.class, databaseType)
-                .flatMap(optional -> optional.getSaneQueryResult(executionContext.getSqlStatementContext().getSqlStatement(), originalException));
-        return executeResult.map(Collections::singletonList).orElseThrow(() -> originalException);
     }
     
     /**
