@@ -545,7 +545,7 @@ queryTableExprSampleClause
     ;
 
 queryTableExprTableClause
-    : tableName (mofifiedExternalTable | partitionExtClause | AT_ dbLink)?
+    : tableName (mofifiedExternalTable | partitionExtClause | AT_ dbLink partitionExtClause?)?
     ;
 
 queryTableExprViewClause
