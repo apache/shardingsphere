@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.proxy.frontend.mysql.command.query.text.query;
 
+import com.google.common.collect.ImmutableMultimap;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLCharacterSets;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLConstants;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.text.MySQLTextResultSetRowPacket;
@@ -24,6 +25,8 @@ import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.te
 import org.apache.shardingsphere.database.protocol.mysql.packet.generic.MySQLOKPacket;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
+import org.apache.shardingsphere.proxy.backend.mysql.response.header.query.MySQLQueryHeaderBuilder;
+import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseCell;
 import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseRow;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryResponseHeader;
@@ -42,15 +45,23 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.sql.Types;
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
+import java.util.TimeZone;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
+import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -58,7 +69,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
-@StaticMockSettings(MySQLComQueryBackendHandlerFactory.class)
+@StaticMockSettings({MySQLComQueryBackendHandlerFactory.class, MySQLQueryHeaderBuilder.class})
 @MockitoSettings(strictness = Strictness.LENIENT)
 class MySQLComQueryPacketExecutorTest {
     
@@ -120,7 +131,66 @@ class MySQLComQueryPacketExecutorTest {
     
     @Test
     void assertGetQueryRowPacket() throws SQLException {
-        assertThat(new MySQLComQueryPacketExecutor(packet, connectionSession).getQueryRowPacket(), isA(MySQLTextResultSetRowPacket.class));
+        QueryHeader header = new QueryHeader("foo_db", "foo_table", "foo_timestamp", "foo_timestamp", Types.TIMESTAMP, "TIMESTAMP", 26, 6, true, false, false, false);
+        Timestamp timestamp = Timestamp.from(Instant.parse("2024-01-02T03:04:05.123456Z"));
+        when(proxyBackendHandler.execute()).thenReturn(new QueryResponseHeader(Collections.singletonList(header)));
+        when(proxyBackendHandler.getRowData()).thenReturn(new QueryResponseRow(Collections.singletonList(new QueryResponseCell(Types.TIMESTAMP, timestamp))));
+        MySQLComQueryPacketExecutor executor = new MySQLComQueryPacketExecutor(packet, connectionSession);
+        executor.execute();
+        MySQLTextResultSetRowPacket actual = (MySQLTextResultSetRowPacket) executor.getQueryRowPacket();
+        assertThat(actual.getData(), contains(sameInstance(timestamp)));
+    }
+    
+    @Test
+    void assertGetQueryRowPacketWithTimeZone() throws SQLException {
+        TimeZone originalTimeZone = TimeZone.getDefault();
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Shanghai"));
+            QueryHeader timestampHeader = new QueryHeader("foo_db", "foo_table", "foo_timestamp", "foo_timestamp", Types.TIMESTAMP, "TIMESTAMP", 26, 6, true, false, false, false);
+            timestampHeader.getProtocolAttributes().put(MySQLQueryHeaderBuilder.TIMESTAMP_INSTANT, Boolean.TRUE);
+            Connection connection = mock(Connection.class);
+            when(connectionSession.getDatabaseConnectionManager().getCachedConnections()).thenReturn(ImmutableMultimap.of("foo_db.foo_ds_0", connection));
+            when(MySQLQueryHeaderBuilder.isTimestampInstantPreserved(connection)).thenReturn(true);
+            QueryHeader datetimeHeader = new QueryHeader("foo_db", "foo_table", "foo_datetime", "foo_datetime", Types.TIMESTAMP, "DATETIME", 26, 6, true, false, false, false);
+            QueryHeader integerHeader = new QueryHeader("foo_db", "foo_table", "foo_integer", "foo_integer", Types.INTEGER, "INTEGER", 10, 0, true, false, false, false);
+            when(proxyBackendHandler.execute()).thenReturn(new QueryResponseHeader(Arrays.asList(timestampHeader, datetimeHeader, integerHeader, timestampHeader)));
+            LocalDateTime datetime = LocalDateTime.of(2023, 12, 31, 23, 59, 59, 654321000);
+            when(proxyBackendHandler.getRowData()).thenReturn(new QueryResponseRow(Arrays.asList(
+                    new QueryResponseCell(Types.TIMESTAMP, Timestamp.from(Instant.parse("2024-01-02T03:04:05.123456Z"))),
+                    new QueryResponseCell(Types.TIMESTAMP, datetime),
+                    new QueryResponseCell(Types.INTEGER, 7),
+                    new QueryResponseCell(Types.TIMESTAMP, null))));
+            MySQLComQueryPacketExecutor executor = new MySQLComQueryPacketExecutor(packet, connectionSession);
+            executor.execute();
+            MySQLTextResultSetRowPacket actual = (MySQLTextResultSetRowPacket) executor.getQueryRowPacket();
+            assertThat(actual.getData(), contains(LocalDateTime.of(2024, 1, 2, 3, 4, 5, 123456000), datetime, 7, null));
+        } finally {
+            TimeZone.setDefault(originalTimeZone);
+        }
+    }
+    
+    @Test
+    void assertGetQueryRowPacketWithIneligibleConnection() throws SQLException {
+        TimeZone originalTimeZone = TimeZone.getDefault();
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Shanghai"));
+            QueryHeader header = new QueryHeader("foo_db", "foo_table", "foo_timestamp", "foo_timestamp", Types.TIMESTAMP, "TIMESTAMP", 26, 6, true, false, false, false);
+            header.getProtocolAttributes().put(MySQLQueryHeaderBuilder.TIMESTAMP_INSTANT, Boolean.TRUE);
+            Connection preservedConnection = mock(Connection.class);
+            Connection ineligibleConnection = mock(Connection.class);
+            when(connectionSession.getDatabaseConnectionManager().getCachedConnections())
+                    .thenReturn(ImmutableMultimap.of("foo_db.foo_ds_0", preservedConnection, "bar_db.foo_ds_1", ineligibleConnection));
+            when(MySQLQueryHeaderBuilder.isTimestampInstantPreserved(preservedConnection)).thenReturn(true);
+            Timestamp timestamp = Timestamp.from(Instant.parse("2024-01-02T03:04:05.123456Z"));
+            when(proxyBackendHandler.execute()).thenReturn(new QueryResponseHeader(Collections.singletonList(header)));
+            when(proxyBackendHandler.getRowData()).thenReturn(new QueryResponseRow(Collections.singletonList(new QueryResponseCell(Types.TIMESTAMP, timestamp))));
+            MySQLComQueryPacketExecutor executor = new MySQLComQueryPacketExecutor(packet, connectionSession);
+            executor.execute();
+            MySQLTextResultSetRowPacket actual = (MySQLTextResultSetRowPacket) executor.getQueryRowPacket();
+            assertThat(actual.getData(), contains(sameInstance(timestamp)));
+        } finally {
+            TimeZone.setDefault(originalTimeZone);
+        }
     }
     
     @Test
