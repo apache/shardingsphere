@@ -21,13 +21,17 @@ import com.cedarsoftware.util.CaseInsensitiveMap.CaseInsensitiveString;
 import com.google.common.collect.ForwardingMultimap;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicy;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.apache.shardingsphere.infra.metadata.identifier.IdentifierCasePolicyResolver;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ColumnProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.ColumnSegmentBoundInfo;
+import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -83,21 +87,24 @@ public final class ScopedTableSegmentBinderContexts extends ForwardingMultimap<C
         if (!owner.getOwner().isPresent()) {
             return true;
         }
-        String qualifier = owner.getOwner().get().getIdentifier().getValue();
+        IdentifierValue qualifier = owner.getOwner().get().getIdentifier();
         boolean schemaQualified = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getSchemaOption().getDefaultSchema().isPresent();
+        IdentifierCasePolicy identifierCasePolicy = IdentifierCasePolicyResolver.resolveProtocol(databaseType).getPolicy(schemaQualified ? IdentifierScope.SCHEMA : IdentifierScope.DATABASE);
         for (TableSegmentBinderContext each : ownerTableBinderContexts) {
-            if (isQualifiedBy(each, qualifier, schemaQualified)) {
+            if (isQualifiedBy(each, qualifier, schemaQualified, identifierCasePolicy)) {
                 return true;
             }
         }
         return false;
     }
     
-    private boolean isQualifiedBy(final TableSegmentBinderContext tableBinderContext, final String qualifier, final boolean schemaQualified) {
+    private boolean isQualifiedBy(final TableSegmentBinderContext tableBinderContext, final IdentifierValue qualifier, final boolean schemaQualified, final IdentifierCasePolicy identifierCasePolicy) {
         for (ProjectionSegment each : tableBinderContext.getProjectionSegments()) {
             if (each instanceof ColumnProjectionSegment) {
                 ColumnSegmentBoundInfo columnBoundInfo = ((ColumnProjectionSegment) each).getColumn().getColumnBoundInfo();
-                return qualifier.equalsIgnoreCase(schemaQualified ? columnBoundInfo.getOriginalSchema().getValue() : columnBoundInfo.getOriginalDatabase().getValue());
+                IdentifierValue declared = schemaQualified ? columnBoundInfo.getOriginalSchema() : columnBoundInfo.getOriginalDatabase();
+                String declaredName = identifierCasePolicy.normalizeForDefinition(declared.getValue(), declared.getQuoteCharacter());
+                return identifierCasePolicy.matches(declaredName, qualifier.getValue(), qualifier.getQuoteCharacter());
             }
         }
         return false;
