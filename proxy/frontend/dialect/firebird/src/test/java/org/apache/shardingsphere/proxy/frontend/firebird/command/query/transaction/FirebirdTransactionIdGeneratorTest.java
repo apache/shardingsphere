@@ -49,6 +49,19 @@ class FirebirdTransactionIdGeneratorTest {
     }
     
     @Test
+    void assertNextTransactionIdWrapsWithinWireRange() {
+        for (int i = 0; i < 65533; i++) {
+            FirebirdTransactionIdGenerator.getInstance().closeTransaction(CONNECTION_ID, FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID));
+        }
+        int lastTransactionId = FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
+        assertThat(lastTransactionId, is(65534));
+        FirebirdTransactionIdGenerator.getInstance().closeTransaction(CONNECTION_ID, lastTransactionId);
+        int actual = FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
+        assertThat(actual, is(1));
+        assertTrue(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(CONNECTION_ID, actual));
+    }
+    
+    @Test
     void assertGetTransactionId() {
         assertThat(FirebirdTransactionIdGenerator.getInstance().getTransactionId(CONNECTION_ID), is(0));
     }
