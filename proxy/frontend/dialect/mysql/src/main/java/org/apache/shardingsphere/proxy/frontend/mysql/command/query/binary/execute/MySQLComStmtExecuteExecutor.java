@@ -53,6 +53,7 @@ import org.apache.shardingsphere.proxy.frontend.mysql.command.query.binary.MySQL
 import org.apache.shardingsphere.proxy.frontend.mysql.command.query.builder.ResponsePacketBuilder;
 
 import java.sql.SQLException;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -71,6 +72,8 @@ public final class MySQLComStmtExecuteExecutor implements QueryCommandExecutor {
     private ProxyBackendHandler proxyBackendHandler;
     
     private List<QueryHeader> queryHeaders;
+    
+    private ZoneId timestampTimeZone;
     
     @Getter
     private ResponseType responseType;
@@ -147,8 +150,9 @@ public final class MySQLComStmtExecuteExecutor implements QueryCommandExecutor {
     }
     
     @HighFrequencyInvocation
-    private Collection<DatabasePacket> processQuery(final QueryResponseHeader queryResponseHeader) {
+    private Collection<DatabasePacket> processQuery(final QueryResponseHeader queryResponseHeader) throws SQLException {
         queryHeaders = queryResponseHeader.getQueryHeaders();
+        timestampTimeZone = ResponsePacketBuilder.getTimestampTimeZone(queryResponseHeader, connectionSession);
         responseType = ResponseType.QUERY;
         int characterSet = connectionSession.getAttributeMap().attr(MySQLConstants.CHARACTER_SET_ATTRIBUTE_KEY).get().getId();
         return ResponsePacketBuilder.buildQueryResponsePackets(queryResponseHeader, characterSet, ServerStatusFlagCalculator.calculateFor(connectionSession, true));
@@ -175,8 +179,10 @@ public final class MySQLComStmtExecuteExecutor implements QueryCommandExecutor {
         Collection<BinaryCell> result = new ArrayList<>(cells.size());
         int columnIndex = 0;
         for (QueryResponseCell each : cells) {
-            boolean yearColumn = MySQLBinaryColumnType.YEAR == queryHeaders.get(columnIndex++).getProtocolAttributes().get(MySQLQueryHeaderBuilder.COLUMN_TYPE);
-            result.add(new BinaryCell(yearColumn ? MySQLBinaryColumnType.YEAR : MySQLBinaryColumnType.valueOfJDBCType(each.getJdbcType()), each.getData()));
+            QueryHeader queryHeader = queryHeaders.get(columnIndex++);
+            Object value = null == timestampTimeZone ? each.getData() : ResponsePacketBuilder.convertQueryValue(each.getData(), queryHeader, timestampTimeZone);
+            boolean yearColumn = MySQLBinaryColumnType.YEAR == queryHeader.getProtocolAttributes().get(MySQLQueryHeaderBuilder.COLUMN_TYPE);
+            result.add(new BinaryCell(yearColumn ? MySQLBinaryColumnType.YEAR : MySQLBinaryColumnType.valueOfJDBCType(each.getJdbcType()), value));
         }
         return new BinaryRow(result);
     }

@@ -146,9 +146,13 @@ class SimpleTableSegmentBinderTest {
         assertThrows(UnknownDatabaseException.class, () -> SimpleTableSegmentBinder.bind(simpleTableSegment, binderContext, LinkedHashMultimap.create()));
     }
     
-    @Test
-    void assertBindWithDBLinkContainsDBLink() {
-        SimpleTableSegment simpleTableSegment = new SimpleTableSegment(new TableNameSegment(0, 10, new IdentifierValue("t_not_exists")));
+    @ParameterizedTest(name = "table={0}, owner={1}")
+    @MethodSource("getDBLinkTableArguments")
+    void assertBindWithDBLinkContainsDBLink(final String tableName, final String ownerName) {
+        SimpleTableSegment simpleTableSegment = new SimpleTableSegment(new TableNameSegment(0, 10, new IdentifierValue(tableName)));
+        if (!ownerName.isEmpty()) {
+            simpleTableSegment.setOwner(new OwnerSegment(0, 5, new IdentifierValue(ownerName)));
+        }
         simpleTableSegment.setAt(new IdentifierValue("@"));
         simpleTableSegment.setDbLink(new IdentifierValue("foo_db_link"));
         ShardingSphereMetaData metaData = createMetaData();
@@ -157,8 +161,17 @@ class SimpleTableSegmentBinderTest {
                 new SQLStatementBinderContext(metaData, "foo_db", new HintValueContext(), SelectStatement.builder().databaseType(databaseType).build()), tableBinderContexts);
         assertThat(actual.getAt().get().getValue(), is("@"));
         assertThat(actual.getDbLink().get().getValue(), is("foo_db_link"));
+        assertThat(actual.getTableName().getTableBoundInfo().get().getOriginalDatabase().getValue(), is("foo_db"));
+        assertThat(actual.getTableName().getTableBoundInfo().get().getOriginalSchema().getValue(), is("foo_db"));
+        assertThat(actual.getOwner().map(optional -> optional.getIdentifier().getValue()).orElse(""), is(ownerName));
         SimpleTableSegmentBinderContext tableSegmentBinderContext = (SimpleTableSegmentBinderContext) tableBinderContexts.values().iterator().next();
         assertTrue(tableSegmentBinderContext.isContainsDBLink());
+        assertThat(tableSegmentBinderContext.getTableSourceType(), is(TableSourceType.TEMPORARY_TABLE));
+        assertTrue(tableSegmentBinderContext.getProjectionSegments().isEmpty());
+    }
+    
+    private static Stream<Arguments> getDBLinkTableArguments() {
+        return Stream.of(Arguments.of("t_not_exists", ""), Arguments.of("t_order", ""), Arguments.of("t_order", "foo_db"), Arguments.of("t_order", "sharding_db"));
     }
     
     @Test

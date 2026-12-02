@@ -17,11 +17,14 @@
 
 package org.apache.shardingsphere.proxy.frontend.mysql.command.query.binary.execute;
 
+import com.google.common.collect.ImmutableMultimap;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.exception.mysql.exception.UnsupportedPreparedStatementException;
+import org.apache.shardingsphere.database.protocol.binary.BinaryCell;
+import org.apache.shardingsphere.database.protocol.binary.BinaryRow;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLCharacterSets;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLConstants;
@@ -83,9 +86,13 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
 import java.sql.Date;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.sql.Types;
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -93,6 +100,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.TimeZone;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
@@ -114,7 +122,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
-@StaticMockSettings({ProxyBackendHandlerFactory.class, ProxyContext.class})
+@StaticMockSettings({ProxyBackendHandlerFactory.class, ProxyContext.class, MySQLQueryHeaderBuilder.class})
 @MockitoSettings(strictness = Strictness.LENIENT)
 class MySQLComStmtExecuteExecutorTest {
     
@@ -207,6 +215,9 @@ class MySQLComStmtExecuteExecutorTest {
         assertTrue(executor.next());
         MySQLPacket actualQueryRowPacket = executor.getQueryRowPacket();
         assertThat(actualQueryRowPacket, isA(MySQLBinaryResultSetRowPacket.class));
+        MySQLPacketPayload payload = mock(MySQLPacketPayload.class);
+        actualQueryRowPacket.write(payload);
+        verify(payload).writeInt4(1);
         executor.close();
         verify(proxyBackendHandler).close();
     }
@@ -258,6 +269,93 @@ class MySQLComStmtExecuteExecutorTest {
                 Arguments.of(Types.INTEGER, 0, false, new byte[]{0, 0, 0, 0, 0, 0, 42, 0, 0, 0, 3, 'f', 'o', 'o', 4, -25, 7, 1, 2, 7, 0}),
                 Arguments.of(Types.SMALLINT, 2023, false, new byte[]{0, 0, -25, 7, 42, 0, 0, 0, 3, 'f', 'o', 'o', 4, -25, 7, 1, 2, 7, 0}),
                 Arguments.of(Types.DATE, Date.valueOf("2023-01-02"), false, new byte[]{0, 0, 4, -25, 7, 1, 2, 42, 0, 0, 0, 3, 'f', 'o', 'o', 4, -25, 7, 1, 2, 7, 0}));
+    }
+    
+    @Test
+    void assertGetQueryRowPacketWithTimeZone() throws SQLException {
+        TimeZone originalTimeZone = TimeZone.getDefault();
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Shanghai"));
+            MySQLComStmtExecutePacket packet = mock(MySQLComStmtExecutePacket.class);
+            when(packet.getStatementId()).thenReturn(1);
+            QueryHeader timestampHeader = new QueryHeader("foo_db", "foo_table", "foo_timestamp", "foo_timestamp", Types.TIMESTAMP, "TIMESTAMP", 26, 6, true, false, false, false);
+            timestampHeader.getProtocolAttributes().put(MySQLQueryHeaderBuilder.TIMESTAMP_INSTANT, Boolean.TRUE);
+            Connection connection = mock(Connection.class);
+            when(databaseConnectionManager.getCachedConnections()).thenReturn(ImmutableMultimap.of("foo_db.foo_ds_0", connection));
+            when(MySQLQueryHeaderBuilder.isTimestampInstantPreserved(connection)).thenReturn(true);
+            QueryHeader datetimeHeader = new QueryHeader("foo_db", "foo_table", "foo_datetime", "foo_datetime", Types.TIMESTAMP, "DATETIME", 26, 6, true, false, false, false);
+            QueryHeader integerHeader = new QueryHeader("foo_db", "foo_table", "foo_integer", "foo_integer", Types.INTEGER, "INTEGER", 10, 0, true, false, false, false);
+            QueryHeader yearHeader = new QueryHeader("foo_db", "foo_table", "foo_year", "foo_year", Types.DATE, "YEAR", 4, 0, false, false, false, false);
+            yearHeader.getProtocolAttributes().put(MySQLQueryHeaderBuilder.COLUMN_TYPE, MySQLBinaryColumnType.YEAR);
+            when(proxyBackendHandler.execute()).thenReturn(new QueryResponseHeader(Arrays.asList(timestampHeader, datetimeHeader, yearHeader, integerHeader, integerHeader, timestampHeader)));
+            LocalDateTime datetime = LocalDateTime.of(2023, 12, 31, 23, 59, 59, 654321000);
+            when(proxyBackendHandler.getRowData()).thenReturn(new QueryResponseRow(Arrays.asList(
+                    new QueryResponseCell(Types.TIMESTAMP, Timestamp.from(Instant.parse("2024-01-02T03:04:05.123456Z"))),
+                    new QueryResponseCell(Types.TIMESTAMP, datetime),
+                    new QueryResponseCell(Types.DATE, 0, "YEAR"),
+                    new QueryResponseCell(Types.INTEGER, 7),
+                    new QueryResponseCell(Types.INTEGER, 0),
+                    new QueryResponseCell(Types.TIMESTAMP, null))));
+            when(ProxyBackendHandlerFactory.newInstance(eq(databaseType), any(QueryContext.class), eq(connectionSession), anyBoolean())).thenReturn(proxyBackendHandler);
+            MySQLComStmtExecuteExecutor executor = new MySQLComStmtExecuteExecutor(packet, connectionSession);
+            executor.execute();
+            MySQLPacket actual = executor.getQueryRowPacket();
+            MySQLPacket expected = new MySQLBinaryResultSetRowPacket(new BinaryRow(Arrays.asList(
+                    new BinaryCell(MySQLBinaryColumnType.TIMESTAMP, LocalDateTime.of(2024, 1, 2, 3, 4, 5, 123456000)),
+                    new BinaryCell(MySQLBinaryColumnType.TIMESTAMP, datetime),
+                    new BinaryCell(MySQLBinaryColumnType.YEAR, 0),
+                    new BinaryCell(MySQLBinaryColumnType.LONG, 7),
+                    new BinaryCell(MySQLBinaryColumnType.LONG, 0),
+                    new BinaryCell(MySQLBinaryColumnType.TIMESTAMP, null))));
+            ByteBuf actualBuffer = Unpooled.buffer();
+            ByteBuf expectedBuffer = Unpooled.buffer();
+            try {
+                actual.write(new MySQLPacketPayload(actualBuffer, StandardCharsets.UTF_8));
+                expected.write(new MySQLPacketPayload(expectedBuffer, StandardCharsets.UTF_8));
+                assertThat(actualBuffer, is(expectedBuffer));
+            } finally {
+                actualBuffer.release();
+                expectedBuffer.release();
+            }
+        } finally {
+            TimeZone.setDefault(originalTimeZone);
+        }
+    }
+    
+    @Test
+    void assertGetQueryRowPacketWithIneligibleConnection() throws SQLException {
+        TimeZone originalTimeZone = TimeZone.getDefault();
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Shanghai"));
+            MySQLComStmtExecutePacket packet = mock(MySQLComStmtExecutePacket.class);
+            when(packet.getStatementId()).thenReturn(1);
+            QueryHeader header = new QueryHeader("foo_db", "foo_table", "foo_timestamp", "foo_timestamp", Types.TIMESTAMP, "TIMESTAMP", 26, 6, true, false, false, false);
+            header.getProtocolAttributes().put(MySQLQueryHeaderBuilder.TIMESTAMP_INSTANT, Boolean.TRUE);
+            Connection preservedConnection = mock(Connection.class);
+            Connection ineligibleConnection = mock(Connection.class);
+            when(databaseConnectionManager.getCachedConnections()).thenReturn(ImmutableMultimap.of("foo_db.foo_ds_0", preservedConnection, "bar_db.foo_ds_1", ineligibleConnection));
+            when(MySQLQueryHeaderBuilder.isTimestampInstantPreserved(preservedConnection)).thenReturn(true);
+            Timestamp timestamp = Timestamp.from(Instant.parse("2024-01-02T03:04:05.123456Z"));
+            when(proxyBackendHandler.execute()).thenReturn(new QueryResponseHeader(Collections.singletonList(header)));
+            when(proxyBackendHandler.getRowData()).thenReturn(new QueryResponseRow(Collections.singletonList(new QueryResponseCell(Types.TIMESTAMP, timestamp))));
+            when(ProxyBackendHandlerFactory.newInstance(eq(databaseType), any(QueryContext.class), eq(connectionSession), anyBoolean())).thenReturn(proxyBackendHandler);
+            MySQLComStmtExecuteExecutor executor = new MySQLComStmtExecuteExecutor(packet, connectionSession);
+            executor.execute();
+            MySQLPacket actual = executor.getQueryRowPacket();
+            MySQLPacket expected = new MySQLBinaryResultSetRowPacket(new BinaryRow(Collections.singletonList(new BinaryCell(MySQLBinaryColumnType.TIMESTAMP, timestamp))));
+            ByteBuf actualBuffer = Unpooled.buffer();
+            ByteBuf expectedBuffer = Unpooled.buffer();
+            try {
+                actual.write(new MySQLPacketPayload(actualBuffer, StandardCharsets.UTF_8));
+                expected.write(new MySQLPacketPayload(expectedBuffer, StandardCharsets.UTF_8));
+                assertThat(actualBuffer, is(expectedBuffer));
+            } finally {
+                actualBuffer.release();
+                expectedBuffer.release();
+            }
+        } finally {
+            TimeZone.setDefault(originalTimeZone);
+        }
     }
     
     @Test

@@ -479,7 +479,7 @@ returnStatement
     ;
 
 selectIntoStatement
-    : SELECT (DISTINCT | UNIQUE | ALL)? selectList (selectIntoClause | bulkCollectIntoClause) FROM fromClauseList whereClause? hierarchicalQueryClause? groupByClause? havingClause? modelClause? windowClause? orderByClause? rowLimitingClause? SEMI_
+    : withClause? SELECT (DISTINCT | UNIQUE | ALL)? selectList (selectIntoClause | bulkCollectIntoClause)? FROM fromClauseList whereClause? hierarchicalQueryClause? groupByClause? havingClause? modelClause? windowClause? orderByClause? rowLimitingClause? SEMI_
     ;
 
 selectIntoClause
@@ -539,7 +539,7 @@ declareSection
     ;
 
 declareItem
-    : typeDefinition
+    : {BEGIN != _input.LA(1) && END != _input.LA(1)}? (typeDefinition
     | cursorDeclaration
     | itemDeclaration
     | functionDeclaration
@@ -547,7 +547,7 @@ declareItem
     | cursorDefinition
     | functionDefinition
     | procedureDefinition
-    | pragma
+    | pragma)
     ;
 
 cursorDefinition
@@ -591,7 +591,6 @@ collectionVariableDecl
 
 collectionTypeName
     : typeName
-    | schemaName DOT_ owner DOT_ name
     ;
 
 qualifiedExpression
@@ -682,11 +681,11 @@ varrayTypeDef
     ;
 
 nestedTableTypeDef
-    : TABLE OF dataType (NOT NULL)?
+    : TABLE OF (dataType | rowtypeAttribute) (NOT NULL)?
     ;
 
 assocArrayTypeDef
-    : TABLE OF dataType (NOT NULL)?  INDEX BY (PLS_INTEGER | BINARY_INTEGER | (VARCHAR2 | VARCHAR2 | STRING) LP_ INTEGER_ RP_ | LONG | typeAttribute | rowtypeAttribute)
+    : TABLE OF (dataType | rowtypeAttribute) (NOT NULL)?  INDEX BY (PLS_INTEGER | BINARY_INTEGER | (VARCHAR2 | VARCHAR2 | STRING) LP_ INTEGER_ RP_ | LONG | typeAttribute | rowtypeAttribute)
     ;
 
 rowtypeAttribute

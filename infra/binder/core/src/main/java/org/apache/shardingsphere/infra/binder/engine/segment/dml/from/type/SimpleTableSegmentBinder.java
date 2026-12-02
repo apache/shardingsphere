@@ -133,7 +133,9 @@ public final class SimpleTableSegmentBinder {
     
     private static IdentifierValue getDatabaseName(final SimpleTableSegment segment, final SQLStatementBinderContext binderContext) {
         DialectDatabaseMetaData dialectDatabaseMetaData = new DatabaseTypeRegistry(binderContext.getSqlStatement().getDatabaseType()).getDialectDatabaseMetaData();
-        Optional<IdentifierValue> ownerDatabaseName = getOwnerDatabaseName(segment, binderContext, dialectDatabaseMetaData);
+        Optional<IdentifierValue> ownerDatabaseName = segment.getDbLink().isPresent()
+                ? Optional.of(new IdentifierValue(binderContext.getCurrentDatabaseName()))
+                : getOwnerDatabaseName(segment, binderContext, dialectDatabaseMetaData);
         Optional<OwnerSegment> owner = dialectDatabaseMetaData.getSchemaOption().getDefaultSchema().isPresent() ? segment.getOwner().flatMap(OwnerSegment::getOwner) : segment.getOwner();
         IdentifierValue result = ownerDatabaseName.orElseGet(() -> new IdentifierValue(owner.map(optional -> optional.getIdentifier().getValue()).orElse(binderContext.getCurrentDatabaseName())));
         ShardingSpherePreconditions.checkNotNull(result.getValue(), NoDatabaseSelectedException::new);
@@ -158,6 +160,9 @@ public final class SimpleTableSegmentBinder {
     }
     
     private static Optional<IdentifierValue> getSchemaName(final SimpleTableSegment segment, final SQLStatementBinderContext binderContext, final IdentifierValue databaseName) {
+        if (segment.getDbLink().isPresent()) {
+            return getDefaultSchemaName(binderContext.getMetaData().getDatabase(databaseName), binderContext.getCurrentSchema());
+        }
         Optional<IdentifierValue> result = getSchemaNameValue(segment, binderContext, databaseName);
         if (!binderContext.getHintValueContext().isSkipMetadataValidate()) {
             result.ifPresent(identifierValue -> ShardingSpherePreconditions.checkState(binderContext.getMetaData().getDatabase(databaseName).containsSchema(identifierValue),
@@ -441,7 +446,7 @@ public final class SimpleTableSegmentBinder {
         if (externalTableBinderContext.isPresent()) {
             return externalTableBinderContext;
         }
-        if (null != schema && schema.containsTable(tableName)) {
+        if (!segment.getDbLink().isPresent() && null != schema && schema.containsTable(tableName)) {
             return createSimpleTableSegmentBinderContextWithMetaData(segment, schema, databaseName, schemaName, binderContext, tableName);
         }
         if (binderContext.getSqlStatement() instanceof CreateTableStatement) {

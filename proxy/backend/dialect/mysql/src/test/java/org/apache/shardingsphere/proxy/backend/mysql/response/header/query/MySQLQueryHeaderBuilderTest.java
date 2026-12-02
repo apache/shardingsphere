@@ -18,6 +18,8 @@
 package org.apache.shardingsphere.proxy.backend.mysql.response.header.query;
 
 import com.google.common.collect.ImmutableMap;
+import com.mysql.cj.conf.PropertyKey;
+import com.mysql.cj.jdbc.JdbcConnection;
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeFactory;
@@ -45,6 +47,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
@@ -251,6 +254,18 @@ class MySQLQueryHeaderBuilderTest {
                 Arguments.of("mysql-trunk-only", "TIMESTAMP", 26, 0, TypedSPILoader.getService(DatabaseType.class, "H2"), Collections.emptyMap()));
     }
     
+    @Test
+    void assertAppendProtocolAttributesWithoutTemporalColumns() throws SQLException {
+        mockFederationRule();
+        QueryHeader actualInteger = new QueryHeader("foo_db", "foo_table", "foo_int", "foo_int", Types.INTEGER, "INTEGER", 11, 0, true, false, false, false);
+        QueryHeader actualUnknown = new QueryHeader("foo_db", "foo_table", "foo_unknown", "foo_unknown", Types.TIMESTAMP, "", 26, 0, true, false, false, false);
+        ResultSet resultSet = mock(ResultSet.class);
+        queryHeaderBuilder.appendProtocolAttributes(Arrays.asList(actualInteger, actualUnknown), resultSet);
+        assertTrue(actualInteger.getProtocolAttributes().isEmpty());
+        assertTrue(actualUnknown.getProtocolAttributes().isEmpty());
+        verifyNoInteractions(resultSet);
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("nonDatetimeArguments")
     void assertAppendProtocolAttributesWithoutDatetime(final String name, final int jdbcType, final String typeName, final int decimals, final boolean federationEnabled) throws SQLException {
@@ -266,12 +281,101 @@ class MySQLQueryHeaderBuilderTest {
     private static Stream<Arguments> nonDatetimeArguments() {
         return Stream.of(
                 Arguments.of("non-temporal", Types.INTEGER, "INTEGER", 6, false),
-                Arguments.of("timestamp", Types.TIMESTAMP, "TIMESTAMP", 6, false),
                 Arguments.of("missing-type-name", Types.TIMESTAMP, "", 0, false),
                 Arguments.of("unselected-year-date", Types.DATE, "YEAR", 6, false),
                 Arguments.of("unselected-year-smallint", Types.SMALLINT, "YEAR", 6, false),
                 Arguments.of("federation-year-date", Types.DATE, "YEAR", 6, true),
                 Arguments.of("federation-year-smallint", Types.SMALLINT, "YEAR", 6, true));
+    }
+    
+    @ParameterizedTest(name = "{0}, federation enabled={1}")
+    @MethodSource("timestampInstantArguments")
+    void assertAppendTimestampInstant(final String connectionTimeZone, final boolean federationEnabled) throws SQLException {
+        when(mockFederationRule().isSqlFederationEnabled()).thenReturn(federationEnabled);
+        QueryHeader actualWholeSecond = new QueryHeader("foo_db", "foo_table", "ts", "ts", Types.TIMESTAMP, "TIMESTAMP", 19, 0, true, false, false, false);
+        QueryHeader actualMicrosecond = new QueryHeader("foo_db", "foo_table", "ts6", "ts6", Types.TIMESTAMP, "timestamp", 26, 6, true, false, false, false);
+        QueryHeader actualDatetime = new QueryHeader("foo_db", "foo_table", "dt", "dt", Types.TIMESTAMP, "DATETIME", 26, 6, true, false, false, false);
+        QueryHeader actualInteger = new QueryHeader("foo_db", "foo_table", "n", "n", Types.INTEGER, "INT", 11, 0, true, false, false, false);
+        ResultSet resultSet = mock(ResultSet.class, RETURNS_DEEP_STUBS);
+        JdbcConnection connection = mock(JdbcConnection.class, RETURNS_DEEP_STUBS);
+        when(resultSet.getStatement().getConnection()).thenReturn(connection);
+        if (!federationEnabled) {
+            when(DatabaseTypeFactory.get(connection.getMetaData())).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
+        }
+        when(connection.isWrapperFor(JdbcConnection.class)).thenReturn(true);
+        when(connection.unwrap(JdbcConnection.class)).thenReturn(connection);
+        when(connection.getPropertySet().getBooleanProperty(PropertyKey.preserveInstants).getValue()).thenReturn(true);
+        when(connection.getPropertySet().getStringProperty(PropertyKey.connectionTimeZone).getValue()).thenReturn(connectionTimeZone);
+        queryHeaderBuilder.appendProtocolAttributes(Arrays.asList(actualDatetime, actualInteger, actualWholeSecond, actualMicrosecond), resultSet);
+        assertThat(actualWholeSecond.getProtocolAttributes(), is(Collections.singletonMap(MySQLQueryHeaderBuilder.TIMESTAMP_INSTANT, true)));
+        assertThat(actualMicrosecond.getProtocolAttributes(), is(Collections.singletonMap(MySQLQueryHeaderBuilder.TIMESTAMP_INSTANT, true)));
+        assertThat(actualDatetime.getProtocolAttributes(),
+                is(federationEnabled ? Collections.emptyMap() : Collections.singletonMap(MySQLQueryHeaderBuilder.COLUMN_TYPE, MySQLBinaryColumnType.DATETIME)));
+        assertTrue(actualInteger.getProtocolAttributes().isEmpty());
+        verify(connection).unwrap(JdbcConnection.class);
+    }
+    
+    private static Stream<Arguments> timestampInstantArguments() {
+        return Stream.of(Arguments.of("UTC", false), Arguments.of("SERVER", false), Arguments.of("SERVER", true));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unchangedTimestampArguments")
+    void assertAppendTimestampWithoutConversion(final String name, final boolean mysqlConnection, final boolean preserveInstants, final String connectionTimeZone) throws SQLException {
+        mockFederationRule();
+        QueryHeader actual = new QueryHeader("foo_db", "foo_table", "ts", "ts", Types.TIMESTAMP, "TIMESTAMP", 26, 6, true, false, false, false);
+        ResultSet resultSet = mock(ResultSet.class, RETURNS_DEEP_STUBS);
+        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
+        when(resultSet.getStatement().getConnection()).thenReturn(connection);
+        when(connection.isWrapperFor(JdbcConnection.class)).thenReturn(mysqlConnection);
+        if (mysqlConnection) {
+            JdbcConnection jdbcConnection = mock(JdbcConnection.class, RETURNS_DEEP_STUBS);
+            when(connection.unwrap(JdbcConnection.class)).thenReturn(jdbcConnection);
+            when(jdbcConnection.getPropertySet().getBooleanProperty(PropertyKey.preserveInstants).getValue()).thenReturn(preserveInstants);
+            if (preserveInstants) {
+                when(jdbcConnection.getPropertySet().getStringProperty(PropertyKey.connectionTimeZone).getValue()).thenReturn(connectionTimeZone);
+            }
+        }
+        queryHeaderBuilder.appendProtocolAttributes(Collections.singleton(actual), resultSet);
+        assertTrue(actual.getProtocolAttributes().isEmpty());
+    }
+    
+    private static Stream<Arguments> unchangedTimestampArguments() {
+        return Stream.of(
+                Arguments.of("default-local", true, true, null),
+                Arguments.of("explicit-local", true, true, "LOCAL"),
+                Arguments.of("empty-local", true, true, ""),
+                Arguments.of("blank-local", true, true, " "),
+                Arguments.of("other-explicit-zone", true, true, "+08:00"),
+                Arguments.of("preserve-disabled", true, false, "UTC"),
+                Arguments.of("different-driver", false, true, "SERVER"));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("timestampInstantPreservationArguments")
+    void assertIsTimestampInstantPreserved(final String name, final boolean mysqlConnection, final boolean preserveInstants, final String connectionTimeZone,
+                                           final boolean expected) throws SQLException {
+        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
+        when(connection.isWrapperFor(JdbcConnection.class)).thenReturn(mysqlConnection);
+        if (mysqlConnection) {
+            JdbcConnection jdbcConnection = mock(JdbcConnection.class, RETURNS_DEEP_STUBS);
+            when(connection.unwrap(JdbcConnection.class)).thenReturn(jdbcConnection);
+            when(jdbcConnection.getPropertySet().getBooleanProperty(PropertyKey.preserveInstants).getValue()).thenReturn(preserveInstants);
+            if (preserveInstants) {
+                when(jdbcConnection.getPropertySet().getStringProperty(PropertyKey.connectionTimeZone).getValue()).thenReturn(connectionTimeZone);
+            }
+        }
+        boolean actual = MySQLQueryHeaderBuilder.isTimestampInstantPreserved(connection);
+        assertTrue(actual == expected);
+    }
+    
+    private static Stream<Arguments> timestampInstantPreservationArguments() {
+        return Stream.of(
+                Arguments.of("UTC", true, true, "UTC", true),
+                Arguments.of("SERVER", true, true, "SERVER", true),
+                Arguments.of("LOCAL", true, true, "LOCAL", false),
+                Arguments.of("preserve-disabled", true, false, "UTC", false),
+                Arguments.of("other-driver", false, true, "UTC", false));
     }
     
     @Test
@@ -306,11 +410,10 @@ class MySQLQueryHeaderBuilderTest {
         QueryHeader actualDatetime = new QueryHeader("foo_db", "foo_table", "foo_datetime", "foo_datetime", Types.TIMESTAMP, "DATETIME", 26, 0, true, false, false, false);
         QueryHeader actualTimestamp = new QueryHeader("foo_db", "foo_table", "foo_timestamp", "foo_timestamp", Types.TIMESTAMP, "TIMESTAMP", 26, 0, true, false, false, false);
         when(federationRule.isSqlFederationEnabled()).thenReturn(true);
-        ResultSet resultSet = mock(ResultSet.class);
+        ResultSet resultSet = mock(ResultSet.class, RETURNS_DEEP_STUBS);
         queryHeaderBuilder.appendProtocolAttributes(Arrays.asList(actualDatetime, actualTimestamp), resultSet);
         assertTrue(actualDatetime.getProtocolAttributes().isEmpty());
         assertTrue(actualTimestamp.getProtocolAttributes().isEmpty());
-        verifyNoInteractions(resultSet);
     }
     
     @Test
