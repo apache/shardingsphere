@@ -57,8 +57,8 @@ import org.apache.shardingsphere.infra.session.connection.transaction.Transactio
 import org.apache.shardingsphere.infra.spi.ShardingSphereServiceLoader;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
 import org.apache.shardingsphere.mode.metadata.MetaDataContexts;
-import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJDBCQueryResultFactory;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJDBCResultMetadataChecker;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJdbcQueryResultFactory;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.ProxyJDBCExecutor;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.statement.JDBCBackendStatement;
 import org.apache.shardingsphere.proxy.backend.connector.sane.DialectSaneQueryResultEngine;
@@ -271,9 +271,9 @@ public final class ProxySQLExecutor {
     }
     
     @HighFrequencyInvocation
-    private Optional<DialectJDBCQueryResultFactory> findDialectQueryResultFactory(final DatabaseType protocolType) {
+    private Optional<DialectJdbcQueryResultFactory> findDialectQueryResultFactory(final DatabaseType protocolType) {
         return !sqlFederationEngine.isSQLFederationEnabled() && ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class).isEmpty()
-                ? DatabaseTypedSPILoader.findService(DialectJDBCQueryResultFactory.class, protocolType)
+                ? DatabaseTypedSPILoader.findService(DialectJdbcQueryResultFactory.class, protocolType)
                 : Optional.empty();
     }
     

@@ -32,7 +32,7 @@ import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaDa
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.proxy.backend.connector.DatabaseProxyConnector;
-import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJDBCQueryResultFactory;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJdbcQueryResultFactory;
 import org.apache.shardingsphere.proxy.backend.connector.sane.DialectSaneQueryResultEngine;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
@@ -98,7 +98,7 @@ class ProxyJDBCExecutorCallbackTest {
     private SQLStatement sqlStatement;
     
     @Mock
-    private Function<DatabaseType, Optional<DialectJDBCQueryResultFactory>> queryResultFactorySelector;
+    private Function<DatabaseType, Optional<DialectJdbcQueryResultFactory>> queryResultFactorySelector;
     
     @Mock
     private SQLException sqlException;
@@ -141,7 +141,7 @@ class ProxyJDBCExecutorCallbackTest {
         Statement statement = mock(Statement.class);
         ResultSet resultSet = mock(ResultSet.class);
         when(statement.getResultSet()).thenReturn(resultSet);
-        DialectJDBCQueryResultFactory factory = mock(DialectJDBCQueryResultFactory.class);
+        DialectJdbcQueryResultFactory factory = mock(DialectJdbcQueryResultFactory.class);
         QueryResult expected = mock(QueryResult.class);
         when(factory.create(resultSet, ConnectionMode.MEMORY_STRICTLY, databaseType)).thenReturn(Optional.of(expected));
         DatabaseType protocolType = mock(DatabaseType.class);
@@ -173,7 +173,7 @@ class ProxyJDBCExecutorCallbackTest {
         when(resultSet.getMetaData().isSigned(1)).thenReturn(true);
         when(resultSet.next()).thenReturn(true, false);
         when(resultSet.getInt(1)).thenReturn(42);
-        DialectJDBCQueryResultFactory factory = mock(DialectJDBCQueryResultFactory.class);
+        DialectJdbcQueryResultFactory factory = mock(DialectJdbcQueryResultFactory.class);
         when(factory.create(resultSet, ConnectionMode.CONNECTION_STRICTLY, databaseType)).thenAnswer(invocation -> {
             verify(resultSet, never()).next();
             return Optional.empty();
@@ -210,7 +210,7 @@ class ProxyJDBCExecutorCallbackTest {
         Statement statement = mock(Statement.class);
         ResultSet resultSet = mock(ResultSet.class);
         when(statement.getResultSet()).thenReturn(resultSet);
-        DialectJDBCQueryResultFactory factory = mock(DialectJDBCQueryResultFactory.class);
+        DialectJdbcQueryResultFactory factory = mock(DialectJdbcQueryResultFactory.class);
         SQLException expected = new SQLException("foo_query_result_failure");
         when(factory.create(resultSet, ConnectionMode.CONNECTION_STRICTLY, databaseType)).thenThrow(expected);
         when(queryResultFactorySelector.apply(databaseType)).thenReturn(Optional.of(factory));
@@ -361,7 +361,7 @@ class ProxyJDBCExecutorCallbackTest {
         Plugins.getMemberAccessor().set(contextManagerField, ProxyContext.getInstance(), contextManager);
     }
     
-    private ProxyJDBCExecutorCallback mockCallback(final DatabaseType protocolType, final Function<DatabaseType, Optional<DialectJDBCQueryResultFactory>> queryResultFactorySelector,
+    private ProxyJDBCExecutorCallback mockCallback(final DatabaseType protocolType, final Function<DatabaseType, Optional<DialectJdbcQueryResultFactory>> queryResultFactorySelector,
                                                    final boolean isReturnGeneratedKeys, final boolean fetchMetaData, final Boolean... executeResults) throws SQLException {
         ProxyJDBCExecutorCallback result = mock(ProxyJDBCExecutorCallback.class, withSettings().useConstructor(protocolType, resourceMetaData, sqlStatement, databaseProxyConnector,
                 isReturnGeneratedKeys, false, fetchMetaData, queryResultFactorySelector).defaultAnswer(CALLS_REAL_METHODS));

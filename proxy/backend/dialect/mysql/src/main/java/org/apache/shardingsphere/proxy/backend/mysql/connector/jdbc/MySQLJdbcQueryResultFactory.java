@@ -21,7 +21,7 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMode;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
-import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJDBCQueryResultFactory;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJdbcQueryResultFactory;
 
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
@@ -32,7 +32,7 @@ import java.util.Optional;
 /**
  * JDBC query result factory for native MySQL YEAR values.
  */
-public final class MySQLJDBCQueryResultFactory implements DialectJDBCQueryResultFactory {
+public final class MySQLJdbcQueryResultFactory implements DialectJdbcQueryResultFactory {
     
     @Override
     @HighFrequencyInvocation

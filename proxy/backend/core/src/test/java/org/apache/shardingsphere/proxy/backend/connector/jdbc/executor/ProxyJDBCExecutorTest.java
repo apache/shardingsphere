@@ -100,7 +100,7 @@ class ProxyJDBCExecutorTest {
             ProxyJDBCExecutorCallback firstCallback = mock(ProxyJDBCExecutorCallback.class);
             ProxyJDBCExecutorCallback secondCallback = mock(ProxyJDBCExecutorCallback.class);
             List<ExecuteResult> expected = Collections.singletonList(mock(ExecuteResult.class));
-            Function<DatabaseType, Optional<DialectJDBCQueryResultFactory>> queryResultFactorySelector = ignored -> Optional.empty();
+            Function<DatabaseType, Optional<DialectJdbcQueryResultFactory>> queryResultFactorySelector = ignored -> Optional.empty();
             try (MockedStatic<ProxyJDBCExecutorCallbackFactory> mockedStatic = mockStatic(ProxyJDBCExecutorCallbackFactory.class)) {
                 ResourceMetaData resourceMetaData = contextManager.getDatabase("logic_db").getResourceMetaData();
                 DatabaseType protocolType = contextManager.getDatabase("logic_db").getProtocolType();
@@ -183,7 +183,7 @@ class ProxyJDBCExecutorTest {
             ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext = new ExecutionGroupContext<>(Collections.emptyList(), new ExecutionGroupReportContext("foo_pid", "foo_db"));
             QueryContext queryContext = mockQueryContext(mock(SQLStatement.class));
             IllegalStateException expected = new IllegalStateException("foo_factory_selection_failure");
-            Function<DatabaseType, Optional<DialectJDBCQueryResultFactory>> queryResultFactorySelector = ignored -> {
+            Function<DatabaseType, Optional<DialectJdbcQueryResultFactory>> queryResultFactorySelector = ignored -> {
                 throw expected;
             };
             assertThat(assertThrows(IllegalStateException.class, () -> executor.execute(queryContext, executionGroupContext, false, true, queryResultFactorySelector)), sameInstance(expected));

@@ -59,8 +59,8 @@ import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.infra.spi.ShardingSphereServiceLoader;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.manager.ContextManager;
-import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJDBCQueryResultFactory;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJDBCResultMetadataChecker;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJdbcQueryResultFactory;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.ProxyJDBCExecutor;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.statement.JDBCBackendStatement;
 import org.apache.shardingsphere.proxy.backend.connector.sane.DialectSaneQueryResultEngine;
@@ -297,7 +297,7 @@ class ProxySQLExecutorTest {
                         MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class, CALLS_REAL_METHODS)) {
                     when(rawExecutor.execute(eq(rawExecutionGroupContext), any(), any(RawSQLExecutorCallback.class))).thenReturn(expected);
                     assertThat(proxySQLExecutor.execute(executionContext), is(expected));
-                    spiLoader.verify(() -> DatabaseTypedSPILoader.findService(eq(DialectJDBCQueryResultFactory.class), any(DatabaseType.class)), never());
+                    spiLoader.verify(() -> DatabaseTypedSPILoader.findService(eq(DialectJdbcQueryResultFactory.class), any(DatabaseType.class)), never());
                     verify(regularExecutor, never()).execute(any(), any(), anyBoolean(), anyBoolean(), any());
                 }
             }
@@ -351,7 +351,7 @@ class ProxySQLExecutorTest {
         when(metaData.getGlobalRuleMetaData()).thenReturn(new RuleMetaData(Arrays.asList(replacement, transactionRule)));
         ExecutionContext executionContext = createExecutionContext("foo_selector", new SQLStatement(fixtureDatabaseType), false);
         ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext = new ExecutionGroupContext<>(Collections.emptyList(), mock(ExecutionGroupReportContext.class));
-        DialectJDBCQueryResultFactory expectedFactory = mock(DialectJDBCQueryResultFactory.class);
+        DialectJdbcQueryResultFactory expectedFactory = mock(DialectJdbcQueryResultFactory.class);
         List<ExecuteResult> expected = Collections.singletonList(mock(ExecuteResult.class));
         try (
                 MockedConstruction<DriverExecutionPrepareEngine> ignored = mockConstruction(DriverExecutionPrepareEngine.class,
@@ -359,15 +359,15 @@ class ProxySQLExecutorTest {
                 MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class, CALLS_REAL_METHODS);
                 MockedStatic<ShardingSphereServiceLoader> serviceLoader = mockStatic(ShardingSphereServiceLoader.class, CALLS_REAL_METHODS)) {
             serviceLoader.when(() -> ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class)).thenReturn(Collections.emptyList());
-            spiLoader.when(() -> DatabaseTypedSPILoader.findService(DialectJDBCQueryResultFactory.class, mysqlDatabaseType)).thenReturn(Optional.of(expectedFactory));
+            spiLoader.when(() -> DatabaseTypedSPILoader.findService(DialectJdbcQueryResultFactory.class, mysqlDatabaseType)).thenReturn(Optional.of(expectedFactory));
             when(regularExecutor.execute(any(), eq(executionGroupContext), eq(false), anyBoolean(), any())).thenAnswer(invocation -> {
-                Function<DatabaseType, Optional<DialectJDBCQueryResultFactory>> selector = invocation.getArgument(4);
+                Function<DatabaseType, Optional<DialectJdbcQueryResultFactory>> selector = invocation.getArgument(4);
                 assertThat(selector.apply(mysqlDatabaseType).get(), sameInstance(expectedFactory));
                 return expected;
             });
             assertThat(proxySQLExecutor.execute(executionContext), sameInstance(expected));
-            spiLoader.verify(() -> DatabaseTypedSPILoader.findService(DialectJDBCQueryResultFactory.class, mysqlDatabaseType));
-            spiLoader.verify(() -> DatabaseTypedSPILoader.findService(DialectJDBCQueryResultFactory.class, fixtureDatabaseType), never());
+            spiLoader.verify(() -> DatabaseTypedSPILoader.findService(DialectJdbcQueryResultFactory.class, mysqlDatabaseType));
+            spiLoader.verify(() -> DatabaseTypedSPILoader.findService(DialectJdbcQueryResultFactory.class, fixtureDatabaseType), never());
         }
     }
     
@@ -388,12 +388,12 @@ class ProxySQLExecutorTest {
                         (mock, context) -> when(mock.prepare(anyString(), eq(executionContext), anyCollection(), any(ExecutionGroupReportContext.class))).thenReturn(executionGroupContext));
                 MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class, CALLS_REAL_METHODS)) {
             when(regularExecutor.execute(any(), eq(executionGroupContext), eq(false), anyBoolean(), any())).thenAnswer(invocation -> {
-                Function<DatabaseType, Optional<DialectJDBCQueryResultFactory>> selector = invocation.getArgument(4);
+                Function<DatabaseType, Optional<DialectJdbcQueryResultFactory>> selector = invocation.getArgument(4);
                 assertFalse(selector.apply(mysqlDatabaseType).isPresent());
                 return expected;
             });
             assertThat(proxySQLExecutor.execute(executionContext), sameInstance(expected));
-            spiLoader.verify(() -> DatabaseTypedSPILoader.findService(eq(DialectJDBCQueryResultFactory.class), any(DatabaseType.class)), never());
+            spiLoader.verify(() -> DatabaseTypedSPILoader.findService(eq(DialectJdbcQueryResultFactory.class), any(DatabaseType.class)), never());
         }
     }
     
@@ -413,12 +413,12 @@ class ProxySQLExecutorTest {
                 MockedStatic<ShardingSphereServiceLoader> serviceLoader = mockStatic(ShardingSphereServiceLoader.class, CALLS_REAL_METHODS)) {
             serviceLoader.when(() -> ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class)).thenReturn(Collections.singleton(mock(AdvancedProxySQLExecutor.class)));
             when(regularExecutor.execute(any(), eq(executionGroupContext), eq(false), anyBoolean(), any())).thenAnswer(invocation -> {
-                Function<DatabaseType, Optional<DialectJDBCQueryResultFactory>> selector = invocation.getArgument(4);
+                Function<DatabaseType, Optional<DialectJdbcQueryResultFactory>> selector = invocation.getArgument(4);
                 assertFalse(selector.apply(mysqlDatabaseType).isPresent());
                 return expected;
             });
             assertThat(proxySQLExecutor.execute(executionContext), sameInstance(expected));
-            spiLoader.verify(() -> DatabaseTypedSPILoader.findService(eq(DialectJDBCQueryResultFactory.class), any(DatabaseType.class)), never());
+            spiLoader.verify(() -> DatabaseTypedSPILoader.findService(eq(DialectJdbcQueryResultFactory.class), any(DatabaseType.class)), never());
         }
     }
     
@@ -437,14 +437,14 @@ class ProxySQLExecutorTest {
                 MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class, CALLS_REAL_METHODS);
                 MockedStatic<ShardingSphereServiceLoader> serviceLoader = mockStatic(ShardingSphereServiceLoader.class, CALLS_REAL_METHODS)) {
             serviceLoader.when(() -> ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class)).thenReturn(Collections.emptyList());
-            spiLoader.when(() -> DatabaseTypedSPILoader.findService(DialectJDBCQueryResultFactory.class, mysqlDatabaseType)).thenReturn(Optional.empty());
+            spiLoader.when(() -> DatabaseTypedSPILoader.findService(DialectJdbcQueryResultFactory.class, mysqlDatabaseType)).thenReturn(Optional.empty());
             when(regularExecutor.execute(any(), eq(executionGroupContext), eq(false), anyBoolean(), any())).thenAnswer(invocation -> {
-                Function<DatabaseType, Optional<DialectJDBCQueryResultFactory>> selector = invocation.getArgument(4);
+                Function<DatabaseType, Optional<DialectJdbcQueryResultFactory>> selector = invocation.getArgument(4);
                 assertFalse(selector.apply(mysqlDatabaseType).isPresent());
                 return expected;
             });
             assertThat(proxySQLExecutor.execute(executionContext), sameInstance(expected));
-            spiLoader.verify(() -> DatabaseTypedSPILoader.findService(DialectJDBCQueryResultFactory.class, mysqlDatabaseType));
+            spiLoader.verify(() -> DatabaseTypedSPILoader.findService(DialectJdbcQueryResultFactory.class, mysqlDatabaseType));
         }
     }
     

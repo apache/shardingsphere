@@ -31,7 +31,7 @@ import java.util.Optional;
  * Protocol-specific JDBC query result factory for ordinary Proxy execution.
  */
 @SingletonSPI
-public interface DialectJDBCQueryResultFactory extends DatabaseTypedSPI {
+public interface DialectJdbcQueryResultFactory extends DatabaseTypedSPI {
     
     /**
      * Create a query result before the JDBC result set is consumed.

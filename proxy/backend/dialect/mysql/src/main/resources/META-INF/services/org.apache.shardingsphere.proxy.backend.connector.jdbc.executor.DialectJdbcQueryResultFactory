@@ -15,4 +15,4 @@
 # limitations under the License.
 #
 
-org.apache.shardingsphere.proxy.backend.mysql.connector.jdbc.MySQLJDBCQueryResultFactory
+org.apache.shardingsphere.proxy.backend.mysql.connector.jdbc.MySQLJdbcQueryResultFactory

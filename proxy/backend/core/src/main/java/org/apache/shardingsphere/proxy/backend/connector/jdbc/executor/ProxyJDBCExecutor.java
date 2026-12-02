@@ -67,7 +67,7 @@ public final class ProxyJDBCExecutor {
      */
     public List<ExecuteResult> execute(final QueryContext queryContext, final ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext,
                                        final boolean isReturnGeneratedKeys, final boolean isExceptionThrown,
-                                       final Function<DatabaseType, Optional<DialectJDBCQueryResultFactory>> queryResultFactorySelector) throws SQLException {
+                                       final Function<DatabaseType, Optional<DialectJdbcQueryResultFactory>> queryResultFactorySelector) throws SQLException {
         try {
             ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase(connectionSession.getUsedDatabaseName());
             DatabaseType protocolType = database.getProtocolType();

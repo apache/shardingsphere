@@ -22,7 +22,7 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMode;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
-import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJDBCQueryResultFactory;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJdbcQueryResultFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -42,11 +42,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-class MySQLJDBCQueryResultFactoryTest {
+class MySQLJdbcQueryResultFactoryTest {
     
     private final DatabaseType mysqlStorageType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
     
-    private final DialectJDBCQueryResultFactory factory = DatabaseTypedSPILoader.getService(DialectJDBCQueryResultFactory.class, mysqlStorageType);
+    private final DialectJdbcQueryResultFactory factory = DatabaseTypedSPILoader.getService(DialectJdbcQueryResultFactory.class, mysqlStorageType);
     
     @ParameterizedTest(name = "storage: {0}")
     @ValueSource(strings = {"PostgreSQL", "MariaDB", "openGauss"})
