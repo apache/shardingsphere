@@ -59,6 +59,11 @@ public final class OracleResultSetMapper implements DialectResultSetMapper {
     }
     
     @Override
+    public boolean isHexadecimalBinaryCharacterStream() {
+        return true;
+    }
+    
+    @Override
     public String getDatabaseType() {
         return "Oracle";
     }
