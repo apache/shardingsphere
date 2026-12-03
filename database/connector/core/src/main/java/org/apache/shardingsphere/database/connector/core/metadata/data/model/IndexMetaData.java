@@ -25,7 +25,6 @@ import lombok.ToString;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedList;
-import java.util.List;
 import java.util.Objects;
 
 /**
@@ -57,15 +56,11 @@ public final class IndexMetaData {
             return false;
         }
         IndexMetaData other = (IndexMetaData) obj;
-        return unique == other.unique && Objects.equals(name, other.name) && Objects.equals(toOrderedList(columns), toOrderedList(other.columns));
+        return unique == other.unique && Objects.equals(name, other.name) && new ArrayList<>(columns).equals(new ArrayList<>(other.columns));
     }
     
     @Override
     public int hashCode() {
-        return Objects.hash(name, toOrderedList(columns), unique);
-    }
-    
-    private static List<String> toOrderedList(final Collection<String> columns) {
-        return null == columns ? null : new ArrayList<>(columns);
+        return Objects.hash(name, new ArrayList<>(columns), unique);
     }
 }

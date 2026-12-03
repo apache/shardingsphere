@@ -65,8 +65,7 @@ public final class SchemaTableMetaDataAggregator {
         if (!sample.getName().equals(actual.getName()) || sample.getType() != actual.getType()) {
             return false;
         }
-        return new ArrayList<>(sample.getColumns()).equals(new ArrayList<>(actual.getColumns()))
-                && isSameIgnoringOrder(sample.getIndexes(), actual.getIndexes())
+        return new ArrayList<>(sample.getColumns()).equals(new ArrayList<>(actual.getColumns())) && isSameIgnoringOrder(sample.getIndexes(), actual.getIndexes())
                 && isSameIgnoringOrder(sample.getConstraints(), actual.getConstraints());
     }
     

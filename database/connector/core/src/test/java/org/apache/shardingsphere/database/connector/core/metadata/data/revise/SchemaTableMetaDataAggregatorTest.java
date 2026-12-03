@@ -133,8 +133,8 @@ class SchemaTableMetaDataAggregatorTest {
         Collection<ColumnMetaData> columns = Arrays.asList(createColumnMetaData("foo_idx_col_a", false), createColumnMetaData("foo_idx_col_b", false));
         IndexMetaData firstIndexMetaData = new IndexMetaData("foo_idx", new LinkedHashSet<>(Arrays.asList("foo_idx_col_a", "foo_idx_col_b")));
         IndexMetaData secondIndexMetaData = new IndexMetaData("foo_idx", new LinkedHashSet<>(Arrays.asList("foo_idx_col_b", "foo_idx_col_a")));
-        TableMetaData firstTableMetaData = createTableMetaData("foo_tbl", columns, Collections.singletonList(firstIndexMetaData), Collections.emptyList());
-        TableMetaData secondTableMetaData = createTableMetaData("foo_tbl", columns, Collections.singletonList(secondIndexMetaData), Collections.emptyList());
+        TableMetaData firstTableMetaData = new TableMetaData("foo_tbl", columns, Collections.singletonList(firstIndexMetaData), Collections.emptyList());
+        TableMetaData secondTableMetaData = new TableMetaData("foo_tbl", columns, Collections.singletonList(secondIndexMetaData), Collections.emptyList());
         RuleAndStorageMetaDataMismatchedException actual = assertThrows(RuleAndStorageMetaDataMismatchedException.class,
                 () -> aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData))));
         assertTrue(actual.getMessage().contains("foo_tbl"));
@@ -143,8 +143,8 @@ class SchemaTableMetaDataAggregatorTest {
     @Test
     void assertAggregateWithDifferentColumnDefinitionThrowsException() {
         SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
-        TableMetaData firstTableMetaData = createTableMetaData("foo_tbl", Collections.singletonList(createColumnMetaData("foo_col", false)), Collections.emptyList(), Collections.emptyList());
-        TableMetaData secondTableMetaData = createTableMetaData("foo_tbl", Collections.singletonList(createColumnMetaData("foo_col", true)), Collections.emptyList(), Collections.emptyList());
+        TableMetaData firstTableMetaData = new TableMetaData("foo_tbl", Collections.singletonList(createColumnMetaData("foo_col", false)), Collections.emptyList(), Collections.emptyList());
+        TableMetaData secondTableMetaData = new TableMetaData("foo_tbl", Collections.singletonList(createColumnMetaData("foo_col", true)), Collections.emptyList(), Collections.emptyList());
         RuleAndStorageMetaDataMismatchedException actual = assertThrows(RuleAndStorageMetaDataMismatchedException.class,
                 () -> aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData))));
         assertTrue(actual.getMessage().contains("foo_tbl"));
@@ -155,8 +155,8 @@ class SchemaTableMetaDataAggregatorTest {
         SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
         Collection<ColumnMetaData> firstColumns = Arrays.asList(createColumnMetaData("foo_col_a", false), createColumnMetaData("foo_col_b", false));
         Collection<ColumnMetaData> secondColumns = Arrays.asList(createColumnMetaData("foo_col_b", false), createColumnMetaData("foo_col_a", false));
-        TableMetaData firstTableMetaData = createTableMetaData("foo_tbl", firstColumns, Collections.emptyList(), Collections.emptyList());
-        TableMetaData secondTableMetaData = createTableMetaData("foo_tbl", secondColumns, Collections.emptyList(), Collections.emptyList());
+        TableMetaData firstTableMetaData = new TableMetaData("foo_tbl", firstColumns, Collections.emptyList(), Collections.emptyList());
+        TableMetaData secondTableMetaData = new TableMetaData("foo_tbl", secondColumns, Collections.emptyList(), Collections.emptyList());
         RuleAndStorageMetaDataMismatchedException actual = assertThrows(RuleAndStorageMetaDataMismatchedException.class,
                 () -> aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData))));
         assertTrue(actual.getMessage().contains("foo_tbl"));
@@ -170,6 +170,10 @@ class SchemaTableMetaDataAggregatorTest {
         RuleAndStorageMetaDataMismatchedException actual = assertThrows(RuleAndStorageMetaDataMismatchedException.class,
                 () -> aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData))));
         assertTrue(actual.getMessage().contains("foo_tbl"));
+    }
+    
+    private TableMetaData createTableMetaDataWithType(final String tableName, final TableType type) {
+        return new TableMetaData(tableName, Collections.singletonList(createColumnMetaData("foo_col", false)), Collections.emptyList(), Collections.emptyList(), type);
     }
     
     @Test
@@ -197,15 +201,6 @@ class SchemaTableMetaDataAggregatorTest {
     private TableMetaData createTableMetaData(final String tableName, final Collection<IndexMetaData> indexes, final Collection<ConstraintMetaData> constraints) {
         ColumnMetaData columnMetaData = new ColumnMetaData("foo_col", Types.INTEGER, true, false, true, true, false, false);
         return new TableMetaData(tableName, Collections.singleton(columnMetaData), indexes, constraints);
-    }
-    
-    private TableMetaData createTableMetaData(final String tableName, final Collection<ColumnMetaData> columns, final Collection<IndexMetaData> indexes,
-                                              final Collection<ConstraintMetaData> constraints) {
-        return new TableMetaData(tableName, columns, indexes, constraints);
-    }
-    
-    private TableMetaData createTableMetaDataWithType(final String tableName, final TableType type) {
-        return new TableMetaData(tableName, Collections.singletonList(createColumnMetaData("foo_col", false)), Collections.emptyList(), Collections.emptyList(), type);
     }
     
     private ColumnMetaData createColumnMetaData(final String columnName, final boolean nullable) {
