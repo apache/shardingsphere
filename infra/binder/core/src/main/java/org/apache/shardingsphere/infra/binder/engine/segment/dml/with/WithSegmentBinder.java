@@ -18,11 +18,14 @@
 package org.apache.shardingsphere.infra.binder.engine.segment.dml.with;
 
 import com.cedarsoftware.util.CaseInsensitiveMap.CaseInsensitiveString;
+import com.cedarsoftware.util.CaseInsensitiveSet;
 import com.google.common.collect.Multimap;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.TableSegmentBinderContext;
 import org.apache.shardingsphere.infra.binder.engine.statement.SQLStatementBinderContext;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
+import org.apache.shardingsphere.infra.exception.kernel.syntax.DuplicateCommonTableExpressionAliasException;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonTableExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.WithSegment;
 
@@ -45,11 +48,24 @@ public final class WithSegmentBinder {
      */
     public static WithSegment bind(final WithSegment segment, final SQLStatementBinderContext binderContext,
                                    final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
+        if (CommonTableExpressionSegmentBinder.isCTENameShadowingSupported(binderContext)) {
+            checkAliasesInWithClause(segment, binderContext);
+        }
         Collection<CommonTableExpressionSegment> boundCommonTableExpressions = new LinkedList<>();
         for (CommonTableExpressionSegment each : segment.getCommonTableExpressions()) {
             CommonTableExpressionSegment boundCommonTableExpression = CommonTableExpressionSegmentBinder.bind(each, binderContext, tableBinderContexts, segment.isRecursive());
             boundCommonTableExpressions.add(boundCommonTableExpression);
         }
         return new WithSegment(segment.getStartIndex(), segment.getStopIndex(), boundCommonTableExpressions, segment.isRecursive());
+    }
+    
+    private static void checkAliasesInWithClause(final WithSegment segment, final SQLStatementBinderContext binderContext) {
+        Collection<CommonTableExpressionSegment> commonTableExpressions = segment.getCommonTableExpressions();
+        Collection<String> aliases = new CaseInsensitiveSet<>(commonTableExpressions.size(), 1F);
+        for (CommonTableExpressionSegment each : commonTableExpressions) {
+            each.getAliasName().ifPresent(alias -> ShardingSpherePreconditions.checkState(
+                    aliases.add(alias) && (!segment.isRecursive() || !binderContext.getExternalTableBinderContexts().containsKey(CaseInsensitiveString.of(alias))),
+                    () -> new DuplicateCommonTableExpressionAliasException(alias)));
+        }
     }
 }

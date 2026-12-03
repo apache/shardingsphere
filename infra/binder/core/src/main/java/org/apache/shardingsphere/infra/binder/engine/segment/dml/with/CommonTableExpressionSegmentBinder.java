@@ -22,6 +22,8 @@ import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.engine.segment.SegmentType;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.CommonTableExpressionDataModificationBinder;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.expression.type.ColumnSegmentBinder;
@@ -75,18 +77,27 @@ public final class CommonTableExpressionSegmentBinder {
         ShardingSpherePreconditions.checkState(null == segment.getDataModification() || segment.getDataModification() instanceof InsertStatement
                 || segment.getDataModification() instanceof UpdateStatement || segment.getDataModification() instanceof DeleteStatement,
                 () -> new UnsupportedSQLOperationException("Data-modifying common table expressions"));
-        if (segment.getAliasName().isPresent()) {
+        boolean cteNameShadowingSupported = isCTENameShadowingSupported(binderContext);
+        if (!cteNameShadowingSupported && segment.getAliasName().isPresent()) {
             ShardingSpherePreconditions.checkState(!binderContext.getCommonTableExpressionsSegmentsUniqueAliases().contains(segment.getAliasName().get()),
                     () -> new DuplicateCommonTableExpressionAliasException(segment.getAliasName().get()));
             binderContext.getCommonTableExpressionsSegmentsUniqueAliases().add(segment.getAliasName().get());
         }
         if (null != segment.getDataModification()) {
-            return CommonTableExpressionDataModificationBinder.bind(segment, binderContext, tableBinderContexts);
+            CommonTableExpressionSegment result = CommonTableExpressionDataModificationBinder.bind(segment, binderContext, tableBinderContexts);
+            if (cteNameShadowingSupported && segment.getAliasName().isPresent()) {
+                CaseInsensitiveString alias = CaseInsensitiveString.of(segment.getAliasName().get());
+                binderContext.getExternalTableBinderContexts().replaceValues(alias, tableBinderContexts.get(alias));
+            }
+            return result;
         }
         if (recursive && segment.getAliasName().isPresent()) {
             SimpleTableSegmentBinderContext recursiveTableBinderContext =
                     new SimpleTableSegmentBinderContext(createRecursiveWithProjections(segment, binderContext), TableSourceType.TEMPORARY_TABLE);
             tableBinderContexts.put(CaseInsensitiveString.of(segment.getAliasName().get()), recursiveTableBinderContext);
+            if (cteNameShadowingSupported) {
+                binderContext.getExternalTableBinderContexts().removeAll(CaseInsensitiveString.of(segment.getAliasName().get()));
+            }
             binderContext.getExternalTableBinderContexts().put(CaseInsensitiveString.of(segment.getAliasName().get()), recursiveTableBinderContext);
         }
         SubqueryTableSegment subqueryTableSegment = new SubqueryTableSegment(segment.getStartIndex(), segment.getStopIndex(), segment.getSubquery());
@@ -104,8 +115,19 @@ public final class CommonTableExpressionSegmentBinder {
         segment.getCycleColumns().forEach(each -> result.getCycleColumns().add(ColumnSegmentBinder.bind(
                 each, SegmentType.DEFINITION_COLUMNS, binderContext, currentTableBinderContexts, LinkedHashMultimap.create())));
         putTableBinderContext(segment, tableBinderContexts, recursive);
-        putExternalTableBinderContext(segment, binderContext, recursive, currentTableBinderContexts);
+        putExternalTableBinderContext(segment, binderContext, recursive || cteNameShadowingSupported, currentTableBinderContexts);
         return result;
+    }
+    
+    /**
+     * Judge whether the SQL dialect allows a nested CTE to shadow an enclosing CTE name.
+     *
+     * @param binderContext SQL statement binder context
+     * @return whether CTE name shadowing is supported
+     */
+    @HighFrequencyInvocation
+    public static boolean isCTENameShadowingSupported(final SQLStatementBinderContext binderContext) {
+        return new DatabaseTypeRegistry(binderContext.getSqlStatement().getDatabaseType()).getDialectDatabaseMetaData().getSQLOption().isSupportCTENameShadowing();
     }
     
     private static Multimap<CaseInsensitiveString, TableSegmentBinderContext> createCurrentTableBinderContexts(final Collection<ColumnSegment> columns,
@@ -150,8 +172,18 @@ public final class CommonTableExpressionSegmentBinder {
     }
     
     private static SelectStatement bindAnchorSelect(final CommonTableExpressionSegment segment, final SQLStatementBinderContext binderContext) {
-        return new SelectStatementBinder().bind(segment.getSubquery().getSelect().getCombine()
-                .map(optional -> optional.getLeft().getSelect()).orElse(segment.getSubquery().getSelect()), binderContext);
+        SelectStatement select = segment.getSubquery().getSelect();
+        SelectStatement anchor = select.getCombine().map(optional -> optional.getLeft().getSelect()).orElse(select);
+        SQLStatementBinderContext anchorBinderContext = binderContext;
+        if (isCTENameShadowingSupported(binderContext)) {
+            anchorBinderContext = new SQLStatementBinderContext(binderContext.getMetaData(), binderContext.getCurrentDatabaseName(), binderContext.getHintValueContext(), anchor,
+                    binderContext.getCurrentSchema());
+            anchorBinderContext.getExternalTableBinderContexts().putAll(binderContext.getExternalTableBinderContexts());
+            if (select.getCombine().isPresent() && select.getWith().isPresent()) {
+                WithSegmentBinder.bind(select.getWith().get(), anchorBinderContext, LinkedHashMultimap.create());
+            }
+        }
+        return new SelectStatementBinder().bind(anchor, anchorBinderContext);
     }
     
     private static Collection<ProjectionSegment> createBoundDefinitionColumns(final Collection<ColumnSegment> definitionColumns, final Collection<ProjectionSegment> projectionSegments) {
@@ -199,12 +231,12 @@ public final class CommonTableExpressionSegmentBinder {
         }
     }
     
-    private static void putExternalTableBinderContext(final CommonTableExpressionSegment segment, final SQLStatementBinderContext binderContext,
-                                                      final boolean recursive, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts) {
+    private static void putExternalTableBinderContext(final CommonTableExpressionSegment segment, final SQLStatementBinderContext binderContext, final boolean replaceExisting,
+                                                      final Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts) {
         if (!segment.getAliasName().isPresent()) {
             return;
         }
-        if (recursive) {
+        if (replaceExisting) {
             binderContext.getExternalTableBinderContexts().removeAll(CaseInsensitiveString.of(segment.getAliasName().get()));
         }
         binderContext.getExternalTableBinderContexts().putAll(CaseInsensitiveString.of(segment.getAliasName().get()), currentTableBinderContexts.values());

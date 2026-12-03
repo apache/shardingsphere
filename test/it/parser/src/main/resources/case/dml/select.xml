@@ -18084,4 +18084,48 @@
             </expression-projection>
         </projections>
     </select>
+
+    <select sql-case-id="select_scientific_literal_1e0_firebird">
+        <projections start-index="7" stop-index="9">
+            <expression-projection text="1" start-index="7" stop-index="9">
+                <expr>
+                    <literal-expression value="1" start-index="7" stop-index="9" />
+                </expr>
+            </expression-projection>
+        </projections>
+        <from>
+            <simple-table name="RDB$DATABASE" start-index="16" stop-index="27" />
+        </from>
+    </select>
+
+    <select sql-case-id="select_scientific_literal_1E20_firebird">
+        <projections start-index="7" stop-index="10">
+            <expression-projection text="1E+20" start-index="7" stop-index="10">
+                <expr>
+                    <literal-expression value="1E+20" start-index="7" stop-index="10" />
+                </expr>
+            </expression-projection>
+        </projections>
+        <from>
+            <simple-table name="RDB$DATABASE" start-index="17" stop-index="28" />
+        </from>
+    </select>
+
+    <select sql-case-id="select_identifier_e10_firebird">
+        <projections start-index="7" stop-index="9">
+            <column-projection name="e10" start-index="7" stop-index="9" />
+        </projections>
+        <from>
+            <simple-table name="t_order" start-index="16" stop-index="22" />
+        </from>
+    </select>
+
+    <select sql-case-id="select_quoted_identifier_1e_firebird">
+        <projections start-index="7" stop-index="10">
+            <column-projection name="1e" start-delimiter="&quot;" end-delimiter="&quot;" start-index="7" stop-index="10" />
+        </projections>
+        <from>
+            <simple-table name="t_order" start-index="17" stop-index="23" />
+        </from>
+    </select>
 </sql-parser-test-cases>

@@ -17,19 +17,24 @@
 
 package org.apache.shardingsphere.proxy.backend.mysql.response.header.query;
 
+import com.mysql.cj.conf.PropertyKey;
+import com.mysql.cj.jdbc.JdbcConnection;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeFactory;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLBinaryColumnType;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetMetaData;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
+import org.apache.shardingsphere.proxy.backend.mysql.connector.jdbc.MySQLYearQueryResult;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeaderBuilder;
 import org.apache.shardingsphere.sqlfederation.rule.SQLFederationRule;
 
+import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
@@ -45,6 +50,8 @@ public final class MySQLQueryHeaderBuilder implements QueryHeaderBuilder {
     public static final String COLUMN_TYPE = "columnType";
     
     public static final String DECIMALS = "decimals";
+    
+    public static final String TIMESTAMP_INSTANT = "timestampInstant";
     
     @Override
     @HighFrequencyInvocation
@@ -88,7 +95,15 @@ public final class MySQLQueryHeaderBuilder implements QueryHeaderBuilder {
     @Override
     @HighFrequencyInvocation
     public void appendProtocolAttributes(final Collection<QueryHeader> queryHeaders, final ResultSet resultSet) throws SQLException {
-        if (ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getSingleRule(SQLFederationRule.class).isSqlFederationEnabled()) {
+        boolean federationEnabled =
+                ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getSingleRule(SQLFederationRule.class).isSqlFederationEnabled();
+        for (QueryHeader each : queryHeaders) {
+            if (isTimestamp(each)) {
+                appendTimestampInstant(queryHeaders, resultSet);
+                break;
+            }
+        }
+        if (federationEnabled) {
             return;
         }
         DatabaseType storageType = null;
@@ -112,6 +127,42 @@ public final class MySQLQueryHeaderBuilder implements QueryHeaderBuilder {
         }
     }
     
+    private boolean isTimestamp(final QueryHeader queryHeader) {
+        return Types.TIMESTAMP == queryHeader.getColumnType() && "TIMESTAMP".equalsIgnoreCase(queryHeader.getColumnTypeName());
+    }
+    
+    private void appendTimestampInstant(final Collection<QueryHeader> queryHeaders, final ResultSet resultSet) throws SQLException {
+        Connection connection = resultSet.getStatement().getConnection();
+        if (!isTimestampInstantPreserved(connection)) {
+            return;
+        }
+        for (QueryHeader each : queryHeaders) {
+            if (isTimestamp(each)) {
+                each.getProtocolAttributes().put(TIMESTAMP_INSTANT, true);
+            }
+        }
+    }
+    
+    /**
+     * Check whether the driver preserves TIMESTAMP instants using UTC or the server time zone.
+     *
+     * @param connection backend connection
+     * @return whether TIMESTAMP instants are preserved without using the JVM default time zone
+     * @throws SQLException if the connection wrapper cannot be inspected or unwrapped
+     */
+    @HighFrequencyInvocation
+    public static boolean isTimestampInstantPreserved(final Connection connection) throws SQLException {
+        if (!PreserveInstantsSupport.SUPPORTED || !connection.isWrapperFor(JdbcConnection.class)) {
+            return false;
+        }
+        JdbcConnection jdbcConnection = connection.unwrap(JdbcConnection.class);
+        if (!jdbcConnection.getPropertySet().getBooleanProperty(PropertyKey.preserveInstants).getValue()) {
+            return false;
+        }
+        String connectionTimeZone = jdbcConnection.getPropertySet().getStringProperty(PropertyKey.connectionTimeZone).getValue();
+        return "UTC".equals(connectionTimeZone) || "SERVER".equals(connectionTimeZone);
+    }
+    
     /**
      * Append fractional precision for native MySQL DATETIME and TIMESTAMP headers.
      *
@@ -126,6 +177,21 @@ public final class MySQLQueryHeaderBuilder implements QueryHeaderBuilder {
     }
     
     @Override
+    @HighFrequencyInvocation
+    public void appendQueryResultProtocolAttributes(final Collection<QueryHeader> queryHeaders, final QueryResult queryResult) throws SQLException {
+        if (!(queryResult instanceof MySQLYearQueryResult)) {
+            return;
+        }
+        MySQLYearQueryResult mysqlQueryResult = (MySQLYearQueryResult) queryResult;
+        int columnIndex = 0;
+        for (QueryHeader each : queryHeaders) {
+            if (mysqlQueryResult.isYearColumn(++columnIndex)) {
+                each.getProtocolAttributes().put(COLUMN_TYPE, MySQLBinaryColumnType.YEAR);
+            }
+        }
+    }
+    
+    @Override
     public String getDatabaseType() {
         return "MySQL";
     }
@@ -134,5 +200,22 @@ public final class MySQLQueryHeaderBuilder implements QueryHeaderBuilder {
     @Override
     public boolean isDefault() {
         return true;
+    }
+    
+    private static final class PreserveInstantsSupport {
+        
+        private static final boolean SUPPORTED = isSupported();
+        
+        private static boolean isSupported() {
+            try {
+                Class<?> jdbcConnection = Class.forName("com.mysql.cj.jdbc.JdbcConnection", false, MySQLQueryHeaderBuilder.class.getClassLoader());
+                Class<?> propertyKey = Class.forName("com.mysql.cj.conf.PropertyKey", false, jdbcConnection.getClassLoader());
+                propertyKey.getField("preserveInstants");
+                jdbcConnection.getMethod("getPropertySet").getReturnType().getMethod("getBooleanProperty", propertyKey);
+                return true;
+            } catch (final ClassNotFoundException | NoSuchFieldException | NoSuchMethodException ignored) {
+                return false;
+            }
+        }
     }
 }

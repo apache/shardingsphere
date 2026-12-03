@@ -25,6 +25,11 @@ import org.apache.shardingsphere.database.connector.core.metadata.database.metad
 public final class OpenGaussSQLOption implements DialectSQLOption {
     
     @Override
+    public boolean isSupportCTENameShadowing() {
+        return true;
+    }
+    
+    @Override
     public boolean isSupportWholeRowProjection() {
         return true;
     }
