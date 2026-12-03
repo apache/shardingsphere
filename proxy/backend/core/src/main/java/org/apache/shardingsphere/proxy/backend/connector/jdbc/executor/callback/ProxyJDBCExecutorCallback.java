@@ -20,6 +20,7 @@ package org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.callback
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMode;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.driver.jdbc.JDBCExecutorCallback;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.ExecuteResult;
@@ -67,11 +68,8 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
     public ExecuteResult executeSQL(final String sql, final Statement statement, final ConnectionMode connectionMode, final DatabaseType storageType) throws SQLException {
         hasMetaData = fetchMetaData && !hasMetaData;
         databaseProxyConnector.add(statement);
-        // The client may have disconnected while this task was queued. The disconnect cleanup has already run and may have
-        // missed this statement, so abandon the execution before it reaches the database instead of starting a new backend operation.
-        if (databaseProxyConnector.isDisconnected()) {
-            throw new SQLException(String.format("Execution aborted because frontend channel disconnected, SQL: %s", sql));
-        }
+        ShardingSpherePreconditions.checkState(!databaseProxyConnector.isDisconnected(),
+                () -> new SQLException(String.format("Execution aborted because frontend channel disconnected, SQL: %s", sql)));
         if (execute(sql, statement, isReturnGeneratedKeys)) {
             ResultSet resultSet = statement.getResultSet();
             databaseProxyConnector.add(resultSet);

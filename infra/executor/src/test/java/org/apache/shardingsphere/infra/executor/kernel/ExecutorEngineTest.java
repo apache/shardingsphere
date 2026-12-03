@@ -33,11 +33,18 @@ import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 class ExecutorEngineTest {
@@ -102,6 +109,11 @@ class ExecutorEngineTest {
         // Future.get() that follows throws InterruptedException. A future that has already
         // completed hands back its value even with the flag set, hence the block.
         ExecutorCallback<Object, String> interruptingFirstCallback = (inputs, isTrunkThread, processId) -> {
+            try {
+                asyncStarted.await(30L, TimeUnit.SECONDS);
+            } catch (final InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
             Thread.currentThread().interrupt();
             return Collections.singletonList("succeed");
         };
@@ -121,6 +133,47 @@ class ExecutorEngineTest {
             Thread.interrupted();
             neverReleased.countDown();
             asyncStarted.await(30L, TimeUnit.SECONDS);
+        }
+    }
+    
+    @Test
+    void assertParallelExecuteAwaitsAsyncGroupsWhenSyncFails() throws Exception {
+        CountDownLatch asyncStarted = new CountDownLatch(1);
+        CountDownLatch asyncRelease = new CountDownLatch(1);
+        CountDownLatch syncThrown = new CountDownLatch(1);
+        AtomicBoolean asyncCompleted = new AtomicBoolean(false);
+        SQLException expected = new SQLException("sync");
+        ExecutorCallback<Object, String> throwingFirstCallback = (inputs, isTrunkThread, processId) -> {
+            try {
+                asyncStarted.await(30L, TimeUnit.SECONDS);
+            } catch (final InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            syncThrown.countDown();
+            throw expected;
+        };
+        ExecutorCallback<Object, String> blockingCallback = (inputs, isTrunkThread, processId) -> {
+            asyncStarted.countDown();
+            try {
+                asyncRelease.await(30L, TimeUnit.SECONDS);
+            } catch (final InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            asyncCompleted.set(true);
+            return Collections.singletonList("succeed");
+        };
+        ExecutorService executorService = Executors.newSingleThreadExecutor();
+        try {
+            Future<List<String>> future = executorService.submit(() -> executorEngine.execute(executionGroupContext, throwingFirstCallback, blockingCallback, false));
+            assertTrue(asyncStarted.await(30L, TimeUnit.SECONDS));
+            assertTrue(syncThrown.await(30L, TimeUnit.SECONDS));
+            assertFalse(future.isDone());
+            asyncRelease.countDown();
+            ExecutionException actual = assertThrows(ExecutionException.class, future::get);
+            assertThat(actual.getCause(), is(expected));
+            assertTrue(asyncCompleted.get());
+        } finally {
+            executorService.shutdownNow();
         }
     }
 }

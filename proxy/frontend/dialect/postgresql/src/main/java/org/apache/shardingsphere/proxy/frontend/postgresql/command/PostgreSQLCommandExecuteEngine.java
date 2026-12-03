@@ -89,11 +89,9 @@ public final class PostgreSQLCommandExecuteEngine implements CommandExecuteEngin
     
     private void drainQueryData(final QueryCommandExecutor queryCommandExecutor) throws SQLException {
         try {
-            // CHECKSTYLE:OFF
             while (queryCommandExecutor.next()) {
-                // The client is gone, but the command thread must consume the remaining stream before closing the result set.
+                continue;
             }
-            // CHECKSTYLE:ON
         } catch (final SQLException ex) {
             log.debug("Swallowed exception from backend read loop after frontend channel disconnected: {}", ex.getMessage());
         }

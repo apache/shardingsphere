@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.proxy.backend.connector;
 
+import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.DialectDatabaseMetaData;
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.option.transaction.DDLCommitPolicy;
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.option.transaction.DialectTransactionOption;
@@ -103,6 +104,7 @@ import java.util.stream.Collectors;
 /**
  * Standard database proxy connector.
  */
+@Slf4j
 public final class StandardDatabaseProxyConnector implements DatabaseProxyConnector {
     
     private final JDBCDriverType driverType;
@@ -122,6 +124,8 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     private final Collection<Statement> cachedStatements = Collections.newSetFromMap(new ConcurrentHashMap<>());
     
     private final Collection<ResultSet> cachedResultSets = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    
+    private final Object lifecycleLock = new Object();
     
     private List<QueryHeader> queryHeaders;
     
@@ -369,45 +373,13 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     
     @Override
     public void close() throws SQLException {
-        Collection<SQLException> result = new LinkedList<>();
-        result.addAll(closeResultSets());
-        result.addAll(closeStatements());
-        closeSQLFederationEngine().ifPresent(result::add);
-        throwIfNotEmpty(result);
-    }
-    
-    @Override
-    public boolean isDisconnected() {
-        return databaseConnectionManager.getClosed().get();
-    }
-    
-    @Override
-    public void cancel() throws SQLException {
-        throwIfNotEmpty(cancelStatements());
-    }
-    
-    private void throwIfNotEmpty(final Collection<SQLException> exceptions) throws SQLException {
-        if (exceptions.isEmpty()) {
-            return;
+        synchronized (lifecycleLock) {
+            Collection<SQLException> result = new LinkedList<>();
+            result.addAll(closeResultSets());
+            result.addAll(closeStatements());
+            closeSQLFederationEngine().ifPresent(result::add);
+            throwIfNotEmpty(result);
         }
-        SQLException ex = new SQLException();
-        exceptions.forEach(ex::setNextException);
-        throw ex;
-    }
-    
-    private Collection<SQLException> cancelStatements() {
-        Collection<SQLException> result = new LinkedList<>();
-        for (Statement each : cachedStatements) {
-            if (isCachedPreparedStatement(each) || isClosed(each)) {
-                continue;
-            }
-            try {
-                each.cancel();
-            } catch (final SQLException ex) {
-                result.add(ex);
-            }
-        }
-        return result;
     }
     
     private Collection<SQLException> closeResultSets() {
@@ -463,5 +435,45 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
             }
         }
         return Optional.empty();
+    }
+    
+    private void throwIfNotEmpty(final Collection<SQLException> exceptions) throws SQLException {
+        if (exceptions.isEmpty()) {
+            return;
+        }
+        SQLException ex = new SQLException();
+        exceptions.forEach(ex::setNextException);
+        throw ex;
+    }
+    
+    @Override
+    public boolean isDisconnected() {
+        return databaseConnectionManager.getClosed().get();
+    }
+    
+    @Override
+    public void cancel() throws SQLException {
+        synchronized (lifecycleLock) {
+            throwIfNotEmpty(cancelStatements());
+        }
+    }
+    
+    private Collection<SQLException> cancelStatements() {
+        Collection<SQLException> result = new LinkedList<>();
+        for (Statement each : cachedStatements) {
+            if (isCachedPreparedStatement(each) || isClosed(each)) {
+                continue;
+            }
+            try {
+                each.cancel();
+            } catch (final SQLException ex) {
+                result.add(ex);
+                // CHECKSTYLE:OFF
+            } catch (final Exception ex) {
+                // CHECKSTYLE:ON
+                log.warn("Failed to cancel statement, continue cancelling the rest.", ex);
+            }
+        }
+        return result;
     }
 }

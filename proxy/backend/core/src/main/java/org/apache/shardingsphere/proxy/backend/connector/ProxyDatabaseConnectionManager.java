@@ -382,6 +382,10 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
                     ((DatabaseProxyConnector) each).cancel();
                 } catch (final SQLException ex) {
                     result.add(ex);
+                    // CHECKSTYLE:OFF
+                } catch (final Exception ex) {
+                    // CHECKSTYLE:ON
+                    log.warn("Failed to cancel connector, continue cancelling the rest.", ex);
                 }
             }
         }

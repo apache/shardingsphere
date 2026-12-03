@@ -724,6 +724,15 @@ class ProxyDatabaseConnectionManagerTest {
     }
     
     @Test
+    void assertCloseAllResourcesWhileCommandExecutingWithCancelRuntimeFailure() throws SQLException {
+        DatabaseProxyConnector connector = mock(DatabaseProxyConnector.class);
+        doThrow(new NullPointerException("cancel")).when(connector).cancel();
+        getProxyBackendHandlers().add(connector);
+        databaseConnectionManager.markCommandExecuting();
+        assertTrue(databaseConnectionManager.closeAllResources().isEmpty());
+    }
+    
+    @Test
     void assertCloseExecutionResourcesWhileCancelling() throws SQLException, BackendConnectionException, InterruptedException, ExecutionException {
         CountDownLatch cancelStarted = new CountDownLatch(1);
         CountDownLatch connectionClosed = new CountDownLatch(1);

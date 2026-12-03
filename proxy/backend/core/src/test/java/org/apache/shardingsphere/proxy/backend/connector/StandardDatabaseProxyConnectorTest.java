@@ -122,7 +122,12 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Optional;
 import java.util.Properties;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -140,6 +145,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
@@ -891,10 +897,52 @@ class StandardDatabaseProxyConnectorTest {
     }
     
     @Test
-    void assertIsDisconnected() throws SQLException {
+    void assertCancelIgnoresNonSqlException() throws SQLException {
         DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
-        when(databaseConnectionManager.getClosed()).thenReturn(new AtomicBoolean(true));
-        assertTrue(engine.isDisconnected());
+        doThrow(new NullPointerException("cancel")).when(statement).cancel();
+        engine.add(statement);
+        engine.cancel();
+        verify(statement).cancel();
+    }
+    
+    @Test
+    void assertCancelAndCloseAreSerialized() throws SQLException, InterruptedException, ExecutionException {
+        CountDownLatch cancelStarted = new CountDownLatch(1);
+        CountDownLatch cancelRelease = new CountDownLatch(1);
+        CountDownLatch closeFinished = new CountDownLatch(1);
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        doAnswer(invocation -> {
+            cancelStarted.countDown();
+            cancelRelease.await(5L, TimeUnit.SECONDS);
+            return null;
+        }).when(statement).cancel();
+        engine.add(statement);
+        ExecutorService executorService = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> cancelFuture = executorService.submit(() -> {
+                try {
+                    engine.cancel();
+                } catch (final SQLException ex) {
+                    throw new IllegalStateException(ex);
+                }
+            });
+            assertTrue(cancelStarted.await(5L, TimeUnit.SECONDS));
+            Future<?> closeFuture = executorService.submit(() -> {
+                try {
+                    engine.close();
+                } catch (final SQLException ex) {
+                    throw new IllegalStateException(ex);
+                }
+                closeFinished.countDown();
+            });
+            assertFalse(closeFinished.await(100L, TimeUnit.MILLISECONDS));
+            cancelRelease.countDown();
+            cancelFuture.get();
+            closeFuture.get();
+        } finally {
+            executorService.shutdownNow();
+        }
+        verify(statement).close();
     }
     
     @Test
