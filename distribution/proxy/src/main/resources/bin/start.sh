@@ -214,6 +214,8 @@ MAIN_CLASS="${MAIN_CLASS} ${PORT} ${CONF_PATH} ${ADDRESSES}"
 
 echo "The classpath is ${CLASS_PATH}"
 echo "main class ${MAIN_CLASS}"
+echo "JAVA_OPTS: ${JAVA_OPTS}"
+echo "JAVA_MEM_OPTS: ${JAVA_MEM_OPTS}"
 
 if [ -n "${IS_DOCKER}" ]; then
   exec $JAVA ${JAVA_OPTS} ${JAVA_MEM_OPTS} -classpath ${CLASS_PATH} ${AGENT_PARAM} ${MAIN_CLASS}
