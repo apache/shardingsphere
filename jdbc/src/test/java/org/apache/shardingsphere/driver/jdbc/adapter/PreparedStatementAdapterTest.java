@@ -21,6 +21,7 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.driver.jdbc.core.connection.ShardingSphereConnection;
 import org.apache.shardingsphere.driver.jdbc.core.statement.ShardingSpherePreparedStatement;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
+import org.apache.shardingsphere.infra.executor.sql.context.NationalCharacterString;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.parser.rule.SQLParserRule;
@@ -54,6 +55,7 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class PreparedStatementAdapterTest {
@@ -131,9 +133,25 @@ class PreparedStatementAdapterTest {
     }
     
     @Test
+    void assertReplaySetString() throws SQLException {
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        shardingSpherePreparedStatement.setString(1, "0");
+        shardingSpherePreparedStatement.replaySetParameter(preparedStatement, shardingSpherePreparedStatement.getParameters());
+        verify(preparedStatement).setObject(1, "0");
+    }
+    
+    @Test
     void assertSetNString() throws SQLException {
         shardingSpherePreparedStatement.setNString(1, "0");
-        assertParameter(shardingSpherePreparedStatement, 1, "0");
+        assertParameter(shardingSpherePreparedStatement, 1, new NationalCharacterString("0"));
+    }
+    
+    @Test
+    void assertReplaySetNString() throws SQLException {
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        shardingSpherePreparedStatement.setNString(1, "0");
+        shardingSpherePreparedStatement.replaySetParameter(preparedStatement, shardingSpherePreparedStatement.getParameters());
+        verify(preparedStatement).setNString(1, "0");
     }
     
     @Test
