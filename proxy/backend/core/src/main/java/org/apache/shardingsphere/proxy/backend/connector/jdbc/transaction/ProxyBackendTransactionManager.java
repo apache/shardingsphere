@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction;
 
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.session.connection.transaction.TransactionConnectionContext;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
@@ -160,6 +161,7 @@ public final class ProxyBackendTransactionManager {
      *
      * @throws SQLException SQL exception thrown while releasing execution connections
      */
+    @HighFrequencyInvocation
     private void reconcileDeferredMetaDataIfAny() throws SQLException {
         if (connection.getDeferredMetaDataRefreshContext().isEmpty()) {
             return;

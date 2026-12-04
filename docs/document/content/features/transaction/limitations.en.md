@@ -17,8 +17,8 @@ The Apache ShardingSphere community chose instead to give the users the ability 
   Every other metadata-changing DDL statement, including schema, view and index statements, is still not supported. When ShardingSphere-Proxy uses openGauss, no metadata-changing DDL statement is supported in transactions.
   Unsupported statements are rejected before execution with SQLSTATE `0A000` to prevent inconsistencies between storage and ShardingSphere metadata after a transaction rollback.
 * `ALTER TABLE ... SET SCHEMA` is not supported in transactions, even though other `ALTER TABLE` forms are, because the destination schema cannot currently be resolved after commit.
-* A statement cannot reference a table created earlier in the same transaction, because the meta data of that table is only applied when the transaction ends.
-  For example `BEGIN; CREATE TABLE t (...); ALTER TABLE t ...;` fails on the second statement.
+* A statement cannot use a structure that DDL changed earlier in the same transaction, such as a newly created table, a column added to an existing table or a renamed table, because the meta data of that structure is only applied when the transaction ends.
+  For example `BEGIN; CREATE TABLE t (...); ALTER TABLE t ...;` and `BEGIN; ALTER TABLE t ADD COLUMN c INT; INSERT INTO t (id, c) VALUES (1, 1);` fail on the second statement.
 * The table DDL support above applies only when every storage unit the statement is routed to keeps DDL transactional.
   A PostgreSQL-protocol session routed to storage that commits DDL implicitly, such as MySQL, keeps the restriction, because the storage would commit the statement while ShardingSphere metadata is still deferred.
 

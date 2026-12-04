@@ -19,6 +19,7 @@ package org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction;
 
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
@@ -65,6 +66,7 @@ public final class DeferredMetaDataRefreshContext {
     /**
      * Clear deferred tables.
      */
+    @HighFrequencyInvocation
     public void clear() {
         deferredTables.clear();
     }
@@ -74,6 +76,7 @@ public final class DeferredMetaDataRefreshContext {
      *
      * @return whether there is no deferred table
      */
+    @HighFrequencyInvocation
     public boolean isEmpty() {
         return deferredTables.isEmpty();
     }

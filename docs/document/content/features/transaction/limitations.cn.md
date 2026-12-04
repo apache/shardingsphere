@@ -16,8 +16,8 @@ Apache ShardingSphere 希望能够将分布式事务的选择权交给使用者�
   其余会改变元数据的 DDL 语句仍不支持，包括 schema、视图和索引语句。ShardingSphere-Proxy 使用 openGauss 时，事务中不支持任何会改变元数据的 DDL 语句。
   不支持的语句会在执行前以 SQLSTATE `0A000` 拒绝，避免事务回滚后存储数据库与 ShardingSphere 元数据不一致。
 * 事务中不支持 `ALTER TABLE ... SET SCHEMA`，即便其它 `ALTER TABLE` 形式都受支持，因为目前无法在提交后解析出目标 schema。
-* 同一事务中，后续语句无法引用该事务内新建的表，因为该表的元数据只在事务结束时才生效。
-  例如 `BEGIN; CREATE TABLE t (...); ALTER TABLE t ...;` 会在第二条语句上失败。
+* 同一事务中，后续语句无法使用该事务内 DDL 已变更的结构，例如新建的表、已有表新增的列或重命名后的表，因为这些结构的元数据只在事务结束时才生效。
+  例如 `BEGIN; CREATE TABLE t (...); ALTER TABLE t ...;` 以及 `BEGIN; ALTER TABLE t ADD COLUMN c INT; INSERT INTO t (id, c) VALUES (1, 1);` 都会在第二条语句上失败。
 * 上述表 DDL 支持仅在语句路由到的每个存储单元都将 DDL 纳入事务时生效。
   PostgreSQL 协议的会话若路由到隐式提交 DDL 的存储库（如 MySQL），仍保留该限制，因为存储库会立即提交语句，而 ShardingSphere 元数据仍处于延迟刷新状态。
 
