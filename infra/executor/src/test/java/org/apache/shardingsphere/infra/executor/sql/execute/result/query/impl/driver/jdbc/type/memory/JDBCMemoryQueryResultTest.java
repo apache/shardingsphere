@@ -23,9 +23,12 @@ import org.apache.shardingsphere.database.connector.core.resultset.DialectResult
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
+import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
 import org.hamcrest.core.Is;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -54,21 +57,27 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(AutoMockExtension.class)
+@StaticMockSettings(DatabaseTypedSPILoader.class)
 class JDBCMemoryQueryResultTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
+    @BeforeEach
+    void setUp() {
+        when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType)).thenReturn(Optional.empty());
+    }
+    
     @Test
     void assertConstructorWithSqlException() throws SQLException {
-        try (ResultSet resultSet = mockResultSet()) {
-            when(resultSet.next()).thenThrow(new SQLException(""));
-            assertThrows(SQLException.class, () -> new JDBCMemoryQueryResult(resultSet, databaseType));
-        }
+        ResultSet resultSet = mock(ResultSet.class, RETURNS_DEEP_STUBS);
+        when(resultSet.next()).thenThrow(new SQLException(""));
+        assertThrows(SQLException.class, () -> new JDBCMemoryQueryResult(resultSet, databaseType));
     }
     
     @Test
@@ -385,6 +394,18 @@ class JDBCMemoryQueryResultTest {
     }
     
     @Test
+    void assertGetAsciiInputStreamWithNonAsciiVarcharAndDialectAsciiStreamCharset() throws SQLException, IOException {
+        ResultSet resultSet = getMockedResultSet(Types.VARCHAR);
+        when(resultSet.getString(1)).thenReturn("é");
+        DialectResultSetMapper dialectResultSetMapper = mock(DialectResultSetMapper.class);
+        when(dialectResultSetMapper.getAsciiStreamCharset()).thenReturn(StandardCharsets.ISO_8859_1);
+        when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType)).thenReturn(Optional.of(dialectResultSetMapper));
+        JDBCMemoryQueryResult queryResult = new JDBCMemoryQueryResult(resultSet, databaseType);
+        queryResult.next();
+        assertThat(ByteStreams.toByteArray(queryResult.getInputStream(1, "Ascii")), is(new byte[]{(byte) 0xE9}));
+    }
+    
+    @Test
     void assertGetInputStreamWithVarBinary() throws SQLException, IOException {
         ResultSet resultSet = getMockedResultSet(Types.VARBINARY);
         when(resultSet.getBytes(1)).thenReturn(new byte[]{1, 2, 3});
@@ -423,12 +444,10 @@ class JDBCMemoryQueryResultTest {
         when(resultSet.getBytes(1)).thenReturn(new byte[]{(byte) 0xCA, (byte) 0xFE});
         DialectResultSetMapper dialectResultSetMapper = mock(DialectResultSetMapper.class);
         when(dialectResultSetMapper.isHexadecimalBinaryCharacterStream()).thenReturn(true);
-        try (MockedStatic<DatabaseTypedSPILoader> ignored = mockStatic(DatabaseTypedSPILoader.class)) {
-            when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType)).thenReturn(Optional.of(dialectResultSetMapper));
-            JDBCMemoryQueryResult queryResult = new JDBCMemoryQueryResult(resultSet, databaseType);
-            queryResult.next();
-            return ByteStreams.toByteArray(queryResult.getInputStream(1, type));
-        }
+        when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType)).thenReturn(Optional.of(dialectResultSetMapper));
+        JDBCMemoryQueryResult queryResult = new JDBCMemoryQueryResult(resultSet, databaseType);
+        queryResult.next();
+        return ByteStreams.toByteArray(queryResult.getInputStream(1, type));
     }
     
     @Test

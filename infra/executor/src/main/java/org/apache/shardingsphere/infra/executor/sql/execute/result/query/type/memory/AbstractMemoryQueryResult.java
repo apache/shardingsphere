@@ -28,6 +28,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.StringReader;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.sql.Blob;
 import java.sql.Clob;
@@ -55,17 +56,21 @@ public abstract class AbstractMemoryQueryResult implements QueryResult {
     
     private final boolean hexadecimalBinaryCharacterStream;
     
+    private final Charset asciiStreamCharset;
+    
     private boolean wasNull;
     
     protected AbstractMemoryQueryResult(final QueryResultMetaData metaData, final Collection<MemoryQueryResultDataRow> rows) {
-        this(metaData, rows, false);
+        this(metaData, rows, false, StandardCharsets.US_ASCII);
     }
     
-    protected AbstractMemoryQueryResult(final QueryResultMetaData metaData, final Collection<MemoryQueryResultDataRow> rows, final boolean hexadecimalBinaryCharacterStream) {
+    protected AbstractMemoryQueryResult(final QueryResultMetaData metaData, final Collection<MemoryQueryResultDataRow> rows, final boolean hexadecimalBinaryCharacterStream,
+                                        final Charset asciiStreamCharset) {
         this.metaData = metaData;
         this.rows = rows.iterator();
         rowCount = rows.size();
         this.hexadecimalBinaryCharacterStream = hexadecimalBinaryCharacterStream;
+        this.asciiStreamCharset = asciiStreamCharset;
     }
     
     @Override
@@ -113,10 +118,10 @@ public abstract class AbstractMemoryQueryResult implements QueryResult {
             return ((Clob) value).getAsciiStream();
         }
         if (value instanceof SQLXML) {
-            return "Ascii".equals(type) ? new ByteArrayInputStream(((SQLXML) value).getString().getBytes(StandardCharsets.US_ASCII)) : ((SQLXML) value).getBinaryStream();
+            return "Ascii".equals(type) ? new ByteArrayInputStream(((SQLXML) value).getString().getBytes(asciiStreamCharset)) : ((SQLXML) value).getBinaryStream();
         }
         // TODO Support connection property character encoding
-        return new ByteArrayInputStream(value.toString().getBytes("Ascii".equals(type) ? StandardCharsets.US_ASCII : StandardCharsets.UTF_8));
+        return new ByteArrayInputStream(value.toString().getBytes("Ascii".equals(type) ? asciiStreamCharset : StandardCharsets.UTF_8));
     }
     
     private InputStream getHexadecimalInputStream(final byte[] value, final String type) {

@@ -19,6 +19,8 @@ package org.apache.shardingsphere.database.connector.oracle.resultset;
 
 import org.apache.shardingsphere.database.connector.core.resultset.DialectResultSetMapper;
 
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -61,6 +63,11 @@ public final class OracleResultSetMapper implements DialectResultSetMapper {
     @Override
     public boolean isHexadecimalBinaryCharacterStream() {
         return true;
+    }
+    
+    @Override
+    public Charset getAsciiStreamCharset() {
+        return StandardCharsets.ISO_8859_1;
     }
     
     @Override
