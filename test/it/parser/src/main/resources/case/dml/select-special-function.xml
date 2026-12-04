@@ -8280,4 +8280,23 @@
             </expression-projection>
         </projections>
     </select>
+    <select sql-case-id="select_count_from_remote_table_in_subquery_oracle">
+        <projections start-index="7" stop-index="49">
+            <subquery-projection start-index="7" stop-index="49" text="(SELECT COUNT(r.id) FROM t_order@db_link r)">
+                <subquery>
+                    <select>
+                        <projections start-index="15" stop-index="25">
+                            <aggregation-projection type="COUNT" expression="COUNT(r.id)" start-index="15" stop-index="25" />
+                        </projections>
+                        <from>
+                            <simple-table name="t_order" alias="r" start-index="32" stop-index="48" db-link="db_link" at="@" />
+                        </from>
+                    </select>
+                </subquery>
+            </subquery-projection>
+        </projections>
+        <from>
+            <simple-table name="dual" start-index="56" stop-index="59" />
+        </from>
+    </select>
 </sql-parser-test-cases>

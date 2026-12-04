@@ -150,4 +150,12 @@
             <sql-statement start-index="65" stop-index="89" statement-class-simple-name="SelectStatement" />
         </sql-statements>
     </plsql-block>
+    <plsql-block sql-case-id="plsql_block_with_package_type_variables_oracle">
+        <package-type-names>
+            <package-name name="foo_pkg" start-index="29" stop-index="35">
+                <owner name="foo_schema" start-index="18" stop-index="27" />
+            </package-name>
+            <package-name name="bar_pkg" start-index="57" stop-index="63" />
+        </package-type-names>
+    </plsql-block>
 </sql-parser-test-cases>

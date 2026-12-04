@@ -1203,7 +1203,7 @@
                         </simple-table>
                     </left>
                     <right>
-                        <simple-table name="dept" alias="b" start-index="74" stop-index="100">
+                        <simple-table name="dept" alias="b" start-index="74" stop-index="100" db-link="hq.example.com">
                             <owner name="jward" start-index="74" stop-index="78" />
                         </simple-table>
                     </right>
