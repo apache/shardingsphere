@@ -23,6 +23,7 @@ import org.apache.shardingsphere.database.connector.core.metadata.database.enums
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.segment.select.orderby.OrderByItem;
 import org.apache.shardingsphere.infra.binder.context.segment.select.pagination.PaginationContext;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.Projection;
@@ -84,6 +85,7 @@ public final class ShardingDQLResultMerger implements ResultMerger {
         return result;
     }
     
+    @HighFrequencyInvocation
     private String getColumnLabel(final QueryResultMetaData metaData, final int columnIndex, final List<Projection> expandProjections) throws SQLException {
         String result = SQLUtils.getExactlyValue(metaData.getColumnLabel(columnIndex));
         if (!result.isEmpty() || !"SQLServer".equals(protocolType.getType())) {
