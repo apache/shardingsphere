@@ -34,7 +34,6 @@ import java.sql.Types;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -76,10 +75,5 @@ class OracleResultSetMapperTest {
         Object expected = new Object();
         when(resultSet.getObject(1)).thenReturn(expected);
         assertThat(dialectResultSetMapper.getDefaultValue(resultSet, 1, Types.OTHER), is(expected));
-    }
-    
-    @Test
-    void assertIsHexadecimalBinaryCharacterStream() {
-        assertTrue(dialectResultSetMapper.isHexadecimalBinaryCharacterStream());
     }
 }

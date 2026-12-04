@@ -20,6 +20,8 @@ package org.apache.shardingsphere.database.connector.core.resultset;
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPI;
 import org.apache.shardingsphere.infra.spi.annotation.SingletonSPI;
 
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Optional;
@@ -80,5 +82,14 @@ public interface DialectResultSetMapper extends DatabaseTypedSPI {
      */
     default boolean isHexadecimalBinaryCharacterStream() {
         return false;
+    }
+    
+    /**
+     * Get charset of ASCII streams converted from character values.
+     *
+     * @return charset of ASCII streams
+     */
+    default Charset getAsciiStreamCharset() {
+        return StandardCharsets.US_ASCII;
     }
 }
