@@ -32,6 +32,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.connectio
 import org.apache.shardingsphere.database.protocol.constant.CommonConstants;
 import org.apache.shardingsphere.database.protocol.firebird.constant.FirebirdAuthenticationMethod;
 import org.apache.shardingsphere.database.protocol.firebird.constant.FirebirdConstant;
+import org.apache.shardingsphere.database.protocol.firebird.constant.protocol.FirebirdConnectionProtocolVersion;
 import org.apache.shardingsphere.database.protocol.firebird.constant.protocol.FirebirdProtocol;
 import org.apache.shardingsphere.database.protocol.firebird.constant.protocol.FirebirdProtocolVersion;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacketType;
@@ -49,6 +50,7 @@ import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.firebird.handler.admin.executor.variable.charset.FirebirdCharacterSets;
 import org.apache.shardingsphere.proxy.frontend.connection.ConnectionIdGenerator;
 import org.apache.shardingsphere.proxy.frontend.firebird.authentication.authenticator.FirebirdAuthenticator;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdLatestObjectRegistry;
 import org.apache.shardingsphere.proxy.frontend.firebird.resource.FirebirdConnectionResourceManager;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
@@ -57,6 +59,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -119,6 +122,48 @@ class FirebirdAuthenticationEngineTest {
         mockProxyContext(rule, true);
         FirebirdPacketPayload payload = mockFirebirdPayload(FirebirdCommandPacketType.CONT_AUTH);
         assertThrows(DatabaseProtocolException.class, () -> authenticationEngine.authenticate(context, payload));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(ints = {5, 7, 0x105})
+    void assertAuthenticateConnectWithLazySend(final int maxType) {
+        assertTrue(authenticateConnectWithMaxType(maxType));
+    }
+    
+    private boolean authenticateConnectWithMaxType(final int maxType) {
+        when(ConnectionIdGenerator.getInstance()).thenReturn(idGenerator);
+        when(idGenerator.nextId()).thenReturn(1);
+        when(FirebirdConnectionResourceManager.getInstance()).thenReturn(connectionResourceManager);
+        authenticationEngine.handshake(context);
+        FirebirdLatestObjectRegistry.getInstance().registerConnection(1);
+        FirebirdLatestObjectRegistry.getInstance().markTransactionAllocated(1);
+        AuthorityRule rule = mock(AuthorityRule.class);
+        ShardingSphereUser user = new ShardingSphereUser("root", "pwd", "");
+        when(rule.findUser(any(Grantee.class))).thenReturn(Optional.of(user));
+        when(rule.getAuthenticatorType(user)).thenReturn("LEGACY_AUTH");
+        mockProxyContext(rule, true);
+        when(context.channel().attr(CommonConstants.CHARSET_ATTRIBUTE_KEY)).thenReturn(mock(Attribute.class));
+        when(context.channel().attr(FirebirdConstant.CONNECTION_PROTOCOL_VERSION)).thenReturn(mock(Attribute.class));
+        FirebirdProtocol protocol = mock(FirebirdProtocol.class);
+        when(protocol.getVersion()).thenReturn(FirebirdProtocolVersion.PROTOCOL_VERSION10);
+        when(protocol.getMaxType()).thenReturn(maxType);
+        try (MockedConstruction<FirebirdConnectPacket> ignored = mockConstruction(FirebirdConnectPacket.class, (mockConnect, construction) -> {
+            when(mockConnect.getUserProtocols()).thenReturn(new ArrayList<>(Collections.singletonList(protocol)));
+            when(mockConnect.getLogin()).thenReturn("root");
+            when(mockConnect.getPlugin()).thenReturn(FirebirdAuthenticationMethod.LEGACY_AUTH);
+        })) {
+            authenticationEngine.authenticate(context, mockFirebirdPayload(FirebirdCommandPacketType.CONNECT));
+            return FirebirdLatestObjectRegistry.getInstance().isLazyTransactionLatest(1);
+        } finally {
+            FirebirdLatestObjectRegistry.getInstance().unregisterConnection(1);
+            FirebirdConnectionProtocolVersion.getInstance().unsetProtocolVersion(1);
+        }
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(ints = {1, 3, 4})
+    void assertAuthenticateConnectWithoutLazySend(final int maxType) {
+        assertFalse(authenticateConnectWithMaxType(maxType));
     }
     
     @ParameterizedTest(name = "{0}")
