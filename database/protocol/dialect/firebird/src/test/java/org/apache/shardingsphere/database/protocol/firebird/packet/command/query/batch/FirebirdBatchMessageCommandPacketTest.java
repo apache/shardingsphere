@@ -21,10 +21,12 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
+import org.firebirdsql.gds.ISCConstants;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.List;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -56,5 +58,25 @@ class FirebirdBatchMessageCommandPacketTest {
                 Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.LONG, Integer.BYTES, 0, 0)));
         assertThat(actual, is(20));
         assertThat(packet.readerIndex(), is(23));
+    }
+    
+    @Test
+    void assertReadParameterValuesWithOctetsText() {
+        ByteBuf data = Unpooled.buffer().writeByte(0).writeZero(3).writeBytes(new byte[]{0, (byte) 0xFF, (byte) 0x80}).writeZero(1);
+        FirebirdBatchColumnDescriptor descriptor = new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.TEXT, 3, ISCConstants.CS_BINARY, 0);
+        List<List<Object>> actual = createPacket(data).readParameterValues(Collections.singletonList(descriptor));
+        assertThat((byte[]) actual.get(0).get(0), is(new byte[]{0, (byte) 0xFF, (byte) 0x80}));
+    }
+    
+    @Test
+    void assertReadParameterValuesWithOctetsVarying() {
+        ByteBuf data = Unpooled.buffer().writeByte(0).writeZero(3).writeInt(3).writeBytes(new byte[]{0, (byte) 0xFF, (byte) 0x80}).writeZero(1);
+        FirebirdBatchColumnDescriptor descriptor = new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.VARYING, 5, ISCConstants.CS_BINARY, 0);
+        List<List<Object>> actual = createPacket(data).readParameterValues(Collections.singletonList(descriptor));
+        assertThat((byte[]) actual.get(0).get(0), is(new byte[]{0, (byte) 0xFF, (byte) 0x80}));
+    }
+    
+    private FirebirdBatchMessageCommandPacket createPacket(final ByteBuf data) {
+        return new FirebirdBatchMessageCommandPacket(new FirebirdPacketPayload(Unpooled.buffer().writeZero(4).writeInt(42).writeInt(1).writeBytes(data), StandardCharsets.UTF_8));
     }
 }
