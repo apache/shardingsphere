@@ -26,8 +26,6 @@ import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
 import org.apache.shardingsphere.infra.session.connection.transaction.TransactionConnectionContext;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
-import org.apache.shardingsphere.mode.exclusive.ExclusiveOperatorEngine;
-import org.apache.shardingsphere.mode.exclusive.callback.ExclusiveOperationVoidCallback;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.proxy.backend.connector.ProxyDatabaseConnectionManager;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.connection.ConnectionPostProcessor;
@@ -58,6 +56,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -70,9 +69,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -105,9 +102,6 @@ class ProxyBackendTransactionManagerTest {
     
     @Mock
     private ConnectionContext connectionContext;
-    
-    @Mock
-    private ExclusiveOperatorEngine exclusiveOperatorEngine;
     
     @BeforeEach
     void setUp() {
@@ -191,39 +185,25 @@ class ProxyBackendTransactionManagerTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideCommitScenarios")
-    void assertCommitScenarios(final String name, final TransactionType transactionType, final boolean needLock, final boolean hasDistributedManager,
+    void assertCommitScenarios(final String name, final TransactionType transactionType, final boolean hasDistributedManager,
                                final boolean exceptionOccurred, final boolean hasHook, final boolean expectDistributedCommit) throws SQLException {
         when(transactionStatus.isInTransaction()).thenReturn(true);
         transactionContext.setExceptionOccur(exceptionOccurred);
         ConnectionSavepointManager savepointManager = mock(ConnectionSavepointManager.class);
         when(ConnectionSavepointManager.getInstance()).thenReturn(savepointManager);
         TransactionHook transactionHook = hasHook ? mock(TransactionHook.class) : null;
-        if (hasHook) {
-            when(transactionHook.isNeedLockWhenCommit(any())).thenReturn(needLock);
-        }
         Map<ShardingSphereRule, TransactionHook> transactionHooks = hasHook ? Collections.singletonMap(mock(ShardingSphereRule.class), transactionHook) : Collections.emptyMap();
         ShardingSphereTransactionManagerEngine transactionManagerEngine = hasDistributedManager ? mock(ShardingSphereTransactionManagerEngine.class) : null;
         if (hasDistributedManager) {
             when(transactionManagerEngine.getTransactionManager(TransactionType.XA)).thenReturn(distributedTransactionManager);
         }
-        if (needLock) {
-            doAnswer(invocation -> {
-                ExclusiveOperationVoidCallback callback = invocation.getArgument(2);
-                callback.execute();
-                return null;
-            }).when(exclusiveOperatorEngine).operate(any(), anyLong(), any());
-        }
         mockProxyContext(transactionType, transactionManagerEngine, transactionHooks);
         ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
         setLocalTransactionManager(transactionManager);
         transactionManager.commit();
-        if (needLock) {
-            verify(exclusiveOperatorEngine).operate(any(), anyLong(), any());
-        } else {
-            verify(exclusiveOperatorEngine, never()).operate(any(), anyLong(), any());
-        }
         if (hasHook) {
             verify(transactionHook).beforeCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+            verify(transactionHook).afterCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
         }
         if (expectDistributedCommit) {
             verify(distributedTransactionManager).commit(exceptionOccurred);
@@ -234,6 +214,72 @@ class ProxyBackendTransactionManagerTest {
         verify(savepointManager).transactionFinished(connection);
         verify(transactionStatus).setInTransaction(false);
         verify(connectionContext).close();
+    }
+    
+    @Test
+    void assertRollbackLocalTransactionAfterBeforeCommitFailed() throws SQLException {
+        ProxyBackendTransactionManager transactionManager = createTransactionManagerWithFailedBeforeCommit(TransactionType.LOCAL);
+        assertThrows(SQLException.class, transactionManager::commit);
+        verify(transactionStatus, never()).setInTransaction(false);
+        transactionManager.rollback();
+        verify(localTransactionManager).rollback();
+        verify(transactionStatus).setInTransaction(false);
+    }
+    
+    @Test
+    void assertRollbackXATransactionAfterBeforeCommitFailed() throws SQLException {
+        ProxyBackendTransactionManager transactionManager = createTransactionManagerWithFailedBeforeCommit(TransactionType.XA);
+        assertThrows(SQLException.class, transactionManager::commit);
+        verify(transactionStatus, never()).setInTransaction(false);
+        transactionManager.rollback();
+        verify(distributedTransactionManager).rollback();
+        verify(transactionStatus).setInTransaction(false);
+    }
+    
+    @Test
+    void assertCommitWhenLaterBeforeCommitFailed() throws SQLException {
+        when(transactionStatus.isInTransaction()).thenReturn(true);
+        TransactionHook firstHook = mock(TransactionHook.class);
+        TransactionHook secondHook = mock(TransactionHook.class);
+        doThrow(SQLException.class).when(secondHook).beforeCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+        mockProxyContext(TransactionType.LOCAL, null, createTransactionHooks(firstHook, secondHook));
+        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
+        setLocalTransactionManager(transactionManager);
+        assertThrows(SQLException.class, transactionManager::commit);
+        verify(localTransactionManager, never()).commit();
+        verify(firstHook).afterCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+        verify(secondHook, never()).afterCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+    }
+    
+    @Test
+    void assertCommitWhenAfterCommitFailed() throws SQLException {
+        when(transactionStatus.isInTransaction()).thenReturn(true);
+        when(ConnectionSavepointManager.getInstance()).thenReturn(mock(ConnectionSavepointManager.class));
+        TransactionHook firstHook = mock(TransactionHook.class);
+        TransactionHook secondHook = mock(TransactionHook.class);
+        IllegalStateException expectedException = new IllegalStateException("foo_error");
+        doThrow(expectedException).when(firstHook).afterCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+        mockProxyContext(TransactionType.LOCAL, null, createTransactionHooks(firstHook, secondHook));
+        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
+        setLocalTransactionManager(transactionManager);
+        assertThat(assertThrows(IllegalStateException.class, transactionManager::commit), is(expectedException));
+        verify(localTransactionManager).commit();
+        verify(secondHook).afterCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+        verify(transactionStatus).setInTransaction(false);
+    }
+    
+    @Test
+    void assertCommitWhenCommitFailed() throws SQLException {
+        when(transactionStatus.isInTransaction()).thenReturn(true);
+        when(ConnectionSavepointManager.getInstance()).thenReturn(mock(ConnectionSavepointManager.class));
+        TransactionHook transactionHook = mock(TransactionHook.class);
+        mockProxyContext(TransactionType.LOCAL, null, Collections.singletonMap(mock(ShardingSphereRule.class), transactionHook));
+        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
+        setLocalTransactionManager(transactionManager);
+        doThrow(SQLException.class).when(localTransactionManager).commit();
+        assertThrows(SQLException.class, transactionManager::commit);
+        verify(transactionHook).afterCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+        verify(transactionStatus).setInTransaction(false);
     }
     
     @Test
@@ -365,6 +411,27 @@ class ProxyBackendTransactionManagerTest {
         verify(savepointManager).releaseSavepoint(connection, "sp");
     }
     
+    private ProxyBackendTransactionManager createTransactionManagerWithFailedBeforeCommit(final TransactionType transactionType) throws SQLException {
+        when(transactionStatus.isInTransaction()).thenReturn(true);
+        when(ConnectionSavepointManager.getInstance()).thenReturn(mock(ConnectionSavepointManager.class));
+        TransactionHook transactionHook = mock(TransactionHook.class);
+        doThrow(SQLException.class).when(transactionHook).beforeCommit(any(), any(DatabaseType.class), anyCollection(), eq(transactionContext));
+        ShardingSphereTransactionManagerEngine transactionManagerEngine = mock(ShardingSphereTransactionManagerEngine.class);
+        when(transactionManagerEngine.getTransactionManager(transactionType)).thenReturn(distributedTransactionManager);
+        mockProxyContext(transactionType, transactionManagerEngine, Collections.singletonMap(mock(ShardingSphereRule.class), transactionHook));
+        ProxyBackendTransactionManager result = new ProxyBackendTransactionManager(databaseConnectionManager);
+        setLocalTransactionManager(result);
+        transactionContext.beginTransaction(transactionType.name(), distributedTransactionManager);
+        return result;
+    }
+    
+    private Map<ShardingSphereRule, TransactionHook> createTransactionHooks(final TransactionHook firstHook, final TransactionHook secondHook) {
+        Map<ShardingSphereRule, TransactionHook> result = new LinkedHashMap<>(2, 1F);
+        result.put(mock(ShardingSphereRule.class), firstHook);
+        result.put(mock(ShardingSphereRule.class), secondHook);
+        return result;
+    }
+    
     private void mockCachedConnections(final Connection... connections) {
         Multimap<String, Connection> cachedConnections = LinkedHashMultimap.create();
         for (Connection each : connections) {
@@ -379,7 +446,6 @@ class ProxyBackendTransactionManagerTest {
         when(transactionRule.getResource()).thenReturn(engine);
         ContextManager contextManager = mock(ContextManager.class, Answers.RETURNS_DEEP_STUBS);
         when(contextManager.getMetaDataContexts().getMetaData().getGlobalRuleMetaData()).thenReturn(new RuleMetaData(Collections.singleton(transactionRule)));
-        when(contextManager.getExclusiveOperatorEngine()).thenReturn(exclusiveOperatorEngine);
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
         when(OrderedSPILoader.<ShardingSphereRule, TransactionHook>getServices(eq(TransactionHook.class), anyCollection())).thenReturn(transactionHooks);
     }
@@ -398,9 +464,9 @@ class ProxyBackendTransactionManagerTest {
     
     private static Stream<Arguments> provideCommitScenarios() {
         return Stream.of(
-                Arguments.of("Local commit without lock", TransactionType.LOCAL, false, false, false, true, false),
-                Arguments.of("Distributed commit with lock", TransactionType.XA, true, true, true, true, true),
-                Arguments.of("XA fallback commit uses local manager", TransactionType.XA, false, false, false, false, false));
+                Arguments.of("Local commit with hook", TransactionType.LOCAL, false, false, true, false),
+                Arguments.of("Distributed commit with hook", TransactionType.XA, true, true, true, true),
+                Arguments.of("XA fallback commit uses local manager", TransactionType.XA, false, false, false, false));
     }
     
     private static Stream<Arguments> provideRollbackScenarios() {
