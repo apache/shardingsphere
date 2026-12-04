@@ -624,6 +624,22 @@ class ShardingDQLResultMergerTest {
         assertThat(((TopAndRowNumberDecoratorMergedResult) actual).getMergedResult(), isA(GroupByMemoryMergedResult.class));
     }
     
+    @Test
+    void assertBuildGroupByMemoryMergedResultWithSQLServerEmptyColumnLabel() throws SQLException {
+        SelectStatement selectStatement = buildSelectStatement(sqlserverDatabaseType);
+        ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
+        projectionsSegment.getProjections().add(new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT(1)"));
+        selectStatement = withProjections(selectStatement, projectionsSegment);
+        SelectStatementContext selectStatementContext = new SelectStatementContext(
+                selectStatement, createShardingSphereMetaData(mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS)), "foo_db", Collections.emptyList());
+        List<QueryResult> queryResults = createQueryResults();
+        when(queryResults.get(0).getMetaData().getColumnLabel(1)).thenReturn("");
+        when(queryResults.get(0).getMetaData().getColumnName(1)).thenReturn("");
+        ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(sqlserverDatabaseType);
+        MergedResult actual = resultMerger.merge(queryResults, selectStatementContext, createSQLServerDatabase(), mock(ConnectionContext.class));
+        assertThat(actual, isA(GroupByMemoryMergedResult.class));
+    }
+    
     private ShardingSphereMetaData createShardingSphereMetaData(final ShardingSphereDatabase database) {
         when(database.getName()).thenReturn("foo_db");
         return new ShardingSphereMetaData(Collections.singleton(database), mock(), mock(), mock());
