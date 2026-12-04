@@ -22,8 +22,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedList;
+import java.util.Objects;
 
 /**
  * Index meta data.
@@ -43,5 +45,22 @@ public final class IndexMetaData {
     public IndexMetaData(final String name, final Collection<String> columns) {
         this.name = name;
         this.columns = columns;
+    }
+    
+    @Override
+    public boolean equals(final Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (!(obj instanceof IndexMetaData)) {
+            return false;
+        }
+        IndexMetaData other = (IndexMetaData) obj;
+        return unique == other.unique && Objects.equals(name, other.name) && new ArrayList<>(columns).equals(new ArrayList<>(other.columns));
+    }
+    
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, new ArrayList<>(columns), unique);
     }
 }
