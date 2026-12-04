@@ -7948,7 +7948,7 @@
 
     <select sql-case-id="select_with_db_link">
         <from>
-            <simple-table name="employees" start-index="14" stop-index="25">
+            <simple-table name="employees" start-index="14" stop-index="25" db-link="remote">
                 <owner name="hr" start-index="14" stop-index="15" />
             </simple-table>
         </from>
@@ -15103,7 +15103,7 @@
 
     <select sql-case-id="select_with_table_dblink_oracle">
         <from>
-            <simple-table name="t_order" start-index="14" stop-index="20" />
+            <simple-table name="t_order" start-index="14" stop-index="20" db-link="db_link" />
         </from>
         <projections start-index="7" stop-index="7">
             <shorthand-projection start-index="7" stop-index="7" />
