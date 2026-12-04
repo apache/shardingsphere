@@ -166,4 +166,34 @@ class ScopedTableSegmentBinderContextsTest {
         ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts);
         assertThat(actual.getNearestScopeTableBinderContexts(createQualifiedOwnerSegment("FOO", "t_order"), postgresqlDatabaseType), contains(unquotedSchemaTableBinderContext));
     }
+    
+    @Test
+    void assertGetNearestScopeTableBinderContextsWithQuotedOwnerDistinctFromNearerUnquotedAlias() {
+        TableSegmentBinderContext quotedAliasTableBinderContext = mockAliasedTableBinderContext(new IdentifierValue("\"Foo\""));
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> fartherTableBinderContexts = LinkedHashMultimap.create();
+        fartherTableBinderContexts.put(CaseInsensitiveString.of("Foo"), quotedAliasTableBinderContext);
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> nearerTableBinderContexts = LinkedHashMultimap.create();
+        nearerTableBinderContexts.put(CaseInsensitiveString.of("foo"), mockAliasedTableBinderContext(new IdentifierValue("foo")));
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts);
+        assertThat(actual.getNearestScopeTableBinderContexts(new OwnerSegment(0, 0, new IdentifierValue("\"Foo\"")), postgresqlDatabaseType), contains(quotedAliasTableBinderContext));
+    }
+    
+    private TableSegmentBinderContext mockAliasedTableBinderContext(final IdentifierValue alias) {
+        ColumnSegment column = new ColumnSegment(0, 0, new IdentifierValue("status"));
+        column.setOwner(new OwnerSegment(0, 0, alias));
+        TableSegmentBinderContext result = mock(TableSegmentBinderContext.class);
+        when(result.getProjectionSegments()).thenReturn(Collections.singleton(new ColumnProjectionSegment(column)));
+        return result;
+    }
+    
+    @Test
+    void assertGetNearestScopeTableBinderContextsWithUnquotedOwnerMatchingNearerUnquotedAlias() {
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> fartherTableBinderContexts = LinkedHashMultimap.create();
+        fartherTableBinderContexts.put(CaseInsensitiveString.of("Foo"), mockAliasedTableBinderContext(new IdentifierValue("\"Foo\"")));
+        TableSegmentBinderContext unquotedAliasTableBinderContext = mockAliasedTableBinderContext(new IdentifierValue("foo"));
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> nearerTableBinderContexts = LinkedHashMultimap.create();
+        nearerTableBinderContexts.put(CaseInsensitiveString.of("foo"), unquotedAliasTableBinderContext);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts);
+        assertThat(actual.getNearestScopeTableBinderContexts(new OwnerSegment(0, 0, new IdentifierValue("FOO")), postgresqlDatabaseType), contains(unquotedAliasTableBinderContext));
+    }
 }

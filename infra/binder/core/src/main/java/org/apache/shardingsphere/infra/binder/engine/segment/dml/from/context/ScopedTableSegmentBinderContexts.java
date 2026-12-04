@@ -27,16 +27,15 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.metadata.identifier.IdentifierCasePolicyResolver;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ColumnProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.ColumnSegmentBoundInfo;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.List;
 
 /**
  * Scoped table segment binder contexts.
@@ -46,18 +45,16 @@ public final class ScopedTableSegmentBinderContexts extends ForwardingMultimap<C
     
     private final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
     
-    private final List<Multimap<CaseInsensitiveString, TableSegmentBinderContext>> scopeTableBinderContexts;
+    private final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts;
+    
+    private final Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts;
     
     public ScopedTableSegmentBinderContexts(final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts,
                                             final Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts) {
         tableBinderContexts.putAll(outerTableBinderContexts);
         tableBinderContexts.putAll(currentTableBinderContexts);
-        Collection<Multimap<CaseInsensitiveString, TableSegmentBinderContext>> outerScopeTableBinderContexts = outerTableBinderContexts instanceof ScopedTableSegmentBinderContexts
-                ? ((ScopedTableSegmentBinderContexts) outerTableBinderContexts).scopeTableBinderContexts
-                : Collections.singletonList(outerTableBinderContexts);
-        scopeTableBinderContexts = new ArrayList<>(outerScopeTableBinderContexts.size() + 1);
-        scopeTableBinderContexts.addAll(outerScopeTableBinderContexts);
-        scopeTableBinderContexts.add(currentTableBinderContexts);
+        this.outerTableBinderContexts = outerTableBinderContexts;
+        this.currentTableBinderContexts = currentTableBinderContexts;
     }
     
     @Override
@@ -74,31 +71,54 @@ public final class ScopedTableSegmentBinderContexts extends ForwardingMultimap<C
      */
     public Collection<TableSegmentBinderContext> getNearestScopeTableBinderContexts(final OwnerSegment owner, final DatabaseType databaseType) {
         CaseInsensitiveString tableName = CaseInsensitiveString.of(owner.getIdentifier().getValue());
-        for (int i = scopeTableBinderContexts.size() - 1; i >= 0; i--) {
-            Collection<TableSegmentBinderContext> result = scopeTableBinderContexts.get(i).get(tableName);
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> scopeTableBinderContexts = currentTableBinderContexts;
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerScopeTableBinderContexts = outerTableBinderContexts;
+        while (null != scopeTableBinderContexts) {
+            Collection<TableSegmentBinderContext> result = scopeTableBinderContexts.get(tableName);
             if (!result.isEmpty() && isDeclaredBy(result, owner, databaseType)) {
                 return result;
+            }
+            if (outerScopeTableBinderContexts instanceof ScopedTableSegmentBinderContexts) {
+                scopeTableBinderContexts = ((ScopedTableSegmentBinderContexts) outerScopeTableBinderContexts).currentTableBinderContexts;
+                outerScopeTableBinderContexts = ((ScopedTableSegmentBinderContexts) outerScopeTableBinderContexts).outerTableBinderContexts;
+            } else {
+                scopeTableBinderContexts = outerScopeTableBinderContexts;
+                outerScopeTableBinderContexts = null;
             }
         }
         return Collections.emptyList();
     }
     
     private boolean isDeclaredBy(final Collection<TableSegmentBinderContext> ownerTableBinderContexts, final OwnerSegment owner, final DatabaseType databaseType) {
-        if (!owner.getOwner().isPresent()) {
-            return true;
-        }
-        IdentifierValue qualifier = owner.getOwner().get().getIdentifier();
-        boolean schemaQualified = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getSchemaOption().getDefaultSchema().isPresent();
-        IdentifierCasePolicy identifierCasePolicy = IdentifierCasePolicyResolver.resolveProtocol(databaseType).getPolicy(schemaQualified ? IdentifierScope.SCHEMA : IdentifierScope.DATABASE);
         for (TableSegmentBinderContext each : ownerTableBinderContexts) {
-            if (isQualifiedBy(each, qualifier, schemaQualified, identifierCasePolicy)) {
+            if (isAliasedBy(each, owner.getIdentifier(), databaseType) && (!owner.getOwner().isPresent() || isQualifiedBy(each, owner.getOwner().get().getIdentifier(), databaseType))) {
                 return true;
             }
         }
         return false;
     }
     
-    private boolean isQualifiedBy(final TableSegmentBinderContext tableBinderContext, final IdentifierValue qualifier, final boolean schemaQualified, final IdentifierCasePolicy identifierCasePolicy) {
+    private boolean isAliasedBy(final TableSegmentBinderContext tableBinderContext, final IdentifierValue alias, final DatabaseType databaseType) {
+        for (ProjectionSegment each : tableBinderContext.getProjectionSegments()) {
+            if (each instanceof ColumnProjectionSegment) {
+                ColumnSegment column = ((ColumnProjectionSegment) each).getColumn();
+                if (!column.getOwner().isPresent() || !alias.getValue().equalsIgnoreCase(column.getOwner().get().getIdentifier().getValue())) {
+                    return true;
+                }
+                IdentifierValue declared = column.getOwner().get().getIdentifier();
+                if (declared.getValue().equals(alias.getValue()) && declared.getQuoteCharacter() == alias.getQuoteCharacter()) {
+                    return true;
+                }
+                IdentifierCasePolicy identifierCasePolicy = IdentifierCasePolicyResolver.resolveProtocol(databaseType).getPolicy(IdentifierScope.TABLE);
+                return identifierCasePolicy.matches(identifierCasePolicy.normalizeForDefinition(declared.getValue(), declared.getQuoteCharacter()), alias.getValue(), alias.getQuoteCharacter());
+            }
+        }
+        return true;
+    }
+    
+    private boolean isQualifiedBy(final TableSegmentBinderContext tableBinderContext, final IdentifierValue qualifier, final DatabaseType databaseType) {
+        boolean schemaQualified = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getSchemaOption().getDefaultSchema().isPresent();
+        IdentifierCasePolicy identifierCasePolicy = IdentifierCasePolicyResolver.resolveProtocol(databaseType).getPolicy(schemaQualified ? IdentifierScope.SCHEMA : IdentifierScope.DATABASE);
         for (ProjectionSegment each : tableBinderContext.getProjectionSegments()) {
             if (each instanceof ColumnProjectionSegment) {
                 ColumnSegmentBoundInfo columnBoundInfo = ((ColumnProjectionSegment) each).getColumn().getColumnBoundInfo();

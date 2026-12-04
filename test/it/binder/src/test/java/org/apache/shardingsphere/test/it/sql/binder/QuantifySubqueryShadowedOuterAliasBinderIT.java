@@ -68,9 +68,19 @@ class QuantifySubqueryShadowedOuterAliasBinderIT {
         assertBoundUserIdOfTableUser(getQuantifyProjection(sql));
     }
     
+    @Test
+    void assertBindColumnReferencingQuotedOuterAliasDistinctFromNearerUnquotedAlias() {
+        String sql = "SELECT order_id FROM t_order \"Foo\" WHERE EXISTS (SELECT user_id FROM t_user foo WHERE EXISTS (SELECT \"Foo\".status FROM t_user q))";
+        SelectStatement actual = (SelectStatement) bindSQL(sql);
+        SelectStatement existsSelect = ((ExistsSubqueryExpression) actual.getWhere().get().getExpr()).getSubquery().getSelect();
+        SelectStatement innerExistsSelect = ((ExistsSubqueryExpression) existsSelect.getWhere().get().getExpr()).getSubquery().getSelect();
+        ColumnProjectionSegment actualProjection = (ColumnProjectionSegment) innerExistsSelect.getProjections().getProjections().iterator().next();
+        assertThat(actualProjection.getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
+    }
+    
     private ShorthandProjectionSegment getQuantifyProjection(final String sql) {
-        SelectStatement boundSelect = (SelectStatement) bindSQL(sql);
-        SelectStatement existsSelect = ((ExistsSubqueryExpression) boundSelect.getWhere().get().getExpr()).getSubquery().getSelect();
+        SelectStatement actual = (SelectStatement) bindSQL(sql);
+        SelectStatement existsSelect = ((ExistsSubqueryExpression) actual.getWhere().get().getExpr()).getSubquery().getSelect();
         SelectStatement quantifySelect = ((QuantifySubqueryExpression) ((BinaryOperationExpression) existsSelect.getWhere().get().getExpr()).getRight()).getSubquery().getSelect();
         return (ShorthandProjectionSegment) quantifySelect.getProjections().getProjections().iterator().next();
     }
