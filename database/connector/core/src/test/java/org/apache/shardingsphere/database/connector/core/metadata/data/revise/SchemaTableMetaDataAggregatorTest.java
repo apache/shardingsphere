@@ -54,6 +54,22 @@ class SchemaTableMetaDataAggregatorTest {
         assertThat(actualNames, hasItems("foo_tbl_a", "bar_tbl_a"));
     }
     
+    private TableMetaData createTableMetaData(final String tableName, final String columnName) {
+        return createTableMetaData(tableName, columnName, null);
+    }
+    
+    private TableMetaData createTableMetaData(final String tableName, final String columnName, final String storageUnitName) {
+        ColumnMetaData columnMetaData = new ColumnMetaData(columnName, Types.INTEGER, true, false, true, true, false, false);
+        TableMetaData result = new TableMetaData(tableName, Collections.singleton(columnMetaData), Collections.emptyList(), Collections.emptyList());
+        result.setStorageUnitName(storageUnitName);
+        return result;
+    }
+    
+    private TableMetaData createTableMetaData(final String tableName, final Collection<IndexMetaData> indexes, final Collection<ConstraintMetaData> constraints) {
+        ColumnMetaData columnMetaData = new ColumnMetaData("foo_col", Types.INTEGER, true, false, true, true, false, false);
+        return new TableMetaData(tableName, Collections.singleton(columnMetaData), indexes, constraints);
+    }
+    
     @Test
     void assertAggregateWithViolationThrowsException() {
         SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
@@ -82,6 +98,10 @@ class SchemaTableMetaDataAggregatorTest {
         TableMetaData secondTableMetaData = createTableMetaData("foo_tbl", Arrays.asList(createIndexMetaData("foo_idx_b"), createIndexMetaData("foo_idx_a")), Collections.emptyList());
         Collection<TableMetaData> actual = aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData)));
         assertThat(actual.size(), is(1));
+    }
+    
+    private IndexMetaData createIndexMetaData(final String indexName) {
+        return new IndexMetaData(indexName, Collections.singletonList("foo_col"));
     }
     
     @Test
@@ -140,6 +160,10 @@ class SchemaTableMetaDataAggregatorTest {
         assertTrue(actual.getMessage().contains("foo_tbl"));
     }
     
+    private ColumnMetaData createColumnMetaData(final String columnName, final boolean nullable) {
+        return new ColumnMetaData(columnName, Types.INTEGER, true, false, true, true, false, nullable);
+    }
+    
     @Test
     void assertAggregateWithDifferentColumnDefinitionThrowsException() {
         SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
@@ -185,29 +209,5 @@ class SchemaTableMetaDataAggregatorTest {
         RuleAndStorageMetaDataMismatchedException actual = assertThrows(RuleAndStorageMetaDataMismatchedException.class,
                 () -> aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData))));
         assertTrue(actual.getMessage().contains("foo_tbl"));
-    }
-    
-    private TableMetaData createTableMetaData(final String tableName, final String columnName) {
-        return createTableMetaData(tableName, columnName, null);
-    }
-    
-    private TableMetaData createTableMetaData(final String tableName, final String columnName, final String storageUnitName) {
-        ColumnMetaData columnMetaData = new ColumnMetaData(columnName, Types.INTEGER, true, false, true, true, false, false);
-        TableMetaData result = new TableMetaData(tableName, Collections.singleton(columnMetaData), Collections.emptyList(), Collections.emptyList());
-        result.setStorageUnitName(storageUnitName);
-        return result;
-    }
-    
-    private TableMetaData createTableMetaData(final String tableName, final Collection<IndexMetaData> indexes, final Collection<ConstraintMetaData> constraints) {
-        ColumnMetaData columnMetaData = new ColumnMetaData("foo_col", Types.INTEGER, true, false, true, true, false, false);
-        return new TableMetaData(tableName, Collections.singleton(columnMetaData), indexes, constraints);
-    }
-    
-    private ColumnMetaData createColumnMetaData(final String columnName, final boolean nullable) {
-        return new ColumnMetaData(columnName, Types.INTEGER, true, false, true, true, false, nullable);
-    }
-    
-    private IndexMetaData createIndexMetaData(final String indexName) {
-        return new IndexMetaData(indexName, Collections.singletonList("foo_col"));
     }
 }
