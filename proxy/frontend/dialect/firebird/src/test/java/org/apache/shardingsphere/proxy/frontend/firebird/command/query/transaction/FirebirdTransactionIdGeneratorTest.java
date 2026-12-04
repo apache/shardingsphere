@@ -53,9 +53,9 @@ class FirebirdTransactionIdGeneratorTest {
         for (int i = 0; i < 65533; i++) {
             FirebirdTransactionIdGenerator.getInstance().closeTransaction(CONNECTION_ID, FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID));
         }
-        int lastTransactionId = FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
-        assertThat(lastTransactionId, is(65534));
-        FirebirdTransactionIdGenerator.getInstance().closeTransaction(CONNECTION_ID, lastTransactionId);
+        int actualLastTransactionId = FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
+        assertThat(actualLastTransactionId, is(65534));
+        FirebirdTransactionIdGenerator.getInstance().closeTransaction(CONNECTION_ID, actualLastTransactionId);
         int actual = FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
         assertThat(actual, is(1));
         assertTrue(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(CONNECTION_ID, actual));
