@@ -73,7 +73,7 @@ public final class FirebirdTransactionIdGenerator {
      * @return generated transaction ID
      */
     public int nextTransactionId(final int connectionId) {
-        int result = getTransactionCounter(connectionId).updateAndGet(optional -> MAX_TRANSACTION_ID == optional ? 1 : optional + 1);
+        int result = getTransactionCounter(connectionId).updateAndGet(currentValue -> MAX_TRANSACTION_ID == currentValue ? 1 : currentValue + 1);
         getActiveTransactions(connectionId).add(result);
         FirebirdLatestObjectRegistry.getInstance().markTransactionAllocated(connectionId);
         return result;
