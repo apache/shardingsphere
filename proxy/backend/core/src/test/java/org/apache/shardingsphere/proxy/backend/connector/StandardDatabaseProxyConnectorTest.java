@@ -978,7 +978,7 @@ class StandardDatabaseProxyConnectorTest {
     }
     
     @Test
-    void assertCancelIgnoresNonSqlException() throws SQLException {
+    void assertCancelIgnoresNonSQLException() throws SQLException {
         DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
         doThrow(new NullPointerException("cancel")).when(statement).cancel();
         engine.add(statement);

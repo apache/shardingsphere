@@ -124,8 +124,8 @@ public final class ExecutorEngine implements AutoCloseable {
         return executorServiceManager.getExecutorService().submit(() -> callback.execute(executionGroup.getInputs(), false, processId));
     }
     
-    private <O> List<O> getGroupResults(final Collection<Future<Collection<O>>> restFutures, final Exception previousException) throws SQLException {
-        List<O> result = new LinkedList<>();
+    private <O> Collection<O> getGroupResults(final Collection<Future<Collection<O>>> restFutures, final Exception previousException) throws SQLException {
+        Collection<O> result = new LinkedList<>();
         Exception thrown = previousException;
         for (Future<Collection<O>> each : restFutures) {
             try {
@@ -154,14 +154,14 @@ public final class ExecutorEngine implements AutoCloseable {
         return previousException;
     }
     
-    private Exception toException(final ExecutionException exception) {
-        return exception.getCause() instanceof SQLException ? (SQLException) exception.getCause() : new UnknownSQLException(exception);
-    }
-    
     private <O> void cancelFutures(final Collection<Future<Collection<O>>> futures) {
         for (Future<Collection<O>> each : futures) {
             each.cancel(true);
         }
+    }
+    
+    private Exception toException(final ExecutionException exception) {
+        return exception.getCause() instanceof SQLException ? (SQLException) exception.getCause() : new UnknownSQLException(exception);
     }
     
     private void throwException(final Exception exception) throws SQLException {

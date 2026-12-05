@@ -87,7 +87,7 @@ public final class PostgreSQLCommandExecuteEngine implements CommandExecuteEngin
         processSimpleQuery(context, databaseConnectionManager, queryCommandExecutor);
     }
     
-    private void drainQueryData(final QueryCommandExecutor queryCommandExecutor) throws SQLException {
+    private void drainQueryData(final QueryCommandExecutor queryCommandExecutor) {
         try {
             while (queryCommandExecutor.next()) {
                 continue;

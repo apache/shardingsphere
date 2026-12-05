@@ -701,6 +701,22 @@ class ProxyDatabaseConnectionManagerTest {
     }
     
     @Test
+    void assertCloseAllResourcesWhileResumedPortalExecuting() throws SQLException, BackendConnectionException {
+        DatabaseProxyConnector connector = mock(DatabaseProxyConnector.class);
+        getProxyBackendHandlers().add(connector);
+        getInUseProxyBackendHandlers().add(connector);
+        Connection cachedConnection = prepareCachedConnections();
+        databaseConnectionManager.markCommandExecuting();
+        assertTrue(databaseConnectionManager.closeAllResources().isEmpty());
+        verify(connector).cancel();
+        verify(connector, never()).close();
+        verify(cachedConnection, never()).close();
+        databaseConnectionManager.closeExecutionResources();
+        verify(connector).close();
+        verify(cachedConnection).close();
+    }
+    
+    @Test
     void assertCloseAllResourcesWhileCommandExecutingInTransaction() throws SQLException, BackendConnectionException {
         connectionSession.getTransactionStatus().setInTransaction(true);
         Connection cachedConnection = prepareCachedConnections();

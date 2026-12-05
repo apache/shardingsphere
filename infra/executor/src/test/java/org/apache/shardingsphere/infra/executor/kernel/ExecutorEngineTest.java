@@ -42,6 +42,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -170,7 +171,7 @@ class ExecutorEngineTest {
             assertFalse(future.isDone());
             asyncRelease.countDown();
             ExecutionException actual = assertThrows(ExecutionException.class, future::get);
-            assertThat(actual.getCause(), is(expected));
+            assertThat(actual.getCause(), sameInstance(expected));
             assertTrue(asyncCompleted.get());
         } finally {
             executorService.shutdownNow();
