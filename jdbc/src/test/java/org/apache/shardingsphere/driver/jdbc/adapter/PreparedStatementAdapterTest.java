@@ -18,11 +18,15 @@
 package org.apache.shardingsphere.driver.jdbc.adapter;
 
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.driver.executor.callback.add.StatementAddCallback;
+import org.apache.shardingsphere.driver.executor.callback.replay.StatementReplayCallback;
+import org.apache.shardingsphere.driver.executor.engine.facade.DriverExecutorFacade;
 import org.apache.shardingsphere.driver.jdbc.core.connection.ShardingSphereConnection;
 import org.apache.shardingsphere.driver.jdbc.core.statement.ShardingSpherePreparedStatement;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.executor.sql.context.NationalCharacterString;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
+import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.parser.rule.SQLParserRule;
 import org.apache.shardingsphere.parser.rule.builder.DefaultSQLParserRuleConfigurationBuilder;
@@ -30,6 +34,7 @@ import org.apache.shardingsphere.sqlfederation.rule.SQLFederationRule;
 import org.apache.shardingsphere.sqlfederation.rule.builder.DefaultSQLFederationRuleConfigurationBuilder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.internal.configuration.plugins.Plugins;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -41,6 +46,7 @@ import java.sql.Blob;
 import java.sql.Clob;
 import java.sql.Date;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Time;
 import java.sql.Timestamp;
@@ -53,8 +59,11 @@ import java.util.Properties;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -133,11 +142,13 @@ class PreparedStatementAdapterTest {
     }
     
     @Test
-    void assertReplaySetString() throws SQLException {
+    void assertExecuteQueryReplaysStringParameter() throws SQLException, ReflectiveOperationException {
         PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        mockDriverExecutorFacadeForReplay(preparedStatement);
         shardingSpherePreparedStatement.setString(1, "0");
-        shardingSpherePreparedStatement.replaySetParameter(preparedStatement, shardingSpherePreparedStatement.getParameters());
+        shardingSpherePreparedStatement.executeQuery();
         verify(preparedStatement).setObject(1, "0");
+        verify(preparedStatement, never()).setNString(anyInt(), any());
     }
     
     @Test
@@ -147,11 +158,43 @@ class PreparedStatementAdapterTest {
     }
     
     @Test
-    void assertReplaySetNString() throws SQLException {
+    void assertSetNStringWithNull() throws SQLException {
+        shardingSpherePreparedStatement.setNString(1, null);
+        assertParameter(shardingSpherePreparedStatement, 1, null);
+    }
+    
+    @Test
+    void assertExecuteQueryReplaysNStringParameter() throws SQLException, ReflectiveOperationException {
         PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        mockDriverExecutorFacadeForReplay(preparedStatement);
         shardingSpherePreparedStatement.setNString(1, "0");
-        shardingSpherePreparedStatement.replaySetParameter(preparedStatement, shardingSpherePreparedStatement.getParameters());
+        shardingSpherePreparedStatement.executeQuery();
         verify(preparedStatement).setNString(1, "0");
+        verify(preparedStatement, never()).setObject(anyInt(), any());
+    }
+    
+    @Test
+    void assertExecuteQueryReplaysMixedStringParameters() throws SQLException, ReflectiveOperationException {
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        mockDriverExecutorFacadeForReplay(preparedStatement);
+        shardingSpherePreparedStatement.setString(1, "foo_value");
+        shardingSpherePreparedStatement.setNString(2, "bar_value");
+        shardingSpherePreparedStatement.executeQuery();
+        verify(preparedStatement).setObject(1, "foo_value");
+        verify(preparedStatement).setNString(2, "bar_value");
+    }
+    
+    private void mockDriverExecutorFacadeForReplay(final PreparedStatement preparedStatement) throws SQLException, ReflectiveOperationException {
+        DriverExecutorFacade executor = mock(DriverExecutorFacade.class);
+        when(executor.executeQuery(any(), any(), any(), any(), any(), any(), any())).thenAnswer(invocation -> {
+            QueryContext queryContext = invocation.getArgument(2);
+            StatementAddCallback<PreparedStatement> addCallback = invocation.getArgument(5);
+            StatementReplayCallback replayCallback = invocation.getArgument(6);
+            addCallback.add(Collections.singletonList(preparedStatement), Collections.singletonList(queryContext.getParameters()));
+            replayCallback.replay();
+            return mock(ResultSet.class);
+        });
+        Plugins.getMemberAccessor().set(ShardingSpherePreparedStatement.class.getDeclaredField("driverExecutorFacade"), shardingSpherePreparedStatement, executor);
     }
     
     @Test

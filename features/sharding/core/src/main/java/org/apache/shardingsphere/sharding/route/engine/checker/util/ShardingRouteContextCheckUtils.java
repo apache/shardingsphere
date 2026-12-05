@@ -20,6 +20,7 @@ package org.apache.shardingsphere.sharding.route.engine.checker.util;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
+import org.apache.shardingsphere.infra.executor.sql.context.NationalCharacterString;
 import org.apache.shardingsphere.infra.route.context.RouteContext;
 import org.apache.shardingsphere.infra.route.context.RouteMapper;
 import org.apache.shardingsphere.infra.route.context.RouteUnit;
@@ -132,6 +133,6 @@ public final class ShardingRouteContextCheckUtils {
         if (-1 == shardingSetAssignIndex || shardingSetAssignIndex > params.size() - 1) {
             return Optional.empty();
         }
-        return Optional.of(params.get(shardingSetAssignIndex));
+        return Optional.of(NationalCharacterString.unwrap(params.get(shardingSetAssignIndex)));
     }
 }

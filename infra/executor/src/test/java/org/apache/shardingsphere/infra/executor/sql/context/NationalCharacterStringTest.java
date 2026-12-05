@@ -22,6 +22,9 @@ import org.junit.jupiter.api.Test;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
@@ -39,5 +42,27 @@ class NationalCharacterStringTest {
         PreparedStatement preparedStatement = mock(PreparedStatement.class);
         NationalCharacterString.bind(preparedStatement, 1, "foo_value");
         verify(preparedStatement).setObject(1, "foo_value");
+    }
+    
+    @Test
+    void assertBindWithNull() throws SQLException {
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        NationalCharacterString.bind(preparedStatement, 1, null);
+        verify(preparedStatement).setObject(1, null);
+    }
+    
+    @Test
+    void assertUnwrapWithNationalCharacterString() {
+        assertThat(NationalCharacterString.unwrap(new NationalCharacterString("foo_value")), is("foo_value"));
+    }
+    
+    @Test
+    void assertUnwrapWithPlainValue() {
+        assertThat(NationalCharacterString.unwrap("foo_value"), is("foo_value"));
+    }
+    
+    @Test
+    void assertUnwrapWithNull() {
+        assertNull(NationalCharacterString.unwrap(null));
     }
 }
