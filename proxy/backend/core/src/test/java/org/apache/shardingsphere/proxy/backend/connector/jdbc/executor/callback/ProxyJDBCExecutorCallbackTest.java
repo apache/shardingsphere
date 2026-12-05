@@ -39,6 +39,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatemen
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -46,6 +49,8 @@ import org.mockito.internal.configuration.plugins.Plugins;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.lang.reflect.Field;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
@@ -58,6 +63,7 @@ import java.util.Collections;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -274,6 +280,64 @@ class ProxyJDBCExecutorCallbackTest {
         assertThat(updateResult.getUpdateCount(), is(7));
         assertThat(updateResult.getLastInsertId(), is(0L));
         verify(databaseProxyConnector).add(statement);
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("getUnsignedGeneratedKeys")
+    void assertExecuteSQLWithUnsignedGeneratedKey(final String scenario, final BigDecimal generatedKey, final Number expected) throws ReflectiveOperationException, SQLException {
+        setContextManager(mock(ContextManager.class));
+        Statement statement = mock(Statement.class);
+        ResultSet resultSet = mock(ResultSet.class, RETURNS_DEEP_STUBS);
+        when(statement.getUpdateCount()).thenReturn(3);
+        when(statement.getGeneratedKeys()).thenReturn(resultSet);
+        when(resultSet.next()).thenReturn(true);
+        when(resultSet.getMetaData().getColumnType(1)).thenReturn(Types.BIGINT);
+        when(resultSet.getBigDecimal(1)).thenReturn(generatedKey);
+        ProxyJDBCExecutorCallback callback = mockCallback(databaseType, ignored -> Optional.empty(), true, false, false);
+        UpdateResult actual = (UpdateResult) callback.executeSQL("insert_sql", statement, ConnectionMode.MEMORY_STRICTLY, databaseType);
+        assertThat(actual.getLastInsertIdValue(), is(expected));
+        assertThat(actual.getLastInsertId(), is(expected.longValue()));
+        assertThat(actual.getUpdateCount(), is(3));
+        verify(resultSet).next();
+        verify(resultSet, never()).getLong(1);
+        verify(resultSet, never()).close();
+    }
+    
+    private static Stream<Arguments> getUnsignedGeneratedKeys() {
+        return Stream.of(
+                Arguments.of("ordinary integer", new BigDecimal("99"), 99L),
+                Arguments.of("signed long maximum", new BigDecimal("9223372036854775807"), Long.MAX_VALUE),
+                Arguments.of("unsigned high bit", new BigDecimal("9223372036854775808"), new BigInteger("9223372036854775808")),
+                Arguments.of("unsigned maximum", new BigDecimal("18446744073709551615"), new BigInteger("18446744073709551615")),
+                Arguments.of("SQL NULL", null, 0L));
+    }
+    
+    @ParameterizedTest(name = "type={0}, key={1}")
+    @MethodSource("getSignedGeneratedKeys")
+    void assertExecuteSQLWithSignedGeneratedKey(final int sqlType, final long generatedKey) throws ReflectiveOperationException, SQLException {
+        setContextManager(mock(ContextManager.class));
+        Statement statement = mock(Statement.class);
+        ResultSet resultSet = mock(ResultSet.class, RETURNS_DEEP_STUBS);
+        when(statement.getGeneratedKeys()).thenReturn(resultSet);
+        when(resultSet.next()).thenReturn(true);
+        when(resultSet.getMetaData().getColumnType(1)).thenReturn(sqlType);
+        if (Types.BIGINT == sqlType) {
+            when(resultSet.getMetaData().isSigned(1)).thenReturn(true);
+        }
+        when(resultSet.getLong(1)).thenReturn(generatedKey);
+        ProxyJDBCExecutorCallback callback = mockCallback(databaseType, ignored -> Optional.empty(), true, false, false);
+        UpdateResult actual = (UpdateResult) callback.executeSQL("insert_sql", statement, ConnectionMode.MEMORY_STRICTLY, databaseType);
+        assertThat(actual.getLastInsertIdValue(), is(generatedKey));
+        assertThat(actual.getLastInsertId(), is(generatedKey));
+        verify(resultSet, never()).getBigDecimal(1);
+    }
+    
+    private static Stream<Arguments> getSignedGeneratedKeys() {
+        return Stream.of(
+                Arguments.of(Types.SMALLINT, 7L),
+                Arguments.of(Types.INTEGER, 99L),
+                Arguments.of(Types.BIGINT, Long.MAX_VALUE),
+                Arguments.of(Types.BIGINT, -1L));
     }
     
     @Test

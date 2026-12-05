@@ -42,6 +42,7 @@ import org.apache.shardingsphere.infra.executor.sql.context.ExecutionContext;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionUnit;
 import org.apache.shardingsphere.infra.executor.sql.context.SQLUnit;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMode;
+import org.apache.shardingsphere.infra.executor.sql.execute.result.ExecuteResult;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResultMetaData;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.update.UpdateResult;
@@ -115,6 +116,7 @@ import org.mockito.internal.configuration.plugins.Plugins;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.math.BigInteger;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -124,6 +126,7 @@ import java.sql.Types;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.stream.Collectors;
@@ -323,6 +326,100 @@ class StandardDatabaseProxyConnectorTest {
             assertThat(mockedDatabaseTypeRegistry.constructed().size(), is(1));
             PushDownMetaDataRefreshEngine pushDownMetaDataRefreshEngine = mockedPushDownMetaDataRefreshEngine.constructed().iterator().next();
             verify(pushDownMetaDataRefreshEngine).refresh(any(), eq(database), any(ConfigurationProperties.class), any(Collection.class));
+        }
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("getGeneratedKeyExecutions")
+    void assertExecuteWithGeneratedKeys(final String scenario, final DatabaseType protocolType, final List<ExecuteResult> updateResults, final Collection<Comparable<?>> generatedValues,
+                                        final boolean supportAutoIncrement, final boolean generated, final boolean accumulate, final long expected) throws SQLException {
+        InsertStatementContext sqlStatementContext = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
+        when(sqlStatementContext.getSqlStatement()).thenReturn(InsertStatement.builder().databaseType(databaseType).build());
+        when(sqlStatementContext.getTablesContext().getDatabaseNames()).thenReturn(Collections.emptyList());
+        GeneratedKeyContext generatedKeyContext = new GeneratedKeyContext("order_id", generated);
+        generatedKeyContext.setSupportAutoIncrement(supportAutoIncrement);
+        generatedKeyContext.getGeneratedValues().addAll(generatedValues);
+        when(sqlStatementContext.getGeneratedKeyContext()).thenReturn(Optional.of(generatedKeyContext));
+        ShardingSphereDatabase database = mockDatabase();
+        when(database.getProtocolType()).thenReturn(protocolType);
+        DataNodeRuleAttribute dataNodeRuleAttribute = mock(DataNodeRuleAttribute.class);
+        when(dataNodeRuleAttribute.isNeedAccumulate(any(Collection.class))).thenReturn(accumulate);
+        when(database.getRuleMetaData().getAttributes(DataNodeRuleAttribute.class)).thenReturn(Collections.singleton(dataNodeRuleAttribute));
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(sqlStatementContext, database));
+        ProxySQLExecutor proxySQLExecutor = mock(ProxySQLExecutor.class, RETURNS_DEEP_STUBS);
+        setField(engine, "proxySQLExecutor", proxySQLExecutor);
+        ExecutionContext executionContext = mock(ExecutionContext.class, RETURNS_DEEP_STUBS);
+        when(executionContext.getExecutionUnits()).thenReturn(Collections.singletonList(mock(ExecutionUnit.class)));
+        when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
+        when(proxySQLExecutor.execute(executionContext)).thenReturn(updateResults);
+        try (
+                MockedConstruction<KernelProcessor> ignoredKernelProcessor = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));
+                MockedConstruction<DatabaseTypeRegistry> ignoredDatabaseTypeRegistry = mockConstruction(DatabaseTypeRegistry.class,
+                        (mock, context) -> when(mock.getDialectDatabaseMetaData()).thenReturn(mock(DialectDatabaseMetaData.class)));
+                MockedStatic<ShardingSphereServiceLoader> serviceLoader = mockStatic(ShardingSphereServiceLoader.class)) {
+            serviceLoader.when(() -> ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class)).thenReturn(Collections.emptyList());
+            UpdateResponseHeader actual = (UpdateResponseHeader) engine.execute();
+            assertThat(actual.getLastInsertId(), is(expected));
+            assertThat(actual.getUpdateCount(), is(accumulate ? 3L : 1L));
+        }
+    }
+    
+    private static Stream<Arguments> getGeneratedKeyExecutions() {
+        DatabaseType mysql = TypedSPILoader.getService(DatabaseType.class, "MySQL");
+        DatabaseType mysqlTrunk = mock(DatabaseType.class);
+        when(mysqlTrunk.getTrunkDatabaseType()).thenReturn(Optional.of(mysql));
+        BigInteger high = new BigInteger("9223372036854775808");
+        BigInteger maximum = new BigInteger("18446744073709551615");
+        return Stream.of(
+                Arguments.of("ordinary physical minimum", mysql, Arrays.asList(new UpdateResult(1, Long.MAX_VALUE), new UpdateResult(2, 7L)), Collections.emptyList(), true, true, false, 7L),
+                Arguments.of("unsigned physical minimum and accumulation", mysql, Arrays.asList(new UpdateResult(1, maximum), new UpdateResult(2, high)),
+                        Collections.emptyList(), true, true, true, Long.MIN_VALUE),
+                Arguments.of("unsigned physical maximum", mysql, Arrays.asList(new UpdateResult(1, maximum), new UpdateResult(2, 0L)), Collections.emptyList(), true, true, false, -1L),
+                Arguments.of("signed negative physical key ignored", mysql, Arrays.asList(new UpdateResult(1, -1L), new UpdateResult(2, 7L)), Collections.emptyList(), true, true, false, 7L),
+                Arguments.of("logical unsigned minimum", mysql, Arrays.asList(new UpdateResult(1, 0L), new UpdateResult(2, 0L)), Arrays.asList(maximum, high), true, true, true, Long.MIN_VALUE),
+                Arguments.of("physical long before logical unsigned keys", mysql, Arrays.asList(new UpdateResult(1, Long.MAX_VALUE), new UpdateResult(2, 0L)),
+                        Arrays.asList(maximum, high), true, true, false, Long.MAX_VALUE),
+                Arguments.of("logical long before physical unsigned keys", mysql, Arrays.asList(new UpdateResult(1, maximum), new UpdateResult(2, high)),
+                        Collections.singletonList(4L), true, true, false, 4L),
+                Arguments.of("auto increment unsupported", mysql, Arrays.asList(new UpdateResult(1, 7L), new UpdateResult(2, 9L)), Collections.singletonList(5L), false, true, false, 7L),
+                Arguments.of("explicit value", mysql, Arrays.asList(new UpdateResult(1, 7L), new UpdateResult(2, 9L)), Collections.singletonList(5L), true, false, false, 7L),
+                Arguments.of("logical nonnumbers and signed values", mysql, Arrays.asList(new UpdateResult(1, 7L), new UpdateResult(2, 9L)), Arrays.asList("foo_key", -3L, 0L), true, true, false, -3L),
+                Arguments.of("logical signed BigInteger", mysql, Arrays.asList(new UpdateResult(1, 7L), new UpdateResult(2, 9L)),
+                        Collections.singletonList(new BigInteger("-3")), true, true, false, -3L),
+                Arguments.of("logical zero", mysql, Arrays.asList(new UpdateResult(1, 7L), new UpdateResult(2, 9L)), Collections.singletonList(0L), true, true, false, 0L),
+                Arguments.of("empty candidates", mysql, Arrays.asList(new UpdateResult(1, 0L), new UpdateResult(2, 0L)), Collections.emptyList(), true, true, false, 0L),
+                Arguments.of("MySQL trunk", mysqlTrunk, Arrays.asList(new UpdateResult(1, maximum), new UpdateResult(2, high)), Collections.emptyList(), true, true, false, Long.MIN_VALUE),
+                Arguments.of("other protocol retains existing selection", TypedSPILoader.getService(DatabaseType.class, "FIXTURE"),
+                        Arrays.asList(new UpdateResult(1, 7L), new UpdateResult(2, 9L)), Collections.singletonList(maximum), true, true, false, -1L));
+    }
+    
+    @Test
+    void assertExecuteWithGeneratedKeyOutsideUnsignedRange() throws SQLException {
+        InsertStatementContext sqlStatementContext = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
+        when(sqlStatementContext.getSqlStatement()).thenReturn(InsertStatement.builder().databaseType(databaseType).build());
+        when(sqlStatementContext.getTablesContext().getDatabaseNames()).thenReturn(Collections.emptyList());
+        GeneratedKeyContext generatedKeyContext = new GeneratedKeyContext("order_id", true);
+        generatedKeyContext.setSupportAutoIncrement(true);
+        generatedKeyContext.getGeneratedValues().add(new BigInteger("18446744073709551617"));
+        when(sqlStatementContext.getGeneratedKeyContext()).thenReturn(Optional.of(generatedKeyContext));
+        ShardingSphereDatabase database = mockDatabase();
+        when(database.getProtocolType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(sqlStatementContext, database));
+        ProxySQLExecutor proxySQLExecutor = mock(ProxySQLExecutor.class, RETURNS_DEEP_STUBS);
+        setField(engine, "proxySQLExecutor", proxySQLExecutor);
+        ExecutionContext executionContext = mock(ExecutionContext.class, RETURNS_DEEP_STUBS);
+        when(executionContext.getExecutionUnits()).thenReturn(Collections.singletonList(mock(ExecutionUnit.class)));
+        when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
+        when(proxySQLExecutor.execute(executionContext)).thenReturn(Collections.singletonList(new UpdateResult(1, 0L)));
+        try (
+                MockedConstruction<KernelProcessor> ignoredKernelProcessor = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));
+                MockedConstruction<DatabaseTypeRegistry> ignoredDatabaseTypeRegistry = mockConstruction(DatabaseTypeRegistry.class,
+                        (mock, context) -> when(mock.getDialectDatabaseMetaData()).thenReturn(mock(DialectDatabaseMetaData.class)));
+                MockedStatic<ShardingSphereServiceLoader> serviceLoader = mockStatic(ShardingSphereServiceLoader.class)) {
+            serviceLoader.when(() -> ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class)).thenReturn(Collections.emptyList());
+            assertThrows(ArithmeticException.class, engine::execute);
         }
     }
     
