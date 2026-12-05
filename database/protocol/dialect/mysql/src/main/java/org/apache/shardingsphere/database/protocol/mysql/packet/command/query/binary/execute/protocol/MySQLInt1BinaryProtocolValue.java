@@ -34,6 +34,6 @@ public final class MySQLInt1BinaryProtocolValue implements MySQLBinaryProtocolVa
     
     @Override
     public void write(final MySQLPacketPayload payload, final Object value) {
-        payload.writeInt1((Integer) value);
+        payload.writeInt1(value instanceof Byte ? (Byte) value : (Integer) value);
     }
 }
