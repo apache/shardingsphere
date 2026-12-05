@@ -101,6 +101,7 @@
 1. Proxy: Send Firebird batch parameter version error arguments as numbers - [#40418](https://github.com/apache/shardingsphere/issues/40418)
 1. Proxy: Fix startup failure when storage units set `dataSourceClassName` to `com.zaxxer.hikari.HikariDataSource` - [#40303](https://github.com/apache/shardingsphere/issues/40303)
 1. Proxy: Fix Firebird system table schemas: add missing tables and columns and correct column types - [#40254](https://github.com/apache/shardingsphere/issues/40254)
+1. Proxy: Fix Firebird `SJIS_0208` connection character set mapping to use Shift-JIS instead of ISO-2022-JP - [#40243](https://github.com/apache/shardingsphere/issues/40243)
 1. JDBC & Proxy: Remove default MySQL prepared statement query properties when creating data sources - [#38593](https://github.com/apache/shardingsphere/pull/38593)
 1. JDBC & Proxy: Reject ordinary pushdown SELECT statements routed to different storage database types - [#40385](https://github.com/apache/shardingsphere/pull/40385)
 1. JDBC & Proxy: Reject ordinary pushdown DAL statements routed to different storage database types - [#40465](https://github.com/apache/shardingsphere/pull/40465)
