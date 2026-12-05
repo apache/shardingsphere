@@ -17,34 +17,46 @@
 
 package org.apache.shardingsphere.infra.executor.sql.context;
 
+import lombok.RequiredArgsConstructor;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
 /**
  * String parameter that must be bound through JDBC national character setter.
  */
+@RequiredArgsConstructor
 public final class NationalCharacterString implements Comparable<Object> {
     
     private final String value;
-    
-    public NationalCharacterString(final String value) {
-        this.value = value;
-    }
     
     /**
      * Bind parameter value to prepared statement.
      *
      * @param preparedStatement prepared statement
      * @param parameterIndex parameter index
-     * @param value parameter value
+     * @param value parameter value, or {@code null} for SQL NULL
      * @throws SQLException if the parameter cannot be bound
      */
+    @HighFrequencyInvocation
     public static void bind(final PreparedStatement preparedStatement, final int parameterIndex, final Object value) throws SQLException {
         if (value instanceof NationalCharacterString) {
             preparedStatement.setNString(parameterIndex, value.toString());
         } else {
             preparedStatement.setObject(parameterIndex, value);
         }
+    }
+    
+    /**
+     * Unwrap parameter value for logical processing.
+     *
+     * @param value parameter value, or {@code null} for SQL NULL
+     * @return logical parameter value
+     */
+    @HighFrequencyInvocation
+    public static Object unwrap(final Object value) {
+        return value instanceof NationalCharacterString ? ((NationalCharacterString) value).value : value;
     }
     
     @Override

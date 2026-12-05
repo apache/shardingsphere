@@ -20,6 +20,7 @@ package org.apache.shardingsphere.driver.jdbc.adapter;
 import com.google.common.io.CharStreams;
 import lombok.Getter;
 import org.apache.shardingsphere.driver.jdbc.unsupported.AbstractUnsupportedOperationPreparedStatement;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.generic.UnknownSQLException;
 import org.apache.shardingsphere.infra.executor.sql.context.NationalCharacterString;
 
@@ -99,6 +100,7 @@ public abstract class AbstractPreparedStatementAdapter extends AbstractUnsupport
         setParameter(parameterIndex, x);
     }
     
+    @HighFrequencyInvocation
     @Override
     public final void setNString(final int parameterIndex, final String x) throws SQLException {
         setParameter(parameterIndex, null == x ? null : new NationalCharacterString(x));
