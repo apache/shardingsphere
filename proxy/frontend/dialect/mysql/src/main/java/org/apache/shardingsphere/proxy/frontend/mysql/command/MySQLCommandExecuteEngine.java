@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.proxy.frontend.mysql.command;
 
 import io.netty.channel.ChannelHandlerContext;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.database.protocol.mysql.packet.MySQLPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.MySQLCommandPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.MySQLCommandPacketType;
@@ -43,6 +44,7 @@ import java.util.Optional;
 /**
  * Command execute engine for MySQL.
  */
+@Slf4j
 public final class MySQLCommandExecuteEngine implements CommandExecuteEngine {
     
     @Override
@@ -73,12 +75,27 @@ public final class MySQLCommandExecuteEngine implements CommandExecuteEngine {
     @Override
     public void writeQueryData(final ChannelHandlerContext context,
                                final ProxyDatabaseConnectionManager databaseConnectionManager, final QueryCommandExecutor queryCommandExecutor, final int headerPackagesCount) throws SQLException {
-        if (ResponseType.QUERY != queryCommandExecutor.getResponseType() || !context.channel().isActive()) {
+        if (ResponseType.QUERY != queryCommandExecutor.getResponseType()) {
             return;
         }
-        int count = 0;
         int flushThreshold = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getProps().<Integer>getValue(ConfigurationPropertyKey.PROXY_FRONTEND_FLUSH_THRESHOLD);
+        try {
+            writeQueryDataAndConsumeRemaining(context, databaseConnectionManager, queryCommandExecutor, flushThreshold);
+        } catch (final SQLException ex) {
+            if (context.channel().isActive()) {
+                throw ex;
+            }
+            log.debug("Swallowed exception from backend read loop after frontend channel disconnected: {}", ex.getMessage());
+        }
+    }
+    
+    private void writeQueryDataAndConsumeRemaining(final ChannelHandlerContext context, final ProxyDatabaseConnectionManager databaseConnectionManager,
+                                                   final QueryCommandExecutor queryCommandExecutor, final int flushThreshold) throws SQLException {
+        int count = 0;
         while (queryCommandExecutor.next()) {
+            if (!context.channel().isActive()) {
+                continue;
+            }
             count++;
             databaseConnectionManager.getConnectionResourceLock().doAwait(context);
             DatabasePacket dataValue = queryCommandExecutor.getQueryRowPacket();
@@ -88,6 +105,8 @@ public final class MySQLCommandExecuteEngine implements CommandExecuteEngine {
                 count = 0;
             }
         }
-        context.write(new MySQLEofPacket(ServerStatusFlagCalculator.calculateFor(databaseConnectionManager.getConnectionSession(), true)));
+        if (context.channel().isActive()) {
+            context.write(new MySQLEofPacket(ServerStatusFlagCalculator.calculateFor(databaseConnectionManager.getConnectionSession(), true)));
+        }
     }
 }

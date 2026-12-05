@@ -126,6 +126,12 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -929,6 +935,95 @@ class StandardDatabaseProxyConnectorTest {
         engine.close();
         verify(preparedStatement, never()).cancel();
         verify(preparedStatement, never()).close();
+    }
+    
+    @Test
+    void assertCancel() throws SQLException {
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        engine.add(resultSet);
+        engine.add(statement);
+        engine.cancel();
+        verify(resultSet, never()).close();
+        verify(statement).cancel();
+        verify(statement, never()).close();
+    }
+    
+    @Test
+    void assertCancelWithClosedStatement() throws SQLException {
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        when(statement.isClosed()).thenReturn(true);
+        engine.add(statement);
+        engine.cancel();
+        verify(statement, never()).cancel();
+    }
+    
+    @Test
+    void assertCancelSkipCachedPreparedStatement() throws SQLException {
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        when(databaseConnectionManager.getConnectionSession().getPreparedStatementCacheContext().contains(preparedStatement)).thenReturn(true);
+        engine.add(preparedStatement);
+        engine.cancel();
+        verify(preparedStatement, never()).cancel();
+    }
+    
+    @Test
+    void assertCancelWithExceptionThrown() throws SQLException {
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        SQLException expected = new SQLException("Statement");
+        doThrow(expected).when(statement).cancel();
+        engine.add(statement);
+        SQLException actual = assertThrows(SQLException.class, engine::cancel);
+        assertThat(actual.getNextException(), sameInstance(expected));
+    }
+    
+    @Test
+    void assertCancelIgnoresNonSQLException() throws SQLException {
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        doThrow(new NullPointerException("cancel")).when(statement).cancel();
+        engine.add(statement);
+        engine.cancel();
+        verify(statement).cancel();
+    }
+    
+    @Test
+    void assertCancelAndCloseAreSerialized() throws SQLException, InterruptedException, ExecutionException {
+        CountDownLatch cancelStarted = new CountDownLatch(1);
+        CountDownLatch cancelRelease = new CountDownLatch(1);
+        CountDownLatch closeFinished = new CountDownLatch(1);
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
+        doAnswer(invocation -> {
+            cancelStarted.countDown();
+            cancelRelease.await(5L, TimeUnit.SECONDS);
+            return null;
+        }).when(statement).cancel();
+        engine.add(statement);
+        ExecutorService executorService = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> cancelFuture = executorService.submit(() -> {
+                try {
+                    engine.cancel();
+                } catch (final SQLException ex) {
+                    throw new IllegalStateException(ex);
+                }
+            });
+            assertTrue(cancelStarted.await(5L, TimeUnit.SECONDS));
+            Future<?> closeFuture = executorService.submit(() -> {
+                try {
+                    engine.close();
+                } catch (final SQLException ex) {
+                    throw new IllegalStateException(ex);
+                }
+                closeFinished.countDown();
+            });
+            assertFalse(closeFinished.await(100L, TimeUnit.MILLISECONDS));
+            cancelRelease.countDown();
+            cancelFuture.get();
+            closeFuture.get();
+        } finally {
+            executorService.shutdownNow();
+        }
+        verify(statement).close();
     }
     
     @Test

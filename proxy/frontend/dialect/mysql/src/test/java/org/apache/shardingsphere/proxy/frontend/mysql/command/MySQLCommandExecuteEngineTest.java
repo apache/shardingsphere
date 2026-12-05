@@ -127,11 +127,30 @@ class MySQLCommandExecuteEngineTest {
     }
     
     @Test
-    void assertWriteQueryDataReturnsWhenChannelInactive() throws SQLException {
+    void assertWriteQueryDataDrainsWhenChannelInactive() throws SQLException {
         when(queryCommandExecutor.getResponseType()).thenReturn(ResponseType.QUERY);
+        when(queryCommandExecutor.next()).thenReturn(true, false);
+        mockProxyContextFlushThreshold(2);
         new MySQLCommandExecuteEngine().writeQueryData(context, databaseConnectionManager, queryCommandExecutor, 0);
-        verify(queryCommandExecutor, never()).next();
+        verify(queryCommandExecutor, times(2)).next();
         verify(context, never()).write(any());
         verify(context, never()).flush();
+    }
+    
+    @Test
+    void assertWriteQueryDataSwallowsExceptionWhenChannelInactive() throws SQLException {
+        when(queryCommandExecutor.getResponseType()).thenReturn(ResponseType.QUERY);
+        when(queryCommandExecutor.next()).thenThrow(new SQLException("killed"));
+        mockProxyContextFlushThreshold(2);
+        new MySQLCommandExecuteEngine().writeQueryData(context, databaseConnectionManager, queryCommandExecutor, 0);
+        verify(context, never()).write(any());
+        verify(context, never()).flush();
+    }
+    
+    private void mockProxyContextFlushThreshold(final int threshold) {
+        ProxyContext proxyContext = mock(ProxyContext.class, RETURNS_DEEP_STUBS);
+        when(proxyContext.getContextManager().getMetaDataContexts().getMetaData().getProps())
+                .thenReturn(new ConfigurationProperties(PropertiesBuilder.build(new Property(ConfigurationPropertyKey.PROXY_FRONTEND_FLUSH_THRESHOLD.getKey(), threshold))));
+        when(ProxyContext.getInstance()).thenReturn(proxyContext);
     }
 }
