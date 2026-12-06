@@ -22,6 +22,7 @@ import io.netty.buffer.ByteBuf;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.protocol.payload.PacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 import java.nio.charset.Charset;
 
@@ -178,6 +179,7 @@ public final class MySQLPacketPayload implements PacketPayload {
      *
      * @param value lenenc integer
      */
+    @HighFrequencyInvocation
     public void writeIntLenenc(final long value) {
         if (value >= 0L && value < 0xfb) {
             byteBuf.writeByte((int) value);
