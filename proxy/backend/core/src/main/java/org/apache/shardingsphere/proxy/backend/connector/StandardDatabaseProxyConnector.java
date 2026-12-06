@@ -87,6 +87,7 @@ import org.apache.shardingsphere.sqlfederation.context.SQLFederationContext;
 import org.apache.shardingsphere.transaction.api.TransactionType;
 import org.apache.shardingsphere.transaction.implicit.ImplicitTransactionCallback;
 
+import java.math.BigInteger;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -346,11 +347,50 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
                 .filter(GeneratedKeyContext::isGenerated)
                 .map(GeneratedKeyContext::getGeneratedValues).orElseGet(Collections::emptyList);
         
-        UpdateResponseHeader result = new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement(), updateResults, autoIncrementGeneratedValues);
+        DatabaseType protocolType = database.getProtocolType();
+        Collection<Comparable<?>> generatedValues = "MySQL".equals(protocolType.getTrunkDatabaseType().orElse(protocolType).getType())
+                ? Collections.singletonList(getLastInsertId(updateResults, autoIncrementGeneratedValues))
+                : autoIncrementGeneratedValues;
+        UpdateResponseHeader result = new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement(), updateResults, generatedValues);
         if (isNeedAccumulate()) {
             result.mergeUpdateCount();
         }
         return result;
+    }
+    
+    private long getLastInsertId(final Collection<UpdateResult> updateResults, final Collection<Comparable<?>> generatedValues) {
+        Number result = null;
+        for (UpdateResult each : updateResults) {
+            Number value = each.getLastInsertIdValue();
+            if (compareLastInsertIds(value, 0L) > 0 && (null == result || compareLastInsertIds(value, result) < 0)) {
+                result = value;
+            }
+        }
+        for (Comparable<?> each : generatedValues) {
+            if (each instanceof Number) {
+                Number value = each instanceof BigInteger ? (BigInteger) each : ((Number) each).longValue();
+                if (null == result || compareLastInsertIds(value, result) < 0) {
+                    result = value;
+                }
+            }
+        }
+        if (result instanceof BigInteger) {
+            BigInteger generatedKey = (BigInteger) result;
+            if (generatedKey.signum() < 0) {
+                return generatedKey.longValueExact();
+            }
+            ShardingSpherePreconditions.checkState(generatedKey.bitLength() <= Long.SIZE, () -> new ArithmeticException("Generated key is outside the unsigned 64-bit range."));
+        }
+        return null == result ? 0L : result.longValue();
+    }
+    
+    private int compareLastInsertIds(final Number left, final Number right) {
+        if (left instanceof BigInteger || right instanceof BigInteger) {
+            BigInteger leftValue = left instanceof BigInteger ? (BigInteger) left : BigInteger.valueOf(left.longValue());
+            BigInteger rightValue = right instanceof BigInteger ? (BigInteger) right : BigInteger.valueOf(right.longValue());
+            return leftValue.compareTo(rightValue);
+        }
+        return Long.compare(left.longValue(), right.longValue());
     }
     
     private boolean isNeedAccumulate() {
