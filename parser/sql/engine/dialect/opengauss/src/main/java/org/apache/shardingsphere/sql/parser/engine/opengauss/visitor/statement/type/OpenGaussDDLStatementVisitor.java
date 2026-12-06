@@ -458,6 +458,7 @@ public final class OpenGaussDDLStatementVisitor extends OpenGaussStatementVisito
         if (null != columnDefinition) {
             AddColumnDefinitionSegment addColumnDefinition = new AddColumnDefinitionSegment(
                     ctx.columnDefinition().getStart().getStartIndex(), columnDefinition.getStop().getStopIndex(), Collections.singleton((ColumnDefinitionSegment) visit(columnDefinition)));
+            addColumnDefinition.setIfNotExists(null != ctx.ifNotExists());
             result.getValue().add(addColumnDefinition);
         }
         return result;
@@ -522,7 +523,10 @@ public final class OpenGaussDDLStatementVisitor extends OpenGaussStatementVisito
     
     @Override
     public ASTNode visitDropColumnSpecification(final DropColumnSpecificationContext ctx) {
-        return new DropColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), Collections.singleton((ColumnSegment) visit(ctx.columnName())));
+        DropColumnDefinitionSegment result = new DropColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
+                Collections.singleton((ColumnSegment) visit(ctx.columnName())));
+        result.setIfExists(null != ctx.ifExists());
+        return result;
     }
     
     @Override
@@ -571,7 +575,7 @@ public final class OpenGaussDDLStatementVisitor extends OpenGaussStatementVisito
         CollectionValue<ColumnSegment> result = new CollectionValue<>();
         for (IndexElemContext each : ctx.indexElem()) {
             if (null != each.colId()) {
-                result.getValue().add(new ColumnSegment(each.colId().start.getStartIndex(), each.colId().stop.getStopIndex(), new IdentifierValue(each.colId().getText())));
+                result.getValue().add(new ColumnSegment(each.colId().start.getStartIndex(), each.colId().stop.getStopIndex(), (IdentifierValue) visit(each.colId().identifier())));
             }
             if (null != each.functionExprWindowless()) {
                 FunctionSegment functionSegment = (FunctionSegment) visit(each.functionExprWindowless());

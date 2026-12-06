@@ -134,6 +134,7 @@ unreservedWord
     | ALSO
     | ALTER
     | ALWAYS
+    | ASENSITIVE
     | ASSERTION
     | ASSIGNMENT
     | AT
@@ -183,6 +184,7 @@ unreservedWord
     | COMMENTS
     | COMMIT
     | COMMITTED
+    | COMPRESSION
     | CONFIGURATION
     | CONFLICT
     | CONNECT
@@ -237,6 +239,7 @@ unreservedWord
     | EXTERNAL
     | FAMILY
     | FILTER
+    | FINALIZE
     | FIRST
     | FOLLOWING
     | FORCE
@@ -374,6 +377,7 @@ unreservedWord
     | RELATIVE
     | RELEASE
     | RENAME
+    | REPACK
     | REPEATABLE
     | REPLACE
     | REPLICA
@@ -512,6 +516,9 @@ unreservedWord
     | USAGE
     | SOURCE
     | TARGET
+    | PLAN
+    | IGNORE
+    | RESPECT
     ;
 
 typeFuncNameKeyword
@@ -557,7 +564,7 @@ owner
     ;
 
 name
-    : identifier
+    : identifier | colNameKeyword
     ;
 
 tableNames
@@ -1071,7 +1078,11 @@ typeFunctionName
     : UNICODE_ESCAPE? IDENTIFIER_ uescape?
     | unreservedWord
     | typeFuncNameKeyword
-    | INT4RANGE
+    | rangeTypeName
+    ;
+
+rangeTypeName
+    : INT4RANGE
     | INT8RANGE
     | NUMRANGE
     | TSRANGE
@@ -1122,8 +1133,13 @@ xmlNamespaceEl
 
 funcExpr
     : jsonAggregateFunction filterClause? overClause?
-    | funcApplication withinGroupClause? filterClause? overClause?
+    | funcApplication ({null == $funcApplication.ctx.DISTINCT() && null == $funcApplication.ctx.VARIADIC() && null == $funcApplication.ctx.sortClause()}? withinGroupClause)?
+      filterClause? nullTreatment? overClause?
     | functionExprCommonSubexpr
+    ;
+
+nullTreatment
+    : (IGNORE | RESPECT) NULLS
     ;
 
 withinGroupClause
@@ -1285,7 +1301,27 @@ jsonExistsErrorClause
     ;
 
 jsonTable
-    : JSON_TABLE LP_ jsonValueExpr COMMA_ aExpr (AS colId)? jsonPassingClause? COLUMNS LP_ jsonTableColumn (COMMA_ jsonTableColumn)* RP_ jsonTableErrorClause? RP_
+    : JSON_TABLE LP_ jsonValueExpr COMMA_ aExpr (AS colId)? jsonPassingClause? COLUMNS LP_ jsonTableColumn (COMMA_ jsonTableColumn)* RP_ jsonTablePlanClause? jsonTableErrorClause? RP_
+    ;
+
+jsonTablePlanClause
+    : PLAN LP_ jsonTablePlan RP_
+    | PLAN DEFAULT LP_ jsonTableDefaultPlan RP_
+    ;
+
+jsonTableDefaultPlan
+    : (INNER | OUTER) (COMMA_ (UNION | CROSS))?
+    | (UNION | CROSS) (COMMA_ (INNER | OUTER))?
+    ;
+
+jsonTablePlan
+    : name ((INNER | OUTER) jsonTablePlanPrimary)?
+    | jsonTablePlanPrimary UNION jsonTablePlanPrimary (UNION jsonTablePlanPrimary)*
+    | jsonTablePlanPrimary CROSS jsonTablePlanPrimary (CROSS jsonTablePlanPrimary)*
+    ;
+
+jsonTablePlanPrimary
+    : name | LP_ jsonTablePlan RP_
     ;
 
 jsonTableColumn
@@ -1332,8 +1368,7 @@ constTypeName
     ;
 
 exprList
-    : aExpr
-    | exprList COMMA_ aExpr
+    : aExpr (COMMA_ aExpr)*
     ;
 
 extractList
@@ -1361,7 +1396,26 @@ typeModifiers
     ;
 
 numeric
-    : INT | INTEGER | SMALLINT | BIGINT| REAL | FLOAT optFloat | DOUBLE PRECISION | DECIMAL typeModifiers? | DEC typeModifiers? | NUMERIC typeModifiers? | BOOLEAN | FLOAT8 | FLOAT4 | INT2 | INT4 | INT8
+    : numericTypeName | FLOAT optFloat | fixedPointTypeName typeModifiers? | DEC typeModifiers?
+    ;
+
+numericTypeName
+    : INT
+    | INTEGER
+    | SMALLINT
+    | BIGINT
+    | REAL
+    | BOOLEAN
+    | FLOAT8
+    | FLOAT4
+    | INT2
+    | INT4
+    | INT8
+    | DOUBLE PRECISION
+    ;
+
+fixedPointTypeName
+    : DECIMAL | NUMERIC
     ;
 
 constDatetime
@@ -1390,12 +1444,14 @@ characterWithoutLength
     ;
 
 characterClause
-    : CHARACTER VARYING?
-    | CHAR VARYING?
+    : characterTypeName VARYING?
     | VARCHAR
-    | NATIONAL CHARACTER VARYING?
-    | NATIONAL CHAR VARYING?
+    | NATIONAL characterTypeName VARYING?
     | NCHAR VARYING?
+    ;
+
+characterTypeName
+    : CHARACTER | CHAR
     ;
 
 optFloat
@@ -1709,10 +1765,17 @@ dataType
     ;
 
 dataTypeName
-    : INT | INT2 | INT4 | INT8 | SMALLINT | INTEGER | BIGINT | DECIMAL | NUMERIC | REAL | FLOAT | FLOAT4 | FLOAT8 | DOUBLE PRECISION | SMALLSERIAL | SERIAL | BIGSERIAL
-    | VARCHAR | CHARACTER | CHAR | TEXT | NAME | BYTEA | TIMESTAMP | DATE | TIME | INTERVAL | BOOLEAN | ENUM | POINT
-    | LINE | LSEG | BOX | PATH | POLYGON | CIRCLE | CIDR | INET | MACADDR | MACADDR8 | BIT | VARBIT | TSVECTOR | TSQUERY | XML
-    | JSON | INT4RANGE | INT8RANGE | NUMRANGE | TSRANGE | TSTZRANGE | DATERANGE | ARRAY | identifier | constDatetime | typeName
+    : numericTypeName
+    | FLOAT
+    | fixedPointTypeName
+    | characterTypeName
+    | VARCHAR
+    | BIT
+    | rangeTypeName
+    | ARRAY
+    | identifier
+    | constDatetime
+    | typeName
     ;
 
 dataTypeLength
@@ -1789,6 +1852,7 @@ colNameKeyword
     | NATIONAL
     | NCHAR
     | NONE
+    | NORMALIZE
     | NULLIF
     | NUMERIC
     | OUT
@@ -2103,7 +2167,7 @@ encoding
     ;
 
 genericSet
-    : varName (EQ_|TO) (varList | DEFAULT)
+    : varName (EQ_|TO) (varList | DEFAULT | NULL)
     ;
 
 variableResetStmt
