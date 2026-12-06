@@ -62,6 +62,25 @@ class FirebirdServerPreparedStatementTest {
                 Arguments.of("not a number", "foo_value", "foo_value"));
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("convertExactNumericParametersWithColumnScaleArguments")
+    void assertConvertExactNumericParametersWithColumnScale(final String name, final String param, final int scale, final Object expected) {
+        FirebirdServerPreparedStatement preparedStatement = createPreparedStatement();
+        preparedStatement.getExactNumericParameterIndexes().add(0);
+        preparedStatement.getExactNumericParameterScales().put(0, scale);
+        List<Object> actual = new ArrayList<>(Collections.singletonList(param));
+        preparedStatement.convertExactNumericParameters(actual);
+        assertThat(actual, is(Collections.singletonList(expected)));
+    }
+    
+    private static Stream<Arguments> convertExactNumericParametersWithColumnScaleArguments() {
+        return Stream.of(
+                Arguments.of("fractional rounded down to zero scale", "12.35", 0, 12L),
+                Arguments.of("half rounded up to zero scale", "12.5", 0, 13L),
+                Arguments.of("fractional rounded to column scale", "12.345", 2, new BigDecimal("12.35")),
+                Arguments.of("fractional padded to column scale", " 12.3 ", 2, new BigDecimal("12.30")));
+    }
+    
     @Test
     void assertConvertExactNumericParametersWithOtherParameters() {
         FirebirdServerPreparedStatement preparedStatement = createPreparedStatement();

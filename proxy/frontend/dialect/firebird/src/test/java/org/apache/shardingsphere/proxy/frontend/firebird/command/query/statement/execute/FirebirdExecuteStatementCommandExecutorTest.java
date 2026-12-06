@@ -271,6 +271,17 @@ class FirebirdExecuteStatementCommandExecutorTest {
     }
     
     @Test
+    void assertBindFractionalExactNumericParameterOfZeroScaleColumnDescribedAsText() throws SQLException {
+        FirebirdServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(2);
+        preparedStatement.getExactNumericParameterIndexes().add(0);
+        preparedStatement.getExactNumericParameterScales().put(0, 0);
+        mockParameter(FirebirdBinaryColumnType.VARYING, "12.35");
+        List<Object> actualParams = executeAndGetParameters();
+        assertThat(actualParams.size(), is(1));
+        assertThat(actualParams.get(0), is(12L));
+    }
+    
+    @Test
     void assertSkipBlobParameterWhenNotLong() throws SQLException {
         mockParameter(FirebirdBinaryColumnType.BLOB, "text");
         List<Object> actualParams = executeAndGetParameters();

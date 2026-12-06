@@ -86,8 +86,8 @@ class FirebirdReturnColumnPacketTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertWriteSubTypeArguments")
-    void assertWriteSubType(final String name, final boolean blobColumn, final Integer blobSubType, final int expectedSubType) {
-        createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.SUB_TYPE), Types.INTEGER, null, blobColumn, blobSubType).write(payload);
+    void assertWriteSubType(final String name, final int dataType, final boolean blobColumn, final Integer subType, final int expectedSubType) {
+        createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.SUB_TYPE), dataType, null, blobColumn, subType).write(payload);
         verify(payload).writeInt4LE(expectedSubType);
     }
     
@@ -100,10 +100,10 @@ class FirebirdReturnColumnPacketTest {
     }
     
     private FirebirdReturnColumnPacket createPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int dataType, final Integer columnLength,
-                                                    final boolean blobColumn, final Integer blobSubType) {
+                                                    final boolean blobColumn, final Integer subType) {
         ShardingSphereColumn column = new ShardingSphereColumn("col", dataType, false, false, false, true, false, true);
         ShardingSphereTable table = new ShardingSphereTable("tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
-        return new FirebirdReturnColumnPacket(requestedItems, 1, table, column, "t", "c", "o", columnLength, blobColumn, blobSubType);
+        return new FirebirdReturnColumnPacket(requestedItems, 1, table, column, "t", "c", "o", columnLength, blobColumn, subType);
     }
     
     private static Stream<Arguments> assertWriteLengthArguments() {
@@ -117,8 +117,9 @@ class FirebirdReturnColumnPacketTest {
     
     private static Stream<Arguments> assertWriteSubTypeArguments() {
         return Stream.of(
-                Arguments.of("blob_with_subtype", true, 7, 7),
-                Arguments.of("blob_without_subtype", true, null, FirebirdBinaryColumnType.BLOB.getSubtype()),
-                Arguments.of("long_default_subtype", false, null, FirebirdBinaryColumnType.LONG.getSubtype()));
+                Arguments.of("blob_with_subtype", Types.INTEGER, true, 7, 7),
+                Arguments.of("blob_without_subtype", Types.INTEGER, true, null, FirebirdBinaryColumnType.BLOB.getSubtype()),
+                Arguments.of("varying_with_character_set_subtype", Types.VARCHAR, false, 4, 4),
+                Arguments.of("long_default_subtype", Types.INTEGER, false, null, FirebirdBinaryColumnType.LONG.getSubtype()));
     }
 }

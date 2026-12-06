@@ -26,9 +26,12 @@ import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.proxy.backend.session.ServerPreparedStatement;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Prepared statement for Firebird.
@@ -49,11 +52,14 @@ public final class FirebirdServerPreparedStatement implements ServerPreparedStat
     
     private final Collection<Integer> exactNumericParameterIndexes = new HashSet<>();
     
+    private final Map<Integer, Integer> exactNumericParameterScales = new HashMap<>();
+    
     @Setter
     private long affectedRows;
     
     /**
-     * Convert exact numeric parameters described as text back to numbers, integral values to {@code Long} as bound by {@code INSERT ... VALUES} and others to {@code BigDecimal}.
+     * Convert exact numeric parameters described as text back to numbers, rounded to the scale of their column when it is known,
+     * integral values to {@code Long} as bound by {@code INSERT ... VALUES} and others to {@code BigDecimal}.
      *
      * @param params parameters
      */
@@ -61,17 +67,21 @@ public final class FirebirdServerPreparedStatement implements ServerPreparedStat
     public void convertExactNumericParameters(final List<Object> params) {
         for (int each : exactNumericParameterIndexes) {
             if (each < params.size() && params.get(each) instanceof String) {
-                params.set(each, toExactNumeric((String) params.get(each)));
+                params.set(each, toExactNumeric((String) params.get(each), each));
             }
         }
     }
     
-    private Object toExactNumeric(final String value) {
+    private Object toExactNumeric(final String value, final int parameterIndex) {
         BigDecimal result;
         try {
             result = new BigDecimal(value.trim());
         } catch (final NumberFormatException ignored) {
             return value;
+        }
+        Integer scale = exactNumericParameterScales.get(parameterIndex);
+        if (null != scale) {
+            result = result.setScale(scale, RoundingMode.HALF_UP);
         }
         return isLongValue(result) ? result.longValue() : result;
     }

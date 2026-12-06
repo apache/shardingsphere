@@ -22,8 +22,10 @@ import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNumericColumnScaleRegistry;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.NoDatabaseSelectedException;
+import org.apache.shardingsphere.database.protocol.constant.CommonConstants;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoPacketType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoReturnValue;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.prepare.FirebirdPrepareStatementPacket;
@@ -101,6 +103,8 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.Sa
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.jspecify.annotations.Nullable;
 
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.util.ArrayList;
@@ -132,7 +136,11 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     
     private static final int MAX_CHAR_LENGTH = 32767;
     
-    private static final int MAX_BYTES_PER_CHARACTER = 4;
+    private static final int NONE_CHARACTER_SET_ID = 0;
+    
+    private static final int UTF8_CHARACTER_SET_ID = 4;
+    
+    private static final int UTF8_MAX_BYTES_PER_CHARACTER = 4;
     
     private static final int MAX_FLOAT_PRECISION = 24;
     
@@ -190,7 +198,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
         FirebirdServerPreparedStatement serverPreparedStatement = new FirebirdServerPreparedStatement(packet.getSQL(), sqlStatementContext, packet.getHintValueContext());
         connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(statementId, serverPreparedStatement);
-        return createResponse(sqlStatementContext, serverPreparedStatement.getExactNumericParameterIndexes());
+        return createResponse(sqlStatementContext, serverPreparedStatement);
     }
     
     private SQLStatement resolveCurrentDatabase(final SQLStatement sqlStatement) {
@@ -206,7 +214,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return packet.isValidStatementHandle() ? packet.getStatementId() : FirebirdStatementIdGenerator.getInstance().getStatementId(connectionSession.getConnectionId());
     }
     
-    private Collection<DatabasePacket> createResponse(final SQLStatementContext sqlStatementContext, final Collection<Integer> exactNumericParameterIndexes) {
+    private Collection<DatabasePacket> createResponse(final SQLStatementContext sqlStatementContext, final FirebirdServerPreparedStatement serverPreparedStatement) {
         FirebirdSQLInfoReturnValue statementType = getFirebirdStatementType(sqlStatementContext.getSqlStatement());
         ShardingSpherePreconditions.checkNotNull(statementType, () -> new UnsupportedSQLOperationException(
                 String.format("unsupported SQL statement `%s`", sqlStatementContext.getSqlStatement().getClass().getSimpleName())));
@@ -218,14 +226,14 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                     break;
                 case SELECT:
                     if (statementType.isSelectDescribable()) {
-                        processDescribe(sqlStatementContext, returnPacket.getDescribeSelect(), true, exactNumericParameterIndexes);
+                        processDescribe(sqlStatementContext, returnPacket.getDescribeSelect(), true, serverPreparedStatement);
                     } else {
                         skipDescribe();
                     }
                     break;
                 case BIND:
                     if (statementType.isBindDescribable()) {
-                        processDescribe(sqlStatementContext, returnPacket.getDescribeBind(), false, exactNumericParameterIndexes);
+                        processDescribe(sqlStatementContext, returnPacket.getDescribeBind(), false, serverPreparedStatement);
                     } else {
                         skipDescribe();
                     }
@@ -281,7 +289,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     }
     
     private void processDescribe(final SQLStatementContext sqlStatementContext, final Collection<FirebirdReturnColumnPacket> describeColumns, final boolean returnAll,
-                                 final Collection<Integer> exactNumericParameterIndexes) {
+                                 final FirebirdServerPreparedStatement serverPreparedStatement) {
         // TODO add exception if the first item is not DESCRIBE_VARS
         packet.nextItem();
         Collection<FirebirdSQLInfoPacketType> requestedItems = new LinkedList<>();
@@ -293,7 +301,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                 if (returnAll) {
                     processReturnValues(sqlStatementContext, database, schema, describeColumns, requestedItems);
                 } else {
-                    processParameters(sqlStatementContext, database, schema, describeColumns, requestedItems, exactNumericParameterIndexes);
+                    processParameters(sqlStatementContext, database, schema, describeColumns, requestedItems, serverPreparedStatement);
                 }
                 return;
             }
@@ -424,7 +432,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     
     private void processParameters(final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database,
                                    final Supplier<Optional<ShardingSphereSchema>> schema, final Collection<FirebirdReturnColumnPacket> describeColumns,
-                                   final Collection<FirebirdSQLInfoPacketType> requestedItems, final Collection<Integer> exactNumericParameterIndexes) {
+                                   final Collection<FirebirdSQLInfoPacketType> requestedItems, final FirebirdServerPreparedStatement serverPreparedStatement) {
         if (sqlStatementContext instanceof InsertStatementContext && !((InsertStatementContext) sqlStatementContext).getSqlStatement().getInsertSelect().isPresent()) {
             processInsertStatement((InsertStatementContext) sqlStatementContext, database, schema, describeColumns, requestedItems);
             return;
@@ -438,7 +446,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                 ShardingSphereTable table = getTable(columnSegment.getColumnBoundInfo().getOriginalTable().getValue(), database, schema);
                 ShardingSphereColumn column = table.getColumn(columnSegment.getColumnBoundInfo().getOriginalColumn().getValue());
                 if (null != column && isExactNumericDataType(column.getDataType())) {
-                    exactNumericParameterIndexes.add(i);
+                    addExactNumericParameter(serverPreparedStatement, table, column, i);
                     processUnknownParameter(describeColumns, requestedItems, i + 1);
                 } else if (null != column && Types.TIME_WITH_TIMEZONE == column.getDataType()) {
                     processUnknownParameter(describeColumns, requestedItems, i + 1);
@@ -641,6 +649,15 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return Types.DECIMAL == dataType || Types.NUMERIC == dataType;
     }
     
+    private void addExactNumericParameter(final FirebirdServerPreparedStatement serverPreparedStatement, final ShardingSphereTable table, final ShardingSphereColumn column,
+                                          final int parameterIndex) {
+        serverPreparedStatement.getExactNumericParameterIndexes().add(parameterIndex);
+        OptionalInt scale = FirebirdNumericColumnScaleRegistry.findColumnScale(connectionSession.getCurrentDatabaseName(), getActualTableName(table.getName()), column.getName());
+        if (scale.isPresent()) {
+            serverPreparedStatement.getExactNumericParameterScales().put(parameterIndex, scale.getAsInt());
+        }
+    }
+    
     private void processCastParameter(final DataTypeSegment dataType, final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems,
                                       final int idx) {
         Optional<Integer> castDataType = findCastDataType(dataType);
@@ -650,12 +667,21 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
         ShardingSphereColumn column = new ShardingSphereColumn(null, castDataType.get(), false, false, true, true, false, false);
         String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
+        if (Types.BLOB == castDataType.get()) {
+            int blobSubtype = getCastBlobSubtype(dataType.getDataTypeName().toUpperCase(Locale.ENGLISH));
+            describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, idx, LITERAL_TABLE, column, null, null, owner, null, true, blobSubtype));
+            return;
+        }
+        if (Types.CHAR != castDataType.get() && Types.VARCHAR != castDataType.get()) {
+            describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, idx, LITERAL_TABLE, column, null, null, owner, null, false, null));
+            return;
+        }
+        Charset charset = connectionSession.getAttributeMap().attr(CommonConstants.CHARSET_ATTRIBUTE_KEY).get();
+        int maxBytesPerCharacter = getMaxBytesPerCharacter(charset);
         int maxColumnLength = Types.CHAR == castDataType.get() ? MAX_CHAR_LENGTH : MAX_VARCHAR_LENGTH;
-        int columnLength = dataType.getDataTypeLength().map(optional -> Math.min(optional.getPrecision() * MAX_BYTES_PER_CHARACTER, maxColumnLength))
-                .orElse(Types.CHAR == castDataType.get() ? MAX_BYTES_PER_CHARACTER : MAX_VARCHAR_LENGTH);
-        boolean blobColumn = Types.BLOB == castDataType.get();
-        Integer blobSubtype = blobColumn ? getCastBlobSubtype(dataType.getDataTypeName().toUpperCase(Locale.ENGLISH)) : null;
-        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, idx, LITERAL_TABLE, column, null, null, owner, columnLength, blobColumn, blobSubtype));
+        int columnLength = dataType.getDataTypeLength().map(optional -> Math.min(optional.getPrecision() * maxBytesPerCharacter, maxColumnLength))
+                .orElse(Types.CHAR == castDataType.get() ? maxBytesPerCharacter : MAX_VARCHAR_LENGTH);
+        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, idx, LITERAL_TABLE, column, null, null, owner, columnLength, false, getCharacterSetId(charset)));
     }
     
     private Optional<Integer> findCastDataType(final DataTypeSegment dataType) {
@@ -676,6 +702,14 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
         String subtype = null == matcher.group(1) ? matcher.group(2) : matcher.group(1);
         return Character.isDigit(subtype.charAt(0)) ? Integer.parseInt(subtype) : BLOB_SUB_TYPE_NAMES.indexOf(subtype);
+    }
+    
+    private int getMaxBytesPerCharacter(final Charset charset) {
+        return StandardCharsets.UTF_8.equals(charset) ? UTF8_MAX_BYTES_PER_CHARACTER : (int) Math.ceil(charset.newEncoder().maxBytesPerChar());
+    }
+    
+    private int getCharacterSetId(final Charset charset) {
+        return StandardCharsets.UTF_8.equals(charset) ? UTF8_CHARACTER_SET_ID : NONE_CHARACTER_SET_ID;
     }
     
     private void processUnknownParameter(final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems, final int idx) {
