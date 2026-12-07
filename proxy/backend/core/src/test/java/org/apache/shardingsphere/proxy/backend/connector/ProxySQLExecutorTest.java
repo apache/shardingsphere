@@ -494,14 +494,14 @@ class ProxySQLExecutorTest {
                         MockedConstruction<RawExecutionPrepareEngine> ignored = mockConstruction(RawExecutionPrepareEngine.class,
                                 (mock, context) -> when(mock.prepare(anyString(), eq(executionContext), anyCollection(), any(ExecutionGroupReportContext.class)))
                                         .thenThrow(expectedException))) {
-                    assertThat(assertThrows(SQLException.class, () -> proxySQLExecutor.execute(executionContext)), is(expectedException));
+                    assertThat(assertThrows(SQLException.class, () -> proxySQLExecutor.execute(executionContext)), sameInstance(expectedException));
                 }
             } else {
                 try (
                         MockedConstruction<DriverExecutionPrepareEngine> ignored = mockConstruction(DriverExecutionPrepareEngine.class,
                                 (mock, context) -> when(mock.prepare(anyString(), eq(executionContext), anyCollection(), any(ExecutionGroupReportContext.class)))
                                         .thenThrow(expectedException))) {
-                    assertThat(assertThrows(SQLException.class, () -> proxySQLExecutor.execute(executionContext)), is(expectedException));
+                    assertThat(assertThrows(SQLException.class, () -> proxySQLExecutor.execute(executionContext)), sameInstance(expectedException));
                 }
             }
         }
