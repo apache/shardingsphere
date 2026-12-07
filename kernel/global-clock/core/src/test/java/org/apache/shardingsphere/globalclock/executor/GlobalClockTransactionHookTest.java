@@ -39,6 +39,8 @@ import java.sql.SQLException;
 import java.util.Collections;
 import java.util.Optional;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -168,7 +170,11 @@ class GlobalClockTransactionHookTest {
         when(rule.getConfiguration().isEnabled()).thenReturn(true);
         when(rule.getGlobalClockProvider()).thenReturn(Optional.of(globalClockProvider));
         when(DatabaseTypedSPILoader.findService(GlobalClockTransactionExecutor.class, databaseType)).thenReturn(Optional.of(globalClockTransactionExecutor));
-        assertThrows(GlobalClockCommitLockTimeoutException.class, () -> transactionHook.beforeCommit(rule, databaseType, Collections.emptyList(), transactionContext));
+        SQLException actual = assertThrows(GlobalClockCommitLockTimeoutException.class, () -> transactionHook.beforeCommit(rule, databaseType, Collections.emptyList(), transactionContext))
+                .toSQLException();
+        assertThat(actual.getErrorCode(), is(14005));
+        assertThat(actual.getSQLState(), is("25000"));
+        assertThat(actual.getMessage(), is("Acquire global clock commit lock timeout of '200' milliseconds."));
         verify(globalClockProvider, never()).getCurrentTimestamp();
         verify(globalClockTransactionExecutor, never()).sendCommitTimestamp(any(), anyLong());
     }
