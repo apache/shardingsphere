@@ -76,14 +76,11 @@ class RedisTSOProviderTest {
     }
     
     @Test
-    void assertTryLock() {
-        when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenReturn(1L);
+    void assertGetNextTimestamp() {
+        when(jedis.eval(contains("incr"), eq(Arrays.asList("csn", "csn_advance_pending", LOCK_KEY)), anyList())).thenReturn(101L);
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
-            GlobalClockProvider provider = createProvider();
-            assertTrue(provider.tryLock(1000L));
-            provider.unlock();
+            assertThat(createProvider().getNextTimestamp(), is(101L));
         }
-        verify(jedis).eval(contains("'NX'"), eq(ACQUIRE_KEYS), anyList());
     }
     
     /**
@@ -97,6 +94,17 @@ class RedisTSOProviderTest {
     
     private GlobalClockProvider createProvider() {
         return TypedSPILoader.getService(GlobalClockProvider.class, "TSO.redis", new Properties());
+    }
+    
+    @Test
+    void assertTryLock() {
+        when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenReturn(1L);
+        try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
+            GlobalClockProvider provider = createProvider();
+            assertTrue(provider.tryLock(1000L));
+            provider.unlock();
+        }
+        verify(jedis).eval(contains("'NX'"), eq(ACQUIRE_KEYS), anyList());
     }
     
     @Test
@@ -129,9 +137,25 @@ class RedisTSOProviderTest {
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
             GlobalClockProvider provider = createProvider();
             assertFalse(provider.tryLock(10L));
-            verify(jedis).eval(contains("del"), eq(Collections.singletonList(LOCK_KEY)), anyList());
             assertTrue(anotherThreadExecutor.submit(() -> provider.tryLock(1000L)).get());
             anotherThreadExecutor.submit(provider::unlock).get();
+        }
+        ArgumentCaptor<List<String>> lockArgs = ArgumentCaptor.forClass(List.class);
+        verify(jedis, times(2)).eval(contains("'NX'"), eq(ACQUIRE_KEYS), lockArgs.capture());
+        verify(jedis, times(2)).eval(contains("del"), eq(Collections.singletonList(LOCK_KEY)), eq(Collections.singletonList(lockArgs.getAllValues().get(0).get(0))));
+    }
+    
+    @Test
+    void assertTryLockWhenAcquireReplyDelayedAndLockDeletionFailed() {
+        when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenAnswer(invocation -> {
+            Thread.sleep(50L);
+            return 1L;
+        });
+        when(jedis.eval(contains("del"), eq(Collections.singletonList(LOCK_KEY)), anyList()))
+                .thenThrow(new JedisConnectionException("foo_del_error"), new JedisConnectionException("foo_del_retry_error"));
+        try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
+            GlobalClockProvider provider = createProvider();
+            assertThat(assertThrows(JedisConnectionException.class, () -> provider.tryLock(10L)).getSuppressed().length, is(1));
         }
     }
     
@@ -243,14 +267,6 @@ class RedisTSOProviderTest {
             verify(lockRenewExecutor).scheduleWithFixedDelay(lockRenewTask.capture(), anyLong(), anyLong(), any());
             assertDoesNotThrow(lockRenewTask.getValue()::run);
             provider.unlock();
-        }
-    }
-    
-    @Test
-    void assertGetNextTimestamp() {
-        when(jedis.eval(contains("incr"), eq(Arrays.asList("csn", "csn_advance_pending")), eq(Collections.emptyList()))).thenReturn(101L);
-        try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
-            assertThat(createProvider().getNextTimestamp(), is(101L));
         }
     }
 }

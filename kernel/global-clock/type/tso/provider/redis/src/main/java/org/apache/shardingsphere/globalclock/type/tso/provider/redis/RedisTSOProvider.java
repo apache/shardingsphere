@@ -59,12 +59,13 @@ public final class RedisTSOProvider implements TSOProvider {
     
     private static final List<String> ACQUIRE_KEYS = Arrays.asList(LOCK_KEY, CSN_KEY, ADVANCE_PENDING_KEY);
     
-    private static final List<String> ADVANCE_KEYS = Arrays.asList(CSN_KEY, ADVANCE_PENDING_KEY);
+    private static final List<String> ADVANCE_KEYS = Arrays.asList(CSN_KEY, ADVANCE_PENDING_KEY, LOCK_KEY);
     
     private static final String ACQUIRE_SCRIPT = "if not redis.call('set', KEYS[1], ARGV[1], 'NX', 'PX', ARGV[2]) then return 0 end "
             + "if redis.call('exists', KEYS[3]) == 1 then redis.call('incr', KEYS[2]) end redis.call('set', KEYS[3], '1') return 1";
     
-    private static final String ADVANCE_SCRIPT = "local result = redis.call('incr', KEYS[1]) redis.call('del', KEYS[2]) return result";
+    private static final String ADVANCE_SCRIPT = "local owner = redis.call('get', KEYS[3]) if owner and owner ~= ARGV[1] then return tonumber(redis.call('get', KEYS[1])) end "
+            + "local result = redis.call('incr', KEYS[1]) redis.call('del', KEYS[2]) return result";
     
     private static final String UNLOCK_SCRIPT = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
     
@@ -74,6 +75,8 @@ public final class RedisTSOProvider implements TSOProvider {
     
     private static final long LOCK_RENEW_INTERVAL_MILLIS = LOCK_EXPIRE_MILLIS / 3L;
     
+    private static final long LOCK_RENEW_INTERVAL_NANOS = TimeUnit.MILLISECONDS.toNanos(LOCK_RENEW_INTERVAL_MILLIS);
+    
     private static final ScheduledThreadPoolExecutor LOCK_RENEW_EXECUTOR = createLockRenewExecutor();
     
     private static final long LOCK_RETRY_INTERVAL_MILLIS = 10L;
@@ -82,7 +85,7 @@ public final class RedisTSOProvider implements TSOProvider {
     
     private final String lockToken = UUID.randomUUID().toString();
     
-    private final List<String> unlockArgs = Collections.singletonList(lockToken);
+    private final List<String> tokenArgs = Collections.singletonList(lockToken);
     
     private final List<String> lockArgs = Arrays.asList(lockToken, String.valueOf(LOCK_EXPIRE_MILLIS));
     
@@ -148,17 +151,17 @@ public final class RedisTSOProvider implements TSOProvider {
     @Override
     public long getNextTimestamp() {
         try (Jedis jedis = jedisPool.getResource()) {
-            return (Long) jedis.eval(ADVANCE_SCRIPT, ADVANCE_KEYS, Collections.emptyList());
+            return (Long) jedis.eval(ADVANCE_SCRIPT, ADVANCE_KEYS, tokenArgs);
         }
     }
     
     @HighFrequencyInvocation
     @Override
     public boolean tryLock(final long timeoutMillis) {
-        long deadlineMillis = System.currentTimeMillis() + timeoutMillis;
+        long deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
         boolean result = false;
         try {
-            result = localLock.tryLock(timeoutMillis, TimeUnit.MILLISECONDS) && tryLockRedis(deadlineMillis);
+            result = localLock.tryLock(timeoutMillis, TimeUnit.MILLISECONDS) && tryLockRedis(deadlineNanos);
             if (result) {
                 lockRenewFuture = lockRenewExecutor.scheduleWithFixedDelay(lockRenewTask, LOCK_RENEW_INTERVAL_MILLIS, LOCK_RENEW_INTERVAL_MILLIS, TimeUnit.MILLISECONDS);
             }
@@ -172,16 +175,16 @@ public final class RedisTSOProvider implements TSOProvider {
         return result;
     }
     
-    private boolean tryLockRedis(final long deadlineMillis) throws InterruptedException {
+    private boolean tryLockRedis(final long deadlineNanos) throws InterruptedException {
         try (Jedis jedis = jedisPool.getResource()) {
             while (true) {
-                long attemptStartMillis = System.currentTimeMillis();
+                long attemptStartNanos = System.nanoTime();
                 boolean acquired = Long.valueOf(1L).equals(jedis.eval(ACQUIRE_SCRIPT, ACQUIRE_KEYS, lockArgs));
-                long attemptEndMillis = System.currentTimeMillis();
+                long attemptEndNanos = System.nanoTime();
                 if (acquired) {
-                    return isAcquiredInTime(jedis, attemptStartMillis, attemptEndMillis, deadlineMillis);
+                    return isAcquiredInTime(jedis, attemptStartNanos, attemptEndNanos, deadlineNanos);
                 }
-                if (attemptEndMillis >= deadlineMillis) {
+                if (attemptEndNanos - deadlineNanos >= 0L) {
                     return false;
                 }
                 Thread.sleep(LOCK_RETRY_INTERVAL_MILLIS);
@@ -192,17 +195,17 @@ public final class RedisTSOProvider implements TSOProvider {
         }
     }
     
-    private boolean isAcquiredInTime(final Jedis jedis, final long attemptStartMillis, final long attemptEndMillis, final long deadlineMillis) {
-        if (attemptEndMillis <= Math.min(deadlineMillis, attemptStartMillis + LOCK_RENEW_INTERVAL_MILLIS)) {
+    private boolean isAcquiredInTime(final Jedis jedis, final long attemptStartNanos, final long attemptEndNanos, final long deadlineNanos) {
+        if (attemptEndNanos - Math.min(deadlineNanos, attemptStartNanos + LOCK_RENEW_INTERVAL_NANOS) < 0L) {
             return true;
         }
-        jedis.eval(UNLOCK_SCRIPT, LOCK_KEYS, unlockArgs);
+        jedis.eval(UNLOCK_SCRIPT, LOCK_KEYS, tokenArgs);
         return false;
     }
     
     private void deleteLockAfterFailedAcquire(final JedisException cause) {
         try (Jedis jedis = jedisPool.getResource()) {
-            jedis.eval(UNLOCK_SCRIPT, LOCK_KEYS, unlockArgs);
+            jedis.eval(UNLOCK_SCRIPT, LOCK_KEYS, tokenArgs);
         } catch (final JedisException ex) {
             cause.addSuppressed(ex);
         }
@@ -229,7 +232,7 @@ public final class RedisTSOProvider implements TSOProvider {
     public void unlock() {
         lockRenewFuture.cancel(false);
         try (Jedis jedis = jedisPool.getResource()) {
-            jedis.eval(UNLOCK_SCRIPT, LOCK_KEYS, unlockArgs);
+            jedis.eval(UNLOCK_SCRIPT, LOCK_KEYS, tokenArgs);
         } finally {
             localLock.unlock();
         }

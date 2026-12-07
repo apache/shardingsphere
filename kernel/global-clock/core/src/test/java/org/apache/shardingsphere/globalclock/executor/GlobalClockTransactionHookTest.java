@@ -175,6 +175,7 @@ class GlobalClockTransactionHookTest {
         assertThat(actual.getErrorCode(), is(14005));
         assertThat(actual.getSQLState(), is("25000"));
         assertThat(actual.getMessage(), is("Acquire global clock commit lock timeout of '200' milliseconds."));
+        verify(globalClockProvider, never()).unlock();
         verify(globalClockProvider, never()).getCurrentTimestamp();
         verify(globalClockTransactionExecutor, never()).sendCommitTimestamp(any(), anyLong());
     }
@@ -214,6 +215,15 @@ class GlobalClockTransactionHookTest {
         when(rule.getGlobalClockProvider()).thenReturn(Optional.of(globalClockProvider));
         transactionHook.afterCommit(rule, databaseType, Collections.emptyList(), transactionContext);
         verify(globalClockProvider).getNextTimestamp();
+        verify(globalClockProvider).unlock();
+    }
+    
+    @Test
+    void assertAfterCommitWhenGetNextTimestampFailed() {
+        when(rule.getConfiguration().isEnabled()).thenReturn(true);
+        when(rule.getGlobalClockProvider()).thenReturn(Optional.of(globalClockProvider));
+        when(globalClockProvider.getNextTimestamp()).thenThrow(IllegalStateException.class);
+        assertThrows(IllegalStateException.class, () -> transactionHook.afterCommit(rule, databaseType, Collections.emptyList(), transactionContext));
         verify(globalClockProvider).unlock();
     }
     
