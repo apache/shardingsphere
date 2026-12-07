@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.proxy.frontend.firebird.command;
 
+import org.apache.shardingsphere.database.protocol.firebird.constant.FirebirdConstant;
 import org.apache.shardingsphere.database.protocol.firebird.constant.protocol.FirebirdProtocolVersion;
 import org.apache.shardingsphere.database.protocol.firebird.packet.batches.create.FirebirdBatchCreateCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.batches.execute.FirebirdBatchExecuteCommandPacket;
@@ -29,6 +30,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.Fireb
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdSingleHandleCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.ping.FirebirdEmptyCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.commonrequests.FirebirdInfoCommandPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.commonresponses.generic.FirebirdGenericResponsePacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.execute.FirebirdExecuteStatementPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.fetch.FirebirdFetchStatementPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.free.FirebirdFreeStatementPacket;
@@ -57,6 +59,8 @@ import org.apache.shardingsphere.proxy.frontend.firebird.command.statements.free
 import org.apache.shardingsphere.proxy.frontend.firebird.command.statements.prepare.FirebirdPrepareStatementCommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.transactions.end.FirebirdEndTransactionCommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.transactions.start.FirebirdStartTransactionCommandExecutor;
+import org.firebirdsql.gds.ISCConstants;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -65,11 +69,14 @@ import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.sql.SQLException;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class FirebirdCommandExecutorFactoryTest {
@@ -93,6 +100,14 @@ class FirebirdCommandExecutorFactoryTest {
         CommandPacket packet = FirebirdCommandPacketFactory.newInstance(commandPacketType, payload, FirebirdProtocolVersion.PROTOCOL_VERSION13, 1);
         assertThat(packet, isA(FirebirdSingleHandleCommandPacket.class));
         assertThat(FirebirdCommandExecutorFactory.newInstance(commandPacketType, packet, connectionSession), isA(expectedExecutorClass));
+    }
+    
+    @Test
+    void assertNewInstanceWithDetachedDatabase() throws SQLException {
+        when(connectionSession.getAttributeMap().attr(FirebirdConstant.DATABASE_DETACHED).get()).thenReturn(true);
+        CommandExecutor executor = FirebirdCommandExecutorFactory.newInstance(FirebirdCommandPacketType.PING, mock(FirebirdEmptyCommandPacket.class), connectionSession);
+        FirebirdGenericResponsePacket actual = (FirebirdGenericResponsePacket) executor.execute().iterator().next();
+        assertThat(actual.getErrorCode(), is(ISCConstants.isc_bad_db_handle));
     }
     
     private static Stream<Arguments> newInstanceArguments() {

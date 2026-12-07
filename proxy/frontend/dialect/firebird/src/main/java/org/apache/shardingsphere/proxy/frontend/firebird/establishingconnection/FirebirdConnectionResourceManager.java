@@ -64,20 +64,29 @@ public final class FirebirdConnectionResourceManager {
     }
     
     /**
-     * Unregister connection resources.
+     * Release attachment resources.
      *
      * @param connectionId connection ID
      */
-    public void unregisterConnection(final int connectionId) {
+    public void releaseAttachmentResources(final int connectionId) {
         FirebirdStatementIdGenerator.getInstance().unregisterConnection(connectionId);
         FirebirdTransactionIdGenerator.getInstance().unregisterConnection(connectionId);
         FirebirdBlobIdGenerator.getInstance().unregisterConnection(connectionId);
         FirebirdBlobHandleGenerator.getInstance().unregisterConnection(connectionId);
         FirebirdBlobWriteCache.getInstance().unregisterConnection(connectionId);
         FirebirdBlobReadCache.getInstance().unregisterConnection(connectionId);
-        FirebirdConnectionProtocolVersion.getInstance().unsetProtocolVersion(connectionId);
         FirebirdBlobBinaryProtocolValue.unregisterConnection(connectionId);
         FirebirdFetchStatementCache.getInstance().unregisterConnection(connectionId);
         FirebirdBatchStatementManager.getInstance().unregisterConnection(connectionId);
+    }
+    
+    /**
+     * Unregister connection resources.
+     *
+     * @param connectionId connection ID
+     */
+    public void unregisterConnection(final int connectionId) {
+        releaseAttachmentResources(connectionId);
+        FirebirdConnectionProtocolVersion.getInstance().unsetProtocolVersion(connectionId);
     }
 }

@@ -38,9 +38,12 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.infra.state.instance.InstanceState;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
+import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
+import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.authentication.AuthenticationEngine;
 import org.apache.shardingsphere.proxy.frontend.event.WriteCompleteEvent;
 import org.apache.shardingsphere.proxy.frontend.executor.UserExecutorGroup;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.statements.fetch.FirebirdFetchStatementCache;
 import org.apache.shardingsphere.proxy.frontend.netty.FrontendChannelInboundHandler;
 import org.apache.shardingsphere.proxy.frontend.netty.ProxyFlowControlHandler;
 import org.apache.shardingsphere.proxy.frontend.spi.DatabaseProtocolFrontendEngine;
@@ -50,6 +53,7 @@ import org.apache.shardingsphere.transaction.api.TransactionType;
 import org.apache.shardingsphere.transaction.rule.TransactionRule;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.internal.configuration.plugins.Plugins;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
@@ -69,6 +73,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
@@ -143,15 +148,21 @@ class FirebirdDisconnectHandlerTest {
         AuthenticationEngine authenticationEngine = spy(frontendEngine.getAuthenticationEngine());
         doReturn(AuthenticationResultBuilder.finished("foo_user", "foo_host", "foo_db", Collections.emptyMap())).when(authenticationEngine).authenticate(any(), any());
         doReturn(authenticationEngine).when(frontendEngine).getAuthenticationEngine();
+        ProxyBackendHandler fetchHandler = mock(ProxyBackendHandler.class);
         EmbeddedChannel channel = new EmbeddedChannel(false, true);
         try {
             channel.attr(CommonConstants.CHARSET_ATTRIBUTE_KEY).set(StandardCharsets.UTF_8);
             channel.pipeline().addLast(new PacketCodec(frontendEngine.getCodecEngine()));
             channel.pipeline().addLast(ProxyFlowControlHandler.class.getSimpleName(), new ProxyFlowControlHandler());
-            channel.pipeline().addLast(new FrontendChannelInboundHandler(frontendEngine, channel));
+            FrontendChannelInboundHandler inboundHandler = new FrontendChannelInboundHandler(frontendEngine, channel);
+            channel.pipeline().addLast(inboundHandler);
             frontendEngine.initChannel(channel);
             channel.register();
             channel.writeInbound(Unpooled.buffer(Integer.BYTES).writeInt(FirebirdCommandPacketType.CONT_AUTH.getValue()));
+            ConnectionSession connectionSession = (ConnectionSession) Plugins.getMemberAccessor().get(FrontendChannelInboundHandler.class.getDeclaredField("connectionSession"), inboundHandler);
+            connectionSession.getDatabaseConnectionManager().add(fetchHandler);
+            connectionSession.getDatabaseConnectionManager().markResourceInUse(fetchHandler);
+            FirebirdFetchStatementCache.getInstance().registerStatement(connectionSession.getConnectionId(), 1, fetchHandler);
             channel.writeInbound(Unpooled.buffer(16).writeInt(FirebirdCommandPacketType.PING.getValue()).writeInt(FirebirdCommandPacketType.DETACH.getValue()).writeInt(1)
                     .writeInt(FirebirdCommandPacketType.DISCONNECT.getValue()));
             assertThat(pendingTasks.size(), is(1));
@@ -162,6 +173,7 @@ class FirebirdDisconnectHandlerTest {
             pendingTasks.remove().run();
             assertSuccessfulResponse(channel);
             assertFalse(channel.isActive());
+            verify(fetchHandler).close();
             assertThat(channel.outboundMessages().stream().mapToInt(each -> ((ByteBuf) each).readableBytes()).sum(), is(0));
         } finally {
             try {
@@ -172,6 +184,7 @@ class FirebirdDisconnectHandlerTest {
                 }
             }
         }
+        verify(fetchHandler).close();
     }
     
     private void assertSuccessfulResponse(final EmbeddedChannel channel) {

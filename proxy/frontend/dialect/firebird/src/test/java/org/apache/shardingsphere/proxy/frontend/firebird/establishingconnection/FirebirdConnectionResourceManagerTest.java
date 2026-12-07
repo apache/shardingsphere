@@ -128,9 +128,9 @@ class FirebirdConnectionResourceManagerTest {
         inOrder.verify(blobHandleGenerator).unregisterConnection(CONNECTION_ID);
         inOrder.verify(blobWriteCache).unregisterConnection(CONNECTION_ID);
         inOrder.verify(blobReadCache).unregisterConnection(CONNECTION_ID);
-        inOrder.verify(connectionProtocolVersion).unsetProtocolVersion(CONNECTION_ID);
         inOrder.verify(fetchStatementCache).unregisterConnection(CONNECTION_ID);
         inOrder.verify(batchStatementManager).unregisterConnection(CONNECTION_ID);
+        inOrder.verify(connectionProtocolVersion).unsetProtocolVersion(CONNECTION_ID);
         assertNull(FirebirdBlobBinaryProtocolValue.getBlobContent(CONNECTION_ID, blobIdCaptor.getValue()));
     }
 }

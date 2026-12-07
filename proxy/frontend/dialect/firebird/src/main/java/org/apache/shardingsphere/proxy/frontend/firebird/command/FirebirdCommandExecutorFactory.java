@@ -19,6 +19,9 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdSQLException;
+import org.apache.shardingsphere.database.exception.firebird.vendor.FirebirdVendorError;
+import org.apache.shardingsphere.database.protocol.firebird.constant.FirebirdConstant;
 import org.apache.shardingsphere.database.protocol.firebird.packet.batches.create.FirebirdBatchCreateCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.batches.execute.FirebirdBatchExecuteCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.batches.messages.FirebirdBatchMessageCommandPacket;
@@ -28,6 +31,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.blobs.segment
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacketType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdSingleHandleCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.commonrequests.FirebirdInfoCommandPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.commonresponses.generic.FirebirdGenericResponsePacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.execute.FirebirdExecuteStatementPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.fetch.FirebirdFetchStatementPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.free.FirebirdFreeStatementPacket;
@@ -58,6 +62,8 @@ import org.apache.shardingsphere.proxy.frontend.firebird.command.statements.prep
 import org.apache.shardingsphere.proxy.frontend.firebird.command.transactions.end.FirebirdEndTransactionCommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.transactions.start.FirebirdStartTransactionCommandExecutor;
 
+import java.util.Collections;
+
 /**
  * Command executor factory for Firebird.
  */
@@ -73,12 +79,15 @@ public final class FirebirdCommandExecutorFactory {
      * @return created instance
      */
     public static CommandExecutor newInstance(final FirebirdCommandPacketType commandPacketType, final CommandPacket commandPacket, final ConnectionSession connectionSession) {
+        if (Boolean.TRUE.equals(connectionSession.getAttributeMap().attr(FirebirdConstant.DATABASE_DETACHED).get())) {
+            return () -> Collections.singleton(new FirebirdGenericResponsePacket().setErrorStatusVector(new FirebirdSQLException(FirebirdVendorError.INVALID_DATABASE_HANDLE)));
+        }
         switch (commandPacketType) {
             case COMMIT:
             case ROLLBACK:
                 return new FirebirdEndTransactionCommandExecutor((FirebirdSingleHandleCommandPacket) commandPacket, connectionSession, commandPacketType);
             case DETACH:
-                return new FirebirdEndDatabaseCommandExecutor();
+                return new FirebirdEndDatabaseCommandExecutor(connectionSession);
             case CANCEL_BLOB:
             case CLOSE_BLOB:
                 return new FirebirdEndBlobCommandExecutor((FirebirdSingleHandleCommandPacket) commandPacket, connectionSession, commandPacketType);

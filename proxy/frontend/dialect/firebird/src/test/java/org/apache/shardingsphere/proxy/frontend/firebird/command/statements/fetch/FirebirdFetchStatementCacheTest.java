@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 class FirebirdFetchStatementCacheTest {
     
@@ -93,12 +93,12 @@ class FirebirdFetchStatementCacheTest {
     }
     
     @Test
-    void assertUnregisterConnection() throws Exception {
+    void assertUnregisterConnection() {
         ProxyBackendHandler handler = mock(ProxyBackendHandler.class);
         cache.registerConnection(1);
         cache.registerStatement(1, 10, handler);
         cache.unregisterConnection(1);
-        verify(handler).close();
+        verifyNoInteractions(handler);
         assertFalse(statementRegistry.containsKey(1));
     }
 }

@@ -17,22 +17,46 @@
 
 package org.apache.shardingsphere.proxy.frontend.firebird.command.databases.end;
 
+import lombok.RequiredArgsConstructor;
+import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdSQLException;
+import org.apache.shardingsphere.database.exception.firebird.vendor.FirebirdVendorError;
+import org.apache.shardingsphere.database.protocol.firebird.constant.FirebirdConstant;
+import org.apache.shardingsphere.database.protocol.firebird.packet.commonresponses.generic.FirebirdErrorPacketFactory;
 import org.apache.shardingsphere.database.protocol.firebird.packet.commonresponses.generic.FirebirdGenericResponsePacket;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.proxy.backend.exception.BackendConnectionException;
+import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.transactions.FirebirdTransactionIdGenerator;
+import org.apache.shardingsphere.proxy.frontend.firebird.establishingconnection.FirebirdConnectionResourceManager;
 
-import java.sql.SQLException;
 import java.util.Collection;
 import java.util.Collections;
 
 /**
  * DETACH - end database command executor for Firebird.
  */
+@RequiredArgsConstructor
 public final class FirebirdEndDatabaseCommandExecutor implements CommandExecutor {
     
+    private final ConnectionSession connectionSession;
+    
     @Override
-    public Collection<DatabasePacket> execute() throws SQLException {
-        // TODO implement DETACH
+    public Collection<DatabasePacket> execute() {
+        int connectionId = connectionSession.getConnectionId();
+        if (FirebirdTransactionIdGenerator.getInstance().hasActiveTransaction(connectionId) || connectionSession.getTransactionStatus().isInTransaction()) {
+            return Collections.singleton(new FirebirdGenericResponsePacket().setErrorStatusVector(new FirebirdSQLException(FirebirdVendorError.OPEN_TRANSACTIONS, 1)));
+        }
+        connectionSession.getAttributeMap().attr(FirebirdConstant.DATABASE_DETACHED).set(true);
+        try {
+            connectionSession.getDatabaseConnectionManager().closeExecutionResources();
+        } catch (final BackendConnectionException ex) {
+            return Collections.singleton(FirebirdErrorPacketFactory.newInstance(ex.getExceptions().iterator().next()));
+        } finally {
+            FirebirdConnectionResourceManager.getInstance().releaseAttachmentResources(connectionId);
+            connectionSession.getServerPreparedStatementRegistry().clear();
+            connectionSession.getConnectionContext().close();
+        }
         return Collections.singleton(new FirebirdGenericResponsePacket());
     }
 }
