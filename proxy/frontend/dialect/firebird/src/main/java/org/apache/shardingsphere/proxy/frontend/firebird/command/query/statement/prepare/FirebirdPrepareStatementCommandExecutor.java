@@ -530,6 +530,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
     }
     
+    @HighFrequencyInvocation
     private int getOperationType(final BinaryOperationExpression expr, final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database,
                                  final Supplier<Optional<ShardingSphereSchema>> schema) {
         int result = getBinaryOperationType(expr, sqlStatementContext, database, schema);
@@ -567,7 +568,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     private int getOperandType(final ExpressionSegment operand, final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database,
                                final Supplier<Optional<ShardingSphereSchema>> schema) {
         if (operand instanceof ColumnSegment) {
-            return getColumnType(((ColumnSegment) operand).getColumnBoundInfo(), sqlStatementContext, database, schema);
+            return getColumnType(((ColumnSegment) operand).getColumnBoundInfo(), database, schema);
         }
         if (operand instanceof LiteralExpressionSegment) {
             return getLiteralOperandType(((LiteralExpressionSegment) operand).getLiterals());
@@ -587,12 +588,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return operand instanceof ParameterMarkerExpressionSegment ? Types.NULL : Types.OTHER;
     }
     
-    private int getColumnType(final ColumnSegmentBoundInfo boundInfo, final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database,
-                              final Supplier<Optional<ShardingSphereSchema>> schema) {
+    private int getColumnType(final ColumnSegmentBoundInfo boundInfo, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema) {
         String tableName = boundInfo.getOriginalTable().getValue();
-        if (tableName.isEmpty() && null != returningSegment) {
-            tableName = getTableNames(sqlStatementContext).stream().findFirst().orElse("");
-        }
         if (tableName.isEmpty()) {
             return Types.OTHER;
         }
@@ -782,7 +779,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         if (1 != projections.size()) {
             return Types.OTHER;
         }
-        ProjectionSegment projection = projections.get(0);
+        ProjectionSegment projection = projections.iterator().next();
         if (projection instanceof ColumnProjectionSegment) {
             return getOperandType(((ColumnProjectionSegment) projection).getColumn(), sqlStatementContext, database, schema);
         }

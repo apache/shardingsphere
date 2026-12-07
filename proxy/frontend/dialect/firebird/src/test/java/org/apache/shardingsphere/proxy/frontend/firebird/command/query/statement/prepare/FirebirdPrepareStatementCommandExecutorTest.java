@@ -456,6 +456,8 @@ class FirebirdPrepareStatementCommandExecutorTest {
                 Arguments.of("Update returning date subtraction", "UPDATE bar_tbl SET price = 2 RETURNING end_date - CURRENT_DATE", FirebirdBinaryColumnType.LONG),
                 Arguments.of("Delete returning date subtraction", "DELETE FROM bar_tbl RETURNING end_date - CURRENT_DATE", FirebirdBinaryColumnType.LONG),
                 Arguments.of("Returning date plus integer", "UPDATE bar_tbl SET price = 2 RETURNING end_date + 1", FirebirdBinaryColumnType.DATE),
+                Arguments.of("Returning derived column date subtraction",
+                        "UPDATE bar_tbl SET price = 2 RETURNING (SELECT dt.price FROM (SELECT FIRST 1 CURRENT_DATE AS price FROM bar_tbl) dt) - CURRENT_DATE", FirebirdBinaryColumnType.LONG),
                 Arguments.of("Approximate numeric arithmetic", "SELECT price * 2 FROM bar_tbl", FirebirdBinaryColumnType.DOUBLE));
     }
     
