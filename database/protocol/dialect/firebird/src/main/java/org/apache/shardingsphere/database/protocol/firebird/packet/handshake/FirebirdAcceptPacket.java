@@ -56,6 +56,19 @@ public final class FirebirdAcceptPacket extends FirebirdPacket {
     }
     
     /**
+     * Judge whether lazy send protocol type is accepted.
+     *
+     * @return whether lazy send protocol type is accepted
+     */
+    public boolean isLazySend() {
+        return LAZY_SEND == getType();
+    }
+    
+    private int getType() {
+        return Math.min(protocol.getMaxType() & MASK, LAZY_SEND);
+    }
+    
+    /**
      * Set accepted data packet.
      *
      * @param salt salt value
@@ -69,26 +82,13 @@ public final class FirebirdAcceptPacket extends FirebirdPacket {
         opCode = FirebirdCommandPacketType.ACCEPT_DATA;
     }
     
-    /**
-     * Judge whether lazy send protocol type is accepted.
-     *
-     * @return whether lazy send protocol type is accepted
-     */
-    public boolean isLazySend() {
-        return LAZY_SEND == getAcceptedType();
-    }
-    
-    private int getAcceptedType() {
-        return Math.min(protocol.getMaxType() & MASK, LAZY_SEND);
-    }
-    
     @Override
     protected void write(final FirebirdPacketPayload payload) {
         payload.writeInt4(opCode.getValue());
         payload.writeInt4(protocol.getVersion().getCode());
         payload.writeInt4(protocol.getArch().getCode());
         int compress = protocol.getMaxType() & COMPRESS;
-        payload.writeInt4(getAcceptedType() | compress);
+        payload.writeInt4(getType() | compress);
         if (null != acceptDataPacket) {
             acceptDataPacket.write(payload);
         }

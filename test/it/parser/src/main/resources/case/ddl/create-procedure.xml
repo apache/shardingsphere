@@ -379,4 +379,26 @@
             <owner name="foo_table" start-index="29" stop-index="37" />
         </column>
     </plsql-block>
+    <create-procedure sql-case-id="create_procedure_with_qualified_parameter_type_attribute_oracle">
+        <procedure-name name="foo_proc" />
+        <table name="foo_table" start-index="57" stop-index="76" table-name-start-index="68" table-name-stop-index="76">
+            <owner name="foo_schema" start-index="57" stop-index="66" />
+        </table>
+        <column name="foo_column" start-index="78" stop-index="87">
+            <owner name="foo_table" start-index="68" stop-index="76" />
+        </column>
+        <table name="bar_table" start-index="108" stop-index="129" table-name-start-index="121" table-name-stop-index="129">
+            <owner name="foo_schema" start-delimiter="&quot;" end-delimiter="&quot;" start-index="108" stop-index="119" />
+        </table>
+        <column name="bar_column" start-index="131" stop-index="140">
+            <owner name="bar_table" start-index="121" stop-index="129" />
+        </column>
+    </create-procedure>
+    <create-procedure sql-case-id="create_procedure_with_local_record_parameter_type_attribute_oracle">
+        <procedure-name name="foo_proc" />
+        <table name="bar_table" start-index="161" stop-index="169" />
+        <column name="bar_id" start-index="171" stop-index="176">
+            <owner name="bar_table" start-index="161" stop-index="169" />
+        </column>
+    </create-procedure>
 </sql-parser-test-cases>

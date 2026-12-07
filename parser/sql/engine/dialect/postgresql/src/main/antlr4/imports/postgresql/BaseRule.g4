@@ -134,6 +134,7 @@ unreservedWord
     | ALSO
     | ALTER
     | ALWAYS
+    | ASENSITIVE
     | ASSERTION
     | ASSIGNMENT
     | AT
@@ -183,6 +184,7 @@ unreservedWord
     | COMMENTS
     | COMMIT
     | COMMITTED
+    | COMPRESSION
     | CONFIGURATION
     | CONFLICT
     | CONNECT
@@ -237,6 +239,7 @@ unreservedWord
     | EXTERNAL
     | FAMILY
     | FILTER
+    | FINALIZE
     | FIRST
     | FOLLOWING
     | FORCE
@@ -374,6 +377,7 @@ unreservedWord
     | RELATIVE
     | RELEASE
     | RENAME
+    | REPACK
     | REPEATABLE
     | REPLACE
     | REPLICA
@@ -560,7 +564,7 @@ owner
     ;
 
 name
-    : identifier
+    : identifier | colNameKeyword
     ;
 
 tableNames
@@ -1129,7 +1133,8 @@ xmlNamespaceEl
 
 funcExpr
     : jsonAggregateFunction filterClause? overClause?
-    | funcApplication withinGroupClause? filterClause? nullTreatment? overClause?
+    | funcApplication ({null == $funcApplication.ctx.DISTINCT() && null == $funcApplication.ctx.VARIADIC() && null == $funcApplication.ctx.sortClause()}? withinGroupClause)?
+      filterClause? nullTreatment? overClause?
     | functionExprCommonSubexpr
     ;
 
@@ -1847,6 +1852,7 @@ colNameKeyword
     | NATIONAL
     | NCHAR
     | NONE
+    | NORMALIZE
     | NULLIF
     | NUMERIC
     | OUT

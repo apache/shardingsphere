@@ -238,9 +238,9 @@ class ProxyConfigurationLoaderTest {
         assertThat(actual.getTables().size(), is(1));
         assertThat(actual.getTables().iterator().next().getActualDataNodes(), is("ds_${0..1}.t_order_${0..1}"));
         assertThat(((StandardShardingStrategyConfiguration) actual.getTables().iterator().next().getDatabaseShardingStrategy()).getShardingColumn(), is("user_id"));
-        assertThat(((StandardShardingStrategyConfiguration) actual.getTables().iterator().next().getDatabaseShardingStrategy()).getShardingAlgorithmName(), is("database_inline"));
+        assertThat(actual.getTables().iterator().next().getDatabaseShardingStrategy().getShardingAlgorithmName(), is("database_inline"));
         assertThat(((StandardShardingStrategyConfiguration) actual.getTables().iterator().next().getTableShardingStrategy()).getShardingColumn(), is("order_id"));
-        assertThat(((StandardShardingStrategyConfiguration) actual.getTables().iterator().next().getTableShardingStrategy()).getShardingAlgorithmName(), is("table_inline"));
+        assertThat(actual.getTables().iterator().next().getTableShardingStrategy().getShardingAlgorithmName(), is("table_inline"));
         assertThat(actual.getDefaultDatabaseShardingStrategy(), isA(NoneShardingStrategyConfiguration.class));
     }
     

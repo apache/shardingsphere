@@ -30,6 +30,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -63,6 +64,18 @@ class FirebirdAcceptPacketTest {
         assertThat(packet.getProtocol().getWeight(), is(expectedWeight));
     }
     
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(ints = {5, 7, 0x105})
+    void assertIsLazySendWithLazySendType(final int maxType) {
+        assertTrue(new FirebirdAcceptPacket(new LinkedList<>(Collections.singletonList(createProtocol(FirebirdArchType.ARCH_GENERIC, maxType, 1)))).isLazySend());
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(ints = {1, 3, 4, 0x104})
+    void assertIsLazySendWithoutLazySendType(final int maxType) {
+        assertFalse(new FirebirdAcceptPacket(new LinkedList<>(Collections.singletonList(createProtocol(FirebirdArchType.ARCH_GENERIC, maxType, 1)))).isLazySend());
+    }
+    
     @Test
     void assertSetAcceptDataPacket() {
         FirebirdAcceptPacket packet = new FirebirdAcceptPacket(new LinkedList<>(Collections.singletonList(createProtocol(FirebirdArchType.ARCH_GENERIC, 5, 1))));
@@ -72,16 +85,6 @@ class FirebirdAcceptPacketTest {
         assertThat(packet.getAcceptDataPacket().getPlugin(), is(FirebirdAuthenticationMethod.SRP));
         assertThat(packet.getAcceptDataPacket().getAuthenticated(), is(7));
         assertThat(packet.getAcceptDataPacket().getKeys(), is("keys"));
-    }
-    
-    @Test
-    void assertIsLazySend() {
-        assertTrue(new FirebirdAcceptPacket(new LinkedList<>(Collections.singletonList(createProtocol(FirebirdArchType.ARCH_GENERIC, 0x107, 1)))).isLazySend());
-    }
-    
-    @Test
-    void assertIsLazySendWithBatchSend() {
-        assertFalse(new FirebirdAcceptPacket(new LinkedList<>(Collections.singletonList(createProtocol(FirebirdArchType.ARCH_GENERIC, 3, 1)))).isLazySend());
     }
     
     @Test

@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement;
 
+import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdLatestObjectRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -74,6 +75,14 @@ class FirebirdStatementIdGeneratorTest {
         int statementId = GENERATOR.nextStatementId(1);
         GENERATOR.releaseStatementId(1, statementId);
         assertFalse(GENERATOR.isStatementAllocated(1, statementId));
+    }
+    
+    @Test
+    void assertNextStatementIdMarksNonTransactionAllocated() {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(1);
+        FirebirdLatestObjectRegistry.getInstance().markTransactionAllocated(1);
+        GENERATOR.nextStatementId(1);
+        assertFalse(FirebirdLatestObjectRegistry.getInstance().isLazyTransactionLatest(1));
     }
     
     @Test

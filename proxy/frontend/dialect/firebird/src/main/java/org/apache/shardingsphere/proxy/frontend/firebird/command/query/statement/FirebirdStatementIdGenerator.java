@@ -21,6 +21,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdLatestObjectRegistry;
 
 import java.util.Map;
 import java.util.Set;
@@ -58,6 +59,7 @@ public final class FirebirdStatementIdGenerator {
     public void registerConnection(final int connectionId) {
         connectionRegistry.put(connectionId, new AtomicInteger());
         allocatedStatementRegistry.put(connectionId, ConcurrentHashMap.newKeySet());
+        FirebirdLatestObjectRegistry.getInstance().registerConnection(connectionId);
     }
     
     /**
@@ -69,6 +71,7 @@ public final class FirebirdStatementIdGenerator {
     public int nextStatementId(final int connectionId) {
         int result = getStatementCounter(connectionId).updateAndGet(each -> INVALID_OBJECT_HANDLE == each + 1 ? each + 2 : each + 1);
         getAllocatedStatements(connectionId).add(result);
+        FirebirdLatestObjectRegistry.getInstance().markNonTransactionAllocated(connectionId);
         return result;
     }
     
@@ -125,5 +128,6 @@ public final class FirebirdStatementIdGenerator {
     public void unregisterConnection(final int connectionId) {
         connectionRegistry.remove(connectionId);
         allocatedStatementRegistry.remove(connectionId);
+        FirebirdLatestObjectRegistry.getInstance().unregisterConnection(connectionId);
     }
 }

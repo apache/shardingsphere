@@ -19,11 +19,13 @@ package org.apache.shardingsphere.proxy.backend.response.header.query;
 
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPI;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetMetaData;
+import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.spi.annotation.SingletonSPI;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Collection;
 
 /**
  * Query header builder.
@@ -45,12 +47,22 @@ public interface QueryHeaderBuilder extends DatabaseTypedSPI {
     QueryHeader build(ShardingSphereResultSetMetaData resultSetMetaData, ShardingSphereDatabase database, String columnName, String columnLabel, int columnIndex) throws SQLException;
     
     /**
-     * Append protocol attributes to a query header built by this builder before it is published.
+     * Append protocol attributes to query headers.
      *
-     * @param queryHeader query header
+     * @param queryHeaders query headers
      * @param resultSet JDBC result set
      * @throws SQLException SQL exception
      */
-    default void appendProtocolAttributes(final QueryHeader queryHeader, final ResultSet resultSet) throws SQLException {
+    default void appendProtocolAttributes(final Collection<QueryHeader> queryHeaders, final ResultSet resultSet) throws SQLException {
+    }
+    
+    /**
+     * Append additional protocol attributes using the query result selected for this execution.
+     *
+     * @param queryHeaders query headers
+     * @param queryResult actual query result
+     * @throws SQLException SQL exception
+     */
+    default void appendQueryResultProtocolAttributes(final Collection<QueryHeader> queryHeaders, final QueryResult queryResult) throws SQLException {
     }
 }
