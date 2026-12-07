@@ -63,6 +63,26 @@ class FirebirdInfoCommandPacketTest {
         assertNewInstance(FirebirdCommandPacketType.INFO_DATABASE, FirebirdDatabaseInfoItems.PAGE_SIZE);
     }
     
+    private void assertNewInstance(final FirebirdCommandPacketType commandPacketType, final FirebirdInfoItem expectedItem) {
+        stubPayload(expectedItem.getCode(), FirebirdCommonInfoItems.END.getCode());
+        FirebirdInfoCommandPacket actual = new FirebirdInfoCommandPacket(commandPacketType, payload);
+        assertThat(actual.getInfoObject(), is(1));
+        assertThat(actual.getIncarnation(), is(2));
+        assertThat(actual.getBufferLength(), is(100));
+        List<FirebirdInfoItem> actualItems = actual.getItems();
+        assertThat(actualItems.size(), is(2));
+        assertThat(actualItems.get(0), is(expectedItem));
+        assertThat(actualItems.get(1), is(FirebirdCommonInfoItems.END));
+    }
+    
+    private void stubPayload(final int... itemCodes) {
+        when(payload.readInt4()).thenReturn(1, 2, 100);
+        when(payload.readBuffer()).thenReturn(byteBuf);
+        when(byteBuf.isReadable()).thenReturn(true, true, false);
+        AtomicInteger itemIndex = new AtomicInteger();
+        when(byteBuf.readByte()).thenAnswer(invocation -> (byte) itemCodes[itemIndex.getAndIncrement()]);
+    }
+    
     @Test
     void assertNewInstanceWithBlobItems() {
         assertNewInstance(FirebirdCommandPacketType.INFO_BLOB, FirebirdBlobInfoItems.TOTAL_LENGTH);
@@ -91,25 +111,5 @@ class FirebirdInfoCommandPacketTest {
         when(payload.readInt4()).thenReturn(1, 2);
         when(payload.readBuffer()).thenReturn(byteBuf);
         assertThrows(IllegalArgumentException.class, () -> new FirebirdInfoCommandPacket(FirebirdCommandPacketType.VOID, payload));
-    }
-    
-    private void assertNewInstance(final FirebirdCommandPacketType commandPacketType, final FirebirdInfoItem expectedItem) {
-        stubPayload(expectedItem.getCode(), FirebirdCommonInfoItems.END.getCode());
-        FirebirdInfoCommandPacket actual = new FirebirdInfoCommandPacket(commandPacketType, payload);
-        assertThat(actual.getInfoObject(), is(1));
-        assertThat(actual.getIncarnation(), is(2));
-        assertThat(actual.getBufferLength(), is(100));
-        List<FirebirdInfoItem> actualItems = actual.getItems();
-        assertThat(actualItems.size(), is(2));
-        assertThat(actualItems.get(0), is(expectedItem));
-        assertThat(actualItems.get(1), is(FirebirdCommonInfoItems.END));
-    }
-    
-    private void stubPayload(final int... itemCodes) {
-        when(payload.readInt4()).thenReturn(1, 2, 100);
-        when(payload.readBuffer()).thenReturn(byteBuf);
-        when(byteBuf.isReadable()).thenReturn(true, true, false);
-        AtomicInteger itemIndex = new AtomicInteger();
-        when(byteBuf.readByte()).thenAnswer(invocation -> (byte) itemCodes[itemIndex.getAndIncrement()]);
     }
 }

@@ -37,14 +37,14 @@ class FirebirdUnsupportedCommandExecutorTest {
         assertThat(actual.getErrorMessage(), is("Unsupported Firebird command packet: INFO_REQUEST"));
     }
     
+    private FirebirdGenericResponsePacket execute(final CommandPacket commandPacket, final FirebirdCommandPacketType commandPacketType) {
+        return (FirebirdGenericResponsePacket) new FirebirdUnsupportedCommandExecutor(commandPacket, commandPacketType).execute().iterator().next();
+    }
+    
     @Test
     void assertExecuteWithUnsupportedCommandExecutor() {
         FirebirdGenericResponsePacket actual = execute(mock(CommandPacket.class), FirebirdCommandPacketType.PREPARE);
         assertThat(actual.getErrorCode(), is(ISCConstants.isc_wish_list));
         assertThat(actual.getErrorMessage(), is("Unsupported Firebird command executor: PREPARE"));
-    }
-    
-    private FirebirdGenericResponsePacket execute(final CommandPacket commandPacket, final FirebirdCommandPacketType commandPacketType) {
-        return (FirebirdGenericResponsePacket) new FirebirdUnsupportedCommandExecutor(commandPacket, commandPacketType).execute().iterator().next();
     }
 }

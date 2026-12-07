@@ -37,6 +37,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.statements.fr
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 
 import java.nio.charset.Charset;
 import java.util.HashMap;
@@ -169,9 +170,7 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
             if (expectedLength < 0) {
                 return -1;
             }
-            if (0 == expectedLength) {
-                throw new IllegalStateException("Expected length of command packet must be positive: " + commandType);
-            }
+            ShardingSpherePreconditions.checkState(0 != expectedLength, () -> new IllegalStateException(String.format("Expected length of command packet must be positive: %s", commandType)));
             return readableBytes >= expectedLength ? expectedLength : -1;
         } catch (final IndexOutOfBoundsException ex) {
             return -1;

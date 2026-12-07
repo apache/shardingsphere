@@ -94,6 +94,11 @@ class FirebirdInfoCommandExecutorTest {
         assertThat(getBlobLength(actual), is(3));
     }
     
+    private void mockBlobInfo() {
+        when(connectionSession.getConnectionId()).thenReturn(CONNECTION_ID);
+        when(packet.getInfoObject()).thenReturn(BLOB_HANDLE);
+    }
+    
     @Test
     void assertExecuteWithPartiallyReadBlob() {
         mockBlobInfo();
@@ -162,11 +167,6 @@ class FirebirdInfoCommandExecutorTest {
         assertThat(returnPacket.getRecordsInfo().getInsertCount(), is(expectedInsertCount));
         assertThat(returnPacket.getRecordsInfo().getUpdateCount(), is(expectedUpdateCount));
         assertThat(returnPacket.getRecordsInfo().getDeleteCount(), is(expectedDeleteCount));
-    }
-    
-    private void mockBlobInfo() {
-        when(connectionSession.getConnectionId()).thenReturn(CONNECTION_ID);
-        when(packet.getInfoObject()).thenReturn(BLOB_HANDLE);
     }
     
     private int getBlobLength(final Collection<DatabasePacket> actual) {

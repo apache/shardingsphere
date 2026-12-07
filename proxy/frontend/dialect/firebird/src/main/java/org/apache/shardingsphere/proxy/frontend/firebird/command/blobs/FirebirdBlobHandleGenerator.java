@@ -93,16 +93,16 @@ public final class FirebirdBlobHandleGenerator {
      * @return resolved blob handle
      */
     public int resolveBlobHandle(final int connectionId, final int blobHandle) {
-        int normalizedBlobHandle = blobHandle & 0xFFFF;
-        if (INVALID_OBJECT_HANDLE != normalizedBlobHandle) {
-            return normalizedBlobHandle;
+        int result = blobHandle & 0xFFFF;
+        if (INVALID_OBJECT_HANDLE != result) {
+            return result;
         }
         ConnectionBlobHandles connectionBlobHandles = connectionRegistry.get(connectionId);
         if (null == connectionBlobHandles) {
-            return normalizedBlobHandle;
+            return result;
         }
         synchronized (connectionBlobHandles) {
-            return 0 == connectionBlobHandles.lastBlobHandle ? normalizedBlobHandle : connectionBlobHandles.lastBlobHandle;
+            return 0 == connectionBlobHandles.lastBlobHandle ? result : connectionBlobHandles.lastBlobHandle;
         }
     }
     

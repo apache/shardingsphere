@@ -60,6 +60,11 @@ public final class FirebirdEndBlobCommandExecutor implements CommandExecutor {
         return Collections.singleton(new FirebirdGenericResponsePacket().setWriteZeroStatementId(true).setId(blobId));
     }
     
+    private void releaseBlobHandle(final int blobHandle) {
+        FirebirdBlobReadCache.getInstance().removeBlob(connectionSession.getConnectionId(), blobHandle);
+        FirebirdBlobHandleGenerator.getInstance().releaseBlobHandle(connectionSession.getConnectionId(), blobHandle);
+    }
+    
     private Collection<DatabasePacket> cancelBlob(final int blobHandle) {
         OptionalLong blobId = FirebirdBlobWriteCache.getInstance().getBlobId(connectionSession.getConnectionId(), blobHandle);
         if (blobId.isPresent()) {
@@ -67,10 +72,5 @@ public final class FirebirdEndBlobCommandExecutor implements CommandExecutor {
         }
         releaseBlobHandle(blobHandle);
         return Collections.singleton(new FirebirdGenericResponsePacket());
-    }
-    
-    private void releaseBlobHandle(final int blobHandle) {
-        FirebirdBlobReadCache.getInstance().removeBlob(connectionSession.getConnectionId(), blobHandle);
-        FirebirdBlobHandleGenerator.getInstance().releaseBlobHandle(connectionSession.getConnectionId(), blobHandle);
     }
 }
