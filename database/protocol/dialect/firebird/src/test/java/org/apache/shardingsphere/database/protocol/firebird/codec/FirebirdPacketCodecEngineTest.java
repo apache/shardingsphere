@@ -67,6 +67,7 @@ import java.util.stream.Stream;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -168,12 +169,23 @@ class FirebirdPacketCodecEngineTest {
     }
     
     @Test
-    void assertDecodeDisconnectClosesChannel() {
-        ByteBuf in = Unpooled.buffer().writeInt(FirebirdCommandPacketType.DISCONNECT.getValue());
-        List<Object> out = new LinkedList<>();
-        codecEngine.decode(context, in, out);
-        assertTrue(out.isEmpty());
-        verify(context).close();
+    void assertDecodeDisconnect() {
+        EmbeddedChannel channel = new EmbeddedChannel(new PacketCodec(codecEngine));
+        try {
+            channel.attr(FirebirdConstant.CURRENT_CONNECTION).set(1);
+            channel.writeInbound(Unpooled.buffer(Integer.BYTES).writeInt(FirebirdCommandPacketType.DISCONNECT.getValue()));
+            ByteBuf actual = channel.readInbound();
+            assertNotNull(actual);
+            try {
+                assertThat(actual.readableBytes(), is(Integer.BYTES));
+                assertThat(actual.readInt(), is(FirebirdCommandPacketType.DISCONNECT.getValue()));
+                assertTrue(channel.isActive());
+            } finally {
+                actual.release();
+            }
+        } finally {
+            channel.finishAndReleaseAll();
+        }
     }
     
     @ParameterizedTest(name = "{0}")

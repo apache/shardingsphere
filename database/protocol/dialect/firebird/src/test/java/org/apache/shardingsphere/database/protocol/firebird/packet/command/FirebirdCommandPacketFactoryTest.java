@@ -28,7 +28,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.batches.sync.
 import org.apache.shardingsphere.database.protocol.firebird.packet.blobs.open.FirebirdBlobCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.blobs.seek.FirebirdSeekBlobCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.blobs.segments.FirebirdSegmentCommandPacket;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.ping.FirebirdPingCommandPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.ping.FirebirdEmptyCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.commonrequests.FirebirdInfoCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.execute.FirebirdExecuteStatementPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.fetch.FirebirdFetchStatementPacket;
@@ -75,7 +75,7 @@ class FirebirdCommandPacketFactoryTest {
         ByteBuf buffer = Unpooled.buffer(Integer.BYTES).writeInt(FirebirdCommandPacketType.PING.getValue());
         try {
             FirebirdPacketPayload packetPayload = new FirebirdPacketPayload(buffer, StandardCharsets.UTF_8);
-            assertThat(FirebirdCommandPacketFactory.newInstance(FirebirdCommandPacketType.PING, packetPayload, FirebirdProtocolVersion.PROTOCOL_VERSION13, 1), isA(FirebirdPingCommandPacket.class));
+            assertThat(FirebirdCommandPacketFactory.newInstance(FirebirdCommandPacketType.PING, packetPayload, FirebirdProtocolVersion.PROTOCOL_VERSION13, 1), isA(FirebirdEmptyCommandPacket.class));
             assertThat(buffer.readableBytes(), is(0));
         } finally {
             buffer.release();

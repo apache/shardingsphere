@@ -28,7 +28,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.batches.sync.
 import org.apache.shardingsphere.database.protocol.firebird.packet.blobs.open.FirebirdBlobCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.blobs.seek.FirebirdSeekBlobCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.blobs.segments.FirebirdSegmentCommandPacket;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.ping.FirebirdPingCommandPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.ping.FirebirdEmptyCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.commonrequests.FirebirdInfoCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.databases.FirebirdAttachPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.establishingconnection.FirebirdConnectPacket;
@@ -58,7 +58,7 @@ public final class FirebirdCommandPacketFactory {
                                                     final int connectionId) {
         switch (commandPacketType) {
             case PING:
-                return new FirebirdPingCommandPacket(payload);
+                return new FirebirdEmptyCommandPacket(payload);
             case COMMIT:
             case PREPARE:
             case ROLLBACK:
@@ -130,8 +130,9 @@ public final class FirebirdCommandPacketFactory {
                 return FirebirdConnectPacket.getLength(payload);
             case ATTACH:
                 return FirebirdAttachPacket.getLength(payload);
+            case DISCONNECT:
             case PING:
-                return FirebirdPingCommandPacket.getLength();
+                return FirebirdEmptyCommandPacket.getLength();
             case ABORT_AUX_CONNECTION:
                 return 4;
             case CANCEL_EVENTS:

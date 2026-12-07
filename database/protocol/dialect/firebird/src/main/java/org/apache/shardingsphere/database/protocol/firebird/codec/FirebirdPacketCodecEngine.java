@@ -131,11 +131,6 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
                 buffer.skipBytes(MESSAGE_TYPE_LENGTH);
                 continue;
             }
-            if (FirebirdCommandPacketType.DISCONNECT == commandType) {
-                buffer.skipBytes(MESSAGE_TYPE_LENGTH);
-                context.close();
-                continue;
-            }
             int packetLength = findPacketLength(context, buffer, commandType, charset);
             if (packetLength < 0) {
                 pendingPacketType = commandType;

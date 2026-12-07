@@ -23,9 +23,9 @@ import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPack
 /**
  * Ping command packet for Firebird.
  */
-public final class FirebirdPingCommandPacket extends FirebirdCommandPacket {
+public final class FirebirdEmptyCommandPacket extends FirebirdCommandPacket {
     
-    public FirebirdPingCommandPacket(final FirebirdPacketPayload payload) {
+    public FirebirdEmptyCommandPacket(final FirebirdPacketPayload payload) {
         payload.skipReserved(4);
     }
     

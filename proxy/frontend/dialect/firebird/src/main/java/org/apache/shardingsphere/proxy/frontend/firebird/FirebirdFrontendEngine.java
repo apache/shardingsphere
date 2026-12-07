@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.proxy.frontend.firebird;
 
+import io.netty.channel.Channel;
 import lombok.Getter;
 import org.apache.shardingsphere.database.exception.core.exception.transaction.InTransactionException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchHandleException;
@@ -27,8 +28,10 @@ import org.apache.shardingsphere.database.protocol.firebird.codec.FirebirdPacket
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.authentication.AuthenticationEngine;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.FirebirdCommandExecuteEngine;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.FirebirdDisconnectHandler;
 import org.apache.shardingsphere.proxy.frontend.firebird.establishingconnection.FirebirdAuthenticationEngine;
 import org.apache.shardingsphere.proxy.frontend.firebird.establishingconnection.FirebirdConnectionResourceManager;
+import org.apache.shardingsphere.proxy.frontend.netty.ProxyFlowControlHandler;
 import org.apache.shardingsphere.proxy.frontend.spi.DatabaseProtocolFrontendEngine;
 
 /**
@@ -42,6 +45,11 @@ public final class FirebirdFrontendEngine implements DatabaseProtocolFrontendEng
     private final FirebirdCommandExecuteEngine commandExecuteEngine = new FirebirdCommandExecuteEngine();
     
     private final DatabasePacketCodecEngine codecEngine = new FirebirdPacketCodecEngine();
+    
+    @Override
+    public void initChannel(final Channel channel) {
+        channel.pipeline().addAfter(ProxyFlowControlHandler.class.getSimpleName(), FirebirdDisconnectHandler.class.getSimpleName(), new FirebirdDisconnectHandler());
+    }
     
     @Override
     public void release(final ConnectionSession connectionSession) {

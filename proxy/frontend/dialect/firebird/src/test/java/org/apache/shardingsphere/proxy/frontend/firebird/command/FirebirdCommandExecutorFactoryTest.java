@@ -27,7 +27,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.blobs.segment
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacketFactory;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacketType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdSingleHandleCommandPacket;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.ping.FirebirdPingCommandPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.ping.FirebirdEmptyCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.commonrequests.FirebirdInfoCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.execute.FirebirdExecuteStatementPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.fetch.FirebirdFetchStatementPacket;
@@ -97,7 +97,7 @@ class FirebirdCommandExecutorFactoryTest {
     
     private static Stream<Arguments> newInstanceArguments() {
         return Stream.of(
-                Arguments.of("ping", FirebirdCommandPacketType.PING, FirebirdPingCommandPacket.class, FirebirdPingConnectionCommandExecutor.class),
+                Arguments.of("ping", FirebirdCommandPacketType.PING, FirebirdEmptyCommandPacket.class, FirebirdPingConnectionCommandExecutor.class),
                 Arguments.of("info_database", FirebirdCommandPacketType.INFO_DATABASE, FirebirdInfoCommandPacket.class, FirebirdInfoCommandExecutor.class),
                 Arguments.of("info_blob", FirebirdCommandPacketType.INFO_BLOB, FirebirdInfoCommandPacket.class, FirebirdInfoCommandExecutor.class),
                 Arguments.of("transaction", FirebirdCommandPacketType.TRANSACTION, FirebirdStartTransactionPacket.class, FirebirdStartTransactionCommandExecutor.class),
