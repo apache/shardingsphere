@@ -30,7 +30,7 @@ import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.backend.session.ServerPreparedStatementRegistry;
-import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdLastObjectRegistry;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdLatestObjectRegistry;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.FirebirdStatementIdGenerator;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.FirebirdStatementResourceCleaner;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.fetch.FirebirdFetchStatementCache;
@@ -107,7 +107,6 @@ class FirebirdFreeStatementCommandExecutorTest {
     @AfterEach
     void tearDown() {
         FirebirdStatementIdGenerator.getInstance().unregisterConnection(CONNECTION_ID);
-        FirebirdLastObjectRegistry.getInstance().unregisterConnection(CONNECTION_ID);
         FirebirdFetchStatementCache.getInstance().unregisterConnection(CONNECTION_ID);
         FirebirdBatchRegistry.getInstance().unregisterConnection(CONNECTION_ID);
     }
@@ -167,8 +166,7 @@ class FirebirdFreeStatementCommandExecutorTest {
     }
     
     private void dropWithLastStatementHandle(final int encodedHandle) throws SQLException {
-        FirebirdLastObjectRegistry.getInstance().registerLazySendConnection(CONNECTION_ID);
-        FirebirdLastObjectRegistry.getInstance().setLastStatement(CONNECTION_ID, STATEMENT_ID);
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
         dropWithEncodedHandle(encodedHandle);
     }
     
@@ -196,8 +194,8 @@ class FirebirdFreeStatementCommandExecutorTest {
     
     @SuppressWarnings("unchecked")
     private AtomicInteger getStatementCounter() throws ReflectiveOperationException {
-        Map<Integer, AtomicInteger> connectionRegistry = (Map<Integer, AtomicInteger>) Plugins.getMemberAccessor().get(
-                FirebirdStatementIdGenerator.class.getDeclaredField("connectionRegistry"), FirebirdStatementIdGenerator.getInstance());
+        Map<Integer, AtomicInteger> connectionRegistry = (Map<Integer, AtomicInteger>) Plugins.getMemberAccessor().get(FirebirdStatementIdGenerator.class.getDeclaredField("connectionRegistry"),
+                FirebirdStatementIdGenerator.getInstance());
         return connectionRegistry.get(CONNECTION_ID);
     }
     
@@ -212,9 +210,8 @@ class FirebirdFreeStatementCommandExecutorTest {
     
     @Test
     void assertExecuteWithLastNonStatementObjectHandle() throws Exception {
-        FirebirdLastObjectRegistry.getInstance().registerLazySendConnection(CONNECTION_ID);
-        FirebirdLastObjectRegistry.getInstance().setLastStatement(CONNECTION_ID, STATEMENT_ID);
-        FirebirdLastObjectRegistry.getInstance().setLastNonStatementObject(CONNECTION_ID);
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
+        FirebirdLatestObjectRegistry.getInstance().markBlobAllocated(CONNECTION_ID);
         when(packet.getStatementId()).thenReturn(INVALID_OBJECT_HANDLE);
         when(packet.getOption()).thenReturn(FirebirdFreeStatementPacket.DROP);
         Collection<DatabasePacket> actual = new FirebirdFreeStatementCommandExecutor(packet, connectionSession).execute();

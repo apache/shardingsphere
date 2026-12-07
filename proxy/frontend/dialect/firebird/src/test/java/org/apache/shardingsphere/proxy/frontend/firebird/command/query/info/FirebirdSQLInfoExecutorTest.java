@@ -30,7 +30,7 @@ import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementCont
 import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.backend.session.ServerPreparedStatementRegistry;
-import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdLastObjectRegistry;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdLatestObjectRegistry;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdServerPreparedStatement;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.FirebirdStatementIdGenerator;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
@@ -83,7 +83,6 @@ class FirebirdSQLInfoExecutorTest {
     @AfterEach
     void tearDown() {
         FirebirdStatementIdGenerator.getInstance().unregisterConnection(CONNECTION_ID);
-        FirebirdLastObjectRegistry.getInstance().unregisterConnection(CONNECTION_ID);
     }
     
     @ParameterizedTest(name = "{0}")
@@ -117,10 +116,8 @@ class FirebirdSQLInfoExecutorTest {
     }
     
     private FirebirdSQLInfoReturnPacket executeWithLastStatementHandle(final int encodedHandle) {
-        int statementId = FirebirdStatementIdGenerator.getInstance().nextStatementId(CONNECTION_ID);
-        FirebirdLastObjectRegistry.getInstance().registerLazySendConnection(CONNECTION_ID);
-        FirebirdLastObjectRegistry.getInstance().setLastStatement(CONNECTION_ID, statementId);
-        return executeWithEncodedHandle(statementId, encodedHandle);
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
+        return executeWithEncodedHandle(FirebirdStatementIdGenerator.getInstance().nextStatementId(CONNECTION_ID), encodedHandle);
     }
     
     private FirebirdSQLInfoReturnPacket executeWithEncodedHandle(final int statementId, final int encodedHandle) {
@@ -148,8 +145,8 @@ class FirebirdSQLInfoExecutorTest {
     
     @SuppressWarnings("unchecked")
     private AtomicInteger getStatementCounter() throws ReflectiveOperationException {
-        Map<Integer, AtomicInteger> connectionRegistry = (Map<Integer, AtomicInteger>) Plugins.getMemberAccessor().get(
-                FirebirdStatementIdGenerator.class.getDeclaredField("connectionRegistry"), FirebirdStatementIdGenerator.getInstance());
+        Map<Integer, AtomicInteger> connectionRegistry = (Map<Integer, AtomicInteger>) Plugins.getMemberAccessor().get(FirebirdStatementIdGenerator.class.getDeclaredField("connectionRegistry"),
+                FirebirdStatementIdGenerator.getInstance());
         return connectionRegistry.get(CONNECTION_ID);
     }
     
@@ -162,10 +159,9 @@ class FirebirdSQLInfoExecutorTest {
     
     @Test
     void assertExecuteWithLastNonStatementObjectHandle() {
-        int statementId = FirebirdStatementIdGenerator.getInstance().nextStatementId(CONNECTION_ID);
-        FirebirdLastObjectRegistry.getInstance().registerLazySendConnection(CONNECTION_ID);
-        FirebirdLastObjectRegistry.getInstance().setLastStatement(CONNECTION_ID, statementId);
-        FirebirdLastObjectRegistry.getInstance().setLastNonStatementObject(CONNECTION_ID);
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
+        FirebirdStatementIdGenerator.getInstance().nextStatementId(CONNECTION_ID);
+        FirebirdLatestObjectRegistry.getInstance().markBlobAllocated(CONNECTION_ID);
         when(packet.getHandle()).thenReturn(INVALID_OBJECT_HANDLE);
         Collection<DatabasePacket> actual = new FirebirdSQLInfoExecutor(packet, connectionSession).execute();
         assertThat(((FirebirdGenericResponsePacket) actual.iterator().next()).getErrorCode(), is(ISCConstants.isc_bad_req_handle));

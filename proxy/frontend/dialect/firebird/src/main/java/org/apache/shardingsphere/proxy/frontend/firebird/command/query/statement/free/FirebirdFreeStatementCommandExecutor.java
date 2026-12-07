@@ -26,7 +26,6 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.generic.Fireb
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
-import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdLastObjectRegistry;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.batch.FirebirdBatchStatementManager;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.FirebirdStatementIdGenerator;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.FirebirdStatementResourceCleaner;
@@ -47,7 +46,7 @@ public final class FirebirdFreeStatementCommandExecutor implements CommandExecut
     
     @Override
     public Collection<DatabasePacket> execute() throws SQLException {
-        int statementId = FirebirdLastObjectRegistry.getInstance().resolveStatementHandle(connectionSession.getConnectionId(), packet.getStatementId());
+        int statementId = FirebirdStatementIdGenerator.getInstance().resolveStatementId(connectionSession.getConnectionId(), packet.getStatementId());
         // TODO throw InvalidRequestHandleException when FirebirdFrontendEngine stops marking the transaction as failed for it
         if (!FirebirdStatementIdGenerator.getInstance().isStatementAllocated(connectionSession.getConnectionId(), statementId)) {
             return Collections.singleton(FirebirdErrorPacketFactory.newInstance(new InvalidRequestHandleException(statementId)));

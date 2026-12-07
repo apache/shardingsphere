@@ -75,21 +75,31 @@ public final class FirebirdLatestObjectRegistry {
      */
     @HighFrequencyInvocation
     public void markTransactionAllocated(final int connectionId) {
-        setLatestObjectTransaction(connectionId, true);
+        setLatestObjectType(connectionId, ObjectType.TRANSACTION);
     }
     
-    private void setLatestObjectTransaction(final int connectionId, final boolean transaction) {
-        getConnectionObjects(connectionId).latestObjectTransaction = transaction;
+    private void setLatestObjectType(final int connectionId, final ObjectType objectType) {
+        getConnectionObjects(connectionId).latestObjectType = objectType;
     }
     
     /**
-     * Mark that the latest allocated object of connection is not a transaction.
+     * Mark that the latest allocated object of connection is a statement.
      *
      * @param connectionId connection ID
      */
     @HighFrequencyInvocation
-    public void markNonTransactionAllocated(final int connectionId) {
-        setLatestObjectTransaction(connectionId, false);
+    public void markStatementAllocated(final int connectionId) {
+        setLatestObjectType(connectionId, ObjectType.STATEMENT);
+    }
+    
+    /**
+     * Mark that the latest allocated object of connection is a BLOB.
+     *
+     * @param connectionId connection ID
+     */
+    @HighFrequencyInvocation
+    public void markBlobAllocated(final int connectionId) {
+        setLatestObjectType(connectionId, ObjectType.BLOB);
     }
     
     /**
@@ -100,8 +110,23 @@ public final class FirebirdLatestObjectRegistry {
      */
     @HighFrequencyInvocation
     public boolean isLazyTransactionLatest(final int connectionId) {
+        return isLazyLatest(connectionId, ObjectType.TRANSACTION);
+    }
+    
+    private boolean isLazyLatest(final int connectionId, final ObjectType objectType) {
         ConnectionObjects connectionObjects = connectionRegistry.get(connectionId);
-        return null != connectionObjects && connectionObjects.lazy && connectionObjects.latestObjectTransaction;
+        return null != connectionObjects && connectionObjects.lazy && objectType == connectionObjects.latestObjectType;
+    }
+    
+    /**
+     * Judge whether a lazy placeholder handle of connection refers to a statement.
+     *
+     * @param connectionId connection ID
+     * @return whether connection is in lazy mode and its latest allocated object is a statement
+     */
+    @HighFrequencyInvocation
+    public boolean isLazyStatementLatest(final int connectionId) {
+        return isLazyLatest(connectionId, ObjectType.STATEMENT);
     }
     
     /**
@@ -113,10 +138,15 @@ public final class FirebirdLatestObjectRegistry {
         connectionRegistry.remove(connectionId);
     }
     
+    private enum ObjectType {
+        
+        TRANSACTION, STATEMENT, BLOB
+    }
+    
     private static final class ConnectionObjects {
         
         private volatile boolean lazy;
         
-        private volatile boolean latestObjectTransaction;
+        private volatile ObjectType latestObjectType;
     }
 }

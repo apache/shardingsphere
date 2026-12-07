@@ -71,7 +71,7 @@ public final class FirebirdStatementIdGenerator {
     public int nextStatementId(final int connectionId) {
         int result = getStatementCounter(connectionId).updateAndGet(each -> INVALID_OBJECT_HANDLE == each + 1 ? each + 2 : each + 1);
         getAllocatedStatements(connectionId).add(result);
-        FirebirdLatestObjectRegistry.getInstance().markNonTransactionAllocated(connectionId);
+        FirebirdLatestObjectRegistry.getInstance().markStatementAllocated(connectionId);
         return result;
     }
     
@@ -85,6 +85,19 @@ public final class FirebirdStatementIdGenerator {
         Set<Integer> result = allocatedStatementRegistry.get(connectionId);
         ShardingSpherePreconditions.checkNotNull(result, () -> new IllegalStateException(String.format("No statement ID generator found for connectionId: %d", connectionId)));
         return result;
+    }
+    
+    /**
+     * Resolve statement handle for connection, replacing the invalid object handle with the latest allocated statement on a lazy send connection.
+     *
+     * @param connectionId connection ID
+     * @param statementHandle statement handle received from the client
+     * @return resolved statement ID
+     * @see <a href="https://github.com/FirebirdSQL/firebird/blob/v5.0.4/src/remote/remote.h#L1494-L1506">Firebird remote port getHandle</a>
+     */
+    @HighFrequencyInvocation
+    public int resolveStatementId(final int connectionId, final int statementHandle) {
+        return INVALID_OBJECT_HANDLE == statementHandle && FirebirdLatestObjectRegistry.getInstance().isLazyStatementLatest(connectionId) ? getStatementId(connectionId) : statementHandle;
     }
     
     /**

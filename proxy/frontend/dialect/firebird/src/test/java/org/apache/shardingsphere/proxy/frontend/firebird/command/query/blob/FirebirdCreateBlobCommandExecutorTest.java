@@ -26,7 +26,6 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.generic.Fireb
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
-import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdLastObjectRegistry;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdLatestObjectRegistry;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.cache.FirebirdBlobWriteCache;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.generator.FirebirdBlobHandleGenerator;
@@ -81,7 +80,6 @@ class FirebirdCreateBlobCommandExecutorTest {
         FirebirdBlobHandleGenerator.getInstance().unregisterConnection(CONNECTION_ID);
         FirebirdBlobWriteCache.getInstance().unregisterConnection(CONNECTION_ID);
         FirebirdTransactionIdGenerator.getInstance().unregisterConnection(CONNECTION_ID);
-        FirebirdLastObjectRegistry.getInstance().unregisterConnection(CONNECTION_ID);
     }
     
     @Test
@@ -101,14 +99,6 @@ class FirebirdCreateBlobCommandExecutorTest {
         FirebirdCreateBlobCommandExecutor executor = new FirebirdCreateBlobCommandExecutor(packet, connectionSession);
         FirebirdGenericResponsePacket actual = (FirebirdGenericResponsePacket) executor.execute().iterator().next();
         assertTrue(FirebirdBlobWriteCache.getInstance().isStreamBlob(CONNECTION_ID, actual.getId()));
-    }
-    
-    @Test
-    void assertExecuteAfterAllocatedStatement() {
-        FirebirdLastObjectRegistry.getInstance().registerLazySendConnection(CONNECTION_ID);
-        FirebirdLastObjectRegistry.getInstance().setLastStatement(CONNECTION_ID, 1);
-        new FirebirdCreateBlobCommandExecutor(packet, connectionSession).execute();
-        assertThat(FirebirdLastObjectRegistry.getInstance().resolveStatementHandle(CONNECTION_ID, 0xFFFF), is(0xFFFF));
     }
     
     @Test
@@ -142,7 +132,7 @@ class FirebirdCreateBlobCommandExecutorTest {
     @Test
     void assertExecuteWithLazyResponseSentinelWhenLatestObjectIsNotTransaction() {
         FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
-        FirebirdLatestObjectRegistry.getInstance().markNonTransactionAllocated(CONNECTION_ID);
+        FirebirdLatestObjectRegistry.getInstance().markBlobAllocated(CONNECTION_ID);
         FirebirdCreateBlobCommandExecutor executor = new FirebirdCreateBlobCommandExecutor(createPacket(0xFFFF), connectionSession);
         assertThrows(InvalidTransactionHandleException.class, executor::execute);
     }

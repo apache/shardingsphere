@@ -61,6 +61,34 @@ class FirebirdStatementIdGeneratorTest {
     }
     
     @Test
+    void assertResolveStatementIdWithLazyPlaceholder() {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(1);
+        int statementId = GENERATOR.nextStatementId(1);
+        assertThat(GENERATOR.resolveStatementId(1, 0xFFFF), is(statementId));
+    }
+    
+    @Test
+    void assertResolveStatementIdWithConcreteHandle() {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(1);
+        GENERATOR.nextStatementId(1);
+        assertThat(GENERATOR.resolveStatementId(1, 2), is(2));
+    }
+    
+    @Test
+    void assertResolveStatementIdWithoutLazyMode() {
+        GENERATOR.nextStatementId(1);
+        assertThat(GENERATOR.resolveStatementId(1, 0xFFFF), is(0xFFFF));
+    }
+    
+    @Test
+    void assertResolveStatementIdWhenLatestObjectIsNotStatement() {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(1);
+        GENERATOR.nextStatementId(1);
+        FirebirdLatestObjectRegistry.getInstance().markBlobAllocated(1);
+        assertThat(GENERATOR.resolveStatementId(1, 0xFFFF), is(0xFFFF));
+    }
+    
+    @Test
     void assertIsStatementAllocated() {
         assertTrue(GENERATOR.isStatementAllocated(1, GENERATOR.nextStatementId(1)));
     }
@@ -78,11 +106,11 @@ class FirebirdStatementIdGeneratorTest {
     }
     
     @Test
-    void assertNextStatementIdMarksNonTransactionAllocated() {
+    void assertNextStatementIdMarksStatementAllocated() {
         FirebirdLatestObjectRegistry.getInstance().enableLazy(1);
         FirebirdLatestObjectRegistry.getInstance().markTransactionAllocated(1);
         GENERATOR.nextStatementId(1);
-        assertFalse(FirebirdLatestObjectRegistry.getInstance().isLazyTransactionLatest(1));
+        assertTrue(FirebirdLatestObjectRegistry.getInstance().isLazyStatementLatest(1));
     }
     
     @Test

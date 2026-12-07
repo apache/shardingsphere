@@ -80,7 +80,7 @@ public final class FirebirdBlobHandleGenerator {
             connectionBlobHandles.handles.set(handleIndex);
             connectionBlobHandles.lastBlobHandle = handleIndex + 1;
             connectionBlobHandles.searchPosition = connectionBlobHandles.lastBlobHandle;
-            FirebirdLatestObjectRegistry.getInstance().markNonTransactionAllocated(connectionId);
+            FirebirdLatestObjectRegistry.getInstance().markBlobAllocated(connectionId);
             return connectionBlobHandles.lastBlobHandle;
         }
     }
