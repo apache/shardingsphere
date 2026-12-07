@@ -148,4 +148,17 @@
         <trigger-name name="t_constraint" start-index="26" stop-index="37" />
         <table name="t_merge_target" start-index="55" stop-index="68" />
     </create-trigger>
+    <create-trigger sql-case-id="create_trigger_update_event_columns">
+        <trigger-name name="trg_update_columns" start-index="15" stop-index="32" />
+        <table name="t" start-index="65" stop-index="65" />
+        <update-column name="id" start-index="51" stop-index="52" />
+        <update-column name="Name" start-delimiter="&quot;" end-delimiter="&quot;" start-index="55" stop-index="60" />
+    </create-trigger>
+
+    <create-trigger sql-case-id="create_trigger_compound_update_event_columns">
+        <trigger-name name="trg_compound_update_columns" start-index="15" stop-index="41" />
+        <table name="t" start-index="71" stop-index="71" />
+        <update-column name="id" start-index="57" stop-index="58" />
+        <update-column name="Name" start-delimiter="&quot;" end-delimiter="&quot;" start-index="61" stop-index="66" />
+    </create-trigger>
 </sql-parser-test-cases>

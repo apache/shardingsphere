@@ -21,6 +21,7 @@ import org.apache.shardingsphere.infra.exception.kernel.metadata.ColumnNotFoundE
 import org.apache.shardingsphere.infra.exception.kernel.metadata.DuplicateColumnException;
 import org.apache.shardingsphere.infra.exception.kernel.metadata.DuplicateIndexException;
 import org.apache.shardingsphere.infra.exception.kernel.metadata.IndexNotFoundException;
+import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.column.ColumnDefinitionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.column.alter.AddColumnDefinitionSegment;
@@ -39,6 +40,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.Iden
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -75,6 +77,16 @@ class AlterTableMetadataCheckUtilsTest {
         when(alterTableStatement.getAddColumnDefinitions()).thenReturn(addColumns);
         when(shardingSphereTable.containsColumn(new IdentifierValue("new_col"))).thenReturn(true);
         assertThrows(DuplicateColumnException.class, () -> AlterTableMetadataCheckUtils.checkAlterTable(alterTableStatement, shardingSphereTable));
+    }
+    
+    @Test
+    void assertAddExistingColumnWithIfNotExists() {
+        Collection<AddColumnDefinitionSegment> addColumns = createAddColumnDefinitions("new_col");
+        when(addColumns.iterator().next().isIfNotExists()).thenReturn(true);
+        when(alterTableStatement.getAddColumnDefinitions()).thenReturn(addColumns);
+        ShardingSphereColumn column = new ShardingSphereColumn("new_col", Types.INTEGER, false, false, false, true, false, false);
+        ShardingSphereTable table = new ShardingSphereTable("t_order", Collections.singletonList(column), Collections.emptyList(), Collections.emptyList());
+        assertDoesNotThrow(() -> AlterTableMetadataCheckUtils.checkAlterTable(alterTableStatement, table));
     }
     
     @Test
@@ -124,6 +136,14 @@ class AlterTableMetadataCheckUtilsTest {
         Collection<DropColumnDefinitionSegment> dropColumns = createDropColumnDefinitions("col_to_drop");
         when(alterTableStatement.getDropColumnDefinitions()).thenReturn(dropColumns);
         when(shardingSphereTable.containsColumn(new IdentifierValue("col_to_drop"))).thenReturn(true);
+        assertDoesNotThrow(() -> AlterTableMetadataCheckUtils.checkAlterTable(alterTableStatement, shardingSphereTable));
+    }
+    
+    @Test
+    void assertDropMissingColumnWithIfExists() {
+        Collection<DropColumnDefinitionSegment> dropColumns = createDropColumnDefinitions("col_to_drop");
+        when(dropColumns.iterator().next().isIfExists()).thenReturn(true);
+        when(alterTableStatement.getDropColumnDefinitions()).thenReturn(dropColumns);
         assertDoesNotThrow(() -> AlterTableMetadataCheckUtils.checkAlterTable(alterTableStatement, shardingSphereTable));
     }
     

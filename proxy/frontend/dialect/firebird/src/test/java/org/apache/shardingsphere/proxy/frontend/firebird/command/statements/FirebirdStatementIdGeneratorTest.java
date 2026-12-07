@@ -17,12 +17,14 @@
 
 package org.apache.shardingsphere.proxy.frontend.firebird.command.statements;
 
+import org.apache.shardingsphere.proxy.frontend.firebird.command.FirebirdLatestObjectRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class FirebirdStatementIdGeneratorTest {
@@ -42,6 +44,14 @@ class FirebirdStatementIdGeneratorTest {
     @Test
     void assertNextStatementId() {
         assertThat(GENERATOR.nextStatementId(1), is(1));
+    }
+    
+    @Test
+    void assertNextStatementIdMarksNonTransactionAllocated() {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(1);
+        FirebirdLatestObjectRegistry.getInstance().markTransactionAllocated(1);
+        GENERATOR.nextStatementId(1);
+        assertFalse(FirebirdLatestObjectRegistry.getInstance().isLazyTransactionLatest(1));
     }
     
     @Test

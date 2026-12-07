@@ -19,7 +19,9 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.transactions;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.FirebirdLatestObjectRegistry;
 
 import java.util.Map;
 import java.util.Set;
@@ -31,6 +33,12 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 @NoArgsConstructor(access = AccessLevel.NONE)
 public final class FirebirdTransactionIdGenerator {
+    
+    private static final int WIRE_HANDLE_MASK = 0xFFFF;
+    
+    private static final int LAZY_RESPONSE_OBJECT_ID = 0xFFFF;
+    
+    private static final int MAX_TRANSACTION_ID = LAZY_RESPONSE_OBJECT_ID - 1;
     
     private static final FirebirdTransactionIdGenerator INSTANCE = new FirebirdTransactionIdGenerator();
     
@@ -55,6 +63,7 @@ public final class FirebirdTransactionIdGenerator {
     public void registerConnection(final int connectionId) {
         connectionRegistry.put(connectionId, new AtomicInteger());
         activeTransactionRegistry.put(connectionId, ConcurrentHashMap.newKeySet());
+        FirebirdLatestObjectRegistry.getInstance().registerConnection(connectionId);
     }
     
     /**
@@ -64,20 +73,34 @@ public final class FirebirdTransactionIdGenerator {
      * @return generated transaction ID
      */
     public int nextTransactionId(final int connectionId) {
-        int result = getTransactionCounter(connectionId).incrementAndGet();
+        int result = getTransactionCounter(connectionId).updateAndGet(currentValue -> MAX_TRANSACTION_ID == currentValue ? 1 : currentValue + 1);
         getActiveTransactions(connectionId).add(result);
+        FirebirdLatestObjectRegistry.getInstance().markTransactionAllocated(connectionId);
         return result;
+    }
+    
+    /**
+     * Resolve transaction handle for connection.
+     *
+     * @param connectionId connection ID
+     * @param transactionHandle transaction handle received from the client
+     * @return resolved transaction ID
+     */
+    @HighFrequencyInvocation
+    public int resolveTransactionId(final int connectionId, final int transactionHandle) {
+        int wireHandle = transactionHandle & WIRE_HANDLE_MASK;
+        return LAZY_RESPONSE_OBJECT_ID == wireHandle && FirebirdLatestObjectRegistry.getInstance().isLazyTransactionLatest(connectionId) ? getTransactionId(connectionId) : wireHandle;
     }
     
     /**
      * Judge whether transaction is active for connection.
      *
      * @param connectionId connection ID
-     * @param transactionId transaction ID
+     * @param transactionId transaction handle received from the client
      * @return is transaction active or not
      */
     public boolean isTransactionActive(final int connectionId, final int transactionId) {
-        return getActiveTransactions(connectionId).contains(transactionId);
+        return getActiveTransactions(connectionId).contains(resolveTransactionId(connectionId, transactionId));
     }
     
     /**
@@ -118,6 +141,7 @@ public final class FirebirdTransactionIdGenerator {
     public void unregisterConnection(final int connectionId) {
         connectionRegistry.remove(connectionId);
         activeTransactionRegistry.remove(connectionId);
+        FirebirdLatestObjectRegistry.getInstance().unregisterConnection(connectionId);
     }
     
     private AtomicInteger getTransactionCounter(final int connectionId) {

@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.proxy.frontend.firebird.command.blobs;
 
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.FirebirdLatestObjectRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -58,6 +59,14 @@ class FirebirdBlobHandleGeneratorTest {
     void assertNextBlobHandleIncrements() {
         assertThat(GENERATOR.nextBlobHandle(CONNECTION_ID), is(1));
         assertThat(GENERATOR.nextBlobHandle(CONNECTION_ID), is(2));
+    }
+    
+    @Test
+    void assertNextBlobHandleMarksNonTransactionAllocated() {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
+        FirebirdLatestObjectRegistry.getInstance().markTransactionAllocated(CONNECTION_ID);
+        GENERATOR.nextBlobHandle(CONNECTION_ID);
+        assertFalse(FirebirdLatestObjectRegistry.getInstance().isLazyTransactionLatest(CONNECTION_ID));
     }
     
     @Test

@@ -17,6 +17,8 @@
 
 package org.apache.shardingsphere.database.protocol.mysql.packet.command.query.text;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import org.apache.shardingsphere.database.protocol.mysql.payload.MySQLPacketPayload;
 import org.apache.shardingsphere.database.protocol.payload.PacketPayload;
 import org.apache.shardingsphere.infra.exception.generic.UnknownSQLException;
@@ -34,6 +36,7 @@ import java.io.InputStream;
 import java.io.Reader;
 import java.io.StringReader;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.sql.Blob;
 import java.sql.Clob;
 import java.sql.SQLException;
@@ -43,6 +46,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -102,9 +106,21 @@ class MySQLTextResultSetRowPacketTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("writeLocalDateTimeArguments")
-    void assertWriteLocalDateTime(final String name, final LocalDateTime value, final String expectedValue) {
-        new MySQLTextResultSetRowPacket(Collections.singletonList(value)).write((PacketPayload) payload);
-        verify(payload).writeStringLenenc(expectedValue);
+    void assertWriteLocalDateTime(final String name, final LocalDateTime value, final Locale locale, final String expectedValue) {
+        ByteBuf byteBuf = Unpooled.buffer();
+        Locale originalLocale = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            Locale.setDefault(Locale.Category.FORMAT, locale);
+            new MySQLTextResultSetRowPacket(Collections.singletonList(value)).write((PacketPayload) new MySQLPacketPayload(byteBuf, StandardCharsets.UTF_8));
+            byte[] expected = expectedValue.getBytes(StandardCharsets.UTF_8);
+            assertThat((int) byteBuf.readUnsignedByte(), is(expected.length));
+            byte[] actual = new byte[byteBuf.readableBytes()];
+            byteBuf.readBytes(actual);
+            assertThat(actual, is(expected));
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, originalLocale);
+            byteBuf.release();
+        }
     }
     
     @ParameterizedTest(name = "{0}")
@@ -222,10 +238,20 @@ class MySQLTextResultSetRowPacketTest {
     
     private static Stream<Arguments> writeLocalDateTimeArguments() {
         return Stream.of(
-                Arguments.of("WithoutNanos", LocalDateTime.of(2024, 5, 1, 11, 22, 33), "2024-05-01 11:22:33"),
-                Arguments.of("NoTrailingMicrosecondZero", LocalDateTime.of(2024, 5, 1, 11, 22, 33, 123456000), "2024-05-01 11:22:33.123456"),
-                Arguments.of("WithTrailingMicrosecondZero", LocalDateTime.of(2024, 5, 1, 11, 22, 33, 123450000), "2024-05-01 11:22:33.12345"),
-                Arguments.of("AllMicrosecondsZero", LocalDateTime.of(2024, 5, 1, 11, 22, 33, 1), "2024-05-01 11:22:33"));
+                Arguments.of("WithoutNanos", LocalDateTime.of(2024, 5, 1, 11, 22, 33), Locale.US, "2024-05-01 11:22:33"),
+                Arguments.of("NoTrailingMicrosecondZero", LocalDateTime.of(2024, 5, 1, 11, 22, 33, 123456000), Locale.US, "2024-05-01 11:22:33.123456"),
+                Arguments.of("WithTrailingMicrosecondZero", LocalDateTime.of(2024, 5, 1, 11, 22, 33, 123450000), Locale.US, "2024-05-01 11:22:33.12345"),
+                Arguments.of("AllMicrosecondsZero", LocalDateTime.of(2024, 5, 1, 11, 22, 33, 1), Locale.US, "2024-05-01 11:22:33"),
+                Arguments.of("FirstYearLeadingZeros", LocalDateTime.of(1, 1, 2, 3, 4, 5), Locale.US, "0001-01-02 03:04:05"),
+                Arguments.of("LeadingMicrosecondZeros", LocalDateTime.of(2024, 5, 1, 11, 22, 33, 1000), Locale.US, "2024-05-01 11:22:33.000001"),
+                Arguments.of("MaximumYearAndTruncatedNanos", LocalDateTime.of(9999, 12, 31, 23, 59, 59, 999999999), Locale.US, "9999-12-31 23:59:59.999999"),
+                Arguments.of("ProlepticYearZero", LocalDateTime.of(0, 5, 1, 11, 22, 33, 123450000), Locale.US, "0001-05-01 11:22:33.12345"),
+                Arguments.of("ArabicFractionFallback", LocalDateTime.of(0, 5, 1, 11, 22, 33, 123450000), Locale.forLanguageTag("ar-EG"), "0001-05-01 11:22:33.12345"),
+                Arguments.of("NegativeYearSubmicrosecond", LocalDateTime.of(-1, 5, 1, 11, 22, 33, 1), Locale.US, "0002-05-01 11:22:33"),
+                Arguments.of("ExtendedYearWithoutNanos", LocalDateTime.of(10000, 5, 1, 11, 22, 33), Locale.US, "+10000-05-01 11:22:33"),
+                Arguments.of("ArabicFractionDigits", LocalDateTime.of(2024, 5, 1, 11, 22, 33, 123450000), Locale.forLanguageTag("ar-EG"), "2024-05-01 11:22:33.12345"),
+                Arguments.of("PersianFractionDigits", LocalDateTime.of(2024, 5, 1, 11, 22, 33, 1000), Locale.forLanguageTag("fa-IR"), "2024-05-01 11:22:33.000001"),
+                Arguments.of("ThaiSubmicrosecondDigits", LocalDateTime.of(2024, 5, 1, 11, 22, 33, 1), Locale.forLanguageTag("th-TH-u-nu-thai"), "2024-05-01 11:22:33"));
     }
     
     private static Stream<Arguments> writeLocalTimeArguments() {

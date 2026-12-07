@@ -4205,7 +4205,7 @@
                 </expression-projection>
             </projections>
             <from>
-                <simple-table name="tab" start-index="70" stop-index="72" />
+                <simple-table name="tab" start-index="70" stop-index="72" db-link="dbs2" at="@" />
             </from>
         </select>
     </create-table>
@@ -5633,6 +5633,13 @@
     <create-table sql-case-id="create_table_with_blob_subtype_numeric">
         <table name="t_blob_subtype_numeric" start-index="13" stop-index="34" />
         <column-definition type="BLOB SUB_TYPE 1" start-index="37" stop-index="59">
+            <column name="payload" />
+        </column-definition>
+    </create-table>
+
+    <create-table sql-case-id="create_table_with_blob_subtype_negative">
+        <table name="t_blob_subtype_negative" start-index="13" stop-index="35" />
+        <column-definition type="BLOB SUB_TYPE -1" start-index="38" stop-index="61">
             <column name="payload" />
         </column-definition>
     </create-table>

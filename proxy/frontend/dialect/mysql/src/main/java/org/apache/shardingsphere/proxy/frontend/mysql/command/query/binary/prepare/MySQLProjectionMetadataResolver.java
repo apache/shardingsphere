@@ -19,6 +19,8 @@ package org.apache.shardingsphere.proxy.frontend.mysql.command.query.binary.prep
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeFactory;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLCharacterSets;
 import org.apache.shardingsphere.database.protocol.mysql.packet.MySQLPacket;
@@ -26,13 +28,18 @@ import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.My
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.MySQLColumnDefinitionFlag;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetMetaData;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetUtils;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
+import org.apache.shardingsphere.infra.spi.ShardingSphereServiceLoader;
+import org.apache.shardingsphere.proxy.backend.connector.AdvancedProxySQLExecutor;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
+import org.apache.shardingsphere.proxy.backend.mysql.response.header.query.MySQLQueryHeaderBuilder;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeaderBuilderEngine;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.mysql.command.query.binary.MySQLServerPreparedStatement;
+import org.apache.shardingsphere.sqlfederation.rule.SQLFederationRule;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSetMetaData;
@@ -42,6 +49,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 
 /**
  * Projection metadata resolver for MySQL prepared statements.
@@ -62,27 +70,37 @@ public final class MySQLProjectionMetadataResolver {
      * @param preparedStatement prepared statement
      * @param selectStatementContext select statement context
      * @param characterSet character set
+     * @param useNativeYearType whether to preserve native YEAR type
+     * @param localPackets local projection packets, empty if unavailable
      * @return column definition packets
      * @throws SQLException SQL exception
      */
+    @HighFrequencyInvocation
     public static Collection<MySQLPacket> resolveProjectionPackets(final ConnectionSession connectionSession, final MySQLServerPreparedStatement preparedStatement,
-                                                                   final SelectStatementContext selectStatementContext, final int characterSet) throws SQLException {
-        try (PreparedStatement actualPreparedStatement = MySQLPreparedStatementMetadataFactory.load(connectionSession, preparedStatement)) {
-            ResultSetMetaData actualResultSetMetaData = actualPreparedStatement.getMetaData();
+                                                                   final SelectStatementContext selectStatementContext, final int characterSet, final boolean useNativeYearType,
+                                                                   final Collection<MySQLPacket> localPackets) throws SQLException {
+        boolean nativeYearTypeEnabled = useNativeYearType;
+        if (useNativeYearType && !ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class).isEmpty()) {
+            if (!localPackets.isEmpty()) {
+                return localPackets;
+            }
+            nativeYearTypeEnabled = false;
+        }
+        try (
+                PreparedStatement actualPreparedStatement = localPackets.isEmpty()
+                        ? MySQLPreparedStatementMetadataFactory.load(connectionSession, preparedStatement)
+                        : MySQLPreparedStatementMetadataFactory.load(connectionSession, preparedStatement, true)) {
+            ResultSetMetaData actualResultSetMetaData = null == actualPreparedStatement ? null : actualPreparedStatement.getMetaData();
             if (null == actualResultSetMetaData) {
-                return createDefaultPackets(selectStatementContext, characterSet);
+                return localPackets.isEmpty() ? createDefaultPackets(selectStatementContext, characterSet) : localPackets;
             }
             String databaseName = selectStatementContext.getTablesContext().getDatabaseName().orElseGet(connectionSession::getCurrentDatabaseName);
             ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getDatabase(databaseName);
             ShardingSphereResultSetMetaData resultSetMetaData = new ShardingSphereResultSetMetaData(actualResultSetMetaData, database, selectStatementContext);
-            QueryHeaderBuilderEngine queryHeaderBuilderEngine = new QueryHeaderBuilderEngine(database.getProtocolType());
             int visibleColumnCount = ShardingSphereResultSetUtils.getVisibleColumnCount(selectStatementContext, actualResultSetMetaData);
-            Collection<MySQLPacket> result = new ArrayList<>(visibleColumnCount);
-            for (int columnIndex = 1; columnIndex <= visibleColumnCount; columnIndex++) {
-                QueryHeader queryHeader = queryHeaderBuilderEngine.build(selectStatementContext, resultSetMetaData, database, columnIndex);
-                result.add(createMySQLColumnDefinition41Packet(queryHeader, characterSet));
-            }
-            return result;
+            return localPackets.isEmpty()
+                    ? createProjectionPackets(actualPreparedStatement, selectStatementContext, resultSetMetaData, database, visibleColumnCount, characterSet, nativeYearTypeEnabled)
+                    : replaceLocalYearPackets(selectStatementContext, resultSetMetaData, database, visibleColumnCount, characterSet, nativeYearTypeEnabled, localPackets);
         }
     }
     
@@ -94,11 +112,54 @@ public final class MySQLProjectionMetadataResolver {
         return result;
     }
     
-    private static MySQLColumnDefinition41Packet createMySQLColumnDefinition41Packet(final QueryHeader queryHeader, final int characterSet) {
+    private static Collection<MySQLPacket> createProjectionPackets(final PreparedStatement preparedStatement, final SelectStatementContext selectStatementContext,
+                                                                   final ShardingSphereResultSetMetaData resultSetMetaData, final ShardingSphereDatabase database, final int visibleColumnCount,
+                                                                   final int characterSet, final boolean useNativeYearType) throws SQLException {
+        boolean federationEnabled = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getSingleRule(SQLFederationRule.class)
+                .isSqlFederationEnabled();
+        QueryHeaderBuilderEngine queryHeaderBuilderEngine = new QueryHeaderBuilderEngine(database.getProtocolType());
+        Collection<MySQLPacket> result = new ArrayList<>(visibleColumnCount);
+        DatabaseType actualType = null;
+        for (int columnIndex = 1; columnIndex <= visibleColumnCount; columnIndex++) {
+            QueryHeader queryHeader = queryHeaderBuilderEngine.build(selectStatementContext, resultSetMetaData, database, columnIndex);
+            MySQLBinaryColumnType columnType = MySQLBinaryColumnType.valueOfJDBCType(queryHeader.getColumnType());
+            boolean mysqlYear = useNativeYearType && "YEAR".equalsIgnoreCase(resultSetMetaData.getColumnTypeName(columnIndex));
+            boolean mysqlTemporal = !federationEnabled && isTemporal(resultSetMetaData, columnIndex, queryHeader.getDecimals());
+            if (mysqlYear || mysqlTemporal) {
+                if (null == actualType) {
+                    actualType = DatabaseTypeFactory.get(preparedStatement.getConnection().getMetaData());
+                }
+                if ("MySQL".equals(actualType.getType())) {
+                    columnType = getNativeColumnType(queryHeader, mysqlYear);
+                }
+            }
+            if (mysqlTemporal && "MySQL".equals(actualType.getType())) {
+                MySQLQueryHeaderBuilder.appendTemporalPrecision(queryHeader);
+            }
+            result.add(createMySQLColumnDefinition41Packet(queryHeader, characterSet, columnType));
+        }
+        return result;
+    }
+    
+    private static boolean isTemporal(final ResultSetMetaData resultSetMetaData, final int columnIndex, final int decimals) throws SQLException {
+        return Types.TIMESTAMP == resultSetMetaData.getColumnType(columnIndex) && ("DATETIME".equalsIgnoreCase(resultSetMetaData.getColumnTypeName(columnIndex))
+                || 0 == decimals && "TIMESTAMP".equalsIgnoreCase(resultSetMetaData.getColumnTypeName(columnIndex)));
+    }
+    
+    private static MySQLBinaryColumnType getNativeColumnType(final QueryHeader queryHeader, final boolean mysqlYear) {
+        if (mysqlYear) {
+            return MySQLBinaryColumnType.YEAR;
+        }
+        return Types.TIMESTAMP == queryHeader.getColumnType() && "DATETIME".equalsIgnoreCase(queryHeader.getColumnTypeName())
+                ? MySQLBinaryColumnType.DATETIME
+                : MySQLBinaryColumnType.valueOfJDBCType(queryHeader.getColumnType());
+    }
+    
+    private static MySQLColumnDefinition41Packet createMySQLColumnDefinition41Packet(final QueryHeader queryHeader, final int characterSet, final MySQLBinaryColumnType columnType) {
         int actualCharacterSet = BINARY_TYPES.contains(queryHeader.getColumnType()) ? MySQLCharacterSets.BINARY.getId() : characterSet;
+        int decimals = (int) queryHeader.getProtocolAttributes().getOrDefault(MySQLQueryHeaderBuilder.DECIMALS, queryHeader.getDecimals());
         return new MySQLColumnDefinition41Packet(actualCharacterSet, getColumnDefinitionFlag(queryHeader), queryHeader.getSchema(), queryHeader.getTable(), queryHeader.getTable(),
-                queryHeader.getColumnLabel(), queryHeader.getColumnName(), queryHeader.getColumnLength(), MySQLBinaryColumnType.valueOfJDBCType(queryHeader.getColumnType()),
-                queryHeader.getDecimals(), false);
+                queryHeader.getColumnLabel(), queryHeader.getColumnName(), queryHeader.getColumnLength(), columnType, decimals, false);
     }
     
     private static int getColumnDefinitionFlag(final QueryHeader queryHeader) {
@@ -128,5 +189,20 @@ public final class MySQLProjectionMetadataResolver {
     
     private static boolean isCharacterLargeObject(final int jdbcType) {
         return Types.CLOB == jdbcType || Types.NCLOB == jdbcType;
+    }
+    
+    private static Collection<MySQLPacket> replaceLocalYearPackets(final SelectStatementContext selectStatementContext, final ShardingSphereResultSetMetaData resultSetMetaData,
+                                                                   final ShardingSphereDatabase database, final int visibleColumnCount, final int characterSet, final boolean useNativeYearType,
+                                                                   final Collection<MySQLPacket> localPackets) throws SQLException {
+        QueryHeaderBuilderEngine queryHeaderBuilderEngine = new QueryHeaderBuilderEngine(database.getProtocolType());
+        List<MySQLPacket> result = new ArrayList<>(localPackets);
+        for (int columnIndex = 1; columnIndex <= visibleColumnCount; columnIndex++) {
+            if (!useNativeYearType || !"YEAR".equalsIgnoreCase(resultSetMetaData.getColumnTypeName(columnIndex))) {
+                continue;
+            }
+            QueryHeader queryHeader = queryHeaderBuilderEngine.build(selectStatementContext, resultSetMetaData, database, columnIndex);
+            result.set(columnIndex - 1, createMySQLColumnDefinition41Packet(queryHeader, characterSet, MySQLBinaryColumnType.YEAR));
+        }
+        return result;
     }
 }

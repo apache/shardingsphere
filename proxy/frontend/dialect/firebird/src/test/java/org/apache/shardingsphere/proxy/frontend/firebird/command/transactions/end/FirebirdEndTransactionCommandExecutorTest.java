@@ -24,6 +24,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.commonrespons
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyBackendTransactionManager;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.FirebirdLatestObjectRegistry;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.transactions.FirebirdTransactionIdGenerator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +40,7 @@ import java.util.Collection;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.isA;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mockConstruction;
@@ -119,22 +121,6 @@ class FirebirdEndTransactionCommandExecutorTest {
     }
     
     @Test
-    void assertExecuteWithTransactionIdAboveSixteenBits() throws SQLException {
-        FirebirdTransactionIdGenerator.getInstance().unregisterConnection(CONNECTION_ID);
-        FirebirdTransactionIdGenerator.getInstance().registerConnection(CONNECTION_ID);
-        int transactionId = 0;
-        while (0x10000 > transactionId) {
-            transactionId = FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
-        }
-        when(packet.getObjectHandle()).thenReturn(transactionId);
-        try (MockedConstruction<ProxyBackendTransactionManager> mocked = mockConstruction(ProxyBackendTransactionManager.class)) {
-            Collection<DatabasePacket> actual = new FirebirdEndTransactionCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.COMMIT).execute();
-            assertThat(actual.iterator().next(), isA(FirebirdGenericResponsePacket.class));
-            verify(mocked.constructed().get(0)).commit();
-        }
-    }
-    
-    @Test
     void assertExecuteWithClosedTransactionHandleAfterNewTransaction() throws SQLException {
         when(packet.getObjectHandle()).thenReturn(1);
         try (MockedConstruction<ProxyBackendTransactionManager> mocked = mockConstruction(ProxyBackendTransactionManager.class)) {
@@ -146,5 +132,63 @@ class FirebirdEndTransactionCommandExecutorTest {
             Collection<DatabasePacket> actual = new FirebirdEndTransactionCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.COMMIT).execute();
             assertThat(actual.iterator().next(), isA(FirebirdGenericResponsePacket.class));
         }
+    }
+    
+    @Test
+    void assertExecuteAfterTransactionHandleWrapsWithinWireRange() throws SQLException {
+        FirebirdTransactionIdGenerator.getInstance().closeTransaction(CONNECTION_ID, 1);
+        for (int i = 0; i < 65535; i++) {
+            FirebirdTransactionIdGenerator.getInstance().closeTransaction(CONNECTION_ID, FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID));
+        }
+        when(packet.getObjectHandle()).thenReturn(FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID));
+        try (MockedConstruction<ProxyBackendTransactionManager> mocked = mockConstruction(ProxyBackendTransactionManager.class)) {
+            new FirebirdEndTransactionCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.COMMIT).execute();
+            verify(mocked.constructed().get(0)).commit();
+        }
+        assertFalse(FirebirdTransactionIdGenerator.getInstance().hasActiveTransaction(CONNECTION_ID));
+    }
+    
+    @Test
+    void assertExecuteWithLazyResponseSentinel() throws SQLException {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
+        when(packet.getObjectHandle()).thenReturn(-1);
+        try (MockedConstruction<ProxyBackendTransactionManager> mocked = mockConstruction(ProxyBackendTransactionManager.class)) {
+            new FirebirdEndTransactionCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.COMMIT).execute();
+            verify(mocked.constructed().get(0)).commit();
+        }
+        assertFalse(FirebirdTransactionIdGenerator.getInstance().hasActiveTransaction(CONNECTION_ID));
+    }
+    
+    @Test
+    void assertExecuteWithLazyResponseSentinelWithoutLazyMode() {
+        when(packet.getObjectHandle()).thenReturn(0xFFFF);
+        try (MockedConstruction<ProxyBackendTransactionManager> mocked = mockConstruction(ProxyBackendTransactionManager.class)) {
+            assertThrows(InvalidTransactionHandleException.class, () -> new FirebirdEndTransactionCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.COMMIT).execute());
+            assertTrue(mocked.constructed().isEmpty());
+        }
+        assertTrue(FirebirdTransactionIdGenerator.getInstance().hasActiveTransaction(CONNECTION_ID));
+    }
+    
+    @Test
+    void assertExecuteWithLazyResponseSentinelWhenLatestObjectIsNotTransaction() {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
+        FirebirdLatestObjectRegistry.getInstance().markNonTransactionAllocated(CONNECTION_ID);
+        when(packet.getObjectHandle()).thenReturn(0xFFFF);
+        try (MockedConstruction<ProxyBackendTransactionManager> mocked = mockConstruction(ProxyBackendTransactionManager.class)) {
+            assertThrows(InvalidTransactionHandleException.class, () -> new FirebirdEndTransactionCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.COMMIT).execute());
+            assertTrue(mocked.constructed().isEmpty());
+        }
+        assertTrue(FirebirdTransactionIdGenerator.getInstance().hasActiveTransaction(CONNECTION_ID));
+    }
+    
+    @Test
+    void assertExecuteRollbackWithLazyResponseSentinel() throws SQLException {
+        FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
+        when(packet.getObjectHandle()).thenReturn(-1);
+        try (MockedConstruction<ProxyBackendTransactionManager> mocked = mockConstruction(ProxyBackendTransactionManager.class)) {
+            new FirebirdEndTransactionCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.ROLLBACK).execute();
+            verify(mocked.constructed().get(0)).rollback();
+        }
+        assertFalse(FirebirdTransactionIdGenerator.getInstance().hasActiveTransaction(CONNECTION_ID));
     }
 }

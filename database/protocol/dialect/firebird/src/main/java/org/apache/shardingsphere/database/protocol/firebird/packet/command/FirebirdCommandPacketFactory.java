@@ -30,6 +30,8 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.blobs.seek.Fi
 import org.apache.shardingsphere.database.protocol.firebird.packet.blobs.segments.FirebirdSegmentCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.ping.FirebirdPingCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.commonrequests.FirebirdInfoCommandPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.databases.FirebirdAttachPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.establishingconnection.FirebirdConnectPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.execute.FirebirdExecuteStatementPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.fetch.FirebirdFetchStatementPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.free.FirebirdFreeStatementPacket;
@@ -124,6 +126,10 @@ public final class FirebirdCommandPacketFactory {
      */
     public static int getExpectedLength(final FirebirdCommandPacketType commandPacketType, final FirebirdPacketPayload payload, final FirebirdProtocolVersion protocolVersion, final int connectionId) {
         switch (commandPacketType) {
+            case CONNECT:
+                return FirebirdConnectPacket.getLength(payload);
+            case ATTACH:
+                return FirebirdAttachPacket.getLength(payload);
             case PING:
                 return FirebirdPingCommandPacket.getLength();
             case ABORT_AUX_CONNECTION:

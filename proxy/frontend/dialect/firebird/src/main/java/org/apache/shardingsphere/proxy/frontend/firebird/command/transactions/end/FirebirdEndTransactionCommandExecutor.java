@@ -47,7 +47,7 @@ public final class FirebirdEndTransactionCommandExecutor implements CommandExecu
     
     @Override
     public Collection<DatabasePacket> execute() throws SQLException {
-        int transactionHandle = packet.getObjectHandle();
+        int transactionHandle = FirebirdTransactionIdGenerator.getInstance().resolveTransactionId(connectionSession.getConnectionId(), packet.getObjectHandle());
         validateTransactionHandle(transactionHandle);
         if (!connectionSession.isAutoCommit()) {
             ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(connectionSession.getDatabaseConnectionManager());
