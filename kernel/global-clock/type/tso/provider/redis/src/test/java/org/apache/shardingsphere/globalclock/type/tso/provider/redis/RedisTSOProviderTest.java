@@ -27,15 +27,17 @@ import org.mockito.internal.configuration.plugins.Plugins;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisPool;
 import redis.clients.jedis.exceptions.JedisConnectionException;
-import redis.clients.jedis.params.SetParams;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -45,7 +47,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -58,7 +60,13 @@ class RedisTSOProviderTest {
     
     private static final String LOCK_KEY = "csn_lock";
     
+    private static final List<String> ACQUIRE_KEYS = Arrays.asList(LOCK_KEY, "csn", "csn_advance_pending");
+    
     private final Jedis jedis = mock(Jedis.class);
+    
+    private final ScheduledExecutorService lockRenewExecutor = mock(ScheduledExecutorService.class);
+    
+    private final ScheduledFuture<?> lockRenewFuture = mock(ScheduledFuture.class);
     
     private final ExecutorService anotherThreadExecutor = Executors.newSingleThreadExecutor();
     
@@ -69,17 +77,31 @@ class RedisTSOProviderTest {
     
     @Test
     void assertTryLock() {
-        when(jedis.set(eq(LOCK_KEY), anyString(), any(SetParams.class))).thenReturn("OK");
+        when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenReturn(1L);
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
             GlobalClockProvider provider = createProvider();
-            assertTrue(provider.tryLock(0L));
+            assertTrue(provider.tryLock(1000L));
             provider.unlock();
         }
+        verify(jedis).eval(contains("'NX'"), eq(ACQUIRE_KEYS), anyList());
+    }
+    
+    /**
+     * Mock JedisPool construction directly, because AutoMockExtension cannot stub JedisPool#getResource before TypedSPILoader initializes the provider with the pool.
+     *
+     * @return mocked JedisPool construction
+     */
+    private MockedConstruction<JedisPool> mockJedisPool() {
+        return mockConstruction(JedisPool.class, (mock, context) -> when(mock.getResource()).thenReturn(jedis));
+    }
+    
+    private GlobalClockProvider createProvider() {
+        return TypedSPILoader.getService(GlobalClockProvider.class, "TSO.redis", new Properties());
     }
     
     @Test
     void assertTryLockAfterRetry() {
-        when(jedis.set(eq(LOCK_KEY), anyString(), any(SetParams.class))).thenReturn(null, "OK");
+        when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenReturn(0L, 1L);
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
             GlobalClockProvider provider = createProvider();
             assertTrue(provider.tryLock(1000L));
@@ -89,31 +111,46 @@ class RedisTSOProviderTest {
     
     @Test
     void assertTryLockWhenRedisLockTimeout() throws ExecutionException, InterruptedException {
-        when(jedis.set(eq(LOCK_KEY), anyString(), any(SetParams.class))).thenReturn(null, "OK");
+        when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenReturn(0L, 1L);
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
             GlobalClockProvider provider = createProvider();
             assertFalse(provider.tryLock(0L));
-            assertTrue(anotherThreadExecutor.submit(() -> provider.tryLock(0L)).get());
+            assertTrue(anotherThreadExecutor.submit(() -> provider.tryLock(1000L)).get());
+            anotherThreadExecutor.submit(provider::unlock).get();
+        }
+    }
+    
+    @Test
+    void assertTryLockWhenAcquireReplyDelayed() throws ExecutionException, InterruptedException {
+        when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenAnswer(invocation -> {
+            Thread.sleep(50L);
+            return 1L;
+        }).thenReturn(1L);
+        try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
+            GlobalClockProvider provider = createProvider();
+            assertFalse(provider.tryLock(10L));
+            verify(jedis).eval(contains("del"), eq(Collections.singletonList(LOCK_KEY)), anyList());
+            assertTrue(anotherThreadExecutor.submit(() -> provider.tryLock(1000L)).get());
             anotherThreadExecutor.submit(provider::unlock).get();
         }
     }
     
     @Test
     void assertTryLockWhenRedisFailed() throws ExecutionException, InterruptedException {
-        when(jedis.set(eq(LOCK_KEY), anyString(), any(SetParams.class))).thenThrow(JedisConnectionException.class).thenReturn("OK");
+        when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenThrow(JedisConnectionException.class).thenReturn(1L);
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
             GlobalClockProvider provider = createProvider();
             assertThrows(JedisConnectionException.class, () -> provider.tryLock(0L));
             verify(jedis).eval(contains("del"), eq(Collections.singletonList(LOCK_KEY)), anyList());
-            assertTrue(anotherThreadExecutor.submit(() -> provider.tryLock(0L)).get());
+            assertTrue(anotherThreadExecutor.submit(() -> provider.tryLock(1000L)).get());
             anotherThreadExecutor.submit(provider::unlock).get();
         }
     }
     
     @Test
     void assertTryLockWhenRedisFailedAndLockDeletionFailed() {
-        when(jedis.set(eq(LOCK_KEY), anyString(), any(SetParams.class))).thenThrow(new JedisConnectionException("foo_set_error"));
-        when(jedis.eval(contains("del"), anyList(), anyList())).thenThrow(new JedisConnectionException("foo_del_error"));
+        when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenThrow(new JedisConnectionException("foo_set_error"));
+        when(jedis.eval(contains("del"), eq(Collections.singletonList(LOCK_KEY)), anyList())).thenThrow(new JedisConnectionException("foo_del_error"));
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
             GlobalClockProvider provider = createProvider();
             assertThat(assertThrows(JedisConnectionException.class, () -> provider.tryLock(0L)).getSuppressed().length, is(1));
@@ -122,10 +159,10 @@ class RedisTSOProviderTest {
     
     @Test
     void assertTryLockWhenLockedByAnotherThread() throws ExecutionException, InterruptedException {
-        when(jedis.set(eq(LOCK_KEY), anyString(), any(SetParams.class))).thenReturn("OK");
+        when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenReturn(1L);
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
             GlobalClockProvider provider = createProvider();
-            assertTrue(anotherThreadExecutor.submit(() -> provider.tryLock(0L)).get());
+            assertTrue(anotherThreadExecutor.submit(() -> provider.tryLock(1000L)).get());
             assertFalse(provider.tryLock(0L));
             anotherThreadExecutor.submit(provider::unlock).get();
         }
@@ -143,70 +180,77 @@ class RedisTSOProviderTest {
     
     @Test
     void assertUnlock() throws ExecutionException, InterruptedException {
-        when(jedis.set(eq(LOCK_KEY), anyString(), any(SetParams.class))).thenReturn("OK");
+        when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenReturn(1L);
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
             GlobalClockProvider provider = createProvider();
-            provider.tryLock(0L);
+            provider.tryLock(1000L);
             provider.unlock();
-            assertTrue(anotherThreadExecutor.submit(() -> provider.tryLock(0L)).get());
+            assertTrue(anotherThreadExecutor.submit(() -> provider.tryLock(1000L)).get());
             anotherThreadExecutor.submit(provider::unlock).get();
         }
-        ArgumentCaptor<String> lockToken = ArgumentCaptor.forClass(String.class);
-        verify(jedis, times(2)).set(eq(LOCK_KEY), lockToken.capture(), any(SetParams.class));
-        verify(jedis, times(2)).eval(contains("del"), eq(Collections.singletonList(LOCK_KEY)), eq(Collections.singletonList(lockToken.getAllValues().get(0))));
+        ArgumentCaptor<List<String>> lockArgs = ArgumentCaptor.forClass(List.class);
+        verify(jedis, times(2)).eval(contains("'NX'"), eq(ACQUIRE_KEYS), lockArgs.capture());
+        verify(jedis, times(2)).eval(contains("del"), eq(Collections.singletonList(LOCK_KEY)), eq(Collections.singletonList(lockArgs.getAllValues().get(0).get(0))));
     }
     
     @Test
     void assertRenewLockWhileLocked() throws ReflectiveOperationException {
-        when(jedis.set(eq(LOCK_KEY), anyString(), any(SetParams.class))).thenReturn("OK");
+        when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenReturn(1L);
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
             GlobalClockProvider provider = createProvider();
-            assertTrue(provider.tryLock(0L));
-            ScheduledFuture<?> lockRenewFuture = (ScheduledFuture<?>) Plugins.getMemberAccessor().get(RedisTSOProvider.class.getDeclaredField("lockRenewFuture"), provider);
-            assertFalse(lockRenewFuture.isDone());
-            getLockRenewTask(provider).run();
+            mockLockRenewExecutor(provider);
+            assertTrue(provider.tryLock(1000L));
+            ArgumentCaptor<Runnable> lockRenewTask = ArgumentCaptor.forClass(Runnable.class);
+            verify(lockRenewExecutor).scheduleWithFixedDelay(lockRenewTask.capture(), eq(10000L), eq(10000L), eq(TimeUnit.MILLISECONDS));
+            lockRenewTask.getValue().run();
             provider.unlock();
-            assertTrue(lockRenewFuture.isCancelled());
+            verify(lockRenewFuture).cancel(false);
         }
-        ArgumentCaptor<String> lockToken = ArgumentCaptor.forClass(String.class);
-        verify(jedis).set(eq(LOCK_KEY), lockToken.capture(), any(SetParams.class));
-        verify(jedis).eval(contains("pexpire"), eq(Collections.singletonList(LOCK_KEY)), eq(Arrays.asList(lockToken.getValue(), "30000")));
+        ArgumentCaptor<List<String>> lockArgs = ArgumentCaptor.forClass(List.class);
+        verify(jedis).eval(contains("'NX'"), eq(ACQUIRE_KEYS), lockArgs.capture());
+        verify(jedis).eval(contains("pexpire"), eq(Collections.singletonList(LOCK_KEY)), eq(Arrays.asList(lockArgs.getValue().get(0), "30000")));
+    }
+    
+    private void mockLockRenewExecutor(final GlobalClockProvider provider) throws ReflectiveOperationException {
+        when(lockRenewExecutor.scheduleWithFixedDelay(any(), anyLong(), anyLong(), any())).thenAnswer(invocation -> lockRenewFuture);
+        Plugins.getMemberAccessor().set(RedisTSOProvider.class.getDeclaredField("lockRenewExecutor"), provider, lockRenewExecutor);
     }
     
     @Test
     void assertRenewLockWhenRedisFailed() throws ReflectiveOperationException {
-        when(jedis.set(eq(LOCK_KEY), anyString(), any(SetParams.class))).thenReturn("OK");
+        when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenReturn(1L);
         when(jedis.eval(contains("pexpire"), anyList(), anyList())).thenThrow(JedisConnectionException.class);
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
             GlobalClockProvider provider = createProvider();
-            assertTrue(provider.tryLock(0L));
-            assertDoesNotThrow(getLockRenewTask(provider)::run);
+            mockLockRenewExecutor(provider);
+            assertTrue(provider.tryLock(1000L));
+            ArgumentCaptor<Runnable> lockRenewTask = ArgumentCaptor.forClass(Runnable.class);
+            verify(lockRenewExecutor).scheduleWithFixedDelay(lockRenewTask.capture(), anyLong(), anyLong(), any());
+            assertDoesNotThrow(lockRenewTask.getValue()::run);
             provider.unlock();
         }
     }
     
     @Test
     void assertRenewLockWhenLockExpired() throws ReflectiveOperationException {
-        when(jedis.set(eq(LOCK_KEY), anyString(), any(SetParams.class))).thenReturn("OK");
+        when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenReturn(1L);
         when(jedis.eval(contains("pexpire"), anyList(), anyList())).thenReturn(0L);
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
             GlobalClockProvider provider = createProvider();
-            assertTrue(provider.tryLock(0L));
-            assertDoesNotThrow(getLockRenewTask(provider)::run);
+            mockLockRenewExecutor(provider);
+            assertTrue(provider.tryLock(1000L));
+            ArgumentCaptor<Runnable> lockRenewTask = ArgumentCaptor.forClass(Runnable.class);
+            verify(lockRenewExecutor).scheduleWithFixedDelay(lockRenewTask.capture(), anyLong(), anyLong(), any());
+            assertDoesNotThrow(lockRenewTask.getValue()::run);
             provider.unlock();
         }
     }
     
-    private Runnable getLockRenewTask(final GlobalClockProvider provider) throws ReflectiveOperationException {
-        return (Runnable) Plugins.getMemberAccessor().get(RedisTSOProvider.class.getDeclaredField("lockRenewTask"), provider);
-    }
-    
-    // AutoMockExtension cannot stub JedisPool#getResource before TypedSPILoader initializes the provider with the pool, so construction is mocked directly.
-    private MockedConstruction<JedisPool> mockJedisPool() {
-        return mockConstruction(JedisPool.class, (mock, context) -> when(mock.getResource()).thenReturn(jedis));
-    }
-    
-    private GlobalClockProvider createProvider() {
-        return TypedSPILoader.getService(GlobalClockProvider.class, "TSO.redis", new Properties());
+    @Test
+    void assertGetNextTimestamp() {
+        when(jedis.eval(contains("incr"), eq(Arrays.asList("csn", "csn_advance_pending")), eq(Collections.emptyList()))).thenReturn(101L);
+        try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
+            assertThat(createProvider().getNextTimestamp(), is(101L));
+        }
     }
 }
