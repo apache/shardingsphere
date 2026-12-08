@@ -103,24 +103,20 @@ public final class FirebirdExecuteStatementCommandExecutor implements CommandExe
     }
     
     private ResponseHeader executePreparedStatement(final FirebirdServerPreparedStatement preparedStatement, final List<Object> params) throws SQLException {
-        Collection<Long> blobIdsToRemove = bindBlobParameters(params);
-        try {
-            SQLStatementContext sqlStatementContext = preparedStatement.getSqlStatementContext();
-            if (sqlStatementContext instanceof ParameterAware) {
-                ((ParameterAware) sqlStatementContext).bindParameters(params);
-            }
-            QueryContext queryContext = new QueryContext(sqlStatementContext, preparedStatement.getSql(), params, preparedStatement.getHintValueContext(), connectionSession.getConnectionContext(),
-                    ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData(), true);
-            proxyBackendHandler = ProxyBackendHandlerFactory.newInstance(TypedSPILoader.getService(DatabaseType.class, "Firebird"), queryContext, connectionSession, true);
-            return proxyBackendHandler.execute();
-        } finally {
-            clearBlobUploads(blobIdsToRemove);
+        bindBlobParameters(params);
+        SQLStatementContext sqlStatementContext = preparedStatement.getSqlStatementContext();
+        if (sqlStatementContext instanceof ParameterAware) {
+            ((ParameterAware) sqlStatementContext).bindParameters(params);
         }
+        QueryContext queryContext = new QueryContext(sqlStatementContext, preparedStatement.getSql(), params, preparedStatement.getHintValueContext(), connectionSession.getConnectionContext(),
+                ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData(), true);
+        proxyBackendHandler = ProxyBackendHandlerFactory.newInstance(TypedSPILoader.getService(DatabaseType.class, "Firebird"), queryContext, connectionSession, true);
+        return proxyBackendHandler.execute();
     }
     
-    private Collection<Long> bindBlobParameters(final List<Object> params) {
+    private void bindBlobParameters(final List<Object> params) {
         List<FirebirdBinaryColumnType> parameterTypes = packet.getParameterTypes();
-        Collection<Long> result = new LinkedList<>();
+        int transactionId = FirebirdTransactionIdGenerator.getInstance().resolveTransactionId(connectionSession.getConnectionId(), packet.getTransactionId());
         int paramCount = Math.min(parameterTypes.size(), params.size());
         for (int i = 0; i < paramCount; i++) {
             if (parameterTypes.get(i) != FirebirdBinaryColumnType.BLOB) {
@@ -142,16 +138,9 @@ public final class FirebirdExecuteStatementCommandExecutor implements CommandExe
                 params.set(i, resultBlobContent);
                 continue;
             }
-            ShardingSpherePreconditions.checkState(FirebirdBlobWriteCache.getInstance().isClosed(connectionSession.getConnectionId(), blobId), () -> new InvalidSegstrIdException(blobId));
+            ShardingSpherePreconditions.checkState(FirebirdBlobWriteCache.getInstance().isClosedInTransaction(connectionSession.getConnectionId(), transactionId, blobId),
+                    () -> new InvalidSegstrIdException(blobId));
             params.set(i, FirebirdBlobWriteCache.getInstance().getBlobData(connectionSession.getConnectionId(), blobId).get());
-            result.add(blobId);
-        }
-        return result;
-    }
-    
-    private void clearBlobUploads(final Collection<Long> blobIds) {
-        for (Long each : blobIds) {
-            FirebirdBlobWriteCache.getInstance().removeWrite(connectionSession.getConnectionId(), each);
         }
     }
     

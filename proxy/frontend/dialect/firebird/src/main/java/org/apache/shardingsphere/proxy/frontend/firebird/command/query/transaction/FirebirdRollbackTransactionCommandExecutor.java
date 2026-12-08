@@ -26,6 +26,8 @@ import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyBackendTransactionManager;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.cache.FirebirdBlobWriteCache;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.generator.FirebirdBlobHandleGenerator;
 
 import java.sql.SQLException;
 import java.util.Collection;
@@ -49,6 +51,9 @@ public final class FirebirdRollbackTransactionCommandExecutor implements Command
             new ProxyBackendTransactionManager(connectionSession.getDatabaseConnectionManager()).rollback();
         }
         FirebirdTransactionIdGenerator.getInstance().closeTransaction(connectionSession.getConnectionId(), transactionHandle);
+        for (int each : FirebirdBlobWriteCache.getInstance().removeWrites(connectionSession.getConnectionId(), transactionHandle)) {
+            FirebirdBlobHandleGenerator.getInstance().releaseBlobHandle(connectionSession.getConnectionId(), each);
+        }
         return Collections.singleton(new FirebirdGenericResponsePacket());
     }
     
