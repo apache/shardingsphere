@@ -30,6 +30,7 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegist
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.NoDatabaseSelectedException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.UnknownDatabaseException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.table.TableExistsException;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.engine.segment.SegmentType;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.expression.ExpressionSegmentBinder;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.TableSegmentBinderContext;
@@ -69,9 +70,11 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.ta
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.view.AlterViewStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.view.CreateViewStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.view.DropViewStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedList;
@@ -130,7 +133,9 @@ public final class SimpleTableSegmentBinder {
     
     private static IdentifierValue getDatabaseName(final SimpleTableSegment segment, final SQLStatementBinderContext binderContext) {
         DialectDatabaseMetaData dialectDatabaseMetaData = new DatabaseTypeRegistry(binderContext.getSqlStatement().getDatabaseType()).getDialectDatabaseMetaData();
-        Optional<IdentifierValue> ownerDatabaseName = getOwnerDatabaseName(segment, binderContext, dialectDatabaseMetaData);
+        Optional<IdentifierValue> ownerDatabaseName = segment.getDbLink().isPresent()
+                ? Optional.of(new IdentifierValue(binderContext.getCurrentDatabaseName()))
+                : getOwnerDatabaseName(segment, binderContext, dialectDatabaseMetaData);
         Optional<OwnerSegment> owner = dialectDatabaseMetaData.getSchemaOption().getDefaultSchema().isPresent() ? segment.getOwner().flatMap(OwnerSegment::getOwner) : segment.getOwner();
         IdentifierValue result = ownerDatabaseName.orElseGet(() -> new IdentifierValue(owner.map(optional -> optional.getIdentifier().getValue()).orElse(binderContext.getCurrentDatabaseName())));
         ShardingSpherePreconditions.checkNotNull(result.getValue(), NoDatabaseSelectedException::new);
@@ -155,6 +160,9 @@ public final class SimpleTableSegmentBinder {
     }
     
     private static Optional<IdentifierValue> getSchemaName(final SimpleTableSegment segment, final SQLStatementBinderContext binderContext, final IdentifierValue databaseName) {
+        if (segment.getDbLink().isPresent()) {
+            return getDefaultSchemaName(binderContext.getMetaData().getDatabase(databaseName), binderContext.getCurrentSchema());
+        }
         Optional<IdentifierValue> result = getSchemaNameValue(segment, binderContext, databaseName);
         if (!binderContext.getHintValueContext().isSkipMetadataValidate()) {
             result.ifPresent(identifierValue -> ShardingSpherePreconditions.checkState(binderContext.getMetaData().getDatabase(databaseName).containsSchema(identifierValue),
@@ -438,7 +446,7 @@ public final class SimpleTableSegmentBinder {
         if (externalTableBinderContext.isPresent()) {
             return externalTableBinderContext;
         }
-        if (null != schema && schema.containsTable(tableName)) {
+        if (!segment.getDbLink().isPresent() && null != schema && schema.containsTable(tableName)) {
             return createSimpleTableSegmentBinderContextWithMetaData(segment, schema, databaseName, schemaName, binderContext, tableName);
         }
         if (binderContext.getSqlStatement() instanceof CreateTableStatement) {
@@ -447,6 +455,10 @@ public final class SimpleTableSegmentBinder {
         }
         SimpleTableSegmentBinderContext result = new SimpleTableSegmentBinderContext(Collections.emptyList(), TableSourceType.TEMPORARY_TABLE);
         result.setSkipColumnBind(binderContext.getHintValueContext().isSkipMetadataValidate() && segment.getOwner().isPresent());
+        if (isDummyTable(segment, schema, binderContext)) {
+            result.setOriginalTableName(tableName);
+            result.setSkipColumnBind(true);
+        }
         segment.getDbLink().ifPresent(optional -> result.setContainsDBLink(true));
         return Optional.of(result);
     }
@@ -503,5 +515,17 @@ public final class SimpleTableSegmentBinder {
         result.setColumnBoundInfo(
                 new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(databaseName, schemaName), tableName, new IdentifierValue(column.getName(), quoteCharacter), TableSourceType.PHYSICAL_TABLE));
         return result;
+    }
+    
+    @HighFrequencyInvocation
+    private static boolean isDummyTable(final SimpleTableSegment segment, @Nullable final ShardingSphereSchema schema, final SQLStatementBinderContext binderContext) {
+        if (!(binderContext.getSqlStatement() instanceof SelectStatement) || ((SelectStatement) binderContext.getSqlStatement()).getFrom().orElse(null) != segment
+                || segment.getOwner().isPresent() || segment.getDbLink().isPresent() || QuoteCharacter.NONE != segment.getTableName().getIdentifier().getQuoteCharacter()) {
+            return false;
+        }
+        String tableName = segment.getTableName().getIdentifier().getValue();
+        return new DatabaseTypeRegistry(binderContext.getSqlStatement().getDatabaseType()).getDialectDatabaseMetaData().getSQLOption().getDummyTableName()
+                .filter(each -> each.equalsIgnoreCase(tableName)).isPresent()
+                && (null == schema || !schema.containsView(tableName));
     }
 }

@@ -44,7 +44,7 @@ public final class FirebirdCommitTransactionCommandExecutor implements CommandEx
     
     @Override
     public Collection<DatabasePacket> execute() throws SQLException {
-        int transactionHandle = packet.getTransactionId();
+        int transactionHandle = FirebirdTransactionIdGenerator.getInstance().resolveTransactionId(connectionSession.getConnectionId(), packet.getTransactionId());
         validateTransactionHandle(transactionHandle);
         if (!connectionSession.isAutoCommit()) {
             // TODO add rollback and return exception

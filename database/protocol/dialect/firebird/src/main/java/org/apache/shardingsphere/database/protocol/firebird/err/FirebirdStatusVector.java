@@ -22,6 +22,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdException;
 import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdException.StatusVectorEntry;
+import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdSQLException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.FirebirdPacket;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.firebirdsql.gds.ISCConstants;
@@ -29,6 +30,7 @@ import org.firebirdsql.gds.ISCConstants;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -47,7 +49,8 @@ public final class FirebirdStatusVector extends FirebirdPacket {
     
     public FirebirdStatusVector(final SQLException ex) {
         errorMessage = stripStateSuffix(Strings.nullToEmpty(ex.getMessage()));
-        segments = ex instanceof FirebirdException ? toSegments(((FirebirdException) ex).getStatusVector()) : FirebirdErrorSegmentResolver.resolve(ex.getErrorCode(), errorMessage, ex.getSQLState());
+        segments = ex instanceof FirebirdException ? toSegments(((FirebirdException) ex).getStatusVector())
+                : FirebirdErrorSegmentResolver.resolve(ex.getErrorCode(), errorMessage, ex.getSQLState(), getTypedMessageArguments(ex));
         gdsCode = segments.get(0).gdsCode;
     }
     
@@ -64,6 +67,10 @@ public final class FirebirdStatusVector extends FirebirdPacket {
         return result;
     }
     
+    private static List<Object> getTypedMessageArguments(final SQLException ex) {
+        return ex instanceof FirebirdSQLException ? ((FirebirdSQLException) ex).getMessageArguments() : Collections.emptyList();
+    }
+    
     @Override
     protected void write(final FirebirdPacketPayload payload) {
         if (ISCConstants.isc_dsql_sqlda_err == gdsCode || ISCConstants.isc_batch_type == gdsCode) {
@@ -75,7 +82,9 @@ public final class FirebirdStatusVector extends FirebirdPacket {
         for (Segment each : segments) {
             payload.writeInt4(ISCConstants.isc_arg_gds);
             payload.writeInt4(each.gdsCode);
-            writeArguments(payload, each.arguments);
+            for (Object argument : each.arguments) {
+                writeArgument(payload, argument);
+            }
             if (null != each.sqlState) {
                 payload.writeInt4(ISCConstants.isc_arg_sql_state);
                 payload.writeString(each.sqlState);
@@ -84,15 +93,13 @@ public final class FirebirdStatusVector extends FirebirdPacket {
         payload.writeInt4(ISCConstants.isc_arg_end);
     }
     
-    private void writeArguments(final FirebirdPacketPayload payload, final Collection<?> arguments) {
-        for (Object each : arguments) {
-            if (each instanceof Integer) {
-                payload.writeInt4(ISCConstants.isc_arg_number);
-                payload.writeInt4((Integer) each);
-            } else {
-                payload.writeInt4(ISCConstants.isc_arg_string);
-                payload.writeString((String) each);
-            }
+    private void writeArgument(final FirebirdPacketPayload payload, final Object argument) {
+        if (argument instanceof Integer) {
+            payload.writeInt4(ISCConstants.isc_arg_number);
+            payload.writeInt4((Integer) argument);
+        } else {
+            payload.writeInt4(ISCConstants.isc_arg_string);
+            payload.writeString(argument.toString());
         }
     }
     
@@ -105,7 +112,7 @@ public final class FirebirdStatusVector extends FirebirdPacket {
         
         private final int gdsCode;
         
-        private final List<?> arguments;
+        private final List<Object> arguments;
         
         private final String sqlState;
     }

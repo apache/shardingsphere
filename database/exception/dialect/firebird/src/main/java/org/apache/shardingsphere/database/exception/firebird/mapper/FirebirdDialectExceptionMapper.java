@@ -28,6 +28,7 @@ import org.apache.shardingsphere.database.exception.core.exception.syntax.table.
 import org.apache.shardingsphere.database.exception.core.mapper.SQLDialectExceptionMapper;
 import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdException;
 import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdException.StatusVectorEntry;
+import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdSQLException;
 import org.apache.shardingsphere.database.exception.firebird.exception.connection.LoginErrorException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchAlreadyOpenedException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchBlobBufferFormatException;
@@ -235,7 +236,7 @@ public final class FirebirdDialectExceptionMapper implements SQLDialectException
     }
     
     private SQLException toSQLException(final VendorError vendorError, final Object... messageArgs) {
-        return new SQLException(String.format(vendorError.getReason(), messageArgs), vendorError.getSqlState().getValue(), vendorError.getVendorCode());
+        return new FirebirdSQLException(vendorError, messageArgs);
     }
     
     private SQLException toFirebirdException(final VendorError vendorError, final Object... args) {

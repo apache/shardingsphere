@@ -50,6 +50,7 @@ import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdLatestObjectRegistry;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdServerPreparedStatement;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.cache.FirebirdBlobWriteCache;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.transaction.FirebirdTransactionIdGenerator;
@@ -420,11 +421,14 @@ class FirebirdBatchExecuteCommandExecutorTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("registeredBlobArguments")
     @SuppressWarnings("unchecked")
-    void assertExecuteWithRegisteredBlobs(final String name, final long batchBlobId, final long existingBlobId, final byte[] expectedBytes) throws SQLException {
+    void assertExecuteWithRegisteredBlobs(final String name, final long batchBlobId, final long existingBlobId, final byte[] expectedBytes, final boolean lazyTransaction) throws SQLException {
         when(connectionSession.getAttributeMap().attr(FirebirdConstant.CONNECTION_CHARSET_ID).get()).thenReturn(4);
         when(connectionSession.getConnectionId()).thenReturn(CONNECTION_ID);
         when(packet.getStatementHandle()).thenReturn(STATEMENT_ID);
-        when(packet.getTransactionHandle()).thenReturn(transactionId);
+        if (lazyTransaction) {
+            FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
+        }
+        when(packet.getTransactionHandle()).thenReturn(lazyTransaction ? 0xFFFF : transactionId);
         when(batchStatement.getStatementHandle()).thenReturn(STATEMENT_ID);
         List<List<Object>> params = Arrays.asList(Collections.singletonList(batchBlobId), Collections.singletonList(batchBlobId + 1L));
         when(batchStatement.getParameterValues()).thenReturn(params);
@@ -469,10 +473,11 @@ class FirebirdBatchExecuteCommandExecutorTest {
     
     private static Stream<Arguments> registeredBlobArguments() {
         return Stream.of(
-                Arguments.of("different_ids", 1L, 3L, new byte[]{3, 4}),
-                Arguments.of("colliding_ids", 1L, 2L, new byte[]{2, 4}),
-                Arguments.of("result_blob", 1L, -1L, new byte[]{4, 5}),
-                Arguments.of("negative_batch_id", -2L, 3L, new byte[]{3, 4}));
+                Arguments.of("different_ids", 1L, 3L, new byte[]{3, 4}, false),
+                Arguments.of("colliding_ids", 1L, 2L, new byte[]{2, 4}, false),
+                Arguments.of("result_blob", 1L, -1L, new byte[]{4, 5}, false),
+                Arguments.of("negative_batch_id", -2L, 3L, new byte[]{3, 4}, false),
+                Arguments.of("lazy_transaction_handle", 1L, 3L, new byte[]{3, 4}, true));
     }
     
     @ParameterizedTest(name = "{0}")

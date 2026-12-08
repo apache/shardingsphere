@@ -74,21 +74,24 @@ public final class FirebirdBatchExecuteCommandExecutor implements CommandExecuto
         FirebirdBatchStatementManager batchStatementManager = FirebirdBatchStatementManager.getInstance();
         FirebirdBatchStatement batchStatement = batchStatementManager.getBatchStatement(connectionSession.getConnectionId(), packet.getStatementHandle());
         ShardingSpherePreconditions.checkNotNull(batchStatement, () -> new InvalidBatchHandleException(packet.getStatementHandle()));
-        validateTransactionHandle();
+        int transactionId = resolveActiveTransactionId();
         registerStreamBlobs(batchStatementManager, batchStatement);
         if (batchStatement.getParameterValues().isEmpty()) {
             batchStatementManager.resetBatchStatement(batchStatement);
             return Collections.singleton(new FirebirdBatchCompletionStateResponse().setHandle(packet.getStatementHandle()).setRecordsCount(0).setUpdateCounts(NO_UPDATE_COUNTS));
         }
         FirebirdServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(batchStatement.getStatementHandle());
-        FirebirdBatchCompletion completion = executeBatch(batchStatement, preparedStatement);
+        FirebirdBatchCompletion completion = executeBatch(batchStatement, preparedStatement, transactionId);
         batchStatementManager.resetBatchStatement(batchStatement);
         return Collections.singleton(createResponse(completion, batchStatement.isRecordCounts()));
     }
     
-    private void validateTransactionHandle() {
-        ShardingSpherePreconditions.checkState(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(connectionSession.getConnectionId(), packet.getTransactionHandle()),
-                () -> new InvalidTransactionHandleException(packet.getTransactionHandle()));
+    private int resolveActiveTransactionId() {
+        int connectionId = connectionSession.getConnectionId();
+        FirebirdTransactionIdGenerator transactionIdGenerator = FirebirdTransactionIdGenerator.getInstance();
+        int result = transactionIdGenerator.resolveTransactionId(connectionId, packet.getTransactionHandle());
+        ShardingSpherePreconditions.checkState(transactionIdGenerator.isTransactionActive(connectionId, result), () -> new InvalidTransactionHandleException(packet.getTransactionHandle()));
+        return result;
     }
     
     private void registerStreamBlobs(final FirebirdBatchStatementManager batchStatementManager, final FirebirdBatchStatement batchStatement) {
@@ -103,7 +106,7 @@ public final class FirebirdBatchExecuteCommandExecutor implements CommandExecuto
         }
     }
     
-    private FirebirdBatchCompletion executeBatch(final FirebirdBatchStatement batchStatement, final FirebirdServerPreparedStatement preparedStatement) throws SQLException {
+    private FirebirdBatchCompletion executeBatch(final FirebirdBatchStatement batchStatement, final FirebirdServerPreparedStatement preparedStatement, final int transactionId) throws SQLException {
         List<FirebirdBatchColumnDescriptor> columnDescriptors = batchStatement.getColumnDescriptors();
         boolean containsBlob = false;
         for (FirebirdBatchColumnDescriptor each : columnDescriptors) {
@@ -112,7 +115,7 @@ public final class FirebirdBatchExecuteCommandExecutor implements CommandExecuto
         if (!containsBlob) {
             return executeParameters(preparedStatement, batchStatement.getParameterValues(), batchStatement.isMultiError());
         }
-        return executeBlobBatch(batchStatement, preparedStatement);
+        return executeBlobBatch(batchStatement, preparedStatement, transactionId);
     }
     
     private FirebirdBatchCompletion executeParameters(final FirebirdServerPreparedStatement preparedStatement, final List<List<Object>> params, final boolean multiError) throws SQLException {
@@ -122,7 +125,8 @@ public final class FirebirdBatchExecuteCommandExecutor implements CommandExecuto
         return new FirebirdBatchedStatementsExecutor(connectionSession, preparedStatement, params, multiError).executeBatch();
     }
     
-    private FirebirdBatchCompletion executeBlobBatch(final FirebirdBatchStatement batchStatement, final FirebirdServerPreparedStatement preparedStatement) throws SQLException {
+    private FirebirdBatchCompletion executeBlobBatch(final FirebirdBatchStatement batchStatement, final FirebirdServerPreparedStatement preparedStatement,
+                                                     final int transactionId) throws SQLException {
         Map<Long, Long> blobIds = new HashMap<>(batchStatement.getBlobIds());
         Map<Long, byte[]> streamBlobContents = new HashMap<>(batchStatement.getStreamBlobContents());
         List<List<Object>> params = new ArrayList<>(batchStatement.getParameterValues().size());
@@ -131,7 +135,7 @@ public final class FirebirdBatchExecuteCommandExecutor implements CommandExecuto
         for (List<Object> each : batchStatement.getParameterValues()) {
             SQLDialectException failure;
             try {
-                params.add(bindRowBlobParameters(each, batchStatement.getColumnDescriptors(), preparedStatement.getParameterColumns(), blobIds, streamBlobContents, converter));
+                params.add(bindRowBlobParameters(each, batchStatement.getColumnDescriptors(), preparedStatement.getParameterColumns(), blobIds, streamBlobContents, converter, transactionId));
                 continue;
             } catch (final InvalidSegstrIdException | UnknownBatchBlobIdException | ParameterConversionException ex) {
                 failure = ex;
@@ -162,13 +166,14 @@ public final class FirebirdBatchExecuteCommandExecutor implements CommandExecuto
     }
     
     private List<Object> bindRowBlobParameters(final List<Object> params, final List<FirebirdBatchColumnDescriptor> columnDescriptors, final List<FirebirdReturnColumnPacket> parameterColumns,
-                                               final Map<Long, Long> blobIds, final Map<Long, byte[]> streamBlobContents, final FirebirdBlobParameterConverter converter) {
+                                               final Map<Long, Long> blobIds, final Map<Long, byte[]> streamBlobContents,
+                                               final FirebirdBlobParameterConverter converter, final int transactionId) {
         List<Object> result = new ArrayList<>(params);
         resolveBatchBlobIds(result, columnDescriptors, blobIds, streamBlobContents);
-        boolean[] moved = moveReadBlobParameters(result, columnDescriptors, parameterColumns, converter);
+        boolean[] moved = moveReadBlobParameters(result, columnDescriptors, parameterColumns, converter, transactionId);
         for (int i = 0; i < columnDescriptors.size(); i++) {
             if (!moved[i] && isBlobValue(columnDescriptors.get(i), result.get(i))) {
-                byte[] content = getBlobContent(result.get(i));
+                byte[] content = getBlobContent(result.get(i), transactionId);
                 result.set(i, i < parameterColumns.size() ? converter.convert(content, columnDescriptors.get(i), parameterColumns.get(i)) : content);
             }
         }
@@ -189,14 +194,14 @@ public final class FirebirdBatchExecuteCommandExecutor implements CommandExecuto
     }
     
     private boolean[] moveReadBlobParameters(final List<Object> params, final List<FirebirdBatchColumnDescriptor> columnDescriptors, final List<FirebirdReturnColumnPacket> parameterColumns,
-                                             final FirebirdBlobParameterConverter converter) {
+                                             final FirebirdBlobParameterConverter converter, final int transactionId) {
         boolean[] result = new boolean[columnDescriptors.size()];
         for (int i = Math.min(columnDescriptors.size(), parameterColumns.size()) - 1; i >= 0; i--) {
             if (!isBlobValue(columnDescriptors.get(i), params.get(i))) {
                 continue;
             }
             if (converter.isReadOnMove(columnDescriptors.get(i), parameterColumns.get(i))) {
-                params.set(i, converter.convert(getMovedBlobContent(params.get(i)), columnDescriptors.get(i), parameterColumns.get(i)));
+                params.set(i, converter.convert(getMovedBlobContent(params.get(i), transactionId), columnDescriptors.get(i), parameterColumns.get(i)));
                 result[i] = true;
             }
         }
@@ -207,15 +212,15 @@ public final class FirebirdBatchExecuteCommandExecutor implements CommandExecuto
         return FirebirdBinaryColumnType.BLOB == columnDescriptor.getType() && (value instanceof Long || value instanceof byte[]);
     }
     
-    private byte[] getMovedBlobContent(final Object value) {
+    private byte[] getMovedBlobContent(final Object value, final int transactionId) {
         try {
-            return getBlobContent(value);
+            return getBlobContent(value, transactionId);
         } catch (final InvalidSegstrIdException ex) {
             throw new ParameterConversionException(ex);
         }
     }
     
-    private byte[] getBlobContent(final Object value) {
+    private byte[] getBlobContent(final Object value, final int transactionId) {
         if (value instanceof byte[]) {
             return (byte[]) value;
         }
@@ -228,7 +233,7 @@ public final class FirebirdBatchExecuteCommandExecutor implements CommandExecuto
             ShardingSpherePreconditions.checkNotNull(result, () -> new InvalidSegstrIdException(blobId));
             return result;
         }
-        return FirebirdBlobWriteCache.getInstance().useBlobData(connectionSession.getConnectionId(), blobId, packet.getTransactionHandle()).orElseThrow(() -> new InvalidSegstrIdException(blobId));
+        return FirebirdBlobWriteCache.getInstance().useBlobData(connectionSession.getConnectionId(), blobId, transactionId).orElseThrow(() -> new InvalidSegstrIdException(blobId));
     }
     
     private FirebirdBatchCompletion mergeCompletions(final Collection<FirebirdBatchCompletion> completions) {

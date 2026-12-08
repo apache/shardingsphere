@@ -30,6 +30,7 @@ import org.apache.shardingsphere.database.exception.core.exception.syntax.table.
 import org.apache.shardingsphere.database.exception.core.mapper.SQLDialectExceptionMapper;
 import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdException;
 import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdException.StatusVectorEntry;
+import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdSQLException;
 import org.apache.shardingsphere.database.exception.firebird.exception.connection.LoginErrorException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchAlreadyOpenedException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchBlobBufferFormatException;
@@ -82,6 +83,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -101,7 +103,8 @@ class FirebirdDialectExceptionMapperTest {
         SQLException actual = mapper.convert(sqlDialectException);
         assertThat(actual.getSQLState(), is(vendorError.getSqlState().getValue()));
         assertThat(actual.getErrorCode(), is(vendorError.getVendorCode()));
-        assertThat(actual.getMessage(), is(String.format(vendorError.getReason(), messageArgs)));
+        assertThat(actual.getMessage(), is(String.format(Locale.ROOT, vendorError.getReason(), messageArgs)));
+        assertThat(((FirebirdSQLException) actual).getMessageArguments(), is(Arrays.asList(messageArgs)));
     }
     
     @Test

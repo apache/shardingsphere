@@ -67,8 +67,8 @@ public final class CreateDatabaseObjectStatementContext implements SQLStatementC
         this(sqlStatement, sqlStatement.getSqlStatements(), currentDatabaseName, metaData);
     }
     
-    private CreateDatabaseObjectStatementContext(final SQLStatement sqlStatement, final Collection<SQLStatementSegment> internalSqlStatements,
-                                                 final String currentDatabaseName, final ShardingSphereMetaData metaData) {
+    public CreateDatabaseObjectStatementContext(final SQLStatement sqlStatement, final Collection<SQLStatementSegment> internalSqlStatements,
+                                                final String currentDatabaseName, final ShardingSphereMetaData metaData) {
         this.sqlStatement = sqlStatement;
         Collection<SimpleTableSegment> tables = new LinkedList<>(extractTables(sqlStatement));
         for (SQLStatementSegment each : internalSqlStatements) {

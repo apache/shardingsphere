@@ -34,6 +34,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchStatementTypeException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBpbVersionException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidTransactionHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.ParameterConversionException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.RepeatedBatchBlobIdException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.TransliterationFailedException;
@@ -99,6 +100,7 @@ public final class FirebirdFrontendEngine implements DatabaseProtocolFrontendEng
     
     private boolean isRecoverableException(final Exception exception) {
         return exception instanceof InTransactionException || exception instanceof InvalidBatchStatementTypeException || exception instanceof InvalidBatchHandleException
+                || exception instanceof InvalidTransactionHandleException
                 || BATCH_BLOB_EXCEPTION_TYPES.stream().anyMatch(each -> each.isInstance(exception));
     }
     

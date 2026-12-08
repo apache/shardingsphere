@@ -44,7 +44,7 @@ public final class FirebirdRollbackTransactionCommandExecutor implements Command
     
     @Override
     public Collection<DatabasePacket> execute() throws SQLException {
-        int transactionHandle = packet.getTransactionId();
+        int transactionHandle = FirebirdTransactionIdGenerator.getInstance().resolveTransactionId(connectionSession.getConnectionId(), packet.getTransactionId());
         validateTransactionHandle(transactionHandle);
         if (!connectionSession.isAutoCommit()) {
             new ProxyBackendTransactionManager(connectionSession.getDatabaseConnectionManager()).rollback();
