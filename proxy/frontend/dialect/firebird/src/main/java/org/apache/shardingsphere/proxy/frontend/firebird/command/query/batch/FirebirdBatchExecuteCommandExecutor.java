@@ -200,7 +200,9 @@ public final class FirebirdBatchExecuteCommandExecutor implements CommandExecuto
             if (!isBlobValue(columnDescriptors.get(i), params.get(i))) {
                 continue;
             }
-            if (converter.isReadOnMove(columnDescriptors.get(i), parameterColumns.get(i))) {
+            if (params.get(i) instanceof Long && 0L == (Long) params.get(i) && FirebirdBinaryColumnType.BLOB == parameterColumns.get(i).getColumnType()) {
+                params.set(i, null);
+            } else if (converter.isReadOnMove(columnDescriptors.get(i), parameterColumns.get(i))) {
                 params.set(i, converter.convert(getMovedBlobContent(params.get(i), transactionId), columnDescriptors.get(i), parameterColumns.get(i)));
                 result[i] = true;
             }

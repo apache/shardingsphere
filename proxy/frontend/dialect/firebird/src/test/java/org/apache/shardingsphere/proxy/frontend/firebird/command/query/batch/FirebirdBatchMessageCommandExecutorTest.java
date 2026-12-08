@@ -60,6 +60,7 @@ import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -98,7 +99,9 @@ class FirebirdBatchMessageCommandExecutorTest {
     void assertExecute() {
         when(connectionSession.getConnectionId()).thenReturn(CONNECTION_ID);
         when(packet.getStatementHandle()).thenReturn(STATEMENT_ID);
-        when(packet.getDataLength()).thenReturn(8);
+        when(packet.getMessageCount()).thenReturn(1L);
+        when(batchStatement.getAlignedMessageLength()).thenReturn(8);
+        when(batchStatement.getMessageLength()).thenReturn(8);
         when(batchStatement.getBufferSize()).thenReturn(16L);
         when(packet.readParameterValues(any())).thenReturn(Collections.singletonList(Collections.singletonList("foo")));
         when(batchRegistry.getBatchStatement(CONNECTION_ID, STATEMENT_ID)).thenReturn(batchStatement);
@@ -126,14 +129,16 @@ class FirebirdBatchMessageCommandExecutorTest {
     void assertExecuteWhenBatchTooBig() {
         when(connectionSession.getConnectionId()).thenReturn(CONNECTION_ID);
         when(packet.getStatementHandle()).thenReturn(STATEMENT_ID);
-        when(packet.getDataLength()).thenReturn(9);
+        when(packet.getMessageCount()).thenReturn(2L);
+        when(batchStatement.getAlignedMessageLength()).thenReturn(8);
+        when(batchStatement.getMessageLength()).thenReturn(8);
         when(batchStatement.getAccumulatedSize()).thenReturn(8L);
         when(batchStatement.getBufferSize()).thenReturn(16L);
         when(batchRegistry.getBatchStatement(CONNECTION_ID, STATEMENT_ID)).thenReturn(batchStatement);
         try (MockedStatic<FirebirdBatchRegistry> mockedRegistry = mockStatic(FirebirdBatchRegistry.class)) {
             mockedRegistry.when(FirebirdBatchRegistry::getInstance).thenReturn(batchRegistry);
             assertThrows(BatchTooBigException.class, () -> new FirebirdBatchMessageCommandExecutor(packet, connectionSession).execute());
-            verify(batchStatement, never()).addSize(9);
+            verify(batchStatement, never()).addSize(anyLong());
             verify(batchStatement, never()).reset();
         }
     }

@@ -153,7 +153,8 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
                 } else if (TAG_BUFFER_BYTES_SIZE == tag) {
                     bufferSize = getBufferSize(readIntegerValue(reader, tag, valueLength));
                 } else if (TAG_BLOB_POLICY == tag) {
-                    readIntegerValue(reader, tag, valueLength);
+                    validateWireIntegerLength(tag, valueLength);
+                    reader.skipBytes(valueLength);
                     blobStreamAllowed = true;
                 } else {
                     reader.skipBytes(valueLength);
@@ -199,12 +200,16 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
                 int valueLength = reader.readIntLE();
                 ensureClumpletValueReadable(reader, tag, valueLength);
                 if (expectedTag == tag) {
-                    ShardingSpherePreconditions.checkState(valueLength <= INTEGER_VALUE_LENGTH, () -> new DatabaseProtocolException("Invalid batch parameter integer length for tag %d: %d", tag,
-                            valueLength));
+                    validateWireIntegerLength(tag, valueLength);
                     return;
                 }
                 reader.skipBytes(valueLength);
             }
+        }
+        
+        private static void validateWireIntegerLength(final int tag, final int valueLength) {
+            ShardingSpherePreconditions.checkState(valueLength <= INTEGER_VALUE_LENGTH,
+                    () -> new DatabaseProtocolException("Invalid batch parameter integer length for tag %d: %d", tag, valueLength));
         }
     }
 }

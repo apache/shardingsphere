@@ -88,7 +88,7 @@ class FirebirdBatchInfoReturnPacketTest {
         for (List<Object> each : packet.readParameterValues(batchStatement.getColumnDescriptors())) {
             batchStatement.addParameterValues(each);
         }
-        batchStatement.addSize(packet.getDataLength());
+        batchStatement.addSize((long) messageCount * batchStatement.getAlignedMessageLength());
     }
     
     @ParameterizedTest(name = "{0}")
@@ -156,7 +156,7 @@ class FirebirdBatchInfoReturnPacketTest {
         appendMessages(batchStatement, 2, "0000000000000003666f6f0001000000");
         appendMessages(batchStatement, 1, "000000000000000362617200");
         assertThat(write(Collections.singletonList(FirebirdBatchInfoPacketType.DATA_BYTES_SIZE), batchStatement, 64), is("0b04001e00000001"));
-        assertThat(batchStatement.getAccumulatedSize(), is(28L));
+        assertThat(batchStatement.getAccumulatedSize(), is(30L));
     }
     
     @Test

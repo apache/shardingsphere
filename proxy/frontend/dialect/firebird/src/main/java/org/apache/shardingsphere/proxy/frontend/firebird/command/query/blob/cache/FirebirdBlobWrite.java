@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.cache;
 
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
@@ -62,6 +63,7 @@ public final class FirebirdBlobWrite {
     @Getter
     private boolean closed;
     
+    @Getter(AccessLevel.PACKAGE)
     private volatile boolean released;
     
     /**
@@ -149,12 +151,16 @@ public final class FirebirdBlobWrite {
         content = null;
     }
     
+    void markReleased() {
+        released = true;
+    }
+    
     @HighFrequencyInvocation
     synchronized void release() throws IOException {
         if (null != backingFile) {
-            Files.delete(backingFile);
+            Files.deleteIfExists(backingFile);
             backingFile = null;
         }
-        released = true;
+        markReleased();
     }
 }

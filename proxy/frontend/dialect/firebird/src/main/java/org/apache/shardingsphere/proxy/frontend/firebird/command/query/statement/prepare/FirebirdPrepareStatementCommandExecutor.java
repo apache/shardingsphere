@@ -441,16 +441,16 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             return false;
         }
         String typeName = "INT".equalsIgnoreCase(target.getDataTypeName()) ? "INTEGER" : target.getDataTypeName();
-        Optional<Integer> dataType = DataTypeRegistry.getDataType("Firebird", typeName);
-        if (!dataType.isPresent() || !isIntegerOrBooleanType(dataType.get())) {
+        Optional<Integer> dataType = "BLOB".equalsIgnoreCase(typeName) ? Optional.of(Types.BLOB) : DataTypeRegistry.getDataType("Firebird", typeName);
+        if (!dataType.isPresent() || !isSupportedCastParameterType(dataType.get())) {
             return false;
         }
         processCustomColumn(null, null, null, dataType.get(), describeColumns, requestedItems, index + 1);
         return true;
     }
     
-    private boolean isIntegerOrBooleanType(final int dataType) {
-        return Types.SMALLINT == dataType || Types.INTEGER == dataType || Types.BIGINT == dataType || Types.BOOLEAN == dataType;
+    private boolean isSupportedCastParameterType(final int dataType) {
+        return Types.SMALLINT == dataType || Types.INTEGER == dataType || Types.BIGINT == dataType || Types.BOOLEAN == dataType || Types.BLOB == dataType;
     }
     
     private void processInsertStatement(final InsertStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database,
@@ -658,7 +658,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         String columnAliasString = null == columnAlias ? column.getName() : columnAlias.getValue();
         String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
         boolean blobColumn = isBlobColumn(table, column);
-        Integer blobSubtype = blobColumn ? resolveBlobSubtype(table, column) : null;
+        Integer blobSubtype = blobColumn && null != table.getName() ? resolveBlobSubtype(table, column) : null;
         Integer columnLength = blobColumn ? null : resolveColumnLength(table, column);
         describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, idx, table, column, tableAliasString, columnAliasString, owner, columnLength, blobColumn, blobSubtype));
     }

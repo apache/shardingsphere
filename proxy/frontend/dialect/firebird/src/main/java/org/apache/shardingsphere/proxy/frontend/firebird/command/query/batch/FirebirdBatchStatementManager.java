@@ -123,16 +123,23 @@ public final class FirebirdBatchStatementManager {
      * @throws InvalidBatchHandleException if batch statement does not exist
      * @throws BatchTooBigException if appending the message exceeds the batch buffer size
      */
+    @HighFrequencyInvocation
     public void appendBatchMessage(final int connectionId, final FirebirdBatchMessageCommandPacket packet) {
         FirebirdBatchStatement batchStatement = getBatchStatement(connectionId, packet.getStatementHandle());
         ShardingSpherePreconditions.checkNotNull(batchStatement, () -> new InvalidBatchHandleException(packet.getStatementHandle()));
-        int dataLength = packet.getDataLength();
-        ShardingSpherePreconditions.checkState(batchStatement.getAccumulatedSize() + dataLength <= batchStatement.getBufferSize(),
-                () -> new BatchTooBigException(packet.getStatementHandle(), batchStatement.getAccumulatedSize(), dataLength, batchStatement.getBufferSize()));
+        long messageCount = packet.getMessageCount();
+        if (0L == messageCount) {
+            return;
+        }
+        int alignedMessageLength = batchStatement.getAlignedMessageLength();
+        long alignedSize = messageCount * alignedMessageLength;
+        long dataSize = alignedSize - alignedMessageLength + batchStatement.getMessageLength();
+        ShardingSpherePreconditions.checkState(batchStatement.getAccumulatedSize() + dataSize <= batchStatement.getBufferSize(),
+                () -> new BatchTooBigException(packet.getStatementHandle(), batchStatement.getAccumulatedSize(), dataSize, batchStatement.getBufferSize()));
         for (List<Object> each : packet.readParameterValues(batchStatement.getColumnDescriptors())) {
             batchStatement.addParameterValues(each);
         }
-        batchStatement.addSize(dataLength);
+        batchStatement.addSize(alignedSize);
     }
     
     /**

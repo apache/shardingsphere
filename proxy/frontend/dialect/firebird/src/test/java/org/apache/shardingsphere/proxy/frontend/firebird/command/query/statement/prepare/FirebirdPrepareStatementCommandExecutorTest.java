@@ -434,6 +434,16 @@ class FirebirdPrepareStatementCommandExecutorTest {
         assertPrepareParamsForBatch(sql, describeBind, noInfo, blobColumnIndex);
     }
     
+    @Test
+    void assertPrepareBlobCastParameterForBatch() throws Exception {
+        when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (content) VALUES (CAST(? AS BLOB))");
+        when(packet.nextItem()).thenReturn(false);
+        executeAndGetReturnPacket();
+        List<FirebirdReturnColumnPacket> actual = connectionSession.getServerPreparedStatementRegistry().<FirebirdServerPreparedStatement>getPreparedStatement(1).getParameterColumns();
+        assertThat(actual.size(), is(1));
+        assertThat(actual.get(0).getColumnType(), is(FirebirdBinaryColumnType.BLOB));
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("castParameterInfoArguments")
     void assertPrepareCastParametersForBatch(final String name, final String sql, final boolean describeBind, final boolean noInfo, final int blobColumnIndex) throws Exception {

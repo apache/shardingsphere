@@ -20,6 +20,7 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.cac
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 import java.io.IOException;
@@ -40,6 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * and can be substituted into the statement as a regular parameter on execute.</p>
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
+@Slf4j
 public final class FirebirdBlobWriteCache {
     
     private static final FirebirdBlobWriteCache INSTANCE = new FirebirdBlobWriteCache();
@@ -72,24 +74,29 @@ public final class FirebirdBlobWriteCache {
     public void unregisterConnection(final int connectionId) {
         Map<Long, FirebirdBlobWrite> writes = writesById.get(connectionId);
         IOException exception = null;
-        if (null != writes) {
-            for (Long each : writes.keySet()) {
-                try {
-                    releaseWrite(connectionId, writes, each);
-                } catch (final IOException ex) {
-                    if (null == exception) {
-                        exception = ex;
-                    } else {
-                        exception.addSuppressed(ex);
+        try {
+            if (null != writes) {
+                for (FirebirdBlobWrite each : writes.values()) {
+                    each.markReleased();
+                    try {
+                        releaseWrite(connectionId, writes, each.getBlobId());
+                    } catch (final IOException ex) {
+                        if (null == exception) {
+                            exception = ex;
+                        } else {
+                            exception.addSuppressed(ex);
+                        }
                     }
                 }
             }
+        } finally {
+            writesByHandle.remove(connectionId);
+            writesById.remove(connectionId);
         }
         if (null != exception) {
+            log.warn("Failed to release Firebird BLOB writes while unregistering connection {}", connectionId, exception);
             throw exception;
         }
-        writesByHandle.remove(connectionId);
-        writesById.remove(connectionId);
     }
     
     private void releaseWrite(final int connectionId, final Map<Long, FirebirdBlobWrite> idMap, final long blobId) throws IOException {
@@ -191,15 +198,15 @@ public final class FirebirdBlobWriteCache {
     }
     
     /**
-     * Check if write is closed.
+     * Check if a closed BLOB write is available.
      *
      * @param connectionId connection id
      * @param blobId blob id
-     * @return whether write is closed
+     * @return whether a closed BLOB write is available
      */
     public boolean isClosed(final int connectionId, final long blobId) {
         FirebirdBlobWrite write = getIdMap(connectionId).get(blobId);
-        return null != write && write.isClosed();
+        return null != write && !write.isReleased() && write.isClosed();
     }
     
     /**
@@ -253,13 +260,12 @@ public final class FirebirdBlobWriteCache {
     }
     
     /**
-     * Remove BLOB writes owned by a completed transaction.
+     * Remove BLOB writes owned by a completed transaction and retain failed file deletions for retry.
      *
      * @param connectionId connection id
      * @param transactionId transaction id
      */
     @HighFrequencyInvocation
-    @SneakyThrows(IOException.class)
     public void removeTransaction(final int connectionId, final int transactionId) {
         Map<Long, FirebirdBlobWrite> idMap = writesById.get(connectionId);
         if (null == idMap) {
@@ -268,6 +274,7 @@ public final class FirebirdBlobWriteCache {
         IOException exception = null;
         for (FirebirdBlobWrite each : idMap.values()) {
             if (each.getTransactionId() == transactionId) {
+                each.markReleased();
                 try {
                     releaseWrite(connectionId, idMap, each.getBlobId());
                 } catch (final IOException ex) {
@@ -280,7 +287,7 @@ public final class FirebirdBlobWriteCache {
             }
         }
         if (null != exception) {
-            throw exception;
+            log.warn("Failed to release Firebird BLOB writes for connection {} and transaction {}", connectionId, transactionId, exception);
         }
     }
     

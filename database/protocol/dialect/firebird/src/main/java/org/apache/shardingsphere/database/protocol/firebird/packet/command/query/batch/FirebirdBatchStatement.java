@@ -60,6 +60,8 @@ public final class FirebirdBatchStatement {
     
     private final List<FirebirdBatchColumnDescriptor> columnDescriptors;
     
+    private final int messageLength;
+    
     private final int alignedMessageLength;
     
     private final long bufferSize;
@@ -99,21 +101,28 @@ public final class FirebirdBatchStatement {
                                   final boolean blobStreamAllowed) {
         this.statementHandle = statementHandle;
         this.columnDescriptors = columnDescriptors;
-        alignedMessageLength = calculateAlignedMessageLength(columnDescriptors);
+        messageLength = calculateMessageLength(columnDescriptors);
+        alignedMessageLength = calculateAlignedMessageLength(columnDescriptors, messageLength);
         this.bufferSize = bufferSize;
         this.recordCounts = recordCounts;
         this.multiError = multiError;
         this.blobStreamAllowed = blobStreamAllowed;
     }
     
-    private static int calculateAlignedMessageLength(final Collection<FirebirdBatchColumnDescriptor> columnDescriptors) {
-        int result = 0;
+    private static int calculateMessageLength(final List<FirebirdBatchColumnDescriptor> columnDescriptors) {
+        if (columnDescriptors.isEmpty()) {
+            return 0;
+        }
+        FirebirdBatchColumnDescriptor last = columnDescriptors.get(columnDescriptors.size() - 1);
+        return (last.getOffset() + last.getLength() + Short.BYTES - 1 & -Short.BYTES) + Short.BYTES;
+    }
+    
+    private static int calculateAlignedMessageLength(final Collection<FirebirdBatchColumnDescriptor> columnDescriptors, final int messageLength) {
         int alignment = Short.BYTES;
         for (FirebirdBatchColumnDescriptor each : columnDescriptors) {
-            result = (each.getOffset() + each.getLength() + Short.BYTES - 1 & -Short.BYTES) + Short.BYTES;
             alignment = Math.max(alignment, getMessageAlignment(each.getType()));
         }
-        return result + alignment - 1 & -alignment;
+        return messageLength + alignment - 1 & -alignment;
     }
     
     private static int getMessageAlignment(final FirebirdBinaryColumnType type) {

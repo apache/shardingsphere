@@ -48,7 +48,6 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -109,11 +108,23 @@ class FirebirdBlobWriteCacheTest {
     }
     
     @Test
-    void assertUnregisterConnectionWhenReleaseFails() {
+    void assertUnregisterConnectionWhenBackingFileMissing() {
+        registerClosedBlob(1, 11, 21L, 31, new byte[]{1, 2, 3});
+        Path backingFile = temporaryDirectory.resolve("foo_blob.tmp");
+        try (MockedStatic<Files> mocked = mockStatic(Files.class)) {
+            mocked.when(() -> Files.createTempFile("shardingsphere-firebird-blob-", ".tmp")).thenReturn(backingFile);
+            CACHE.useBlobData(1, 21L, 31);
+        }
+        CACHE.unregisterConnection(1);
+        assertFalse(getIdCache().containsKey(1));
+        assertFalse(getHandleCache().containsKey(1));
+    }
+    
+    @Test
+    void assertUnregisterConnectionWhenReleaseFails() throws IOException {
         byte[] expectedData = new byte[]{1, 2, 3};
         registerClosedBlob(1, 11, 21L, 31, expectedData);
         CACHE.useBlobData(1, 21L, 31);
-        FirebirdBlobWrite expectedWrite = getIdCache().get(1).get(21L);
         Path actualBackingFile = getBackingFile(1, 21L);
         registerClosedBlob(1, 12, 22L, 31, expectedData);
         CACHE.useBlobData(1, 22L, 31);
@@ -122,30 +133,24 @@ class FirebirdBlobWriteCacheTest {
         registerClosedBlob(2, 11, 21L, 31, expectedData);
         IOException expected = new IOException("foo_delete_failure");
         try (MockedStatic<Files> ignored = mockStatic(Files.class, invocation -> {
-            if ("delete".equals(invocation.getMethod().getName()) && actualBackingFile.equals(invocation.getArgument(0))) {
+            if ("deleteIfExists".equals(invocation.getMethod().getName()) && actualBackingFile.equals(invocation.getArgument(0))) {
                 throw expected;
             }
             return invocation.callRealMethod();
         })) {
             assertThat(assertThrows(IOException.class, () -> CACHE.unregisterConnection(1)), sameInstance(expected));
-            assertThat(getIdCache().get(1).get(21L), sameInstance(expectedWrite));
-            assertFalse(getIdCache().get(1).containsKey(22L));
-            assertFalse(getIdCache().get(1).containsKey(23L));
-            assertTrue(getHandleCache().get(1).isEmpty());
-            assertTrue(getHandleCache().containsKey(1));
+            assertFalse(getIdCache().containsKey(1));
+            assertFalse(getHandleCache().containsKey(1));
             assertThat(CACHE.getBlobData(2, 21L).get(), is(expectedData));
+            assertTrue(Files.exists(actualBackingFile));
+            assertFalse(Files.exists(actualReleasedBackingFile));
+        } finally {
+            Files.deleteIfExists(actualBackingFile);
         }
-        assertTrue(Files.exists(actualBackingFile));
-        assertFalse(Files.exists(actualReleasedBackingFile));
-        assertThat(CACHE.getBlobData(1, 21L).get(), is(expectedData));
-        CACHE.unregisterConnection(1);
-        assertFalse(Files.exists(actualBackingFile));
-        assertFalse(getIdCache().containsKey(1));
-        assertFalse(getHandleCache().containsKey(1));
     }
     
     @Test
-    void assertUnregisterConnectionWithMultipleReleaseFailures() {
+    void assertUnregisterConnectionWithMultipleReleaseFailures() throws IOException {
         registerClosedBlob(1, 11, 21L, 31, new byte[]{1});
         CACHE.useBlobData(1, 21L, 31);
         Path actualFirstBackingFile = getBackingFile(1, 21L);
@@ -155,19 +160,17 @@ class FirebirdBlobWriteCacheTest {
         IOException expectedFirst = new IOException("foo_first_delete_failure");
         IOException expectedSecond = new IOException("foo_second_delete_failure");
         try (MockedStatic<Files> mocked = mockStatic(Files.class)) {
-            mocked.when(() -> Files.delete(any(Path.class))).thenThrow(expectedFirst, expectedSecond);
+            mocked.when(() -> Files.deleteIfExists(any(Path.class))).thenThrow(expectedFirst, expectedSecond);
             IOException actual = assertThrows(IOException.class, () -> CACHE.unregisterConnection(1));
             assertThat(actual, sameInstance(expectedFirst));
             assertThat(actual.getSuppressed().length, is(1));
             assertThat(actual.getSuppressed()[0], sameInstance(expectedSecond));
-            assertTrue(getIdCache().get(1).containsKey(21L));
-            assertTrue(getIdCache().get(1).containsKey(22L));
+            assertFalse(getIdCache().containsKey(1));
+            assertFalse(getHandleCache().containsKey(1));
+        } finally {
+            Files.deleteIfExists(actualFirstBackingFile);
+            Files.deleteIfExists(actualSecondBackingFile);
         }
-        CACHE.unregisterConnection(1);
-        assertFalse(Files.exists(actualFirstBackingFile));
-        assertFalse(Files.exists(actualSecondBackingFile));
-        assertFalse(getIdCache().containsKey(1));
-        assertFalse(getHandleCache().containsKey(1));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -486,7 +489,7 @@ class FirebirdBlobWriteCacheTest {
         Path actualBackingFile = getBackingFile(1, 21L);
         IOException expected = new IOException("foo_delete_failure");
         try (MockedStatic<Files> mocked = mockStatic(Files.class)) {
-            mocked.when(() -> Files.delete(actualBackingFile)).thenThrow(expected);
+            mocked.when(() -> Files.deleteIfExists(actualBackingFile)).thenThrow(expected);
             assertThat(assertThrows(IOException.class, () -> CACHE.removeWrite(1, 21L)), sameInstance(expected));
             assertThat(CACHE.useBlobData(1, 21L, 31).get(), is(new byte[]{1, 2, 3}));
             assertThat(getBackingFile(1, 21L), is(actualBackingFile));
@@ -555,7 +558,7 @@ class FirebirdBlobWriteCacheTest {
         IOException expectedFirst = new IOException("foo_first_delete_failure");
         IOException expectedSecond = new IOException("foo_second_delete_failure");
         try (MockedStatic<Files> ignored = mockStatic(Files.class, invocation -> {
-            if ("delete".equals(invocation.getMethod().getName())) {
+            if ("deleteIfExists".equals(invocation.getMethod().getName())) {
                 Path backingFile = invocation.getArgument(0);
                 if (actualFirstBackingFile.equals(backingFile)) {
                     throw expectedFirst;
@@ -566,10 +569,9 @@ class FirebirdBlobWriteCacheTest {
             }
             return invocation.callRealMethod();
         })) {
-            IOException actual = assertThrows(IOException.class, () -> CACHE.removeTransaction(1, 31));
-            assertThat(actual, anyOf(sameInstance(expectedFirst), sameInstance(expectedSecond)));
-            assertThat(actual.getSuppressed().length, is(1));
-            assertThat(actual.getSuppressed()[0], sameInstance(actual == expectedFirst ? expectedSecond : expectedFirst));
+            CACHE.removeTransaction(1, 31);
+            assertFalse(CACHE.isClosed(1, 21L));
+            assertFalse(CACHE.getBlobData(1, 21L).isPresent());
             assertTrue(getIdCache().get(1).containsKey(21L));
             assertTrue(getIdCache().get(1).containsKey(22L));
             assertFalse(getIdCache().get(1).containsKey(23L));

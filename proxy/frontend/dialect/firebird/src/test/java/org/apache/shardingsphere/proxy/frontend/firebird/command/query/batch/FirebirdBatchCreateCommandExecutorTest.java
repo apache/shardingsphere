@@ -89,8 +89,6 @@ class FirebirdBatchCreateCommandExecutorTest {
     
     private static final int TAG_BLOB_POLICY = 4;
     
-    private static final int BLOB_NONE = 0;
-    
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     private ConnectionSession connectionSession;
     
@@ -327,12 +325,13 @@ class FirebirdBatchCreateCommandExecutorTest {
         assertFalse(actual.isMultiError());
     }
     
-    @Test
-    void assertExecuteWithBlobPolicy() {
+    @ParameterizedTest(name = "BLOB policy width {0}")
+    @ValueSource(ints = {1, 2, 3, 4})
+    void assertExecuteWithBlobPolicy(final int valueLength) {
         mockPreparedStatement();
         when(packet.getBatchBlr()).thenReturn(createBatchBlr());
         when(packet.getBatchMessageLength()).thenReturn(6L);
-        when(packet.getBatchParametersBuffer()).thenReturn(createBatchParametersBuffer(TAG_BLOB_POLICY, BLOB_NONE));
+        when(packet.getBatchParametersBuffer()).thenReturn(Unpooled.buffer().writeByte(BATCH_VERSION_1).writeByte(TAG_BLOB_POLICY).writeIntLE(valueLength).writeZero(valueLength));
         new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute();
         assertTrue(FirebirdBatchRegistry.getInstance().getBatchStatement(CONNECTION_ID, STATEMENT_ID).isBlobStreamAllowed());
     }

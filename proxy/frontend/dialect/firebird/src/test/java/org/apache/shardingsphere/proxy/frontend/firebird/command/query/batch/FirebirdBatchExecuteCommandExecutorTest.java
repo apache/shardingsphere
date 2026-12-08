@@ -328,6 +328,7 @@ class FirebirdBatchExecuteCommandExecutorTest {
         when(batchStatement.getParameterValues()).thenReturn(Collections.singletonList(Collections.singletonList(blobId)));
         FirebirdBatchColumnDescriptor columnDescriptor = createBlobColumnDescriptor(batchBlobId);
         when(batchStatement.getColumnDescriptors()).thenReturn(Collections.singletonList(columnDescriptor));
+        when(preparedStatement.getParameterColumns()).thenReturn(Collections.singletonList(createParameterColumn(Types.BLOB, null)));
         if (!registeredBlobIds.isEmpty()) {
             when(batchStatement.getBlobIds()).thenReturn(new HashMap<>(registeredBlobIds));
         }
@@ -340,7 +341,7 @@ class FirebirdBatchExecuteCommandExecutorTest {
         })) {
             new FirebirdBatchExecuteCommandExecutor(packet, connectionSession).execute();
             assertThat(actualParams.size(), is(1));
-            assertThat((byte[]) actualParams.get(0).get(0), is(new byte[0]));
+            assertNull(actualParams.get(0).get(0));
             verifyNoInteractions(blobWriteCache);
         }
     }

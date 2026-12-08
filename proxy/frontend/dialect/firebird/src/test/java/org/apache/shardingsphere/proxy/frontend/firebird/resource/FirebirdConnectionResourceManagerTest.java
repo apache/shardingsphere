@@ -146,7 +146,7 @@ class FirebirdConnectionResourceManagerTest {
     }
     
     @Test
-    void assertUnregisterConnectionWhenWriteReleaseFails() {
+    void assertUnregisterConnectionWhenWriteReleaseFails() throws IOException {
         when(FirebirdBlobWriteCache.getInstance()).thenCallRealMethod();
         when(FirebirdBlobReadCache.getInstance()).thenCallRealMethod();
         FirebirdBlobWriteCache writes = FirebirdBlobWriteCache.getInstance();
@@ -169,9 +169,9 @@ class FirebirdConnectionResourceManagerTest {
         IOException expected = new IOException("foo_delete_failure");
         try {
             try (MockedStatic<Files> mocked = mockStatic(Files.class)) {
-                mocked.when(() -> Files.delete(any(Path.class))).thenThrow(expected);
+                mocked.when(() -> Files.deleteIfExists(any(Path.class))).thenThrow(expected);
                 assertThat(assertThrows(IOException.class, () -> resources.unregisterConnection(CONNECTION_ID)), sameInstance(expected));
-                mocked.verify(() -> Files.delete(backingFileCaptor.capture()));
+                mocked.verify(() -> Files.deleteIfExists(backingFileCaptor.capture()));
                 assertFalse(reads.getTotalSize(CONNECTION_ID, 12).isPresent());
                 assertTrue(reads.getTotalSize(2, 12).isPresent());
                 assertNull(FirebirdBlobBinaryProtocolValue.getBlobContent(CONNECTION_ID, blobIdCaptor.getValue()));
@@ -180,11 +180,13 @@ class FirebirdConnectionResourceManagerTest {
                 verify(batchStatementManager).unregisterConnection(CONNECTION_ID);
             }
             assertTrue(Files.exists(backingFileCaptor.getValue()));
-            assertThat(writes.getBlobData(CONNECTION_ID, 21L).get(), is(expectedBlobContent));
+            assertFalse(writes.getBlobData(CONNECTION_ID, 21L).isPresent());
         } finally {
             resources.unregisterConnection(CONNECTION_ID);
             reads.unregisterConnection(2);
+            for (Path each : backingFileCaptor.getAllValues()) {
+                Files.deleteIfExists(each);
+            }
         }
-        assertFalse(Files.exists(backingFileCaptor.getValue()));
     }
 }
