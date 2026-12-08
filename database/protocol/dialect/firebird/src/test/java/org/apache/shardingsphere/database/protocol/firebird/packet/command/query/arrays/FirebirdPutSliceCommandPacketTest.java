@@ -32,7 +32,11 @@ import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
 
 class FirebirdPutSliceCommandPacketTest {
     
@@ -61,8 +65,7 @@ class FirebirdPutSliceCommandPacketTest {
                 Arguments.of("CHAR with character set", new byte[]{1, 6, 1, BlrConstants.blr_text2, 4, 0, 3, 0, (byte) 255}, 3, new byte[4]),
                 Arguments.of("VARCHAR values of different lengths", new byte[]{1, 6, 1, BlrConstants.blr_varying, 5, 0, (byte) 255}, 14,
                         new byte[]{0, 0, 0, 1, 'a', 0, 0, 0, 0, 0, 0, 5, 'b', 'c', 'd', 'e', 'f', 0, 0, 0}),
-                Arguments.of("VARCHAR value with a character set", new byte[]{1, 6, 1, BlrConstants.blr_varying2, 4, 0, 5, 0, (byte) 255}, 7,
-                        new byte[]{0, 0, 0, 1, 'a', 0, 0, 0}),
+                Arguments.of("VARCHAR value with a character set", new byte[]{1, 6, 1, BlrConstants.blr_varying2, 4, 0, 5, 0, (byte) 255}, 7, new byte[]{0, 0, 0, 1, 'a', 0, 0, 0}),
                 Arguments.of("CSTRING without a character set", new byte[]{1, 6, 1, BlrConstants.blr_cstring, 5, 0, (byte) 255}, 5, new byte[]{0, 0, 0, 1, 'a', 0, 0, 0}),
                 Arguments.of("CSTRING with a character set", new byte[]{1, 6, 1, BlrConstants.blr_cstring2, 4, 0, 5, 0, (byte) 255}, 5, new byte[]{0, 0, 0, 1, 'a', 0, 0, 0}),
                 Arguments.of("short decimal float", new byte[]{1, 6, 1, BlrConstants.blr_dec64, (byte) 255}, 8, new byte[8]),
@@ -82,6 +85,22 @@ class FirebirdPutSliceCommandPacketTest {
                 Arguments.of("extended timestamp with time zone", new byte[]{1, 6, 1, BlrConstants.blr_ex_timestamp_tz, (byte) 255}, 12, new byte[16]),
                 Arguments.of("boolean padded to four bytes", new byte[]{1, 6, 1, BlrConstants.blr_bool, (byte) 255}, 1, new byte[]{1, 0, 0, 0}),
                 Arguments.of("two boolean values", new byte[]{1, 6, 1, BlrConstants.blr_bool, (byte) 255}, 2, new byte[]{1, 0, 0, 0, 0, 0, 0, 0}));
+    }
+    
+    @Test
+    void assertReadPacketWithMultipleHeaderDescriptors() {
+        ByteBuf input = createRequestWithMultipleHeaderDescriptors();
+        try {
+            new FirebirdPutSliceCommandPacket(new FirebirdPacketPayload(input, StandardCharsets.UTF_8));
+            assertThat(input.readerIndex(), is(input.writerIndex()));
+        } finally {
+            input.release();
+        }
+    }
+    
+    private static ByteBuf createRequestWithMultipleHeaderDescriptors() {
+        byte[] sdl = {1, 6, 1, BlrConstants.blr_long, 0, 2, 1, 'R', 6, 1, BlrConstants.blr_text2, 4, 0, 4, 0, 4, 1, 'F', 6, 1, BlrConstants.blr_text, 3, 0, 35, 0, 9, 2, 36, 1, 8, 0, 1, 7, 0, -1};
+        return createRequest(sdl, 6, new byte[]{'a', 'b', 'c', 0, 'd', 'e', 'f', 0});
     }
     
     @Test
@@ -155,6 +174,35 @@ class FirebirdPutSliceCommandPacketTest {
     }
     
     @Test
+    void assertGetLengthWithMultipleHeaderDescriptors() {
+        ByteBuf input = createRequestWithMultipleHeaderDescriptors();
+        try {
+            int expected = input.readableBytes();
+            assertThat(FirebirdPutSliceCommandPacket.getLength(new FirebirdPacketPayload(input, StandardCharsets.UTF_8)), is(expected));
+            assertThat(input.readerIndex(), is(Integer.BYTES));
+        } finally {
+            input.release();
+        }
+    }
+    
+    @Test
+    void assertGetLengthWithSdlHeaderReadFailure() {
+        byte[] sdl = {1, 6, 1, BlrConstants.blr_long, 0, (byte) 255};
+        ByteBuf input = createRequest(sdl, Integer.BYTES, new byte[Integer.BYTES]);
+        try {
+            ByteBuf buffer = spy(input);
+            ByteBuf copy = spy(input.duplicate());
+            doReturn(copy).when(buffer).duplicate();
+            doAnswer(invocation -> ((ByteBuf) invocation.callRealMethod()).clear()).when(copy).readSlice(sdl.length);
+            FirebirdPacketPayload payload = new FirebirdPacketPayload(buffer, StandardCharsets.UTF_8);
+            IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> FirebirdPutSliceCommandPacket.getLength(payload));
+            assertThat(actual.getCause(), isA(IndexOutOfBoundsException.class));
+        } finally {
+            input.release();
+        }
+    }
+    
+    @Test
     void assertGetLengthWithIncompleteFixedData() {
         ByteBuf input = createRequest(new byte[]{1, 6, 1, BlrConstants.blr_short, 0, (byte) 255}, 4, new byte[0]);
         try {
@@ -178,8 +226,7 @@ class FirebirdPutSliceCommandPacketTest {
     }
     
     private static ByteBuf createRequest(final byte[] descriptor, final int nativeLength, final byte[] data) {
-        return Unpooled.buffer().writeInt(0).writeInt(FirebirdCommandPacketType.PUT_SLICE.getValue()).writeInt(1).writeLong(2L).writeInt(nativeLength)
-                .writeInt(descriptor.length).writeBytes(descriptor).writeZero((4 - descriptor.length) & 3)
-                .writeInt(4).writeInt(7).writeInt(nativeLength).writeBytes(data).skipBytes(Integer.BYTES);
+        return Unpooled.buffer().writeInt(0).writeInt(FirebirdCommandPacketType.PUT_SLICE.getValue()).writeInt(1).writeLong(2L).writeInt(nativeLength).writeInt(descriptor.length)
+                .writeBytes(descriptor).writeZero((4 - descriptor.length) & 3).writeInt(4).writeInt(7).writeInt(nativeLength).writeBytes(data).skipBytes(Integer.BYTES);
     }
 }

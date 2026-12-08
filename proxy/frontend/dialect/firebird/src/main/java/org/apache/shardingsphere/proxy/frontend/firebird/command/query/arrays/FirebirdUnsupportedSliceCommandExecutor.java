@@ -27,9 +27,9 @@ import java.util.Collection;
 import java.util.Collections;
 
 /**
- * Get slice command executor for Firebird.
+ * Unsupported array slice command executor for Firebird.
  */
-public final class FirebirdGetSliceCommandExecutor implements CommandExecutor {
+public final class FirebirdUnsupportedSliceCommandExecutor implements CommandExecutor {
     
     @Override
     public Collection<DatabasePacket> execute() {

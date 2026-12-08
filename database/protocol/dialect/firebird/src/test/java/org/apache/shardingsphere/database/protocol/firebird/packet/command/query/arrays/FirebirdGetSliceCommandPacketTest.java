@@ -54,8 +54,8 @@ class FirebirdGetSliceCommandPacketTest {
     }
     
     private static ByteBuf createRequest() {
-        return Unpooled.buffer().writeInt(0).writeInt(FirebirdCommandPacketType.GET_SLICE.getValue()).writeInt(1).writeLong(2L).writeInt(4)
-                .writeInt(6).writeBytes(new byte[]{1, 6, 1, BlrConstants.blr_long, 0, (byte) 255}).writeZero(2)
-                .writeInt(4).writeInt(7).writeInt(0).writeInt(FirebirdCommandPacketType.COMMIT.getValue()).skipBytes(Integer.BYTES);
+        return Unpooled.buffer().writeInt(0).writeInt(FirebirdCommandPacketType.GET_SLICE.getValue()).writeInt(1).writeLong(2L).writeInt(4).writeInt(6)
+                .writeBytes(new byte[]{1, 6, 1, BlrConstants.blr_long, 0, (byte) 255}).writeZero(2).writeInt(4).writeInt(7).writeInt(0).writeInt(FirebirdCommandPacketType.COMMIT.getValue())
+                .skipBytes(Integer.BYTES);
     }
 }

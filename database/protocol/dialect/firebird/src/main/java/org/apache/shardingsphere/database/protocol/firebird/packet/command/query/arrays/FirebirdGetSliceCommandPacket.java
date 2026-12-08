@@ -34,7 +34,7 @@ public final class FirebirdGetSliceCommandPacket extends FirebirdCommandPacket {
     
     private final ByteBuf sliceDescriptor;
     
-    private final ByteBuf sliceParameters;
+    private final ByteBuf sliceParams;
     
     public FirebirdGetSliceCommandPacket(final FirebirdPacketPayload payload) {
         payload.skipReserved(4);
@@ -42,7 +42,7 @@ public final class FirebirdGetSliceCommandPacket extends FirebirdCommandPacket {
         arrayHandle = payload.readInt8();
         sliceLength = payload.readInt4();
         sliceDescriptor = payload.readBuffer();
-        sliceParameters = payload.readBuffer();
+        sliceParams = payload.readBuffer();
         payload.readBuffer();
     }
     
