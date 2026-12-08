@@ -63,8 +63,7 @@ public final class FirebirdExecuteImmediateCommandExecutor implements CommandExe
         int connectionId = connectionSession.getConnectionId();
         int transactionId = packet.getTransactionId();
         FirebirdTransactionIdGenerator transactionIds = FirebirdTransactionIdGenerator.getInstance();
-        ShardingSpherePreconditions.checkState(0 == transactionId || transactionIds.isTransactionActive(connectionId, transactionId),
-                () -> new InvalidTransactionHandleException(transactionId));
+        ShardingSpherePreconditions.checkState(0 == transactionId || transactionIds.isTransactionActive(connectionId, transactionId), () -> new InvalidTransactionHandleException(transactionId));
         DatabaseType databaseType = connectionSession.getProtocolType();
         SQLParserRule sqlParserRule = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getSingleRule(SQLParserRule.class);
         SQLStatement sqlStatement = sqlParserRule.getSQLParserEngine(databaseType).parse(packet.getSQL(), true);
