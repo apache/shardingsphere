@@ -23,17 +23,56 @@ UNDERSCORE_CHARSET
     : '_' [A-Za-z0-9_]+
     ;
 
+NUMBER_
+    : INT_? DOT_? INT_ (E (PLUS_ | MINUS_)? INT_)?
+    ;
+
 IDENTIFIER_
     : [A-Za-z_$0-9\u0080-\uFFFF]*?[A-Za-z_$\u0080-\uFFFF]+?[A-Za-z_$0-9\u0080-\uFFFF]*
     |  DQ_ ~'"'+ DQ_
     ;
 
 STRING_
-    : (SQ_ ('\'\'' | ~'\'')* SQ_)
+    : SINGLE_QUOTED_TEXT_
+    | ALTERNATIVE_QUOTED_TEXT_
     ;
 
-NUMBER_
-    : INT_? DOT_? INT_ (E (PLUS_ | MINUS_)? INT_)?
+fragment SINGLE_QUOTED_TEXT_
+    : SQ_ ('\'\'' | ~'\'')* SQ_
+    ;
+
+fragment ALTERNATIVE_QUOTED_TEXT_
+    : Q SQ_ '(' .*? ')' SQ_
+    | Q SQ_ '[' .*? ']' SQ_
+    | Q SQ_ '{' .*? '}' SQ_
+    | Q SQ_ '<' .*? '>' SQ_
+    | Q SQ_ ')' .*? ')' SQ_
+    | Q SQ_ ']' .*? ']' SQ_
+    | Q SQ_ '}' .*? '}' SQ_
+    | Q SQ_ '>' .*? '>' SQ_
+    | Q SQ_ '!' .*? '!' SQ_
+    | Q SQ_ '"' .*? '"' SQ_
+    | Q SQ_ '#' .*? '#' SQ_
+    | Q SQ_ '$' .*? '$' SQ_
+    | Q SQ_ '%' .*? '%' SQ_
+    | Q SQ_ '&' .*? '&' SQ_
+    | Q SQ_ '*' .*? '*' SQ_
+    | Q SQ_ '+' .*? '+' SQ_
+    | Q SQ_ ',' .*? ',' SQ_
+    | Q SQ_ '-' .*? '-' SQ_
+    | Q SQ_ '.' .*? '.' SQ_
+    | Q SQ_ '/' .*? '/' SQ_
+    | Q SQ_ ':' .*? ':' SQ_
+    | Q SQ_ ';' .*? ';' SQ_
+    | Q SQ_ '=' .*? '=' SQ_
+    | Q SQ_ '?' .*? '?' SQ_
+    | Q SQ_ '@' .*? '@' SQ_
+    | Q SQ_ '\\' .*? '\\' SQ_
+    | Q SQ_ '^' .*? '^' SQ_
+    | Q SQ_ '_' .*? '_' SQ_
+    | Q SQ_ '`' .*? '`' SQ_
+    | Q SQ_ '|' .*? '|' SQ_
+    | Q SQ_ '~' .*? '~' SQ_
     ;
 
 HEX_DIGIT_

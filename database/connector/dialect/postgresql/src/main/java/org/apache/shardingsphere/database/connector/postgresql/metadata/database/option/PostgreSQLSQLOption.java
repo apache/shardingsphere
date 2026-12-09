@@ -35,4 +35,9 @@ public final class PostgreSQLSQLOption implements DialectSQLOption {
     public Optional<String> getInsertConflictProposedRowAlias() {
         return Optional.of("excluded");
     }
+    
+    @Override
+    public boolean isSupportCTENameShadowing() {
+        return true;
+    }
 }

@@ -22,6 +22,7 @@ import org.apache.shardingsphere.sql.parser.engine.api.SQLParserEngine;
 import org.apache.shardingsphere.sql.parser.engine.api.SQLStatementVisitorEngine;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.InExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ListExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.AlterTableStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.test.it.sql.parser.internal.InternalSQLParserIT;
 import org.apache.shardingsphere.test.it.sql.parser.internal.InternalSQLParserITSettings;
@@ -33,6 +34,8 @@ import java.util.stream.IntStream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @InternalSQLParserITSettings("openGauss")
 class InternalOpenGaussParserIT extends InternalSQLParserIT {
@@ -44,5 +47,29 @@ class InternalOpenGaussParserIT extends InternalSQLParserIT {
         SelectStatement actual = (SelectStatement) new SQLStatementVisitorEngine("openGauss").visit(new SQLParserEngine("openGauss", new CacheOption(128, 1024L)).parse(sql, false));
         ListExpression actualValues = (ListExpression) ((InExpression) actual.getWhere().get().getExpr()).getRight();
         assertThat(actualValues.getItems().stream().map(each -> sql.substring(each.getStartIndex(), each.getStopIndex() + 1)).collect(Collectors.toList()), is(expectedValues));
+    }
+    
+    @Test
+    void assertAddColumnIfNotExists() {
+        assertTrue(parseAlterTable("ALTER TABLE t ADD COLUMN IF NOT EXISTS c INTEGER").getAddColumnDefinitions().iterator().next().isIfNotExists());
+    }
+    
+    @Test
+    void assertAddColumnWithoutIfNotExists() {
+        assertFalse(parseAlterTable("ALTER TABLE t ADD COLUMN c INTEGER").getAddColumnDefinitions().iterator().next().isIfNotExists());
+    }
+    
+    @Test
+    void assertDropColumnIfExists() {
+        assertTrue(parseAlterTable("ALTER TABLE t DROP COLUMN IF EXISTS c").getDropColumnDefinitions().iterator().next().isIfExists());
+    }
+    
+    @Test
+    void assertDropColumnWithoutIfExists() {
+        assertFalse(parseAlterTable("ALTER TABLE t DROP COLUMN c").getDropColumnDefinitions().iterator().next().isIfExists());
+    }
+    
+    private AlterTableStatement parseAlterTable(final String sql) {
+        return (AlterTableStatement) new SQLStatementVisitorEngine("openGauss").visit(new SQLParserEngine("openGauss", new CacheOption(128, 1024L)).parse(sql, false));
     }
 }

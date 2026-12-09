@@ -23,7 +23,9 @@ import org.apache.shardingsphere.distsql.statement.type.ral.RALStatement;
 import org.apache.shardingsphere.distsql.statement.type.rdl.RDLStatement;
 import org.apache.shardingsphere.distsql.statement.type.rql.RQLStatement;
 import org.apache.shardingsphere.distsql.statement.type.rul.RULStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.packages.PackageSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.type.PackageTypeNamesSQLStatementAttribute;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dal.DALStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dcl.DCLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.DDLStatement;
@@ -34,6 +36,7 @@ import org.apache.shardingsphere.sql.parser.statement.oracle.ddl.OraclePLSQLBloc
 import org.apache.shardingsphere.sql.parser.statement.oracle.ddl.function.OracleCreateFunctionStatement;
 import org.apache.shardingsphere.sql.parser.statement.oracle.ddl.procedure.OracleCreateProcedureStatement;
 import org.apache.shardingsphere.test.it.sql.parser.internal.asserts.SQLCaseAssertContext;
+import org.apache.shardingsphere.test.it.sql.parser.internal.asserts.segment.packages.PackageAssert;
 import org.apache.shardingsphere.test.it.sql.parser.internal.asserts.segment.parameter.ParameterMarkerAssert;
 import org.apache.shardingsphere.test.it.sql.parser.internal.asserts.statement.comment.CommentAssert;
 import org.apache.shardingsphere.test.it.sql.parser.internal.asserts.statement.dal.DALStatementAssert;
@@ -49,6 +52,10 @@ import org.apache.shardingsphere.test.it.sql.parser.internal.asserts.statement.r
 import org.apache.shardingsphere.test.it.sql.parser.internal.asserts.statement.tcl.TCLStatementAssert;
 import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.CommonSQLStatementTestCase;
 import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.SQLParserTestCase;
+import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.segment.impl.packages.ExpectedPackage;
+
+import java.util.Collection;
+import java.util.Iterator;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -67,6 +74,7 @@ public final class SQLStatementAssert {
      * @param expected expected parser result
      */
     public static void assertIs(final SQLCaseAssertContext assertContext, final SQLStatement actual, final SQLParserTestCase expected) {
+        assertPackageTypeNames(assertContext, actual, expected);
         if (actual instanceof OracleCreateProcedureStatement || actual instanceof OracleCreateFunctionStatement || actual instanceof OraclePLSQLBlockStatement) {
             PLSQLStatementAssert.assertIs(assertContext, actual, expected);
             return;
@@ -99,6 +107,18 @@ public final class SQLStatementAssert {
             RALStatementAssert.assertIs(assertContext, (RALStatement) actual, expected);
         } else if (actual instanceof RULStatement) {
             RULStatementAssert.assertIs(assertContext, (RULStatement) actual, expected);
+        }
+    }
+    
+    private static void assertPackageTypeNames(final SQLCaseAssertContext assertContext, final SQLStatement actual, final SQLParserTestCase expected) {
+        if (expected.getPackageTypeNames().isEmpty()) {
+            return;
+        }
+        Collection<PackageSegment> packageTypeNames = actual.getAttributes().getAttribute(PackageTypeNamesSQLStatementAttribute.class).getPackageTypeNames();
+        assertThat(assertContext.getText("Package type names size mismatched: "), packageTypeNames.size(), is(expected.getPackageTypeNames().size()));
+        Iterator<PackageSegment> actualIterator = packageTypeNames.iterator();
+        for (ExpectedPackage each : expected.getPackageTypeNames()) {
+            PackageAssert.assertIs(assertContext, actualIterator.next(), each);
         }
     }
 }

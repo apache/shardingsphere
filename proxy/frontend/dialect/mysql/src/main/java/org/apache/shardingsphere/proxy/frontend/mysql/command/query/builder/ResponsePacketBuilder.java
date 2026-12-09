@@ -28,11 +28,21 @@ import org.apache.shardingsphere.database.protocol.mysql.packet.generic.MySQLEof
 import org.apache.shardingsphere.database.protocol.mysql.packet.generic.MySQLOKPacket;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.apache.shardingsphere.proxy.backend.connector.ProxyDatabaseConnectionManager;
+import org.apache.shardingsphere.proxy.backend.mysql.handler.admin.executor.sysvar.MySQLSystemVariable;
+import org.apache.shardingsphere.proxy.backend.mysql.handler.admin.executor.sysvar.MySQLSystemVariableScope;
+import org.apache.shardingsphere.proxy.backend.mysql.response.header.query.MySQLQueryHeaderBuilder;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResponseHeader;
+import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.sql.Types;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -67,11 +77,26 @@ public final class ResponsePacketBuilder {
         result.add(new MySQLFieldCountPacket(queryHeaders.size()));
         for (QueryHeader each : queryHeaders) {
             int characterSet = BINARY_TYPES.contains(each.getColumnType()) || Types.TIME == each.getColumnType() ? MySQLCharacterSets.BINARY.getId() : sessionCharacterSet;
-            result.add(new MySQLColumnDefinition41Packet(characterSet, getColumnDefinitionFlag(each), each.getSchema(), each.getTable(), each.getTable(),
-                    each.getColumnLabel(), each.getColumnName(), each.getColumnLength(), MySQLBinaryColumnType.valueOfJDBCType(each.getColumnType()), each.getDecimals(), false));
+            MySQLBinaryColumnType columnType = (MySQLBinaryColumnType) each.getProtocolAttributes().get(MySQLQueryHeaderBuilder.COLUMN_TYPE);
+            result.add(buildColumnDefinitionPacket(each, characterSet, null == columnType ? MySQLBinaryColumnType.valueOfJDBCType(each.getColumnType()) : columnType));
         }
         result.add(new MySQLEofPacket(statusFlags));
         return result;
+    }
+    
+    /**
+     * Build a column definition packet.
+     *
+     * @param header query header
+     * @param characterSet MySQL character set id
+     * @param columnType MySQL column type
+     * @return column definition packet
+     */
+    @HighFrequencyInvocation
+    public static MySQLColumnDefinition41Packet buildColumnDefinitionPacket(final QueryHeader header, final int characterSet, final MySQLBinaryColumnType columnType) {
+        int decimals = (int) header.getProtocolAttributes().getOrDefault(MySQLQueryHeaderBuilder.DECIMALS, header.getDecimals());
+        return new MySQLColumnDefinition41Packet(characterSet, getColumnDefinitionFlag(header), header.getSchema(), header.getTable(), header.getTable(), header.getColumnLabel(),
+                header.getColumnName(), header.getColumnLength(), columnType, decimals, false);
     }
     
     private static int getColumnDefinitionFlag(final QueryHeader header) {
@@ -100,6 +125,53 @@ public final class ResponsePacketBuilder {
     
     private static boolean isCharacterLargeObject(final int jdbcType) {
         return Types.CLOB == jdbcType || Types.NCLOB == jdbcType;
+    }
+    
+    /**
+     * Get the frontend time zone for TIMESTAMP conversion.
+     *
+     * @param queryResponseHeader query response header
+     * @param connectionSession connection session
+     * @return frontend time zone, or null to retain existing encoding
+     * @throws SQLException if backend connection properties cannot be read
+     */
+    @HighFrequencyInvocation
+    public static ZoneId getTimestampTimeZone(final QueryResponseHeader queryResponseHeader, final ConnectionSession connectionSession) throws SQLException {
+        for (QueryHeader each : queryResponseHeader.getQueryHeaders()) {
+            if (Boolean.TRUE.equals(each.getProtocolAttributes().get(MySQLQueryHeaderBuilder.TIMESTAMP_INSTANT))) {
+                String timeZone = MySQLSystemVariable.TIME_ZONE.getValue(MySQLSystemVariableScope.SESSION, connectionSession);
+                ZoneId result = ZoneId.of("SYSTEM".equalsIgnoreCase(timeZone) ? MySQLSystemVariable.SYSTEM_TIME_ZONE.getValue(MySQLSystemVariableScope.GLOBAL, connectionSession) : timeZone);
+                return result.equals(ZoneId.systemDefault()) || !isTimestampInstantPreserved(connectionSession) ? null : result;
+            }
+        }
+        return null;
+    }
+    
+    private static boolean isTimestampInstantPreserved(final ConnectionSession connectionSession) throws SQLException {
+        ProxyDatabaseConnectionManager connectionManager = connectionSession.getDatabaseConnectionManager();
+        synchronized (connectionManager.getCachedConnections()) {
+            for (Connection each : connectionManager.getCachedConnections().values()) {
+                if (!MySQLQueryHeaderBuilder.isTimestampInstantPreserved(each)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+    
+    /**
+     * Convert query value to protocol fields.
+     *
+     * @param value query value, or null for SQL NULL
+     * @param header query header
+     * @param timeZone frontend time zone
+     * @return protocol value, or null for SQL NULL
+     */
+    @HighFrequencyInvocation
+    public static Object convertQueryValue(final Object value, final QueryHeader header, final ZoneId timeZone) {
+        return value instanceof Timestamp && Boolean.TRUE.equals(header.getProtocolAttributes().get(MySQLQueryHeaderBuilder.TIMESTAMP_INSTANT))
+                ? LocalDateTime.ofInstant(((Timestamp) value).toInstant(), timeZone)
+                : value;
     }
     
     /**
