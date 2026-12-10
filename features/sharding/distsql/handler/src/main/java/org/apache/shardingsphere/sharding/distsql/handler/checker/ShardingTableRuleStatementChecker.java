@@ -185,7 +185,7 @@ public final class ShardingTableRuleStatementChecker {
     
     private static boolean isBindingTableSuffixValid(final Collection<ShardingTableReferenceRuleConfiguration> bindingTableGroups, final Map<String, ShardingTable> shardingTables) {
         return bindingTableGroups.stream().map(each -> Splitter.on(",").trimResults().splitToList(each.getReference())).flatMap(Collection::stream)
-                .map(each -> shardingTables.get(each.toLowerCase())).allMatch(each -> null == each || ShardingRuleChecker.hasValidNumericSuffix(each));
+                .map(each -> shardingTables.get(each.toLowerCase())).allMatch(ShardingRuleChecker::hasValidNumericSuffix);
     }
     
     private static Collection<String> getDataSourceNames(final Collection<ShardingTableRuleConfiguration> tableRuleConfigs,
