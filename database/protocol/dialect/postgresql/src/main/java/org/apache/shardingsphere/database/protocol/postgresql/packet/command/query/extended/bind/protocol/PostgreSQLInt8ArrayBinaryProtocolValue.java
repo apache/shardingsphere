@@ -17,19 +17,63 @@
 
 package org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.bind.protocol;
 
+import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.PostgreSQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.postgresql.payload.PostgreSQLPacketPayload;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
+import org.apache.shardingsphere.infra.exception.external.sql.type.wrapper.SQLWrapperException;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
+
+import java.sql.Array;
+import java.sql.SQLException;
 
 /**
  * Binary protocol value for int8 array for PostgreSQL.
  */
 public final class PostgreSQLInt8ArrayBinaryProtocolValue implements PostgreSQLBinaryProtocolValue {
     
+    private static final int ARRAY_HEADER_LENGTH = 20;
+    
+    private static final int ELEMENT_LENGTH_HEADER_SIZE = 4;
+    
+    private static final int ELEMENT_LENGTH = 8;
+    
+    private static final int NULL_ELEMENT_LENGTH = -1;
+    
     private static final PostgreSQLArrayParameterDecoder ARRAY_PARAMETER_DECODER = new PostgreSQLArrayParameterDecoder();
     
     @Override
     public int getColumnLength(final PostgreSQLPacketPayload payload, final Object value) {
+        Object target = unwrapArray(value);
+        if (target instanceof long[]) {
+            return ARRAY_HEADER_LENGTH + ((long[]) target).length * (ELEMENT_LENGTH_HEADER_SIZE + ELEMENT_LENGTH);
+        }
+        if (target instanceof Object[]) {
+            Object[] elements = (Object[]) target;
+            checkElements(elements, "PostgreSQLInt8ArrayBinaryProtocolValue.getColumnLength()");
+            int result = ARRAY_HEADER_LENGTH;
+            for (Object each : elements) {
+                result += ELEMENT_LENGTH_HEADER_SIZE + (null == each ? 0 : ELEMENT_LENGTH);
+            }
+            return result;
+        }
         throw new UnsupportedSQLOperationException("PostgreSQLInt8ArrayBinaryProtocolValue.getColumnLength()");
+    }
+    
+    private Object unwrapArray(final Object value) {
+        if (value instanceof Array) {
+            try {
+                return ((Array) value).getArray();
+            } catch (final SQLException ex) {
+                throw new SQLWrapperException(ex);
+            }
+        }
+        return value;
+    }
+    
+    private void checkElements(final Object[] elements, final String unsupportedMessage) {
+        for (Object each : elements) {
+            ShardingSpherePreconditions.checkState(null == each || each instanceof Number, () -> new UnsupportedSQLOperationException(unsupportedMessage));
+        }
     }
     
     @Override
@@ -41,6 +85,47 @@ public final class PostgreSQLInt8ArrayBinaryProtocolValue implements PostgreSQLB
     
     @Override
     public void write(final PostgreSQLPacketPayload payload, final Object value) {
+        Object target = unwrapArray(value);
+        if (target instanceof long[]) {
+            long[] elements = (long[]) target;
+            writeHeader(payload, false, elements.length);
+            for (long each : elements) {
+                payload.writeInt4(ELEMENT_LENGTH);
+                payload.writeInt8(each);
+            }
+            return;
+        }
+        if (target instanceof Object[]) {
+            Object[] elements = (Object[]) target;
+            checkElements(elements, "PostgreSQLInt8ArrayBinaryProtocolValue.write()");
+            writeHeader(payload, hasNullElement(elements), elements.length);
+            for (Object each : elements) {
+                if (null == each) {
+                    payload.writeInt4(NULL_ELEMENT_LENGTH);
+                    continue;
+                }
+                payload.writeInt4(ELEMENT_LENGTH);
+                payload.writeInt8(((Number) each).longValue());
+            }
+            return;
+        }
         throw new UnsupportedSQLOperationException("PostgreSQLInt8ArrayBinaryProtocolValue.write()");
+    }
+    
+    private void writeHeader(final PostgreSQLPacketPayload payload, final boolean hasNull, final int length) {
+        payload.writeInt4(1);
+        payload.writeInt4(hasNull ? 1 : 0);
+        payload.writeInt4(PostgreSQLBinaryColumnType.INT8.getValue());
+        payload.writeInt4(length);
+        payload.writeInt4(1);
+    }
+    
+    private boolean hasNullElement(final Object[] elements) {
+        for (Object each : elements) {
+            if (null == each) {
+                return true;
+            }
+        }
+        return false;
     }
 }
