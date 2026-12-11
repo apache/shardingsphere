@@ -33,6 +33,7 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -42,14 +43,13 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Types;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -57,6 +57,7 @@ import java.util.stream.Stream;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -95,19 +96,29 @@ class AbstractRecordTableInventoryCalculatorTest {
         assertThat(actual.next(), is(Arrays.asList(new TestRow("foo_key", 1), new TestRow("foo_key", 2))));
         assertThat(actual.next(), is(Collections.singletonList(new TestRow("foo_key", 3))));
         assertFalse(actual.hasNext());
+        assertRangeBindings(initialPage, "foo_key", "foo_key", 200);
+        verify(tailGroup).setObject(1, "foo_key");
         verify(tailGroup).executeQuery();
     }
     
     private PreparedStatement mockQuery(final TestRow... rows) throws SQLException {
-        ResultSet resultSet = mock(ResultSet.class);
-        Deque<TestRow> records = new ArrayDeque<>(Arrays.asList(rows));
-        if (!records.isEmpty()) {
-            when(resultSet.next()).thenAnswer(invocation -> !records.isEmpty());
-            when(resultSet.getString(1)).thenAnswer(invocation -> records.getFirst().getKey());
-            when(resultSet.getInt(2)).thenAnswer(invocation -> records.removeFirst().getId());
-        }
+        return mockQuery(mockResultSet(rows));
+    }
+    
+    private PreparedStatement mockQuery(final ResultSet resultSet) throws SQLException {
         PreparedStatement result = mock(PreparedStatement.class);
         when(result.executeQuery()).thenReturn(resultSet);
+        return result;
+    }
+    
+    private ResultSet mockResultSet(final TestRow... rows) throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        if (0 != rows.length) {
+            AtomicInteger cursor = new AtomicInteger(-1);
+            when(result.next()).thenAnswer(invocation -> cursor.incrementAndGet() < rows.length);
+            when(result.getString(1)).thenAnswer(invocation -> rows[cursor.get()].getKey());
+            when(result.getInt(2)).thenAnswer(invocation -> rows[cursor.get()].getId());
+        }
         return result;
     }
     
@@ -121,9 +132,16 @@ class AbstractRecordTableInventoryCalculatorTest {
         return result;
     }
     
+    private void assertRangeBindings(final PreparedStatement statement, final String lowerBound, final String upperBound, final int limit) throws SQLException {
+        verify(statement).setObject(1, lowerBound);
+        verify(statement).setObject(2, upperBound);
+        verify(statement).setObject(3, limit);
+    }
+    
     @Test
     void assertCalculateWithTailGroupAcrossLimit() throws SQLException {
-        PreparedStatement initialPage = mockQuery(new TestRow("foo_key", 1), new TestRow("foo_key", 2));
+        ResultSet initialRows = mockResultSet(new TestRow("foo_key", 1), new TestRow("foo_key", 2));
+        PreparedStatement initialPage = mockQuery(initialRows);
         PreparedStatement nextPage = mockQuery(new TestRow("foo_next", 4));
         PreparedStatement emptyPage = mockQuery();
         PreparedStatement firstTailGroup = mockQuery(new TestRow("foo_key", 1), new TestRow("foo_key", 2), new TestRow("foo_key", 3));
@@ -133,13 +151,18 @@ class AbstractRecordTableInventoryCalculatorTest {
         when(connection.prepareStatement(POINT_SQL, ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY)).thenReturn(firstTailGroup, nextTailGroup);
         Iterator<List<TestRow>> actual = new TestCalculator(1).calculate(createParameter(Range.closed("foo_key", "foo_next"))).iterator();
         assertThat(actual.next(), is(Arrays.asList(new TestRow("foo_key", 1), new TestRow("foo_key", 2))));
+        InOrder rangeResources = inOrder(initialRows, initialPage, connection);
+        rangeResources.verify(initialRows).close();
+        rangeResources.verify(initialPage).close();
+        rangeResources.verify(connection).close();
+        rangeResources.verify(connection).prepareStatement(POINT_SQL, ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY);
         assertThat(actual.next(), is(Arrays.asList(new TestRow("foo_key", 3), new TestRow("foo_next", 4))));
         assertFalse(actual.hasNext());
-        verify(initialPage).setObject(3, 2);
+        assertRangeBindings(initialPage, "foo_key", "foo_next", 2);
         verify(firstTailGroup).setObject(1, "foo_key");
-        verify(nextPage).setObject(1, "foo_key");
+        assertRangeBindings(nextPage, "foo_key", "foo_next", 2);
         verify(nextTailGroup).setObject(1, "foo_next");
-        verify(emptyPage).setObject(1, "foo_next");
+        assertRangeBindings(emptyPage, "foo_next", "foo_next", 2);
     }
     
     @Test
@@ -178,12 +201,12 @@ class AbstractRecordTableInventoryCalculatorTest {
         }
         assertThat(actualRows, is(expected));
         assertFalse(actual.hasNext());
-        verify(initialPage).setObject(3, 6);
-        verify(secondPage).setObject(1, "foo_a");
-        verify(thirdPage).setObject(1, "foo_c");
-        verify(fourthPage).setObject(1, "foo_d");
-        verify(lastPage).setObject(1, "foo_e");
-        verify(emptyPage).setObject(1, "foo_f");
+        assertRangeBindings(initialPage, "foo_a", "foo_f", 6);
+        assertRangeBindings(secondPage, "foo_a", "foo_f", 6);
+        assertRangeBindings(thirdPage, "foo_c", "foo_f", 6);
+        assertRangeBindings(fourthPage, "foo_d", "foo_f", 6);
+        assertRangeBindings(lastPage, "foo_e", "foo_f", 6);
+        assertRangeBindings(emptyPage, "foo_f", "foo_f", 6);
         verify(oversizedGroupQuery).setObject(1, "foo_a");
         verify(oversizedGroupQuery).executeQuery();
         verify(secondTailQuery).setObject(1, "foo_c");
@@ -217,11 +240,10 @@ class AbstractRecordTableInventoryCalculatorTest {
         assertThat(actual.next(), is(Arrays.asList(firstRow, secondRow)));
         assertThat(actual.next(), is(Arrays.asList(thirdRow, nextKeyRow)));
         assertFalse(actual.hasNext());
-        verify(initialPage).setObject(1, "foo_key");
-        verify(initialPage).setObject(2, "foo_next");
+        assertRangeBindings(initialPage, "foo_key", "foo_next", 200);
         verify(tailGroup).setObject(1, "foo_next");
         verify(tailGroup).executeQuery();
-        verify(emptyPage).setObject(1, "foo_next");
+        assertRangeBindings(emptyPage, "foo_next", "foo_next", 200);
     }
     
     @RequiredArgsConstructor
