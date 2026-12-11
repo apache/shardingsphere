@@ -45,6 +45,7 @@ import java.util.Collection;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.lenient;
@@ -91,6 +92,8 @@ class FirebirdCreateBlobCommandExecutorTest {
         assertThat(response, isA(FirebirdGenericResponsePacket.class));
         assertThat(((FirebirdGenericResponsePacket) response).getHandle(), is(1));
         assertThat(((FirebirdGenericResponsePacket) response).getId(), is(1L));
+        FirebirdBlobWriteCache.getInstance().closeWrite(CONNECTION_ID, 1);
+        assertTrue(FirebirdBlobWriteCache.getInstance().useBlobData(CONNECTION_ID, 1L, transactionId).isPresent());
     }
     
     @Test
@@ -112,7 +115,12 @@ class FirebirdCreateBlobCommandExecutorTest {
     void assertExecuteWithLazyResponseSentinel() {
         FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
         FirebirdCreateBlobCommandExecutor executor = new FirebirdCreateBlobCommandExecutor(createPacket(-1), connectionSession);
-        assertThat(((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getHandle(), is(1));
+        FirebirdGenericResponsePacket actual = (FirebirdGenericResponsePacket) executor.execute().iterator().next();
+        assertThat(actual.getHandle(), is(1));
+        FirebirdBlobWriteCache.getInstance().closeWrite(CONNECTION_ID, actual.getHandle());
+        assertTrue(FirebirdBlobWriteCache.getInstance().getBlobData(CONNECTION_ID, actual.getId()).isPresent());
+        FirebirdBlobWriteCache.getInstance().removeTransaction(CONNECTION_ID, transactionId);
+        assertFalse(FirebirdBlobWriteCache.getInstance().getBlobData(CONNECTION_ID, actual.getId()).isPresent());
     }
     
     private FirebirdCreateBlobCommandPacket createPacket(final int transactionHandle) {

@@ -20,12 +20,16 @@ package org.apache.shardingsphere.database.protocol.firebird.err;
 import com.google.common.base.Strings;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdException;
+import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdException.StatusVectorEntry;
 import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdSQLException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.FirebirdPacket;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.firebirdsql.gds.ISCConstants;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
@@ -45,13 +49,22 @@ public final class FirebirdStatusVector extends FirebirdPacket {
     
     public FirebirdStatusVector(final SQLException ex) {
         errorMessage = stripStateSuffix(Strings.nullToEmpty(ex.getMessage()));
-        segments = FirebirdErrorSegmentResolver.resolve(ex.getErrorCode(), errorMessage, ex.getSQLState(), getTypedMessageArguments(ex));
+        segments = ex instanceof FirebirdException ? toSegments(((FirebirdException) ex).getStatusVector())
+                : FirebirdErrorSegmentResolver.resolve(ex.getErrorCode(), errorMessage, ex.getSQLState(), getTypedMessageArguments(ex));
         gdsCode = segments.get(0).gdsCode;
     }
     
     private static String stripStateSuffix(final String message) {
         int index = message.indexOf(STATE_SUFFIX);
         return (index >= 0 ? message.substring(0, index) : message).trim();
+    }
+    
+    private static List<Segment> toSegments(final Collection<StatusVectorEntry> statusVector) {
+        List<Segment> result = new ArrayList<>(statusVector.size());
+        for (StatusVectorEntry each : statusVector) {
+            result.add(new Segment(each.getGdsCode(), each.getArguments(), null));
+        }
+        return result;
     }
     
     private static List<Object> getTypedMessageArguments(final SQLException ex) {

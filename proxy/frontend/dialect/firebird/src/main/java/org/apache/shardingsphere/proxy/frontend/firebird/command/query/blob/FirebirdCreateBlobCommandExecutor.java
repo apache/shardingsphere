@@ -45,11 +45,13 @@ public final class FirebirdCreateBlobCommandExecutor implements CommandExecutor 
     
     @Override
     public Collection<DatabasePacket> execute() {
-        ShardingSpherePreconditions.checkState(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(connectionSession.getConnectionId(), packet.getTransactionId()),
-                () -> new InvalidTransactionHandleException(packet.getTransactionId()));
-        int blobHandle = FirebirdBlobHandleGenerator.getInstance().nextBlobHandle(connectionSession.getConnectionId());
-        long blobId = FirebirdBlobIdGenerator.getInstance().nextBlobId(connectionSession.getConnectionId());
-        FirebirdBlobWriteCache.getInstance().registerBlob(connectionSession.getConnectionId(), blobHandle, blobId, packet.isStreamBlob());
+        int connectionId = connectionSession.getConnectionId();
+        FirebirdTransactionIdGenerator transactionIdGenerator = FirebirdTransactionIdGenerator.getInstance();
+        int transactionId = transactionIdGenerator.resolveTransactionId(connectionId, packet.getTransactionId());
+        ShardingSpherePreconditions.checkState(transactionIdGenerator.isTransactionActive(connectionId, transactionId), () -> new InvalidTransactionHandleException(packet.getTransactionId()));
+        int blobHandle = FirebirdBlobHandleGenerator.getInstance().nextBlobHandle(connectionId);
+        long blobId = FirebirdBlobIdGenerator.getInstance().nextBlobId(connectionId);
+        FirebirdBlobWriteCache.getInstance().registerBlob(connectionId, blobHandle, blobId, transactionId, packet.isStreamBlob());
         return Collections.singleton(new FirebirdGenericResponsePacket().setHandle(blobHandle).setId(blobId));
     }
 }
