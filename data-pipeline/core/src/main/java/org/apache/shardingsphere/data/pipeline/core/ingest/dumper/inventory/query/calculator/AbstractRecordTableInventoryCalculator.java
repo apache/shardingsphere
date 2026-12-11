@@ -164,8 +164,9 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
     private List<C> rangeQueryWithMultiColumUniqueKeys(final TableInventoryCalculateParameter param,
                                                        final InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException {
         CalculationContext<C> calculationContext = prepareCalculationContext(param);
-        if (calculationContext.getRecordDeque().size() > chunkSize) {
-            return queryFromBuffer(calculationContext.getRecordDeque());
+        Deque<C> bufferedRecords = calculationContext.getRecordDeque();
+        if (!bufferedRecords.isEmpty() && (!calculationContext.getDatabaseResources().isReady() || bufferedRecords.size() > chunkSize)) {
+            return queryFromBuffer(bufferedRecords);
         }
         doRangeQueryWithMultiColumUniqueKeys(param, calculationContext, columnValueReaderEngine);
         return queryFromBuffer(calculationContext.getRecordDeque());
