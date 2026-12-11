@@ -19,8 +19,10 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.statemen
 
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNumericColumnScaleRegistry;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.NoDatabaseSelectedException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.UnknownDatabaseException;
+import org.apache.shardingsphere.database.protocol.constant.CommonConstants;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoPacketType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoReturnValue;
@@ -71,6 +73,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Answers;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -80,7 +83,10 @@ import java.sql.SQLException;
 import java.sql.Types;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.stream.Stream;
@@ -90,6 +96,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -122,6 +129,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         when(connectionSession.getCurrentDatabaseName()).thenReturn("foo_db");
         when(connectionSession.getConnectionContext().getGrantee()).thenReturn(new Grantee("foo_user"));
         when(connectionSession.getConnectionId()).thenReturn(CONNECTION_ID);
+        when(connectionSession.getAttributeMap().attr(CommonConstants.CHARSET_ATTRIBUTE_KEY).get()).thenReturn(StandardCharsets.UTF_8);
         when(packet.getSQL()).thenReturn("SELECT 1");
         when(packet.getHintValueContext()).thenReturn(new HintValueContext());
         when(packet.isValidStatementHandle()).thenReturn(true);
@@ -139,6 +147,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         FirebirdFetchStatementCache.getInstance().unregisterConnection(CONNECTION_ID);
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl_0", Collections.emptyMap());
+        FirebirdNumericColumnScaleRegistry.refreshTable("foo_db", "bar_tbl", Collections.emptyMap());
     }
     
     private MetaDataContexts createMetaDataContexts() {
@@ -502,6 +511,274 @@ class FirebirdPrepareStatementCommandExecutorTest {
         when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (id) VALUES (1) RETURNING *");
         mockDescribeRequest(FirebirdSQLInfoPacketType.SELECT);
         FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeSelect().size(), is(2));
+        FirebirdPacketPayload idPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeSelect().get(0).write(idPayload);
+        verify(idPayload).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue() + 1);
+        FirebirdPacketPayload contentPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeSelect().get(1).write(contentPayload);
+        verify(contentPayload).writeInt4LE(FirebirdBinaryColumnType.BLOB.getValue() + 1);
+    }
+    
+    @Test
+    void assertDescribeInsertSelectParameters() throws Exception {
+        when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (id) SELECT id + ? FROM foo_tbl WHERE id BETWEEN ? AND ?");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(3));
+        FirebirdPacketPayload projectionPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(0).write(projectionPayload);
+        verify(projectionPayload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(projectionPayload).writeInt4LE(32765);
+        FirebirdPacketPayload lowerBoundPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(1).write(lowerBoundPayload);
+        verify(lowerBoundPayload).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue() + 1);
+        FirebirdPacketPayload upperBoundPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(2).write(upperBoundPayload);
+        verify(upperBoundPayload).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue() + 1);
+    }
+    
+    @Test
+    void assertDescribeInsertSelectInParameters() throws Exception {
+        when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (id) SELECT id + 2 FROM foo_tbl WHERE id IN (?, ?)");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(2));
+        for (FirebirdReturnColumnPacket each : actualReturnPacket.getDescribeBind()) {
+            FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+            each.write(payload);
+            verify(payload).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue() + 1);
+        }
+    }
+    
+    @Test
+    void assertDescribeInsertSelectReversedComparisonParameters() throws Exception {
+        ShardingSphereColumn idColumn = new ShardingSphereColumn("id", Types.INTEGER, false, false, true, true, false, true);
+        ShardingSphereColumn amountColumn = new ShardingSphereColumn("amount", Types.DECIMAL, false, false, true, true, false, true);
+        ProxyContext.getInstance().getContextManager().getDatabase("foo_db").getSchema("foo_db")
+                .putTable(new ShardingSphereTable("bar_tbl", Arrays.asList(idColumn, amountColumn), Collections.emptyList(), Collections.emptyList()));
+        when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (id) SELECT id + 2 FROM bar_tbl WHERE ? = id AND ? < amount");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(2));
+        FirebirdPacketPayload idPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(0).write(idPayload);
+        verify(idPayload).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue() + 1);
+        FirebirdPacketPayload amountPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(1).write(amountPayload);
+        verify(amountPayload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(amountPayload).writeInt4LE(32765);
+        FirebirdServerPreparedStatement actualPreparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1);
+        assertThat(actualPreparedStatement.getExactNumericParameterIndexes(), is(Collections.singleton(1)));
+    }
+    
+    @Test
+    void assertDescribeConcatenationParametersAsVarchar() throws Exception {
+        when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (id) SELECT id + 2 FROM foo_tbl WHERE ? || id = 'foo1' AND id || ? = 'foo1'");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(2));
+        for (FirebirdReturnColumnPacket each : actualReturnPacket.getDescribeBind()) {
+            FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+            each.write(payload);
+            verify(payload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+            verify(payload).writeInt4LE(32765);
+        }
+    }
+    
+    @Test
+    void assertDescribeInsertSelectCastParameters() throws Exception {
+        when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (id, content) SELECT CAST(? AS INTEGER), CAST(? AS VARCHAR(20)) FROM foo_tbl");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(2));
+        FirebirdPacketPayload integerPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(0).write(integerPayload);
+        verify(integerPayload).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue() + 1);
+        FirebirdPacketPayload varcharPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(1).write(varcharPayload);
+        verify(varcharPayload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(varcharPayload).writeInt4LE(80);
+    }
+    
+    @Test
+    void assertDescribeBetweenAndInCastParameters() throws Exception {
+        when(packet.getSQL()).thenReturn(
+                "INSERT INTO foo_tbl (id) SELECT id FROM foo_tbl WHERE id BETWEEN CAST(? AS INTEGER) AND CAST(? AS INTEGER) OR id IN (CAST(? AS INTEGER), CAST(? AS VARCHAR(5)))");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(4));
+        assertParameterType(actualReturnPacket.getDescribeBind().get(0), FirebirdBinaryColumnType.LONG);
+        assertParameterType(actualReturnPacket.getDescribeBind().get(1), FirebirdBinaryColumnType.LONG);
+        assertParameterType(actualReturnPacket.getDescribeBind().get(2), FirebirdBinaryColumnType.LONG);
+        FirebirdPacketPayload varcharPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(3).write(varcharPayload);
+        verify(varcharPayload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(varcharPayload).writeInt4LE(20);
+    }
+    
+    @Test
+    void assertDescribeCharacterCastParametersWithMultibyteLength() throws Exception {
+        when(packet.getSQL()).thenReturn("SELECT CAST(? AS VARCHAR(5) CHARACTER SET UTF8), CAST(? AS CHAR), CAST(? AS VARCHAR(10000)), CAST(? AS CHAR(32767) CHARACTER SET ISO8859_1) FROM foo_tbl");
+        mockDescribeBindTypeSubTypeAndLength();
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(4));
+        int varyingType = FirebirdBinaryColumnType.VARYING.getValue() + 1;
+        assertThat(getWrittenIntegers(actualReturnPacket.getDescribeBind().get(0)), is(Arrays.asList(varyingType, 4, 20)));
+        assertThat(getWrittenIntegers(actualReturnPacket.getDescribeBind().get(1)), is(Arrays.asList(varyingType, 4, 4)));
+        assertThat(getWrittenIntegers(actualReturnPacket.getDescribeBind().get(2)), is(Arrays.asList(varyingType, 4, 32765)));
+        assertThat(getWrittenIntegers(actualReturnPacket.getDescribeBind().get(3)), is(Arrays.asList(varyingType, 4, 32767)));
+    }
+    
+    private void mockDescribeBindTypeSubTypeAndLength() {
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.SUB_TYPE, FirebirdSQLInfoPacketType.SUB_TYPE, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH,
+                FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+    }
+    
+    private List<Integer> getWrittenIntegers(final FirebirdReturnColumnPacket packet) {
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        packet.write(payload);
+        ArgumentCaptor<Integer> captor = ArgumentCaptor.forClass(Integer.class);
+        verify(payload, atLeastOnce()).writeInt4LE(captor.capture());
+        return captor.getAllValues();
+    }
+    
+    @Test
+    void assertDescribeCharacterCastParametersWithSingleByteConnectionCharset() throws Exception {
+        when(connectionSession.getAttributeMap().attr(CommonConstants.CHARSET_ATTRIBUTE_KEY).get()).thenReturn(StandardCharsets.ISO_8859_1);
+        when(packet.getSQL()).thenReturn("SELECT CAST(? AS VARCHAR(20)), CAST(? AS CHAR), CAST(? AS CHAR(32767)) FROM foo_tbl");
+        mockDescribeBindTypeSubTypeAndLength();
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(3));
+        int varyingType = FirebirdBinaryColumnType.VARYING.getValue() + 1;
+        assertThat(getWrittenIntegers(actualReturnPacket.getDescribeBind().get(0)), is(Arrays.asList(varyingType, 0, 20)));
+        assertThat(getWrittenIntegers(actualReturnPacket.getDescribeBind().get(1)), is(Arrays.asList(varyingType, 0, 1)));
+        assertThat(getWrittenIntegers(actualReturnPacket.getDescribeBind().get(2)), is(Arrays.asList(varyingType, 0, 32767)));
+    }
+    
+    @Test
+    void assertDescribeBlobAndDomainCastParameters() throws Exception {
+        when(packet.getSQL()).thenReturn("SELECT CAST(? AS BLOB SUB_TYPE TEXT), CAST(? AS BLOB), CAST(? AS BLOB (80, 1)), CAST(? AS BLOB CHARACTER SET UTF8), CAST(? AS BLOB_NUMBER) FROM foo_tbl");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.SUB_TYPE, FirebirdSQLInfoPacketType.SUB_TYPE, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH,
+                FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(5));
+        FirebirdPacketPayload textBlobPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(0).write(textBlobPayload);
+        verify(textBlobPayload).writeInt4LE(FirebirdBinaryColumnType.BLOB.getValue() + 1);
+        verify(textBlobPayload).writeInt4LE(1);
+        FirebirdPacketPayload binaryBlobPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(1).write(binaryBlobPayload);
+        verify(binaryBlobPayload).writeInt4LE(FirebirdBinaryColumnType.BLOB.getValue() + 1);
+        verify(binaryBlobPayload).writeInt4LE(0);
+        FirebirdPacketPayload abbreviatedTextBlobPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(2).write(abbreviatedTextBlobPayload);
+        verify(abbreviatedTextBlobPayload).writeInt4LE(1);
+        FirebirdPacketPayload characterSetBlobPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(3).write(characterSetBlobPayload);
+        verify(characterSetBlobPayload).writeInt4LE(1);
+        FirebirdPacketPayload domainPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(4).write(domainPayload);
+        verify(domainPayload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(domainPayload).writeInt4LE(32765);
+    }
+    
+    @Test
+    void assertDescribeExactNumericAndTimeWithTimeZoneColumnParametersAsVarchar() throws Exception {
+        ShardingSphereColumn amountColumn = new ShardingSphereColumn("amount", Types.DECIMAL, false, false, true, true, false, true);
+        ShardingSphereColumn startTimeColumn = new ShardingSphereColumn("start_time", Types.TIME_WITH_TIMEZONE, false, false, true, true, false, true);
+        ProxyContext.getInstance().getContextManager().getDatabase("foo_db").getSchema("foo_db")
+                .putTable(new ShardingSphereTable("bar_tbl", Arrays.asList(amountColumn, startTimeColumn), Collections.emptyList(), Collections.emptyList()));
+        FirebirdNumericColumnScaleRegistry.refreshTable("foo_db", "bar_tbl", Collections.singletonMap("amount", 2));
+        when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (id) SELECT 1 FROM bar_tbl WHERE amount BETWEEN ? AND ? AND start_time = ?");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(3));
+        for (FirebirdReturnColumnPacket each : actualReturnPacket.getDescribeBind()) {
+            FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+            each.write(payload);
+            verify(payload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+            verify(payload).writeInt4LE(32765);
+        }
+        FirebirdServerPreparedStatement actualPreparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1);
+        assertThat(actualPreparedStatement.getExactNumericParameterIndexes(), is(new HashSet<>(Arrays.asList(0, 1))));
+        Map<Integer, Integer> expectedScales = new HashMap<>(2, 1F);
+        expectedScales.put(0, 2);
+        expectedScales.put(1, 2);
+        assertThat(actualPreparedStatement.getExactNumericParameterScales(), is(expectedScales));
+    }
+    
+    @Test
+    void assertDescribeExactNumericAndTimeWithTimeZoneCastParametersAsVarchar() throws Exception {
+        when(packet.getSQL()).thenReturn("SELECT CAST(? AS DECIMAL(10,2)), CAST(? AS NUMERIC(38,4)), CAST(? AS TIME WITH TIME ZONE) FROM foo_tbl");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(3));
+        for (FirebirdReturnColumnPacket each : actualReturnPacket.getDescribeBind()) {
+            FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+            each.write(payload);
+            verify(payload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+            verify(payload).writeInt4LE(32765);
+        }
+    }
+    
+    @Test
+    void assertDescribeFloatCastParametersByPrecision() throws Exception {
+        when(packet.getSQL()).thenReturn("SELECT CAST(? AS FLOAT(24)), CAST(? AS FLOAT(53)) FROM foo_tbl");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(2));
+        FirebirdPacketPayload floatPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(0).write(floatPayload);
+        verify(floatPayload).writeInt4LE(FirebirdBinaryColumnType.FLOAT.getValue() + 1);
+        verify(floatPayload).writeInt4LE(FirebirdBinaryColumnType.FLOAT.getLength());
+        FirebirdPacketPayload doublePayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(1).write(doublePayload);
+        verify(doublePayload).writeInt4LE(FirebirdBinaryColumnType.DOUBLE.getValue() + 1);
+        verify(doublePayload).writeInt4LE(FirebirdBinaryColumnType.DOUBLE.getLength());
+    }
+    
+    @Test
+    void assertDescribeInsertSelectParametersOfUnionWithThreeBranches() throws Exception {
+        String sql = "INSERT INTO foo_tbl (id) SELECT id FROM foo_tbl WHERE id = ? UNION ALL SELECT id FROM foo_tbl WHERE content = ? UNION ALL SELECT id FROM foo_tbl WHERE id = ?";
+        FirebirdPrepareStatementReturnPacket actual = describeBind(sql);
+        assertThat(actual.getDescribeBind().size(), is(3));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.LONG);
+        assertParameterType(actual.getDescribeBind().get(1), FirebirdBinaryColumnType.BLOB);
+        assertParameterType(actual.getDescribeBind().get(2), FirebirdBinaryColumnType.LONG);
+    }
+    
+    @Test
+    void assertDescribeInsertSelectReturningShorthand() throws Exception {
+        ShardingSphereColumn column = new ShardingSphereColumn("bar_id", Types.INTEGER, false, false, true, true, false, true);
+        ProxyContext.getInstance().getContextManager().getDatabase("foo_db").getSchema("foo_db")
+                .putTable(new ShardingSphereTable("bar_tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList()));
+        when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (id) SELECT bar_id FROM bar_tbl RETURNING *");
+        mockDescribeRequest(FirebirdSQLInfoPacketType.SELECT);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getType(), is(FirebirdSQLInfoReturnValue.SELECT));
         assertThat(actualReturnPacket.getDescribeSelect().size(), is(2));
         FirebirdPacketPayload idPayload = mock(FirebirdPacketPayload.class);
         actualReturnPacket.getDescribeSelect().get(0).write(idPayload);
