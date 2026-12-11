@@ -26,19 +26,19 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import lombok.SneakyThrows;
 import org.apache.shardingsphere.database.protocol.codec.PacketCodec;
 import org.apache.shardingsphere.database.protocol.constant.CommonConstants;
-import org.apache.shardingsphere.database.protocol.firebird.constant.FirebirdArchType;
 import org.apache.shardingsphere.database.protocol.firebird.constant.FirebirdConstant;
-import org.apache.shardingsphere.database.protocol.firebird.constant.buffer.type.FirebirdDatabaseParameterBufferType;
 import org.apache.shardingsphere.database.protocol.firebird.constant.protocol.FirebirdProtocolVersion;
+import org.apache.shardingsphere.database.protocol.firebird.packet.batches.FirebirdBatchRegistry;
+import org.apache.shardingsphere.database.protocol.firebird.packet.batches.FirebirdBatchStatement;
+import org.apache.shardingsphere.database.protocol.firebird.packet.batches.create.FirebirdBatchCreateCommandPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.batches.messages.FirebirdBatchColumnDescriptor;
+import org.apache.shardingsphere.database.protocol.firebird.packet.batches.messages.FirebirdBatchMessageCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacketFactory;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacketType;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchColumnDescriptor;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchCreateCommandPacket;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchMessageCommandPacket;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchRegistry;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchStatement;
-import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdGenericResponsePacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.commonresponses.generic.FirebirdGenericResponsePacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.databases.FirebirdDatabaseParameterBufferType;
+import org.apache.shardingsphere.database.protocol.firebird.packet.establishingconnection.FirebirdArchType;
+import org.apache.shardingsphere.database.protocol.firebird.packet.statements.rowdata.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.firebirdsql.gds.BlrConstants;
@@ -67,6 +67,7 @@ import java.util.stream.Stream;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -168,6 +169,43 @@ class FirebirdPacketCodecEngineTest {
     }
     
     @Test
+    void assertDecodeDisconnect() {
+        EmbeddedChannel channel = new EmbeddedChannel(new PacketCodec(codecEngine));
+        try {
+            channel.attr(FirebirdConstant.CURRENT_CONNECTION).set(1);
+            channel.writeInbound(Unpooled.buffer(Integer.BYTES).writeInt(FirebirdCommandPacketType.DISCONNECT.getValue()));
+            ByteBuf actual = channel.readInbound();
+            assertNotNull(actual);
+            try {
+                assertThat(actual.readableBytes(), is(Integer.BYTES));
+                assertThat(actual.readInt(), is(FirebirdCommandPacketType.DISCONNECT.getValue()));
+                assertTrue(channel.isActive());
+            } finally {
+                actual.release();
+            }
+        } finally {
+            channel.finishAndReleaseAll();
+        }
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("completeAuthenticationMessages")
+    void assertDecodeCompleteAuthenticationMessage(final FirebirdCommandPacketType commandType, final ByteBuf in) {
+        int expectedLength = in.readableBytes();
+        List<Object> out = new LinkedList<>();
+        codecEngine.decode(context, in, out);
+        assertThat(out.size(), is(1));
+        assertThat(((ByteBuf) out.get(0)).readableBytes(), is(expectedLength));
+    }
+    
+    private static Stream<Arguments> completeAuthenticationMessages() {
+        return Stream.of(
+                Arguments.of(FirebirdCommandPacketType.CONNECT, createConnectPacket()),
+                Arguments.of(FirebirdCommandPacketType.ATTACH, createAttachPacket()),
+                Arguments.of(FirebirdCommandPacketType.CONT_AUTH, Unpooled.buffer().writeInt(FirebirdCommandPacketType.CONT_AUTH.getValue()).writeInt(0).writeZero(8)));
+    }
+    
+    @Test
     void assertDecodeWithExpectedLength() {
         ByteBuf in = createCommandPacket(FirebirdCommandPacketType.PREPARE_STATEMENT, 8);
         List<Object> out = new LinkedList<>();
@@ -181,15 +219,17 @@ class FirebirdPacketCodecEngineTest {
     }
     
     @Test
-    void assertDecodeWithNonPositiveExpectedLength() {
+    void assertDecodeWithZeroExpectedLength() {
         ByteBuf in = createCommandPacket(FirebirdCommandPacketType.PREPARE_STATEMENT, 8);
         List<Object> out = new LinkedList<>();
-        assertTrue(in.maxCapacity() >= 8);
+        ChannelFuture errorResponseFuture = mock(ChannelFuture.class);
+        when(context.channel().writeAndFlush(any())).thenReturn(errorResponseFuture);
         try (MockedStatic<FirebirdCommandPacketFactory> ignored = mockExpectedLength(0)) {
             codecEngine.decode(context, in, out);
         }
-        assertThat(out.size(), is(1));
-        assertThat(((ByteBuf) out.get(0)).readableBytes(), is(8));
+        assertTrue(out.isEmpty());
+        assertThat(captureErrorResponse().getErrorCode(), is(335544382));
+        verify(errorResponseFuture).addListener(ChannelFutureListener.CLOSE);
     }
     
     @Test
