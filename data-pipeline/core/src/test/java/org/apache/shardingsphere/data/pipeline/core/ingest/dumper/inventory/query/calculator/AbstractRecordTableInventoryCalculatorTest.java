@@ -45,6 +45,7 @@ import java.sql.Types;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.Iterator;
@@ -165,9 +166,9 @@ class AbstractRecordTableInventoryCalculatorTest {
         when(connection.prepareStatement(OPEN_RANGE_SQL, ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY)).thenReturn(secondPage, thirdPage, fourthPage, lastPage, emptyPage);
         when(connection.prepareStatement(POINT_SQL, ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY))
                 .thenReturn(oversizedGroupQuery, secondTailQuery, thirdTailQuery, fourthTailQuery, lastTailQuery);
-        List<TestRow> expected = Stream.of(oversizedGroup, completeGroup, secondPageTail, thirdPageRows, fourthPageRows, lastPageRows).flatMap(Arrays::stream).collect(Collectors.toList());
+        Collection<TestRow> expected = Stream.of(oversizedGroup, completeGroup, secondPageTail, thirdPageRows, fourthPageRows, lastPageRows).flatMap(Arrays::stream).collect(Collectors.toList());
         Iterator<List<TestRow>> actual = new TestCalculator(3).calculate(createParameter(Range.closed("foo_a", "foo_f"))).iterator();
-        List<TestRow> actualRows = new ArrayList<>(expected.size());
+        Collection<TestRow> actualRows = new ArrayList<>(expected.size());
         for (int batch = 0; batch < 6; batch++) {
             actualRows.addAll(actual.next());
         }
