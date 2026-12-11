@@ -133,8 +133,7 @@ class AbstractRecordTableInventoryCalculatorTest {
         when(connection.prepareStatement(POINT_SQL, ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY)).thenReturn(firstTailGroup, nextTailGroup);
         Iterator<List<TestRow>> actual = new TestCalculator(1).calculate(createParameter(Range.closed("foo_key", "foo_next"))).iterator();
         assertThat(actual.next(), is(Arrays.asList(new TestRow("foo_key", 1), new TestRow("foo_key", 2))));
-        assertThat(actual.next(), is(Collections.singletonList(new TestRow("foo_key", 3))));
-        assertThat(actual.next(), is(Collections.singletonList(new TestRow("foo_next", 4))));
+        assertThat(actual.next(), is(Arrays.asList(new TestRow("foo_key", 3), new TestRow("foo_next", 4))));
         assertFalse(actual.hasNext());
         verify(initialPage).setObject(3, 2);
         verify(firstTailGroup).setObject(1, "foo_key");
