@@ -24,6 +24,7 @@ import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.available.WhereContextAvailable;
 import org.apache.shardingsphere.infra.binder.context.extractor.SQLStatementContextExtractor;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
+import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.exception.kernel.metadata.SchemaNotFoundException;
 import org.apache.shardingsphere.infra.exception.kernel.metadata.TableNotFoundException;
@@ -43,6 +44,7 @@ import org.apache.shardingsphere.sharding.util.ShardingValueTypeConvertUtils;
 import org.apache.shardingsphere.sql.parser.statement.core.extractor.ColumnExtractor;
 import org.apache.shardingsphere.sql.parser.statement.core.extractor.ExpressionExtractor;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.combine.CombineSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.AndPredicate;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
@@ -90,7 +92,7 @@ public final class WhereClauseShardingConditionEngine {
         for (WhereSegment each : SQLStatementContextExtractor.getAllWhereSegments(sqlStatementContext)) {
             result.addAll(createShardingConditions(each.getExpr(), params));
         }
-        return result;
+        return result.isEmpty() || isAllCombineBranchesContainShardingCondition(sqlStatementContext, result) ? result : Collections.emptyList();
     }
     
     private Collection<ShardingCondition> createShardingConditions(final ExpressionSegment expression, final List<Object> params) {
@@ -268,5 +270,43 @@ public final class WhereClauseShardingConditionEngine {
             }
         }
         return result;
+    }
+    
+    private boolean isAllCombineBranchesContainShardingCondition(final SQLStatementContext sqlStatementContext, final Collection<ShardingCondition> shardingConditions) {
+        Collection<Integer> shardingConditionStartIndexes = new HashSet<>(shardingConditions.size(), 1F);
+        for (ShardingCondition each : shardingConditions) {
+            shardingConditionStartIndexes.add(each.getStartIndex());
+        }
+        for (SelectStatementContext each : getCombineBranchContexts(sqlStatementContext)) {
+            if (!isContainsShardingCondition(each, shardingConditionStartIndexes) && !rule.getShardingLogicTableNames(each.getTablesContext().getTableNames()).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+    
+    private Collection<SelectStatementContext> getCombineBranchContexts(final SQLStatementContext sqlStatementContext) {
+        Collection<SelectStatementContext> selectStatementContexts = new LinkedList<>(SQLStatementContextExtractor.getAllSubqueryContexts(sqlStatementContext));
+        if (sqlStatementContext instanceof SelectStatementContext) {
+            selectStatementContexts.add((SelectStatementContext) sqlStatementContext);
+        }
+        Collection<SelectStatementContext> result = new LinkedList<>();
+        for (SelectStatementContext each : selectStatementContexts) {
+            if (each.isContainsCombine()) {
+                CombineSegment combine = each.getSqlStatement().getCombine().get();
+                result.add(each.getSubqueryContexts().get(combine.getLeft().getStartIndex()));
+                result.add(each.getSubqueryContexts().get(combine.getRight().getStartIndex()));
+            }
+        }
+        return result;
+    }
+    
+    private boolean isContainsShardingCondition(final SelectStatementContext combineBranchContext, final Collection<Integer> shardingConditionStartIndexes) {
+        for (WhereSegment each : SQLStatementContextExtractor.getAllWhereSegments(combineBranchContext)) {
+            if (shardingConditionStartIndexes.contains(each.getExpr().getStartIndex())) {
+                return true;
+            }
+        }
+        return false;
     }
 }
