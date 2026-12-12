@@ -68,7 +68,7 @@ public enum FirebirdCharacterSets {
     NONE(Charset::defaultCharset),
     OCTETS(Charset::defaultCharset, "BINARY"),
     
-    SJIS_0208(() -> Charset.forName("ISO-2022-JP")),
+    SJIS_0208(() -> Charset.forName("Shift_JIS")),
     UNICODE_FSS(() -> StandardCharsets.UTF_8),
     UTF8(() -> StandardCharsets.UTF_8),
     WIN1250(() -> Charset.forName("windows-1250")),

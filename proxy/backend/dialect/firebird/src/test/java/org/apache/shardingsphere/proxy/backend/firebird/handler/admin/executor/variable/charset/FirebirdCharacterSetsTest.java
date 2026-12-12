@@ -19,6 +19,7 @@ package org.apache.shardingsphere.proxy.backend.firebird.handler.admin.executor.
 
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.charset.UnsupportedCharsetException;
 
@@ -41,6 +42,14 @@ class FirebirdCharacterSetsTest {
     @Test
     void assertFindUTF8WithQuotes() {
         assertThat(FirebirdCharacterSets.findCharacterSet("'utf8'"), is(StandardCharsets.UTF_8));
+    }
+    
+    @Test
+    void assertFindSjis0208() {
+        Charset actualCharset = FirebirdCharacterSets.findCharacterSet("SJIS_0208");
+        assertThat(actualCharset, is(Charset.forName("Shift_JIS")));
+        String actualText = new String(new byte[]{(byte) 0x93, (byte) 0xFA, (byte) 0x96, (byte) 0x7B, (byte) 0x8C, (byte) 0xEA}, actualCharset);
+        assertThat(actualText, is("日本語"));
     }
     
     @Test
