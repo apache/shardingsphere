@@ -38,6 +38,7 @@ import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSp
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
+import org.apache.shardingsphere.proxy.backend.postgresql.connector.jdbc.PostgreSQLJDBCResultMetadataChecker;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.postgresql.command.PortalContext;
@@ -101,6 +102,7 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
     private List<DatabasePacket> describePreparedStatement() throws SQLException {
         List<DatabasePacket> result = new ArrayList<>(2);
         PostgreSQLServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(packet.getName());
+        preparedStatement.getSqlStatementContext().getTablesContext().checkMetadata();
         if (preparedStatement.getParameterTypes().stream().anyMatch(each -> PostgreSQLBinaryColumnType.UNSPECIFIED == each) || !preparedStatement.describeRows().isPresent()) {
             tryDescribePreparedStatement(preparedStatement);
         }
@@ -239,7 +241,7 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
     
     private Map<Integer, Integer> loadColumnTypeOIDs(final PostgreSQLServerPreparedStatement preparedStatement, final int expectedColumnCount) throws SQLException {
         try (PreparedStatement actualPreparedStatement = PostgreSQLPreparedStatementMetadataFactory.load(connectionSession, preparedStatement, Collections.emptyList())) {
-            ResultSetMetaData metaData = actualPreparedStatement.getMetaData();
+            ResultSetMetaData metaData = PostgreSQLJDBCResultMetadataChecker.getResultSetMetaData(actualPreparedStatement);
             return null == metaData || expectedColumnCount != metaData.getColumnCount()
                     ? Collections.emptyMap()
                     : ColumnTypeOIDLoader.load(actualPreparedStatement.getConnection(), metaData, columnTypeOIDResolver);
@@ -257,7 +259,7 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
         if (logicPreparedStatement.describeRows().isPresent()) {
             return;
         }
-        ResultSetMetaData resultSetMetaData = actualPreparedStatement.getMetaData();
+        ResultSetMetaData resultSetMetaData = PostgreSQLJDBCResultMetadataChecker.getResultSetMetaData(actualPreparedStatement);
         if (null == resultSetMetaData) {
             logicPreparedStatement.setRowDescription(PostgreSQLNoDataPacket.getInstance());
             return;

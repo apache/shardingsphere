@@ -20,18 +20,26 @@ package org.apache.shardingsphere.infra.metadata.database.schema.manager;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.TableType;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicyFactory;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
+import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
+import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
+import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
+import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereIndex;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.sql.Types;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Properties;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -101,6 +109,18 @@ class GenericSchemaManagerTest {
     }
     
     @Test
+    void assertGetToBeAddedTablesWithChangedIndexColumns() {
+        Collection<ShardingSphereColumn> columns = Stream.of("foo_col", "bar_col", "foo_col, bar_col")
+                .map(each -> new ShardingSphereColumn(each, Types.INTEGER, false, false, false, true, false, true)).collect(Collectors.toList());
+        ShardingSphereIndex singleColumn = new ShardingSphereIndex("foo_idx", Collections.singletonList("foo_col, bar_col"), false);
+        ShardingSphereIndex composite = new ShardingSphereIndex("foo_idx", Arrays.asList("foo_col", "bar_col"), false);
+        ShardingSphereTable currentTable = new ShardingSphereTable("foo_tbl", columns, Collections.singleton(singleColumn), Collections.emptyList());
+        ShardingSphereTable reloadTable = new ShardingSphereTable("foo_tbl", columns, Collections.singleton(composite), Collections.emptyList());
+        Collection<ShardingSphereTable> actual = GenericSchemaManager.getToBeAddedTables(createSchema("foo_schema", reloadTable), createSchema("foo_schema", currentTable));
+        assertThat(actual, is(Collections.singletonList(reloadTable)));
+    }
+    
+    @Test
     void assertGetToBeDroppedTables() {
         assertThat(GenericSchemaManager.getToBeDroppedTables(createSchema("foo_schema"), createSchema("foo_schema", createTable("foo_tbl", TableType.TABLE)))
                 .stream().map(ShardingSphereTable::getName).collect(Collectors.toSet()), is(Collections.singleton("foo_tbl")));
@@ -120,11 +140,13 @@ class GenericSchemaManagerTest {
     
     @Test
     void assertGetToBeDroppedSchemaNames() {
-        ShardingSphereDatabase currentDatabase = mock(ShardingSphereDatabase.class);
-        when(currentDatabase.getAllSchemas()).thenReturn(Stream.of(createSchema("foo_schema"), createSchema("bar_schema")).collect(Collectors.toList()));
-        ShardingSphereDatabase reloadDatabase = mock(ShardingSphereDatabase.class);
-        when(reloadDatabase.containsSchema("foo_schema")).thenReturn(true);
-        assertThat(GenericSchemaManager.getToBeDroppedSchemaNames(reloadDatabase, currentDatabase), is(Collections.singleton("bar_schema")));
+        DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+        ShardingSphereSchema retainedSchema = new ShardingSphereSchema("Foo_Schema", databaseType);
+        ShardingSphereDatabase currentDatabase = new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
+                Arrays.asList(retainedSchema, new ShardingSphereSchema("foo_schema", databaseType)), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase reloadDatabase = new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
+                Collections.singleton(retainedSchema), new ConfigurationProperties(new Properties()));
+        assertThat(GenericSchemaManager.getToBeDroppedSchemaNames(reloadDatabase, currentDatabase), is(Collections.singleton("foo_schema")));
     }
     
     private static Stream<Arguments> getToBeAddedTablesArguments() {

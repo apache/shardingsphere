@@ -87,6 +87,16 @@ public final class IdentifierIndex<T> {
     }
     
     /**
+     * Get metadata object by actual name without applying identifier case rules.
+     *
+     * @param name actual name
+     * @return matched metadata object or {@code null} if absent
+     */
+    public T getByActualName(final String name) {
+        return snapshot.getExactValues().get(name);
+    }
+    
+    /**
      * Put metadata object by actual name.
      *
      * @param name actual name

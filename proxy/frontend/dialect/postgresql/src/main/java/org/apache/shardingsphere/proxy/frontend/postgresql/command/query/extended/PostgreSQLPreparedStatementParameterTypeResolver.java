@@ -20,6 +20,7 @@ package org.apache.shardingsphere.proxy.frontend.postgresql.command.query.extend
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.PostgreSQLBinaryColumnType;
+import org.apache.shardingsphere.proxy.backend.postgresql.connector.jdbc.PostgreSQLJDBCResultMetadataChecker;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 
 import java.sql.ParameterMetaData;
@@ -61,7 +62,7 @@ public final class PostgreSQLPreparedStatementParameterTypeResolver {
         if (!hasUnspecifiedParameterTypes(preparedStatement)) {
             return;
         }
-        ParameterMetaData parameterMetaData = actualPreparedStatement.getParameterMetaData();
+        ParameterMetaData parameterMetaData = PostgreSQLJDBCResultMetadataChecker.getParameterMetaData(actualPreparedStatement);
         for (int i = 0; i < preparedStatement.getSqlStatementContext().getSqlStatement().getParameterCount(); i++) {
             if (PostgreSQLBinaryColumnType.UNSPECIFIED == preparedStatement.getParameterTypes().get(i)) {
                 preparedStatement.getParameterTypes().set(i, PostgreSQLBinaryColumnType.valueOfJDBCType(parameterMetaData.getParameterType(i + 1), parameterMetaData.getParameterTypeName(i + 1)));
