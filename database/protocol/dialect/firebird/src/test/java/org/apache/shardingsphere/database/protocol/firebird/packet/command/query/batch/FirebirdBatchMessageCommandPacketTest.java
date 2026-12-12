@@ -68,15 +68,15 @@ class FirebirdBatchMessageCommandPacketTest {
         assertThat((byte[]) actual.get(0).get(0), is(new byte[]{0, (byte) 0xFF, (byte) 0x80}));
     }
     
+    private FirebirdBatchMessageCommandPacket createPacket(final ByteBuf data) {
+        return new FirebirdBatchMessageCommandPacket(new FirebirdPacketPayload(Unpooled.buffer().writeZero(4).writeInt(42).writeInt(1).writeBytes(data), StandardCharsets.UTF_8));
+    }
+    
     @Test
     void assertReadParameterValuesWithOctetsVarying() {
         ByteBuf data = Unpooled.buffer().writeByte(0).writeZero(3).writeInt(3).writeBytes(new byte[]{0, (byte) 0xFF, (byte) 0x80}).writeZero(1);
         FirebirdBatchColumnDescriptor descriptor = new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.VARYING, 5, ISCConstants.CS_BINARY, 0);
         List<List<Object>> actual = createPacket(data).readParameterValues(Collections.singletonList(descriptor));
         assertThat((byte[]) actual.get(0).get(0), is(new byte[]{0, (byte) 0xFF, (byte) 0x80}));
-    }
-    
-    private FirebirdBatchMessageCommandPacket createPacket(final ByteBuf data) {
-        return new FirebirdBatchMessageCommandPacket(new FirebirdPacketPayload(Unpooled.buffer().writeZero(4).writeInt(42).writeInt(1).writeBytes(data), StandardCharsets.UTF_8));
     }
 }
