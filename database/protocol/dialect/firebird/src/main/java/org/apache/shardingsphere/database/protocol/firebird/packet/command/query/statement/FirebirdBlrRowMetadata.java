@@ -63,18 +63,31 @@ public final class FirebirdBlrRowMetadata {
         while (blrType != BlrConstants.blr_end) {
             FirebirdBinaryColumnType type = FirebirdBinaryColumnType.valueOfBLRType(blrType);
             columnTypes.add(type);
+            columnLengths.add(getColumnLength(buffer, type));
             if (FirebirdBinaryColumnType.VARYING == type || FirebirdBinaryColumnType.TEXT == type) {
                 columnCharsets.add(buffer.readUnsignedShortLE());
-                columnLengths.add(buffer.readUnsignedShortLE());
+                buffer.skipBytes(2);
             } else {
                 columnCharsets.add(0);
-                columnLengths.add(0);
                 buffer.skipBytes(getSkipCount(type));
             }
             buffer.skipBytes(2);
             blrType = buffer.readUnsignedByte();
         }
         return new FirebirdBlrRowMetadata(blrBuffer.readableBytes(), columnTypes, columnCharsets, columnLengths);
+    }
+    
+    private static int getColumnLength(final ByteBuf buffer, final FirebirdBinaryColumnType type) {
+        switch (type) {
+            case VARYING:
+            case TEXT:
+                return buffer.getUnsignedShortLE(buffer.readerIndex() + 2);
+            case LEGACY_TEXT:
+            case LEGACY_VARYING:
+                return buffer.getUnsignedShortLE(buffer.readerIndex());
+            default:
+                return 0;
+        }
     }
     
     private static int getSkipCount(final FirebirdBinaryColumnType type) {

@@ -29,6 +29,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.firebirdsql.gds.ISCConstants;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,6 +53,8 @@ public final class FirebirdExecuteStatementPacket extends FirebirdCommandPacket 
     private final List<Object> parameterValues = new ArrayList<>();
     
     private final List<FirebirdBinaryColumnType> returnColumns = new ArrayList<>();
+    
+    private @Nullable FirebirdBlrRowMetadata outputMetadata;
     
     private int outputMessageNumber;
     
@@ -85,7 +88,8 @@ public final class FirebirdExecuteStatementPacket extends FirebirdCommandPacket 
             }
         }
         if (isStoredProcedure()) {
-            returnColumns.addAll(FirebirdBlrRowMetadata.parseBLR(payload.readBuffer()).getColumnTypes());
+            outputMetadata = FirebirdBlrRowMetadata.parseBLR(payload.readBuffer());
+            returnColumns.addAll(outputMetadata.getColumnTypes());
             outputMessageNumber = payload.readInt4();
         }
         if (protocolVersion.getCode() >= FirebirdProtocolVersion.PROTOCOL_VERSION16.getCode()) {

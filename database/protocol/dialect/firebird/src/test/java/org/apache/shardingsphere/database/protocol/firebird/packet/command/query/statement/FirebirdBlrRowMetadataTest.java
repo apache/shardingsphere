@@ -22,8 +22,12 @@ import io.netty.buffer.Unpooled;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.firebirdsql.gds.BlrConstants;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.Arrays;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -37,6 +41,8 @@ class FirebirdBlrRowMetadataTest {
         FirebirdBlrRowMetadata actual = FirebirdBlrRowMetadata.parseBLR(Unpooled.EMPTY_BUFFER);
         assertThat(actual.getLength(), is(0));
         assertTrue(actual.getColumnTypes().isEmpty());
+        assertTrue(actual.getColumnCharsets().isEmpty());
+        assertTrue(actual.getColumnLengths().isEmpty());
     }
     
     @Test
@@ -47,13 +53,28 @@ class FirebirdBlrRowMetadataTest {
     }
     
     @Test
+    void assertParseStringLengths() {
+        ByteBuf blr = Unpooled.buffer().writeByte(BlrConstants.blr_version5).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0).writeShortLE(4)
+                .writeByte(BlrConstants.blr_varying2).writeShortLE(4).writeShortLE(1025).writeByte(BlrConstants.blr_short).writeByte(0).writeByte(BlrConstants.blr_text).writeShortLE(513)
+                .writeByte(BlrConstants.blr_short).writeByte(0).writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc);
+        try {
+            FirebirdBlrRowMetadata actual = FirebirdBlrRowMetadata.parseBLR(blr);
+            assertThat(actual.getColumnTypes(), is(Arrays.asList(FirebirdBinaryColumnType.VARYING, FirebirdBinaryColumnType.LEGACY_TEXT)));
+            assertThat(actual.getColumnLengths(), is(Arrays.asList(1025, 513)));
+        } finally {
+            blr.release();
+        }
+    }
+    
+    @Test
     void assertParseBLRWithTextCharsetsAndLengths() {
-        ByteBuf blr = Unpooled.buffer().writeZero(4).writeByte(6).writeByte(0).writeByte(BlrConstants.blr_text2).writeShortLE(1).writeShortLE(4).writeZero(2).writeByte(BlrConstants.blr_varying2)
-                .writeShortLE(4).writeShortLE(300).writeZero(2).writeByte(BlrConstants.blr_long).writeZero(3).writeByte(BlrConstants.blr_end);
+        ByteBuf blr = Unpooled.buffer().writeZero(4).writeByte(8).writeByte(0).writeByte(BlrConstants.blr_text2).writeShortLE(1).writeShortLE(4).writeZero(2).writeByte(BlrConstants.blr_varying2)
+                .writeShortLE(4).writeShortLE(300).writeZero(2).writeByte(BlrConstants.blr_varying).writeShortLE(65535).writeZero(2).writeByte(BlrConstants.blr_long).writeZero(3)
+                .writeByte(BlrConstants.blr_end);
         FirebirdBlrRowMetadata actual = FirebirdBlrRowMetadata.parseBLR(blr);
-        assertThat(actual.getColumnTypes(), is(Arrays.asList(FirebirdBinaryColumnType.TEXT, FirebirdBinaryColumnType.VARYING, FirebirdBinaryColumnType.LONG)));
-        assertThat(actual.getColumnCharsets(), is(Arrays.asList(1, 4, 0)));
-        assertThat(actual.getColumnLengths(), is(Arrays.asList(4, 300, 0)));
+        assertThat(actual.getColumnTypes(), is(Arrays.asList(FirebirdBinaryColumnType.TEXT, FirebirdBinaryColumnType.VARYING, FirebirdBinaryColumnType.LEGACY_VARYING, FirebirdBinaryColumnType.LONG)));
+        assertThat(actual.getColumnCharsets(), is(Arrays.asList(1, 4, 0, 0)));
+        assertThat(actual.getColumnLengths(), is(Arrays.asList(4, 300, 65535, 0)));
     }
     
     @Test
@@ -61,14 +82,34 @@ class FirebirdBlrRowMetadataTest {
         ByteBuf blr = Unpooled.buffer().writeByte(99);
         blr.writeBytes(createBlr());
         blr.readerIndex(1);
-        FirebirdBlrRowMetadata.parseBLR(blr);
+        FirebirdBlrRowMetadata actual = FirebirdBlrRowMetadata.parseBLR(blr);
+        assertThat(actual.getLength(), is(21));
         assertThat(blr.readerIndex(), is(1));
+        assertThat(blr.writerIndex(), is(22));
+        assertThat(blr.refCnt(), is(1));
     }
     
-    @Test
-    void assertParseBLRWhenTruncated() {
-        ByteBuf blr = Unpooled.buffer().writeZero(4);
-        assertThrows(IndexOutOfBoundsException.class, () -> FirebirdBlrRowMetadata.parseBLR(blr));
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("assertParseBLRWhenTruncatedArguments")
+    void assertParseBLRWhenTruncated(final String name, final byte[] bytes) {
+        ByteBuf blr = Unpooled.wrappedBuffer(bytes);
+        try {
+            assertThrows(IndexOutOfBoundsException.class, () -> FirebirdBlrRowMetadata.parseBLR(blr));
+            assertThat(blr.readerIndex(), is(0));
+            assertThat(blr.writerIndex(), is(bytes.length));
+            assertThat(blr.refCnt(), is(1));
+        } finally {
+            blr.release();
+        }
+    }
+    
+    private static Stream<Arguments> assertParseBLRWhenTruncatedArguments() {
+        return Stream.of(
+                Arguments.of("header", new byte[4]),
+                Arguments.of("text2_length", new byte[]{0, 0, 0, 0, 2, 0, BlrConstants.blr_text2, 4, 0, 1}),
+                Arguments.of("varying2_length", new byte[]{0, 0, 0, 0, 2, 0, BlrConstants.blr_varying2, 4, 0, 1}),
+                Arguments.of("text_length", new byte[]{0, 0, 0, 0, 2, 0, BlrConstants.blr_text, 1}),
+                Arguments.of("varying_length", new byte[]{0, 0, 0, 0, 2, 0, BlrConstants.blr_varying, 1}));
     }
     
     private ByteBuf createBlr() {
