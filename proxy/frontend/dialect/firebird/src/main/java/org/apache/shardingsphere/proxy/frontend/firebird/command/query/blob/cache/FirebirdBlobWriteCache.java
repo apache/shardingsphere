@@ -21,6 +21,9 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
+import java.util.Collection;
+import java.util.Iterator;
+import java.util.LinkedList;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -76,10 +79,11 @@ public final class FirebirdBlobWriteCache {
      * @param connectionId connection id
      * @param blobHandle blob handle
      * @param blobId blob id
+     * @param transactionId transaction id
      * @param streamBlob whether the BLOB is a stream BLOB
      */
-    public void registerBlob(final int connectionId, final int blobHandle, final long blobId, final boolean streamBlob) {
-        FirebirdBlobWrite write = new FirebirdBlobWrite(blobHandle, blobId, streamBlob);
+    public void registerBlob(final int connectionId, final int blobHandle, final long blobId, final int transactionId, final boolean streamBlob) {
+        FirebirdBlobWrite write = new FirebirdBlobWrite(blobHandle, blobId, transactionId, streamBlob);
         getHandleMap(connectionId).put(blobHandle, write);
         getIdMap(connectionId).put(blobId, write);
     }
@@ -156,15 +160,16 @@ public final class FirebirdBlobWriteCache {
     }
     
     /**
-     * Check if write is closed.
+     * Check if write is closed and created by transaction.
      *
      * @param connectionId connection id
+     * @param transactionId transaction id
      * @param blobId blob id
-     * @return whether write is closed
+     * @return whether write is closed and created by transaction
      */
-    public boolean isClosed(final int connectionId, final long blobId) {
+    public boolean isClosedInTransaction(final int connectionId, final int transactionId, final long blobId) {
         FirebirdBlobWrite write = getIdMap(connectionId).get(blobId);
-        return null != write && write.isClosed();
+        return null != write && write.isClosed() && transactionId == write.getTransactionId();
     }
     
     /**
@@ -191,6 +196,28 @@ public final class FirebirdBlobWriteCache {
         if (null != write) {
             getHandleMap(connectionId).remove(write.getBlobHandle(), write);
         }
+    }
+    
+    /**
+     * Remove writes created by transaction.
+     *
+     * @param connectionId connection id
+     * @param transactionId transaction id
+     * @return handles of removed writes that are not closed
+     */
+    public Collection<Integer> removeWrites(final int connectionId, final int transactionId) {
+        Collection<Integer> result = new LinkedList<>();
+        Map<Integer, FirebirdBlobWrite> handleMap = getHandleMap(connectionId);
+        for (Iterator<FirebirdBlobWrite> iterator = getIdMap(connectionId).values().iterator(); iterator.hasNext();) {
+            FirebirdBlobWrite each = iterator.next();
+            if (transactionId == each.getTransactionId()) {
+                iterator.remove();
+                if (handleMap.remove(each.getBlobHandle(), each)) {
+                    result.add(each.getBlobHandle());
+                }
+            }
+        }
+        return result;
     }
     
     private Map<Integer, FirebirdBlobWrite> getHandleMap(final int connectionId) {

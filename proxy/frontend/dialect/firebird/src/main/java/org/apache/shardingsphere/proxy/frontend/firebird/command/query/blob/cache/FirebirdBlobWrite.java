@@ -32,6 +32,9 @@ public final class FirebirdBlobWrite {
     private final long blobId;
     
     @Getter
+    private final int transactionId;
+    
+    @Getter
     private final boolean streamBlob;
     
     private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
