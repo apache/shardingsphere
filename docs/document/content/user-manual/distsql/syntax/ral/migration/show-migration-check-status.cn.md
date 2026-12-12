@@ -37,6 +37,7 @@ migrationJobId ::=
 | result                        | 校验结果      |
 | check_failed_tables           | 校验失败的表    |
 | ignored_tables                | 忽略的表      |
+| status                        | 校验作业状态    |
 | active                        | 校验作业是否活跃  |
 | inventory_finished_percentage | 存量校验完成度   |
 | inventory_remaining_seconds   | 存量校验剩余时间  |
