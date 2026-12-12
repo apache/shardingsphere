@@ -22,10 +22,12 @@ import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.PostgreSQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.bind.PostgreSQLBindCompletePacket;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.bind.PostgreSQLComBindPacket;
+import org.apache.shardingsphere.infra.binder.context.segment.table.TablesContext;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.CommonSQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
+import org.apache.shardingsphere.infra.exception.kernel.metadata.StaleStatementMetadataException;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.unit.StorageUnit;
@@ -36,10 +38,12 @@ import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSp
 import org.apache.shardingsphere.infra.metadata.user.Grantee;
 import org.apache.shardingsphere.infra.parser.ShardingSphereSQLParserEngine;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
+import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.proxy.backend.connector.ProxyDatabaseConnectionManager;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
+import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandlerFactory;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.backend.session.ServerPreparedStatementRegistry;
@@ -75,14 +79,20 @@ import java.util.Properties;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.sameInstance;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -140,6 +150,78 @@ class PostgreSQLComBindExecutorTest {
         assertThat(actual.size(), is(1));
         assertThat(actual.iterator().next(), is(PostgreSQLBindCompletePacket.getInstance()));
         verify(portalContext).add(any(Portal.class));
+    }
+    
+    @Test
+    void assertExecuteBindWithStaleMetadata() throws SQLException {
+        ShardingSphereSchema schema = prepareBindWithBoundTable();
+        PostgreSQLServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement("S_1");
+        Collection<DatabasePacket> actual = executor.execute();
+        assertThat(actual.iterator().next(), is(PostgreSQLBindCompletePacket.getInstance()));
+        assertThat(preparedStatement.getParameterTypes(), is(Collections.singletonList(PostgreSQLBinaryColumnType.INT4)));
+        schema.removeTable("t_order");
+        assertThrows(StaleStatementMetadataException.class, executor::execute);
+        verify(bindPacket).readParameters(anyList());
+        verify(portalContext).add(any(Portal.class));
+    }
+    
+    private ShardingSphereSchema prepareBindWithBoundTable() throws SQLException {
+        when(connectionSession.getServerPreparedStatementRegistry()).thenReturn(new ServerPreparedStatementRegistry());
+        ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
+        when(databaseConnectionManager.getConnectionSession()).thenReturn(connectionSession);
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(databaseConnectionManager);
+        when(connectionSession.getCurrentDatabaseName()).thenReturn(DATABASE_NAME);
+        when(connectionSession.getUsedDatabaseName()).thenReturn(DATABASE_NAME);
+        ConnectionContext connectionContext = mockConnectionContext();
+        when(connectionSession.getConnectionContext()).thenReturn(connectionContext);
+        SQLStatementContext sqlStatementContext = mock(SelectStatementContext.class);
+        when(sqlStatementContext.getSqlStatement()).thenReturn(parserEngine.parse(SQL, false));
+        TablesContext tablesContext = new TablesContext(Collections.emptyList());
+        when(sqlStatementContext.getTablesContext()).thenReturn(tablesContext);
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(SQL, sqlStatementContext, new HintValueContext(),
+                Arrays.asList(PostgreSQLBinaryColumnType.UNSPECIFIED), Collections.singletonList(0));
+        connectionSession.getServerPreparedStatementRegistry().addPreparedStatement("S_1", preparedStatement);
+        when(bindPacket.getStatementId()).thenReturn("S_1");
+        when(bindPacket.getPortal()).thenReturn("C_1");
+        when(bindPacket.readParameters(anyList())).thenReturn(Collections.singletonList(1));
+        ContextManager contextManager = mockContextManager();
+        when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
+        prepareJDBCBackendConnectionWithParamTypes(databaseConnectionManager);
+        ShardingSphereTable table = new ShardingSphereTable("t_order", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        tablesContext.getBoundTables().add(table);
+        return new ShardingSphereSchema("public", databaseType, Collections.singleton(table), Collections.emptyList());
+    }
+    
+    @Test
+    void assertExecuteBindWithMetadataChangeDuringPortalCreation() throws SQLException {
+        ShardingSphereSchema schema = prepareBindWithBoundTable();
+        ProxyBackendHandler handler = mock(ProxyBackendHandler.class);
+        when(ProxyBackendHandlerFactory.newInstance(eq(databaseType), any(QueryContext.class), eq(connectionSession), eq(true))).thenAnswer(invocation -> {
+            schema.removeTable("t_order");
+            return handler;
+        });
+        PortalContext portals = new PortalContext();
+        assertThrows(StaleStatementMetadataException.class, new PostgreSQLComBindExecutor(portals, bindPacket, connectionSession)::execute);
+        assertNull(portals.get("C_1"));
+        verify(handler, never()).execute();
+        verify(handler).close();
+    }
+    
+    @Test
+    void assertExecuteBindWithStalePortalCloseFailure() throws SQLException {
+        prepareBindWithBoundTable();
+        ProxyBackendHandler handler = mock(ProxyBackendHandler.class);
+        when(ProxyBackendHandlerFactory.newInstance(eq(databaseType), any(QueryContext.class), eq(connectionSession), eq(true))).thenReturn(handler);
+        StaleStatementMetadataException expected = new StaleStatementMetadataException();
+        when(handler.execute()).thenThrow(expected);
+        SQLException expectedCloseException = new SQLException();
+        doThrow(expectedCloseException).when(handler).close();
+        PortalContext portals = new PortalContext();
+        StaleStatementMetadataException actual = assertThrows(StaleStatementMetadataException.class, new PostgreSQLComBindExecutor(portals, bindPacket, connectionSession)::execute);
+        assertThat(actual, sameInstance(expected));
+        assertThat(actual.getSuppressed().length, is(1));
+        assertThat(actual.getSuppressed()[0], sameInstance(expectedCloseException));
+        assertNull(portals.get("C_1"));
     }
     
     @Test

@@ -115,6 +115,15 @@ class IdentifierIndexTest {
     }
     
     @Test
+    void assertGetByActualNameWithNormalizedLookup() {
+        IdentifierIndex<String> index = new IdentifierIndex<>(new DatabaseIdentifierContext(new IdentifierCasePolicySet(createPostgreSQLRule())), IdentifierScope.TABLE);
+        index.put("Foo", "value_1");
+        index.put("foo", "value_2");
+        assertThat(index.getByActualName("Foo"), is("value_1"));
+        assertNull(index.getByActualName("FOO"));
+    }
+    
+    @Test
     void assertFindWithNormalizedLookupIgnoresNonMatchingStoredCase() {
         IdentifierIndex<String> index = new IdentifierIndex<>(new DatabaseIdentifierContext(new IdentifierCasePolicySet(createPostgreSQLRule())), IdentifierScope.TABLE);
         Map<String, String> values = new LinkedHashMap<>(2, 1F);

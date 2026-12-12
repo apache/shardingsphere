@@ -68,7 +68,7 @@ public final class GenericSchemaManager {
     
     private static boolean isNotExistingOrChanged(final ShardingSphereTable reloadTable, final Map<String, ShardingSphereTable> currentTables) {
         ShardingSphereTable currentTable = currentTables.get(reloadTable.getName());
-        return null == currentTable || !reloadTable.toString().equals(currentTable.toString());
+        return null == currentTable || !reloadTable.hasSameStructure(currentTable);
     }
     
     /**
@@ -113,6 +113,6 @@ public final class GenericSchemaManager {
      * @return to be dropped schema names
      */
     public static Collection<String> getToBeDroppedSchemaNames(final ShardingSphereDatabase reloadDatabase, final ShardingSphereDatabase currentDatabase) {
-        return currentDatabase.getAllSchemas().stream().map(ShardingSphereSchema::getName).filter(each -> !reloadDatabase.containsSchema(each)).collect(Collectors.toSet());
+        return currentDatabase.getAllSchemas().stream().map(ShardingSphereSchema::getName).filter(each -> null == reloadDatabase.getSchemaByActualName(each)).collect(Collectors.toSet());
     }
 }

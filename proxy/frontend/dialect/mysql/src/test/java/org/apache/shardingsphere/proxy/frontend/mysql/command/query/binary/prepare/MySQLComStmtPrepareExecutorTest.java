@@ -41,6 +41,7 @@ import org.apache.shardingsphere.infra.binder.context.statement.type.dml.UpdateS
 import org.apache.shardingsphere.infra.binder.engine.SQLBindEngine;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.exception.kernel.metadata.PreparedStatementMetadataResolutionException;
+import org.apache.shardingsphere.infra.exception.kernel.metadata.StaleStatementMetadataException;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
@@ -93,6 +94,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -124,6 +126,68 @@ class MySQLComStmtPrepareExecutorTest {
     void setup() {
         when(connectionSession.getServerPreparedStatementRegistry()).thenReturn(new ServerPreparedStatementRegistry());
         when(connectionSession.getAttributeMap().attr(MySQLConstants.CHARACTER_SET_ATTRIBUTE_KEY).get()).thenReturn(MySQLCharacterSets.UTF8MB4_UNICODE_CI);
+    }
+    
+    @Test
+    void assertPrepareWildcardLocallyWithFederation() throws SQLException {
+        when(packet.getSQL()).thenReturn("SELECT * FROM foo_db.user FOR UPDATE");
+        when(packet.getHintValueContext()).thenReturn(new HintValueContext());
+        when(connectionSession.getConnectionId()).thenReturn(16);
+        MySQLStatementIdGenerator.getInstance().registerConnection(16);
+        try {
+            ContextManager contextManager = mockContextManager();
+            when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
+            SQLFederationRule sqlFederationRule = contextManager.getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getSingleRule(SQLFederationRule.class);
+            when(sqlFederationRule.isSqlFederationEnabled()).thenReturn(true);
+            when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt(), anyBoolean(),
+                    anyCollection())).thenThrow(AssertionError.class);
+            Iterator<DatabasePacket> actualIterator = new MySQLComStmtPrepareExecutor(packet, connectionSession).execute().iterator();
+            assertThat(getPrepareOKColumnCount((MySQLComStmtPrepareOKPacket) actualIterator.next()), is(3));
+            assertLocalProjectionPacket((MySQLColumnDefinition41Packet) actualIterator.next(), MySQLBinaryColumnType.DATE);
+            assertLocalProjectionPacket((MySQLColumnDefinition41Packet) actualIterator.next(), MySQLBinaryColumnType.TIMESTAMP);
+            assertLocalProjectionPacket((MySQLColumnDefinition41Packet) actualIterator.next(), MySQLBinaryColumnType.TIMESTAMP);
+            assertThat(actualIterator.next(), isA(MySQLEofPacket.class));
+            assertFalse(actualIterator.hasNext());
+            assertThat(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1).getSql(), is("SELECT * FROM foo_db.user FOR UPDATE"));
+            verify(connectionSession, never()).getDatabaseConnectionManager();
+        } finally {
+            MySQLStatementIdGenerator.getInstance().unregisterConnection(16);
+        }
+    }
+    
+    private int getPrepareOKColumnCount(final MySQLComStmtPrepareOKPacket packet) {
+        ByteBuf byteBuf = Unpooled.buffer();
+        try {
+            MySQLPacketPayload payload = new MySQLPacketPayload(byteBuf, StandardCharsets.UTF_8);
+            packet.write(payload);
+            payload.readInt1();
+            payload.readInt4();
+            return payload.readInt2();
+        } finally {
+            byteBuf.release();
+        }
+    }
+    
+    @Test
+    void assertPrepareWildcardWhenTableRemovedDuringMetadataResolution() throws SQLException {
+        when(packet.getSQL()).thenReturn("SELECT * FROM foo_db.user FOR UPDATE");
+        when(packet.getHintValueContext()).thenReturn(new HintValueContext());
+        when(connectionSession.getConnectionId()).thenReturn(16);
+        ContextManager contextManager = mockContextManager();
+        when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
+        ShardingSphereSchema schema = contextManager.getMetaDataContexts().getMetaData().getDatabase("foo_db").getSchema("foo_db");
+        when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt(), eq(true),
+                anyCollection())).thenAnswer(invocation -> {
+                    schema.removeTable("user");
+                    return invocation.getArgument(5);
+                });
+        MySQLStatementIdGenerator.getInstance().registerConnection(16);
+        try {
+            assertThrows(StaleStatementMetadataException.class, () -> new MySQLComStmtPrepareExecutor(packet, connectionSession).execute());
+            assertNull(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1));
+        } finally {
+            MySQLStatementIdGenerator.getInstance().unregisterConnection(16);
+        }
     }
     
     @Test

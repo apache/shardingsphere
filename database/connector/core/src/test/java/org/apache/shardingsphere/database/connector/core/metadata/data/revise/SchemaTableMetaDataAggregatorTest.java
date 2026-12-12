@@ -24,6 +24,9 @@ import org.apache.shardingsphere.database.connector.core.metadata.data.model.Ind
 import org.apache.shardingsphere.database.connector.core.metadata.data.model.TableMetaData;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.TableType;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.sql.Types;
 import java.util.Arrays;
@@ -33,10 +36,12 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -65,7 +70,7 @@ class SchemaTableMetaDataAggregatorTest {
         return result;
     }
     
-    private TableMetaData createTableMetaData(final String tableName, final Collection<IndexMetaData> indexes, final Collection<ConstraintMetaData> constraints) {
+    private static TableMetaData createTableMetaData(final String tableName, final Collection<IndexMetaData> indexes, final Collection<ConstraintMetaData> constraints) {
         ColumnMetaData columnMetaData = new ColumnMetaData("foo_col", Types.INTEGER, true, false, true, true, false, false);
         return new TableMetaData(tableName, Collections.singleton(columnMetaData), indexes, constraints);
     }
@@ -98,9 +103,12 @@ class SchemaTableMetaDataAggregatorTest {
         TableMetaData secondTableMetaData = createTableMetaData("foo_tbl", Arrays.asList(createIndexMetaData("foo_idx_b"), createIndexMetaData("foo_idx_a")), Collections.emptyList());
         Collection<TableMetaData> actual = aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData)));
         assertThat(actual.size(), is(1));
+        assertThat(actual.iterator().next(), sameInstance(firstTableMetaData));
+        assertThat(firstTableMetaData.getIndexes(), is(Arrays.asList(createIndexMetaData("foo_idx_a"), createIndexMetaData("foo_idx_b"))));
+        assertThat(secondTableMetaData.getIndexes(), is(Arrays.asList(createIndexMetaData("foo_idx_b"), createIndexMetaData("foo_idx_a"))));
     }
     
-    private IndexMetaData createIndexMetaData(final String indexName) {
+    private static IndexMetaData createIndexMetaData(final String indexName) {
         return new IndexMetaData(indexName, Collections.singletonList("foo_col"));
     }
     
@@ -113,6 +121,9 @@ class SchemaTableMetaDataAggregatorTest {
                 Arrays.asList(new ConstraintMetaData("foo_fk_b", "foo_ref_tbl"), new ConstraintMetaData("foo_fk_a", "foo_ref_tbl")));
         Collection<TableMetaData> actual = aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData)));
         assertThat(actual.size(), is(1));
+        assertThat(actual.iterator().next(), sameInstance(firstTableMetaData));
+        assertThat(firstTableMetaData.getConstraints(), is(Arrays.asList(new ConstraintMetaData("foo_fk_a", "foo_ref_tbl"), new ConstraintMetaData("foo_fk_b", "foo_ref_tbl"))));
+        assertThat(secondTableMetaData.getConstraints(), is(Arrays.asList(new ConstraintMetaData("foo_fk_b", "foo_ref_tbl"), new ConstraintMetaData("foo_fk_a", "foo_ref_tbl"))));
     }
     
     @Test
@@ -162,6 +173,35 @@ class SchemaTableMetaDataAggregatorTest {
     
     private ColumnMetaData createColumnMetaData(final String columnName, final boolean nullable) {
         return new ColumnMetaData(columnName, Types.INTEGER, true, false, true, true, false, nullable);
+    }
+    
+    @Test
+    void assertAggregateWithCommaInIndexColumnName() {
+        Collection<ColumnMetaData> columns = Arrays.asList(createColumnMetaData("foo_col", false), createColumnMetaData("bar_col", false), createColumnMetaData("foo_col, bar_col", false));
+        IndexMetaData singleColumn = new IndexMetaData("foo_idx", Collections.singletonList("foo_col, bar_col"));
+        IndexMetaData composite = new IndexMetaData("foo_idx", Arrays.asList("foo_col", "bar_col"));
+        TableMetaData firstTable = new TableMetaData("foo_tbl", columns, Collections.singletonList(singleColumn), Collections.emptyList());
+        TableMetaData secondTable = new TableMetaData("foo_tbl", columns, Collections.singletonList(composite), Collections.emptyList());
+        SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
+        assertThrows(RuleAndStorageMetaDataMismatchedException.class, () -> aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTable, secondTable))));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("getInconsistentTableDefinitions")
+    void assertAggregateWithInconsistentDefinitions(final String name, final TableMetaData firstTable, final TableMetaData secondTable) {
+        SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
+        assertThrows(RuleAndStorageMetaDataMismatchedException.class, () -> aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTable, secondTable))));
+    }
+    
+    private static Stream<Arguments> getInconsistentTableDefinitions() {
+        TableMetaData withIndex = createTableMetaData("foo_tbl", Collections.singletonList(createIndexMetaData("foo_idx")), Collections.emptyList());
+        TableMetaData withConstraint = createTableMetaData("foo_tbl", Collections.emptyList(), Collections.singletonList(new ConstraintMetaData("foo_fk", "foo_ref")));
+        TableMetaData withoutIndexOrConstraint = createTableMetaData("foo_tbl", Collections.emptyList(), Collections.emptyList());
+        return Stream.of(
+                Arguments.of("renamed index", withIndex, createTableMetaData("foo_tbl", Collections.singletonList(createIndexMetaData("bar_idx")), Collections.emptyList())),
+                Arguments.of("missing index", withIndex, withoutIndexOrConstraint),
+                Arguments.of("renamed constraint", withConstraint, createTableMetaData("foo_tbl", Collections.emptyList(), Collections.singletonList(new ConstraintMetaData("bar_fk", "foo_ref")))),
+                Arguments.of("missing constraint", withConstraint, withoutIndexOrConstraint));
     }
     
     @Test
