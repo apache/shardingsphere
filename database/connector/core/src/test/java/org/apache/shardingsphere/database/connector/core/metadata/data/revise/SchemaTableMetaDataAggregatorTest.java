@@ -22,6 +22,7 @@ import org.apache.shardingsphere.database.connector.core.metadata.data.model.Col
 import org.apache.shardingsphere.database.connector.core.metadata.data.model.ConstraintMetaData;
 import org.apache.shardingsphere.database.connector.core.metadata.data.model.IndexMetaData;
 import org.apache.shardingsphere.database.connector.core.metadata.data.model.TableMetaData;
+import org.apache.shardingsphere.database.connector.core.metadata.database.enums.TableType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -32,6 +33,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -57,6 +59,22 @@ class SchemaTableMetaDataAggregatorTest {
         assertThat(actualNames, hasItems("foo_tbl_a", "bar_tbl_a"));
     }
     
+    private TableMetaData createTableMetaData(final String tableName, final String columnName) {
+        return createTableMetaData(tableName, columnName, null);
+    }
+    
+    private TableMetaData createTableMetaData(final String tableName, final String columnName, final String storageUnitName) {
+        ColumnMetaData columnMetaData = new ColumnMetaData(columnName, Types.INTEGER, true, false, true, true, false, false);
+        TableMetaData result = new TableMetaData(tableName, Collections.singleton(columnMetaData), Collections.emptyList(), Collections.emptyList());
+        result.setStorageUnitName(storageUnitName);
+        return result;
+    }
+    
+    private static TableMetaData createTableMetaData(final String tableName, final Collection<IndexMetaData> indexes, final Collection<ConstraintMetaData> constraints) {
+        ColumnMetaData columnMetaData = new ColumnMetaData("foo_col", Types.INTEGER, true, false, true, true, false, false);
+        return new TableMetaData(tableName, Collections.singleton(columnMetaData), indexes, constraints);
+    }
+    
     @Test
     void assertAggregateWithViolationThrowsException() {
         SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
@@ -79,84 +97,157 @@ class SchemaTableMetaDataAggregatorTest {
     }
     
     @Test
-    void assertAggregateWithDifferentIndexOrder() {
-        IndexMetaData firstIndex = new IndexMetaData("foo_index", Collections.singletonList("foo_col"));
-        IndexMetaData secondIndex = new IndexMetaData("bar_index", Collections.singletonList("bar_col"));
-        TableMetaData sample = createIndexedTableMetaData(Arrays.asList(firstIndex, secondIndex));
-        TableMetaData equivalent = createIndexedTableMetaData(Arrays.asList(secondIndex, firstIndex));
-        Collection<TableMetaData> actual = new SchemaTableMetaDataAggregator(true).aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(sample, equivalent)));
+    void assertAggregateWithSameStructureAndDifferentIndexOrder() {
+        SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
+        TableMetaData firstTableMetaData = createTableMetaData("foo_tbl", Arrays.asList(createIndexMetaData("foo_idx_a"), createIndexMetaData("foo_idx_b")), Collections.emptyList());
+        TableMetaData secondTableMetaData = createTableMetaData("foo_tbl", Arrays.asList(createIndexMetaData("foo_idx_b"), createIndexMetaData("foo_idx_a")), Collections.emptyList());
+        Collection<TableMetaData> actual = aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData)));
         assertThat(actual.size(), is(1));
-        assertThat(actual.iterator().next(), sameInstance(sample));
-        assertThat(actual.iterator().next().getIndexes(), is(Arrays.asList(firstIndex, secondIndex)));
-        assertThat(equivalent.getIndexes(), is(Arrays.asList(secondIndex, firstIndex)));
+        assertThat(actual.iterator().next(), sameInstance(firstTableMetaData));
+        assertThat(firstTableMetaData.getIndexes(), is(Arrays.asList(createIndexMetaData("foo_idx_a"), createIndexMetaData("foo_idx_b"))));
+        assertThat(secondTableMetaData.getIndexes(), is(Arrays.asList(createIndexMetaData("foo_idx_b"), createIndexMetaData("foo_idx_a"))));
     }
     
-    private TableMetaData createIndexedTableMetaData(final Collection<IndexMetaData> indexes) {
-        return new TableMetaData("foo_tbl", Arrays.asList(new ColumnMetaData("foo_col", Types.INTEGER, true, false, true, true, false, false),
-                new ColumnMetaData("bar_col", Types.INTEGER, false, false, true, true, false, false)), indexes, Collections.emptyList());
-    }
-    
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("getInconsistentIndexes")
-    void assertAggregateWithInconsistentIndexes(final String scenario, final Collection<IndexMetaData> indexes) {
-        TableMetaData sample = createIndexedTableMetaData(Collections.singletonList(new IndexMetaData("foo_index", Arrays.asList("foo_col", "bar_col"))));
-        TableMetaData changed = createIndexedTableMetaData(indexes);
-        assertThrows(RuleAndStorageMetaDataMismatchedException.class,
-                () -> new SchemaTableMetaDataAggregator(true).aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(sample, changed))));
-    }
-    
-    private static Stream<Arguments> getInconsistentIndexes() {
-        IndexMetaData uniqueIndex = new IndexMetaData("foo_index", Arrays.asList("foo_col", "bar_col"));
-        uniqueIndex.setUnique(true);
-        return Stream.of(
-                Arguments.of("column order", Collections.singletonList(new IndexMetaData("foo_index", Arrays.asList("bar_col", "foo_col")))),
-                Arguments.of("uniqueness", Collections.singletonList(uniqueIndex)),
-                Arguments.of("index name", Collections.singletonList(new IndexMetaData("bar_index", Arrays.asList("foo_col", "bar_col")))),
-                Arguments.of("missing index", Collections.emptyList()));
+    private static IndexMetaData createIndexMetaData(final String indexName) {
+        return new IndexMetaData(indexName, Collections.singletonList("foo_col"));
     }
     
     @Test
-    void assertAggregateWithDifferentConstraintOrder() {
-        ConstraintMetaData firstConstraint = new ConstraintMetaData("foo_fk", "foo_ref");
-        ConstraintMetaData secondConstraint = new ConstraintMetaData("bar_fk", "bar_ref");
-        TableMetaData sample = createConstrainedTableMetaData(Arrays.asList(firstConstraint, secondConstraint));
-        TableMetaData equivalent = createConstrainedTableMetaData(Arrays.asList(secondConstraint, firstConstraint));
-        Collection<TableMetaData> actual = new SchemaTableMetaDataAggregator(true).aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(sample, equivalent)));
+    void assertAggregateWithSameStructureAndDifferentConstraintOrder() {
+        SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
+        TableMetaData firstTableMetaData = createTableMetaData("foo_tbl", Collections.emptyList(),
+                Arrays.asList(new ConstraintMetaData("foo_fk_a", "foo_ref_tbl"), new ConstraintMetaData("foo_fk_b", "foo_ref_tbl")));
+        TableMetaData secondTableMetaData = createTableMetaData("foo_tbl", Collections.emptyList(),
+                Arrays.asList(new ConstraintMetaData("foo_fk_b", "foo_ref_tbl"), new ConstraintMetaData("foo_fk_a", "foo_ref_tbl")));
+        Collection<TableMetaData> actual = aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData)));
         assertThat(actual.size(), is(1));
-        assertThat(actual.iterator().next(), sameInstance(sample));
-        assertThat(sample.getConstraints(), is(Arrays.asList(firstConstraint, secondConstraint)));
-        assertThat(equivalent.getConstraints(), is(Arrays.asList(secondConstraint, firstConstraint)));
+        assertThat(actual.iterator().next(), sameInstance(firstTableMetaData));
+        assertThat(firstTableMetaData.getConstraints(), is(Arrays.asList(new ConstraintMetaData("foo_fk_a", "foo_ref_tbl"), new ConstraintMetaData("foo_fk_b", "foo_ref_tbl"))));
+        assertThat(secondTableMetaData.getConstraints(), is(Arrays.asList(new ConstraintMetaData("foo_fk_b", "foo_ref_tbl"), new ConstraintMetaData("foo_fk_a", "foo_ref_tbl"))));
     }
     
-    private TableMetaData createConstrainedTableMetaData(final Collection<ConstraintMetaData> constraints) {
-        return new TableMetaData("foo_tbl", Collections.singletonList(new ColumnMetaData("foo_col", Types.INTEGER, true, false, true, true, false, false)),
-                Collections.emptyList(), constraints);
+    @Test
+    void assertAggregateWithSameStructureAndIdentityComparedCollection() {
+        SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
+        TableMetaData firstTableMetaData = createTableMetaData("foo_tbl",
+                Collections.unmodifiableCollection(Arrays.asList(createIndexMetaData("foo_idx_a"), createIndexMetaData("foo_idx_b"))), Collections.emptyList());
+        TableMetaData secondTableMetaData = createTableMetaData("foo_tbl", Arrays.asList(createIndexMetaData("foo_idx_a"), createIndexMetaData("foo_idx_b")), Collections.emptyList());
+        Collection<TableMetaData> actual = aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData)));
+        assertThat(actual.size(), is(1));
+    }
+    
+    @Test
+    void assertAggregateWithDifferentIndexThrowsException() {
+        SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
+        TableMetaData firstTableMetaData = createTableMetaData("foo_tbl", Collections.singletonList(createIndexMetaData("foo_idx_a")), Collections.emptyList());
+        IndexMetaData uniqueIndexMetaData = createIndexMetaData("foo_idx_a");
+        uniqueIndexMetaData.setUnique(true);
+        TableMetaData secondTableMetaData = createTableMetaData("foo_tbl", Collections.singletonList(uniqueIndexMetaData), Collections.emptyList());
+        RuleAndStorageMetaDataMismatchedException actual = assertThrows(RuleAndStorageMetaDataMismatchedException.class,
+                () -> aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData))));
+        assertTrue(actual.getMessage().contains("foo_tbl"));
+    }
+    
+    @Test
+    void assertAggregateWithDifferentConstraintThrowsException() {
+        SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
+        TableMetaData firstTableMetaData = createTableMetaData("foo_tbl", Collections.emptyList(), Collections.singletonList(new ConstraintMetaData("foo_fk", "foo_ref_tbl")));
+        TableMetaData secondTableMetaData = createTableMetaData("foo_tbl", Collections.emptyList(), Collections.singletonList(new ConstraintMetaData("foo_fk", "bar_ref_tbl")));
+        RuleAndStorageMetaDataMismatchedException actual = assertThrows(RuleAndStorageMetaDataMismatchedException.class,
+                () -> aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData))));
+        assertTrue(actual.getMessage().contains("foo_tbl"));
+    }
+    
+    @Test
+    void assertAggregateWithDifferentCompositeIndexColumnOrderThrowsException() {
+        SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
+        Collection<ColumnMetaData> columns = Arrays.asList(createColumnMetaData("foo_idx_col_a", false), createColumnMetaData("foo_idx_col_b", false));
+        IndexMetaData firstIndexMetaData = new IndexMetaData("foo_idx", new LinkedHashSet<>(Arrays.asList("foo_idx_col_a", "foo_idx_col_b")));
+        IndexMetaData secondIndexMetaData = new IndexMetaData("foo_idx", new LinkedHashSet<>(Arrays.asList("foo_idx_col_b", "foo_idx_col_a")));
+        TableMetaData firstTableMetaData = new TableMetaData("foo_tbl", columns, Collections.singletonList(firstIndexMetaData), Collections.emptyList());
+        TableMetaData secondTableMetaData = new TableMetaData("foo_tbl", columns, Collections.singletonList(secondIndexMetaData), Collections.emptyList());
+        RuleAndStorageMetaDataMismatchedException actual = assertThrows(RuleAndStorageMetaDataMismatchedException.class,
+                () -> aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData))));
+        assertTrue(actual.getMessage().contains("foo_tbl"));
+    }
+    
+    private ColumnMetaData createColumnMetaData(final String columnName, final boolean nullable) {
+        return new ColumnMetaData(columnName, Types.INTEGER, true, false, true, true, false, nullable);
+    }
+    
+    @Test
+    void assertAggregateWithCommaInIndexColumnName() {
+        Collection<ColumnMetaData> columns = Arrays.asList(createColumnMetaData("foo_col", false), createColumnMetaData("bar_col", false), createColumnMetaData("foo_col, bar_col", false));
+        IndexMetaData singleColumn = new IndexMetaData("foo_idx", Collections.singletonList("foo_col, bar_col"));
+        IndexMetaData composite = new IndexMetaData("foo_idx", Arrays.asList("foo_col", "bar_col"));
+        TableMetaData firstTable = new TableMetaData("foo_tbl", columns, Collections.singletonList(singleColumn), Collections.emptyList());
+        TableMetaData secondTable = new TableMetaData("foo_tbl", columns, Collections.singletonList(composite), Collections.emptyList());
+        SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
+        assertThrows(RuleAndStorageMetaDataMismatchedException.class, () -> aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTable, secondTable))));
     }
     
     @ParameterizedTest(name = "{0}")
-    @MethodSource("getInconsistentConstraints")
-    void assertAggregateWithInconsistentConstraints(final String scenario, final Collection<ConstraintMetaData> constraints) {
-        TableMetaData sample = createConstrainedTableMetaData(Collections.singletonList(new ConstraintMetaData("foo_fk", "foo_ref")));
-        TableMetaData changed = createConstrainedTableMetaData(constraints);
-        assertThrows(RuleAndStorageMetaDataMismatchedException.class,
-                () -> new SchemaTableMetaDataAggregator(true).aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(sample, changed))));
+    @MethodSource("getInconsistentTableDefinitions")
+    void assertAggregateWithInconsistentDefinitions(final String name, final TableMetaData firstTable, final TableMetaData secondTable) {
+        SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
+        assertThrows(RuleAndStorageMetaDataMismatchedException.class, () -> aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTable, secondTable))));
     }
     
-    private static Stream<Arguments> getInconsistentConstraints() {
+    private static Stream<Arguments> getInconsistentTableDefinitions() {
+        TableMetaData withIndex = createTableMetaData("foo_tbl", Collections.singletonList(createIndexMetaData("foo_idx")), Collections.emptyList());
+        TableMetaData withConstraint = createTableMetaData("foo_tbl", Collections.emptyList(), Collections.singletonList(new ConstraintMetaData("foo_fk", "foo_ref")));
+        TableMetaData withoutIndexOrConstraint = createTableMetaData("foo_tbl", Collections.emptyList(), Collections.emptyList());
         return Stream.of(
-                Arguments.of("constraint name", Collections.singletonList(new ConstraintMetaData("bar_fk", "foo_ref"))),
-                Arguments.of("referenced table", Collections.singletonList(new ConstraintMetaData("foo_fk", "bar_ref"))),
-                Arguments.of("missing constraint", Collections.emptyList()));
+                Arguments.of("renamed index", withIndex, createTableMetaData("foo_tbl", Collections.singletonList(createIndexMetaData("bar_idx")), Collections.emptyList())),
+                Arguments.of("missing index", withIndex, withoutIndexOrConstraint),
+                Arguments.of("renamed constraint", withConstraint, createTableMetaData("foo_tbl", Collections.emptyList(), Collections.singletonList(new ConstraintMetaData("bar_fk", "foo_ref")))),
+                Arguments.of("missing constraint", withConstraint, withoutIndexOrConstraint));
     }
     
-    private TableMetaData createTableMetaData(final String tableName, final String columnName) {
-        return createTableMetaData(tableName, columnName, null);
+    @Test
+    void assertAggregateWithDifferentColumnDefinitionThrowsException() {
+        SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
+        TableMetaData firstTableMetaData = new TableMetaData("foo_tbl", Collections.singletonList(createColumnMetaData("foo_col", false)), Collections.emptyList(), Collections.emptyList());
+        TableMetaData secondTableMetaData = new TableMetaData("foo_tbl", Collections.singletonList(createColumnMetaData("foo_col", true)), Collections.emptyList(), Collections.emptyList());
+        RuleAndStorageMetaDataMismatchedException actual = assertThrows(RuleAndStorageMetaDataMismatchedException.class,
+                () -> aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData))));
+        assertTrue(actual.getMessage().contains("foo_tbl"));
     }
     
-    private TableMetaData createTableMetaData(final String tableName, final String columnName, final String storageUnitName) {
-        ColumnMetaData columnMetaData = new ColumnMetaData(columnName, Types.INTEGER, true, false, true, true, false, false);
-        TableMetaData result = new TableMetaData(tableName, Collections.singleton(columnMetaData), Collections.emptyList(), Collections.emptyList());
-        result.setStorageUnitName(storageUnitName);
-        return result;
+    @Test
+    void assertAggregateWithDifferentColumnOrderThrowsException() {
+        SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
+        Collection<ColumnMetaData> firstColumns = Arrays.asList(createColumnMetaData("foo_col_a", false), createColumnMetaData("foo_col_b", false));
+        Collection<ColumnMetaData> secondColumns = Arrays.asList(createColumnMetaData("foo_col_b", false), createColumnMetaData("foo_col_a", false));
+        TableMetaData firstTableMetaData = new TableMetaData("foo_tbl", firstColumns, Collections.emptyList(), Collections.emptyList());
+        TableMetaData secondTableMetaData = new TableMetaData("foo_tbl", secondColumns, Collections.emptyList(), Collections.emptyList());
+        RuleAndStorageMetaDataMismatchedException actual = assertThrows(RuleAndStorageMetaDataMismatchedException.class,
+                () -> aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData))));
+        assertTrue(actual.getMessage().contains("foo_tbl"));
+    }
+    
+    @Test
+    void assertAggregateWithDifferentTableTypeThrowsException() {
+        SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
+        TableMetaData firstTableMetaData = createTableMetaDataWithType("foo_tbl", TableType.TABLE);
+        TableMetaData secondTableMetaData = createTableMetaDataWithType("foo_tbl", TableType.VIEW);
+        RuleAndStorageMetaDataMismatchedException actual = assertThrows(RuleAndStorageMetaDataMismatchedException.class,
+                () -> aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData))));
+        assertTrue(actual.getMessage().contains("foo_tbl"));
+    }
+    
+    private TableMetaData createTableMetaDataWithType(final String tableName, final TableType type) {
+        return new TableMetaData(tableName, Collections.singletonList(createColumnMetaData("foo_col", false)), Collections.emptyList(), Collections.emptyList(), type);
+    }
+    
+    @Test
+    void assertAggregateWithAdditionalIndexThrowsException() {
+        SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
+        IndexMetaData indexMetaData = createIndexMetaData("foo_idx_a");
+        TableMetaData firstTableMetaData = createTableMetaData("foo_tbl", Collections.singletonList(indexMetaData), Collections.emptyList());
+        TableMetaData secondTableMetaData = createTableMetaData("foo_tbl", Arrays.asList(indexMetaData, createIndexMetaData("foo_idx_b")), Collections.emptyList());
+        RuleAndStorageMetaDataMismatchedException actual = assertThrows(RuleAndStorageMetaDataMismatchedException.class,
+                () -> aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData))));
+        assertTrue(actual.getMessage().contains("foo_tbl"));
     }
 }

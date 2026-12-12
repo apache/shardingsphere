@@ -61,8 +61,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.LinkedList;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -201,49 +202,26 @@ public final class ContextManager implements AutoCloseable {
      * @throws LoadTableMetaDataFailedException if loading physical table metadata fails
      */
     public void reloadSchema(final ShardingSphereDatabase database, final String schemaName, final String dataSourceName) {
+        RuleMetaData reloadedRules = database.createReloadedRuleMetaData();
+        Set<String> tableNames = new LinkedHashSet<>(getTableNames(database.getRuleMetaData(), dataSourceName));
+        tableNames.addAll(getTableNames(reloadedRules, dataSourceName));
+        GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(getRefreshStorageUnits(database, dataSourceName), reloadedRules.getRules(),
+                metaDataContexts.getMetaData().getProps(), schemaName, database.getIdentifierContext(), database.getAllSchemas());
         ShardingSphereSchema reloadedSchema;
         try {
-            reloadedSchema = loadSchema(database, schemaName, dataSourceName);
+            reloadedSchema = GenericSchemaBuilder.buildForRefresh(tableNames, database.getProtocolType(), material)
+                    .getOrDefault(schemaName, new ShardingSphereSchema(schemaName, database.getProtocolType()));
         } catch (final SQLException ex) {
             throw new LoadTableMetaDataFailedException(database.getName(), ex);
         }
         database.reloadRules();
-        if (reloadedSchema.isEmpty()) {
-            persistServiceFacade.getModeFacade().getMetaDataManagerService().dropSchema(database, Collections.singleton(schemaName));
-            return;
-        }
-        ShardingSphereSchema currentSchema = database.getSchema(schemaName);
-        Collection<String> droppedTables = GenericSchemaManager.getToBeDroppedTables(reloadedSchema, currentSchema).stream().map(ShardingSphereTable::getName).collect(Collectors.toList());
-        Collection<ShardingSphereTable> alteredTables = GenericSchemaManager.getToBeAddedTables(reloadedSchema, currentSchema);
-        if (!droppedTables.isEmpty()) {
-            persistServiceFacade.getModeFacade().getMetaDataManagerService().dropTables(database, schemaName, droppedTables);
-        }
-        if (!alteredTables.isEmpty()) {
-            persistServiceFacade.getModeFacade().getMetaDataManagerService().alterTables(database, schemaName, alteredTables);
-        }
+        persistSchema(database, schemaName, tableNames, reloadedSchema);
     }
     
-    private ShardingSphereSchema loadSchema(final ShardingSphereDatabase database, final String schemaName, final String dataSourceName) throws SQLException {
-        ShardingSphereDatabase candidate = new ShardingSphereDatabase(database.getName(), database.getProtocolType(), database.getResourceMetaData(),
-                database.getRuleMetaData(), Collections.emptyList(), metaDataContexts.getMetaData().getProps());
-        candidate.reloadRules();
-        Set<String> tableNames = new LinkedHashSet<>(getTableNames(database, dataSourceName));
-        tableNames.addAll(getTableNames(candidate, dataSourceName));
-        GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(getRefreshStorageUnits(database, dataSourceName), candidate.getRuleMetaData().getRules(),
-                metaDataContexts.getMetaData().getProps(), schemaName, database.getIdentifierContext(), database.getAllSchemas());
-        ShardingSphereSchema reloadedSchema = GenericSchemaBuilder.buildForRefresh(tableNames, database.getProtocolType(), material)
-                .getOrDefault(schemaName, new ShardingSphereSchema(schemaName, database.getProtocolType()));
-        ShardingSphereSchema currentSchema = database.getSchema(schemaName);
-        Collection<ShardingSphereTable> tables = new LinkedList<>(currentSchema.getAllTables());
-        tableNames.forEach(each -> tables.remove(currentSchema.getTable(each)));
-        tables.addAll(reloadedSchema.getAllTables());
-        return new ShardingSphereSchema(schemaName, database.getProtocolType(), tables, currentSchema.getAllViews());
-    }
-    
-    private Collection<String> getTableNames(final ShardingSphereDatabase database, final String dataSourceName) {
+    private Collection<String> getTableNames(final RuleMetaData ruleMetaData, final String dataSourceName) {
         Set<String> result = new LinkedHashSet<>();
-        database.getRuleMetaData().getRules().forEach(each -> each.getAttributes().findAttribute(TableMapperRuleAttribute.class).ifPresent(attribute -> result.addAll(attribute.getLogicTableNames())));
-        DataNodes dataNodes = new DataNodes(database.getRuleMetaData().getRules());
+        ruleMetaData.getRules().forEach(each -> each.getAttributes().findAttribute(TableMapperRuleAttribute.class).ifPresent(attribute -> result.addAll(attribute.getLogicTableNames())));
+        DataNodes dataNodes = new DataNodes(ruleMetaData.getRules());
         return result.stream().filter(each -> dataNodes.getDataNodes(each).isEmpty()
                 || dataNodes.getDataNodes(each).stream().anyMatch(dataNode -> dataSourceName.equals(dataNode.getDataSourceName()))).collect(Collectors.toList());
     }
@@ -253,6 +231,24 @@ public final class ContextManager implements AutoCloseable {
         result.put(dataSourceName, database.getResourceMetaData().getStorageUnits().get(dataSourceName));
         result.putAll(database.getResourceMetaData().getStorageUnits());
         return result;
+    }
+    
+    private void persistSchema(final ShardingSphereDatabase database, final String schemaName, final Collection<String> tableNames, final ShardingSphereSchema reloadedSchema) {
+        ShardingSphereSchema currentSchema = database.getSchemaByActualName(schemaName);
+        Set<String> selectedTables = tableNames.stream().map(currentSchema::getTableForRemoval).filter(Objects::nonNull).map(ShardingSphereTable::getName).collect(Collectors.toSet());
+        Collection<String> droppedTables = GenericSchemaManager.getToBeDroppedTables(reloadedSchema, currentSchema).stream()
+                .map(ShardingSphereTable::getName).filter(selectedTables::contains).collect(Collectors.toList());
+        if (reloadedSchema.isEmpty() && currentSchema.getAllViews().isEmpty() && droppedTables.size() == currentSchema.getAllTables().size()) {
+            persistServiceFacade.getModeFacade().getMetaDataManagerService().dropSchema(database, Collections.singleton(schemaName));
+            return;
+        }
+        Collection<ShardingSphereTable> alteredTables = GenericSchemaManager.getToBeAddedTables(reloadedSchema, currentSchema);
+        if (!droppedTables.isEmpty()) {
+            persistServiceFacade.getModeFacade().getMetaDataManagerService().dropTables(database, schemaName, droppedTables);
+        }
+        if (!alteredTables.isEmpty()) {
+            persistServiceFacade.getModeFacade().getMetaDataManagerService().alterTables(database, schemaName, alteredTables);
+        }
     }
     
     /**
@@ -320,12 +316,14 @@ public final class ContextManager implements AutoCloseable {
     }
     
     private void persistTable(final ShardingSphereDatabase database, final String schemaName, final IdentifierValue tableName, final GenericSchemaBuilderMaterial material) throws SQLException {
-        ShardingSphereSchema schema = GenericSchemaBuilder.buildForRefresh(Collections.singleton(tableName.getValue()), database.getProtocolType(), material)
+        String actualTableName =
+                Optional.ofNullable(database.getSchemaByActualName(schemaName)).map(optional -> optional.getTable(tableName)).map(ShardingSphereTable::getName).orElse(tableName.getValue());
+        ShardingSphereSchema schema = GenericSchemaBuilder.buildForRefresh(Collections.singleton(actualTableName), database.getProtocolType(), material)
                 .getOrDefault(schemaName, new ShardingSphereSchema(schemaName, database.getProtocolType()));
         if (schema.containsTable(tableName)) {
             persistServiceFacade.getModeFacade().getMetaDataManagerService().alterTables(database, schemaName, Collections.singleton(schema.getTable(tableName)));
         } else {
-            persistServiceFacade.getModeFacade().getMetaDataManagerService().dropTables(database, schemaName, Collections.singleton(tableName.getValue()));
+            persistServiceFacade.getModeFacade().getMetaDataManagerService().dropTables(database, schemaName, Collections.singleton(actualTableName));
         }
     }
     

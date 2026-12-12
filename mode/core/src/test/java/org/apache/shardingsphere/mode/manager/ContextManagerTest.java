@@ -23,6 +23,8 @@ import org.apache.shardingsphere.database.connector.core.metadata.data.loader.Me
 import org.apache.shardingsphere.database.connector.core.metadata.data.loader.MetaDataLoaderMaterial;
 import org.apache.shardingsphere.database.connector.core.metadata.data.model.SchemaMetaData;
 import org.apache.shardingsphere.database.connector.core.metadata.data.model.TableMetaData;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicyFactory;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicySet;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.NoDatabaseSelectedException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.UnknownDatabaseException;
@@ -45,9 +47,11 @@ import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.metadata.database.schema.builder.GenericSchemaBuilder;
 import org.apache.shardingsphere.infra.metadata.database.schema.builder.GenericSchemaBuilderMaterial;
 import org.apache.shardingsphere.infra.metadata.database.schema.manager.GenericSchemaManager;
+import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereView;
+import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContextFactory;
 import org.apache.shardingsphere.infra.metadata.statistics.ShardingSphereStatistics;
 import org.apache.shardingsphere.infra.metadata.statistics.builder.ShardingSphereStatisticsFactory;
@@ -73,6 +77,8 @@ import org.apache.shardingsphere.test.infra.framework.extension.log.LogCaptureSe
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -83,12 +89,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 
@@ -96,6 +106,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -155,11 +166,10 @@ class ContextManagerTest {
         when(rule.getAttributes()).thenReturn(new RuleAttributes(ruleAttribute));
         when(result.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.singleton(rule)));
         when(result.containsSchema("foo_schema")).thenReturn(true);
-        ShardingSphereTable table = mock(ShardingSphereTable.class);
-        when(table.getName()).thenReturn("foo_tbl");
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", databaseType, Collections.singleton(table), Collections.emptyList());
         when(result.getAllSchemas()).thenReturn(Collections.singleton(schema));
-        when(result.getSchema("foo_schema")).thenReturn(schema);
+        when(result.getSchemaByActualName("foo_schema")).thenReturn(schema);
         StorageUnit storageUnit = mock(StorageUnit.class, RETURNS_DEEP_STUBS);
         when(storageUnit.getStorageType()).thenReturn(databaseType);
         Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
@@ -363,6 +373,40 @@ class ContextManagerTest {
     }
     
     @Test
+    void assertReloadSchemaDoesNotConnectToUnrelatedStorageUnit() throws SQLException {
+        PersistServiceFacade persistServiceFacade = mockPersistServiceFacade();
+        setPersistServiceFacade(persistServiceFacade);
+        DatabaseType mysql = TypedSPILoader.getService(DatabaseType.class, "MySQL");
+        ResourceMetaData resources = mock(ResourceMetaData.class);
+        TableMapperRuleAttribute tableMapper = mock(TableMapperRuleAttribute.class);
+        when(tableMapper.getLogicTableNames()).thenReturn(Collections.singleton("foo_tbl"));
+        DataNodeRuleAttribute dataNodes = mock(DataNodeRuleAttribute.class);
+        when(dataNodes.getDataNodesByTableName("foo_tbl")).thenReturn(Collections.singleton(new DataNode("foo_ds", "foo_db", "foo_tbl")));
+        ShardingSphereRule rule = mock(ShardingSphereRule.class);
+        when(rule.getAttributes()).thenReturn(new RuleAttributes(tableMapper, dataNodes));
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", mysql);
+        ShardingSphereDatabase currentDatabase = new ShardingSphereDatabase("foo_db", mysql, resources, new RuleMetaData(Collections.singleton(rule)),
+                Collections.singleton(schema), metaDataContexts.getMetaData().getProps());
+        DataSource unrelatedDataSource = mock(DataSource.class);
+        StorageUnit unrelatedUnit = mock(StorageUnit.class);
+        when(unrelatedUnit.getStorageType()).thenReturn(mysql);
+        when(unrelatedUnit.getDataSource()).thenReturn(unrelatedDataSource);
+        Map<String, StorageUnit> storageUnits = new LinkedHashMap<>(2, 1F);
+        storageUnits.put("bar_ds", unrelatedUnit);
+        storageUnits.put("foo_ds", mock(StorageUnit.class));
+        when(resources.getStorageUnits()).thenReturn(storageUnits);
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereSchema reloadedSchema = new ShardingSphereSchema("foo_db", mysql, Collections.singleton(table), Collections.emptyList());
+        try (MockedStatic<GenericSchemaBuilder> schemaBuilderMock = mockStatic(GenericSchemaBuilder.class)) {
+            schemaBuilderMock.when(() -> GenericSchemaBuilder.buildForRefresh(eq(Collections.singleton("foo_tbl")), eq(mysql), any(GenericSchemaBuilderMaterial.class)))
+                    .thenReturn(Collections.singletonMap("foo_db", reloadedSchema));
+            contextManager.reloadSchema(currentDatabase, "foo_db", "foo_ds");
+        }
+        verify(persistServiceFacade.getModeFacade().getMetaDataManagerService()).alterTables(eq(currentDatabase), eq("foo_db"), argThat(tables -> tables.contains(table)));
+        verify(unrelatedDataSource, never()).getConnection();
+    }
+    
+    @Test
     void assertReloadSchemaWhenNoTablesFound() {
         mockReloadableSchemaRule();
         PersistServiceFacade persistServiceFacade = mockPersistServiceFacade();
@@ -377,7 +421,9 @@ class ContextManagerTest {
     }
     
     private void mockReloadableSchemaRule() {
-        ShardingSphereRule rule = database.getRuleMetaData().getRules().iterator().next();
+        RuleMetaData ruleMetaData = database.getRuleMetaData();
+        when(database.createReloadedRuleMetaData()).thenReturn(ruleMetaData);
+        ShardingSphereRule rule = ruleMetaData.getRules().iterator().next();
         MutableDataNodeRuleAttribute ruleAttribute = rule.getAttributes().getAttribute(MutableDataNodeRuleAttribute.class);
         when(rule.getConfiguration()).thenReturn(mock(RuleConfiguration.class));
         TableMapperRuleAttribute tableMapper = mock(TableMapperRuleAttribute.class);
@@ -394,7 +440,7 @@ class ContextManagerTest {
         ShardingSphereTable selectedTable = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         ShardingSphereSchema currentSchema = new ShardingSphereSchema("foo_schema", databaseType, Collections.singleton(selectedTable),
                 Collections.singleton(new ShardingSphereView("foo_view", "SELECT 1")));
-        when(database.getSchema("foo_schema")).thenReturn(currentSchema);
+        when(database.getSchemaByActualName("foo_schema")).thenReturn(currentSchema);
         when(database.getAllSchemas()).thenReturn(Collections.singleton(currentSchema));
         try (MockedStatic<GenericSchemaBuilder> schemaBuilderMock = mockStatic(GenericSchemaBuilder.class)) {
             schemaBuilderMock.when(() -> GenericSchemaBuilder.buildForRefresh(anyCollection(), any(DatabaseType.class), any(GenericSchemaBuilderMaterial.class))).thenReturn(Collections.emptyMap());
@@ -410,8 +456,8 @@ class ContextManagerTest {
         mockReloadableSchemaRule();
         PersistServiceFacade persistServiceFacade = mockPersistServiceFacade();
         setPersistServiceFacade(persistServiceFacade);
-        ShardingSphereTable table = mock(ShardingSphereTable.class);
-        when(table.getName()).thenReturn("foo_tbl");
+        ShardingSphereColumn column = new ShardingSphereColumn("foo_col", Types.INTEGER, false, false, false, true, false, true);
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
         ShardingSphereSchema reloadedSchema = new ShardingSphereSchema("foo_schema", mock(DatabaseType.class), Collections.singleton(table), Collections.emptyList());
         try (MockedStatic<GenericSchemaBuilder> schemaBuilderMock = mockStatic(GenericSchemaBuilder.class)) {
             schemaBuilderMock.when(() -> GenericSchemaBuilder.buildForRefresh(anyCollection(), any(DatabaseType.class), any(GenericSchemaBuilderMaterial.class)))
@@ -427,7 +473,7 @@ class ContextManagerTest {
         mockReloadableSchemaRule();
         PersistServiceFacade persistServiceFacade = mockPersistServiceFacade();
         setPersistServiceFacade(persistServiceFacade);
-        ShardingSphereSchema currentSchema = database.getSchema("foo_schema");
+        ShardingSphereSchema currentSchema = database.getSchemaByActualName("foo_schema");
         try (MockedStatic<GenericSchemaBuilder> schemaBuilderMock = mockStatic(GenericSchemaBuilder.class)) {
             schemaBuilderMock.when(() -> GenericSchemaBuilder.buildForRefresh(anyCollection(), any(DatabaseType.class), any(GenericSchemaBuilderMaterial.class)))
                     .thenReturn(Collections.singletonMap("foo_schema", currentSchema));
@@ -456,29 +502,36 @@ class ContextManagerTest {
         verify(persistServiceFacade.getModeFacade().getMetaDataManagerService(), never()).dropTables(any(), anyString(), any());
     }
     
-    @Test
-    void assertReloadSchemaPreservesUnrelatedTables() {
+    @ParameterizedTest(name = "{0} selects {1} and preserves {2}")
+    @CsvSource({"foo_tbl,foo_tbl,bar_tbl", "FOO_TBL,foo_tbl,bar_tbl", "Foo_Tbl,Foo_Tbl,foo_tbl"})
+    void assertReloadSchemaPreservesUnrelatedTables(final String logicName, final String selectedName, final String unrelatedName) {
         PersistServiceFacade persistServiceFacade = mockPersistServiceFacade();
         setPersistServiceFacade(persistServiceFacade);
-        ShardingSphereTable unrelatedTable = new ShardingSphereTable("bar_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereTable selectedTable = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereColumn column = new ShardingSphereColumn("Bar_Col", Types.INTEGER, false, false, false, true, false, true);
+        ShardingSphereTable unrelatedTable = new ShardingSphereTable(unrelatedName, Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereTable selectedTable = new ShardingSphereTable(selectedName, Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         ShardingSphereSchema currentSchema = new ShardingSphereSchema("foo_schema", databaseType, Arrays.asList(selectedTable, unrelatedTable), Collections.emptyList());
-        when(database.getSchema("foo_schema")).thenReturn(currentSchema);
+        currentSchema.refreshIdentifierContext(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newLowerCasePolicySet()));
+        assertFalse(unrelatedTable.containsColumn("bar_col"));
+        when(database.getSchemaByActualName("foo_schema")).thenReturn(currentSchema);
         when(database.getAllSchemas()).thenReturn(Collections.singleton(currentSchema));
         TableMapperRuleAttribute tableMapper = mock(TableMapperRuleAttribute.class);
-        when(tableMapper.getLogicTableNames()).thenReturn(Arrays.asList("foo_tbl", "bar_tbl"));
+        when(tableMapper.getLogicTableNames()).thenReturn(Arrays.asList(logicName, unrelatedName));
         DataNodeRuleAttribute dataNodes = mock(DataNodeRuleAttribute.class);
-        when(dataNodes.getDataNodesByTableName("foo_tbl")).thenReturn(Collections.singleton(new DataNode("foo_ds", "foo_schema", "foo_tbl")));
-        when(dataNodes.getDataNodesByTableName("bar_tbl")).thenReturn(Collections.singleton(new DataNode("bar_ds", "foo_schema", "bar_tbl")));
+        when(dataNodes.getDataNodesByTableName(logicName)).thenReturn(Collections.singleton(new DataNode("foo_ds", "foo_schema", selectedName)));
+        when(dataNodes.getDataNodesByTableName(unrelatedName)).thenReturn(Collections.singleton(new DataNode("bar_ds", "foo_schema", unrelatedName)));
         ShardingSphereRule rule = mock(ShardingSphereRule.class);
         when(rule.getAttributes()).thenReturn(new RuleAttributes(tableMapper, dataNodes));
-        when(database.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.singleton(rule)));
+        RuleMetaData ruleMetaData = new RuleMetaData(Collections.singleton(rule));
+        when(database.getRuleMetaData()).thenReturn(ruleMetaData);
+        when(database.createReloadedRuleMetaData()).thenReturn(ruleMetaData);
         try (MockedStatic<GenericSchemaBuilder> schemaBuilderMock = mockStatic(GenericSchemaBuilder.class)) {
-            schemaBuilderMock.when(() -> GenericSchemaBuilder.buildForRefresh(eq(Collections.singleton("foo_tbl")), any(DatabaseType.class), any(GenericSchemaBuilderMaterial.class)))
+            schemaBuilderMock.when(() -> GenericSchemaBuilder.buildForRefresh(eq(Collections.singleton(logicName)), any(DatabaseType.class), any(GenericSchemaBuilderMaterial.class)))
                     .thenReturn(Collections.emptyMap());
             contextManager.reloadSchema(database, "foo_schema", "foo_ds");
         }
-        verify(persistServiceFacade.getModeFacade().getMetaDataManagerService()).dropTables(eq(database), eq("foo_schema"), argThat(tables -> tables.equals(Collections.singletonList("foo_tbl"))));
+        verify(persistServiceFacade.getModeFacade().getMetaDataManagerService()).dropTables(database, "foo_schema", Collections.singletonList(selectedName));
+        assertFalse(unrelatedTable.containsColumn("bar_col"));
         verify(persistServiceFacade.getModeFacade().getMetaDataManagerService(), never()).dropSchema(any(), any());
         verify(persistServiceFacade.getModeFacade().getMetaDataManagerService(), never()).alterTables(any(), anyString(), any());
     }
@@ -513,6 +566,25 @@ class ContextManagerTest {
         verify(persistServiceFacade.getModeFacade().getMetaDataManagerService()).alterTables(database, "foo_schema", Collections.singleton(table));
     }
     
+    @ParameterizedTest(name = "{0} resolves to {1}")
+    @CsvSource({"Foo_Tbl,foo_tbl", "FOO_TBL,foo_tbl", "\"Foo_Tbl\",Foo_Tbl"})
+    void assertReloadTableWithCaseDistinctNames(final String identifier, final String expectedTableName) {
+        PersistServiceFacade persistServiceFacade = mockPersistServiceFacade();
+        setPersistServiceFacade(persistServiceFacade);
+        ShardingSphereTable lowerCaseTable = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereTable mixedCaseTable = new ShardingSphereTable("Foo_Tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", databaseType, Arrays.asList(lowerCaseTable, mixedCaseTable), Collections.emptyList());
+        schema.refreshIdentifierContext(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newLowerCasePolicySet()));
+        when(database.getSchemaByActualName("foo_schema")).thenReturn(schema);
+        when(database.getAllSchemas()).thenReturn(Collections.singleton(schema));
+        try (MockedStatic<GenericSchemaBuilder> schemaBuilderMock = mockStatic(GenericSchemaBuilder.class)) {
+            schemaBuilderMock.when(() -> GenericSchemaBuilder.buildForRefresh(anyCollection(), any(DatabaseType.class), any(GenericSchemaBuilderMaterial.class))).thenReturn(Collections.emptyMap());
+            contextManager.reloadTable(database, "foo_schema", new IdentifierValue(identifier));
+            verify(persistServiceFacade.getModeFacade().getMetaDataManagerService()).dropTables(database, "foo_schema", Collections.singleton(expectedTableName));
+            schemaBuilderMock.verify(() -> GenericSchemaBuilder.buildForRefresh(eq(Collections.singleton(expectedTableName)), any(DatabaseType.class), any(GenericSchemaBuilderMaterial.class)));
+        }
+    }
+    
     @Test
     void assertReloadTableWithDataSourceName() {
         PersistServiceFacade persistServiceFacade = mockPersistServiceFacade();
@@ -524,6 +596,26 @@ class ContextManagerTest {
             contextManager.reloadTable(database, "foo_schema", "foo_ds", "foo_tbl");
         }
         verify(persistServiceFacade.getModeFacade().getMetaDataManagerService()).dropTables(database, "foo_schema", Collections.singleton("foo_tbl"));
+    }
+    
+    @Test
+    void assertReloadSchemaWithQuotedSchemaName() {
+        mockReloadableSchemaRule();
+        PersistServiceFacade persistServiceFacade = mockPersistServiceFacade();
+        setPersistServiceFacade(persistServiceFacade);
+        DatabaseType protocolType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("Foo_Schema", protocolType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereDatabase currentDatabase = new ShardingSphereDatabase("foo_db", protocolType, new ResourceMetaData(Collections.emptyMap()), database.getRuleMetaData(),
+                Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        IdentifierCasePolicySet policies = IdentifierCasePolicyFactory.newLowerCasePolicySet();
+        currentDatabase.getIdentifierContext().refresh(policies, policies, policies, false);
+        currentDatabase.addSchema(schema);
+        try (MockedStatic<GenericSchemaBuilder> schemaBuilderMock = mockStatic(GenericSchemaBuilder.class)) {
+            schemaBuilderMock.when(() -> GenericSchemaBuilder.buildForRefresh(anyCollection(), any(DatabaseType.class), any(GenericSchemaBuilderMaterial.class))).thenReturn(Collections.emptyMap());
+            contextManager.reloadSchema(currentDatabase, schema.getName(), "foo_ds");
+        }
+        verify(persistServiceFacade.getModeFacade().getMetaDataManagerService()).dropSchema(currentDatabase, Collections.singleton("Foo_Schema"));
     }
     
     @Test
@@ -541,11 +633,13 @@ class ContextManagerTest {
         when(tableMapperRuleAttribute.getLogicTableNames()).thenReturn(Collections.singleton("foo_tbl"));
         ShardingSphereRule rule = mock(ShardingSphereRule.class);
         when(rule.getAttributes()).thenReturn(new RuleAttributes(tableMapperRuleAttribute));
-        when(database.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.singleton(rule)));
+        RuleMetaData ruleMetaData = new RuleMetaData(Collections.singleton(rule));
+        when(database.getRuleMetaData()).thenReturn(ruleMetaData);
+        when(database.createReloadedRuleMetaData()).thenReturn(ruleMetaData);
         when(database.getIdentifierContext()).thenReturn(DatabaseIdentifierContextFactory.createDefault());
         ShardingSphereSchema currentSchema = new ShardingSphereSchema("FOO_DB", protocolType);
         when(database.getAllSchemas()).thenReturn(Collections.singleton(currentSchema));
-        when(database.getSchema("FOO_DB")).thenReturn(currentSchema);
+        when(database.getSchemaByActualName("FOO_DB")).thenReturn(currentSchema);
         PersistServiceFacade persistServiceFacade = mockPersistServiceFacade();
         setPersistServiceFacade(persistServiceFacade);
         TableMetaData tableMetaData = new TableMetaData("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());

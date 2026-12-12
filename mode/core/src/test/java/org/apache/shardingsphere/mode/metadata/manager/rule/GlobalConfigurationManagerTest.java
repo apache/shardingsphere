@@ -60,6 +60,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -203,11 +205,16 @@ class GlobalConfigurationManagerTest {
             assertTrue(loadingStatistics.await(5L, TimeUnit.SECONDS));
             ShardingSphereTable changedTable = new ShardingSphereTable("foo_tbl",
                     Collections.singleton(new ShardingSphereColumn("foo_col", Types.INTEGER, false, false, false, true, false, true)), Collections.emptyList(), Collections.emptyList());
-            metaDataContexts.update(new MetaDataContexts(createBindingMetaData(changedTable), new ShardingSphereStatistics()));
+            ShardingSphereStatistics changedStatistics = new ShardingSphereStatistics();
+            metaDataContexts.update(new MetaDataContexts(createBindingMetaData(changedTable), changedStatistics));
             publish.countDown();
             alterProperties.get(5L, TimeUnit.SECONDS);
             assertTrue(previousTable.isBindingInvalidated());
-            assertFalse(metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema").getTable("foo_tbl").isBindingInvalidated());
+            ShardingSphereTable actualTable = metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema").getTable("foo_tbl");
+            assertTrue(actualTable.containsColumn("foo_col"));
+            assertFalse(changedTable.isBindingInvalidated());
+            assertThat(actualTable, sameInstance(changedTable));
+            assertThat(metaDataContexts.getStatistics(), sameInstance(changedStatistics));
         } finally {
             publish.countDown();
             executor.shutdownNow();

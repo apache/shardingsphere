@@ -157,13 +157,23 @@ public final class ShardingSphereDatabase {
     }
     
     /**
+     * Get a schema by the stored name already resolved by the caller.
+     *
+     * @param schemaName actual schema name
+     * @return matching schema or {@code null} if absent
+     */
+    public ShardingSphereSchema getSchemaByActualName(final String schemaName) {
+        return schemaIndex.getByActualName(schemaName);
+    }
+    
+    /**
      * Add schema.
      *
      * @param schema schema
      */
     public void addSchema(final ShardingSphereSchema schema) {
         refreshSchemaIdentifierContext(schema);
-        ShardingSphereSchema previousSchema = getSchema(schema.getName());
+        ShardingSphereSchema previousSchema = getSchemaByActualName(schema.getName());
         if (null != previousSchema) {
             schema.inheritBindings(previousSchema);
         }
@@ -176,7 +186,10 @@ public final class ShardingSphereDatabase {
      * @param schemaName schema name
      */
     public void dropSchema(final String schemaName) {
-        ShardingSphereSchema schema = getSchema(schemaName);
+        ShardingSphereSchema schema = getSchemaByActualName(schemaName);
+        if (null == schema) {
+            schema = getSchema(schemaName);
+        }
         if (null == schema) {
             return;
         }
@@ -239,17 +252,27 @@ public final class ShardingSphereDatabase {
      * Reload rules.
      */
     public synchronized void reloadRules() {
-        Collection<ShardingSphereRule> toBeReloadedRules = ruleMetaData.getRules().stream()
+        ruleMetaData = createReloadedRuleMetaData();
+    }
+    
+    /**
+     * Build reloaded rules without publishing them before metadata validation succeeds.
+     *
+     * @return reloaded rule metadata
+     */
+    public RuleMetaData createReloadedRuleMetaData() {
+        Collection<ShardingSphereRule> currentRules = ruleMetaData.getRules();
+        Collection<ShardingSphereRule> toBeReloadedRules = currentRules.stream()
                 .filter(each -> each.getAttributes().findAttribute(MutableDataNodeRuleAttribute.class).isPresent()).collect(Collectors.toList());
         RuleConfiguration ruleConfig = toBeReloadedRules.stream().map(ShardingSphereRule::getConfiguration).findFirst().orElse(null);
-        Collection<ShardingSphereRule> rules = new LinkedList<>(ruleMetaData.getRules());
+        Collection<ShardingSphereRule> rules = new LinkedList<>(currentRules);
         toBeReloadedRules.stream().findFirst().ifPresent(optional -> {
             rules.removeAll(toBeReloadedRules);
             Map<String, DataSource> dataSources = resourceMetaData.getStorageUnits().entrySet().stream()
                     .collect(Collectors.toMap(Entry::getKey, entry -> entry.getValue().getDataSource(), (oldValue, currentValue) -> oldValue, LinkedHashMap::new));
             rules.add(optional.getAttributes().getAttribute(MutableDataNodeRuleAttribute.class).reloadRule(ruleConfig, name, dataSources, rules));
         });
-        ruleMetaData = new RuleMetaData(rules);
+        return new RuleMetaData(rules);
     }
     
     /**

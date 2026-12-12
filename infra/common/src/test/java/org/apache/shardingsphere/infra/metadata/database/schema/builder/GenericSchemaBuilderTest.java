@@ -373,7 +373,7 @@ class GenericSchemaBuilderTest {
         TableMetaData archiveTable = new TableMetaData("foo_tbl",
                 Collections.singleton(new ColumnMetaData("id", Types.VARCHAR, false, false, false, true, false, true)), Collections.emptyList(), Collections.emptyList());
         archiveTable.setStorageUnitName("foo_ds");
-        Map<String, SchemaMetaData> schemas = new LinkedHashMap<>();
+        Map<String, SchemaMetaData> schemas = new LinkedHashMap<>(2, 1F);
         schemas.put("public", new SchemaMetaData("public", Collections.singleton(publicTable)));
         schemas.put("archive", new SchemaMetaData("archive", Collections.singleton(archiveTable)));
         when(MetaDataLoader.load(any())).thenReturn(schemas);
@@ -467,7 +467,7 @@ class GenericSchemaBuilderTest {
         DataNode secondTable = new DataNode("foo_ds", "public", "foo_tbl");
         GenericSchemaBuilderMaterial refreshMaterial = createInventoryMaterial(POSTGRESQL_DATABASE_TYPE, "public", Arrays.asList(firstTable, secondTable), false);
         when(refreshMaterial.getRules().iterator().next().getAttributes().getAttribute(DataNodeRuleAttribute.class).isDataNodeTableNameLoadedFromStorage()).thenReturn(false);
-        Map<String, SchemaMetaData> schemas = new LinkedHashMap<>();
+        Map<String, SchemaMetaData> schemas = new LinkedHashMap<>(2, 1F);
         schemas.put("Public", createInventorySchema("Public", firstTable));
         schemas.put("public", createInventorySchema("public", secondTable));
         when(MetaDataLoader.load(any())).thenReturn(schemas);

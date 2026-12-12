@@ -64,9 +64,7 @@ public final class MetaDataContexts {
      * @param newMetaDataContexts new meta data contexts
      */
     public synchronized void update(final MetaDataContexts newMetaDataContexts) {
-        ShardingSphereMetaData newMetaData = newMetaDataContexts.getMetaData().copyIfBindingsInvalidated();
-        newMetaData.inheritBindings(metaData.get());
-        metaData.set(newMetaData);
+        publishMetaData(newMetaDataContexts.getMetaData());
         statistics.set(newMetaDataContexts.getStatistics());
     }
     
@@ -77,12 +75,19 @@ public final class MetaDataContexts {
      * @param metaDataPersistFacade meta data persist facade
      */
     public void update(final ShardingSphereMetaData metaData, final MetaDataPersistFacade metaDataPersistFacade) {
-        ShardingSphereStatistics refreshedStatistics = ShardingSphereStatisticsFactory.create(metaData, metaDataPersistFacade.getStatisticsService().load(metaData));
+        ShardingSphereMetaData published = publishMetaData(metaData);
+        ShardingSphereStatistics refreshedStatistics = ShardingSphereStatisticsFactory.create(published, metaDataPersistFacade.getStatisticsService().load(published));
         synchronized (this) {
-            ShardingSphereMetaData newMetaData = metaData.copyIfBindingsInvalidated();
-            newMetaData.inheritBindings(this.metaData.get());
-            this.metaData.set(newMetaData);
-            statistics.set(refreshedStatistics);
+            if (published == this.metaData.get()) {
+                statistics.set(refreshedStatistics);
+            }
         }
+    }
+    
+    private synchronized ShardingSphereMetaData publishMetaData(final ShardingSphereMetaData candidate) {
+        ShardingSphereMetaData result = candidate.copyIfBindingsInvalidated();
+        result.inheritBindings(metaData.get());
+        metaData.set(result);
+        return result;
     }
 }

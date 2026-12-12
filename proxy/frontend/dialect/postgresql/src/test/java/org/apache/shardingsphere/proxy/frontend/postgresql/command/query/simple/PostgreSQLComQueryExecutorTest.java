@@ -20,6 +20,7 @@ package org.apache.shardingsphere.proxy.frontend.postgresql.command.query.simple
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.exception.core.exception.data.InvalidParameterValueException;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.database.protocol.postgresql.constant.PostgreSQLValueFormat;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.PostgreSQLPacket;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.PostgreSQLColumnDescription;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.PostgreSQLDataRowPacket;
@@ -131,7 +132,23 @@ class PostgreSQLComQueryExecutorTest {
         assertThat(columnDescription.getColumnIndex(), is(1));
         assertThat(columnDescription.getColumnLength(), is(2));
         assertThat(columnDescription.getTypeOID(), is(2249));
+        assertThat(columnDescription.getDataFormat(), is(PostgreSQLValueFormat.TEXT.getCode()));
         assertThat(queryExecutor.getResponseType(), is(ResponseType.QUERY));
+    }
+    
+    @Test
+    void assertExecuteQueryWithArrayColumnDescription() throws SQLException, ReflectiveOperationException {
+        QueryResponseHeader queryResponseHeader = mock(QueryResponseHeader.class);
+        QueryHeader queryHeader = new QueryHeader("schema", "table", "array_label", "column", Types.ARRAY, "_int4", 42, 0, false, false, false, false);
+        when(queryResponseHeader.getQueryHeaders()).thenReturn(Collections.singletonList(queryHeader));
+        when(proxyBackendHandler.execute()).thenReturn(queryResponseHeader);
+        PostgreSQLRowDescriptionPacket rowDescriptionPacket = (PostgreSQLRowDescriptionPacket) queryExecutor.execute().iterator().next();
+        PostgreSQLColumnDescription actual = getColumnDescriptions(rowDescriptionPacket).iterator().next();
+        assertThat(actual.getColumnName(), is("array_label"));
+        assertThat(actual.getColumnIndex(), is(1));
+        assertThat(actual.getColumnLength(), is(42));
+        assertThat(actual.getTypeOID(), is(1007));
+        assertThat(actual.getDataFormat(), is(PostgreSQLValueFormat.TEXT.getCode()));
     }
     
     @Test

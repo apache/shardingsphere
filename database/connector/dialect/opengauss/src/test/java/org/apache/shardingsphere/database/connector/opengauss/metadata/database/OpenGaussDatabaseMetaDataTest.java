@@ -122,6 +122,11 @@ class OpenGaussDatabaseMetaDataTest {
     }
     
     @Test
+    void assertSupportCTENameShadowing() {
+        assertTrue(dialectDatabaseMetaData.getSQLOption().isSupportCTENameShadowing());
+    }
+    
+    @Test
     void assertGetProtocolVersionOption() {
         assertThat(dialectDatabaseMetaData.getProtocolVersionOption().getDefaultVersion(), is("9.2.4"));
     }

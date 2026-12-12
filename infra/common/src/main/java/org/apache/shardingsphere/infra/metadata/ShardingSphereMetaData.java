@@ -182,7 +182,7 @@ public final class ShardingSphereMetaData implements AutoCloseable {
      * @param database database
      */
     public void putDatabase(final ShardingSphereDatabase database) {
-        ShardingSphereDatabase previousDatabase = getDatabase(database.getName());
+        ShardingSphereDatabase previousDatabase = databaseIndex.getByActualName(database.getName());
         if (null != previousDatabase) {
             database.inheritBindings(previousDatabase);
         }

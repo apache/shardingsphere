@@ -24,6 +24,7 @@ import lombok.ToString;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.TableType;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContextFactory;
 import org.apache.shardingsphere.infra.metadata.identifier.IdentifierIndex;
@@ -406,6 +407,7 @@ public final class ShardingSphereTable {
      *
      * @return whether a structural change or removal invalidated the bindings
      */
+    @HighFrequencyInvocation
     public boolean isBindingInvalidated() {
         return bindingsInvalidated.get();
     }
@@ -427,7 +429,13 @@ public final class ShardingSphereTable {
         }
     }
     
-    private boolean hasSameStructure(final ShardingSphereTable previous) {
+    /**
+     * Compare table definitions, preserving the order of table and index columns.
+     *
+     * @param previous previous table
+     * @return whether the table structure is unchanged
+     */
+    public boolean hasSameStructure(final ShardingSphereTable previous) {
         if (!name.equals(previous.name) || type != previous.type) {
             return false;
         }
@@ -457,7 +465,8 @@ public final class ShardingSphereTable {
     }
     
     private boolean hasSameIndexes(final ShardingSphereTable previous) {
-        return getAllIndexes().size() == previous.getAllIndexes().size() && getAllIndexes().stream().allMatch(each -> hasSameIndex(each, previous.getIndex(each.getName())));
+        return getAllIndexes().size() == previous.getAllIndexes().size()
+                && getAllIndexes().stream().allMatch(each -> hasSameIndex(each, previous.indexIdentifierIndex.getByActualName(each.getName())));
     }
     
     private boolean hasSameIndex(final ShardingSphereIndex index, @Nullable final ShardingSphereIndex previous) {
@@ -466,7 +475,8 @@ public final class ShardingSphereTable {
     }
     
     private boolean hasSameConstraints(final ShardingSphereTable previous) {
-        return getAllConstraints().size() == previous.getAllConstraints().size() && getAllConstraints().stream().allMatch(each -> hasSameConstraint(each, previous.getConstraint(each.getName())));
+        return getAllConstraints().size() == previous.getAllConstraints().size()
+                && getAllConstraints().stream().allMatch(each -> hasSameConstraint(each, previous.constraintIdentifierIndex.getByActualName(each.getName())));
     }
     
     private boolean hasSameConstraint(final ShardingSphereConstraint constraint, @Nullable final ShardingSphereConstraint previous) {

@@ -85,7 +85,7 @@ public final class DatabaseMetaDataManager {
         synchronized (metaDataContexts) {
             ShardingSphereMetaData metaData = metaDataContexts.getMetaData();
             ShardingSphereDatabase database = metaData.getDatabase(databaseName);
-            if (database.containsSchema(schemaName)) {
+            if (null != database.getSchemaByActualName(schemaName)) {
                 return;
             }
             database.addSchema(new ShardingSphereSchema(schemaName, database.getProtocolType()));
@@ -103,10 +103,10 @@ public final class DatabaseMetaDataManager {
         synchronized (metaDataContexts) {
             ShardingSphereMetaData metaData = metaDataContexts.getMetaData();
             ShardingSphereDatabase database = metaData.getDatabase(databaseName);
-            if (null == database || !database.containsSchema(schemaName)) {
+            ShardingSphereSchema schema = null == database ? null : database.getSchemaByActualName(schemaName);
+            if (null == schema) {
                 return;
             }
-            ShardingSphereSchema schema = database.getSchema(schemaName);
             database.dropSchema(schemaName);
             if (schema.getAllTables().stream().anyMatch(each -> TableRefreshUtils.isSingleTable(each.getName(), database))) {
                 database.reloadRules();
@@ -126,7 +126,7 @@ public final class DatabaseMetaDataManager {
         synchronized (metaDataContexts) {
             ShardingSphereMetaData metaData = metaDataContexts.getMetaData();
             ShardingSphereDatabase database = metaData.getDatabase(databaseName);
-            ShardingSphereSchema schema = database.getSchema(schemaName);
+            ShardingSphereSchema schema = database.getSchemaByActualName(schemaName);
             ShardingSphereSchema renamedSchema = new ShardingSphereSchema(renamedSchemaName, database.getProtocolType(),
                     schema.getAllTables().stream().map(each -> new ShardingSphereTable(each.getName(), each.getAllColumns(), each.getAllIndexes(), each.getAllConstraints(), each.getType()))
                             .collect(Collectors.toList()),
@@ -166,11 +166,12 @@ public final class DatabaseMetaDataManager {
     
     private void alterTableOrView(final String databaseName, final String schemaName, final String tableOrViewName, final Consumer<ShardingSphereSchema> alterAction) {
         ShardingSphereMetaData metaData = metaDataContexts.getMetaData();
-        if (!metaData.getDatabase(databaseName).containsSchema(schemaName)) {
+        ShardingSphereDatabase database = metaData.getDatabase(databaseName);
+        ShardingSphereSchema schema = database.getSchemaByActualName(schemaName);
+        if (null == schema) {
             return;
         }
-        ShardingSphereDatabase database = metaDataContexts.getMetaData().getDatabase(databaseName);
-        alterAction.accept(database.getSchema(schemaName));
+        alterAction.accept(schema);
         if (TableRefreshUtils.isSingleTable(tableOrViewName, database)) {
             database.reloadRules();
         }
@@ -205,13 +206,14 @@ public final class DatabaseMetaDataManager {
     
     private void dropTableOrView(final String databaseName, final String schemaName, final String toBeDroppedTableOrViewName, final boolean isTable) {
         ShardingSphereDatabase database = metaDataContexts.getMetaData().getDatabase(databaseName);
-        if (null == database || !database.containsSchema(schemaName)) {
+        ShardingSphereSchema schema = null == database ? null : database.getSchemaByActualName(schemaName);
+        if (null == schema) {
             return;
         }
         if (isTable) {
-            database.getSchema(schemaName).removeTable(toBeDroppedTableOrViewName);
+            schema.removeTable(toBeDroppedTableOrViewName);
         } else {
-            database.getSchema(schemaName).removeView(toBeDroppedTableOrViewName);
+            schema.removeView(toBeDroppedTableOrViewName);
         }
         database.removeDataNode(schemaName, toBeDroppedTableOrViewName);
         metaDataContexts.getMetaData().getGlobalRuleMetaData().getRules()

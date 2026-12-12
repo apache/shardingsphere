@@ -97,7 +97,7 @@ class GenericSchemaBuilderTest {
     }
     
     private Map<String, SchemaMetaData> createSchemas(final int secondColumnType) {
-        Map<String, SchemaMetaData> result = new LinkedHashMap<>();
+        Map<String, SchemaMetaData> result = new LinkedHashMap<>(2, 1F);
         result.put("public", new SchemaMetaData("public", Collections.singleton(createTable("foo_tbl_0", Types.INTEGER))));
         result.put("archive", new SchemaMetaData("archive", Collections.singleton(createTable("foo_tbl_1", secondColumnType))));
         return result;

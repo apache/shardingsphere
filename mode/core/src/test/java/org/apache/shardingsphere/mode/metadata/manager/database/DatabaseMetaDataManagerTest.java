@@ -17,6 +17,8 @@
 
 package org.apache.shardingsphere.mode.metadata.manager.database;
 
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicyFactory;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicySet;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
@@ -53,7 +55,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -84,10 +85,10 @@ class DatabaseMetaDataManagerTest {
     }
     
     private ShardingSphereDatabase mockDatabase() {
-        ShardingSphereDatabase result = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
+        ShardingSphereDatabase result = mock(ShardingSphereDatabase.class);
         lenient().when(result.getName()).thenReturn("foo_db");
         lenient().when(result.getProtocolType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
-        lenient().when(result.containsSchema("foo_schema")).thenReturn(true);
+        lenient().when(result.getSchemaByActualName("foo_schema")).thenReturn(createToBeAlteredSchema());
         return result;
     }
     
@@ -126,7 +127,6 @@ class DatabaseMetaDataManagerTest {
     
     @Test
     void assertAddExistedSchema() {
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").containsSchema("foo_schema")).thenReturn(true);
         databaseMetaDataManager.addSchema("foo_db", "foo_schema");
         verify(metaDataContexts.getMetaData().getDatabase("foo_db"), never()).addSchema(any(ShardingSphereSchema.class));
     }
@@ -146,7 +146,6 @@ class DatabaseMetaDataManagerTest {
     
     @Test
     void assertDropExistedSchema() {
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema").getAllTables()).thenReturn(Collections.emptyList());
         databaseMetaDataManager.dropSchema("foo_db", "foo_schema");
         verify(metaDataContexts.getMetaData().getDatabase("foo_db")).dropSchema("foo_schema");
     }
@@ -162,11 +161,37 @@ class DatabaseMetaDataManagerTest {
     }
     
     @Test
+    void assertRefreshWithCaseDistinctSchemas() {
+        DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("Foo_Schema", databaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereSchema otherSchema = new ShardingSphereSchema("foo_schema", databaseType);
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap()),
+                new RuleMetaData(Collections.emptyList()), Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        IdentifierCasePolicySet policies = IdentifierCasePolicyFactory.newLowerCasePolicySet();
+        database.getIdentifierContext().refresh(policies, policies, policies, false);
+        database.addSchema(schema);
+        database.addSchema(otherSchema);
+        when(metaDataContexts.getMetaData().getDatabase("foo_db")).thenReturn(database);
+        ShardingSphereColumn column = new ShardingSphereColumn("foo_col", Types.INTEGER, false, false, false, true, false, true);
+        ShardingSphereTable changedTable = new ShardingSphereTable("foo_tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
+        databaseMetaDataManager.alterTable("foo_db", "Foo_Schema", changedTable);
+        assertTrue(table.isBindingInvalidated());
+        assertTrue(otherSchema.isEmpty());
+        databaseMetaDataManager.dropTable("foo_db", "Foo_Schema", "foo_tbl");
+        assertTrue(changedTable.isBindingInvalidated());
+        assertTrue(schema.isEmpty());
+        databaseMetaDataManager.dropSchema("foo_db", "Foo_Schema");
+        assertThat(database.getAllSchemas().size(), is(1));
+        assertTrue(database.containsSchema("foo_schema"));
+    }
+    
+    @Test
     void assertDropSchemaWithSingleTableRefreshRules() {
         ShardingSphereSchema schema = mock(ShardingSphereSchema.class);
         ShardingSphereTable singleTable = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         when(schema.getAllTables()).thenReturn(Collections.singleton(singleTable));
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema")).thenReturn(schema);
+        when(metaDataContexts.getMetaData().getDatabase("foo_db").getSchemaByActualName("foo_schema")).thenReturn(schema);
         when(TableRefreshUtils.isSingleTable("foo_tbl", metaDataContexts.getMetaData().getDatabase("foo_db"))).thenReturn(true);
         databaseMetaDataManager.dropSchema("foo_db", "foo_schema");
         verify(metaDataContexts.getMetaData().getDatabase("foo_db")).reloadRules();
@@ -175,7 +200,7 @@ class DatabaseMetaDataManagerTest {
     @Test
     void assertRenameSchema() {
         ShardingSphereSchema schema = createToBeAlteredSchema();
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema")).thenReturn(schema);
+        when(metaDataContexts.getMetaData().getDatabase("foo_db").getSchemaByActualName("foo_schema")).thenReturn(schema);
         databaseMetaDataManager.renameSchema("foo_db", "foo_schema", "bar_schema");
         verify(metaDataContexts.getMetaData().getDatabase("foo_db")).addSchema(any(ShardingSphereSchema.class));
         verify(metaDataContexts.getMetaData().getDatabase("foo_db")).dropSchema("foo_schema");
@@ -184,22 +209,18 @@ class DatabaseMetaDataManagerTest {
     
     @Test
     void assertAlterTableWithNotExistedSchema() {
-        ShardingSphereSchema toBeAlteredSchema = createToBeAlteredSchema();
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").getAllSchemas()).thenReturn(Collections.singleton(toBeAlteredSchema));
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema")).thenReturn(toBeAlteredSchema);
         databaseMetaDataManager.alterTable("foo_db", "bar_schema", mock());
-        verify(metaDataContexts.getMetaData().getDatabase("foo_db"), never()).getSchema(anyString());
+        verifyNoInteractions(globalRule);
     }
     
     @Test
     void assertAlterTable() {
         ShardingSphereSchema toBeAlteredSchema = createToBeAlteredSchema();
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").getAllSchemas()).thenReturn(Collections.singleton(toBeAlteredSchema));
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema")).thenReturn(toBeAlteredSchema);
+        when(metaDataContexts.getMetaData().getDatabase("foo_db").getSchemaByActualName("foo_schema")).thenReturn(toBeAlteredSchema);
         ShardingSphereColumn toBeChangedColumn = new ShardingSphereColumn("foo_col", Types.VARCHAR, false, false, false, true, false, false);
         ShardingSphereTable toBeChangedTable = new ShardingSphereTable("foo_tbl", Collections.singleton(toBeChangedColumn), Collections.emptyList(), Collections.emptyList());
         databaseMetaDataManager.alterTable("foo_db", "foo_schema", toBeChangedTable);
-        ShardingSphereTable table = metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema").getTable("foo_tbl");
+        ShardingSphereTable table = metaDataContexts.getMetaData().getDatabase("foo_db").getSchemaByActualName("foo_schema").getTable("foo_tbl");
         assertThat(table.getAllColumns().size(), is(1));
         assertTrue(table.containsColumn("foo_col"));
     }
@@ -207,8 +228,7 @@ class DatabaseMetaDataManagerTest {
     @Test
     void assertAlterTableWithSingleTableReloadRules() {
         ShardingSphereSchema toBeAlteredSchema = createToBeAlteredSchema();
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").containsSchema("foo_schema")).thenReturn(true);
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema")).thenReturn(toBeAlteredSchema);
+        when(metaDataContexts.getMetaData().getDatabase("foo_db").getSchemaByActualName("foo_schema")).thenReturn(toBeAlteredSchema);
         when(TableRefreshUtils.isSingleTable("foo_tbl", metaDataContexts.getMetaData().getDatabase("foo_db"))).thenReturn(true);
         databaseMetaDataManager.alterTable("foo_db", "foo_schema", new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList()));
         verify(metaDataContexts.getMetaData().getDatabase("foo_db")).reloadRules();
@@ -217,8 +237,7 @@ class DatabaseMetaDataManagerTest {
     @Test
     void assertAlterViewWithSingleTableReloadRules() {
         ShardingSphereSchema toBeAlteredSchema = createToBeAlteredSchema();
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").containsSchema("foo_schema")).thenReturn(true);
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema")).thenReturn(toBeAlteredSchema);
+        when(metaDataContexts.getMetaData().getDatabase("foo_db").getSchemaByActualName("foo_schema")).thenReturn(toBeAlteredSchema);
         when(TableRefreshUtils.isSingleTable("foo_view", metaDataContexts.getMetaData().getDatabase("foo_db"))).thenReturn(true);
         databaseMetaDataManager.alterView("foo_db", "foo_schema", new ShardingSphereView("foo_view", ""));
         verify(metaDataContexts.getMetaData().getDatabase("foo_db")).reloadRules();
@@ -227,11 +246,10 @@ class DatabaseMetaDataManagerTest {
     @Test
     void assertAlterView() {
         ShardingSphereSchema toBeAlteredSchema = createToBeAlteredSchema();
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").getAllSchemas()).thenReturn(Collections.singleton(toBeAlteredSchema));
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema")).thenReturn(toBeAlteredSchema);
+        when(metaDataContexts.getMetaData().getDatabase("foo_db").getSchemaByActualName("foo_schema")).thenReturn(toBeAlteredSchema);
         ShardingSphereView toBeChangedView = new ShardingSphereView("foo_view", "SELECT `foo_view`.`foo_view`.`id` AS `id` FROM `foo_view`.`foo_view`");
         databaseMetaDataManager.alterView("foo_db", "foo_schema", toBeChangedView);
-        ShardingSphereView view = metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema").getView("foo_view");
+        ShardingSphereView view = metaDataContexts.getMetaData().getDatabase("foo_db").getSchemaByActualName("foo_schema").getView("foo_view");
         assertThat(view.getName(), is("foo_view"));
         assertThat(view.getViewDefinition(), is("SELECT `foo_view`.`foo_view`.`id` AS `id` FROM `foo_view`.`foo_view`"));
     }
@@ -245,9 +263,8 @@ class DatabaseMetaDataManagerTest {
     
     @Test
     void assertDropTable() {
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").getAllSchemas()).thenReturn(Collections.singleton(createToBeAlteredSchema()));
         databaseMetaDataManager.dropTable("foo_db", "foo_schema", "foo_tbl");
-        assertFalse(metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema").containsTable("foo_tbl"));
+        assertFalse(metaDataContexts.getMetaData().getDatabase("foo_db").getSchemaByActualName("foo_schema").containsTable("foo_tbl"));
         verify(metaDataContexts.getMetaData().getDatabase("foo_db")).removeDataNode("foo_schema", "foo_tbl");
     }
     
@@ -260,24 +277,23 @@ class DatabaseMetaDataManagerTest {
     
     @Test
     void assertDropView() {
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").getAllSchemas()).thenReturn(Collections.singleton(createToBeAlteredSchema()));
         databaseMetaDataManager.dropView("foo_db", "foo_schema", "foo_view");
-        assertFalse(metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema").containsView("foo_view"));
+        assertFalse(metaDataContexts.getMetaData().getDatabase("foo_db").getSchemaByActualName("foo_schema").containsView("foo_view"));
         verify(metaDataContexts.getMetaData().getDatabase("foo_db")).removeDataNode("foo_schema", "foo_view");
     }
     
     @Test
     void assertDropTableWithNotExistedSchema() {
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").containsSchema("foo_schema")).thenReturn(false);
+        when(metaDataContexts.getMetaData().getDatabase("foo_db").getSchemaByActualName("foo_schema")).thenReturn(null);
         databaseMetaDataManager.dropTable("foo_db", "foo_schema", "foo_tbl");
-        verify(metaDataContexts.getMetaData().getDatabase("foo_db"), never()).getSchema(anyString());
+        verifyNoInteractions(globalRule);
     }
     
     @Test
     void assertDropViewWithNotExistedSchema() {
-        when(metaDataContexts.getMetaData().getDatabase("foo_db").containsSchema("foo_schema")).thenReturn(false);
+        when(metaDataContexts.getMetaData().getDatabase("foo_db").getSchemaByActualName("foo_schema")).thenReturn(null);
         databaseMetaDataManager.dropView("foo_db", "foo_schema", "foo_view");
-        verify(metaDataContexts.getMetaData().getDatabase("foo_db"), never()).getSchema(anyString());
+        verifyNoInteractions(globalRule);
     }
     
     private ShardingSphereSchema createToBeAlteredSchema() {

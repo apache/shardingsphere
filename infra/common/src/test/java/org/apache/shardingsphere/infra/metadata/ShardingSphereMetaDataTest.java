@@ -277,6 +277,15 @@ class ShardingSphereMetaDataTest {
     }
     
     @Test
+    void assertPutDatabaseWithCaseDistinctNames() {
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereMetaData metaData = createMetaData(postgreSQLDatabaseType, createBindingDatabase("foo_db", table));
+        metaData.putDatabase(createBindingDatabase("Foo_Db", new ShardingSphereTable("bar_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList())));
+        assertThat(metaData.getAllDatabases().size(), is(2));
+        assertFalse(table.isBindingInvalidated());
+    }
+    
+    @Test
     void assertDropDatabaseWithBindings() {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         ShardingSphereTable unrelatedTable = new ShardingSphereTable("bar_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());

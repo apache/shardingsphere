@@ -19,6 +19,7 @@ package org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.callback
 
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMode;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.driver.jdbc.JDBCExecutorCallback;
@@ -30,21 +31,28 @@ import org.apache.shardingsphere.infra.executor.sql.execute.result.update.Update
 import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.proxy.backend.connector.DatabaseProxyConnector;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJdbcQueryResultFactory;
 import org.apache.shardingsphere.proxy.backend.connector.sane.DialectSaneQueryResultEngine;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
 import java.sql.Statement;
 import java.sql.Types;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * JDBC executor callback for proxy.
  */
 public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<ExecuteResult> {
+    
+    private static final BigDecimal MAX_LONG_GENERATED_KEY = BigDecimal.valueOf(Long.MAX_VALUE);
     
     private final DatabaseProxyConnector databaseProxyConnector;
     
@@ -52,18 +60,23 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
     
     private final boolean fetchMetaData;
     
+    private final Optional<DialectJdbcQueryResultFactory> queryResultFactory;
+    
     private boolean hasMetaData;
     
-    protected ProxyJDBCExecutorCallback(final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final SQLStatement sqlStatement,
-                                        final DatabaseProxyConnector databaseProxyConnector,
-                                        final boolean isReturnGeneratedKeys, final boolean isExceptionThrown, final boolean fetchMetaData) {
+    @HighFrequencyInvocation
+    protected ProxyJDBCExecutorCallback(final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final SQLStatement sqlStatement, final DatabaseProxyConnector databaseProxyConnector,
+                                        final boolean isReturnGeneratedKeys, final boolean isExceptionThrown, final boolean fetchMetaData,
+                                        final Function<DatabaseType, Optional<DialectJdbcQueryResultFactory>> queryResultFactorySelector) {
         super(protocolType, resourceMetaData, sqlStatement, isExceptionThrown);
         this.databaseProxyConnector = databaseProxyConnector;
         this.isReturnGeneratedKeys = isReturnGeneratedKeys;
         this.fetchMetaData = fetchMetaData;
+        queryResultFactory = queryResultFactorySelector.apply(protocolType);
     }
     
     @Override
+    @HighFrequencyInvocation
     public ExecuteResult executeSQL(final String sql, final Statement statement, final ConnectionMode connectionMode, final DatabaseType storageType) throws SQLException {
         hasMetaData = fetchMetaData && !hasMetaData;
         databaseProxyConnector.add(statement);
@@ -72,33 +85,52 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
             databaseProxyConnector.add(resultSet);
             return createQueryResult(resultSet, connectionMode, storageType);
         }
-        return new UpdateResult(Math.max(statement.getUpdateCount(), 0), isReturnGeneratedKeys ? getGeneratedKey(statement) : 0L);
+        int updateCount = Math.max(statement.getUpdateCount(), 0);
+        Number generatedKey = isReturnGeneratedKeys ? getGeneratedKey(statement) : 0L;
+        return generatedKey instanceof BigInteger ? new UpdateResult(updateCount, (BigInteger) generatedKey) : new UpdateResult(updateCount, generatedKey.longValue());
     }
     
     protected abstract boolean execute(String sql, Statement statement, boolean isReturnGeneratedKeys) throws SQLException;
     
+    @HighFrequencyInvocation
     private QueryResult createQueryResult(final ResultSet resultSet, final ConnectionMode connectionMode, final DatabaseType storageType) throws SQLException {
+        if (queryResultFactory.isPresent()) {
+            Optional<QueryResult> result = queryResultFactory.get().create(resultSet, connectionMode, storageType);
+            if (result.isPresent()) {
+                return result.get();
+            }
+        }
         return ConnectionMode.MEMORY_STRICTLY == connectionMode ? new JDBCStreamQueryResult(resultSet, storageType, true) : new JDBCMemoryQueryResult(resultSet, storageType, true);
     }
     
-    private long getGeneratedKey(final Statement statement) throws SQLException {
+    private Number getGeneratedKey(final Statement statement) throws SQLException {
         try {
             ResultSet resultSet = statement.getGeneratedKeys();
             return resultSet.next() ? getGeneratedKeyIfInteger(resultSet) : 0L;
-        } catch (final SQLFeatureNotSupportedException ignore) {
+        } catch (final SQLFeatureNotSupportedException ignored) {
             return 0L;
         }
     }
     
-    private long getGeneratedKeyIfInteger(final ResultSet resultSet) throws SQLException {
-        switch (resultSet.getMetaData().getColumnType(1)) {
+    private Number getGeneratedKeyIfInteger(final ResultSet resultSet) throws SQLException {
+        ResultSetMetaData resultSetMetaData = resultSet.getMetaData();
+        switch (resultSetMetaData.getColumnType(1)) {
             case Types.SMALLINT:
             case Types.INTEGER:
-            case Types.BIGINT:
                 return resultSet.getLong(1);
+            case Types.BIGINT:
+                return resultSetMetaData.isSigned(1) ? resultSet.getLong(1) : getUnsignedGeneratedKey(resultSet);
             default:
                 return 0L;
         }
+    }
+    
+    private Number getUnsignedGeneratedKey(final ResultSet resultSet) throws SQLException {
+        BigDecimal generatedKey = resultSet.getBigDecimal(1);
+        if (null == generatedKey) {
+            return 0L;
+        }
+        return generatedKey.compareTo(MAX_LONG_GENERATED_KEY) > 0 ? generatedKey.toBigIntegerExact() : generatedKey.longValueExact();
     }
     
     @Override

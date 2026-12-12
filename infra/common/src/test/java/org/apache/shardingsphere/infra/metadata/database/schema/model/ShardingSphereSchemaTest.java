@@ -285,6 +285,7 @@ class ShardingSphereSchemaTest {
         schema.refreshIdentifierContext(context);
         schema.removeTable("FOO_TBL");
         assertNull(schema.getTable("foo_tbl"));
+        assertTrue(table.isBindingInvalidated());
     }
     
     @Test
@@ -294,6 +295,40 @@ class ShardingSphereSchemaTest {
         schema.refreshIdentifierContext(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newLowerCasePolicySet()));
         schema.removeTable("Foo_Tbl");
         assertTrue(schema.getAllTables().isEmpty());
+        assertTrue(table.isBindingInvalidated());
+    }
+    
+    @Test
+    void assertPutTableWithCaseDistinctNames() {
+        ShardingSphereTable lowerCaseTable = createBindingTable();
+        ShardingSphereTable mixedCaseTable = new ShardingSphereTable("Foo_Tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Arrays.asList(lowerCaseTable, mixedCaseTable), Collections.emptyList());
+        schema.refreshIdentifierContext(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newLowerCasePolicySet()));
+        schema.putTable(new ShardingSphereTable("Foo_Tbl", lowerCaseTable.getAllColumns(), Collections.emptyList(), Collections.emptyList()));
+        assertTrue(mixedCaseTable.isBindingInvalidated());
+        assertFalse(lowerCaseTable.isBindingInvalidated());
+    }
+    
+    private static ShardingSphereTable createBindingTable() {
+        return new ShardingSphereTable("foo_tbl", Arrays.asList(
+                new ShardingSphereColumn("foo_col", Types.INTEGER, false, false, false, true, false, true),
+                new ShardingSphereColumn("bar_col", Types.VARCHAR, false, false, false, true, false, true)),
+                Collections.singleton(new ShardingSphereIndex("foo_idx", Arrays.asList("foo_col", "bar_col"), false)),
+                Collections.singleton(new ShardingSphereConstraint("foo_fk", "foo_parent")));
+    }
+    
+    @Test
+    void assertPutTableWithUnchangedMixedCaseIndexAndConstraint() {
+        ShardingSphereTable table = createBindingTable();
+        Collection<ShardingSphereIndex> indexes = Collections.singleton(new ShardingSphereIndex("Foo_Idx", Collections.singletonList("foo_col"), false));
+        Collection<ShardingSphereConstraint> constraints = Collections.singleton(new ShardingSphereConstraint("Foo_Fk", "foo_parent"));
+        ShardingSphereTable previousTable = new ShardingSphereTable("foo_tbl", table.getAllColumns(), indexes, constraints);
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Collections.singleton(previousTable), Collections.emptyList());
+        schema.refreshIdentifierContext(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newLowerCasePolicySet()));
+        schema.putTable(new ShardingSphereTable("foo_tbl", table.getAllColumns(), indexes, constraints));
+        assertFalse(previousTable.isBindingInvalidated());
+        schema.removeTable("foo_tbl");
+        assertTrue(previousTable.isBindingInvalidated());
     }
     
     @Test
@@ -333,14 +368,6 @@ class ShardingSphereSchemaTest {
         assertTrue(previousTable.isBindingInvalidated());
         assertFalse(table.isBindingInvalidated());
         assertFalse(unrelatedTable.isBindingInvalidated());
-    }
-    
-    private static ShardingSphereTable createBindingTable() {
-        return new ShardingSphereTable("foo_tbl", Arrays.asList(
-                new ShardingSphereColumn("foo_col", Types.INTEGER, false, false, false, true, false, true),
-                new ShardingSphereColumn("bar_col", Types.VARCHAR, false, false, false, true, false, true)),
-                Collections.singleton(new ShardingSphereIndex("foo_idx", Arrays.asList("foo_col", "bar_col"), false)),
-                Collections.singleton(new ShardingSphereConstraint("foo_fk", "foo_parent")));
     }
     
     private static Stream<Arguments> changedTableStructures() {

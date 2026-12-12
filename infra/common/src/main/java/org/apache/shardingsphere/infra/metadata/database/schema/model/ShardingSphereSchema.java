@@ -165,7 +165,7 @@ public final class ShardingSphereSchema {
      */
     public void putTable(final ShardingSphereTable table) {
         refreshTableIdentifierContext(table);
-        ShardingSphereTable previousTable = getTable(table.getName());
+        ShardingSphereTable previousTable = tableIndex.getByActualName(table.getName());
         if (null != previousTable) {
             table.inheritBindings(previousTable);
         }
@@ -176,27 +176,30 @@ public final class ShardingSphereSchema {
     }
     
     /**
+     * Resolve a removal by actual name before falling back to identifier lookup.
+     *
+     * @param tableName table name
+     * @return matching table or {@code null} if absent
+     */
+    public ShardingSphereTable getTableForRemoval(final String tableName) {
+        ShardingSphereTable table = tableIndex.getByActualName(tableName);
+        return null == table ? getTable(tableName) : table;
+    }
+    
+    /**
      * Remove table.
      *
      * @param tableName table name
      */
     public void removeTable(final String tableName) {
-        ShardingSphereTable previousTable = getTable(tableName);
-        if (null != previousTable) {
-            previousTable.invalidateBindings();
-        }
-        if (null != tableIndex.remove(tableName)) {
-            if (null != logicalTableIndex) {
-                logicalTableIndex.remove(tableName);
-            }
+        ShardingSphereTable table = getTableForRemoval(tableName);
+        if (null == table) {
             return;
         }
-        Optional<ShardingSphereTable> table = findTable(new IdentifierValue(tableName, QuoteCharacter.NONE));
-        if (table.isPresent()) {
-            tableIndex.remove(table.get().getName());
-            if (null != logicalTableIndex) {
-                logicalTableIndex.remove(table.get().getName());
-            }
+        table.invalidateBindings();
+        tableIndex.remove(table.getName());
+        if (null != logicalTableIndex) {
+            logicalTableIndex.remove(table.getName());
         }
     }
     

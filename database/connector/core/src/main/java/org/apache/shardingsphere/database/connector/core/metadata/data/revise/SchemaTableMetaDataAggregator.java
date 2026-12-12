@@ -19,13 +19,11 @@ package org.apache.shardingsphere.database.connector.core.metadata.data.revise;
 
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.exception.RuleAndStorageMetaDataMismatchedException;
-import org.apache.shardingsphere.database.connector.core.metadata.data.model.ConstraintMetaData;
-import org.apache.shardingsphere.database.connector.core.metadata.data.model.IndexMetaData;
 import org.apache.shardingsphere.database.connector.core.metadata.data.model.TableMetaData;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -57,16 +55,31 @@ public final class SchemaTableMetaDataAggregator {
     }
     
     private void checkUniformed(final String logicTableName, final Collection<TableMetaData> tableMetaDataList) {
-        String sample = getTableStructure(tableMetaDataList.iterator().next());
+        TableMetaData sample = tableMetaDataList.iterator().next();
         Collection<TableMetaDataViolation> violations = tableMetaDataList.stream()
-                .filter(each -> !sample.equals(getTableStructure(each))).map(each -> new TableMetaDataViolation(each.getName(), each)).collect(Collectors.toList());
+                .filter(each -> !isSameTableMetaData(sample, each)).map(each -> new TableMetaDataViolation(each.getName(), each)).collect(Collectors.toList());
         ShardingSpherePreconditions.checkMustEmpty(violations, () -> new RuleAndStorageMetaDataMismatchedException(createErrorReason(logicTableName, violations)));
     }
     
-    private String getTableStructure(final TableMetaData tableMetaData) {
-        Collection<IndexMetaData> indexes = tableMetaData.getIndexes().stream().sorted(Comparator.comparing(IndexMetaData::getName)).collect(Collectors.toList());
-        Collection<ConstraintMetaData> constraints = tableMetaData.getConstraints().stream().sorted(Comparator.comparing(ConstraintMetaData::getName)).collect(Collectors.toList());
-        return new TableMetaData(tableMetaData.getName(), tableMetaData.getColumns(), indexes, constraints, tableMetaData.getType()).toString();
+    private boolean isSameTableMetaData(final TableMetaData sample, final TableMetaData actual) {
+        if (!sample.getName().equals(actual.getName()) || sample.getType() != actual.getType()) {
+            return false;
+        }
+        return new ArrayList<>(sample.getColumns()).equals(new ArrayList<>(actual.getColumns())) && isSameIgnoringOrder(sample.getIndexes(), actual.getIndexes())
+                && isSameIgnoringOrder(sample.getConstraints(), actual.getConstraints());
+    }
+    
+    private boolean isSameIgnoringOrder(final Collection<?> sample, final Collection<?> actual) {
+        if (sample.size() != actual.size()) {
+            return false;
+        }
+        Collection<Object> remaining = new LinkedList<>(actual);
+        for (Object each : sample) {
+            if (!remaining.remove(each)) {
+                return false;
+            }
+        }
+        return true;
     }
     
     private String createErrorReason(final String logicTableName, final Collection<TableMetaDataViolation> violations) {

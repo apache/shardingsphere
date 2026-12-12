@@ -160,6 +160,9 @@ public final class GenericSchemaBuilder {
             }
             Map<String, IdentifierCasePolicySet> policies = dataNodes.isDataNodeTableNameLoadedFromStorage(each) ? Collections.emptyMap() : storagePolicies;
             Collection<DataNode> requiredTables = getRequiredTables(each, material, defaultSchemaNames, schemas, dataNodes, policies);
+            if (loadedTables.containsAll(requiredTables)) {
+                continue;
+            }
             Map<DataNode, Collection<DataNode>> matchingTables = getMatchingTables(requiredTables, loadedTables, policies);
             Map<DataNode, Long> matchCounts = matchingTables.values().stream().flatMap(Collection::stream).collect(Collectors.groupingBy(table -> table, Collectors.counting()));
             Collection<DataNode> missingTables = matchingTables.entrySet().stream()

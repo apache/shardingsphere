@@ -19,6 +19,7 @@ package org.apache.shardingsphere.proxy.backend.response.header.query;
 
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPI;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetMetaData;
+import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.spi.annotation.SingletonSPI;
 
@@ -53,5 +54,15 @@ public interface QueryHeaderBuilder extends DatabaseTypedSPI {
      * @throws SQLException SQL exception
      */
     default void appendProtocolAttributes(final Collection<QueryHeader> queryHeaders, final ResultSet resultSet) throws SQLException {
+    }
+    
+    /**
+     * Append additional protocol attributes using the query result selected for this execution.
+     *
+     * @param queryHeaders query headers
+     * @param queryResult actual query result
+     * @throws SQLException SQL exception
+     */
+    default void appendQueryResultProtocolAttributes(final Collection<QueryHeader> queryHeaders, final QueryResult queryResult) throws SQLException {
     }
 }

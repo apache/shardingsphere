@@ -177,6 +177,9 @@ class ShardingSphereDatabaseTest {
         ShardingSphereDatabase database = new ShardingSphereDatabase(
                 "foo_db", databaseType, new ResourceMetaData(Collections.singletonMap("ds", new MockedDataSource())), ruleMetaData, Collections.emptyList(),
                 new ConfigurationProperties(new Properties()));
+        RuleMetaData preview = database.createReloadedRuleMetaData();
+        assertTrue(preview.getRules().contains(reloadedRule));
+        assertThat(database.getRuleMetaData(), sameInstance(ruleMetaData));
         database.reloadRules();
         assertThat(database.getRuleMetaData(), not(sameInstance(ruleMetaData)));
         assertTrue(ruleMetaData.getRules().contains(mutableRule));
@@ -534,6 +537,19 @@ class ShardingSphereDatabaseTest {
     private ShardingSphereDatabase createBindingDatabase(final ShardingSphereSchema... schemas) {
         return new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap()),
                 new RuleMetaData(Collections.emptyList()), Arrays.asList(schemas), new ConfigurationProperties(new Properties()));
+    }
+    
+    @Test
+    void assertAddSchemaWithCaseDistinctNames() {
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereDatabase database = createDatabase(postgreSQLDatabaseType, schema);
+        ShardingSphereSchema mixedCaseSchema = new ShardingSphereSchema("Foo_Schema", postgreSQLDatabaseType);
+        database.addSchema(mixedCaseSchema);
+        assertThat(database.getAllSchemas().size(), is(2));
+        assertThat(database.getSchemaByActualName("Foo_Schema"), is(mixedCaseSchema));
+        assertThat(database.getSchema("Foo_Schema"), is(schema));
+        assertFalse(table.isBindingInvalidated());
     }
     
     @Test
