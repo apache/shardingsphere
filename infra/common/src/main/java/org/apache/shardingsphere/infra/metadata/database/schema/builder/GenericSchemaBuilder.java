@@ -98,7 +98,7 @@ public final class GenericSchemaBuilder {
     private static Map<String, ShardingSphereSchema> build(final Collection<String> tableNames, final DatabaseType protocolType, final GenericSchemaBuilderMaterial material,
                                                            final boolean checkInventory) throws SQLException {
         Collection<MetaDataLoaderMaterial> loaderMaterials = SchemaMetaDataUtils.getMetaDataLoaderMaterials(tableNames, protocolType, material);
-        Map<String, SchemaMetaData> result = loadSchemas(loaderMaterials);
+        Map<String, SchemaMetaData> result = loadSchemas(tableNames, material, loaderMaterials, Collections.emptyList(), false);
         if (checkInventory) {
             checkMissingTables(tableNames, loaderMaterials, result, material.getRules());
         }
@@ -137,14 +137,19 @@ public final class GenericSchemaBuilder {
         GenericSchemaBuilderMaterial refreshMaterial = new GenericSchemaBuilderMaterial(material.getStorageUnits(), material.getRules(), new ConfigurationProperties(props),
                 material.getDefaultSchemaName(), material.getIdentifierContext(), material.getRevisionCandidateSchemas());
         Collection<MetaDataLoaderMaterial> loaderMaterials = SchemaMetaDataUtils.getMetaDataLoaderMaterials(tableNames, protocolType, refreshMaterial);
-        Map<String, SchemaMetaData> schemas = loadSchemas(loaderMaterials);
-        checkRefreshInventory(tableNames, refreshMaterial, loaderMaterials, schemas);
+        boolean schemaCompatible = isSchemaCompatible(protocolType, refreshMaterial.getStorageUnits());
+        Collection<ShardingSphereSchema> previousSchemas = schemaCompatible ? refreshMaterial.getRevisionCandidateSchemas() : Collections.emptyList();
+        Map<String, SchemaMetaData> schemas = loadSchemas(tableNames, refreshMaterial, loaderMaterials, previousSchemas, true);
         checkDistributedTablesAcrossSchemas(schemas, refreshMaterial);
-        return revise(isSchemaCompatible(protocolType, refreshMaterial.getStorageUnits()) ? schemas : translate(schemas, refreshMaterial, loaderMaterials), refreshMaterial, protocolType);
+        return revise(schemaCompatible ? schemas : translate(schemas, refreshMaterial, loaderMaterials), refreshMaterial, protocolType);
     }
     
-    private static void checkRefreshInventory(final Collection<String> tableNames, final GenericSchemaBuilderMaterial material,
-                                              final Collection<MetaDataLoaderMaterial> loaderMaterials, final Map<String, SchemaMetaData> schemas) {
+    private static Map<String, SchemaMetaData> loadSchemas(final Collection<String> tableNames, final GenericSchemaBuilderMaterial material, final Collection<MetaDataLoaderMaterial> loaderMaterials,
+                                                           final Collection<ShardingSphereSchema> previousSchemas, final boolean refresh) throws SQLException {
+        Map<String, SchemaMetaData> schemas = loaderMaterials.isEmpty() ? Collections.emptyMap() : MetaDataLoader.load(loaderMaterials);
+        if (!refresh && loaderMaterials.stream().noneMatch(each -> isSchemaAvailable(each.getStorageType()))) {
+            return schemas;
+        }
         Map<String, String> defaultSchemaNames = new LinkedHashMap<>(loaderMaterials.size(), 1F);
         loaderMaterials.forEach(each -> defaultSchemaNames.putIfAbsent(each.getStorageUnitName(), each.getDefaultSchemaName()));
         Set<DataNode> loadedTables = schemas.values().stream()
@@ -154,16 +159,24 @@ public final class GenericSchemaBuilder {
                 ? Collections.emptyMap()
                 : material.getStorageUnits().entrySet().stream().filter(entry -> defaultSchemaNames.containsKey(entry.getKey())).collect(Collectors.toMap(Entry::getKey,
                         entry -> IdentifierCasePolicyResolver.resolveStorage(entry.getValue().getStorageType(), entry.getValue().getDataSource())));
+        Set<DataNode> selectedTables = new HashSet<>();
         for (String each : tableNames) {
             if (isIndependentTable(each, material, dataNodes)) {
                 continue;
             }
             Map<String, IdentifierCasePolicySet> policies = dataNodes.isDataNodeTableNameLoadedFromStorage(each) ? Collections.emptyMap() : storagePolicies;
-            Collection<DataNode> requiredTables = getRequiredTables(each, material, defaultSchemaNames, schemas, dataNodes, policies);
+            Collection<DataNode> requiredTables = refresh
+                    ? getRequiredTables(each, material, defaultSchemaNames, schemas, dataNodes, policies, previousSchemas)
+                    : dataNodes.getDataNodes(each).stream().filter(GenericSchemaBuilder::hasExplicitSchema).collect(Collectors.toSet());
+            selectedTables.addAll(requiredTables);
             if (loadedTables.containsAll(requiredTables)) {
                 continue;
             }
             Map<DataNode, Collection<DataNode>> matchingTables = getMatchingTables(requiredTables, loadedTables, policies);
+            matchingTables.values().forEach(selectedTables::addAll);
+            if (!refresh) {
+                continue;
+            }
             Map<DataNode, Long> matchCounts = matchingTables.values().stream().flatMap(Collection::stream).collect(Collectors.groupingBy(table -> table, Collectors.counting()));
             Collection<DataNode> missingTables = matchingTables.entrySet().stream()
                     .filter(entry -> 1 != entry.getValue().size() || 1L != matchCounts.get(entry.getValue().iterator().next()))
@@ -173,6 +186,7 @@ public final class GenericSchemaBuilder {
                     () -> new RuleAndStorageMetaDataMismatchedException(String.format("Missing physical table metadata for '%s': %s", each,
                             missingTables.stream().map(DataNode::format).collect(Collectors.joining(", ")))));
         }
+        return selectTables(schemas, loadedTables, selectedTables, storagePolicies);
     }
     
     private static boolean isIndependentTable(final String tableName, final GenericSchemaBuilderMaterial material, final DataNodes dataNodes) {
@@ -181,37 +195,48 @@ public final class GenericSchemaBuilder {
     }
     
     private static Collection<DataNode> getRequiredTables(final String tableName, final GenericSchemaBuilderMaterial material, final Map<String, String> defaultSchemaNames,
-                                                          final Map<String, SchemaMetaData> schemas, final DataNodes dataNodes, final Map<String, IdentifierCasePolicySet> policies) {
+                                                          final Map<String, SchemaMetaData> schemas, final DataNodes dataNodes, final Map<String, IdentifierCasePolicySet> policies,
+                                                          final Collection<ShardingSphereSchema> previousSchemas) {
         Set<DataNode> result = new LinkedHashSet<>();
         Collection<DataNode> tableDataNodes = dataNodes.getDataNodes(tableName);
         for (DataNode each : tableDataNodes) {
             DatabaseType storageType = material.getStorageUnits().get(each.getDataSourceName()).getStorageType();
-            Collection<String> schemaNames = getRequiredSchemaNames(tableName, each, storageType, material, defaultSchemaNames, schemas, tableDataNodes, policies);
+            Collection<String> schemaNames = getRequiredSchemaNames(tableName, each, storageType, previousSchemas, defaultSchemaNames, schemas, tableDataNodes, policies);
             schemaNames.forEach(schemaName -> result.add(new DataNode(each.getDataSourceName(), schemaName, each.getTableName())));
         }
         return result;
     }
     
-    private static Collection<String> getRequiredSchemaNames(final String tableName, final DataNode dataNode, final DatabaseType storageType, final GenericSchemaBuilderMaterial material,
+    private static Collection<String> getRequiredSchemaNames(final String tableName, final DataNode dataNode, final DatabaseType storageType, final Collection<ShardingSphereSchema> previousSchemas,
                                                              final Map<String, String> defaultSchemaNames, final Map<String, SchemaMetaData> schemas, final Collection<DataNode> tableDataNodes,
                                                              final Map<String, IdentifierCasePolicySet> policies) {
         if (!new DatabaseTypeRegistry(storageType).getDialectDatabaseMetaData().getSchemaOption().isSchemaAvailable()) {
             return Collections.singleton(defaultSchemaNames.get(dataNode.getDataSourceName()));
         }
-        if (null != dataNode.getSchemaName() && !"*".equals(dataNode.getSchemaName())) {
+        if (hasExplicitSchema(dataNode)) {
             return Collections.singleton(dataNode.getSchemaName());
         }
+        Set<String> configuredSchemas = tableDataNodes.stream().filter(each -> each.getDataSourceName().equals(dataNode.getDataSourceName()) && hasExplicitSchema(each))
+                .map(DataNode::getSchemaName).collect(Collectors.toSet());
+        if (!configuredSchemas.isEmpty()) {
+            return configuredSchemas;
+        }
         Set<String> result = schemas.values().stream().filter(each -> containsPhysicalTable(each, tableDataNodes, policies)).map(SchemaMetaData::getName).collect(Collectors.toSet());
-        material.getRevisionCandidateSchemas().stream().filter(each -> each.containsTable(tableName)).map(ShardingSphereSchema::getName).forEach(result::add);
+        previousSchemas.stream().filter(each -> each.containsTable(tableName)).map(ShardingSphereSchema::getName).forEach(result::add);
         if (result.isEmpty()) {
             result.add(defaultSchemaNames.get(dataNode.getDataSourceName()));
         }
         return result;
     }
     
+    private static boolean hasExplicitSchema(final DataNode dataNode) {
+        return null != dataNode.getSchemaName() && !"*".equals(dataNode.getSchemaName());
+    }
+    
     private static boolean containsPhysicalTable(final SchemaMetaData schema, final Collection<DataNode> dataNodes, final Map<String, IdentifierCasePolicySet> policies) {
         return schema.getTables().stream().anyMatch(table -> dataNodes.stream()
                 .anyMatch(dataNode -> dataNode.getDataSourceName().equals(table.getStorageUnitName())
+                        && (!hasExplicitSchema(dataNode) || matchesIdentifier(dataNode, IdentifierScope.SCHEMA, dataNode.getSchemaName(), schema.getName(), policies))
                         && matchesIdentifier(dataNode, IdentifierScope.TABLE, dataNode.getTableName(), table.getName(), policies)));
     }
     
@@ -250,6 +275,24 @@ public final class GenericSchemaBuilder {
         return new DataNode(dataNode.getDataSourceName(), schemaName, policySet.getPolicy(IdentifierScope.TABLE).normalizeForLookup(dataNode.getTableName()));
     }
     
+    private static Map<String, SchemaMetaData> selectTables(final Map<String, SchemaMetaData> schemas, final Set<DataNode> loadedTables, final Set<DataNode> selectedTables,
+                                                            final Map<String, IdentifierCasePolicySet> policies) {
+        if (selectedTables.isEmpty() || selectedTables.containsAll(loadedTables)) {
+            return schemas;
+        }
+        Map<String, Set<String>> names = selectedTables.stream().map(each -> getTableLookupKey(each, policies))
+                .collect(Collectors.groupingBy(DataNode::getDataSourceName, Collectors.mapping(DataNode::getTableName, Collectors.toSet())));
+        Map<String, SchemaMetaData> result = new LinkedHashMap<>(schemas.size(), 1F);
+        for (SchemaMetaData each : schemas.values()) {
+            Collection<TableMetaData> tables = each.getTables().stream().filter(table -> {
+                DataNode node = new DataNode(table.getStorageUnitName(), each.getName(), table.getName());
+                return selectedTables.contains(node) || !names.getOrDefault(node.getDataSourceName(), Collections.emptySet()).contains(getTableLookupKey(node, policies).getTableName());
+            }).collect(Collectors.toList());
+            result.put(each.getName(), new SchemaMetaData(each.getName(), tables));
+        }
+        return result;
+    }
+    
     private static void checkDistributedTablesAcrossSchemas(final Map<String, SchemaMetaData> schemas, final GenericSchemaBuilderMaterial material) {
         if (schemas.size() < 2) {
             return;
@@ -273,10 +316,6 @@ public final class GenericSchemaBuilder {
             each.getAttributes().findAttribute(TableMapperRuleAttribute.class).ifPresent(optional -> result.addAll(optional.getLogicTableNames()));
         }
         return result;
-    }
-    
-    private static Map<String, SchemaMetaData> loadSchemas(final Collection<MetaDataLoaderMaterial> materials) throws SQLException {
-        return materials.isEmpty() ? Collections.emptyMap() : MetaDataLoader.load(materials);
     }
     
     private static void checkMissingTables(final Collection<String> tableNames, final Collection<MetaDataLoaderMaterial> materials, final Map<String, SchemaMetaData> schemaMetaDataMap,

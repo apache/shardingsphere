@@ -47,6 +47,8 @@ import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockS
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.postgresql.core.BaseConnection;
+import org.postgresql.util.PSQLException;
 
 import java.sql.Connection;
 import java.sql.ParameterMetaData;
@@ -118,6 +120,28 @@ class PostgreSQLPreparedStatementParameterTypeResolverTest {
                 sqlStatementContext, new HintValueContext(), Arrays.asList(PostgreSQLBinaryColumnType.UNSPECIFIED, PostgreSQLBinaryColumnType.INT4), Arrays.asList(0, 1));
         PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(preparedStatement, actualPreparedStatement);
         assertThat(preparedStatement.getParameterTypes(), is(Arrays.asList(PostgreSQLBinaryColumnType.INT2, PostgreSQLBinaryColumnType.INT4)));
+    }
+    
+    @Test
+    void assertResolveParameterTypesAfterCachedPlanInvalidation() throws SQLException {
+        SQLException failure = mock(PSQLException.class);
+        when(failure.getSQLState()).thenReturn("0A000");
+        BaseConnection connection = mock(BaseConnection.class, RETURNS_DEEP_STUBS);
+        when(connection.isWrapperFor(BaseConnection.class)).thenReturn(true);
+        when(connection.unwrap(BaseConnection.class)).thenReturn(connection);
+        when(connection.getQueryExecutor().willHealOnRetry(failure)).thenReturn(true);
+        PreparedStatement statement = mock(PreparedStatement.class);
+        when(statement.getConnection()).thenReturn(connection);
+        ParameterMetaData metaData = mock(ParameterMetaData.class);
+        when(metaData.getParameterType(1)).thenReturn(Types.BIGINT);
+        when(metaData.getParameterTypeName(1)).thenReturn("int8");
+        when(statement.getParameterMetaData()).thenThrow(failure).thenReturn(metaData);
+        SQLStatementContext sqlStatementContext = mock(SelectStatementContext.class);
+        when(sqlStatementContext.getSqlStatement()).thenReturn(sqlParserEngine.parse(SQL, false));
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(
+                SQL, sqlStatementContext, new HintValueContext(), new ArrayList<>(Collections.singletonList(PostgreSQLBinaryColumnType.UNSPECIFIED)), Collections.singletonList(0));
+        PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(preparedStatement, statement);
+        assertThat(preparedStatement.getParameterTypes(), is(Collections.singletonList(PostgreSQLBinaryColumnType.INT8)));
     }
     
     @Test

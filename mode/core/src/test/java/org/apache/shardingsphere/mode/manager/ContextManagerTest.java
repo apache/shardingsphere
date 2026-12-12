@@ -599,6 +599,27 @@ class ContextManagerTest {
     }
     
     @Test
+    void assertReloadTableSkipsUnrelatedStorageUnit() {
+        PersistServiceFacade persistServiceFacade = mockPersistServiceFacade();
+        setPersistServiceFacade(persistServiceFacade);
+        DataNodeRuleAttribute dataNodes = mock(DataNodeRuleAttribute.class);
+        when(dataNodes.getDataNodesByTableName("foo_tbl")).thenReturn(Collections.singleton(new DataNode("bar_ds", "foo_schema", "foo_tbl_0")));
+        ShardingSphereRule rule = mock(ShardingSphereRule.class);
+        when(rule.getAttributes()).thenReturn(new RuleAttributes(dataNodes));
+        when(database.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.singleton(rule)));
+        Map<String, StorageUnit> storageUnits = new LinkedHashMap<>(2, 1F);
+        storageUnits.put("foo_ds", mock(StorageUnit.class));
+        storageUnits.put("bar_ds", mock(StorageUnit.class));
+        when(database.getResourceMetaData().getStorageUnits()).thenReturn(storageUnits);
+        try (MockedStatic<GenericSchemaBuilder> schemaBuilderMock = mockStatic(GenericSchemaBuilder.class)) {
+            contextManager.reloadTable(database, "foo_schema", "foo_ds", "foo_tbl");
+            schemaBuilderMock.verifyNoInteractions();
+        }
+        verify(persistServiceFacade.getModeFacade().getMetaDataManagerService(), never()).alterTables(any(), anyString(), any());
+        verify(persistServiceFacade.getModeFacade().getMetaDataManagerService(), never()).dropTables(any(), anyString(), any());
+    }
+    
+    @Test
     void assertReloadSchemaWithQuotedSchemaName() {
         mockReloadableSchemaRule();
         PersistServiceFacade persistServiceFacade = mockPersistServiceFacade();

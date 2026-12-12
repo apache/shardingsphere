@@ -177,8 +177,8 @@ class ShardingSphereDatabaseTest {
         ShardingSphereDatabase database = new ShardingSphereDatabase(
                 "foo_db", databaseType, new ResourceMetaData(Collections.singletonMap("ds", new MockedDataSource())), ruleMetaData, Collections.emptyList(),
                 new ConfigurationProperties(new Properties()));
-        RuleMetaData preview = database.createReloadedRuleMetaData();
-        assertTrue(preview.getRules().contains(reloadedRule));
+        RuleMetaData actualPreview = database.createReloadedRuleMetaData();
+        assertTrue(actualPreview.getRules().contains(reloadedRule));
         assertThat(database.getRuleMetaData(), sameInstance(ruleMetaData));
         database.reloadRules();
         assertThat(database.getRuleMetaData(), not(sameInstance(ruleMetaData)));

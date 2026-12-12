@@ -47,11 +47,13 @@ import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockS
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import javax.sql.DataSource;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -84,16 +86,20 @@ class GenericSchemaBuilderTest {
     }
     
     private GenericSchemaBuilderMaterial createMaterial() {
+        return createMaterial("foo_ds.public.foo_tbl_0,foo_ds.archive.foo_tbl_1", "public");
+    }
+    
+    private GenericSchemaBuilderMaterial createMaterial(final String actualDataNodes, final String defaultSchema) {
         DataSource dataSource = new MockedDataSource();
         ShardingRuleConfiguration ruleConfig = new ShardingRuleConfiguration();
-        ruleConfig.setTables(Collections.singleton(new ShardingTableRuleConfiguration("foo_tbl", "foo_ds.public.foo_tbl_0,foo_ds.archive.foo_tbl_1")));
+        ruleConfig.setTables(Collections.singleton(new ShardingTableRuleConfiguration("foo_tbl", actualDataNodes)));
         ShardingRule rule = new ShardingRule(ruleConfig, Collections.singletonMap("foo_ds", dataSource), mock(ComputeNodeInstanceContext.class), Collections.emptyList());
         StorageUnit storageUnit = mock(StorageUnit.class);
         when(storageUnit.getStorageType()).thenReturn(databaseType);
         when(storageUnit.getDataSource()).thenReturn(dataSource);
         Properties props = PropertiesBuilder.build(new Property(ConfigurationPropertyKey.CHECK_TABLE_METADATA_ENABLED.getKey(), Boolean.FALSE.toString()));
         return new GenericSchemaBuilderMaterial(Collections.singletonMap("foo_ds", storageUnit), Collections.singleton(rule), new ConfigurationProperties(props),
-                "public", DatabaseIdentifierContextFactory.createDefault());
+                defaultSchema, DatabaseIdentifierContextFactory.createDefault());
     }
     
     private Map<String, SchemaMetaData> createSchemas(final int secondColumnType) {
@@ -109,6 +115,39 @@ class GenericSchemaBuilderTest {
         TableMetaData result = new TableMetaData(tableName, Collections.singleton(column), Collections.singleton(index), Collections.emptyList());
         result.setStorageUnitName("foo_ds");
         return result;
+    }
+    
+    @ParameterizedTest(name = "{0}, unrelated table = {1}")
+    @CsvSource({"'foo_ds.public.foo_tbl_0,foo_ds.public.foo_tbl_1',foo_tbl_0", "'foo_ds.public.foo_tbl_0,foo_ds.foo_tbl_1',foo_tbl_0", "'foo_ds.foo_tbl_0,foo_ds.public.foo_tbl_1',foo_tbl_1"})
+    void assertBuildAndRefreshIgnoreUnconfiguredSchemaWithMatchingPhysicalName(final String actualDataNodes, final String unrelatedTable) throws SQLException {
+        GenericSchemaBuilderMaterial material = createMaterial(actualDataNodes, "public");
+        Map<String, SchemaMetaData> schemas = new LinkedHashMap<>(2, 1F);
+        schemas.put("public", new SchemaMetaData("public", Arrays.asList(createTable("foo_tbl_0", Types.INTEGER), createTable("foo_tbl_1", Types.INTEGER))));
+        schemas.put("other", new SchemaMetaData("other", Collections.singleton(createTable(unrelatedTable, Types.BIGINT))));
+        when(MetaDataLoader.load(any())).thenReturn(schemas);
+        Map<String, ShardingSphereSchema> actualInitial = GenericSchemaBuilder.build(Collections.singleton("foo_tbl"), databaseType, material);
+        assertFalse(actualInitial.get("other").containsTable("foo_tbl"));
+        GenericSchemaBuilderMaterial refreshMaterial = new GenericSchemaBuilderMaterial(material.getStorageUnits(), material.getRules(), material.getProps(),
+                material.getDefaultSchemaName(), material.getIdentifierContext(), actualInitial.values());
+        Map<String, ShardingSphereSchema> actual = GenericSchemaBuilder.buildForRefresh(Collections.singleton("foo_tbl"), databaseType, refreshMaterial);
+        assertThat(actual.get("public").getTable("foo_tbl").getColumn("id").getDataType(), is(Types.INTEGER));
+        assertFalse(actual.get("other").containsTable("foo_tbl"));
+        assertThat(schemas.get("other").getTables().size(), is(1));
+    }
+    
+    @Test
+    void assertRefreshWithTranslatedSchemaAfterInitialLoad() throws SQLException {
+        GenericSchemaBuilderMaterial material = createMaterial("foo_ds.foo_tbl_0,foo_ds.foo_tbl_1", "foo_db");
+        DatabaseType protocolType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
+        SchemaMetaData schema = new SchemaMetaData("public", Arrays.asList(createTable("foo_tbl_0", Types.INTEGER), createTable("foo_tbl_1", Types.INTEGER)));
+        when(MetaDataLoader.load(any())).thenReturn(Collections.singletonMap("public", schema));
+        Map<String, ShardingSphereSchema> actualInitial = GenericSchemaBuilder.build(Collections.singleton("foo_tbl"), protocolType, material);
+        assertThat(actualInitial.get("foo_db").getTable("foo_tbl").getColumn("id").getDataType(), is(Types.INTEGER));
+        GenericSchemaBuilderMaterial refreshMaterial = new GenericSchemaBuilderMaterial(material.getStorageUnits(), material.getRules(), material.getProps(),
+                material.getDefaultSchemaName(), material.getIdentifierContext(), actualInitial.values());
+        Map<String, ShardingSphereSchema> actual = GenericSchemaBuilder.buildForRefresh(Collections.singleton("foo_tbl"), protocolType, refreshMaterial);
+        assertThat(actual.keySet(), is(Collections.singleton("foo_db")));
+        assertThat(actual.get("foo_db").getTable("foo_tbl").getColumn("id").getDataType(), is(Types.INTEGER));
     }
     
     @Test

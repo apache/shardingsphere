@@ -26,6 +26,7 @@ import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
 import org.apache.shardingsphere.infra.config.props.temporary.TemporaryConfigurationPropertyKey;
 import org.apache.shardingsphere.infra.config.rule.RuleConfiguration;
 import org.apache.shardingsphere.infra.database.DatabaseTypeEngine;
+import org.apache.shardingsphere.infra.datanode.DataNode;
 import org.apache.shardingsphere.infra.datanode.DataNodes;
 import org.apache.shardingsphere.infra.datasource.pool.props.domain.DataSourcePoolProperties;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
@@ -222,8 +223,12 @@ public final class ContextManager implements AutoCloseable {
         Set<String> result = new LinkedHashSet<>();
         ruleMetaData.getRules().forEach(each -> each.getAttributes().findAttribute(TableMapperRuleAttribute.class).ifPresent(attribute -> result.addAll(attribute.getLogicTableNames())));
         DataNodes dataNodes = new DataNodes(ruleMetaData.getRules());
-        return result.stream().filter(each -> dataNodes.getDataNodes(each).isEmpty()
-                || dataNodes.getDataNodes(each).stream().anyMatch(dataNode -> dataSourceName.equals(dataNode.getDataSourceName()))).collect(Collectors.toList());
+        return result.stream().filter(each -> isRefreshTarget(dataNodes, each, dataSourceName)).collect(Collectors.toList());
+    }
+    
+    private boolean isRefreshTarget(final DataNodes dataNodes, final String tableName, final String dataSourceName) {
+        Collection<DataNode> nodes = dataNodes.getDataNodes(tableName);
+        return nodes.isEmpty() || nodes.stream().anyMatch(each -> dataSourceName.equals(each.getDataSourceName()));
     }
     
     private Map<String, StorageUnit> getRefreshStorageUnits(final ShardingSphereDatabase database, final String dataSourceName) {
@@ -276,7 +281,7 @@ public final class ContextManager implements AutoCloseable {
                 database.getResourceMetaData().getStorageUnits(), database.getRuleMetaData().getRules(), metaDataContexts.getMetaData().getProps(), schemaName,
                 database.getIdentifierContext(), database.getAllSchemas());
         try {
-            persistTable(database, schemaName, tableName, material);
+            persistTable(database, schemaName, tableName, getActualTableName(database, schemaName, tableName), material);
         } catch (final SQLException ex) {
             throw new LoadTableMetaDataFailedException(database.getName(), Collections.singleton(tableName.getValue()), ex);
         }
@@ -308,16 +313,23 @@ public final class ContextManager implements AutoCloseable {
         GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(
                 getRefreshStorageUnits(database, dataSourceName), database.getRuleMetaData().getRules(), metaDataContexts.getMetaData().getProps(), schemaName,
                 database.getIdentifierContext(), database.getAllSchemas());
+        String actualTableName = getActualTableName(database, schemaName, tableName);
+        if (!isRefreshTarget(new DataNodes(material.getRules()), actualTableName, dataSourceName)) {
+            return;
+        }
         try {
-            persistTable(database, schemaName, tableName, material);
+            persistTable(database, schemaName, tableName, actualTableName, material);
         } catch (final SQLException ex) {
             throw new LoadTableMetaDataFailedException(database.getName(), Collections.singleton(tableName.getValue()), ex);
         }
     }
     
-    private void persistTable(final ShardingSphereDatabase database, final String schemaName, final IdentifierValue tableName, final GenericSchemaBuilderMaterial material) throws SQLException {
-        String actualTableName =
-                Optional.ofNullable(database.getSchemaByActualName(schemaName)).map(optional -> optional.getTable(tableName)).map(ShardingSphereTable::getName).orElse(tableName.getValue());
+    private String getActualTableName(final ShardingSphereDatabase database, final String schemaName, final IdentifierValue tableName) {
+        return Optional.ofNullable(database.getSchemaByActualName(schemaName)).map(optional -> optional.getTable(tableName)).map(ShardingSphereTable::getName).orElse(tableName.getValue());
+    }
+    
+    private void persistTable(final ShardingSphereDatabase database, final String schemaName, final IdentifierValue tableName,
+                              final String actualTableName, final GenericSchemaBuilderMaterial material) throws SQLException {
         ShardingSphereSchema schema = GenericSchemaBuilder.buildForRefresh(Collections.singleton(actualTableName), database.getProtocolType(), material)
                 .getOrDefault(schemaName, new ShardingSphereSchema(schemaName, database.getProtocolType()));
         if (schema.containsTable(tableName)) {

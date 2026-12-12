@@ -42,6 +42,8 @@ public final class IndexMetaData {
     
     private boolean unique;
     
+    private boolean defaultPrimaryKey;
+    
     public IndexMetaData(final String name, final Collection<String> columns) {
         this.name = name;
         this.columns = columns;

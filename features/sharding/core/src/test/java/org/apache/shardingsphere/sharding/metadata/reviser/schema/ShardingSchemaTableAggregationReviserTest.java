@@ -24,21 +24,25 @@ import org.apache.shardingsphere.database.connector.core.metadata.data.model.Ind
 import org.apache.shardingsphere.database.connector.core.metadata.data.model.TableMetaData;
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.stream.Collectors;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 class ShardingSchemaTableAggregationReviserTest {
     
     @Test
     void assertAggregateSuccessWithCheckTableMetaDataDisabled() {
-        TableMetaData tableMetaData = new TableMetaData("foo_tbl", null, null, null);
+        TableMetaData tableMetaData = new TableMetaData("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         ShardingSchemaTableAggregationReviser reviser = new ShardingSchemaTableAggregationReviser(false);
         reviser.add(tableMetaData);
         Collection<TableMetaData> actual = reviser.aggregate(mock(ShardingRule.class));
@@ -71,6 +75,46 @@ class ShardingSchemaTableAggregationReviserTest {
     
     private static ConstraintMetaData createConstraintMetaData(final String name) {
         return new ConstraintMetaData("constraint_" + name, "foo_tbl");
+    }
+    
+    @Test
+    void assertAggregateWithDefaultPrimaryKeyAndConflictingLogicalIndex() {
+        ShardingSchemaTableAggregationReviser reviser = new ShardingSchemaTableAggregationReviser(true);
+        reviser.add(createTableWithPrimaryKey("foo_tbl_1_pkey", "id", "name"));
+        reviser.add(createTableWithPrimaryKey("foo_tbl_0_pkey", "id", "name"));
+        Collection<TableMetaData> actual = reviser.aggregate(mock(ShardingRule.class));
+        assertThat(actual.iterator().next().getIndexes().stream().map(IndexMetaData::getName).collect(Collectors.toList()), is(Arrays.asList("foo_tbl_pkey1", "foo_tbl_pkey")));
+    }
+    
+    private TableMetaData createTableWithPrimaryKey(final String name, final String... columns) {
+        IndexMetaData primaryKey = new IndexMetaData(name, Arrays.asList(columns));
+        primaryKey.setDefaultPrimaryKey(true);
+        primaryKey.setUnique(true);
+        IndexMetaData other = new IndexMetaData("foo_tbl_pkey", Collections.singletonList("name"));
+        return new TableMetaData("foo_tbl", Arrays.asList(createColumnMetaData("id"), createColumnMetaData("name")), Arrays.asList(primaryKey, other), Collections.emptyList());
+    }
+    
+    @ParameterizedTest(name = "{0}, default primary key = {1}, check enabled = {2}")
+    @CsvSource({"foo_tbl_0_pkey, true, false, foo_tbl_pkey", "foo_tbl_1_pkey, true, true, foo_tbl_pkey", "foo_tbl_1_pkey, false, true, foo_tbl_1_pkey"})
+    void assertAggregateWithTableDerivedIndexName(final String physicalName, final boolean defaultPrimaryKey, final boolean checkEnabled, final String expectedName) {
+        IndexMetaData index = new IndexMetaData(physicalName, Arrays.asList("id", "name"));
+        index.setDefaultPrimaryKey(defaultPrimaryKey);
+        index.setUnique(true);
+        ShardingSchemaTableAggregationReviser reviser = new ShardingSchemaTableAggregationReviser(checkEnabled);
+        reviser.add(new TableMetaData("foo_tbl", Collections.emptyList(), Collections.singletonList(index), Collections.emptyList()));
+        IndexMetaData actual = reviser.aggregate(mock(ShardingRule.class)).iterator().next().getIndexes().iterator().next();
+        assertThat(actual.getName(), is(expectedName));
+        assertThat(actual.getColumns(), is(Arrays.asList("id", "name")));
+        assertTrue(actual.isUnique());
+        assertThat(index.getName(), is(physicalName));
+    }
+    
+    @Test
+    void assertAggregateWithDifferentPrimaryKeyOrder() {
+        ShardingSchemaTableAggregationReviser reviser = new ShardingSchemaTableAggregationReviser(true);
+        reviser.add(createTableWithPrimaryKey("foo_tbl_0_pkey", "id", "name"));
+        reviser.add(createTableWithPrimaryKey("foo_tbl_1_pkey", "name", "id"));
+        assertThrows(RuleAndStorageMetaDataMismatchedException.class, () -> reviser.aggregate(mock(ShardingRule.class)));
     }
     
     @Test
