@@ -25,6 +25,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.internal.configuration.plugins.Plugins;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -62,7 +64,7 @@ class FirebirdBlobWriteCacheTest {
     
     @Test
     void assertRegisterBlobCreatesMappingsWhenConnectionMissing() {
-        CACHE.registerBlob(2, 3, 4L, false);
+        CACHE.registerBlob(2, 3, 4L, 1, false);
         OptionalLong actualBlobId = CACHE.getBlobId(2, 3);
         assertTrue(actualBlobId.isPresent());
         assertThat(actualBlobId.getAsLong(), is(4L));
@@ -75,22 +77,22 @@ class FirebirdBlobWriteCacheTest {
     }
     
     @Test
-    void assertIsClosedStatusTransitions() {
+    void assertIsClosedInTransactionStatusTransitions() {
         int connectionId = 6;
         int blobHandle = 8;
         long blobId = 9L;
         CACHE.registerConnection(connectionId);
-        assertFalse(CACHE.isClosed(connectionId, blobId));
-        CACHE.registerBlob(connectionId, blobHandle, blobId, false);
+        assertFalse(CACHE.isClosedInTransaction(connectionId, 1, blobId));
+        CACHE.registerBlob(connectionId, blobHandle, blobId, 1, false);
         OptionalInt actualSizeAfterAppend = CACHE.appendSegment(connectionId, blobHandle, new byte[]{1, 2, 3});
         assertTrue(actualSizeAfterAppend.isPresent());
         assertThat(actualSizeAfterAppend.getAsInt(), is(3));
-        assertFalse(CACHE.isClosed(connectionId, blobId));
+        assertFalse(CACHE.isClosedInTransaction(connectionId, 1, blobId));
         OptionalInt actualSizeAfterClose = CACHE.closeWrite(connectionId, blobHandle);
         assertTrue(actualSizeAfterClose.isPresent());
         assertThat(actualSizeAfterClose.getAsInt(), is(3));
         assertFalse(CACHE.getBlobId(connectionId, blobHandle).isPresent());
-        assertTrue(CACHE.isClosed(connectionId, blobId));
+        assertTrue(CACHE.isClosedInTransaction(connectionId, 1, blobId));
         Optional<byte[]> actualBlobData = CACHE.getBlobData(connectionId, blobId);
         assertTrue(actualBlobData.isPresent());
         assertThat(actualBlobData.get(), is(new byte[]{1, 2, 3}));
@@ -106,9 +108,9 @@ class FirebirdBlobWriteCacheTest {
         long oldBlobId = 9L;
         long expectedBlobId = 10L;
         CACHE.registerConnection(connectionId);
-        CACHE.registerBlob(connectionId, blobHandle, oldBlobId, false);
+        CACHE.registerBlob(connectionId, blobHandle, oldBlobId, 1, false);
         CACHE.closeWrite(connectionId, blobHandle);
-        CACHE.registerBlob(connectionId, blobHandle, expectedBlobId, false);
+        CACHE.registerBlob(connectionId, blobHandle, expectedBlobId, 1, false);
         CACHE.removeWrite(connectionId, oldBlobId);
         OptionalLong actualBlobId = CACHE.getBlobId(connectionId, blobHandle);
         assertTrue(actualBlobId.isPresent());
@@ -122,6 +124,33 @@ class FirebirdBlobWriteCacheTest {
         CACHE.removeWrite(connectionId, 11L);
         assertTrue(getHandleCache().get(connectionId).isEmpty());
         assertTrue(getIdCache().get(connectionId).isEmpty());
+    }
+    
+    @Test
+    void assertIsClosedInTransactionWithOtherTransaction() {
+        int connectionId = 13;
+        CACHE.registerConnection(connectionId);
+        CACHE.registerBlob(connectionId, 8, 9L, 1, false);
+        CACHE.closeWrite(connectionId, 8);
+        assertTrue(CACHE.isClosedInTransaction(connectionId, 1, 9L));
+        assertFalse(CACHE.isClosedInTransaction(connectionId, 2, 9L));
+    }
+    
+    @Test
+    void assertRemoveWritesOfTransaction() {
+        int connectionId = 14;
+        CACHE.registerConnection(connectionId);
+        CACHE.registerBlob(connectionId, 1, 11L, 1, false);
+        CACHE.closeWrite(connectionId, 1);
+        CACHE.registerBlob(connectionId, 2, 12L, 1, false);
+        CACHE.registerBlob(connectionId, 3, 13L, 2, false);
+        Collection<Integer> actualUnclosedHandles = CACHE.removeWrites(connectionId, 1);
+        assertThat(actualUnclosedHandles, is(Collections.singletonList(2)));
+        assertFalse(CACHE.getBlobData(connectionId, 11L).isPresent());
+        assertFalse(CACHE.getBlobData(connectionId, 12L).isPresent());
+        assertFalse(CACHE.getBlobId(connectionId, 2).isPresent());
+        assertTrue(CACHE.getBlobData(connectionId, 13L).isPresent());
+        assertTrue(CACHE.getBlobId(connectionId, 3).isPresent());
     }
     
     @SuppressWarnings("unchecked")
