@@ -57,10 +57,10 @@ public final class FirebirdGetSliceCommandPacket extends FirebirdCommandPacket {
      * @return request length in bytes
      */
     public static int getLength(final FirebirdPacketPayload payload) {
-        int length = 4 + 4 + 8 + 4;
+        int result = 4 + 4 + 8 + 4;
         int startIndex = payload.getByteBuf().readerIndex();
-        length += payload.getBufferLength(startIndex + length);
-        length += payload.getBufferLength(startIndex + length);
-        return length + 4;
+        result += payload.getBufferLength(startIndex + result);
+        result += payload.getBufferLength(startIndex + result);
+        return result + 4;
     }
 }
