@@ -18,19 +18,25 @@
 package org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.execute.protocol.FirebirdBinaryProtocolValueFactory;
+import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.firebirdsql.gds.BlrConstants;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Firebird BLR row metadata.
  */
-@AllArgsConstructor(access = AccessLevel.PRIVATE)
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 @Getter
 public final class FirebirdBlrRowMetadata {
     
@@ -38,54 +44,104 @@ public final class FirebirdBlrRowMetadata {
     
     private final List<FirebirdBinaryColumnType> columnTypes;
     
+    @Getter(AccessLevel.NONE)
+    private byte[] scales;
+    
     /**
      * Parse FirebirdBlrRowMetadata from BLR buffer.
      *
      * @param blrBuffer BLR buffer
      * @return row binary
      */
+    @HighFrequencyInvocation
     public static FirebirdBlrRowMetadata parseBLR(final ByteBuf blrBuffer) {
-        return new FirebirdBlrRowMetadata(blrBuffer.readableBytes(), parse(blrBuffer));
-    }
-    
-    private static List<FirebirdBinaryColumnType> parse(final ByteBuf blrBuffer) {
         ByteBuf buffer = blrBuffer.duplicate();
         if (!buffer.isReadable()) {
-            return new ArrayList<>(0);
+            return new FirebirdBlrRowMetadata(0, new ArrayList<>(0));
         }
         buffer.skipBytes(4);
         int length = buffer.readUnsignedByte();
         length += 256 * buffer.readUnsignedByte();
-        List<FirebirdBinaryColumnType> result = new ArrayList<>(length / 2);
+        int columnCount = length / 2;
+        FirebirdBlrRowMetadata result = new FirebirdBlrRowMetadata(blrBuffer.readableBytes(), new ArrayList<>(columnCount));
         int blrType = buffer.readUnsignedByte();
-        while (blrType != BlrConstants.blr_end) {
+        while (BlrConstants.blr_end != blrType) {
             FirebirdBinaryColumnType type = FirebirdBinaryColumnType.valueOfBLRType(blrType);
-            result.add(type);
-            buffer.skipBytes(getSkipCount(type) + 2);
+            byte scale = readScale(buffer, type);
+            if (0 != scale) {
+                if (null == result.scales) {
+                    result.scales = new byte[columnCount];
+                }
+                result.scales[result.columnTypes.size()] = scale;
+            }
+            result.columnTypes.add(type);
+            buffer.skipBytes(2);
             blrType = buffer.readUnsignedByte();
         }
         return result;
     }
     
-    private static int getSkipCount(final FirebirdBinaryColumnType type) {
+    private static byte readScale(final ByteBuf buffer, final FirebirdBinaryColumnType type) {
         switch (type) {
-            case VARYING:
-            case TEXT:
-                return 4;
-            case NULL:
-            case LEGACY_TEXT:
-            case LEGACY_VARYING:
-                return 2;
-            case BLOB:
-            case ARRAY:
             case LONG:
             case SHORT:
             case INT64:
-            case QUAD:
             case INT128:
-                return 1;
+                return buffer.readByte();
+            case VARYING:
+            case TEXT:
+                buffer.skipBytes(4);
+                break;
+            case NULL:
+            case LEGACY_TEXT:
+            case LEGACY_VARYING:
+                buffer.skipBytes(2);
+                break;
+            case BLOB:
+            case ARRAY:
+            case QUAD:
+                buffer.skipBytes(1);
+                break;
             default:
-                return 0;
+                break;
+        }
+        return 0;
+    }
+    
+    /**
+     * Get the signed BLR scale of a column.
+     *
+     * @param index zero-based column index
+     * @return BLR scale
+     */
+    @HighFrequencyInvocation
+    public int getScale(final int index) {
+        return null == scales ? 0 : scales[index];
+    }
+    
+    /**
+     * Read a parameter using its signed BLR scale.
+     *
+     * @param payload packet payload
+     * @param type BLR column type
+     * @param scale signed BLR scale
+     * @return decoded parameter value, or {@code null} for the NULL type
+     */
+    @HighFrequencyInvocation
+    public static Object readParameterValue(final FirebirdPacketPayload payload, final FirebirdBinaryColumnType type, final int scale) {
+        Object result = FirebirdBinaryProtocolValueFactory.getBinaryProtocolValue(type).read(payload);
+        if (0 == scale) {
+            return result;
+        }
+        switch (type) {
+            case SHORT:
+            case LONG:
+            case INT64:
+                return BigDecimal.valueOf(((Number) result).longValue(), -scale);
+            case INT128:
+                return new BigDecimal(new BigInteger(ByteBufUtil.getBytes((ByteBuf) result)), -scale);
+            default:
+                return result;
         }
     }
 }

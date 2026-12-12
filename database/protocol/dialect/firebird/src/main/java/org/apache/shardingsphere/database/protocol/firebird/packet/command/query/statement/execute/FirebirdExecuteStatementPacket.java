@@ -25,6 +25,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.FirebirdBlrRowMetadata;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.execute.protocol.FirebirdBinaryProtocolValueFactory;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,11 +58,18 @@ public final class FirebirdExecuteStatementPacket extends FirebirdCommandPacket 
     
     private long maxBlobSize;
     
+    @HighFrequencyInvocation
     public FirebirdExecuteStatementPacket(final FirebirdPacketPayload payload, final FirebirdProtocolVersion protocolVersion) {
+        this(payload, protocolVersion, true);
+    }
+    
+    @HighFrequencyInvocation
+    private FirebirdExecuteStatementPacket(final FirebirdPacketPayload payload, final FirebirdProtocolVersion protocolVersion, final boolean readParams) {
         type = FirebirdCommandPacketType.valueOf(payload.readInt4());
         statementId = payload.readInt4();
         transactionId = payload.readInt4();
-        parameterTypes = FirebirdBlrRowMetadata.parseBLR(payload.readBuffer()).getColumnTypes();
+        FirebirdBlrRowMetadata metadata = FirebirdBlrRowMetadata.parseBLR(payload.readBuffer());
+        parameterTypes = metadata.getColumnTypes();
         message = payload.readInt4();
         int msgCount = payload.readInt4();
         List<Integer> nullBits = new ArrayList<>();
@@ -73,10 +81,12 @@ public final class FirebirdExecuteStatementPacket extends FirebirdCommandPacket 
             payload.skipPadding(length);
         }
         for (int i = 0; i < parameterTypes.size(); i++) {
-            if (0 == ((nullBits.get(i / 8) >> i % 8) & 1)) {
-                parameterValues.add(FirebirdBinaryProtocolValueFactory.getBinaryProtocolValue(parameterTypes.get(i)).read(payload));
-            } else {
+            if (0 != ((nullBits.get(i / 8) >> i % 8) & 1)) {
                 parameterValues.add(null);
+            } else if (readParams) {
+                parameterValues.add(FirebirdBlrRowMetadata.readParameterValue(payload, parameterTypes.get(i), metadata.getScale(i)));
+            } else {
+                payload.skipReserved(FirebirdBinaryProtocolValueFactory.getBinaryProtocolValue(parameterTypes.get(i)).getLength(payload));
             }
         }
         if (isStoredProcedure()) {
@@ -116,7 +126,7 @@ public final class FirebirdExecuteStatementPacket extends FirebirdCommandPacket 
      */
     public static int getLength(final FirebirdPacketPayload payload, final FirebirdProtocolVersion protocolVersion) {
         // because parameter type is send without length it is easier to just parse whole packet
-        new FirebirdExecuteStatementPacket(payload, protocolVersion);
+        new FirebirdExecuteStatementPacket(payload, protocolVersion, false);
         int length = payload.getByteBuf().readerIndex();
         payload.getByteBuf().resetReaderIndex();
         return length;
