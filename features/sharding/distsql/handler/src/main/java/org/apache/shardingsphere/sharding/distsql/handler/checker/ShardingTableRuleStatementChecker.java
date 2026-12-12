@@ -183,11 +183,6 @@ public final class ShardingTableRuleStatementChecker {
                 && isBindingTableSuffixValid(checkedConfig.getBindingTableGroups(), shardingTables);
     }
     
-    private static boolean isBindingTableSuffixValid(final Collection<ShardingTableReferenceRuleConfiguration> bindingTableGroups, final Map<String, ShardingTable> shardingTables) {
-        return bindingTableGroups.stream().map(each -> Splitter.on(",").trimResults().splitToList(each.getReference())).flatMap(Collection::stream)
-                .map(each -> shardingTables.get(each.toLowerCase())).allMatch(ShardingRuleChecker::hasValidNumericSuffix);
-    }
-    
     private static Collection<String> getDataSourceNames(final Collection<ShardingTableRuleConfiguration> tableRuleConfigs,
                                                          final Collection<ShardingAutoTableRuleConfiguration> autoTableRuleConfigs, final Collection<String> dataSourceNames) {
         if (tableRuleConfigs.isEmpty() && autoTableRuleConfigs.isEmpty()) {
@@ -333,6 +328,11 @@ public final class ShardingTableRuleStatementChecker {
             shardingColumn = ((StandardShardingStrategyConfiguration) shardingStrategyConfig).getShardingColumn();
         }
         return null == shardingColumn ? "" : shardingColumn;
+    }
+    
+    private static boolean isBindingTableSuffixValid(final Collection<ShardingTableReferenceRuleConfiguration> bindingTableGroups, final Map<String, ShardingTable> shardingTables) {
+        return bindingTableGroups.stream().map(each -> Splitter.on(",").trimResults().splitToList(each.getReference())).flatMap(Collection::stream).map(each -> shardingTables.get(each.toLowerCase()))
+                .allMatch(ShardingRuleChecker::hasValidNumericSuffix);
     }
     
     private static void checkDataSources(final String databaseName, final Collection<AbstractTableRuleSegment> rules, final ShardingSphereDatabase database) {
