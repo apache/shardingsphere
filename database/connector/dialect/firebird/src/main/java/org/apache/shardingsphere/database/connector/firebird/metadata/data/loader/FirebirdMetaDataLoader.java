@@ -23,11 +23,16 @@ import org.apache.shardingsphere.database.connector.core.metadata.data.loader.ty
 import org.apache.shardingsphere.database.connector.core.metadata.data.model.SchemaMetaData;
 import org.apache.shardingsphere.database.connector.core.metadata.data.model.TableMetaData;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdColumnScaleRegistry.FixedPoint;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
 
+import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.Map;
 
@@ -59,6 +64,30 @@ public final class FirebirdMetaDataLoader implements DialectMetaDataLoader {
         for (String each : material.getActualTableNames()) {
             FirebirdNonFixedLengthColumnSizeRegistry.refreshTable(material.getDefaultSchemaName(), each, nonFixedColumnSizes.getOrDefault(each, Collections.emptyMap()));
         }
+    }
+    
+    /**
+     * Load fixed-point column metadata for an actual table.
+     *
+     * @param connection caller-owned connection
+     * @param tableName actual table name
+     * @return fixed-point columns
+     * @throws SQLException if column metadata cannot be read
+     */
+    public static Map<String, FixedPoint> loadFixedPointColumns(final Connection connection, final String tableName) throws SQLException {
+        Map<String, FixedPoint> result = new HashMap<>();
+        try (ResultSet columns = connection.getMetaData().getColumns(null, null, tableName, "%")) {
+            while (columns.next()) {
+                if (!tableName.equals(columns.getString("TABLE_NAME"))) {
+                    continue;
+                }
+                int dataType = columns.getInt("DATA_TYPE");
+                if (Types.DECIMAL == dataType || Types.NUMERIC == dataType) {
+                    result.put(columns.getString("COLUMN_NAME"), FixedPoint.of(columns.getInt("COLUMN_SIZE"), columns.getInt("DECIMAL_DIGITS")));
+                }
+            }
+        }
+        return result;
     }
     
     @Override

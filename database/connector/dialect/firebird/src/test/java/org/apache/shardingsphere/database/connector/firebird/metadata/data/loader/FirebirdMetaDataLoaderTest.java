@@ -25,6 +25,7 @@ import org.apache.shardingsphere.database.connector.core.metadata.data.model.Tab
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdColumnScaleRegistry.FixedPoint;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,10 @@ import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
 import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
@@ -41,9 +45,12 @@ import java.util.Optional;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.is;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -81,5 +88,26 @@ class FirebirdMetaDataLoaderTest {
             verify(columnSizeLoaderMocked.constructed().get(0)).load();
             verify(blobColumnLoaderMocked.constructed().get(0)).load();
         }
+    }
+    
+    @Test
+    void assertLoadFixedPointColumns() throws SQLException {
+        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
+        ResultSet columns = connection.getMetaData().getColumns(null, null, "TEST_TABLE", "%");
+        when(columns.next()).thenReturn(true, true, true, true, true, false);
+        when(columns.getString("TABLE_NAME")).thenReturn("TESTXTABLE", "TEST_TABLE");
+        when(columns.getInt("DATA_TYPE")).thenReturn(Types.INTEGER, Types.DECIMAL, Types.NUMERIC, Types.NUMERIC);
+        when(columns.getString("COLUMN_NAME")).thenReturn("D", "d", "ID");
+        when(columns.getInt("COLUMN_SIZE")).thenReturn(20, 4, 9);
+        when(columns.getInt("DECIMAL_DIGITS")).thenReturn(4, 2, 0);
+        Map<String, FixedPoint> actual = FirebirdMetaDataLoader.loadFixedPointColumns(connection, "TEST_TABLE");
+        assertThat(actual.size(), is(3));
+        assertThat(actual.get("D").getPrecision(), is(20));
+        assertThat(actual.get("D").getScale(), is(4));
+        assertThat(actual.get("d").getScale(), is(2));
+        assertThat(actual.get("ID").getScale(), is(0));
+        verify(columns, times(3)).getInt("DECIMAL_DIGITS");
+        verify(columns).close();
+        verify(connection, never()).close();
     }
 }

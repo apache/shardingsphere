@@ -23,8 +23,11 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -37,6 +40,15 @@ class FirebirdBatchMessageCommandPacketTest {
         int actual = FirebirdBatchMessageCommandPacket.getLength(new FirebirdPacketPayload(packet, StandardCharsets.UTF_8),
                 Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.LONG, Integer.BYTES, 0, 0)));
         assertThat(actual, is(20));
+    }
+    
+    @Test
+    void assertGetLengthWithIncompleteFixedPointRow() {
+        ByteBuf buffer = Unpooled.buffer().writeInt(0).writeInt(42).writeInt(2).writeZero(4).writeLong(12345L).writeZero(4).writeInt(1);
+        int actual = FirebirdBatchMessageCommandPacket.getLength(new FirebirdPacketPayload(buffer, StandardCharsets.UTF_8),
+                Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.INT64, Long.BYTES, -4, 0)));
+        assertThat(actual, is(-1));
+        assertThat(buffer.readerIndex(), is(24));
     }
     
     @Test
@@ -56,5 +68,17 @@ class FirebirdBatchMessageCommandPacketTest {
                 Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.LONG, Integer.BYTES, 0, 0)));
         assertThat(actual, is(20));
         assertThat(packet.readerIndex(), is(23));
+    }
+    
+    @Test
+    void assertReadParameterValues() {
+        ByteBuf buffer = Unpooled.buffer().writeInt(0).writeInt(42).writeInt(2);
+        buffer.writeZero(4).writeLong(12345L).writeInt(-1234);
+        buffer.writeByte(1).writeZero(3).writeInt(1200);
+        FirebirdBatchMessageCommandPacket packet = new FirebirdBatchMessageCommandPacket(new FirebirdPacketPayload(buffer, StandardCharsets.UTF_8));
+        List<FirebirdBatchColumnDescriptor> columns = Arrays.asList(
+                new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.INT64, Long.BYTES, -4, 0),
+                new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.LONG, Integer.BYTES, -2, 8));
+        assertThat(packet.readParameterValues(columns), is(Arrays.asList(Arrays.asList(new BigDecimal("1.2345"), new BigDecimal("-12.34")), Arrays.asList(null, new BigDecimal("12.00")))));
     }
 }
