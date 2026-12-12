@@ -270,7 +270,6 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                     && selectStatementContext.getProjectionsContext().containsUnexpandedShorthandProjection()) {
                 return resolveUnexpandedShorthandProjections(selectStatementContext, database, schema);
             }
-            // workaround for SubqueryTableBindUtils transform Expression and Aggregation projections to Column projection
             if (selectStatementContext.getSubqueryContexts().isEmpty() || !(selectStatementContext.getSqlStatement().getFrom().orElse(null) instanceof SubqueryTableSegment)) {
                 return selectStatementContext.getProjectionsContext().getExpandProjections();
             }
