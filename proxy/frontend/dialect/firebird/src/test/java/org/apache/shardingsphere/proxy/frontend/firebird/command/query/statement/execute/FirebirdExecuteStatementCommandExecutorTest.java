@@ -75,6 +75,7 @@ import org.apache.shardingsphere.proxy.frontend.firebird.command.query.transacti
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
+import org.apache.shardingsphere.test.infra.framework.extension.mock.ConstructionMockSettings;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -83,7 +84,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
-import org.mockito.MockedConstruction;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
@@ -106,12 +106,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
 @StaticMockSettings({ProxyBackendHandlerFactory.class, ProxyContext.class})
+@ConstructionMockSettings(ProxyBackendTransactionManager.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class FirebirdExecuteStatementCommandExecutorTest {
     
@@ -357,21 +357,13 @@ class FirebirdExecuteStatementCommandExecutorTest {
         commitTransaction(transactionId);
         when(packet.getTransactionId()).thenReturn(FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID));
         mockParameter(FirebirdBinaryColumnType.BLOB, blobId);
-        mockUpdateBackendHandler();
         assertThrows(InvalidSegstrIdException.class, () -> new FirebirdExecuteStatementCommandExecutor(packet, connectionSession).execute());
     }
     
     private void commitTransaction(final int endTransactionId) throws SQLException {
         FirebirdCommitTransactionPacket commitPacket = mock(FirebirdCommitTransactionPacket.class);
         when(commitPacket.getTransactionId()).thenReturn(endTransactionId);
-        try (MockedConstruction<ProxyBackendTransactionManager> ignored = mockConstruction(ProxyBackendTransactionManager.class)) {
-            new FirebirdCommitTransactionCommandExecutor(commitPacket, connectionSession).execute();
-        }
-    }
-    
-    private void mockUpdateBackendHandler() throws SQLException {
-        when(proxyBackendHandler.execute()).thenReturn(new UpdateResponseHeader(UpdateStatement.builder().databaseType(DATABASE_TYPE).build()));
-        when(ProxyBackendHandlerFactory.newInstance(eq(DATABASE_TYPE), any(QueryContext.class), eq(connectionSession), eq(true))).thenReturn(proxyBackendHandler);
+        new FirebirdCommitTransactionCommandExecutor(commitPacket, connectionSession).execute();
     }
     
     @Test
@@ -380,16 +372,13 @@ class FirebirdExecuteStatementCommandExecutorTest {
         rollbackTransaction(transactionId);
         when(packet.getTransactionId()).thenReturn(FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID));
         mockParameter(FirebirdBinaryColumnType.BLOB, blobId);
-        mockUpdateBackendHandler();
         assertThrows(InvalidSegstrIdException.class, () -> new FirebirdExecuteStatementCommandExecutor(packet, connectionSession).execute());
     }
     
     private void rollbackTransaction(final int endTransactionId) throws SQLException {
         FirebirdRollbackTransactionPacket rollbackPacket = mock(FirebirdRollbackTransactionPacket.class);
         when(rollbackPacket.getTransactionId()).thenReturn(endTransactionId);
-        try (MockedConstruction<ProxyBackendTransactionManager> ignored = mockConstruction(ProxyBackendTransactionManager.class)) {
-            new FirebirdRollbackTransactionCommandExecutor(rollbackPacket, connectionSession).execute();
-        }
+        new FirebirdRollbackTransactionCommandExecutor(rollbackPacket, connectionSession).execute();
     }
     
     @Test
@@ -397,7 +386,6 @@ class FirebirdExecuteStatementCommandExecutorTest {
         long blobId = createClosedBlob(transactionId, new byte[]{1, 2, 3});
         when(packet.getTransactionId()).thenReturn(FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID));
         mockParameter(FirebirdBinaryColumnType.BLOB, blobId);
-        mockUpdateBackendHandler();
         assertThrows(InvalidSegstrIdException.class, () -> new FirebirdExecuteStatementCommandExecutor(packet, connectionSession).execute());
     }
     

@@ -205,6 +205,7 @@ public final class FirebirdBlobWriteCache {
      * @param transactionId transaction id
      * @return handles of removed writes that are not closed
      */
+    @HighFrequencyInvocation
     public Collection<Integer> removeWrites(final int connectionId, final int transactionId) {
         Collection<Integer> result = new LinkedList<>();
         Map<Integer, FirebirdBlobWrite> handleMap = getHandleMap(connectionId);
