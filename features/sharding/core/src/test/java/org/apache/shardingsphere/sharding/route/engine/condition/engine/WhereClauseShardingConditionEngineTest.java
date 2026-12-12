@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.sharding.route.engine.condition.engine;
 
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
+import org.apache.shardingsphere.infra.executor.sql.context.NationalCharacterString;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
@@ -87,6 +88,9 @@ class WhereClauseShardingConditionEngineTest {
     @Mock
     private ShardingSphereTable table;
     
+    @Mock
+    private ShardingSphereColumn shardingSphereColumn;
+    
     @BeforeEach
     void setUp() {
         shardingConditionEngine = new WhereClauseShardingConditionEngine(database, rule, mock(TimestampServiceRule.class));
@@ -95,7 +99,7 @@ class WhereClauseShardingConditionEngineTest {
         when(database.getSchema(new IdentifierValue(""))).thenReturn(schema);
         when(schema.containsTable(new IdentifierValue(""))).thenReturn(true);
         when(schema.getTable(new IdentifierValue(""))).thenReturn(table);
-        when(table.getColumn("foo_sharding_col")).thenReturn(mock(ShardingSphereColumn.class));
+        when(table.getColumn("foo_sharding_col")).thenReturn(shardingSphereColumn);
     }
     
     @Test
@@ -152,6 +156,54 @@ class WhereClauseShardingConditionEngineTest {
                 Arguments.of("BigDecimal then Long", new BigDecimal("9007199254740993"), 9007199254740993L),
                 Arguments.of("Long then scaled BigDecimal", 9007199254740993L, new BigDecimal("9007199254740993.0")),
                 Arguments.of("Scaled BigDecimal then Long", new BigDecimal("9007199254740993.0"), 9007199254740993L));
+    }
+    
+    @Test
+    void assertCreateShardingConditionsWithMixedStringAndNationalCharacterString() {
+        ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("foo_sharding_col"));
+        BinaryOperationExpression firstPredicate = new BinaryOperationExpression(0, 0, columnSegment, new ParameterMarkerExpressionSegment(0, 0, 0), "=", null);
+        BinaryOperationExpression secondPredicate = new BinaryOperationExpression(0, 0, columnSegment, new ParameterMarkerExpressionSegment(0, 0, 1), "=", null);
+        when(whereSegment.getExpr()).thenReturn(new BinaryOperationExpression(0, 0, firstPredicate, secondPredicate, "AND", null));
+        when(rule.findShardingColumn("foo_sharding_col", "")).thenReturn(Optional.of("foo_sharding_col"));
+        List<ShardingCondition> actual = shardingConditionEngine.createShardingConditions(sqlStatementContext,
+                Arrays.asList(new NationalCharacterString("foo_value"), "foo_value"));
+        assertThat(actual.size(), is(1));
+        assertThat(actual.get(0).getValues().size(), is(1));
+        Collection<?> actualValues = ((ListShardingConditionValue<?>) actual.get(0).getValues().get(0)).getValues();
+        assertThat(actualValues.size(), is(1));
+        assertThat(actualValues.iterator().next(), is("foo_value"));
+    }
+    
+    @Test
+    void assertCreateShardingConditionsWithLiteralAndNationalCharacterStringRange() {
+        ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("foo_sharding_col"));
+        BinaryOperationExpression lowerPredicate = new BinaryOperationExpression(0, 0, columnSegment, new LiteralExpressionSegment(0, 0, "foo_value_a"), ">", null);
+        BinaryOperationExpression upperPredicate = new BinaryOperationExpression(0, 0, columnSegment, new ParameterMarkerExpressionSegment(0, 0, 0), "<", null);
+        when(whereSegment.getExpr()).thenReturn(new BinaryOperationExpression(0, 0, lowerPredicate, upperPredicate, "AND", null));
+        when(rule.findShardingColumn("foo_sharding_col", "")).thenReturn(Optional.of("foo_sharding_col"));
+        List<ShardingCondition> actual = shardingConditionEngine.createShardingConditions(sqlStatementContext, Collections.singletonList(new NationalCharacterString("foo_value_z")));
+        assertThat(actual.size(), is(1));
+        assertThat(actual.get(0).getValues().size(), is(1));
+        RangeShardingConditionValue<?> actualValue = (RangeShardingConditionValue<?>) actual.get(0).getValues().get(0);
+        assertThat(actualValue.getValueRange().lowerEndpoint(), is("foo_value_a"));
+        assertThat(actualValue.getValueRange().upperEndpoint(), is("foo_value_z"));
+    }
+    
+    @Test
+    void assertCreateShardingConditionsForCaseInsensitiveColumnWithNationalCharacterString() {
+        when(shardingSphereColumn.isCaseSensitive()).thenReturn(false);
+        ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("foo_sharding_col"));
+        BinaryOperationExpression firstPredicate = new BinaryOperationExpression(0, 0, columnSegment, new ParameterMarkerExpressionSegment(0, 0, 0), "=", null);
+        BinaryOperationExpression secondPredicate = new BinaryOperationExpression(0, 0, columnSegment, new ParameterMarkerExpressionSegment(0, 0, 1), "=", null);
+        when(whereSegment.getExpr()).thenReturn(new BinaryOperationExpression(0, 0, firstPredicate, secondPredicate, "AND", null));
+        when(rule.findShardingColumn("foo_sharding_col", "")).thenReturn(Optional.of("foo_sharding_col"));
+        List<ShardingCondition> actual = shardingConditionEngine.createShardingConditions(sqlStatementContext,
+                Arrays.asList(new NationalCharacterString("FOO_VALUE"), new NationalCharacterString("foo_value")));
+        assertThat(actual.size(), is(1));
+        assertThat(actual.get(0).getValues().size(), is(1));
+        Collection<?> actualValues = ((ListShardingConditionValue<?>) actual.get(0).getValues().get(0)).getValues();
+        assertThat(actualValues.size(), is(1));
+        assertThat(actualValues.iterator().next(), is("foo_value"));
     }
     
     @ParameterizedTest(name = "{0}")
