@@ -17,8 +17,14 @@
 
 package org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.bind.protocol;
 
+import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.PostgreSQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.postgresql.payload.PostgreSQLPacketPayload;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
+import org.apache.shardingsphere.infra.exception.external.sql.type.wrapper.SQLWrapperException;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
+
+import java.sql.Array;
+import java.sql.SQLException;
 
 /**
  * Binary protocol value for int2 array for PostgreSQL.
@@ -27,9 +33,44 @@ public final class PostgreSQLInt2ArrayBinaryProtocolValue implements PostgreSQLB
     
     private static final PostgreSQLArrayParameterDecoder ARRAY_PARAMETER_DECODER = new PostgreSQLArrayParameterDecoder();
     
+    private static final int ARRAY_HEADER_LENGTH = 20;
+    
+    private static final int ARRAY_DIMENSIONS = 1;
+    
+    private static final int ARRAY_LOWER_BOUND = 1;
+    
+    private static final int NULL_ELEMENT_LENGTH = -1;
+    
     @Override
     public int getColumnLength(final PostgreSQLPacketPayload payload, final Object value) {
+        Object arrayValue = unwrapArray(value);
+        if (arrayValue instanceof short[]) {
+            return ARRAY_HEADER_LENGTH + ((short[]) arrayValue).length * (Integer.BYTES + Short.BYTES);
+        }
+        if (arrayValue instanceof Object[]) {
+            int result = ARRAY_HEADER_LENGTH;
+            for (Object each : (Object[]) arrayValue) {
+                if (null == each) {
+                    result += Integer.BYTES;
+                } else {
+                    ShardingSpherePreconditions.checkState(each instanceof Number, () -> new UnsupportedSQLOperationException("PostgreSQLInt2ArrayBinaryProtocolValue.getColumnLength()"));
+                    result += Integer.BYTES + Short.BYTES;
+                }
+            }
+            return result;
+        }
         throw new UnsupportedSQLOperationException("PostgreSQLInt2ArrayBinaryProtocolValue.getColumnLength()");
+    }
+    
+    private Object unwrapArray(final Object value) {
+        if (value instanceof Array) {
+            try {
+                return ((Array) value).getArray();
+            } catch (final SQLException ex) {
+                throw new SQLWrapperException(ex);
+            }
+        }
+        return value;
     }
     
     @Override
@@ -41,6 +82,53 @@ public final class PostgreSQLInt2ArrayBinaryProtocolValue implements PostgreSQLB
     
     @Override
     public void write(final PostgreSQLPacketPayload payload, final Object value) {
+        Object arrayValue = unwrapArray(value);
+        if (arrayValue instanceof short[]) {
+            short[] elements = (short[]) arrayValue;
+            writeHeader(payload, false, elements.length);
+            for (short each : elements) {
+                payload.writeInt4(Short.BYTES);
+                payload.writeInt2(each);
+            }
+            return;
+        }
+        if (arrayValue instanceof Object[]) {
+            Object[] elements = (Object[]) arrayValue;
+            checkElements(elements);
+            writeHeader(payload, hasNullElement(elements), elements.length);
+            for (Object each : elements) {
+                if (null == each) {
+                    payload.writeInt4(NULL_ELEMENT_LENGTH);
+                } else {
+                    payload.writeInt4(Short.BYTES);
+                    payload.writeInt2(((Number) each).shortValue());
+                }
+            }
+            return;
+        }
         throw new UnsupportedSQLOperationException("PostgreSQLInt2ArrayBinaryProtocolValue.write()");
+    }
+    
+    private void writeHeader(final PostgreSQLPacketPayload payload, final boolean hasNull, final int length) {
+        payload.writeInt4(ARRAY_DIMENSIONS);
+        payload.writeInt4(hasNull ? 1 : 0);
+        payload.writeInt4(PostgreSQLBinaryColumnType.INT2.getValue());
+        payload.writeInt4(length);
+        payload.writeInt4(ARRAY_LOWER_BOUND);
+    }
+    
+    private void checkElements(final Object[] elements) {
+        for (Object each : elements) {
+            ShardingSpherePreconditions.checkState(null == each || each instanceof Number, () -> new UnsupportedSQLOperationException("PostgreSQLInt2ArrayBinaryProtocolValue.write()"));
+        }
+    }
+    
+    private boolean hasNullElement(final Object[] elements) {
+        for (Object each : elements) {
+            if (null == each) {
+                return true;
+            }
+        }
+        return false;
     }
 }
