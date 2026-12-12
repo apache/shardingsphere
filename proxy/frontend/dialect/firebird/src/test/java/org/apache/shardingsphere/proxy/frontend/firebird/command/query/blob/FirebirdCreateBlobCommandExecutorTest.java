@@ -132,7 +132,7 @@ class FirebirdCreateBlobCommandExecutorTest {
     @Test
     void assertExecuteWithLazyResponseSentinelWhenLatestObjectIsNotTransaction() {
         FirebirdLatestObjectRegistry.getInstance().enableLazy(CONNECTION_ID);
-        FirebirdLatestObjectRegistry.getInstance().markNonTransactionAllocated(CONNECTION_ID);
+        FirebirdLatestObjectRegistry.getInstance().markBlobAllocated(CONNECTION_ID);
         FirebirdCreateBlobCommandExecutor executor = new FirebirdCreateBlobCommandExecutor(createPacket(0xFFFF), connectionSession);
         assertThrows(InvalidTransactionHandleException.class, executor::execute);
     }

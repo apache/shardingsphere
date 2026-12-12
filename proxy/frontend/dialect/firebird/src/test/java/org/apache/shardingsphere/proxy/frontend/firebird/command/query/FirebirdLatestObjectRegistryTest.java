@@ -56,7 +56,7 @@ class FirebirdLatestObjectRegistryTest {
     @Test
     void assertIsLazyTransactionLatestWithLatestTransaction() {
         registry.enableLazy(CONNECTION_ID);
-        registry.markNonTransactionAllocated(CONNECTION_ID);
+        registry.markBlobAllocated(CONNECTION_ID);
         registry.markTransactionAllocated(CONNECTION_ID);
         assertTrue(registry.isLazyTransactionLatest(CONNECTION_ID));
     }
@@ -65,8 +65,38 @@ class FirebirdLatestObjectRegistryTest {
     void assertIsLazyTransactionLatestWithLatestNonTransaction() {
         registry.enableLazy(CONNECTION_ID);
         registry.markTransactionAllocated(CONNECTION_ID);
-        registry.markNonTransactionAllocated(CONNECTION_ID);
+        registry.markBlobAllocated(CONNECTION_ID);
         assertFalse(registry.isLazyTransactionLatest(CONNECTION_ID));
+    }
+    
+    @Test
+    void assertIsLazyStatementLatestWithLatestStatement() {
+        registry.enableLazy(CONNECTION_ID);
+        registry.markTransactionAllocated(CONNECTION_ID);
+        registry.markStatementAllocated(CONNECTION_ID);
+        assertTrue(registry.isLazyStatementLatest(CONNECTION_ID));
+    }
+    
+    @Test
+    void assertIsLazyStatementLatestWithoutLazyMode() {
+        registry.markStatementAllocated(CONNECTION_ID);
+        assertFalse(registry.isLazyStatementLatest(CONNECTION_ID));
+    }
+    
+    @Test
+    void assertIsLazyStatementLatestWithLatestTransaction() {
+        registry.enableLazy(CONNECTION_ID);
+        registry.markStatementAllocated(CONNECTION_ID);
+        registry.markTransactionAllocated(CONNECTION_ID);
+        assertFalse(registry.isLazyStatementLatest(CONNECTION_ID));
+    }
+    
+    @Test
+    void assertIsLazyStatementLatestWithLatestBlob() {
+        registry.enableLazy(CONNECTION_ID);
+        registry.markStatementAllocated(CONNECTION_ID);
+        registry.markBlobAllocated(CONNECTION_ID);
+        assertFalse(registry.isLazyStatementLatest(CONNECTION_ID));
     }
     
     @Test
@@ -85,6 +115,7 @@ class FirebirdLatestObjectRegistryTest {
         assertFalse(registry.isLazyTransactionLatest(CONNECTION_ID));
         assertThrows(IllegalStateException.class, () -> registry.enableLazy(CONNECTION_ID));
         assertThrows(IllegalStateException.class, () -> registry.markTransactionAllocated(CONNECTION_ID));
-        assertThrows(IllegalStateException.class, () -> registry.markNonTransactionAllocated(CONNECTION_ID));
+        assertThrows(IllegalStateException.class, () -> registry.markBlobAllocated(CONNECTION_ID));
+        assertThrows(IllegalStateException.class, () -> registry.markStatementAllocated(CONNECTION_ID));
     }
 }

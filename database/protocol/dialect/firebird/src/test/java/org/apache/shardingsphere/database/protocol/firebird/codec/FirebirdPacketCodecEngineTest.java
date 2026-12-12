@@ -481,6 +481,16 @@ class FirebirdPacketCodecEngineTest {
     }
     
     @Test
+    void assertDecodeCoalescedBatchCreateAndMessageWithSignExtendedStatementHandle() {
+        ByteBuf in = Unpooled.wrappedUnmodifiableBuffer(buildBatchCreate().setInt(4, 0xFFFF8001), buildBatchMessage(0xFFFF8001, 100));
+        List<Object> actualPackets = new LinkedList<>();
+        codecEngine.decode(context, in, actualPackets);
+        assertThat(actualPackets.size(), is(2));
+        assertThat(createBatchSendMessagePacket((ByteBuf) actualPackets.get(1)).getStatementHandle(), is(0x8001));
+        verify(context.channel(), never()).writeAndFlush(any());
+    }
+    
+    @Test
     void assertDecodeCoalescedBatchCreateAndSplitMessage() {
         ByteBuf batchMessage = buildBatchMessage(BATCH_STATEMENT_HANDLE, 100);
         ByteBuf firstFrame = Unpooled.wrappedUnmodifiableBuffer(buildBatchCreate(), batchMessage.readRetainedSlice(18));
