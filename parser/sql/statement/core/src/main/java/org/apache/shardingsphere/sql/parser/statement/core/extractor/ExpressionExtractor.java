@@ -31,6 +31,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.Exis
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.InExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.IntervalExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ListExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.NotExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.QuantifySubqueryExpression;
@@ -59,6 +60,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.Se
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
@@ -197,6 +199,15 @@ public final class ExpressionExtractor {
             if (each instanceof InExpression) {
                 extractParameterMarkerExpressions(segments, Collections.singleton(((InExpression) each).getLeft()));
                 extractParameterMarkerExpressions(segments, Collections.singleton(((InExpression) each).getRight()));
+            }
+            if (each instanceof BetweenExpression) {
+                extractParameterMarkerExpressions(segments, Arrays.asList(((BetweenExpression) each).getLeft(), ((BetweenExpression) each).getBetweenExpr(), ((BetweenExpression) each).getAndExpr()));
+            }
+            if (each instanceof NotExpression) {
+                extractParameterMarkerExpressions(segments, Collections.singleton(((NotExpression) each).getExpression()));
+            }
+            if (each instanceof IntervalExpression) {
+                extractParameterMarkerExpressions(segments, Collections.singleton(((IntervalExpression) each).getValue()));
             }
             if (each instanceof CaseWhenExpression) {
                 extractParameterMarkerInCaseWhenExpression(segments, (CaseWhenExpression) each);
