@@ -164,8 +164,9 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
     private List<C> rangeQueryWithMultiColumUniqueKeys(final TableInventoryCalculateParameter param,
                                                        final InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException {
         CalculationContext<C> calculationContext = prepareCalculationContext(param);
-        if (calculationContext.getRecordDeque().size() > chunkSize) {
-            return queryFromBuffer(calculationContext.getRecordDeque());
+        Deque<C> bufferedRecords = calculationContext.getRecordDeque();
+        if (bufferedRecords.size() > chunkSize || bufferedRecords.size() == chunkSize && !calculationContext.getDatabaseResources().isReady()) {
+            return queryFromBuffer(bufferedRecords);
         }
         doRangeQueryWithMultiColumUniqueKeys(param, calculationContext, columnValueReaderEngine);
         return queryFromBuffer(calculationContext.getRecordDeque());
@@ -173,10 +174,10 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
     
     private void doRangeQueryWithMultiColumUniqueKeys(final TableInventoryCalculateParameter param, final CalculationContext<C> calculationContext,
                                                       final InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException {
+        C previousRecord = calculationContext.getDatabaseResources().isReady() ? calculationContext.getRecordDeque().pollLast() : null;
         prepareDatabaseResources(calculationContext, param);
         ResultSet resultSet = calculationContext.getDatabaseResources().getResultSet();
         ResultSetMetaData resultSetMetaData = resultSet.getMetaData();
-        C previousRecord = calculationContext.getRecordDeque().pollLast();
         List<C> duplicateRecords = new LinkedList<>();
         if (null != previousRecord) {
             duplicateRecords.add(previousRecord);
