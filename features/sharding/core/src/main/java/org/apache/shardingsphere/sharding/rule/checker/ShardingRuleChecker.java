@@ -95,10 +95,10 @@ public class ShardingRuleChecker {
     }
     
     /**
-     * Judge whether all actual tables of the sharding table end with a numeric suffix, which binding tables require.
+     * Judge whether actual table names satisfy the binding-table suffix restriction.
      *
      * @param shardingTable sharding table
-     * @return is valid numeric suffix or not
+     * @return whether the binding-table suffix restriction is satisfied
      */
     public static boolean hasValidNumericSuffix(final ShardingTable shardingTable) {
         String logicTable = shardingTable.getLogicTable();
