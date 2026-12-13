@@ -79,9 +79,6 @@ class PostgreSQLColumnDescriptionBuilderTest {
     }
     
     private static Stream<Arguments> nativeTypes() {
-        return Stream.of(
-                Arguments.of(2249, PostgreSQLValueFormat.TEXT, 2249),
-                Arguments.of(16384, PostgreSQLValueFormat.TEXT, 16384),
-                Arguments.of(2249, PostgreSQLValueFormat.BINARY, 1043));
+        return Stream.of(Arguments.of(2249, PostgreSQLValueFormat.TEXT, 2249), Arguments.of(16384, PostgreSQLValueFormat.TEXT, 16384), Arguments.of(2249, PostgreSQLValueFormat.BINARY, 1043));
     }
 }

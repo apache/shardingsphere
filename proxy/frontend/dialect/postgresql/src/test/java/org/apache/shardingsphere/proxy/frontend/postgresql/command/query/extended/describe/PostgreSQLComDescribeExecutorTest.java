@@ -543,10 +543,7 @@ class PostgreSQLComDescribeExecutorTest {
     }
     
     private static Stream<Arguments> returningColumnTypes() {
-        return Stream.of(
-                Arguments.of(Types.BOOLEAN, 16, 1),
-                Arguments.of(Types.CHAR, 18, 1),
-                Arguments.of(Types.DATE, 1082, 4));
+        return Stream.of(Arguments.of(Types.BOOLEAN, 16, 1), Arguments.of(Types.CHAR, 18, 1), Arguments.of(Types.DATE, 1082, 4));
     }
     
     @ParameterizedTest(name = "{0}")

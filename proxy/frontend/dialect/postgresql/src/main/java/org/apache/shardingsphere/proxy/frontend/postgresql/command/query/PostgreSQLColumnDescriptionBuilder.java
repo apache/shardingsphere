@@ -49,7 +49,15 @@ public final class PostgreSQLColumnDescriptionBuilder {
                         queryHeader.getColumnTypeName(), valueFormat.getCode());
     }
     
-    private static int getTypeLength(final int jdbcType, final String typeName) {
+    /**
+     * Get the protocol storage length for a mapped JDBC type.
+     *
+     * @param jdbcType JDBC column type
+     * @param typeName database column type name, or an empty string when unavailable
+     * @return type length in bytes, or -1 for a variable-length type
+     */
+    @HighFrequencyInvocation
+    public static int getTypeLength(final int jdbcType, final String typeName) {
         switch (PostgreSQLBinaryColumnType.valueOfJDBCType(jdbcType, typeName)) {
             case BOOL:
             case CHAR:

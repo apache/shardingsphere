@@ -41,6 +41,7 @@ import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.postgresql.command.PortalContext;
+import org.apache.shardingsphere.proxy.frontend.postgresql.command.query.PostgreSQLColumnDescriptionBuilder;
 import org.apache.shardingsphere.proxy.frontend.postgresql.command.query.extended.PostgreSQLPreparedStatementMetadataFactory;
 import org.apache.shardingsphere.proxy.frontend.postgresql.command.query.extended.PostgreSQLPreparedStatementParameterTypeResolver;
 import org.apache.shardingsphere.proxy.frontend.postgresql.command.query.extended.PostgreSQLServerPreparedStatement;
@@ -225,30 +226,7 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
     }
     
     private int estimateColumnLength(final int jdbcType) {
-        return getTypeLength(jdbcType, "");
-    }
-    
-    private static int getTypeLength(final int jdbcType, final String typeName) {
-        switch (PostgreSQLBinaryColumnType.valueOfJDBCType(jdbcType, typeName)) {
-            case BOOL:
-            case CHAR:
-                return 1;
-            case INT2:
-                return 2;
-            case INT4:
-            case FLOAT4:
-            case DATE:
-                return 4;
-            case INT8:
-            case FLOAT8:
-            case TIME:
-            case TIMESTAMP:
-                return 8;
-            case UUID:
-                return 16;
-            default:
-                return -1;
-        }
+        return PostgreSQLColumnDescriptionBuilder.getTypeLength(jdbcType, "");
     }
     
     private Map<Integer, Integer> loadColumnTypeOIDs(final PostgreSQLServerPreparedStatement preparedStatement, final int expectedColumnCount) throws SQLException {
@@ -286,7 +264,7 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
             String columnName = resultSetMetaData.getColumnName(columnIndex);
             int columnType = resultSetMetaData.getColumnType(columnIndex);
             String columnTypeName = resultSetMetaData.getColumnTypeName(columnIndex);
-            int columnLength = getTypeLength(columnType, columnTypeName);
+            int columnLength = PostgreSQLColumnDescriptionBuilder.getTypeLength(columnType, columnTypeName);
             Integer typeOID = columnTypeOIDs.get(columnIndex);
             columnDescriptions.add(null == typeOID
                     ? new PostgreSQLColumnDescription(columnName, columnIndex, columnType, columnLength, columnTypeName)
