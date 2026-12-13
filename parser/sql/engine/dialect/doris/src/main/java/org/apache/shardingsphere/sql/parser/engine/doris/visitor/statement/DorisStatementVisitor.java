@@ -1090,12 +1090,27 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
         }
         AggregationProjectionSegment result = null == ctx.distinct()
                 ? new AggregationProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx), separator)
-                : new AggregationDistinctProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx), getDistinctExpression(ctx), separator);
+                : new AggregationDistinctProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx), getDistinctExpression(ctx, type), separator);
         result.getParameters().addAll(getExpressions(ctx.aggregationExpression().expr()));
         if (null != ctx.overClause()) {
             result.setWindow((WindowItemSegment) visit(ctx.overClause()));
         }
         return result;
+    }
+    
+    private String getDistinctExpression(final AggregationFunctionContext ctx, final AggregationType type) {
+        // DORIS CHANGED BEGIN
+        if (AggregationType.GROUP_CONCAT != type || null != ctx.overClause()) {
+            return ctx.aggregationExpression().getText();
+        }
+        // DORIS CHANGED END
+        String expression = getOriginalText(ctx.aggregationExpression());
+        int removedParentheses = expression.length() - SQLUtils.getExpressionWithoutOutsideParentheses(expression).length();
+        if (0 == removedParentheses) {
+            return expression;
+        }
+        String visibleText = ctx.aggregationExpression().getText();
+        return removedParentheses > visibleText.length() - SQLUtils.getExpressionWithoutOutsideParentheses(visibleText).length() ? expression + ' ' : expression;
     }
     
     protected Collection<ExpressionSegment> getExpressions(final List<ExprContext> exprList) {
@@ -1107,10 +1122,6 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
             result.add((ExpressionSegment) visit(each));
         }
         return result;
-    }
-    
-    private String getDistinctExpression(final AggregationFunctionContext ctx) {
-        return ctx.aggregationExpression().getText();
     }
     
     @Override

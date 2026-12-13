@@ -2372,6 +2372,38 @@
         </from>
     </select>
 
+    <select sql-case-id="select_back_quoted_alias_with_trailing_backslash_doris">
+        <projections start-index="7" stop-index="54">
+            <expression-projection text="1" alias="part\" start-index="7" stop-index="18">
+                <expr>
+                    <literal-expression value="1" start-index="7" stop-index="7" />
+                </expr>
+            </expression-projection>
+            <expression-projection text="2" alias="other" start-index="21" stop-index="32">
+                <expr>
+                    <literal-expression value="2" start-index="21" stop-index="21" />
+                </expr>
+            </expression-projection>
+            <expression-projection text="3" alias="escaped`tick" start-index="35" stop-index="54">
+                <expr>
+                    <literal-expression value="3" start-index="35" stop-index="35" />
+                </expr>
+            </expression-projection>
+        </projections>
+    </select>
+
+    <select sql-case-id="select_group_concat_distinct_with_parentheses_in_comments">
+        <comment start-index="37" stop-index="41" text="/*(*/" />
+        <comment start-index="54" stop-index="58" text="/*)*/" />
+        <projections start-index="7" stop-index="60">
+            <aggregation-distinct-projection type="GROUP_CONCAT" expression="GROUP_CONCAT(DISTINCT (amount /*(*/) + (amount /*)*/))"
+                                             distinct-inner-expression="(amount /*(*/) + (amount /*)*/) " start-index="7" stop-index="60" />
+        </projections>
+        <from>
+            <simple-table name="t_account" start-index="67" stop-index="75" />
+        </from>
+    </select>
+
     <select sql-case-id="select_keyword_table_name_with_back_quotes" parameters="1, 2, 9, 10, 'init'">
         <from>
             <join-table join-type="INNER">

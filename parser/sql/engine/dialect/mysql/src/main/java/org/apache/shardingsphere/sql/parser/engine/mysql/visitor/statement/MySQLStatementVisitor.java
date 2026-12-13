@@ -20,6 +20,8 @@ package org.apache.shardingsphere.sql.parser.engine.mysql.visitor.statement;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.antlr.v4.runtime.CharStream;
+import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.misc.Interval;
@@ -29,6 +31,7 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.sql.parser.api.ASTNode;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementBaseVisitor;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser;
+import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.AggregationExpressionContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.AggregationFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.AliasContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.AssignmentContext;
@@ -171,6 +174,7 @@ import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.WindowI
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.WindowSpecificationContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.WindowingClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.WithClauseContext;
+import org.apache.shardingsphere.sql.parser.engine.mysql.parser.MySQLLexer;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.AggregationType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.CombineType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.JoinType;
@@ -275,9 +279,12 @@ import org.apache.shardingsphere.sql.parser.statement.core.value.literal.impl.Te
 import org.apache.shardingsphere.sql.parser.statement.core.value.parametermarker.ParameterMarkerValue;
 
 import java.math.BigDecimal;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -1110,8 +1117,10 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
             separator = new StringLiteralValue(ctx.separatorName().string_().getText()).getValue();
         }
         if (null != ctx.distinct()) {
+            String aggregationText = getOriginalText(ctx);
             AggregationDistinctProjectionSegment result =
-                    new AggregationDistinctProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx), getDistinctExpression(ctx), separator);
+                    new AggregationDistinctProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, aggregationText, getDistinctExpression(ctx, aggregationText),
+                            separator);
             result.getParameters().addAll(getExpressions(ctx.aggregationExpression().expr()));
             return result;
         }
@@ -1120,6 +1129,98 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         if (null != ctx.overClause()) {
             result.setWindow((WindowItemSegment) visit(ctx.overClause()));
         }
+        return result;
+    }
+    
+    private String getDistinctExpression(final AggregationFunctionContext ctx, final String aggregationText) {
+        return null == ctx.aggregationFunctionName().GROUP_CONCAT() ? ctx.aggregationExpression().getText() : getDistinctGroupConcatExpression(ctx, aggregationText);
+    }
+    
+    private String getDistinctGroupConcatExpression(final AggregationFunctionContext ctx, final String aggregationText) {
+        AggregationExpressionContext argument = ctx.aggregationExpression();
+        String argumentText = getOriginalText(argument);
+        if (!aggregationText.contains("/*!") && !aggregationText.contains("*/")) {
+            return preserveDistinctExpressionParentheses(argument, argumentText);
+        }
+        String prefix = ctx.getStart().getInputStream().getText(Interval.of(ctx.getStart().getStartIndex(), argument.getStart().getStartIndex() - 1));
+        int argumentStartIndex = prefix.codePointCount(0, prefix.length());
+        Interval argumentTokenRange = Interval.of(argumentStartIndex, argumentStartIndex + argumentText.codePointCount(0, argumentText.length()) - 1);
+        CharStream input = CharStreams.fromString(aggregationText);
+        Collection<? extends Token> tokens = new MySQLLexer(input).getAllTokens();
+        Interval argumentRange = includeAdjacentExecutableCommentDelimiters(tokens, argumentTokenRange);
+        Collection<Token> replacementBoundaryDelimiters = findUnpairedExecutableCommentDelimiters(tokens, Interval.of(0, input.size() - 1));
+        Collection<Token> argumentBoundaryDelimiters = findUnpairedExecutableCommentDelimiters(tokens, argumentRange);
+        argumentBoundaryDelimiters.removeAll(replacementBoundaryDelimiters);
+        StringBuilder result = new StringBuilder(aggregationText.length());
+        for (Token each : replacementBoundaryDelimiters) {
+            if (each.getStartIndex() < argumentRange.a) {
+                result.append(each.getText()).append(' ');
+            }
+        }
+        int startIndex = argumentRange.a;
+        for (Token each : argumentBoundaryDelimiters) {
+            result.append(input.getText(Interval.of(startIndex, each.getStartIndex() - 1))).append(' ');
+            startIndex = each.getStopIndex() + 1;
+        }
+        result.append(input.getText(Interval.of(startIndex, argumentRange.b)));
+        for (Token each : replacementBoundaryDelimiters) {
+            if (each.getStartIndex() > argumentRange.b) {
+                result.append(' ').append(each.getText());
+            }
+        }
+        return preserveDistinctExpressionParentheses(argument, result.toString());
+    }
+    
+    private String preserveDistinctExpressionParentheses(final AggregationExpressionContext ctx, final String expression) {
+        int removedParentheses = expression.length() - SQLUtils.getExpressionWithoutOutsideParentheses(expression).length();
+        if (0 == removedParentheses) {
+            return expression;
+        }
+        String visibleText = ctx.getText();
+        return removedParentheses > visibleText.length() - SQLUtils.getExpressionWithoutOutsideParentheses(visibleText).length() ? expression + ' ' : expression;
+    }
+    
+    private Interval includeAdjacentExecutableCommentDelimiters(final Collection<? extends Token> tokens, final Interval argumentRange) {
+        int startIndex = argumentRange.a;
+        int stopIndex = argumentRange.b;
+        for (Token each : tokens) {
+            boolean executableCommentDelimiter = MySQLLexer.EXECUTABLE_COMMENT_START == each.getType() || MySQLLexer.EXECUTABLE_COMMENT_END == each.getType();
+            if (each.getStopIndex() < argumentRange.a) {
+                if (Token.DEFAULT_CHANNEL == each.getChannel()) {
+                    startIndex = argumentRange.a;
+                } else if (executableCommentDelimiter) {
+                    startIndex = Math.min(startIndex, each.getStartIndex());
+                }
+            } else if (each.getStartIndex() > argumentRange.b) {
+                if (Token.DEFAULT_CHANNEL == each.getChannel()) {
+                    break;
+                }
+                if (executableCommentDelimiter) {
+                    stopIndex = each.getStopIndex();
+                }
+            }
+        }
+        return Interval.of(startIndex, stopIndex);
+    }
+    
+    private Collection<Token> findUnpairedExecutableCommentDelimiters(final Collection<? extends Token> tokens, final Interval range) {
+        Collection<Token> result = new LinkedHashSet<>();
+        Deque<Token> openDelimiters = new ArrayDeque<>();
+        for (Token each : tokens) {
+            if (each.getStartIndex() < range.a || each.getStartIndex() > range.b) {
+                continue;
+            }
+            if (MySQLLexer.EXECUTABLE_COMMENT_START == each.getType()) {
+                openDelimiters.addLast(each);
+            } else if (MySQLLexer.EXECUTABLE_COMMENT_END == each.getType()) {
+                if (openDelimiters.isEmpty()) {
+                    result.add(each);
+                } else {
+                    openDelimiters.removeLast();
+                }
+            }
+        }
+        result.addAll(openDelimiters);
         return result;
     }
     
@@ -1132,10 +1233,6 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
             result.add((ExpressionSegment) visit(each));
         }
         return result;
-    }
-    
-    private String getDistinctExpression(final AggregationFunctionContext ctx) {
-        return null == ctx.aggregationFunctionName().GROUP_CONCAT() ? ctx.aggregationExpression().getText() : getOriginalText(ctx.aggregationExpression());
     }
     
     @Override
