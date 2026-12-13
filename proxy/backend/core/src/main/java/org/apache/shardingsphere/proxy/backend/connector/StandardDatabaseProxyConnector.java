@@ -311,6 +311,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
                 && DDLCommitPolicy.COMMIT_CURRENT_TRANSACTION == transactionOption.getDDLCommitPolicy();
     }
     
+    @HighFrequencyInvocation
     private void refreshMetaData(final ExecutionContext executionContext, final boolean isDeferrableTableDDL) throws SQLException {
         PushDownMetaDataRefreshEngine pushDownMetaDataRefreshEngine = new PushDownMetaDataRefreshEngine(queryContext.getSqlStatementContext());
         if (!pushDownMetaDataRefreshEngine.isNeedRefresh()) {
@@ -392,8 +393,10 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
             }
         }
         for (RouteUnit each : routeUnits) {
-            if (each.getLogicTableNames().stream().anyMatch(tableName.getValue()::equalsIgnoreCase)) {
-                return each.getDataSourceMapper().getLogicName();
+            for (String logicTableName : each.getLogicTableNames()) {
+                if (tableName.getValue().equalsIgnoreCase(logicTableName)) {
+                    return each.getDataSourceMapper().getLogicName();
+                }
             }
         }
         return routeUnits.iterator().next().getDataSourceMapper().getLogicName();
