@@ -2362,6 +2362,16 @@
         </order-by>
     </select>
 
+    <select sql-case-id="select_back_quoted_column_with_trailing_backslash">
+        <projections start-index="7" stop-index="22">
+            <column-projection name="part\" start-index="7" stop-index="13" start-delimiter="`" end-delimiter="`" />
+            <column-projection name="other" start-index="16" stop-index="22" start-delimiter="`" end-delimiter="`" />
+        </projections>
+        <from>
+            <simple-table name="t" start-index="29" stop-index="29" />
+        </from>
+    </select>
+
     <select sql-case-id="select_keyword_table_name_with_back_quotes" parameters="1, 2, 9, 10, 'init'">
         <from>
             <join-table join-type="INNER">

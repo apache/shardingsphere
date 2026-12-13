@@ -93,6 +93,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.hamcrest.Matchers.sameInstance;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -176,6 +177,15 @@ class FirebirdPrepareStatementCommandExecutorTest {
     void assertExecuteWithUnsupportedStatement() {
         when(packet.getSQL()).thenReturn("DROP ROLE foo_role");
         assertThrows(UnsupportedSQLOperationException.class, () -> new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute());
+        assertNull(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1));
+    }
+    
+    @Test
+    void assertExecuteWithUnsupportedReplacementStatement() {
+        connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(1, new FirebirdServerPreparedStatement("SELECT 0", mock(SelectStatementContext.class), new HintValueContext()));
+        when(packet.getSQL()).thenReturn("DROP ROLE foo_role");
+        assertThrows(UnsupportedSQLOperationException.class, () -> new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute());
+        assertNull(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1));
     }
     
     private FirebirdPrepareStatementReturnPacket executeAndGetReturnPacket() throws SQLException {

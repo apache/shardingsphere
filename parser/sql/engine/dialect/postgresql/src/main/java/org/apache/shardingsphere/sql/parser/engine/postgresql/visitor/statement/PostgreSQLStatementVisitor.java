@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.sql.parser.engine.postgresql.visitor.statement;
 
+import com.google.common.primitives.Ints;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,7 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.sql.parser.api.ASTNode;
+import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.AExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.AexprConstContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.AliasClauseContext;
@@ -40,6 +42,7 @@ import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.At
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.BExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.CExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.CaseExprContext;
+import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.CharacterWithLengthContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.ColIdContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.ColumnNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.ColumnNamesContext;
@@ -1211,8 +1214,30 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         result.setStopIndex(ctx.stop.getStopIndex());
         if (null != ctx.dataTypeLength()) {
             result.setDataLength((DataTypeLengthSegment) visit(ctx.dataTypeLength()));
+        } else if (null == ctx.LP_()) {
+            setCharacterVaryingDataType(ctx.dataTypeName().typeName(), result);
         }
         return result;
+    }
+    
+    private void setCharacterVaryingDataType(@Nullable final TypeNameContext typeName, final DataTypeSegment dataType) {
+        if (null == typeName || PostgreSQLStatementParser.CHARACTER != typeName.getStart().getType()) {
+            return;
+        }
+        CharacterWithLengthContext character = typeName.simpleTypeName().character().characterWithLength();
+        if (null == character || null == character.characterClause().VARYING() || typeName.getStop() != character.getStop()) {
+            return;
+        }
+        Integer precision = Ints.tryParse(character.NUMBER_().getText().replace("_", ""));
+        if (null == precision) {
+            return;
+        }
+        DataTypeLengthSegment dataLength = new DataTypeLengthSegment();
+        dataLength.setStartIndex(character.LP_().getSymbol().getStartIndex());
+        dataLength.setStopIndex(character.RP_().getSymbol().getStartIndex());
+        dataLength.setPrecision(precision);
+        dataType.setDataTypeName("VARCHAR");
+        dataType.setDataLength(dataLength);
     }
     
     @Override

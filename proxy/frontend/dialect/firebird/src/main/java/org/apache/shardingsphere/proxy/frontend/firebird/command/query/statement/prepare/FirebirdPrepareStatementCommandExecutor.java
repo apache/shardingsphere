@@ -131,10 +131,12 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         int statementId = getStatementId();
         if (packet.isValidStatementHandle()) {
             FirebirdStatementResourceCleaner.clean(connectionSession, statementId, true);
+            connectionSession.getServerPreparedStatementRegistry().removePreparedStatement(statementId);
         }
         FirebirdServerPreparedStatement serverPreparedStatement = new FirebirdServerPreparedStatement(packet.getSQL(), sqlStatementContext, packet.getHintValueContext());
+        Collection<DatabasePacket> result = createResponse(sqlStatementContext);
         connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(statementId, serverPreparedStatement);
-        return createResponse(sqlStatementContext);
+        return result;
     }
     
     private SQLStatement resolveCurrentDatabase(final SQLStatement sqlStatement) {

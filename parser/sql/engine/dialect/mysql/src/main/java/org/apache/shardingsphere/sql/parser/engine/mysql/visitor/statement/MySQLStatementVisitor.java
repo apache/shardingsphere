@@ -1135,7 +1135,7 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     }
     
     private String getDistinctExpression(final AggregationFunctionContext ctx) {
-        return ctx.aggregationExpression().getText();
+        return null == ctx.aggregationFunctionName().GROUP_CONCAT() ? ctx.aggregationExpression().getText() : getOriginalText(ctx.aggregationExpression());
     }
     
     @Override
