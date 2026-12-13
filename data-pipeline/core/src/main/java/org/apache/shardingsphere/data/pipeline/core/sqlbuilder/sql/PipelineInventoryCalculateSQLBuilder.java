@@ -22,11 +22,14 @@ import org.apache.shardingsphere.data.pipeline.core.sqlbuilder.dialect.DialectPi
 import org.apache.shardingsphere.data.pipeline.core.sqlbuilder.segment.PipelineSQLSegmentBuilder;
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.metadata.database.schema.QualifiedTable;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
+import java.util.StringJoiner;
 import java.util.stream.Collectors;
 
 /**
@@ -65,7 +68,7 @@ public final class PipelineInventoryCalculateSQLBuilder {
         String qualifiedTableName = sqlSegmentBuilder.getQualifiedActualTableName(qualifiedTable.getSchemaName(), qualifiedTable.getTableName());
         String queryColumns = columnNames.stream().map(sqlSegmentBuilder::getEscapedActualIdentifier).collect(Collectors.joining(","));
         String firstUniqueKey = uniqueKeys.get(0);
-        String orderByColumns = joinColumns(uniqueKeys, shardingColumnsNames).stream().map(each -> sqlSegmentBuilder.getEscapedActualIdentifier(each) + " ASC").collect(Collectors.joining(", "));
+        String orderByColumns = buildOrderByColumns(uniqueKeys, shardingColumnsNames);
         if (null != range.getLowerBound() && null != range.getUpperBound()) {
             return String.format("SELECT %s FROM %s WHERE %s AND %s ORDER BY %s", queryColumns, qualifiedTableName,
                     buildRangeQueryLowerCondition(range.isLowerInclusive(), firstUniqueKey),
@@ -80,6 +83,14 @@ public final class PipelineInventoryCalculateSQLBuilder {
                     buildRangeQueryUpperCondition(firstUniqueKey), orderByColumns);
         }
         return String.format("SELECT %s FROM %s ORDER BY %s", queryColumns, qualifiedTableName, orderByColumns);
+    }
+    
+    private String buildOrderByColumns(final List<String> uniqueKeys, final List<String> shardingColumnsNames) {
+        StringJoiner result = new StringJoiner(", ");
+        for (String each : joinColumns(uniqueKeys, shardingColumnsNames)) {
+            result.add(sqlSegmentBuilder.getEscapedActualIdentifier(each).concat(" ASC"));
+        }
+        return result.toString();
     }
     
     private String buildRangeQueryLowerCondition(final boolean inclusive, final String firstUniqueKey) {
@@ -105,6 +116,21 @@ public final class PipelineInventoryCalculateSQLBuilder {
         String queryColumns = columnNames.stream().map(sqlSegmentBuilder::getEscapedActualIdentifier).collect(Collectors.joining(","));
         String equalsConditions = joinColumns(uniqueKeys, shardingColumnsNames).stream().map(each -> sqlSegmentBuilder.getEscapedActualIdentifier(each) + "=?").collect(Collectors.joining(" AND "));
         return String.format("SELECT %s FROM %s WHERE %s", queryColumns, qualifiedTableName, equalsConditions);
+    }
+    
+    /**
+     * Build an ordered query for the rows sharing the first unique key value.
+     *
+     * @param qualifiedTable qualified table
+     * @param columnNames column names
+     * @param uniqueKeys columns of the composite unique key in range-query order
+     * @param shardingColumnsNames sharding column names
+     * @return built SQL
+     */
+    @HighFrequencyInvocation
+    public String buildPointRangeQuerySQL(final QualifiedTable qualifiedTable, final Collection<String> columnNames, final List<String> uniqueKeys, final List<String> shardingColumnsNames) {
+        String pointQuery = buildPointQuerySQL(qualifiedTable, columnNames, Collections.singletonList(uniqueKeys.get(0)), shardingColumnsNames);
+        return new StringBuilder(pointQuery).append(" ORDER BY ").append(buildOrderByColumns(uniqueKeys, shardingColumnsNames)).toString();
     }
     
     private List<String> joinColumns(final List<String> uniqueKeys, final List<String> shardingColumnsNames) {

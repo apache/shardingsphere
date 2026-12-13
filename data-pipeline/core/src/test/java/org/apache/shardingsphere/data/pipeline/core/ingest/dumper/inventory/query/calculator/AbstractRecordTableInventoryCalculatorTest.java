@@ -70,7 +70,7 @@ class AbstractRecordTableInventoryCalculatorTest {
     
     private static final String OPEN_RANGE_SQL = "SELECT foo_key,foo_id FROM foo_tbl WHERE foo_key>? AND foo_key<=? ORDER BY foo_key ASC, foo_id ASC LIMIT ?";
     
-    private static final String POINT_SQL = "SELECT foo_key,foo_id FROM foo_tbl WHERE foo_key=?";
+    private static final String POINT_SQL = "SELECT foo_key,foo_id FROM foo_tbl WHERE foo_key=? ORDER BY foo_key ASC, foo_id ASC";
     
     @Mock
     private PipelineDataSource dataSource;
