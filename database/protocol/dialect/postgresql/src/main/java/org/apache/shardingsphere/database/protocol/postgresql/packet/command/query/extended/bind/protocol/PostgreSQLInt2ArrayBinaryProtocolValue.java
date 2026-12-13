@@ -22,7 +22,9 @@ import org.apache.shardingsphere.database.protocol.postgresql.payload.PostgreSQL
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.exception.external.sql.type.wrapper.SQLWrapperException;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
+import org.postgresql.jdbc.PgArray;
 
+import java.nio.ByteBuffer;
 import java.sql.Array;
 import java.sql.SQLException;
 
@@ -37,7 +39,7 @@ public final class PostgreSQLInt2ArrayBinaryProtocolValue implements PostgreSQLB
     
     private static final int ARRAY_DIMENSIONS = 1;
     
-    private static final int ARRAY_LOWER_BOUND = 1;
+    private static final int DEFAULT_LOWER_BOUND = 1;
     
     private static final int NULL_ELEMENT_LENGTH = -1;
     
@@ -45,11 +47,14 @@ public final class PostgreSQLInt2ArrayBinaryProtocolValue implements PostgreSQLB
     public int getColumnLength(final PostgreSQLPacketPayload payload, final Object value) {
         Object arrayValue = unwrapArray(value);
         if (arrayValue instanceof short[]) {
-            return ARRAY_HEADER_LENGTH + ((short[]) arrayValue).length * (Integer.BYTES + Short.BYTES);
+            short[] elements = (short[]) arrayValue;
+            extractLowerBound(value, elements.length, "PostgreSQLInt2ArrayBinaryProtocolValue.getColumnLength()");
+            return ARRAY_HEADER_LENGTH + elements.length * (Integer.BYTES + Short.BYTES);
         }
         if (arrayValue instanceof Object[]) {
+            Object[] elements = (Object[]) arrayValue;
             int result = ARRAY_HEADER_LENGTH;
-            for (Object each : (Object[]) arrayValue) {
+            for (Object each : elements) {
                 if (null == each) {
                     result += Integer.BYTES;
                 } else {
@@ -57,6 +62,7 @@ public final class PostgreSQLInt2ArrayBinaryProtocolValue implements PostgreSQLB
                     result += Integer.BYTES + Short.BYTES;
                 }
             }
+            extractLowerBound(value, elements.length, "PostgreSQLInt2ArrayBinaryProtocolValue.getColumnLength()");
             return result;
         }
         throw new UnsupportedSQLOperationException("PostgreSQLInt2ArrayBinaryProtocolValue.getColumnLength()");
@@ -73,6 +79,46 @@ public final class PostgreSQLInt2ArrayBinaryProtocolValue implements PostgreSQLB
         return value;
     }
     
+    private int extractLowerBound(final Object value, final int elementsLength, final String unsupportedMessage) {
+        if (!(value instanceof PgArray)) {
+            return DEFAULT_LOWER_BOUND;
+        }
+        PgArray pgArray = (PgArray) value;
+        return pgArray.isBinary() ? extractBinaryLowerBound(pgArray.toBytes(), unsupportedMessage) : extractTextLowerBound(pgArray.toString(), elementsLength, unsupportedMessage);
+    }
+    
+    private int extractBinaryLowerBound(final byte[] bytes, final String unsupportedMessage) {
+        int dimensions = ByteBuffer.wrap(bytes, 0, 4).getInt();
+        if (0 == dimensions) {
+            return DEFAULT_LOWER_BOUND;
+        }
+        ShardingSpherePreconditions.checkState(1 == dimensions, () -> new UnsupportedSQLOperationException(unsupportedMessage));
+        return ByteBuffer.wrap(bytes, 16, 4).getInt();
+    }
+    
+    private int extractTextLowerBound(final String arrayText, final int elementsLength, final String unsupportedMessage) {
+        if (arrayText.isEmpty() || '[' != arrayText.charAt(0)) {
+            return DEFAULT_LOWER_BOUND;
+        }
+        int equalsIndex = arrayText.indexOf('=');
+        ShardingSpherePreconditions.checkState(equalsIndex > 0, () -> new UnsupportedSQLOperationException(unsupportedMessage));
+        int closeBracketIndex = arrayText.indexOf(']');
+        ShardingSpherePreconditions.checkState(closeBracketIndex == equalsIndex - 1, () -> new UnsupportedSQLOperationException(unsupportedMessage));
+        String bounds = arrayText.substring(1, closeBracketIndex);
+        int colonIndex = bounds.indexOf(':');
+        ShardingSpherePreconditions.checkState(colonIndex > 0 && colonIndex < bounds.length() - 1, () -> new UnsupportedSQLOperationException(unsupportedMessage));
+        int lowerBound;
+        int upperBound;
+        try {
+            lowerBound = Integer.parseInt(bounds.substring(0, colonIndex));
+            upperBound = Integer.parseInt(bounds.substring(colonIndex + 1));
+        } catch (final NumberFormatException ex) {
+            throw new UnsupportedSQLOperationException(unsupportedMessage);
+        }
+        ShardingSpherePreconditions.checkState(elementsLength > 0 && (long) upperBound - lowerBound + 1 == elementsLength, () -> new UnsupportedSQLOperationException(unsupportedMessage));
+        return lowerBound;
+    }
+    
     @Override
     public Object read(final PostgreSQLPacketPayload payload, final int parameterValueLength) {
         byte[] bytes = new byte[parameterValueLength];
@@ -85,7 +131,8 @@ public final class PostgreSQLInt2ArrayBinaryProtocolValue implements PostgreSQLB
         Object arrayValue = unwrapArray(value);
         if (arrayValue instanceof short[]) {
             short[] elements = (short[]) arrayValue;
-            writeHeader(payload, false, elements.length);
+            int lowerBound = extractLowerBound(value, elements.length, "PostgreSQLInt2ArrayBinaryProtocolValue.write()");
+            writeHeader(payload, false, elements.length, lowerBound);
             for (short each : elements) {
                 payload.writeInt4(Short.BYTES);
                 payload.writeInt2(each);
@@ -95,7 +142,8 @@ public final class PostgreSQLInt2ArrayBinaryProtocolValue implements PostgreSQLB
         if (arrayValue instanceof Object[]) {
             Object[] elements = (Object[]) arrayValue;
             checkElements(elements);
-            writeHeader(payload, hasNullElement(elements), elements.length);
+            int lowerBound = extractLowerBound(value, elements.length, "PostgreSQLInt2ArrayBinaryProtocolValue.write()");
+            writeHeader(payload, hasNullElement(elements), elements.length, lowerBound);
             for (Object each : elements) {
                 if (null == each) {
                     payload.writeInt4(NULL_ELEMENT_LENGTH);
@@ -109,12 +157,12 @@ public final class PostgreSQLInt2ArrayBinaryProtocolValue implements PostgreSQLB
         throw new UnsupportedSQLOperationException("PostgreSQLInt2ArrayBinaryProtocolValue.write()");
     }
     
-    private void writeHeader(final PostgreSQLPacketPayload payload, final boolean hasNull, final int length) {
+    private void writeHeader(final PostgreSQLPacketPayload payload, final boolean hasNull, final int length, final int lowerBound) {
         payload.writeInt4(ARRAY_DIMENSIONS);
         payload.writeInt4(hasNull ? 1 : 0);
         payload.writeInt4(PostgreSQLBinaryColumnType.INT2.getValue());
         payload.writeInt4(length);
-        payload.writeInt4(ARRAY_LOWER_BOUND);
+        payload.writeInt4(lowerBound);
     }
     
     private void checkElements(final Object[] elements) {
