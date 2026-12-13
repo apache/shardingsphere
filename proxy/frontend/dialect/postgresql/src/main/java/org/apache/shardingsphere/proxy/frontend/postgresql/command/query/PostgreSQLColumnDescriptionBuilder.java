@@ -21,6 +21,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.database.protocol.postgresql.constant.PostgreSQLValueFormat;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.PostgreSQLColumnDescription;
+import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.PostgreSQLBinaryColumnType;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.proxy.backend.postgresql.response.header.query.PostgreSQLQueryHeaderBuilder;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader;
@@ -43,8 +44,31 @@ public final class PostgreSQLColumnDescriptionBuilder {
     public static PostgreSQLColumnDescription build(final QueryHeader queryHeader, final int columnIndex, final PostgreSQLValueFormat valueFormat) {
         Integer typeOID = (Integer) queryHeader.getProtocolAttributes().get(PostgreSQLQueryHeaderBuilder.TYPE_OID);
         return PostgreSQLValueFormat.TEXT == valueFormat && null != typeOID
-                ? new PostgreSQLColumnDescription(queryHeader.getColumnLabel(), columnIndex, typeOID, queryHeader.getColumnLength(), valueFormat.getCode())
-                : new PostgreSQLColumnDescription(queryHeader.getColumnLabel(), columnIndex, queryHeader.getColumnType(), queryHeader.getColumnLength(), queryHeader.getColumnTypeName(),
-                        valueFormat.getCode());
+                ? new PostgreSQLColumnDescription(queryHeader.getColumnLabel(), columnIndex, typeOID, -1, valueFormat.getCode())
+                : new PostgreSQLColumnDescription(queryHeader.getColumnLabel(), columnIndex, queryHeader.getColumnType(), getTypeLength(queryHeader.getColumnType(), queryHeader.getColumnTypeName()),
+                        queryHeader.getColumnTypeName(), valueFormat.getCode());
+    }
+    
+    private static int getTypeLength(final int jdbcType, final String typeName) {
+        switch (PostgreSQLBinaryColumnType.valueOfJDBCType(jdbcType, typeName)) {
+            case BOOL:
+            case CHAR:
+                return 1;
+            case INT2:
+                return 2;
+            case INT4:
+            case FLOAT4:
+            case DATE:
+                return 4;
+            case INT8:
+            case FLOAT8:
+            case TIME:
+            case TIMESTAMP:
+                return 8;
+            case UUID:
+                return 16;
+            default:
+                return -1;
+        }
     }
 }

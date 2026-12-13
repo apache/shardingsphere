@@ -225,13 +225,27 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
     }
     
     private int estimateColumnLength(final int jdbcType) {
-        switch (jdbcType) {
-            case Types.SMALLINT:
+        return getTypeLength(jdbcType, "");
+    }
+    
+    private static int getTypeLength(final int jdbcType, final String typeName) {
+        switch (PostgreSQLBinaryColumnType.valueOfJDBCType(jdbcType, typeName)) {
+            case BOOL:
+            case CHAR:
+                return 1;
+            case INT2:
                 return 2;
-            case Types.INTEGER:
+            case INT4:
+            case FLOAT4:
+            case DATE:
                 return 4;
-            case Types.BIGINT:
+            case INT8:
+            case FLOAT8:
+            case TIME:
+            case TIMESTAMP:
                 return 8;
+            case UUID:
+                return 16;
             default:
                 return -1;
         }
@@ -271,12 +285,12 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
         for (int columnIndex = 1; columnIndex <= columnCount; columnIndex++) {
             String columnName = resultSetMetaData.getColumnName(columnIndex);
             int columnType = resultSetMetaData.getColumnType(columnIndex);
-            int columnLength = resultSetMetaData.getColumnDisplaySize(columnIndex);
             String columnTypeName = resultSetMetaData.getColumnTypeName(columnIndex);
+            int columnLength = getTypeLength(columnType, columnTypeName);
             Integer typeOID = columnTypeOIDs.get(columnIndex);
             columnDescriptions.add(null == typeOID
                     ? new PostgreSQLColumnDescription(columnName, columnIndex, columnType, columnLength, columnTypeName)
-                    : new PostgreSQLColumnDescription(columnName, columnIndex, typeOID, columnLength, PostgreSQLValueFormat.TEXT.getCode()));
+                    : new PostgreSQLColumnDescription(columnName, columnIndex, typeOID, -1, PostgreSQLValueFormat.TEXT.getCode()));
         }
         logicPreparedStatement.setRowDescription(new PostgreSQLRowDescriptionPacket(columnDescriptions));
     }
@@ -289,8 +303,8 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
             Integer typeOID = columnTypeOIDs.get(columnIndex);
             if (null != typeOID) {
                 PostgreSQLColumnDescription columnDescription = columnDescriptions.get(columnIndex - 1);
-                columnDescriptions.set(columnIndex - 1, new PostgreSQLColumnDescription(
-                        columnDescription.getColumnName(), columnDescription.getColumnIndex(), typeOID, columnDescription.getColumnLength(), columnDescription.getDataFormat()));
+                columnDescriptions.set(columnIndex - 1, new PostgreSQLColumnDescription(columnDescription.getColumnName(), columnDescription.getColumnIndex(), typeOID, -1,
+                        columnDescription.getDataFormat()));
             }
         }
     }
