@@ -1104,13 +1104,13 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
             return ctx.aggregationExpression().getText();
         }
         // DORIS CHANGED END
-        String expression = getOriginalText(ctx.aggregationExpression());
-        int removedParentheses = expression.length() - SQLUtils.getExpressionWithoutOutsideParentheses(expression).length();
+        String result = getOriginalText(ctx.aggregationExpression());
+        int removedParentheses = result.length() - SQLUtils.getExpressionWithoutOutsideParentheses(result).length();
         if (0 == removedParentheses) {
-            return expression;
+            return result;
         }
         String visibleText = ctx.aggregationExpression().getText();
-        return removedParentheses > visibleText.length() - SQLUtils.getExpressionWithoutOutsideParentheses(visibleText).length() ? expression + ' ' : expression;
+        return removedParentheses > visibleText.length() - SQLUtils.getExpressionWithoutOutsideParentheses(visibleText).length() ? result + ' ' : result;
     }
     
     protected Collection<ExpressionSegment> getExpressions(final List<ExprContext> exprList) {
