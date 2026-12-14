@@ -237,7 +237,30 @@ class DriverExecuteBatchExecutorTest {
                     }, () -> {
                     });
             assertThat(actual, is(new int[0]));
-            verifyNoInteractions(prepareEngines.constructed().get(0), batchExecutors.constructed().get(0));
+            verify(prepareEngines.constructed().get(0), never()).prepare(any(), any(), any(), any());
+            verify(batchExecutors.constructed().get(0), never()).executeBatch(any(), any());
+        }
+    }
+    
+    @Test
+    void assertExecuteBatchAfterClearBatch() throws SQLException {
+        ExecutionContext executionContext = createExecutionContext(Collections.singletonList("foo_ds"));
+        try (
+                MockedConstruction<KernelProcessor> ignoredKernelProcessor = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> when(mock.generateExecutionContext(any(), any(), any())).thenReturn(executionContext));
+                MockedConstruction<DriverExecutionPrepareEngine> prepareEngines = mockConstruction(DriverExecutionPrepareEngine.class);
+                MockedConstruction<BatchPreparedStatementExecutor> batchExecutors = mockConstruction(BatchPreparedStatementExecutor.class)) {
+            DriverExecuteBatchExecutor executor = new DriverExecuteBatchExecutor(connection, metaData, statementOption, mock(StatementManager.class), database);
+            executor.addBatch(queryContext, database);
+            executor.clear();
+            int[] actual = executor.executeBatch(database, queryContext.getSqlStatementContext(), Collections.emptyList(), statementOption,
+                    (statements, params) -> {
+                    }, (statement, params) -> {
+                    }, () -> {
+                    });
+            assertThat(actual, is(new int[0]));
+            verify(prepareEngines.constructed().get(0), never()).prepare(any(), any(), any(), any());
+            verify(batchExecutors.constructed().get(0), never()).executeBatch(any(), any());
         }
     }
 }

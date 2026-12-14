@@ -116,7 +116,7 @@ public final class DriverExecuteBatchExecutor {
     public int[] executeBatch(final ShardingSphereDatabase database, final SQLStatementContext sqlStatementContext, final Collection<Comparable<?>> generatedValues,
                               final StatementOption statementOption, final StatementAddCallback addCallback, final PreparedStatementParametersReplayCallback replayCallback,
                               final GeneratedKeyCallback generatedKeyCallback) throws SQLException {
-        if (null == executionContext) {
+        if (null == executionContext || insertValueSplits.isEmpty()) {
             return new int[0];
         }
         Collection<SQLStatementContext> sqlStatementContexts = new ArrayList<>(insertValueSplits.size());
