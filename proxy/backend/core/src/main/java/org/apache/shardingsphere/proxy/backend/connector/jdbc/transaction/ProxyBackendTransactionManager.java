@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction;
 
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.session.connection.transaction.TransactionConnectionContext;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
@@ -120,6 +121,7 @@ public final class ProxyBackendTransactionManager {
     }
     
     private void commit(final DatabaseType databaseType) throws SQLException {
+        SQLException commitException = null;
         try {
             // FIXME if timeout when lock required, TSO not assigned, but commit will continue, solution is use redis lock in impl to instead of reg center's lock. #35041
             for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
@@ -130,9 +132,43 @@ public final class ProxyBackendTransactionManager {
             } else {
                 distributedTransactionManager.commit(transactionContext.isExceptionOccur());
             }
+        } catch (final SQLException ex) {
+            commitException = ex;
         } finally {
-            clear();
+            for (Connection each : connection.getCachedConnections().values()) {
+                ConnectionSavepointManager.getInstance().transactionFinished(each);
+            }
+            try {
+                reconcileDeferredMetaDataIfAny();
+            } catch (final SQLException ex) {
+                if (null == commitException) {
+                    commitException = ex;
+                } else {
+                    commitException.addSuppressed(ex);
+                }
+            }
+            connection.getConnectionSession().getTransactionStatus().setInTransaction(false);
+            connection.getConnectionSession().getConnectionContext().close();
+            connection.getDeferredMetaDataRefreshContext().clear();
         }
+        if (null != commitException) {
+            throw commitException;
+        }
+    }
+    
+    /**
+     * Reconcile deferred meta data against the committed state, if this transaction deferred any.
+     *
+     * @throws SQLException SQL exception thrown while releasing execution connections
+     */
+    @HighFrequencyInvocation
+    private void reconcileDeferredMetaDataIfAny() throws SQLException {
+        if (connection.getDeferredMetaDataRefreshContext().isEmpty()) {
+            return;
+        }
+        Collection<SQLException> closeExceptions = connection.closeConnections(false);
+        connection.getDeferredMetaDataRefreshContext().reconcile(ProxyContext.getInstance().getContextManager());
+        throwSQLExceptionIfNecessary(closeExceptions);
     }
     
     private boolean isNeedLockWhenCommit() {
@@ -150,6 +186,7 @@ public final class ProxyBackendTransactionManager {
         }
         connection.getConnectionSession().getTransactionStatus().setInTransaction(false);
         connection.getConnectionSession().getConnectionContext().close();
+        connection.getDeferredMetaDataRefreshContext().clear();
     }
     
     /**
