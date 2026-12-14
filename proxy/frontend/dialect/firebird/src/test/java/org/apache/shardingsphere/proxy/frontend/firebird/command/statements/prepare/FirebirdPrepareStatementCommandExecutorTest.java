@@ -19,6 +19,7 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.statements.pre
 
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.NoDatabaseSelectedException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.UnknownDatabaseException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.commonresponses.generic.FirebirdGenericResponsePacket;
@@ -63,6 +64,7 @@ import org.apache.shardingsphere.sql.parser.engine.api.CacheOption;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.database.DropDatabaseStatement;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
+import org.firebirdsql.gds.ISCConstants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -80,7 +82,9 @@ import java.sql.SQLException;
 import java.sql.Types;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.stream.Stream;
@@ -89,6 +93,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.hamcrest.Matchers.sameInstance;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -139,6 +144,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         FirebirdFetchStatementCache.getInstance().unregisterConnection(CONNECTION_ID);
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl_0", Collections.emptyMap());
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "octets_tbl", Collections.emptyMap());
     }
     
     private MetaDataContexts createMetaDataContexts() {
@@ -171,6 +177,15 @@ class FirebirdPrepareStatementCommandExecutorTest {
     void assertExecuteWithUnsupportedStatement() {
         when(packet.getSQL()).thenReturn("DROP ROLE foo_role");
         assertThrows(UnsupportedSQLOperationException.class, () -> new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute());
+        assertNull(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1));
+    }
+    
+    @Test
+    void assertExecuteWithUnsupportedReplacementStatement() {
+        connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(1, new FirebirdServerPreparedStatement("SELECT 0", mock(SelectStatementContext.class), new HintValueContext()));
+        when(packet.getSQL()).thenReturn("DROP ROLE foo_role");
+        assertThrows(UnsupportedSQLOperationException.class, () -> new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute());
+        assertNull(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1));
     }
     
     private FirebirdPrepareStatementReturnPacket executeAndGetReturnPacket() throws SQLException {
@@ -495,6 +510,68 @@ class FirebirdPrepareStatementCommandExecutorTest {
         FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
         actualReturnPacket.getDescribeBind().get(0).write(payload);
         verify(payload).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue() + 1);
+    }
+    
+    @Test
+    void assertDescribeOctetsColumns() throws Exception {
+        addOctetsTable();
+        when(packet.getSQL()).thenReturn("SELECT vo, co FROM octets_tbl");
+        mockOctetsDescribeRequest(FirebirdSQLInfoItems.SELECT);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeSelect().size(), is(2));
+        assertOctetsColumn(actualReturnPacket.getDescribeSelect().get(0), FirebirdBinaryColumnType.VARYING, 10);
+        assertOctetsColumn(actualReturnPacket.getDescribeSelect().get(1), FirebirdBinaryColumnType.TEXT, 4);
+    }
+    
+    private void addOctetsTable() {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        ShardingSphereColumn idColumn = new ShardingSphereColumn("id", Types.INTEGER, false, false, true, true, false, true);
+        ShardingSphereColumn varyingColumn = new ShardingSphereColumn("vo", Types.VARBINARY, false, false, true, true, false, true);
+        ShardingSphereColumn textColumn = new ShardingSphereColumn("co", Types.BINARY, false, false, true, true, false, true);
+        ShardingSphereTable table = new ShardingSphereTable("octets_tbl", Arrays.asList(idColumn, varyingColumn, textColumn), Collections.emptyList(), Collections.emptyList());
+        database.addSchema(new ShardingSphereSchema("foo_db", databaseType, Collections.singleton(table), Collections.emptyList()));
+        when(database.findDefaultSchema()).thenCallRealMethod();
+        Map<String, Integer> columnSizes = new HashMap<>(2, 1F);
+        columnSizes.put("vo", 10);
+        columnSizes.put("co", 4);
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "octets_tbl", columnSizes);
+    }
+    
+    private void mockOctetsDescribeRequest(final FirebirdSQLInfoItems describeType) {
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoItems.STMT_TYPE, describeType, FirebirdSQLInfoItems.TYPE, FirebirdSQLInfoItems.TYPE, FirebirdSQLInfoItems.SUB_TYPE,
+                FirebirdSQLInfoItems.SUB_TYPE, FirebirdSQLInfoItems.LENGTH, FirebirdSQLInfoItems.LENGTH, FirebirdSQLInfoItems.DESCRIBE_END, FirebirdSQLInfoItems.DESCRIBE_END);
+    }
+    
+    private void assertOctetsColumn(final FirebirdReturnColumnPacket actual, final FirebirdBinaryColumnType expectedType, final int expectedLength) {
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        actual.write(payload);
+        verify(payload).writeInt4LE(expectedType.getValue() + 1);
+        verify(payload).writeInt4LE(ISCConstants.CS_BINARY);
+        verify(payload).writeInt4LE(expectedLength);
+    }
+    
+    @Test
+    void assertDescribeOctetsInsertParameters() throws Exception {
+        addOctetsTable();
+        when(packet.getSQL()).thenReturn("INSERT INTO octets_tbl (id, vo, co) VALUES (?, ?, ?)");
+        mockOctetsDescribeRequest(FirebirdSQLInfoItems.BIND);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(3));
+        assertParameterType(actualReturnPacket.getDescribeBind().get(0), FirebirdBinaryColumnType.LONG);
+        assertOctetsColumn(actualReturnPacket.getDescribeBind().get(1), FirebirdBinaryColumnType.VARYING, 10);
+        assertOctetsColumn(actualReturnPacket.getDescribeBind().get(2), FirebirdBinaryColumnType.TEXT, 4);
+    }
+    
+    @Test
+    void assertDescribeOctetsUpdateParameters() throws Exception {
+        addOctetsTable();
+        when(packet.getSQL()).thenReturn("UPDATE octets_tbl SET co = ? WHERE vo = ?");
+        mockOctetsDescribeRequest(FirebirdSQLInfoItems.BIND);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(2));
+        assertOctetsColumn(actualReturnPacket.getDescribeBind().get(0), FirebirdBinaryColumnType.TEXT, 4);
+        assertOctetsColumn(actualReturnPacket.getDescribeBind().get(1), FirebirdBinaryColumnType.VARYING, 10);
     }
     
     @Test

@@ -75,7 +75,7 @@ class FirebirdPutSegmentCommandExecutorTest {
         int blobHandle = 4;
         long blobId = 12L;
         byte[] segment = new byte[]{1, 2};
-        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, false);
+        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, 1, false);
         when(packet.getBlobHandle()).thenReturn(blobHandle);
         when(packet.getSegments()).thenReturn(Collections.singletonList(segment));
         FirebirdPutSegmentCommandExecutor executor = new FirebirdPutSegmentCommandExecutor(packet, connectionSession);
@@ -92,7 +92,7 @@ class FirebirdPutSegmentCommandExecutorTest {
     void assertExecuteWithBatchSegments() {
         int blobHandle = 4;
         long blobId = 12L;
-        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, false);
+        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, 1, false);
         when(packet.getBlobHandle()).thenReturn(blobHandle);
         when(packet.getSegments()).thenReturn(Arrays.asList(new byte[]{1, 2}, new byte[]{3, 4, 5}));
         FirebirdPutSegmentCommandExecutor executor = new FirebirdPutSegmentCommandExecutor(packet, connectionSession);
@@ -109,7 +109,7 @@ class FirebirdPutSegmentCommandExecutorTest {
         int blobHandle = FirebirdBlobHandleGenerator.getInstance().nextBlobHandle(CONNECTION_ID);
         long blobId = 21L;
         byte[] segment = new byte[]{1, 2, 3};
-        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, false);
+        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, 1, false);
         when(packet.getBlobHandle()).thenReturn(0xFFFF);
         when(packet.getSegments()).thenReturn(Collections.singletonList(segment));
         FirebirdPutSegmentCommandExecutor executor = new FirebirdPutSegmentCommandExecutor(packet, connectionSession);
@@ -130,7 +130,7 @@ class FirebirdPutSegmentCommandExecutorTest {
     void assertExecuteAfterClose() {
         int blobHandle = 4;
         long blobId = 12L;
-        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, false);
+        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, 1, false);
         FirebirdBlobWriteCache.getInstance().closeWrite(CONNECTION_ID, blobHandle);
         when(packet.getBlobHandle()).thenReturn(blobHandle);
         FirebirdPutSegmentCommandExecutor executor = new FirebirdPutSegmentCommandExecutor(packet, connectionSession);

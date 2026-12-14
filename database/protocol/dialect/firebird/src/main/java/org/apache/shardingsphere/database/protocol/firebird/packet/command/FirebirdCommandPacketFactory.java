@@ -21,6 +21,8 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnsupportedCommandException;
 import org.apache.shardingsphere.database.protocol.firebird.constant.protocol.FirebirdProtocolVersion;
+import org.apache.shardingsphere.database.protocol.firebird.packet.arrays.FirebirdGetSliceCommandPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.arrays.FirebirdPutSliceCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.batches.create.FirebirdBatchCreateCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.batches.execute.FirebirdBatchExecuteCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.batches.messages.FirebirdBatchMessageCommandPacket;
@@ -92,6 +94,10 @@ public final class FirebirdCommandPacketFactory {
                 return new FirebirdSegmentCommandPacket(commandPacketType, payload);
             case SEEK_BLOB:
                 return new FirebirdSeekBlobCommandPacket(payload);
+            case GET_SLICE:
+                return new FirebirdGetSliceCommandPacket(payload);
+            case PUT_SLICE:
+                return new FirebirdPutSliceCommandPacket(payload);
             case PREPARE_STATEMENT:
                 return new FirebirdPrepareStatementPacket(payload);
             case EXECUTE:
@@ -183,6 +189,10 @@ public final class FirebirdCommandPacketFactory {
                 return FirebirdSegmentCommandPacket.getLength(payload);
             case SEEK_BLOB:
                 return FirebirdSeekBlobCommandPacket.getLength();
+            case GET_SLICE:
+                return FirebirdGetSliceCommandPacket.getLength(payload);
+            case PUT_SLICE:
+                return FirebirdPutSliceCommandPacket.getLength(payload);
             case PREPARE_STATEMENT:
                 return FirebirdPrepareStatementPacket.getLength(payload);
             case EXECUTE:

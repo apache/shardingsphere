@@ -48,7 +48,6 @@ import org.apache.shardingsphere.sharding.distsql.segment.table.AutoTableRuleSeg
 import org.apache.shardingsphere.sharding.distsql.segment.table.TableRuleSegment;
 import org.apache.shardingsphere.sharding.exception.strategy.InvalidShardingStrategyConfigurationException;
 import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDataSource;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Answers;
@@ -66,6 +65,7 @@ import java.util.Map;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
@@ -79,23 +79,24 @@ class ShardingTableRuleStatementCheckerTest {
     
     private final ResourceMetaData resourceMetaData = new ResourceMetaData(createDataSource());
     
-    @BeforeEach
-    void setUp() {
-        when(database.getName()).thenReturn("schema");
-        when(database.getResourceMetaData()).thenReturn(resourceMetaData);
-        when(database.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.emptyList()));
-    }
-    
     @Test
     void assertCheckCreateSuccess() {
+        setUpDatabase();
         Collection<AbstractTableRuleSegment> rules = new LinkedList<>();
         rules.add(createCompleteAutoTableRule());
         rules.add(createCompleteTableRule());
         assertDoesNotThrow(() -> ShardingTableRuleStatementChecker.checkCreation(database, rules, false, shardingRuleConfig));
     }
     
+    private void setUpDatabase() {
+        when(database.getName()).thenReturn("schema");
+        when(database.getResourceMetaData()).thenReturn(resourceMetaData);
+        when(database.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.emptyList()));
+    }
+    
     @Test
     void assertCheckAlterSuccess() {
+        setUpDatabase();
         Collection<AbstractTableRuleSegment> rules = new LinkedList<>();
         AutoTableRuleSegment autoTableRuleSegment = new AutoTableRuleSegment("t_order", Arrays.asList("ds_0", "ds_1"), null, null);
         autoTableRuleSegment.setShardingColumn("order_id");
@@ -106,6 +107,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckerBindingTableSuccess() {
+        setUpDatabase();
         ShardingRuleConfiguration shardingRuleConfig = createShardingRuleConfiguration();
         shardingRuleConfig.getBindingTableGroups().add(new ShardingTableReferenceRuleConfiguration("reference_0", "t_order,t_order_item"));
         Collection<AbstractTableRuleSegment> rules = new LinkedList<>();
@@ -122,6 +124,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckCreationWithDuplicated() {
+        when(database.getName()).thenReturn("schema");
         List<AbstractTableRuleSegment> rules = Arrays.asList(
                 new AutoTableRuleSegment("t_order_duplicated", Arrays.asList("ds_0", "ds_1"), null, null),
                 new AutoTableRuleSegment("t_order_duplicated", Arrays.asList("ds_0", "ds_1"), null, null));
@@ -130,24 +133,28 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckCreationWithIdentical() {
+        when(database.getName()).thenReturn("schema");
         Collection<AbstractTableRuleSegment> rules = Collections.singleton(new AutoTableRuleSegment("t_order", Arrays.asList("ds_0", "ds_1"), null, null));
         assertThrows(DuplicateRuleException.class, () -> ShardingTableRuleStatementChecker.checkCreation(database, rules, false, shardingRuleConfig));
     }
     
     @Test
     void assertCheckAlterationWithRuleRequiredMissed() {
+        when(database.getName()).thenReturn("schema");
         Collection<AbstractTableRuleSegment> rules = Collections.singleton(new AutoTableRuleSegment("t_order_required_missed", Arrays.asList("ds_0", "ds_1"), null, null));
         assertThrows(MissingRequiredRuleException.class, () -> ShardingTableRuleStatementChecker.checkAlteration(database, rules, shardingRuleConfig));
     }
     
     @Test
     void assertCheckCreationWithResourceRequiredMissed() {
+        setUpDatabase();
         Collection<AbstractTableRuleSegment> rules = Collections.singleton(new AutoTableRuleSegment("t_product", Arrays.asList("ds_required_missed", "ds_1"), null, null));
         assertThrows(MissingRequiredStorageUnitsException.class, () -> ShardingTableRuleStatementChecker.checkCreation(database, rules, false, shardingRuleConfig));
     }
     
     @Test
     void assertCheckCreationWithInvalidKeyGenerateAlgorithm() {
+        setUpDatabase();
         AutoTableRuleSegment autoTableRuleSegment = new AutoTableRuleSegment("t_product", Arrays.asList("ds_0", "ds_1"),
                 new KeyGenerateStrategySegment("product_id", new AlgorithmSegment("invalid", PropertiesBuilder.build(new Property("invalid", "invalid")))), null);
         assertThrows(ServiceProviderNotFoundException.class,
@@ -156,6 +163,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckCreationWithReferencedKeyGenerator() {
+        setUpDatabase();
         AutoTableRuleSegment autoTableRuleSegment = new AutoTableRuleSegment("t_product", Arrays.asList("ds_0", "ds_1"), new KeyGenerateStrategySegment("product_id", "existing_snowflake"), null);
         autoTableRuleSegment.setShardingColumn("product_id");
         autoTableRuleSegment.setShardingAlgorithmSegment(new AlgorithmSegment("FOO.DISTSQL.FIXTURE", PropertiesBuilder.build(new Property("", ""))));
@@ -164,6 +172,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckCreationWithMissingReferencedKeyGenerator() {
+        setUpDatabase();
         AutoTableRuleSegment autoTableRuleSegment = new AutoTableRuleSegment("t_product", Arrays.asList("ds_0", "ds_1"), new KeyGenerateStrategySegment("product_id", "missing_snowflake"), null);
         autoTableRuleSegment.setShardingColumn("product_id");
         autoTableRuleSegment.setShardingAlgorithmSegment(new AlgorithmSegment("FOO.DISTSQL.FIXTURE", PropertiesBuilder.build(new Property("", ""))));
@@ -173,6 +182,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckCreationWithInvalidAuditAlgorithm() {
+        setUpDatabase();
         AutoTableRuleSegment autoTableRuleSegment = new AutoTableRuleSegment("t_product", Arrays.asList("ds_0", "ds_1"), null,
                 new AuditStrategySegment(Collections.singleton(new ShardingAuditorSegment("sharding_key_required_auditor", new AlgorithmSegment("invalid", new Properties()))), true));
         assertThrows(ServiceProviderNotFoundException.class,
@@ -181,6 +191,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckAutoTableWithNotExistShardingAlgorithms() {
+        setUpDatabase();
         AutoTableRuleSegment autoTableRuleSegment = new AutoTableRuleSegment("t_product", Arrays.asList("ds_0", "ds_1"), null, null);
         autoTableRuleSegment.setShardingColumn("product_id");
         autoTableRuleSegment.setShardingAlgorithmSegment(new AlgorithmSegment("not_exist", PropertiesBuilder.build(new Property("", ""))));
@@ -190,6 +201,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckAutoTableWithComplexShardingAlgorithms() {
+        setUpDatabase();
         AutoTableRuleSegment autoTableRuleSegment = new AutoTableRuleSegment("t_product", Arrays.asList("ds_0", "ds_1"), null, null);
         autoTableRuleSegment.setShardingColumn("product_id");
         autoTableRuleSegment.setShardingAlgorithmSegment(new AlgorithmSegment("complex", PropertiesBuilder.build(new Property("", ""))));
@@ -199,6 +211,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckTableWithInvalidShardingStrategyType() {
+        setUpDatabase();
         KeyGenerateStrategySegment keyGenerateStrategy = new KeyGenerateStrategySegment("product_id", new AlgorithmSegment("DISTSQL.FIXTURE", new Properties()));
         TableRuleSegment tableRuleSegment = new TableRuleSegment("t_product", Arrays.asList("ds_0", "ds_1"), keyGenerateStrategy, null);
         tableRuleSegment.setTableStrategySegment(new ShardingStrategySegment("invalid", "product_id", null));
@@ -208,6 +221,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckTableWithUnmatchedShardingStrategyType1() {
+        setUpDatabase();
         KeyGenerateStrategySegment keyGenerateStrategy = new KeyGenerateStrategySegment("product_id", new AlgorithmSegment("DISTSQL.FIXTURE", new Properties()));
         TableRuleSegment tableRuleSegment = new TableRuleSegment("t_product", Arrays.asList("ds_0", "ds_1"), keyGenerateStrategy, null);
         tableRuleSegment.setTableStrategySegment(new ShardingStrategySegment("complex", "product_id", null));
@@ -217,6 +231,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckTableWithUnmatchedShardingStrategyType2() {
+        setUpDatabase();
         KeyGenerateStrategySegment keyGenerateStrategy = new KeyGenerateStrategySegment("product_id", new AlgorithmSegment("DISTSQL.FIXTURE", new Properties()));
         TableRuleSegment tableRuleSegment = new TableRuleSegment("t_product", Arrays.asList("ds_0", "ds_1"), keyGenerateStrategy, null);
         tableRuleSegment.setTableStrategySegment(new ShardingStrategySegment("standard", "product_id,user_id", null));
@@ -226,6 +241,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckTableWithUnmatchedShardingStrategyType3() {
+        setUpDatabase();
         AlgorithmSegment databaseAlgorithmSegment = new AlgorithmSegment("CORE.AUTO.FIXTURE", PropertiesBuilder.build(new Property("sharding-count", "4")));
         KeyGenerateStrategySegment keyGenerateStrategy = new KeyGenerateStrategySegment("product_id", new AlgorithmSegment("DISTSQL.FIXTURE", new Properties()));
         TableRuleSegment tableRuleSegment = new TableRuleSegment("t_product", Arrays.asList("ds_0", "ds_1"), keyGenerateStrategy, null);
@@ -236,6 +252,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckTableWithInvalidAlgorithmName() {
+        setUpDatabase();
         KeyGenerateStrategySegment keyGenerateStrategy = new KeyGenerateStrategySegment("product_id", new AlgorithmSegment("DISTSQL.FIXTURE", new Properties()));
         TableRuleSegment tableRuleSegment = new TableRuleSegment("t_product", Arrays.asList("ds_0", "ds_1"), keyGenerateStrategy, null);
         tableRuleSegment.setTableStrategySegment(new ShardingStrategySegment("hint", "product_id", null));
@@ -245,6 +262,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckTableWithInvalidAlgorithmNameWhenCurrentRuleConfigIsNull() {
+        setUpDatabase();
         KeyGenerateStrategySegment keyGenerateStrategy = new KeyGenerateStrategySegment("product_id", new AlgorithmSegment("DISTSQL.FIXTURE", new Properties()));
         TableRuleSegment tableRuleSegment = new TableRuleSegment("t_product", Arrays.asList("ds_0", "ds_1"), keyGenerateStrategy, null);
         tableRuleSegment.setTableStrategySegment(new ShardingStrategySegment("hint", "product_id", null));
@@ -254,6 +272,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckTableWithInvalidDataNodeFormat() {
+        setUpDatabase();
         AlgorithmSegment databaseAlgorithmSegment = new AlgorithmSegment("inline", PropertiesBuilder.build(new Property("algorithm-expression", "ds_${product_id % 2}")));
         KeyGenerateStrategySegment keyGenerateStrategy = new KeyGenerateStrategySegment("product_id", new AlgorithmSegment("DISTSQL.FIXTURE", new Properties()));
         TableRuleSegment tableRuleSegment = new TableRuleSegment("t_product", Arrays.asList("ds_0", "ds_1"), keyGenerateStrategy, null);
@@ -264,6 +283,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckNullAlgorithmNameAndNullAlgorithmSegment() {
+        setUpDatabase();
         KeyGenerateStrategySegment keyGenerateStrategy = new KeyGenerateStrategySegment("product_id", new AlgorithmSegment("DISTSQL.FIXTURE", new Properties()));
         TableRuleSegment tableRuleSegment = new TableRuleSegment("t_product", Arrays.asList("ds_0", "ds_1"), keyGenerateStrategy, null);
         tableRuleSegment.setTableStrategySegment(new ShardingStrategySegment("standard", "product_id", null));
@@ -273,6 +293,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckAutoTableRuleWithStandardShardingAlgorithm() {
+        setUpDatabase();
         AutoTableRuleSegment autoTableRuleSegment = new AutoTableRuleSegment("t_product", Arrays.asList("ds_0", "ds_1"), null, null);
         autoTableRuleSegment.setShardingAlgorithmSegment(new AlgorithmSegment("INLINE", PropertiesBuilder.build(new Property("algorithm-expression", "ds_${product_id % 2}"))));
         Collection<AbstractTableRuleSegment> rules = Collections.singleton(autoTableRuleSegment);
@@ -281,6 +302,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckAutoTableRuleWithAutoShardingAlgorithm() {
+        setUpDatabase();
         AutoTableRuleSegment autoTableRuleSegment = new AutoTableRuleSegment("t_product", Arrays.asList("ds_0", "ds_1"), null, null);
         autoTableRuleSegment.setShardingAlgorithmSegment(new AlgorithmSegment("CORE.AUTO.FIXTURE", PropertiesBuilder.build(new Property("sharding-count", "4"))));
         Collection<AbstractTableRuleSegment> rules = Collections.singleton(autoTableRuleSegment);
@@ -289,6 +311,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckStatementWithIfNotExists() {
+        setUpDatabase();
         Collection<AbstractTableRuleSegment> rules = new LinkedList<>();
         rules.add(createCompleteAutoTableRule());
         rules.add(createCompleteTableRule());
@@ -296,14 +319,76 @@ class ShardingTableRuleStatementCheckerTest {
     }
     
     @Test
+    void assertIsValidBindingTableGroupsWithAlphabeticalSuffix() {
+        ShardingRuleConfiguration ruleConfig = new ShardingRuleConfiguration();
+        ShardingTableRuleConfiguration orderConfig = new ShardingTableRuleConfiguration("t_order", "ds_0.t_order_${['a','b']}");
+        orderConfig.setTableShardingStrategy(new StandardShardingStrategyConfiguration("order_id", "inline_table"));
+        ruleConfig.getTables().add(orderConfig);
+        ShardingTableRuleConfiguration itemConfig = new ShardingTableRuleConfiguration("t_order_item", "ds_0.t_order_item_${['a','b']}");
+        itemConfig.setTableShardingStrategy(new StandardShardingStrategyConfiguration("order_id", "inline_table"));
+        ruleConfig.getTables().add(itemConfig);
+        ruleConfig.getShardingAlgorithms().put("inline_table", new AlgorithmConfiguration("INLINE", PropertiesBuilder.build(new Property("algorithm-expression", "${order_id % 2}"))));
+        Collection<ShardingTableReferenceRuleConfiguration> groups = Collections.singleton(new ShardingTableReferenceRuleConfiguration("foo", "t_order,t_order_item"));
+        assertFalse(ShardingTableRuleStatementChecker.isValidBindingTableGroups(groups, ruleConfig));
+    }
+    
+    @Test
+    void assertCheckAlterationWithAlphabeticalSuffixOnBindingTables() {
+        setUpDatabase();
+        ShardingRuleConfiguration ruleConfig = createBindingTableRuleConfiguration();
+        Collection<AbstractTableRuleSegment> rules = Arrays.asList(createAlteredBindingTableRule("t_order", "ds_0.t_order_${['a','b']}"),
+                createAlteredBindingTableRule("t_order_item", "ds_0.t_order_item_${['a','b']}"));
+        assertThrows(InvalidRuleConfigurationException.class, () -> ShardingTableRuleStatementChecker.checkAlteration(database, rules, ruleConfig));
+    }
+    
+    private static ShardingRuleConfiguration createBindingTableRuleConfiguration() {
+        ShardingRuleConfiguration result = new ShardingRuleConfiguration();
+        result.getTables().add(new ShardingTableRuleConfiguration("t_order", "ds_0.t_order_${0..1}"));
+        result.getTables().add(new ShardingTableRuleConfiguration("t_order_item", "ds_0.t_order_item_${0..1}"));
+        result.getBindingTableGroups().add(new ShardingTableReferenceRuleConfiguration("foo", "t_order,t_order_item"));
+        result.getShardingAlgorithms().put("inline_table", new AlgorithmConfiguration("INLINE", PropertiesBuilder.build(new Property("algorithm-expression", "t_order_${order_id % 2}"))));
+        return result;
+    }
+    
+    private AbstractTableRuleSegment createAlteredBindingTableRule(final String logicTable, final String dataNodes) {
+        TableRuleSegment result = new TableRuleSegment(logicTable, Collections.singleton(dataNodes), null, null);
+        result.setTableStrategySegment(new ShardingStrategySegment("standard", "order_id", new AlgorithmSegment("INLINE",
+                PropertiesBuilder.build(new Property("algorithm-expression", logicTable + "_${order_id % 2}")))));
+        return result;
+    }
+    
+    @Test
+    void assertCheckAlterationWithNumericSuffixOnBindingTables() {
+        setUpDatabase();
+        ShardingRuleConfiguration ruleConfig = createBindingTableRuleConfiguration();
+        Collection<AbstractTableRuleSegment> rules = Arrays.asList(createAlteredBindingTableRule("t_order", "ds_0.t_order_${0..1}"),
+                createAlteredBindingTableRule("t_order_item", "ds_0.t_order_item_${0..1}"));
+        assertDoesNotThrow(() -> ShardingTableRuleStatementChecker.checkAlteration(database, rules, ruleConfig));
+    }
+    
+    @Test
     void assertCheckTableRuleWithNoneStrategyTypeThrows() {
+        setUpDatabase();
         Collection<AbstractTableRuleSegment> rules = new LinkedList<>();
         rules.add(createWrongTableRuleWithNoneTypeStrategy());
         assertThrows(InvalidShardingStrategyConfigurationException.class, () -> ShardingTableRuleStatementChecker.checkCreation(database, rules, false, shardingRuleConfig));
     }
     
     @Test
+    void assertCheckTableRuleWithAlphanumericSuffixAndInlineAlgorithm() {
+        setUpDatabase();
+        Properties props = PropertiesBuilder.build(new Property("algorithm-expression", "t_tenant_order_${tenant_id}"));
+        TableRuleSegment tableRuleSegment = new TableRuleSegment("t_tenant_order", Collections.singleton("ds_0.t_tenant_order_${['mgm','wz3k9d']}"),
+                new KeyGenerateStrategySegment("order_id", new AlgorithmSegment("DISTSQL.FIXTURE", new Properties())), null);
+        tableRuleSegment.setDatabaseStrategySegment(new ShardingStrategySegment("none", null, null));
+        tableRuleSegment.setTableStrategySegment(new ShardingStrategySegment("standard", "tenant_id", new AlgorithmSegment("INLINE", props)));
+        Collection<AbstractTableRuleSegment> rules = Collections.singleton(tableRuleSegment);
+        assertDoesNotThrow(() -> ShardingTableRuleStatementChecker.checkCreation(database, rules, false, shardingRuleConfig));
+    }
+    
+    @Test
     void assertCheckTableRuleWithNoneStrategyTypeSuccess() {
+        setUpDatabase();
         Collection<AbstractTableRuleSegment> rules = new LinkedList<>();
         rules.add(createCompleteTableRuleWithNoneTypeStrategy());
         assertDoesNotThrow(() -> ShardingTableRuleStatementChecker.checkCreation(database, rules, false, shardingRuleConfig));
@@ -311,6 +396,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckCreationWithSchemaQualifiedDataNodes() {
+        setUpDatabase();
         TableRuleSegment tableRuleSegment = new TableRuleSegment("t_product_1", Collections.singleton("ds_${0..1}.foo_schema.t_order_0"), null, null);
         tableRuleSegment.setTableStrategySegment(new ShardingStrategySegment("none", null, null));
         assertDoesNotThrow(() -> ShardingTableRuleStatementChecker.checkCreation(database, Collections.singleton(tableRuleSegment), false, shardingRuleConfig));
@@ -318,6 +404,7 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckCreationWithSameSchemaDifferentCaseForSameDataSource() {
+        setUpDatabase();
         TableRuleSegment tableRuleSegment = new TableRuleSegment("t_product_1", Arrays.asList("ds_0.foo_schema.t_order_0", "ds_0.FOO_SCHEMA.t_order_1"), null, null);
         tableRuleSegment.setTableStrategySegment(new ShardingStrategySegment("hint", null, new AlgorithmSegment("CORE.HINT.FIXTURE", new Properties())));
         assertDoesNotThrow(() -> ShardingTableRuleStatementChecker.checkCreation(database, Collections.singleton(tableRuleSegment), false, shardingRuleConfig));
@@ -325,12 +412,14 @@ class ShardingTableRuleStatementCheckerTest {
     
     @Test
     void assertCheckCreationWithMultipleSchemasForSameDataSource() {
+        setUpDatabase();
         assertThrows(InvalidRuleConfigurationException.class,
                 () -> ShardingTableRuleStatementChecker.checkCreation(database, Collections.singleton(createTableRuleWithMultipleSchemas()), true, shardingRuleConfig));
     }
     
     @Test
     void assertCheckAlterationWithMultipleSchemasForSameDataSource() {
+        setUpDatabase();
         assertThrows(InvalidRuleConfigurationException.class,
                 () -> ShardingTableRuleStatementChecker.checkAlteration(database, Collections.singleton(createTableRuleWithMultipleSchemas()), shardingRuleConfig));
     }

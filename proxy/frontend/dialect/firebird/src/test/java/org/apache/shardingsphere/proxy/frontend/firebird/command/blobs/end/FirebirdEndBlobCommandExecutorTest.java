@@ -70,7 +70,7 @@ class FirebirdEndBlobCommandExecutorTest {
     void assertExecuteWithCloseBlob() {
         int blobHandle = FirebirdBlobHandleGenerator.getInstance().nextBlobHandle(CONNECTION_ID);
         long blobId = 5L;
-        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, false);
+        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, 1, false);
         when(packet.getObjectHandle()).thenReturn(blobHandle);
         FirebirdEndBlobCommandExecutor executor = new FirebirdEndBlobCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.CLOSE_BLOB);
         Collection<DatabasePacket> actual = executor.execute();
@@ -96,7 +96,7 @@ class FirebirdEndBlobCommandExecutorTest {
     void assertExecuteWithCancelBlob() {
         int blobHandle = FirebirdBlobHandleGenerator.getInstance().nextBlobHandle(CONNECTION_ID);
         long blobId = 9L;
-        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, false);
+        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, 1, false);
         when(packet.getObjectHandle()).thenReturn(blobHandle);
         FirebirdEndBlobCommandExecutor executor = new FirebirdEndBlobCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.CANCEL_BLOB);
         Collection<DatabasePacket> actual = executor.execute();

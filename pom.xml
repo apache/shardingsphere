@@ -1491,7 +1491,7 @@
                                         <file>${maven.multiModuleProjectDirectory}/src/resources/spotless/java.xml</file>
                                     </eclipse>
                                     <importOrder>
-                                        <order>,javax|java,\#</order>
+                                        <order>,javax.|java.,\#</order>
                                         <semanticSort>false</semanticSort>
                                     </importOrder>
                                     <removeUnusedImports>

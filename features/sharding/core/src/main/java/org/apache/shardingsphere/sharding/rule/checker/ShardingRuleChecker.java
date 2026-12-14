@@ -94,7 +94,13 @@ public class ShardingRuleChecker {
         }
     }
     
-    private boolean hasValidNumericSuffix(final ShardingTable shardingTable) {
+    /**
+     * Judge whether actual table names satisfy the binding-table suffix restriction.
+     *
+     * @param shardingTable sharding table
+     * @return whether the binding-table suffix restriction is satisfied
+     */
+    public static boolean hasValidNumericSuffix(final ShardingTable shardingTable) {
         String logicTable = shardingTable.getLogicTable();
         int logicTableLength = logicTable.length();
         for (DataNode each : shardingTable.getActualDataNodes()) {

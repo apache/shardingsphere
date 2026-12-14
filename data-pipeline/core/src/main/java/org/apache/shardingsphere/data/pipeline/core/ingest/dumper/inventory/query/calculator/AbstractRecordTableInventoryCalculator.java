@@ -89,7 +89,7 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
         InventoryColumnValueReaderEngine columnValueReaderEngine = new InventoryColumnValueReaderEngine(param.getDatabaseType());
         try {
             if (QueryType.POINT_QUERY == param.getQueryType()) {
-                return pointQuery(param, columnValueReaderEngine);
+                return pointQuery(param, columnValueReaderEngine, Collections.emptyList());
             }
             if (StreamingRangeType.LARGE == streamingRangeType) {
                 return allQuery(param, columnValueReaderEngine);
@@ -107,10 +107,10 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
         }
     }
     
-    private List<C> pointQuery(final TableInventoryCalculateParameter param, final InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException {
+    private List<C> pointQuery(final TableInventoryCalculateParameter param, final InventoryColumnValueReaderEngine columnValueReaderEngine, final List<String> orderByUniqueKeys) throws SQLException {
         List<C> result = new LinkedList<>();
         CalculationContext<C> calculationContext = prepareCalculationContext(param);
-        prepareDatabaseResources(calculationContext, param);
+        prepareDatabaseResources(calculationContext, param, orderByUniqueKeys);
         ResultSet resultSet = calculationContext.getDatabaseResources().getResultSet();
         ResultSetMetaData resultSetMetaData = resultSet.getMetaData();
         while (resultSet.next()) {
@@ -164,8 +164,9 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
     private List<C> rangeQueryWithMultiColumUniqueKeys(final TableInventoryCalculateParameter param,
                                                        final InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException {
         CalculationContext<C> calculationContext = prepareCalculationContext(param);
-        if (calculationContext.getRecordDeque().size() > chunkSize) {
-            return queryFromBuffer(calculationContext.getRecordDeque());
+        Deque<C> bufferedRecords = calculationContext.getRecordDeque();
+        if (bufferedRecords.size() > chunkSize || bufferedRecords.size() == chunkSize && !calculationContext.getDatabaseResources().isReady()) {
+            return queryFromBuffer(bufferedRecords);
         }
         doRangeQueryWithMultiColumUniqueKeys(param, calculationContext, columnValueReaderEngine);
         return queryFromBuffer(calculationContext.getRecordDeque());
@@ -173,10 +174,10 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
     
     private void doRangeQueryWithMultiColumUniqueKeys(final TableInventoryCalculateParameter param, final CalculationContext<C> calculationContext,
                                                       final InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException {
+        C previousRecord = calculationContext.getDatabaseResources().isReady() ? calculationContext.getRecordDeque().pollLast() : null;
         prepareDatabaseResources(calculationContext, param);
         ResultSet resultSet = calculationContext.getDatabaseResources().getResultSet();
         ResultSetMetaData resultSetMetaData = resultSet.getMetaData();
-        C previousRecord = calculationContext.getRecordDeque().pollLast();
         List<C> duplicateRecords = new LinkedList<>();
         if (null != previousRecord) {
             duplicateRecords.add(previousRecord);
@@ -214,7 +215,7 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
         Object duplicateUniqueKeyValue = getFirstUniqueKeyValue(duplicateRecord, param.getFirstUniqueKey().getName());
         TableInventoryCalculateParameter newParam = buildPointRangeQueryCalculateParameter(param, duplicateUniqueKeyValue);
         try {
-            return pointQuery(newParam, columnValueReaderEngine);
+            return pointQuery(newParam, columnValueReaderEngine, param.getUniqueKeysNames());
         } finally {
             QuietlyCloser.close(newParam.getCalculationContext());
         }
@@ -247,13 +248,17 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
     }
     
     private void prepareDatabaseResources(final CalculationContext<C> calculationContext, final TableInventoryCalculateParameter param) throws SQLException {
+        prepareDatabaseResources(calculationContext, param, Collections.emptyList());
+    }
+    
+    private void prepareDatabaseResources(final CalculationContext<C> calculationContext, final TableInventoryCalculateParameter param, final List<String> orderByUniqueKeys) throws SQLException {
         if (calculationContext.getDatabaseResources().isReady()) {
             return;
         }
         PipelineDatabaseResources databaseResources = calculationContext.getDatabaseResources();
         Connection connection = param.getDataSource().getConnection();
         databaseResources.setConnection(connection);
-        String sql = getQuerySQL(param);
+        String sql = getQuerySQL(param, orderByUniqueKeys);
         PreparedStatement preparedStatement = JDBCStreamQueryBuilder.build(param.getDatabaseType(), connection, sql, chunkSize);
         setCurrentStatement(preparedStatement);
         databaseResources.setPreparedStatement(preparedStatement);
@@ -263,7 +268,7 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
         databaseResources.setReady(true);
     }
     
-    private String getQuerySQL(final TableInventoryCalculateParameter param) {
+    private String getQuerySQL(final TableInventoryCalculateParameter param, final List<String> orderByUniqueKeys) {
         ShardingSpherePreconditions.checkState(null != param.getUniqueKeys() && !param.getUniqueKeys().isEmpty() && null != param.getFirstUniqueKey(),
                 () -> new UnsupportedOperationException("Record inventory calculator does not support table without unique key and primary key now."));
         PipelineInventoryCalculateSQLBuilder pipelineSQLBuilder = new PipelineInventoryCalculateSQLBuilder(param.getDatabaseType());
@@ -273,7 +278,9 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
                 return pipelineSQLBuilder.buildRangeQueryOrderingSQL(param.getTable(), columnNames, param.getUniqueKeysNames(), param.getRange(),
                         StreamingRangeType.SMALL == streamingRangeType, param.getShardingColumnsNames());
             case POINT_QUERY:
-                return pipelineSQLBuilder.buildPointQuerySQL(param.getTable(), columnNames, param.getUniqueKeysNames(), param.getShardingColumnsNames());
+                return orderByUniqueKeys.isEmpty()
+                        ? pipelineSQLBuilder.buildPointQuerySQL(param.getTable(), columnNames, param.getUniqueKeysNames(), param.getShardingColumnsNames())
+                        : pipelineSQLBuilder.buildPointRangeQuerySQL(param.getTable(), columnNames, orderByUniqueKeys, param.getShardingColumnsNames());
             default:
                 throw new UnsupportedOperationException("Query type: " + param.getQueryType());
         }

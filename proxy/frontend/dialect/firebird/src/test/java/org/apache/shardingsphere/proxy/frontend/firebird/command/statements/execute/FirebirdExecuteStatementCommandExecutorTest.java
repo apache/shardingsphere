@@ -20,9 +20,14 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.statements.exe
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrIdException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidStatementHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidTransactionHandleException;
+import org.apache.shardingsphere.database.protocol.firebird.packet.blobs.open.FirebirdBlobCommandPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.blobs.segments.FirebirdSegmentCommandPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacketType;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdSingleHandleCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.commonresponses.FirebirdSQLResponsePacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.commonresponses.generic.FirebirdGenericResponsePacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.execute.FirebirdExecuteStatementPacket;
@@ -41,6 +46,7 @@ import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyBackendTransactionManager;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandlerFactory;
@@ -52,14 +58,22 @@ import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResp
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.backend.session.ServerPreparedStatementRegistry;
 import org.apache.shardingsphere.proxy.frontend.command.executor.ResponseType;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.blobs.FirebirdBlobHandleGenerator;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.blobs.FirebirdBlobIdGenerator;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.blobs.FirebirdBlobReadCache;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.blobs.FirebirdBlobWriteCache;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.blobs.end.FirebirdEndBlobCommandExecutor;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.blobs.open.FirebirdOpenBlobCommandExecutor;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.blobs.segments.FirebirdPutSegmentCommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.statements.FirebirdServerPreparedStatement;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.statements.FirebirdStatementResourceCleaner;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.statements.fetch.FirebirdFetchStatementCache;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.transactions.FirebirdTransactionIdGenerator;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.transactions.end.FirebirdEndTransactionCommandExecutor;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
+import org.apache.shardingsphere.test.infra.framework.extension.mock.ConstructionMockSettings;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -89,11 +103,13 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
 @StaticMockSettings({ProxyBackendHandlerFactory.class, ProxyContext.class})
+@ConstructionMockSettings(ProxyBackendTransactionManager.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class FirebirdExecuteStatementCommandExecutorTest {
     
@@ -132,6 +148,9 @@ class FirebirdExecuteStatementCommandExecutorTest {
     void setUp() {
         FirebirdFetchStatementCache.getInstance().registerConnection(CONNECTION_ID);
         FirebirdBlobWriteCache.getInstance().registerConnection(CONNECTION_ID);
+        FirebirdBlobReadCache.getInstance().registerConnection(CONNECTION_ID);
+        FirebirdBlobHandleGenerator.getInstance().registerConnection(CONNECTION_ID);
+        FirebirdBlobIdGenerator.getInstance().registerConnection(CONNECTION_ID);
         FirebirdTransactionIdGenerator.getInstance().registerConnection(CONNECTION_ID);
         transactionId = FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
         when(connectionSession.getConnectionId()).thenReturn(CONNECTION_ID);
@@ -152,6 +171,9 @@ class FirebirdExecuteStatementCommandExecutorTest {
     void tearDown() {
         FirebirdFetchStatementCache.getInstance().unregisterConnection(CONNECTION_ID);
         FirebirdBlobWriteCache.getInstance().unregisterConnection(CONNECTION_ID);
+        FirebirdBlobReadCache.getInstance().unregisterConnection(CONNECTION_ID);
+        FirebirdBlobHandleGenerator.getInstance().unregisterConnection(CONNECTION_ID);
+        FirebirdBlobIdGenerator.getInstance().unregisterConnection(CONNECTION_ID);
         FirebirdBlobBinaryProtocolValue.unregisterConnection(CONNECTION_ID);
         FirebirdTransactionIdGenerator.getInstance().unregisterConnection(CONNECTION_ID);
     }
@@ -213,7 +235,7 @@ class FirebirdExecuteStatementCommandExecutorTest {
     void assertRejectUnclosedBlobParameter() {
         int blobHandle = 7;
         long blobId = 11L;
-        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, false);
+        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, transactionId, false);
         FirebirdBlobWriteCache.getInstance().appendSegment(CONNECTION_ID, blobHandle, new byte[]{1, 2});
         mockParameter(FirebirdBinaryColumnType.BLOB, blobId);
         executor = new FirebirdExecuteStatementCommandExecutor(packet, connectionSession);
@@ -285,18 +307,105 @@ class FirebirdExecuteStatementCommandExecutorTest {
     }
     
     @Test
-    void assertBindBlobParameterAndClearUpload() throws SQLException {
+    void assertBindBlobParameter() throws SQLException {
         int blobHandle = 13;
         long blobId = 17L;
         byte[] expectedBytes = new byte[]{3, 4};
-        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, false);
+        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, transactionId, false);
         FirebirdBlobWriteCache.getInstance().appendSegment(CONNECTION_ID, blobHandle, expectedBytes);
         FirebirdBlobWriteCache.getInstance().closeWrite(CONNECTION_ID, blobHandle);
         mockParameter(FirebirdBinaryColumnType.BLOB, blobId);
         List<Object> actualParams = executeAndGetParameters();
         assertThat(actualParams.size(), is(1));
         assertThat(actualParams.get(0), is(expectedBytes));
-        assertFalse(FirebirdBlobWriteCache.getInstance().getBlobData(CONNECTION_ID, blobId).isPresent());
+    }
+    
+    @Test
+    void assertBindBlobParameterRepeatedlyInSameTransaction() throws SQLException {
+        byte[] expectedBytes = new byte[]{1, 2, 3};
+        long blobId = createClosedBlob(transactionId, expectedBytes);
+        mockParameter(FirebirdBinaryColumnType.BLOB, blobId);
+        assertThat(executeAndGetParameters().get(0), is(expectedBytes));
+        mockParameter(FirebirdBinaryColumnType.BLOB, blobId);
+        assertThat(executeAndGetParameters().get(0), is(expectedBytes));
+    }
+    
+    private long createClosedBlob(final int blobTransactionId, final byte[] content) {
+        FirebirdGenericResponsePacket createdResponse = createOpenBlob(blobTransactionId, content);
+        FirebirdSingleHandleCommandPacket closePacket = mock(FirebirdSingleHandleCommandPacket.class);
+        when(closePacket.getObjectHandle()).thenReturn(createdResponse.getHandle());
+        new FirebirdEndBlobCommandExecutor(closePacket, connectionSession, FirebirdCommandPacketType.CLOSE_BLOB).execute();
+        return createdResponse.getId();
+    }
+    
+    private FirebirdGenericResponsePacket createOpenBlob(final int blobTransactionId, final byte[] content) {
+        FirebirdBlobCommandPacket createPacket = mock(FirebirdBlobCommandPacket.class);
+        when(createPacket.getTransactionId()).thenReturn(blobTransactionId);
+        FirebirdGenericResponsePacket result = (FirebirdGenericResponsePacket) new FirebirdOpenBlobCommandExecutor(createPacket, connectionSession, FirebirdCommandPacketType.CREATE_BLOB)
+                .execute().iterator().next();
+        FirebirdSegmentCommandPacket putPacket = mock(FirebirdSegmentCommandPacket.class);
+        when(putPacket.getBlobHandle()).thenReturn(result.getHandle());
+        when(putPacket.getSegments()).thenReturn(Collections.singletonList(content));
+        new FirebirdPutSegmentCommandExecutor(putPacket, connectionSession).execute();
+        return result;
+    }
+    
+    @Test
+    void assertRejectBlobParameterOfCommittedTransaction() throws SQLException {
+        long blobId = createClosedBlob(transactionId, new byte[]{1, 2, 3});
+        commitTransaction(transactionId);
+        when(packet.getTransactionId()).thenReturn(FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID));
+        mockParameter(FirebirdBinaryColumnType.BLOB, blobId);
+        assertThrows(InvalidSegstrIdException.class, () -> new FirebirdExecuteStatementCommandExecutor(packet, connectionSession).execute());
+    }
+    
+    private void commitTransaction(final int endTransactionId) throws SQLException {
+        FirebirdSingleHandleCommandPacket commitPacket = mock(FirebirdSingleHandleCommandPacket.class);
+        when(commitPacket.getObjectHandle()).thenReturn(endTransactionId);
+        new FirebirdEndTransactionCommandExecutor(commitPacket, connectionSession, FirebirdCommandPacketType.COMMIT).execute();
+    }
+    
+    @Test
+    void assertRejectBlobParameterOfRolledBackTransaction() throws SQLException {
+        long blobId = createClosedBlob(transactionId, new byte[]{1, 2, 3});
+        rollbackTransaction(transactionId);
+        when(packet.getTransactionId()).thenReturn(FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID));
+        mockParameter(FirebirdBinaryColumnType.BLOB, blobId);
+        assertThrows(InvalidSegstrIdException.class, () -> new FirebirdExecuteStatementCommandExecutor(packet, connectionSession).execute());
+    }
+    
+    private void rollbackTransaction(final int endTransactionId) throws SQLException {
+        FirebirdSingleHandleCommandPacket rollbackPacket = mock(FirebirdSingleHandleCommandPacket.class);
+        when(rollbackPacket.getObjectHandle()).thenReturn(endTransactionId);
+        new FirebirdEndTransactionCommandExecutor(rollbackPacket, connectionSession, FirebirdCommandPacketType.ROLLBACK).execute();
+    }
+    
+    @Test
+    void assertRejectBlobParameterOfOtherActiveTransaction() throws SQLException {
+        long blobId = createClosedBlob(transactionId, new byte[]{1, 2, 3});
+        when(packet.getTransactionId()).thenReturn(FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID));
+        mockParameter(FirebirdBinaryColumnType.BLOB, blobId);
+        assertThrows(InvalidSegstrIdException.class, () -> new FirebirdExecuteStatementCommandExecutor(packet, connectionSession).execute());
+    }
+    
+    @Test
+    void assertPutSegmentToUnclosedBlobHandleOfCommittedTransaction() throws SQLException {
+        int blobHandle = createOpenBlob(transactionId, new byte[]{1}).getHandle();
+        commitTransaction(transactionId);
+        assertThrows(InvalidSegstrHandleException.class, () -> putSegment(blobHandle));
+    }
+    
+    private void putSegment(final int blobHandle) {
+        FirebirdSegmentCommandPacket putPacket = mock(FirebirdSegmentCommandPacket.class);
+        when(putPacket.getBlobHandle()).thenReturn(blobHandle);
+        new FirebirdPutSegmentCommandExecutor(putPacket, connectionSession).execute();
+    }
+    
+    @Test
+    void assertPutSegmentToUnclosedBlobHandleOfRolledBackTransaction() throws SQLException {
+        int blobHandle = createOpenBlob(transactionId, new byte[]{1}).getHandle();
+        rollbackTransaction(transactionId);
+        assertThrows(InvalidSegstrHandleException.class, () -> putSegment(blobHandle));
     }
     
     @Test

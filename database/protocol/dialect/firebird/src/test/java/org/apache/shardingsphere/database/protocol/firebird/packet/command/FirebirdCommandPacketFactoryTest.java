@@ -21,6 +21,8 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnsupportedCommandException;
 import org.apache.shardingsphere.database.protocol.firebird.constant.protocol.FirebirdProtocolVersion;
+import org.apache.shardingsphere.database.protocol.firebird.packet.arrays.FirebirdGetSliceCommandPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.arrays.FirebirdPutSliceCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.batches.create.FirebirdBatchCreateCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.batches.execute.FirebirdBatchExecuteCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.batches.messages.FirebirdBatchMessageCommandPacket;
@@ -43,6 +45,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Answers;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.nio.charset.StandardCharsets;
@@ -53,6 +56,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mockStatic;
 
 @ExtendWith(MockitoExtension.class)
 class FirebirdCommandPacketFactoryTest {
@@ -85,7 +89,17 @@ class FirebirdCommandPacketFactoryTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("expectedLengthArguments")
     void assertGetExpectedLength(final String name, final FirebirdCommandPacketType commandPacketType, final int expectedLength) {
-        assertThat(FirebirdCommandPacketFactory.getExpectedLength(commandPacketType, payload, FirebirdProtocolVersion.PROTOCOL_VERSION13, 1), is(expectedLength));
+        try (
+                MockedStatic<FirebirdGetSliceCommandPacket> getSlicePacket = mockStatic(FirebirdGetSliceCommandPacket.class);
+                MockedStatic<FirebirdPutSliceCommandPacket> putSlicePacket = mockStatic(FirebirdPutSliceCommandPacket.class)) {
+            if (FirebirdCommandPacketType.GET_SLICE == commandPacketType) {
+                getSlicePacket.when(() -> FirebirdGetSliceCommandPacket.getLength(payload)).thenReturn(expectedLength);
+            }
+            if (FirebirdCommandPacketType.PUT_SLICE == commandPacketType) {
+                putSlicePacket.when(() -> FirebirdPutSliceCommandPacket.getLength(payload)).thenReturn(expectedLength);
+            }
+            assertThat(FirebirdCommandPacketFactory.getExpectedLength(commandPacketType, payload, FirebirdProtocolVersion.PROTOCOL_VERSION13, 1), is(expectedLength));
+        }
     }
     
     @Test
@@ -110,6 +124,8 @@ class FirebirdCommandPacketFactoryTest {
                 Arguments.of("seek_blob", FirebirdCommandPacketType.SEEK_BLOB, FirebirdSeekBlobCommandPacket.class),
                 Arguments.of("cancel_blob", FirebirdCommandPacketType.CANCEL_BLOB, FirebirdSingleHandleCommandPacket.class),
                 Arguments.of("close_blob", FirebirdCommandPacketType.CLOSE_BLOB, FirebirdSingleHandleCommandPacket.class),
+                Arguments.of("get_slice", FirebirdCommandPacketType.GET_SLICE, FirebirdGetSliceCommandPacket.class),
+                Arguments.of("put_slice", FirebirdCommandPacketType.PUT_SLICE, FirebirdPutSliceCommandPacket.class),
                 Arguments.of("allocate_statement", FirebirdCommandPacketType.ALLOCATE_STATEMENT, FirebirdSingleHandleCommandPacket.class),
                 Arguments.of("prepare_statement", FirebirdCommandPacketType.PREPARE_STATEMENT, FirebirdPrepareStatementPacket.class),
                 Arguments.of("execute", FirebirdCommandPacketType.EXECUTE, FirebirdExecuteStatementPacket.class),
@@ -172,6 +188,8 @@ class FirebirdCommandPacketFactoryTest {
                 Arguments.of("seek_blob", FirebirdCommandPacketType.SEEK_BLOB, 16),
                 Arguments.of("cancel_blob", FirebirdCommandPacketType.CANCEL_BLOB, 8),
                 Arguments.of("close_blob", FirebirdCommandPacketType.CLOSE_BLOB, 8),
+                Arguments.of("get_slice", FirebirdCommandPacketType.GET_SLICE, 44),
+                Arguments.of("put_slice", FirebirdCommandPacketType.PUT_SLICE, 48),
                 Arguments.of("allocate_statement", FirebirdCommandPacketType.ALLOCATE_STATEMENT, 8),
                 Arguments.of("prepare_statement", FirebirdCommandPacketType.PREPARE_STATEMENT, 20),
                 Arguments.of("fetch", FirebirdCommandPacketType.FETCH, 16),

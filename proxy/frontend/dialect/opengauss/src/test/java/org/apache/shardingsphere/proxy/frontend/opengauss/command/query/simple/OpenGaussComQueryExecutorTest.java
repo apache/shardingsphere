@@ -120,10 +120,13 @@ class OpenGaussComQueryExecutorTest {
         PostgreSQLColumnDescription actualColumn = (PostgreSQLColumnDescription) actualColumns.get(0);
         assertThat(actualColumn.getColumnName(), is("label"));
         assertThat(actualColumn.getColumnIndex(), is(1));
+        assertThat(actualColumn.getTypeOID(), is(18));
+        assertThat(actualColumn.getColumnLength(), is(1));
         PostgreSQLColumnDescription actualCompositeColumn = (PostgreSQLColumnDescription) actualColumns.get(1);
         assertThat(actualCompositeColumn.getColumnName(), is("composite_label"));
         assertThat(actualCompositeColumn.getColumnIndex(), is(2));
         assertThat(actualCompositeColumn.getTypeOID(), is(2249));
+        assertThat(actualCompositeColumn.getColumnLength(), is(-1));
     }
     
     @Test

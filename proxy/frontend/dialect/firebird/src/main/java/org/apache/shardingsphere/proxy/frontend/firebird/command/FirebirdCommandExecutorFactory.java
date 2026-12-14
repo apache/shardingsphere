@@ -40,6 +40,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.transactions.
 import org.apache.shardingsphere.database.protocol.packet.command.CommandPacket;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.arrays.FirebirdUnsupportedSliceCommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.batches.cancel.FirebirdBatchCancelCommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.batches.create.FirebirdBatchCreateCommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.batches.execute.FirebirdBatchExecuteCommandExecutor;
@@ -113,6 +114,9 @@ public final class FirebirdCommandExecutorFactory {
                 return new FirebirdSeekBlobCommandExecutor((FirebirdSeekBlobCommandPacket) commandPacket, connectionSession);
             case PREPARE_STATEMENT:
                 return new FirebirdPrepareStatementCommandExecutor((FirebirdPrepareStatementPacket) commandPacket, connectionSession);
+            case GET_SLICE:
+            case PUT_SLICE:
+                return new FirebirdUnsupportedSliceCommandExecutor();
             case EXECUTE:
             case EXECUTE2:
                 return new FirebirdExecuteStatementCommandExecutor((FirebirdExecuteStatementPacket) commandPacket, connectionSession);

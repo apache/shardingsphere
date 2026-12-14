@@ -196,6 +196,56 @@
         <output sql="SELECT DISTINCT account_id AS AGGREGATION_DISTINCT_DERIVED_0, account_id AS AGGREGATION_DISTINCT_DERIVED_1 FROM t_account_0 UNION ALL SELECT DISTINCT account_id AS AGGREGATION_DISTINCT_DERIVED_0, account_id AS AGGREGATION_DISTINCT_DERIVED_1 FROM t_account_1" />
     </rewrite-assertion>
     
+    <rewrite-assertion id="select_group_concat_distinct_with_trailing_executable_comment" db-types="MySQL">
+        <input sql="SELECT GROUP_CONCAT(DISTINCT amount /*!80000 + 1 */ + 2 /*!80000 + 3 */) FROM t_account" />
+        <output sql="SELECT DISTINCT amount /*!80000 + 1 */ + 2 /*!80000 + 3 */ AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_0 UNION ALL SELECT DISTINCT amount /*!80000 + 1 */ + 2 /*!80000 + 3 */ AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_1" />
+    </rewrite-assertion>
+    
+    <rewrite-assertion id="select_group_concat_distinct_with_leading_executable_comment" db-types="MySQL">
+        <input sql="SELECT GROUP_CONCAT(DISTINCT /*!80000 1 + */amount) FROM t_account" />
+        <output sql="SELECT DISTINCT /*!80000 1 + */amount AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_0 UNION ALL SELECT DISTINCT /*!80000 1 + */amount AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_1" />
+    </rewrite-assertion>
+    
+    <rewrite-assertion id="select_group_concat_distinct_with_executable_comment_before_projection" db-types="MySQL">
+        <input sql="SELECT /*! GROUP_CONCAT(DISTINCT amount */ + 1) FROM t_account" />
+        <output sql="SELECT /*! DISTINCT amount */ + 1 AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_0 UNION ALL SELECT /*! DISTINCT amount */ + 1 AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_1" />
+    </rewrite-assertion>
+    
+    <rewrite-assertion id="select_group_concat_distinct_with_executable_comment_after_projection" db-types="MySQL">
+        <input sql="SELECT GROUP_CONCAT(DISTINCT amount /*! ) */ FROM t_account" />
+        <output sql="SELECT DISTINCT amount /*! AS AGGREGATION_DISTINCT_DERIVED_0 */ FROM t_account_0 UNION ALL SELECT DISTINCT amount /*! AS AGGREGATION_DISTINCT_DERIVED_0 */ FROM t_account_1" />
+    </rewrite-assertion>
+    
+    <rewrite-assertion id="select_group_concat_distinct_with_executable_comment_wrapping_argument" db-types="MySQL">
+        <input sql="SELECT GROUP_CONCAT(DISTINCT /*!80000 CONCAT('😀/*!', amount) */) FROM t_account" />
+        <output sql="SELECT DISTINCT /*!80000 CONCAT('😀/*!', amount) */ AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_0 UNION ALL SELECT DISTINCT /*!80000 CONCAT('😀/*!', amount) */ AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_1" />
+    </rewrite-assertion>
+    
+    <rewrite-assertion id="select_group_concat_distinct_with_executable_comment_spanning_modifier" db-types="MySQL">
+        <input sql="SELECT GROUP_CONCAT(/*! DISTINCT 1 + */ amount) FROM t_account" />
+        <output sql="SELECT DISTINCT /*! 1 + */ amount AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_0 UNION ALL SELECT DISTINCT /*! 1 + */ amount AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_1" />
+    </rewrite-assertion>
+    
+    <rewrite-assertion id="select_group_concat_distinct_with_versioned_argument_and_default_separator" db-types="MySQL">
+        <input sql="SELECT GROUP_CONCAT(DISTINCT 1 /*!80400 + 1 SEPARATOR ',' */) FROM t_account" />
+        <output sql="SELECT DISTINCT 1 /*!80400 + 1 */ AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_0 UNION ALL SELECT DISTINCT 1 /*!80400 + 1 */ AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_1" />
+    </rewrite-assertion>
+    
+    <rewrite-assertion id="select_group_concat_distinct_with_versioned_scalar_argument" db-types="MySQL">
+        <input sql="SELECT GROUP_CONCAT(DISTINCT ASCII(/*!80400 BINARY */ 'a')) FROM t_account" />
+        <output sql="SELECT DISTINCT ASCII(/*!80400 BINARY */ 'a') AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_0 UNION ALL SELECT DISTINCT ASCII(/*!80400 BINARY */ 'a') AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_1" />
+    </rewrite-assertion>
+    
+    <rewrite-assertion id="select_group_concat_distinct_with_version_dependent_parentheses" db-types="MySQL">
+        <input sql="SELECT GROUP_CONCAT(DISTINCT (amount /*!80400 + (1 */ ) + (2 /*!80400 ) */ )) FROM t_account" />
+        <output sql="SELECT DISTINCT (amount /*!80400 + (1 */ ) + (2 /*!80400 ) */ )  AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_0 UNION ALL SELECT DISTINCT (amount /*!80400 + (1 */ ) + (2 /*!80400 ) */ )  AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_1" />
+    </rewrite-assertion>
+    
+    <rewrite-assertion id="select_group_concat_distinct_with_parentheses_in_comments" db-types="MySQL">
+        <input sql="SELECT GROUP_CONCAT(DISTINCT (amount /*(*/) + (amount /*)*/)) FROM t_account" />
+        <output sql="SELECT DISTINCT (amount /*(*/) + (amount /*)*/)  AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_0 UNION ALL SELECT DISTINCT (amount /*(*/) + (amount /*)*/)  AS AGGREGATION_DISTINCT_DERIVED_0 FROM t_account_1" />
+    </rewrite-assertion>
+    
     <rewrite-assertion id="select_account_by_with_single_route">
         <input sql="SELECT account_id FROM t_account WHERE account_id = ? ORDER BY amount" parameters="100" />
         <output sql="SELECT account_id FROM t_account_0 WHERE account_id = ? ORDER BY amount" parameters="100" />
