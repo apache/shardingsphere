@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.shadow.rewrite.token.pojo;
 
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.rewrite.sql.token.common.pojo.RouteUnitAware;
 import org.apache.shardingsphere.infra.rewrite.sql.token.common.pojo.generic.InsertValue;
 import org.apache.shardingsphere.infra.rewrite.sql.token.common.pojo.generic.InsertValuesToken;
@@ -40,6 +41,7 @@ public final class ShadowInsertValuesToken extends InsertValuesToken implements 
     }
     
     @Override
+    @HighFrequencyInvocation
     public String toString(final RouteUnit routeUnit) {
         Collection<Integer> insertValueIndexes = null == routeUnit ? null : dataSourceInsertValueIndexes.get(routeUnit.getDataSourceMapper().getActualName());
         return null == insertValueIndexes ? getAllInsertValues() : getInsertValues(insertValueIndexes);

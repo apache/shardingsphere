@@ -75,7 +75,8 @@ public final class ShadowSQLRouter implements DecorateSQLRouter<ShadowRule> {
             return false;
         }
         InsertStatementContext insertStatementContext = (InsertStatementContext) queryContext.getSqlStatementContext();
-        if (queryContext.getHintValueContext().isSkipSQLRewrite() || insertStatementContext.getSqlStatement().getReturning().isPresent()) {
+        if (queryContext.getHintValueContext().isSkipSQLRewrite() || insertStatementContext.getSqlStatement().getReturning().isPresent()
+                || insertStatementContext.getSqlStatement().getOutput().isPresent()) {
             return false;
         }
         Collection<String> tableNames = insertStatementContext.getTablesContext().getTableNames();
@@ -114,8 +115,7 @@ public final class ShadowSQLRouter implements DecorateSQLRouter<ShadowRule> {
     
     private void addSplitInsertRouteUnits(final RouteContext routeContext, final RouteUnit routeUnit,
                                           final Collection<Boolean> shadowRows, final String productionDataSourceName, final String shadowDataSourceName) {
-        RouteUnit productionRouteUnit =
-                new RouteUnit(new RouteMapper(routeUnit.getDataSourceMapper().getLogicName(), productionDataSourceName), routeUnit.getTableMappers());
+        RouteUnit productionRouteUnit = new RouteUnit(new RouteMapper(routeUnit.getDataSourceMapper().getLogicName(), productionDataSourceName), routeUnit.getTableMappers());
         RouteUnit shadowRouteUnit = new RouteUnit(new RouteMapper(routeUnit.getDataSourceMapper().getLogicName(), shadowDataSourceName), routeUnit.getTableMappers());
         Collection<Integer> productionInsertValueIndexes = new LinkedList<>();
         Collection<Integer> shadowInsertValueIndexes = new LinkedList<>();

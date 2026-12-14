@@ -78,8 +78,7 @@ public final class ShadowInsertValueRouteDecider {
             return false;
         }
         Comparable<?> columnValue = getColumnValue(insertValueContext, columnIndex);
-        ShadowCondition shadowCondition = new ShadowCondition(tableName, ShadowOperationType.INSERT,
-                new ShadowColumnCondition(tableName, shadowColumnName, Collections.singletonList(columnValue)));
+        ShadowCondition shadowCondition = new ShadowCondition(tableName, ShadowOperationType.INSERT, new ShadowColumnCondition(tableName, shadowColumnName, Collections.singletonList(columnValue)));
         for (ColumnShadowAlgorithm<Comparable<?>> each : rule.getColumnShadowAlgorithms(ShadowOperationType.INSERT, tableName, shadowColumnName)) {
             if (ColumnShadowAlgorithmDeterminer.isShadow(each, shadowCondition)) {
                 return true;

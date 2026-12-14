@@ -52,8 +52,7 @@ class ShadowStatementTest extends AbstractShadowDriverTest {
     
     private static final String RESULT_SELECT_SQL = "SELECT id, cipher_pwd, plain_pwd FROM t_encrypt";
     
-    private static final String MIXED_BATCH_INSERT_SQL =
-            "INSERT INTO t_encrypt (id, cipher_pwd, plain_pwd) VALUES (1, 'cipher', 'plain'), (2, 'cipher', 'plain'), (3, 'cipher', 'plain')";
+    private static final String MIXED_BATCH_INSERT_SQL = "INSERT INTO t_encrypt (id, cipher_pwd, plain_pwd) VALUES (1, 'cipher', 'plain'), (2, 'cipher', 'plain'), (3, 'cipher', 'plain')";
     
     private static final String MIXED_BATCH_INSERT_WITH_SKIP_REWRITE_SQL = "/* SHARDINGSPHERE_HINT: SKIP_SQL_REWRITE=true */ " + MIXED_BATCH_INSERT_SQL;
     

@@ -36,6 +36,7 @@ import org.apache.shardingsphere.shadow.spi.ShadowOperationType;
 import org.apache.shardingsphere.shadow.spi.column.ColumnShadowAlgorithm;
 import org.apache.shardingsphere.shadow.spi.column.PreciseColumnShadowValue;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.ReturningSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OutputSegment;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
 import org.junit.jupiter.api.BeforeEach;
@@ -144,6 +145,18 @@ class ShadowSQLRouterTest {
     void assertDecorateRouteContextForInsertValuesWithReturning() {
         InsertStatementContext insertStatementContext = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
         when(insertStatementContext.getSqlStatement().getReturning()).thenReturn(Optional.of(mock(ReturningSegment.class)));
+        QueryContext queryContext = mockInsertQueryContext(insertStatementContext, false);
+        RouteContext routeContext = createInsertRouteContext();
+        sqlRouter.decorateRouteContext(routeContext, queryContext, mock(ShardingSphereDatabase.class), rule, Collections.singleton("foo_tbl"), new ConfigurationProperties(new Properties()));
+        assertThat(routeContext.getRouteUnits().size(), is(1));
+        assertTrue(routeContext.getRouteUnitInsertValueIndexes().isEmpty());
+    }
+    
+    @Test
+    void assertDecorateRouteContextForInsertValuesWithOutput() {
+        InsertStatementContext insertStatementContext = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
+        when(insertStatementContext.getSqlStatement().getReturning()).thenReturn(Optional.empty());
+        when(insertStatementContext.getSqlStatement().getOutput()).thenReturn(Optional.of(mock(OutputSegment.class)));
         QueryContext queryContext = mockInsertQueryContext(insertStatementContext, false);
         RouteContext routeContext = createInsertRouteContext();
         sqlRouter.decorateRouteContext(routeContext, queryContext, mock(ShardingSphereDatabase.class), rule, Collections.singleton("foo_tbl"), new ConfigurationProperties(new Properties()));

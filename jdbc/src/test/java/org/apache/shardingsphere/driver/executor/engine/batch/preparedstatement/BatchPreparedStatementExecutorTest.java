@@ -48,6 +48,7 @@ import org.mockito.quality.Strictness;
 
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -87,17 +88,21 @@ class BatchPreparedStatementExecutorTest {
     }
     
     private ShardingSphereDatabase mockDatabase() {
+        return mockDatabase(true);
+    }
+    
+    private ShardingSphereDatabase mockDatabase(final boolean needAccumulate) {
         ShardingSphereDatabase result = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
         when(result.getName()).thenReturn("foo_db");
-        RuleMetaData ruleMetaData = new RuleMetaData(Collections.singleton(mockShardingRule()));
+        RuleMetaData ruleMetaData = new RuleMetaData(Collections.singleton(mockShardingRule(needAccumulate)));
         when(result.getRuleMetaData()).thenReturn(ruleMetaData);
         return result;
     }
     
-    private ShardingRule mockShardingRule() {
+    private ShardingRule mockShardingRule(final boolean needAccumulate) {
         ShardingRule result = mock(ShardingRule.class, RETURNS_DEEP_STUBS);
         DataNodeRuleAttribute ruleAttribute = mock(DataNodeRuleAttribute.class);
-        when(ruleAttribute.isNeedAccumulate(any())).thenReturn(true);
+        when(ruleAttribute.isNeedAccumulate(any())).thenReturn(needAccumulate);
         when(result.getAttributes()).thenReturn(new RuleAttributes(ruleAttribute));
         return result;
     }
@@ -112,7 +117,7 @@ class BatchPreparedStatementExecutorTest {
         PreparedStatement preparedStatement = getPreparedStatement();
         when(preparedStatement.executeBatch()).thenReturn(new int[]{0, 0});
         setExecutionGroups(Collections.singleton(preparedStatement));
-        assertThat(executor.executeBatch(sqlStatementContext, false), is(new int[]{0, 0}));
+        assertThat(executor.executeBatch(Arrays.asList(sqlStatementContext, sqlStatementContext), Arrays.asList(false, false)), is(new int[]{0, 0}));
     }
     
     @Test
@@ -120,7 +125,7 @@ class BatchPreparedStatementExecutorTest {
         PreparedStatement preparedStatement = getPreparedStatement();
         when(preparedStatement.executeBatch()).thenReturn(new int[]{10, 20});
         setExecutionGroups(Collections.singleton(preparedStatement));
-        assertThat(executor.executeBatch(sqlStatementContext, false), is(new int[]{10, 20}));
+        assertThat(executor.executeBatch(Arrays.asList(sqlStatementContext, sqlStatementContext), Arrays.asList(false, false)), is(new int[]{10, 20}));
         verify(preparedStatement).executeBatch();
     }
     
@@ -131,9 +136,54 @@ class BatchPreparedStatementExecutorTest {
         when(preparedStatement1.executeBatch()).thenReturn(new int[]{10, 20});
         when(preparedStatement2.executeBatch()).thenReturn(new int[]{20, 40});
         setExecutionGroups(Arrays.asList(preparedStatement1, preparedStatement2));
-        assertThat(executor.executeBatch(sqlStatementContext, false), is(new int[]{30, 60}));
+        assertThat(executor.executeBatch(Arrays.asList(sqlStatementContext, sqlStatementContext), Arrays.asList(false, false)), is(new int[]{30, 60}));
         verify(preparedStatement1).executeBatch();
         verify(preparedStatement2).executeBatch();
+    }
+    
+    @Test
+    void assertExecuteBatchWithSuccessNoInfo() throws SQLException {
+        PreparedStatement preparedStatement1 = getPreparedStatement();
+        PreparedStatement preparedStatement2 = getPreparedStatement();
+        when(preparedStatement1.executeBatch()).thenReturn(new int[]{Statement.SUCCESS_NO_INFO, Statement.SUCCESS_NO_INFO});
+        when(preparedStatement2.executeBatch()).thenReturn(new int[]{Statement.SUCCESS_NO_INFO, Statement.SUCCESS_NO_INFO});
+        setExecutionGroups(Arrays.asList(preparedStatement1, preparedStatement2));
+        assertThat(executor.executeBatch(Arrays.asList(sqlStatementContext, sqlStatementContext), Arrays.asList(false, false)),
+                is(new int[]{Statement.SUCCESS_NO_INFO, Statement.SUCCESS_NO_INFO}));
+    }
+    
+    @Test
+    void assertExecuteBatchWithMixedKnownAndUnknownResult() throws SQLException {
+        PreparedStatement preparedStatement1 = getPreparedStatement();
+        PreparedStatement preparedStatement2 = getPreparedStatement();
+        when(preparedStatement1.executeBatch()).thenReturn(new int[]{1, 1});
+        when(preparedStatement2.executeBatch()).thenReturn(new int[]{Statement.SUCCESS_NO_INFO, Statement.SUCCESS_NO_INFO});
+        setExecutionGroups(Arrays.asList(preparedStatement1, preparedStatement2));
+        assertThat(executor.executeBatch(Arrays.asList(sqlStatementContext, sqlStatementContext), Arrays.asList(false, false)),
+                is(new int[]{Statement.SUCCESS_NO_INFO, Statement.SUCCESS_NO_INFO}));
+    }
+    
+    @Test
+    void assertExecuteBatchWithExecutionFailedResult() throws SQLException {
+        PreparedStatement preparedStatement1 = getPreparedStatement();
+        PreparedStatement preparedStatement2 = getPreparedStatement();
+        when(preparedStatement1.executeBatch()).thenReturn(new int[]{1, 1});
+        when(preparedStatement2.executeBatch()).thenReturn(new int[]{Statement.EXECUTE_FAILED, Statement.EXECUTE_FAILED});
+        setExecutionGroups(Arrays.asList(preparedStatement1, preparedStatement2));
+        assertThat(executor.executeBatch(Arrays.asList(sqlStatementContext, sqlStatementContext), Arrays.asList(false, false)),
+                is(new int[]{Statement.EXECUTE_FAILED, Statement.EXECUTE_FAILED}));
+    }
+    
+    @Test
+    void assertExecuteBatchWithPerStatementAccumulation() throws SQLException {
+        BatchPreparedStatementExecutor noAccumulateExecutor = new BatchPreparedStatementExecutor(mockDatabase(false),
+                new JDBCExecutor(executorEngine, mock(ConnectionContext.class, RETURNS_DEEP_STUBS)), UUID.randomUUID().toString());
+        PreparedStatement preparedStatement1 = getPreparedStatement();
+        PreparedStatement preparedStatement2 = getPreparedStatement();
+        when(preparedStatement1.executeBatch()).thenReturn(new int[]{1, 1});
+        when(preparedStatement2.executeBatch()).thenReturn(new int[]{2, 2});
+        setExecutionGroups(noAccumulateExecutor, Arrays.asList(preparedStatement1, preparedStatement2));
+        assertThat(noAccumulateExecutor.executeBatch(Arrays.asList(sqlStatementContext, sqlStatementContext), Arrays.asList(false, true)), is(new int[]{1, 3}));
     }
     
     @Test
@@ -142,7 +192,7 @@ class BatchPreparedStatementExecutorTest {
         SQLException ex = new SQLException("");
         when(preparedStatement.executeBatch()).thenThrow(ex);
         setExecutionGroups(Collections.singleton(preparedStatement));
-        assertThrows(SQLException.class, () -> executor.executeBatch(sqlStatementContext, false));
+        assertThrows(SQLException.class, () -> executor.executeBatch(Arrays.asList(sqlStatementContext, sqlStatementContext), Arrays.asList(false, false)));
         verify(preparedStatement).executeBatch();
     }
     
@@ -153,7 +203,7 @@ class BatchPreparedStatementExecutorTest {
         SQLException ex = new SQLException("");
         when(preparedStatement1.executeBatch()).thenThrow(ex);
         setExecutionGroups(Arrays.asList(preparedStatement1, preparedStatement2));
-        assertThrows(SQLException.class, () -> executor.executeBatch(sqlStatementContext, false));
+        assertThrows(SQLException.class, () -> executor.executeBatch(Arrays.asList(sqlStatementContext, sqlStatementContext), Arrays.asList(false, false)));
     }
     
     private PreparedStatement getPreparedStatement() throws SQLException {
@@ -163,6 +213,10 @@ class BatchPreparedStatementExecutorTest {
     }
     
     private void setExecutionGroups(final Collection<PreparedStatement> preparedStatements) {
+        setExecutionGroups(executor, preparedStatements);
+    }
+    
+    private void setExecutionGroups(final BatchPreparedStatementExecutor target, final Collection<PreparedStatement> preparedStatements) {
         Collection<ExecutionGroup<JDBCExecutionUnit>> executionGroups = new LinkedList<>();
         List<JDBCExecutionUnit> executionUnits = new LinkedList<>();
         executionGroups.add(new ExecutionGroup<>(executionUnits));
@@ -174,15 +228,15 @@ class BatchPreparedStatementExecutorTest {
             batchExecutionUnits.add(batchExecutionUnit);
             executionUnits.add(new JDBCExecutionUnit(new ExecutionUnit("ds_0", new SQLUnit(SQL, Collections.singletonList(1))), ConnectionMode.MEMORY_STRICTLY, each));
         }
-        setFields(executionGroups, batchExecutionUnits);
+        setFields(target, executionGroups, batchExecutionUnits);
     }
     
     @SneakyThrows(ReflectiveOperationException.class)
-    private void setFields(final Collection<ExecutionGroup<JDBCExecutionUnit>> executionGroups, final Collection<BatchExecutionUnit> batchExecutionUnits) {
+    private void setFields(final BatchPreparedStatementExecutor target, final Collection<ExecutionGroup<JDBCExecutionUnit>> executionGroups, final Collection<BatchExecutionUnit> batchExecutionUnits) {
         String processId = new UUID(ThreadLocalRandom.current().nextLong(), ThreadLocalRandom.current().nextLong()).toString().replace("-", "");
-        Plugins.getMemberAccessor().set(BatchPreparedStatementExecutor.class.getDeclaredField("executionGroupContext"), executor,
+        Plugins.getMemberAccessor().set(BatchPreparedStatementExecutor.class.getDeclaredField("executionGroupContext"), target,
                 new ExecutionGroupContext<>(executionGroups, new ExecutionGroupReportContext(processId, "logic_db")));
-        Plugins.getMemberAccessor().set(BatchPreparedStatementExecutor.class.getDeclaredField("batchExecutionUnits"), executor, batchExecutionUnits);
-        Plugins.getMemberAccessor().set(BatchPreparedStatementExecutor.class.getDeclaredField("batchCount"), executor, 2);
+        Plugins.getMemberAccessor().set(BatchPreparedStatementExecutor.class.getDeclaredField("batchExecutionUnits"), target, batchExecutionUnits);
+        Plugins.getMemberAccessor().set(BatchPreparedStatementExecutor.class.getDeclaredField("batchCount"), target, 2);
     }
 }

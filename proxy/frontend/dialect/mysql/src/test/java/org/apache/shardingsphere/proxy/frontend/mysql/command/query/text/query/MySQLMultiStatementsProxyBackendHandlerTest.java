@@ -201,9 +201,8 @@ class MySQLMultiStatementsProxyBackendHandlerTest {
     
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
-    void assertExecuteWithSplitInsertReturnsAccumulatedUpdateCounts() throws SQLException {
-        String sql = "INSERT INTO t (id, v) VALUES (1, 1), (2, 1) ON DUPLICATE KEY UPDATE v = 2;"
-                + "INSERT INTO t (id, v) VALUES (3, 1) ON DUPLICATE KEY UPDATE v = 3;"
+    void assertExecuteWithSplitInsert() throws SQLException {
+        String sql = "INSERT INTO t (id, v) VALUES (1, 1), (2, 1) ON DUPLICATE KEY UPDATE v = 2;" + "INSERT INTO t (id, v) VALUES (3, 1) ON DUPLICATE KEY UPDATE v = 3;"
                 + "INSERT INTO t (id, v) VALUES (4, 1) ON DUPLICATE KEY UPDATE v = 4";
         ConnectionSession connectionSession = mockConnectionSession();
         UpdateStatement expectedStatement = mock(UpdateStatement.class);
@@ -235,15 +234,40 @@ class MySQLMultiStatementsProxyBackendHandlerTest {
         }
     }
     
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void assertExecuteWithMixedBroadcastAndSplitInserts() throws SQLException {
+        String sql = "INSERT INTO t (id, v) VALUES (5, 1) ON DUPLICATE KEY UPDATE v = 2;"
+                + "INSERT INTO t (id, v) VALUES (7, 1), (8, 1) ON DUPLICATE KEY UPDATE v = 3";
+        ConnectionSession connectionSession = mockConnectionSession();
+        UpdateStatement expectedStatement = mock(UpdateStatement.class);
+        ContextManager contextManager = mockContextManager(true);
+        initBackendExecutorContext(contextManager);
+        List<Collection<ExecutionUnit>> statementExecutionUnits = createMixedStatementExecutionUnits();
+        List<RouteContext> statementRouteContexts = createMixedStatementRouteContexts();
+        try (
+                MockedConstruction<KernelProcessor> mockedKernelProcessors = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> {
+                            int index = context.getCount() - 1;
+                            when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class)))
+                                    .thenAnswer(invocation -> new ExecutionContext(invocation.getArgument(0), statementExecutionUnits.get(index), statementRouteContexts.get(index)));
+                        });
+                MockedConstruction<JDBCExecutor> mockedJdbcExecutors = mockConstruction(JDBCExecutor.class,
+                        (mock, context) -> when(mock.execute(any(ExecutionGroupContext.class), any())).thenAnswer(invocation -> createUpdateResults(invocation.getArgument(0))))) {
+            ResponseHeader actual = new MySQLMultiStatementsProxyBackendHandler(connectionSession, expectedStatement, sql).execute();
+            assertThat(actual, isA(MultiStatementsUpdateResponseHeader.class));
+            Iterator<UpdateResponseHeader> iterator = ((MultiStatementsUpdateResponseHeader) actual).getUpdateResponseHeaders().iterator();
+            assertThat(iterator.next().getUpdateCount(), is(1L));
+            assertThat(iterator.next().getUpdateCount(), is(4L));
+        }
+    }
+    
     private List<Collection<ExecutionUnit>> createStatementExecutionUnits() {
         List<Collection<ExecutionUnit>> result = new ArrayList<>(3);
-        result.add(Arrays.asList(
-                new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (2, 1) ON DUPLICATE KEY UPDATE v = 2", Collections.emptyList())),
+        result.add(Arrays.asList(new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (2, 1) ON DUPLICATE KEY UPDATE v = 2", Collections.emptyList())),
                 new ExecutionUnit("shadow_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (1, 1) ON DUPLICATE KEY UPDATE v = 2", Collections.emptyList()))));
-        result.add(Collections.singletonList(
-                new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (3, 1) ON DUPLICATE KEY UPDATE v = 3", Collections.emptyList()))));
-        result.add(Collections.singletonList(
-                new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (4, 1) ON DUPLICATE KEY UPDATE v = 4", Collections.emptyList()))));
+        result.add(Collections.singletonList(new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (3, 1) ON DUPLICATE KEY UPDATE v = 3", Collections.emptyList()))));
+        result.add(Collections.singletonList(new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (4, 1) ON DUPLICATE KEY UPDATE v = 4", Collections.emptyList()))));
         return result;
     }
     
@@ -262,14 +286,41 @@ class MySQLMultiStatementsProxyBackendHandlerTest {
         return result;
     }
     
+    private List<Collection<ExecutionUnit>> createMixedStatementExecutionUnits() {
+        List<Collection<ExecutionUnit>> result = new ArrayList<>(2);
+        result.add(Arrays.asList(new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (5, 1) ON DUPLICATE KEY UPDATE v = 2", Collections.emptyList())),
+                new ExecutionUnit("shadow_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (6, 1) ON DUPLICATE KEY UPDATE v = 2", Collections.emptyList()))));
+        result.add(Arrays.asList(new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (7, 1) ON DUPLICATE KEY UPDATE v = 3", Collections.emptyList())),
+                new ExecutionUnit("shadow_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (8, 1) ON DUPLICATE KEY UPDATE v = 3", Collections.emptyList()))));
+        return result;
+    }
+    
+    private List<RouteContext> createMixedStatementRouteContexts() {
+        List<RouteContext> result = new ArrayList<>(2);
+        result.add(new RouteContext());
+        RouteContext splitRouteContext = new RouteContext();
+        RouteUnit productionRouteUnit = new RouteUnit(new RouteMapper("foo_ds", "foo_ds"), Collections.singleton(new RouteMapper("t", "t")));
+        RouteUnit shadowRouteUnit = new RouteUnit(new RouteMapper("foo_ds", "shadow_ds"), Collections.singleton(new RouteMapper("t", "t")));
+        splitRouteContext.getRouteUnits().add(productionRouteUnit);
+        splitRouteContext.getRouteUnits().add(shadowRouteUnit);
+        splitRouteContext.getRouteUnitInsertValueIndexes().put(productionRouteUnit, Collections.singletonList(0));
+        splitRouteContext.getRouteUnitInsertValueIndexes().put(shadowRouteUnit, Collections.singletonList(1));
+        result.add(splitRouteContext);
+        return result;
+    }
+    
     private List<int[]> createUpdateResults(final ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext) {
         List<int[]> result = new ArrayList<>(4);
-        for (ExecutionGroup<JDBCExecutionUnit> eachGroup : executionGroupContext.getInputGroups()) {
-            for (JDBCExecutionUnit each : eachGroup.getInputs()) {
-                result.add(createUpdateResult(each.getExecutionUnit().getSqlUnit().getSql()));
-            }
+        for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
+            addUpdateResults(result, each);
         }
         return result;
+    }
+    
+    private void addUpdateResults(final List<int[]> results, final ExecutionGroup<JDBCExecutionUnit> executionGroup) {
+        for (JDBCExecutionUnit each : executionGroup.getInputs()) {
+            results.add(createUpdateResult(each.getExecutionUnit().getSqlUnit().getSql()));
+        }
     }
     
     private int[] createUpdateResult(final String sql) {
@@ -284,6 +335,18 @@ class MySQLMultiStatementsProxyBackendHandlerTest {
         }
         if (sql.contains("(4, 1)")) {
             return new int[]{5};
+        }
+        if (sql.contains("(5, 1)")) {
+            return new int[]{1};
+        }
+        if (sql.contains("(6, 1)")) {
+            return new int[]{1};
+        }
+        if (sql.contains("(7, 1)")) {
+            return new int[]{3};
+        }
+        if (sql.contains("(8, 1)")) {
+            return new int[]{1};
         }
         throw new IllegalArgumentException(sql);
     }

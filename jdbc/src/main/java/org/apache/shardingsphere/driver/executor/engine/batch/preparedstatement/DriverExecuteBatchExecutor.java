@@ -20,6 +20,7 @@ package org.apache.shardingsphere.driver.executor.engine.batch.preparedstatement
 import org.apache.shardingsphere.driver.executor.callback.add.StatementAddCallback;
 import org.apache.shardingsphere.driver.executor.callback.keygen.GeneratedKeyCallback;
 import org.apache.shardingsphere.driver.executor.callback.replay.PreparedStatementParametersReplayCallback;
+import org.apache.shardingsphere.driver.executor.engine.transaction.DriverTransactionalExecutor;
 import org.apache.shardingsphere.driver.jdbc.core.connection.ShardingSphereConnection;
 import org.apache.shardingsphere.driver.jdbc.core.statement.StatementManager;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
@@ -63,7 +64,7 @@ public final class DriverExecuteBatchExecutor {
     
     private ExecutionContext executionContext;
     
-    private boolean insertValueSplit;
+    private final Collection<Boolean> insertValueSplits = new ArrayList<>();
     
     public DriverExecuteBatchExecutor(final ShardingSphereConnection connection, final ShardingSphereMetaData metaData, final StatementOption statementOption, final StatementManager statementManager,
                                       final ShardingSphereDatabase usedDatabase) {
@@ -89,7 +90,7 @@ public final class DriverExecuteBatchExecutor {
      */
     public void addBatch(final QueryContext queryContext, final ShardingSphereDatabase database) {
         executionContext = createExecutionContext(queryContext, database);
-        insertValueSplit = insertValueSplit || !executionContext.getRouteContext().getRouteUnitInsertValueIndexes().isEmpty();
+        insertValueSplits.add(!executionContext.getRouteContext().getRouteUnitInsertValueIndexes().isEmpty());
         batchPreparedStatementExecutor.addBatchForExecutionUnits(executionContext.getExecutionUnits());
     }
     
@@ -118,9 +119,20 @@ public final class DriverExecuteBatchExecutor {
         if (null == executionContext) {
             return new int[0];
         }
+        Collection<SQLStatementContext> sqlStatementContexts = new ArrayList<>(insertValueSplits.size());
+        for (int i = 0; i < insertValueSplits.size(); i++) {
+            sqlStatementContexts.add(sqlStatementContext);
+        }
+        return new DriverTransactionalExecutor(connection).execute(database, sqlStatementContext.getSqlStatement(), batchPreparedStatementExecutor.getBatchExecutionUnits().size() > 1,
+                () -> doExecuteBatch(database, sqlStatementContext, statementOption, generatedValues, addCallback, replayCallback, generatedKeyCallback, sqlStatementContexts));
+    }
+    
+    private int[] doExecuteBatch(final ShardingSphereDatabase database, final SQLStatementContext sqlStatementContext, final StatementOption statementOption,
+                                 final Collection<Comparable<?>> generatedValues, final StatementAddCallback addCallback, final PreparedStatementParametersReplayCallback replayCallback,
+                                 final GeneratedKeyCallback generatedKeyCallback, final Collection<SQLStatementContext> sqlStatementContexts) throws SQLException {
         // TODO add raw SQL executor
         initBatchPreparedStatementExecutor(database, batchPreparedStatementExecutor, executionContext, replayCallback);
-        int[] result = batchPreparedStatementExecutor.executeBatch(sqlStatementContext, insertValueSplit);
+        int[] result = batchPreparedStatementExecutor.executeBatch(sqlStatementContexts, insertValueSplits);
         if (statementOption.isReturnGeneratedKeys() && generatedValues.isEmpty()) {
             addCallback.add(batchPreparedStatementExecutor.getStatements(), Collections.emptyList());
             generatedKeyCallback.generateKeys();
@@ -155,6 +167,6 @@ public final class DriverExecuteBatchExecutor {
      */
     public void clear() {
         batchPreparedStatementExecutor.clear();
-        insertValueSplit = false;
+        insertValueSplits.clear();
     }
 }

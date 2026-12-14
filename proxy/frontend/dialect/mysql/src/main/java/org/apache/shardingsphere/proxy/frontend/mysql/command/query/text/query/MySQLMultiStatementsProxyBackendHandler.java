@@ -119,22 +119,18 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
     
     private ResponseHeader executeMultiStatements(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine) throws SQLException {
         Collection<ExecutionContext> executionContexts = createExecutionContexts();
-        boolean insertValueSplit = isInsertValueSplit(executionContexts);
+        Collection<SQLStatementContext> sqlStatementContexts = new ArrayList<>(executionContexts.size());
+        Collection<Boolean> insertValueSplits = new ArrayList<>(executionContexts.size());
+        for (ExecutionContext each : executionContexts) {
+            sqlStatementContexts.add(each.getSqlStatementContext());
+            insertValueSplits.add(!each.getRouteContext().getRouteUnitInsertValueIndexes().isEmpty());
+        }
         ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext =
                 prepareEngine.prepare(connectionSession.getUsedDatabaseName(), executionContexts.iterator().next(), createExecutionUnits(),
                         new ExecutionGroupReportContext(connectionSession.getProcessId(), connectionSession.getUsedDatabaseName(), connectionSession.getConnectionContext().getGrantee()));
         batchExecutor.init(executionGroupContext);
         executeAddBatch(executionGroupContext);
-        return new MultiStatementsUpdateResponseHeader(buildUpdateResponseHeaders(batchExecutor.executeBatch(multiSQLQueryContexts.iterator().next().getSqlStatementContext(), insertValueSplit)));
-    }
-    
-    private boolean isInsertValueSplit(final Collection<ExecutionContext> executionContexts) {
-        for (ExecutionContext each : executionContexts) {
-            if (!each.getRouteContext().getRouteUnitInsertValueIndexes().isEmpty()) {
-                return true;
-            }
-        }
-        return false;
+        return new MultiStatementsUpdateResponseHeader(buildUpdateResponseHeaders(batchExecutor.executeBatch(sqlStatementContexts, insertValueSplits)));
     }
     
     private List<ExecutionUnit> createExecutionUnits() {

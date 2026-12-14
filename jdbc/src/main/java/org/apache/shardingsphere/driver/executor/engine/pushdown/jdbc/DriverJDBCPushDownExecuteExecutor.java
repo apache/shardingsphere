@@ -106,15 +106,6 @@ public final class DriverJDBCPushDownExecuteExecutor {
                 database, executionContext, () -> doExecute(database, executionContext, prepareEngine, executeCallback, addCallback, replayCallback));
     }
     
-    /**
-     * Judge whether the last execution splits one INSERT statement into multiple route units.
-     *
-     * @return is insert value split or not
-     */
-    public boolean isInsertValueSplit() {
-        return insertValueSplit;
-    }
-    
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean doExecute(final ShardingSphereDatabase database, final ExecutionContext executionContext, final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine,
                               final StatementExecuteCallback executeCallback, final StatementAddCallback addCallback, final StatementReplayCallback replayCallback) throws SQLException {
@@ -141,6 +132,15 @@ public final class DriverJDBCPushDownExecuteExecutor {
         } finally {
             processEngine.completeSQLExecution(executionGroupContext.getReportContext().getProcessId());
         }
+    }
+    
+    /**
+     * Judge whether the last execution splits one INSERT statement into multiple route units.
+     *
+     * @return is insert value split or not
+     */
+    public boolean isInsertValueSplit() {
+        return insertValueSplit;
     }
     
     private Collection<Statement> getStatements(final ExecutionGroup<JDBCExecutionUnit> executionGroup) {

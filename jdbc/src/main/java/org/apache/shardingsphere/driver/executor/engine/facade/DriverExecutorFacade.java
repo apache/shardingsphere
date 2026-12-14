@@ -69,6 +69,8 @@ public final class DriverExecutorFacade implements AutoCloseable {
     
     private final DriverExecuteExecutor executeExecutor;
     
+    private boolean insertValueSplit;
+    
     public DriverExecutorFacade(final ShardingSphereConnection connection, final StatementOption statementOption, final StatementManager statementManager, final JDBCDriverType jdbcDriverType,
                                 final ShardingSphereDatabase currentDatabase) {
         this.connection = connection;
@@ -103,6 +105,7 @@ public final class DriverExecutorFacade implements AutoCloseable {
     public ResultSet executeQuery(final ShardingSphereDatabase database, final ShardingSphereMetaData metaData, final QueryContext queryContext, final Statement statement,
                                   final Map<String, Integer> columnLabelAndIndexMap,
                                   final StatementAddCallback addCallback, final StatementReplayCallback replayCallback) throws SQLException {
+        insertValueSplit = false;
         SQLAuditEngine.audit(queryContext, database);
         return queryExecutor.executeQuery(
                 database, queryContext, createDriverExecutionPrepareEngine(database, metaData, jdbcDriverType), statement, columnLabelAndIndexMap, addCallback, replayCallback);
@@ -123,8 +126,12 @@ public final class DriverExecutorFacade implements AutoCloseable {
     @SuppressWarnings("rawtypes")
     public int executeUpdate(final ShardingSphereDatabase database, final ShardingSphereMetaData metaData, final QueryContext queryContext,
                              final StatementExecuteUpdateCallback executeUpdateCallback, final StatementAddCallback addCallback, final StatementReplayCallback replayCallback) throws SQLException {
+        insertValueSplit = false;
         SQLAuditEngine.audit(queryContext, database);
-        return updateExecutor.executeUpdate(database, queryContext, createDriverExecutionPrepareEngine(database, metaData, jdbcDriverType), executeUpdateCallback, addCallback, replayCallback);
+        int result = updateExecutor.executeUpdate(database, queryContext, createDriverExecutionPrepareEngine(database, metaData, jdbcDriverType),
+                executeUpdateCallback, addCallback, replayCallback);
+        insertValueSplit = updateExecutor.isInsertValueSplit();
+        return result;
     }
     
     /**
@@ -142,8 +149,12 @@ public final class DriverExecutorFacade implements AutoCloseable {
     @SuppressWarnings("rawtypes")
     public boolean execute(final ShardingSphereDatabase database, final ShardingSphereMetaData metaData, final QueryContext queryContext,
                            final StatementExecuteCallback executeCallback, final StatementAddCallback addCallback, final StatementReplayCallback replayCallback) throws SQLException {
+        insertValueSplit = false;
         SQLAuditEngine.audit(queryContext, database);
-        return executeExecutor.execute(database, queryContext, createDriverExecutionPrepareEngine(database, metaData, jdbcDriverType), executeCallback, addCallback, replayCallback);
+        boolean result = executeExecutor.execute(database, queryContext, createDriverExecutionPrepareEngine(database, metaData, jdbcDriverType),
+                executeCallback, addCallback, replayCallback);
+        insertValueSplit = executeExecutor.isInsertValueSplit();
+        return result;
     }
     
     private DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> createDriverExecutionPrepareEngine(final ShardingSphereDatabase database, final ShardingSphereMetaData metaData,
@@ -174,7 +185,7 @@ public final class DriverExecutorFacade implements AutoCloseable {
      * @return is insert value split or not
      */
     public boolean isInsertValueSplit() {
-        return updateExecutor.isInsertValueSplit() || executeExecutor.isInsertValueSplit();
+        return insertValueSplit;
     }
     
     @Override
