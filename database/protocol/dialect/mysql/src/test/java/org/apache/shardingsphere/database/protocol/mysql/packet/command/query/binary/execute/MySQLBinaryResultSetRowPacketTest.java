@@ -17,6 +17,9 @@
 
 package org.apache.shardingsphere.database.protocol.mysql.packet.command.query.binary.execute;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.Unpooled;
 import org.apache.shardingsphere.database.protocol.binary.BinaryCell;
 import org.apache.shardingsphere.database.protocol.binary.BinaryRow;
 import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLBinaryColumnType;
@@ -26,8 +29,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
@@ -44,5 +50,15 @@ class MySQLBinaryResultSetRowPacketTest {
         verify(payload).writeInt1(0x00);
         verify(payload).writeInt1(0x08);
         verify(payload).writeStringLenenc("value");
+    }
+    
+    @Test
+    void assertWriteIntegerValues() {
+        BinaryRow row = new BinaryRow(Arrays.asList(new BinaryCell(MySQLBinaryColumnType.TINY, (byte) -128), new BinaryCell(MySQLBinaryColumnType.TINY, 255),
+                new BinaryCell(MySQLBinaryColumnType.SHORT, (short) -32767), new BinaryCell(MySQLBinaryColumnType.SHORT, 65535), new BinaryCell(MySQLBinaryColumnType.YEAR, 2024),
+                new BinaryCell(MySQLBinaryColumnType.YEAR, 0)));
+        ByteBuf actual = Unpooled.buffer();
+        new MySQLBinaryResultSetRowPacket(row).write(new MySQLPacketPayload(actual, StandardCharsets.UTF_8));
+        assertThat(ByteBufUtil.getBytes(actual), is(new byte[]{0, 0, (byte) 0x80, (byte) 0xff, 1, (byte) 0x80, (byte) 0xff, (byte) 0xff, (byte) 0xe8, 7, 0, 0}));
     }
 }
