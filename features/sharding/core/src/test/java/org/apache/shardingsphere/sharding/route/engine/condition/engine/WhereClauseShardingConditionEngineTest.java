@@ -165,8 +165,7 @@ class WhereClauseShardingConditionEngineTest {
         BinaryOperationExpression secondPredicate = new BinaryOperationExpression(0, 0, columnSegment, new ParameterMarkerExpressionSegment(0, 0, 1), "=", null);
         when(whereSegment.getExpr()).thenReturn(new BinaryOperationExpression(0, 0, firstPredicate, secondPredicate, "AND", null));
         when(rule.findShardingColumn("foo_sharding_col", "")).thenReturn(Optional.of("foo_sharding_col"));
-        List<ShardingCondition> actual = shardingConditionEngine.createShardingConditions(sqlStatementContext,
-                Arrays.asList(new NationalCharacterString("foo_value"), "foo_value"));
+        List<ShardingCondition> actual = shardingConditionEngine.createShardingConditions(sqlStatementContext, Arrays.asList(new NationalCharacterString("foo_value"), "foo_value"));
         assertThat(actual.size(), is(1));
         assertThat(actual.get(0).getValues().size(), is(1));
         Collection<?> actualValues = ((ListShardingConditionValue<?>) actual.get(0).getValues().get(0)).getValues();
