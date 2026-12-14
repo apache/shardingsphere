@@ -30,7 +30,6 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.sql.parser.api.ASTNode;
-import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.AExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.AexprConstContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.AliasClauseContext;
@@ -42,6 +41,7 @@ import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.At
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.BExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.CExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.CaseExprContext;
+import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.CharacterContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.CharacterWithLengthContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.ColIdContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.ColumnNameContext;
@@ -1221,11 +1221,12 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     }
     
     private void setCharacterVaryingDataType(@Nullable final TypeNameContext typeName, final DataTypeSegment dataType) {
-        if (null == typeName || PostgreSQLStatementParser.CHARACTER != typeName.getStart().getType()) {
+        if (null == typeName) {
             return;
         }
-        CharacterWithLengthContext character = typeName.simpleTypeName().character().characterWithLength();
-        if (null == character || null == character.characterClause().VARYING() || typeName.getStop() != character.getStop()) {
+        CharacterContext characterContext = typeName.simpleTypeName().character();
+        CharacterWithLengthContext character = null == characterContext ? null : characterContext.characterWithLength();
+        if (null == character || null == character.characterClause().VARYING() || typeName.getStart() != character.getStart() || typeName.getStop() != character.getStop()) {
             return;
         }
         Integer precision = Ints.tryParse(character.NUMBER_().getText().replace("_", ""));
