@@ -128,11 +128,25 @@ class ModShardingAlgorithmTest {
         ModShardingAlgorithm algorithm = (ModShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "MOD",
                 PropertiesBuilder.build(new Property("sharding-count", "4"), new Property("stop-offset", "1")));
         Collection<String> availableTargetNames = Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3");
-        Collection<String> actual = algorithm.doSharding(availableTargetNames, new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, (Range<Comparable<?>>) (Range<?>) Range.closed(123, 123)));
-        assertThat(actual.size(), is(4));
-        assertTrue(actual.contains(algorithm.doSharding(availableTargetNames, new PreciseShardingValue<>("t_order", "order_id", DATA_NODE_INFO, 123))));
+        Collection<String> actual = algorithm.doSharding(availableTargetNames, new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, (Range<Comparable<?>>) (Range<?>) Range.closed(122, 123)));
+        assertThat(actual.size(), is(1));
+        assertTrue(actual.contains("t_order_0"));
+        actual = algorithm.doSharding(availableTargetNames, new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, (Range<Comparable<?>>) (Range<?>) Range.closed(119, 121)));
+        assertThat(actual.size(), is(2));
+        assertTrue(actual.containsAll(Arrays.asList("t_order_3", "t_order_0")));
     }
-
+    
+    @SuppressWarnings("unchecked")
+    @Test
+    void assertRangeDoShardingWithStartOffset() {
+        ModShardingAlgorithm algorithm = (ModShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "MOD",
+                PropertiesBuilder.build(new Property("sharding-count", "4"), new Property("start-offset", "1")));
+        Collection<String> availableTargetNames = Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3");
+        Collection<String> actual = algorithm.doSharding(availableTargetNames, new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, (Range<Comparable<?>>) (Range<?>) Range.closed(123, 124)));
+        assertThat(actual.size(), is(2));
+        assertTrue(actual.containsAll(Arrays.asList("t_order_3", "t_order_0")));
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertInitWithInvalidPropertiesArguments")
     void assertInitWithInvalidProperties(final String name, final Properties props) {
