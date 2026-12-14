@@ -20,6 +20,7 @@
 Run the narrowest meaningful checks first. Derive explicit Maven modules from changed owners, affected tests, and consuming runtime modules.
 
 Plan the verification route once per unchanged task state. Reuse a passing result while no relevant write, failure, scope change, configuration change, or new evidence invalidates it; do not repeat a check merely because the workflow reaches another phase. Combine compatible focused goals for the same owner set when their filters remain exact and failures remain attributable.
+Before repeating a previously passing check, consult its recorded evidence and identify the relevant change or evidence gap that prevents reuse.
 
 Select the smallest route that covers the task risk:
 
@@ -53,4 +54,5 @@ After the last file-changing action and before the applicable pre-handoff review
 5. Treat a filtered command as passing only after its output and the post-command task-delta inspection prove that every applicable task file was selected, no non-allowlisted file was written, and the command exited successfully. A successful command that matched no intended file is not evidence.
 6. Any later edit invalidates only the Spotless, Checkstyle, or RAT evidence whose governed files or configuration changed; rerun those checks before the applicable review.
 
-Record every required command, exit code, decisive result, and remaining unverified path. A required check with missing, incomparable, unstable, or inconclusive evidence is not a pass.
+Record every required command, exit code, decisive result, and remaining unverified path.
+Include the verified scope and the location of the decisive evidence in the same record. A required check with missing, incomparable, unstable, or inconclusive evidence is not a pass.
