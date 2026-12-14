@@ -6429,6 +6429,44 @@
             <column name="foo_array" />
             <dataType value="INT[]" start-index="189" stop-index="193" length-present="false" />
         </column-definition>
+        <column-definition type="VARCHAR" start-index="196" stop-index="218">
+            <column name="foo_varchar" />
+            <dataType value="VARCHAR" start-index="208" stop-index="218" length-present="true" scale="0">
+                <dataLength><precision>20</precision></dataLength>
+            </dataType>
+        </column-definition>
+        <column-definition type="VARCHAR" start-index="221" stop-index="253">
+            <column name="foo_char_varying" />
+            <dataType value="VARCHAR" start-index="238" stop-index="253" length-present="true" scale="0">
+                <dataLength><precision>20</precision></dataLength>
+            </dataType>
+        </column-definition>
+        <column-definition type="VARCHAR" start-index="256" stop-index="316">
+            <column name="foo_national_character_varying" />
+            <dataType value="VARCHAR" start-index="287" stop-index="316" length-present="true" scale="0">
+                <dataLength><precision>20</precision></dataLength>
+            </dataType>
+        </column-definition>
+        <column-definition type="VARCHAR" start-index="319" stop-index="369">
+            <column name="foo_national_char_varying" />
+            <dataType value="VARCHAR" start-index="345" stop-index="369" length-present="true" scale="0">
+                <dataLength><precision>20</precision></dataLength>
+            </dataType>
+        </column-definition>
+        <column-definition type="VARCHAR" start-index="372" stop-index="406">
+            <column name="foo_nchar_varying" />
+            <dataType value="VARCHAR" start-index="390" stop-index="406" length-present="true" scale="0">
+                <dataLength><precision>20</precision></dataLength>
+            </dataType>
+        </column-definition>
+        <column-definition type="NCHARVARYING" start-index="409" stop-index="449">
+            <column name="foo_nchar_varying_unbounded" />
+            <dataType value="NCHARVARYING" start-index="437" stop-index="449" length-present="false" />
+        </column-definition>
+        <column-definition type="NCHARVARYING(20)[]" start-index="452" stop-index="494">
+            <column name="foo_nchar_varying_array" />
+            <dataType value="NCHARVARYING(20)[]" start-index="476" stop-index="494" length-present="false" />
+        </column-definition>
     </create-table>
     <create-table sql-case-id="create_table_opengauss_data_types">
         <table name="foo_types" start-index="13" stop-index="21" />
