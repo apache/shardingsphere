@@ -194,14 +194,11 @@ public final class BatchPreparedStatementExecutor {
                             final boolean[] accumulateFlags, final JDBCExecutionUnit executionUnit) {
         for (Entry<Integer, Integer> entry : getJDBCAndActualAddBatchCallTimesMap(executionUnit).entrySet()) {
             int batchIndex = entry.getKey();
-            int value = null == executeResult || 0 == executeResult.length ? 0 : executeResult[entry.getValue()];
-            if (!accumulateFlags[batchIndex]) {
-                if (!initialized[batchIndex]) {
-                    addBatchCounts[batchIndex] = value;
-                }
-            } else {
-                addBatchCounts[batchIndex] = mergeUpdateCount(addBatchCounts[batchIndex], value, initialized[batchIndex]);
+            if (!accumulateFlags[batchIndex] && initialized[batchIndex]) {
+                continue;
             }
+            int value = null == executeResult || entry.getValue() >= executeResult.length ? 0 : executeResult[entry.getValue()];
+            addBatchCounts[batchIndex] = accumulateFlags[batchIndex] ? mergeUpdateCount(addBatchCounts[batchIndex], value, initialized[batchIndex]) : value;
             initialized[batchIndex] = true;
         }
     }

@@ -187,6 +187,20 @@ class BatchPreparedStatementExecutorTest {
     }
     
     @Test
+    void assertExecuteBatchWithMixedSplitAndNonSplitEntries() throws SQLException {
+        BatchPreparedStatementExecutor noAccumulateExecutor = new BatchPreparedStatementExecutor(mockDatabase(false),
+                new JDBCExecutor(executorEngine, mock(ConnectionContext.class, RETURNS_DEEP_STUBS)), UUID.randomUUID().toString());
+        PreparedStatement shadowPreparedStatement = getPreparedStatement();
+        PreparedStatement productionPreparedStatement = getPreparedStatement();
+        PreparedStatement nonSplitPreparedStatement = getPreparedStatement();
+        when(shadowPreparedStatement.executeBatch()).thenReturn(new int[]{1});
+        when(productionPreparedStatement.executeBatch()).thenReturn(new int[]{1});
+        when(nonSplitPreparedStatement.executeBatch()).thenReturn(new int[]{2});
+        setMixedExecutionGroups(noAccumulateExecutor, shadowPreparedStatement, productionPreparedStatement, nonSplitPreparedStatement);
+        assertThat(noAccumulateExecutor.executeBatch(Arrays.asList(sqlStatementContext, sqlStatementContext), Arrays.asList(true, false)), is(new int[]{2, 2}));
+    }
+    
+    @Test
     void assertExecuteBatchForSinglePreparedStatementFailure() throws SQLException {
         PreparedStatement preparedStatement = getPreparedStatement();
         SQLException ex = new SQLException("");
@@ -229,6 +243,27 @@ class BatchPreparedStatementExecutorTest {
             executionUnits.add(new JDBCExecutionUnit(new ExecutionUnit("ds_0", new SQLUnit(SQL, Collections.singletonList(1))), ConnectionMode.MEMORY_STRICTLY, each));
         }
         setFields(target, executionGroups, batchExecutionUnits);
+    }
+    
+    private void setMixedExecutionGroups(final BatchPreparedStatementExecutor target, final PreparedStatement shadowPreparedStatement,
+                                         final PreparedStatement productionPreparedStatement, final PreparedStatement nonSplitPreparedStatement) {
+        Collection<ExecutionGroup<JDBCExecutionUnit>> executionGroups = new LinkedList<>();
+        List<JDBCExecutionUnit> executionUnits = new LinkedList<>();
+        Collection<BatchExecutionUnit> batchExecutionUnits = new LinkedList<>();
+        addBatchExecutionUnit(executionUnits, batchExecutionUnits, shadowPreparedStatement, "shadow_sql", 0);
+        addBatchExecutionUnit(executionUnits, batchExecutionUnits, productionPreparedStatement, "production_sql", 0);
+        addBatchExecutionUnit(executionUnits, batchExecutionUnits, nonSplitPreparedStatement, "non_split_sql", 1);
+        executionGroups.add(new ExecutionGroup<>(executionUnits));
+        setFields(target, executionGroups, batchExecutionUnits);
+    }
+    
+    private void addBatchExecutionUnit(final List<JDBCExecutionUnit> executionUnits, final Collection<BatchExecutionUnit> batchExecutionUnits,
+                                       final PreparedStatement preparedStatement, final String sql, final int batchCount) {
+        ExecutionUnit executionUnit = new ExecutionUnit("ds_0", new SQLUnit(sql, Collections.singletonList(1)));
+        BatchExecutionUnit batchExecutionUnit = new BatchExecutionUnit(executionUnit);
+        batchExecutionUnit.mapAddBatchCount(batchCount);
+        batchExecutionUnits.add(batchExecutionUnit);
+        executionUnits.add(new JDBCExecutionUnit(executionUnit, ConnectionMode.MEMORY_STRICTLY, preparedStatement));
     }
     
     @SneakyThrows(ReflectiveOperationException.class)
