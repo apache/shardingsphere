@@ -6415,6 +6415,43 @@
                 <dataLength><precision>20</precision></dataLength>
             </dataType>
         </column-definition>
+        <column-definition type="VARCHAR" start-index="123" stop-index="155">
+            <column name="foo_varying" />
+            <dataType value="VARCHAR" start-index="135" stop-index="155" length-present="true" scale="0">
+                <dataLength><precision>20</precision></dataLength>
+            </dataType>
+        </column-definition>
+        <column-definition type="INT4RANGE" start-index="158" stop-index="176">
+            <column name="foo_range" />
+            <dataType value="INT4RANGE" start-index="168" stop-index="176" length-present="false" />
+        </column-definition>
+        <column-definition type="INT[]" start-index="179" stop-index="193">
+            <column name="foo_array" />
+            <dataType value="INT[]" start-index="189" stop-index="193" length-present="false" />
+        </column-definition>
+    </create-table>
+    <create-table sql-case-id="create_table_opengauss_data_types">
+        <table name="foo_types" start-index="13" stop-index="21" />
+        <column-definition type="BIGINT" start-index="24" stop-index="40">
+            <column name="foo_bigint" />
+            <dataType value="BIGINT" start-index="35" stop-index="40" length-present="false" />
+        </column-definition>
+        <column-definition type="NUMERIC" start-index="43" stop-index="67">
+            <column name="foo_numeric" />
+            <dataType value="NUMERIC" start-index="55" stop-index="67" length-present="true" scale="2">
+                <dataLength><precision>10</precision></dataLength>
+            </dataType>
+        </column-definition>
+        <column-definition type="DOUBLE PRECISION" start-index="70" stop-index="96">
+            <column name="foo_double" />
+            <dataType value="DOUBLE PRECISION" start-index="81" stop-index="96" length-present="false" />
+        </column-definition>
+        <column-definition type="CHAR" start-index="99" stop-index="120">
+            <column name="foo_character" />
+            <dataType value="CHAR" start-index="113" stop-index="120" length-present="true" scale="0">
+                <dataLength><precision>20</precision></dataLength>
+            </dataType>
+        </column-definition>
         <column-definition type="CHARACTERVARYING(20)" start-index="123" stop-index="155">
             <column name="foo_varying" />
             <dataType value="CHARACTERVARYING(20)" start-index="135" stop-index="155" length-present="false" />
