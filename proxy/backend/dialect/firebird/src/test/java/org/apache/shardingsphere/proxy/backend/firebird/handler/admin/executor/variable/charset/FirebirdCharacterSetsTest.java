@@ -25,6 +25,7 @@ import java.nio.charset.UnsupportedCharsetException;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class FirebirdCharacterSetsTest {
@@ -47,9 +48,13 @@ class FirebirdCharacterSetsTest {
     @Test
     void assertFindSjis0208() {
         Charset actualCharset = FirebirdCharacterSets.findCharacterSet("SJIS_0208");
-        assertThat(actualCharset, is(Charset.forName("Shift_JIS")));
-        String actualText = new String(new byte[]{(byte) 0x93, (byte) 0xFA, (byte) 0x96, (byte) 0x7B, (byte) 0x8C, (byte) 0xEA}, actualCharset);
-        assertThat(actualText, is("日本語"));
+        assertThat(actualCharset, isA(FirebirdSjis0208Charset.class));
+        assertThat(actualCharset.name(), is("SJIS_0208"));
+        byte[] encodedBytes = new byte[]{(byte) 0x93, (byte) 0xFA, (byte) 0x96, (byte) 0x7B, (byte) 0x8C, (byte) 0xEA, (byte) 0x81, 0x5C, (byte) 0x81, 0x5F, (byte) 0x81, 0x60};
+        String expectedText = "日本語" + (char) 0x2015 + '\\' + (char) 0x301C;
+        String actualText = new String(encodedBytes, actualCharset);
+        assertThat(actualText, is(expectedText));
+        assertThat(actualText.getBytes(actualCharset), is(encodedBytes));
     }
     
     @Test
