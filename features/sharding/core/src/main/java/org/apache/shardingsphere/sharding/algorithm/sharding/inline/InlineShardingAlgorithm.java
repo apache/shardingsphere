@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.sharding.algorithm.sharding.inline;
 
+import com.google.common.collect.Range;
 import org.apache.shardingsphere.infra.algorithm.core.exception.AlgorithmInitializationException;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
@@ -78,7 +79,17 @@ public final class InlineShardingAlgorithm implements StandardShardingAlgorithm<
     public Collection<String> doSharding(final Collection<String> availableTargetNames, final RangeShardingValue<Comparable<?>> shardingValue) {
         ShardingSpherePreconditions.checkState(allowRangeQuery,
                 () -> new UnsupportedSQLOperationException(String.format("Since the property of `%s` is false, inline sharding algorithm can not tackle with range query", ALLOW_RANGE_QUERY_KEY)));
-        return availableTargetNames;
+        Range<Comparable<?>> valueRange = shardingValue.getValueRange();
+        if (!isSingletonRange(valueRange)) {
+            return availableTargetNames;
+        }
+        String target = doSharding(availableTargetNames,
+                new PreciseShardingValue<>(shardingValue.getLogicTableName(), shardingValue.getColumnName(), shardingValue.getDataNodeInfo(), valueRange.lowerEndpoint()));
+        return availableTargetNames.contains(target) ? Collections.singleton(target) : Collections.emptyList();
+    }
+    
+    private boolean isSingletonRange(final Range<Comparable<?>> valueRange) {
+        return valueRange.hasLowerBound() && Range.singleton(valueRange.lowerEndpoint()).equals(valueRange);
     }
     
     @Override
