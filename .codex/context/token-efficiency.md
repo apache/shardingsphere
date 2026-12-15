@@ -54,6 +54,12 @@ exit "$rc"
 - Prefer read-only queries and bound rows, columns, object names, and metadata filters. Avoid `SELECT *` without a specific reason.
 - Wrap unbounded rows, metadata, diagnostics, and broad `SHOW` output. A database write requires its purpose, exact impact, rollback plan, and explicit confirmation.
 
+## Subagent Handoffs
+
+When a subagent can complete a scoped task from a focused handoff, start it without inherited conversation history if the launcher supports it.
+Provide the objective, authorized scope, exact candidate or other inputs, and references to the required evidence.
+Include any earlier decisions needed to complete the task and identify their sources.
+
 ## Structured Output Constraints
 
 Apply this section only to large analysis, review, handoff, or repeated evidence output.
