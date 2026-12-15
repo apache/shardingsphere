@@ -448,6 +448,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         return Optional.empty();
     }
     
+    @HighFrequencyInvocation
     private void throwIfNotEmpty(final Collection<SQLException> exceptions) throws SQLException {
         if (exceptions.isEmpty()) {
             return;
@@ -458,6 +459,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     }
     
     @Override
+    @HighFrequencyInvocation
     public boolean isDisconnected() {
         return databaseConnectionManager.getClosed().get();
     }

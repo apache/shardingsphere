@@ -28,6 +28,7 @@ import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.database.protocol.packet.command.CommandPacket;
 import org.apache.shardingsphere.database.protocol.packet.command.CommandPacketType;
 import org.apache.shardingsphere.database.protocol.payload.PacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
 import org.apache.shardingsphere.proxy.backend.connector.ProxyDatabaseConnectionManager;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
@@ -89,6 +90,7 @@ public final class MySQLCommandExecuteEngine implements CommandExecuteEngine {
         }
     }
     
+    @HighFrequencyInvocation
     private void writeQueryDataAndConsumeRemaining(final ChannelHandlerContext context, final ProxyDatabaseConnectionManager databaseConnectionManager,
                                                    final QueryCommandExecutor queryCommandExecutor, final int flushThreshold) throws SQLException {
         int count = 0;

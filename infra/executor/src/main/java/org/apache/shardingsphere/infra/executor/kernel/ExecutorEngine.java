@@ -25,6 +25,7 @@ import org.apache.shardingsphere.infra.executor.kernel.model.ExecutionGroupConte
 import org.apache.shardingsphere.infra.executor.kernel.model.ExecutorCallback;
 import org.apache.shardingsphere.infra.executor.kernel.thread.ExecutorServiceManager;
 
+import javax.annotation.Nullable;
 import java.sql.SQLException;
 import java.util.Collection;
 import java.util.Collections;
@@ -124,7 +125,7 @@ public final class ExecutorEngine implements AutoCloseable {
         return executorServiceManager.getExecutorService().submit(() -> callback.execute(executionGroup.getInputs(), false, processId));
     }
     
-    private <O> Collection<O> getGroupResults(final Collection<Future<Collection<O>>> restFutures, final Exception previousException) throws SQLException {
+    private <O> Collection<O> getGroupResults(final Collection<Future<Collection<O>>> restFutures, @Nullable final Exception previousException) throws SQLException {
         Collection<O> result = new LinkedList<>();
         Exception thrown = previousException;
         for (Future<Collection<O>> each : restFutures) {
@@ -146,7 +147,7 @@ public final class ExecutorEngine implements AutoCloseable {
         return result;
     }
     
-    private Exception addException(final Exception previousException, final Exception currentException) {
+    private Exception addException(@Nullable final Exception previousException, final Exception currentException) {
         if (null == previousException) {
             return currentException;
         }
