@@ -125,11 +125,13 @@ public final class BatchPreparedStatementExecutor {
     /**
      * Execute batch.
      *
-     * @param sqlStatementContext SQL statement context
+     * @param sqlStatementContexts SQL statement contexts ordered by batch entry
+     * @param insertValueSplits whether each batch entry splits an INSERT statement into multiple route units
      * @return execute results
      * @throws SQLException SQL exception
      */
-    public int[] executeBatch(final SQLStatementContext sqlStatementContext) throws SQLException {
+    public int[] executeBatch(final Collection<SQLStatementContext> sqlStatementContexts, final Collection<Boolean> insertValueSplits) throws SQLException {
+        SQLStatementContext sqlStatementContext = sqlStatementContexts.iterator().next();
         boolean isExceptionThrown = SQLExecutorExceptionHandler.isExceptionThrown();
         JDBCExecutorCallback<int[]> callback = new JDBCExecutorCallback<int[]>(database.getProtocolType(), database.getResourceMetaData(), sqlStatementContext.getSqlStatement(), isExceptionThrown) {
             
@@ -148,7 +150,22 @@ public final class BatchPreparedStatementExecutor {
         if (results.isEmpty()) {
             return new int[0];
         }
-        return isNeedAccumulate(sqlStatementContext) ? accumulate(results) : results.get(0);
+        return accumulate(results, createAccumulateFlags(sqlStatementContexts, insertValueSplits));
+    }
+    
+    private boolean[] createAccumulateFlags(final Collection<SQLStatementContext> sqlStatementContexts, final Collection<Boolean> insertValueSplits) {
+        boolean[] result = new boolean[sqlStatementContexts.size()];
+        int index = 0;
+        for (SQLStatementContext each : sqlStatementContexts) {
+            result[index] = isNeedAccumulate(each);
+            index++;
+        }
+        index = 0;
+        for (Boolean each : insertValueSplits) {
+            result[index] = result[index] || each;
+            index++;
+        }
+        return result;
     }
     
     private boolean isNeedAccumulate(final SQLStatementContext sqlStatementContext) {
@@ -160,23 +177,42 @@ public final class BatchPreparedStatementExecutor {
         return false;
     }
     
-    private int[] accumulate(final List<int[]> executeResults) {
+    private int[] accumulate(final List<int[]> executeResults, final boolean[] accumulateFlags) {
         int[] result = new int[batchCount];
+        boolean[] initialized = new boolean[batchCount];
         int count = 0;
         for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
             for (JDBCExecutionUnit eachUnit : each.getInputs()) {
-                accumulate(executeResults.get(count), result, eachUnit);
+                accumulate(executeResults.get(count), result, initialized, accumulateFlags, eachUnit);
                 count++;
             }
         }
         return result;
     }
     
-    private void accumulate(final int[] executeResult, final int[] addBatchCounts, final JDBCExecutionUnit executionUnit) {
+    private void accumulate(final int[] executeResult, final int[] addBatchCounts, final boolean[] initialized, final boolean[] accumulateFlags, final JDBCExecutionUnit executionUnit) {
         for (Entry<Integer, Integer> entry : getJDBCAndActualAddBatchCallTimesMap(executionUnit).entrySet()) {
-            int value = null == executeResult || 0 == executeResult.length ? 0 : executeResult[entry.getValue()];
-            addBatchCounts[entry.getKey()] += value;
+            int batchIndex = entry.getKey();
+            if (!accumulateFlags[batchIndex] && initialized[batchIndex]) {
+                continue;
+            }
+            int value = null == executeResult || entry.getValue() >= executeResult.length ? 0 : executeResult[entry.getValue()];
+            addBatchCounts[batchIndex] = accumulateFlags[batchIndex] ? mergeUpdateCount(addBatchCounts[batchIndex], value, initialized[batchIndex]) : value;
+            initialized[batchIndex] = true;
         }
+    }
+    
+    private int mergeUpdateCount(final int currentCount, final int value, final boolean initialized) {
+        if (!initialized) {
+            return value;
+        }
+        if (Statement.EXECUTE_FAILED == currentCount || Statement.EXECUTE_FAILED == value) {
+            return Statement.EXECUTE_FAILED;
+        }
+        if (Statement.SUCCESS_NO_INFO == currentCount || Statement.SUCCESS_NO_INFO == value) {
+            return Statement.SUCCESS_NO_INFO;
+        }
+        return currentCount + value;
     }
     
     private Map<Integer, Integer> getJDBCAndActualAddBatchCallTimesMap(final JDBCExecutionUnit executionUnit) {
@@ -186,6 +222,16 @@ public final class BatchPreparedStatementExecutor {
             }
         }
         return Collections.emptyMap();
+    }
+    
+    /**
+     * Get add batch count.
+     *
+     * @param executionUnit execution unit
+     * @return add batch count
+     */
+    public int getAddBatchCount(final JDBCExecutionUnit executionUnit) {
+        return getJDBCAndActualAddBatchCallTimesMap(executionUnit).size();
     }
     
     private boolean isSameDataSourceAndSQL(final BatchExecutionUnit batchExecutionUnit, final JDBCExecutionUnit jdbcExecutionUnit) {

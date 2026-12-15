@@ -61,6 +61,15 @@ public final class UpdateResponseHeader implements ResponseHeader {
         }
     }
     
+    public UpdateResponseHeader(final SQLStatement sqlStatement, final Collection<UpdateResult> updateResults, final long lastInsertId) {
+        this.sqlStatement = sqlStatement;
+        this.lastInsertId = lastInsertId;
+        updateCount = updateResults.iterator().hasNext() ? updateResults.iterator().next().getUpdateCount() : 0;
+        for (UpdateResult each : updateResults) {
+            updateCounts.add(each.getUpdateCount());
+        }
+    }
+    
     private long getLastInsertId(final Collection<UpdateResult> updateResults, final Collection<Comparable<?>> autoIncrementGeneratedValues) {
         List<Long> lastInsertIds = new ArrayList<>(updateResults.size() + autoIncrementGeneratedValues.size());
         for (UpdateResult each : updateResults) {

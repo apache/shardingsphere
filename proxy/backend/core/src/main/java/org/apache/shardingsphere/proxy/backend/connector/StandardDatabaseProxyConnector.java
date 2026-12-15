@@ -22,7 +22,6 @@ import org.apache.shardingsphere.database.connector.core.metadata.database.metad
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.option.transaction.DialectTransactionOption;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
-import org.apache.shardingsphere.database.exception.core.SQLExceptionTransformEngine;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetMetaData;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetUtils;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
@@ -54,6 +53,8 @@ import org.apache.shardingsphere.infra.merge.result.impl.stream.IteratorStreamMe
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.schema.util.SystemSchemaUtils;
+import org.apache.shardingsphere.infra.route.context.RouteContext;
+import org.apache.shardingsphere.infra.route.context.RouteUnit;
 import org.apache.shardingsphere.infra.rule.attribute.datanode.DataNodeRuleAttribute;
 import org.apache.shardingsphere.infra.session.connection.cursor.CursorConnectionContext;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
@@ -74,18 +75,12 @@ import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeaderBuilderEngine;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResponseHeader;
-import org.apache.shardingsphere.proxy.backend.session.transaction.TransactionStatus;
-import org.apache.shardingsphere.proxy.backend.util.TransactionUtils;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.cursor.CursorNameSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.type.CursorSQLStatementAttribute;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.CloseStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.DDLStatement;
-import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DMLStatement;
-import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sqlfederation.context.SQLFederationContext;
-import org.apache.shardingsphere.transaction.api.TransactionType;
-import org.apache.shardingsphere.transaction.implicit.ImplicitTransactionCallback;
 
 import java.math.BigInteger;
 import java.sql.Connection;
@@ -96,8 +91,11 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -193,43 +191,15 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
             return new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement());
         }
         ExecutionContext executionContext = generateExecutionContext();
-        return isNeedImplicitCommitTransaction(queryContext.getSqlStatementContext().getSqlStatement(), executionContext.getExecutionUnits().size() > 1)
-                ? doExecuteWithImplicitCommitTransaction(() -> doExecute(executionContext))
-                : doExecute(executionContext);
+        return ProxyBackendTransactionManager.isNeedImplicitCommitTransaction(databaseConnectionManager.getConnectionSession(),
+                queryContext.getSqlStatementContext().getSqlStatement(), executionContext.getExecutionUnits().size() > 1)
+                        ? ProxyBackendTransactionManager.executeWithImplicitCommitTransaction(databaseConnectionManager, database, () -> doExecute(executionContext))
+                        : doExecute(executionContext);
     }
     
     private ExecutionContext generateExecutionContext() {
         ShardingSphereMetaData metaData = contextManager.getMetaDataContexts().getMetaData();
         return new KernelProcessor().generateExecutionContext(queryContext, metaData.getGlobalRuleMetaData(), metaData.getProps());
-    }
-    
-    private boolean isNeedImplicitCommitTransaction(final SQLStatement sqlStatement, final boolean multiExecutionUnits) {
-        if (!databaseConnectionManager.getConnectionSession().isAutoCommit()) {
-            return false;
-        }
-        TransactionType transactionType = TransactionUtils.getTransactionType(databaseConnectionManager.getConnectionSession().getConnectionContext().getTransactionContext());
-        TransactionStatus transactionStatus = databaseConnectionManager.getConnectionSession().getTransactionStatus();
-        return multiExecutionUnits && TransactionType.isDistributedTransaction(transactionType) && !transactionStatus.isInTransaction() && isWriteDMLStatement(sqlStatement);
-    }
-    
-    private boolean isWriteDMLStatement(final SQLStatement sqlStatement) {
-        return sqlStatement instanceof DMLStatement && !(sqlStatement instanceof SelectStatement);
-    }
-    
-    private <T> T doExecuteWithImplicitCommitTransaction(final ImplicitTransactionCallback<T> callback) throws SQLException {
-        T result;
-        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
-        try {
-            transactionManager.begin();
-            result = callback.execute();
-            transactionManager.commit();
-            // CHECKSTYLE:OFF
-        } catch (final Exception ex) {
-            // CHECKSTYLE:ON
-            transactionManager.rollback();
-            throw SQLExceptionTransformEngine.toSQLException(ex, database.getProtocolType());
-        }
-        return result;
     }
     
     @HighFrequencyInvocation
@@ -264,7 +234,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         for (ExecuteResult each : executeResults) {
             updateResults.add((UpdateResult) each);
         }
-        return processExecuteUpdate(updateResults);
+        return processExecuteUpdate(updateResults, executionContext.getRouteContext());
     }
     
     private boolean isCurrentTransactionCommitRequired(final SQLStatement sqlStatement) {
@@ -339,7 +309,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         return mergeEngine.merge(queryResults, queryContext);
     }
     
-    private UpdateResponseHeader processExecuteUpdate(final Collection<UpdateResult> updateResults) {
+    private UpdateResponseHeader processExecuteUpdate(final Collection<UpdateResult> updateResults, final RouteContext routeContext) {
         Optional<GeneratedKeyContext> generatedKeyContext = queryContext.getSqlStatementContext() instanceof InsertStatementContext
                 ? ((InsertStatementContext) queryContext.getSqlStatementContext()).getGeneratedKeyContext()
                 : Optional.empty();
@@ -348,12 +318,60 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
                 .map(GeneratedKeyContext::getGeneratedValues).orElseGet(Collections::emptyList);
         
         DatabaseType protocolType = database.getProtocolType();
-        Collection<Comparable<?>> generatedValues = "MySQL".equals(protocolType.getTrunkDatabaseType().orElse(protocolType).getType())
-                ? Collections.singletonList(getLastInsertId(updateResults, autoIncrementGeneratedValues))
-                : autoIncrementGeneratedValues;
-        UpdateResponseHeader result = new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement(), updateResults, generatedValues);
-        if (isNeedAccumulate()) {
+        boolean insertValueSplit = !routeContext.getRouteUnitInsertValueIndexes().isEmpty();
+        UpdateResponseHeader result;
+        if ("MySQL".equals(protocolType.getTrunkDatabaseType().orElse(protocolType).getType()) && insertValueSplit) {
+            result = new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement(), updateResults,
+                    getSplitLastInsertId(updateResults, autoIncrementGeneratedValues, routeContext));
+        } else {
+            Collection<Comparable<?>> generatedValues = "MySQL".equals(protocolType.getTrunkDatabaseType().orElse(protocolType).getType())
+                    ? Collections.singletonList(getLastInsertId(updateResults, autoIncrementGeneratedValues))
+                    : autoIncrementGeneratedValues;
+            result = new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement(), updateResults, generatedValues);
+        }
+        if (isNeedAccumulate() || insertValueSplit) {
             result.mergeUpdateCount();
+        }
+        return result;
+    }
+    
+    private long getSplitLastInsertId(final Collection<UpdateResult> updateResults, final Collection<Comparable<?>> generatedValues, final RouteContext routeContext) {
+        List<UpdateResult> orderedUpdateResults = new ArrayList<>(updateResults);
+        List<RouteUnit> orderedRouteUnits = getOrderedRouteUnits(routeContext);
+        for (int rowIndex = 0; rowIndex < getInsertValueCount(routeContext); rowIndex++) {
+            for (int routeIndex = 0; routeIndex < orderedRouteUnits.size(); routeIndex++) {
+                Collection<Integer> insertValueIndexes = routeContext.getRouteUnitInsertValueIndexes().get(orderedRouteUnits.get(routeIndex));
+                if (null != insertValueIndexes && insertValueIndexes.contains(rowIndex) && routeIndex < orderedUpdateResults.size()) {
+                    Number value = orderedUpdateResults.get(routeIndex).getLastInsertIdValue();
+                    if (compareLastInsertIds(value, 0L) > 0) {
+                        return getLastInsertIdValue(value);
+                    }
+                }
+            }
+        }
+        return getLastInsertId(updateResults, generatedValues);
+    }
+    
+    private List<RouteUnit> getOrderedRouteUnits(final RouteContext routeContext) {
+        Map<String, List<RouteUnit>> routeUnitsByDataSource = new LinkedHashMap<>();
+        for (RouteUnit each : routeContext.getRouteUnits()) {
+            routeUnitsByDataSource.computeIfAbsent(each.getDataSourceMapper().getActualName(), unused -> new ArrayList<>()).add(each);
+        }
+        List<String> dataSourceNames = new ArrayList<>(routeUnitsByDataSource.keySet());
+        dataSourceNames.sort(Comparator.nullsFirst(Comparator.naturalOrder()));
+        List<RouteUnit> result = new ArrayList<>(routeContext.getRouteUnits().size());
+        for (String each : dataSourceNames) {
+            result.addAll(routeUnitsByDataSource.get(each));
+        }
+        return result;
+    }
+    
+    private int getInsertValueCount(final RouteContext routeContext) {
+        int result = 0;
+        for (Collection<Integer> each : routeContext.getRouteUnitInsertValueIndexes().values()) {
+            for (int index : each) {
+                result = Math.max(result, index + 1);
+            }
         }
         return result;
     }
@@ -374,14 +392,18 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
                 }
             }
         }
-        if (result instanceof BigInteger) {
-            BigInteger generatedKey = (BigInteger) result;
+        return getLastInsertIdValue(result);
+    }
+    
+    private long getLastInsertIdValue(final Number value) {
+        if (value instanceof BigInteger) {
+            BigInteger generatedKey = (BigInteger) value;
             if (generatedKey.signum() < 0) {
                 return generatedKey.longValueExact();
             }
             ShardingSpherePreconditions.checkState(generatedKey.bitLength() <= Long.SIZE, () -> new ArithmeticException("Generated key is outside the unsigned 64-bit range."));
         }
-        return null == result ? 0L : result.longValue();
+        return null == value ? 0L : value.longValue();
     }
     
     private int compareLastInsertIds(final Number left, final Number right) {

@@ -30,11 +30,13 @@ import org.apache.shardingsphere.infra.executor.sql.prepare.driver.jdbc.Statemen
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.unit.StorageUnit;
+import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.route.context.RouteContext;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dal.AnalyzeTableStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
+import org.apache.shardingsphere.transaction.rule.TransactionRule;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
@@ -56,8 +58,10 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.never;
@@ -77,10 +81,17 @@ class DriverExecuteBatchExecutorTest {
     
     private StatementOption statementOption;
     
+    private TransactionRule transactionRule;
+    
     @BeforeEach
     void setUp() {
         connection = mock(ShardingSphereConnection.class, RETURNS_DEEP_STUBS);
         when(connection.getContextManager().getMetaDataContexts().getMetaData().getProps().<Integer>getValue(any())).thenReturn(1);
+        transactionRule = mock(TransactionRule.class);
+        RuleMetaData globalRuleMetaData = mock(RuleMetaData.class);
+        lenient().when(connection.getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData()).thenReturn(globalRuleMetaData);
+        lenient().when(globalRuleMetaData.getSingleRule(TransactionRule.class)).thenReturn(transactionRule);
+        lenient().when(transactionRule.isImplicitCommitTransaction(any(SQLStatement.class), anyBoolean(), any(), anyBoolean())).thenReturn(false);
         metaData = mock(ShardingSphereMetaData.class, RETURNS_DEEP_STUBS);
         database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
         queryContext = mock(QueryContext.class, RETURNS_DEEP_STUBS);
@@ -123,7 +134,7 @@ class DriverExecuteBatchExecutorTest {
                     }));
             verifyNoInteractions(prepareEngines.constructed().get(0), replayCallback);
             verify(batchExecutors.constructed().get(0), never()).init(any());
-            verify(batchExecutors.constructed().get(0), never()).executeBatch(any());
+            verify(batchExecutors.constructed().get(0), never()).executeBatch(any(), any());
         }
     }
     
@@ -132,7 +143,7 @@ class DriverExecuteBatchExecutorTest {
         for (String each : dataSourceNames) {
             executionUnits.add(new ExecutionUnit(each, new SQLUnit("ANALYZE foo_table", Collections.emptyList())));
         }
-        return new ExecutionContext(queryContext, executionUnits, mock(RouteContext.class));
+        return new ExecutionContext(queryContext, executionUnits, new RouteContext());
     }
     
     private static Stream<Arguments> getRejectedBatches() {
@@ -162,7 +173,7 @@ class DriverExecuteBatchExecutorTest {
                         (mock, context) -> doReturn(mock(ExecutionGroupContext.class)).when(mock).prepare(any(), any(), any(), any()));
                 MockedConstruction<BatchPreparedStatementExecutor> batchExecutors = mockConstruction(BatchPreparedStatementExecutor.class, (mock, context) -> {
                     when(mock.getBatchExecutionUnits()).thenReturn(batchExecutionUnits);
-                    when(mock.executeBatch(any())).thenReturn(new int[]{1});
+                    when(mock.executeBatch(any(), any())).thenReturn(new int[]{1});
                 })) {
             DriverExecuteBatchExecutor executor = new DriverExecuteBatchExecutor(connection, metaData, statementOption, mock(StatementManager.class), database);
             executor.addBatch(queryContext, database);
@@ -173,6 +184,37 @@ class DriverExecuteBatchExecutorTest {
                     });
             assertThat(actual, is(new int[]{1}));
             verify(prepareEngines.constructed().get(0)).prepare(any(), any(), any(), any());
+        }
+    }
+    
+    @Test
+    void assertExecuteBatchWithSplitAppliesTransaction() throws SQLException {
+        when(queryContext.getSqlStatementContext().getSqlStatement()).thenReturn(mock(UpdateStatement.class));
+        ExecutionContext executionContext = createExecutionContext(Arrays.asList("foo_ds", "bar_ds"));
+        Collection<BatchExecutionUnit> batchExecutionUnits = Arrays.asList(
+                new BatchExecutionUnit(new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO foo_table VALUES (?)", Collections.emptyList()))),
+                new BatchExecutionUnit(new ExecutionUnit("bar_ds", new SQLUnit("INSERT INTO foo_table VALUES (?)", Collections.emptyList()))));
+        when(transactionRule.isImplicitCommitTransaction(any(SQLStatement.class), anyBoolean(), any(), anyBoolean())).thenReturn(true);
+        try (
+                MockedConstruction<KernelProcessor> ignored = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> when(mock.generateExecutionContext(any(), any(), any())).thenReturn(executionContext));
+                MockedConstruction<DriverExecutionPrepareEngine> prepareEngines = mockConstruction(DriverExecutionPrepareEngine.class,
+                        (mock, context) -> doReturn(mock(ExecutionGroupContext.class)).when(mock).prepare(any(), any(), any(), any()));
+                MockedConstruction<BatchPreparedStatementExecutor> batchExecutors = mockConstruction(BatchPreparedStatementExecutor.class, (mock, context) -> {
+                    when(mock.getBatchExecutionUnits()).thenReturn(batchExecutionUnits);
+                    when(mock.getStatements()).thenReturn(Collections.emptyList());
+                    when(mock.executeBatch(any(), any())).thenThrow(new SQLException(""));
+                })) {
+            DriverExecuteBatchExecutor executor = new DriverExecuteBatchExecutor(connection, metaData, statementOption, mock(StatementManager.class), database);
+            executor.addBatch(queryContext, database);
+            assertThrows(SQLException.class, () -> executor.executeBatch(database, queryContext.getSqlStatementContext(), Collections.emptyList(), statementOption,
+                    (statements, params) -> {
+                    }, (statement, params) -> {
+                    }, () -> {
+                    }));
+            verify(connection.getDatabaseConnectionManager()).begin();
+            verify(connection).rollback();
+            verify(connection, never()).commit();
         }
     }
     
@@ -195,7 +237,30 @@ class DriverExecuteBatchExecutorTest {
                     }, () -> {
                     });
             assertThat(actual, is(new int[0]));
-            verifyNoInteractions(prepareEngines.constructed().get(0), batchExecutors.constructed().get(0));
+            verify(prepareEngines.constructed().get(0), never()).prepare(any(), any(), any(), any());
+            verify(batchExecutors.constructed().get(0), never()).executeBatch(any(), any());
+        }
+    }
+    
+    @Test
+    void assertExecuteBatchAfterClearBatch() throws SQLException {
+        ExecutionContext executionContext = createExecutionContext(Collections.singletonList("foo_ds"));
+        try (
+                MockedConstruction<KernelProcessor> ignoredKernelProcessor = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> when(mock.generateExecutionContext(any(), any(), any())).thenReturn(executionContext));
+                MockedConstruction<DriverExecutionPrepareEngine> prepareEngines = mockConstruction(DriverExecutionPrepareEngine.class);
+                MockedConstruction<BatchPreparedStatementExecutor> batchExecutors = mockConstruction(BatchPreparedStatementExecutor.class)) {
+            DriverExecuteBatchExecutor executor = new DriverExecuteBatchExecutor(connection, metaData, statementOption, mock(StatementManager.class), database);
+            executor.addBatch(queryContext, database);
+            executor.clear();
+            int[] actual = executor.executeBatch(database, queryContext.getSqlStatementContext(), Collections.emptyList(), statementOption,
+                    (statements, params) -> {
+                    }, (statement, params) -> {
+                    }, () -> {
+                    });
+            assertThat(actual, is(new int[0]));
+            verify(prepareEngines.constructed().get(0), never()).prepare(any(), any(), any(), any());
+            verify(batchExecutors.constructed().get(0), never()).executeBatch(any(), any());
         }
     }
 }
