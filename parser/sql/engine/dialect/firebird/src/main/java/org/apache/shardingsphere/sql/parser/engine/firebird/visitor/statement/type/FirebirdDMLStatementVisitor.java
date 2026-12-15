@@ -64,6 +64,7 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Tabl
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.TableReferenceContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.TableReferencesContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.UpdateContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.UpdateOrInsertValuesClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.WhereClauseContext;
 import org.apache.shardingsphere.sql.parser.engine.firebird.visitor.statement.FirebirdStatementVisitor;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.CombineType;
@@ -135,26 +136,34 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
     
     @Override
     public ASTNode visitInsert(final InsertContext ctx) {
-        InsertStatement insertValuesStatement = (InsertStatement) visit(ctx.insertValuesClause());
+        InsertStatement insertValuesStatement = (InsertStatement) visit(null == ctx.UPDATE() ? ctx.insertValuesClause() : ctx.updateOrInsertValuesClause());
         InsertStatement result = InsertStatement.builder().databaseType(getDatabaseType()).table((SimpleTableSegment) visit(ctx.tableName()))
-                .insertColumns(insertValuesStatement.getInsertColumns().orElse(null)).values(insertValuesStatement.getValues())
+                .insertColumns(insertValuesStatement.getInsertColumns().orElse(null)).updateOrInsert(null != ctx.UPDATE()).values(insertValuesStatement.getValues())
                 .returning(null == ctx.returningClause() ? null : (ReturningSegment) visit(ctx.returningClause())).build();
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
     }
     
-    @SuppressWarnings("unchecked")
     @Override
     public ASTNode visitInsertValuesClause(final InsertValuesClauseContext ctx) {
+        return createInsertValuesStatement(ctx.columnNames(), ctx.start.getStartIndex(), ctx.assignmentValues());
+    }
+    
+    @Override
+    public ASTNode visitUpdateOrInsertValuesClause(final UpdateOrInsertValuesClauseContext ctx) {
+        return createInsertValuesStatement(ctx.columnNames(), ctx.start.getStartIndex(), Collections.singletonList(ctx.assignmentValues()));
+    }
+    
+    @SuppressWarnings("unchecked")
+    private InsertStatement createInsertValuesStatement(final ColumnNamesContext columnNames, final int startIndex, final Collection<AssignmentValuesContext> assignmentValuesContexts) {
         InsertColumnsSegment insertColumns;
-        if (null != ctx.columnNames()) {
-            ColumnNamesContext columnNames = ctx.columnNames();
+        if (null == columnNames) {
+            insertColumns = new InsertColumnsSegment(startIndex - 1, startIndex - 1, Collections.emptyList());
+        } else {
             CollectionValue<ColumnSegment> columnSegments = (CollectionValue<ColumnSegment>) visit(columnNames);
             insertColumns = new InsertColumnsSegment(columnNames.start.getStartIndex(), columnNames.stop.getStopIndex(), columnSegments.getValue());
-        } else {
-            insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex() - 1, ctx.start.getStartIndex() - 1, Collections.emptyList());
         }
-        return InsertStatement.builder().databaseType(getDatabaseType()).insertColumns(insertColumns).values(createInsertValuesSegments(ctx.assignmentValues())).build();
+        return InsertStatement.builder().databaseType(getDatabaseType()).insertColumns(insertColumns).values(createInsertValuesSegments(assignmentValuesContexts)).build();
     }
     
     private Collection<InsertValuesSegment> createInsertValuesSegments(final Collection<AssignmentValuesContext> assignmentValuesContexts) {

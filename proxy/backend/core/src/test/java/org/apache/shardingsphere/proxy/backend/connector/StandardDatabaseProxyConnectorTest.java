@@ -75,6 +75,7 @@ import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.callback.
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.fixture.QueryHeaderBuilderFixture;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.statement.JDBCBackendStatement;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyBackendTransactionManager;
+import org.apache.shardingsphere.proxy.backend.connector.records.ExecutionRecordCounts;
 import org.apache.shardingsphere.proxy.backend.context.BackendExecutorContext;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseCell;
@@ -914,6 +915,43 @@ class StandardDatabaseProxyConnectorTest {
             assertThat(mockedDatabaseTypeRegistry.constructed().size(), is(1));
             assertTrue(mockedTransactionManager.constructed().isEmpty());
         }
+    }
+    
+    @Test
+    void assertGetExecutionRecordCountsWithoutAdded() {
+        SQLStatementContext sqlStatementContext = createSQLStatementContext(InsertStatement.builder().databaseType(databaseType).build());
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(sqlStatementContext, mockDatabase()));
+        assertFalse(engine.getExecutionRecordCounts().isPresent());
+    }
+    
+    @Test
+    void assertGetExecutionRecordCountsWithAccumulate() {
+        SQLStatementContext sqlStatementContext = createSQLStatementContext(InsertStatement.builder().databaseType(databaseType).build());
+        when(sqlStatementContext.getTablesContext().getTableNames()).thenReturn(Collections.singleton("t_order"));
+        DataNodeRuleAttribute dataNodeRuleAttribute = mock(DataNodeRuleAttribute.class);
+        when(dataNodeRuleAttribute.isNeedAccumulate(any(Collection.class))).thenReturn(true);
+        ShardingSphereDatabase database = mockDatabase();
+        when(database.getRuleMetaData().getAttributes(DataNodeRuleAttribute.class)).thenReturn(Collections.singleton(dataNodeRuleAttribute));
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(sqlStatementContext, database));
+        engine.add(new ExecutionRecordCounts(1L, 0L));
+        engine.add(new ExecutionRecordCounts(0L, 2L));
+        ExecutionRecordCounts actual = engine.getExecutionRecordCounts().get();
+        assertThat(actual.getInserted(), is(1L));
+        assertThat(actual.getUpdated(), is(2L));
+    }
+    
+    @Test
+    void assertGetExecutionRecordCountsWithoutAccumulate() {
+        SQLStatementContext sqlStatementContext = createSQLStatementContext(InsertStatement.builder().databaseType(databaseType).build());
+        when(sqlStatementContext.getTablesContext().getTableNames()).thenReturn(Collections.singleton("t_order"));
+        ShardingSphereDatabase database = mockDatabase();
+        when(database.getRuleMetaData().getAttributes(DataNodeRuleAttribute.class)).thenReturn(Collections.singleton(mock(DataNodeRuleAttribute.class)));
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(sqlStatementContext, database));
+        engine.add(new ExecutionRecordCounts(1L, 0L));
+        engine.add(new ExecutionRecordCounts(1L, 0L));
+        ExecutionRecordCounts actual = engine.getExecutionRecordCounts().get();
+        assertThat(actual.getInserted(), is(1L));
+        assertThat(actual.getUpdated(), is(0L));
     }
     
     private DatabaseProxyConnector createDatabaseProxyConnector(final JDBCDriverType driverType, final QueryContext queryContext) {

@@ -17,10 +17,12 @@
 
 package org.apache.shardingsphere.proxy.backend.connector;
 
+import org.apache.shardingsphere.proxy.backend.connector.records.ExecutionRecordCounts;
 import org.apache.shardingsphere.proxy.backend.handler.data.DatabaseProxyBackendHandler;
 
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.Optional;
 
 /**
  * Database proxy connector.
@@ -40,4 +42,18 @@ public interface DatabaseProxyConnector extends DatabaseProxyBackendHandler {
      * @param resultSet result set to be added
      */
     void add(ResultSet resultSet);
+    
+    /**
+     * Add execution record counts.
+     *
+     * @param recordCounts execution record counts to be added
+     */
+    void add(ExecutionRecordCounts recordCounts);
+    
+    /**
+     * Get execution record counts.
+     *
+     * @return execution record counts, empty if the executed statement did not report any
+     */
+    Optional<ExecutionRecordCounts> getExecutionRecordCounts();
 }

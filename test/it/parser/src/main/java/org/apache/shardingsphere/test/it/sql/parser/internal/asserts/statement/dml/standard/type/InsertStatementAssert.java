@@ -73,6 +73,7 @@ public final class InsertStatementAssert {
      * @param expected expected insert statement test case
      */
     public static void assertIs(final SQLCaseAssertContext assertContext, final InsertStatement actual, final InsertStatementTestCase expected) {
+        assertThat(assertContext.getText("Update or insert flag assertion error: "), actual.isUpdateOrInsert(), is(expected.isUpdateOrInsert()));
         assertTable(assertContext, actual, expected);
         assertInsertColumnsClause(assertContext, actual, expected);
         assertDerivedInsertColumns(assertContext, actual, expected);

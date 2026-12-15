@@ -23,6 +23,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.generic.Fireb
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
+import org.apache.shardingsphere.proxy.backend.connector.records.ExecutionRecordCounts;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.backend.session.ServerPreparedStatementRegistry;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdServerPreparedStatement;
@@ -85,6 +86,26 @@ class FirebirdSQLInfoExecutorTest {
         assertThat(returnPacket.getRecordsInfo().getInsertCount(), is(expectedInsertCount));
         assertThat(returnPacket.getRecordsInfo().getUpdateCount(), is(expectedUpdateCount));
         assertThat(returnPacket.getRecordsInfo().getDeleteCount(), is(expectedDeleteCount));
+    }
+    
+    @Test
+    void assertExecuteWithUpdateOrInsertRecordsInfo() {
+        when(packet.getHandle()).thenReturn(1);
+        ServerPreparedStatementRegistry registry = new ServerPreparedStatementRegistry();
+        SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class);
+        InsertStatement sqlStatement = mock(InsertStatement.class);
+        when(sqlStatement.isUpdateOrInsert()).thenReturn(true);
+        when(sqlStatementContext.getSqlStatement()).thenReturn(sqlStatement);
+        FirebirdServerPreparedStatement preparedStatement = new FirebirdServerPreparedStatement("DML", sqlStatementContext, new HintValueContext());
+        preparedStatement.setAffectedRows(3L);
+        preparedStatement.setExecutionRecordCounts(new ExecutionRecordCounts(1L, 2L));
+        registry.addPreparedStatement(1, preparedStatement);
+        when(connectionSession.getServerPreparedStatementRegistry()).thenReturn(registry);
+        Collection<DatabasePacket> actual = new FirebirdSQLInfoExecutor(packet, connectionSession).execute();
+        FirebirdSQLInfoReturnPacket returnPacket = (FirebirdSQLInfoReturnPacket) ((FirebirdGenericResponsePacket) actual.iterator().next()).getData();
+        assertThat(returnPacket.getRecordsInfo().getInsertCount(), is(1L));
+        assertThat(returnPacket.getRecordsInfo().getUpdateCount(), is(2L));
+        assertThat(returnPacket.getRecordsInfo().getDeleteCount(), is(0L));
     }
     
     private static Stream<Arguments> sqlStatementProvider() {

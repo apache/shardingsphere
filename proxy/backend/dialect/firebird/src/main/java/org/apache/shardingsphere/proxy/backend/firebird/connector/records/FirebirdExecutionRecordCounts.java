@@ -1,0 +1,42 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package org.apache.shardingsphere.proxy.backend.firebird.connector.records;
+
+import org.apache.shardingsphere.proxy.backend.connector.records.DialectExecutionRecordCounts;
+import org.apache.shardingsphere.proxy.backend.connector.records.ExecutionRecordCounts;
+import org.firebirdsql.jdbc.FirebirdStatement;
+
+import java.sql.SQLException;
+import java.sql.Statement;
+
+/**
+ * Execution record counts for Firebird.
+ */
+public final class FirebirdExecutionRecordCounts implements DialectExecutionRecordCounts {
+    
+    @Override
+    public ExecutionRecordCounts getRecordCounts(final Statement statement) throws SQLException {
+        FirebirdStatement firebirdStatement = statement.unwrap(FirebirdStatement.class);
+        return new ExecutionRecordCounts(firebirdStatement.getInsertedRowsCount(), firebirdStatement.getUpdatedRowsCount());
+    }
+    
+    @Override
+    public String getDatabaseType() {
+        return "Firebird";
+    }
+}
