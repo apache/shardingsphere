@@ -28,6 +28,7 @@ import java.util.List;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InventoryPositionEstimatedCalculatorTest {
     
@@ -35,39 +36,37 @@ class InventoryPositionEstimatedCalculatorTest {
     void assertGetIntegerPositions() {
         List<IngestPosition> actualPositions = InventoryPositionEstimatedCalculator.getIntegerPositions(200L, Range.closed(BigInteger.ONE, BigInteger.valueOf(600L)), 100L);
         assertThat(actualPositions.size(), is(2));
-        assertIntegerPosition(actualPositions.get(0), createIntegerPosition(1L, 300L));
-        assertIntegerPosition(actualPositions.get(1), createIntegerPosition(301L, 600L));
+        assertIntegerPosition(actualPositions.get(0), Range.closed(BigInteger.ONE, BigInteger.valueOf(300L)));
+        assertIntegerPosition(actualPositions.get(1), Range.openClosed(BigInteger.valueOf(300L), BigInteger.valueOf(600L)));
     }
     
-    private UniqueKeyIngestPosition<BigInteger> createIntegerPosition(final long lowerBound, final long upperBound) {
-        return UniqueKeyIngestPosition.ofInteger(Range.closed(BigInteger.valueOf(lowerBound), BigInteger.valueOf(upperBound)));
-    }
-    
-    private void assertIntegerPosition(final IngestPosition actual, final UniqueKeyIngestPosition<BigInteger> expected) {
+    private void assertIntegerPosition(final IngestPosition actual, final Range<BigInteger> expected) {
         assertThat(actual, isA(UniqueKeyIngestPosition.class));
-        assertThat(((UniqueKeyIngestPosition<?>) actual).getLowerBound(), is(expected.getLowerBound()));
-        assertThat(((UniqueKeyIngestPosition<?>) actual).getUpperBound(), is(expected.getUpperBound()));
+        Range<?> actualRange = ((UniqueKeyIngestPosition<?>) actual).getRange();
+        assertThat(actualRange.getLowerBound(), is(expected.getLowerBound()));
+        assertTrue(actualRange.isLowerInclusive() == expected.isLowerInclusive());
+        assertThat(actualRange.getUpperBound(), is(expected.getUpperBound()));
     }
     
     @Test
     void assertGetIntegerPositionsWithZeroTotalRecordsCount() {
         List<IngestPosition> actualPositions = InventoryPositionEstimatedCalculator.getIntegerPositions(0L, Range.closed(BigInteger.ZERO, BigInteger.ONE), 1L);
         assertThat(actualPositions.size(), is(1));
-        assertIntegerPosition(actualPositions.get(0), UniqueKeyIngestPosition.ofInteger(Range.closed(null, null)));
+        assertIntegerPosition(actualPositions.get(0), Range.closed(null, null));
     }
     
     @Test
     void assertGetIntegerPositionsWithNullValue() {
         List<IngestPosition> actualPositions = InventoryPositionEstimatedCalculator.getIntegerPositions(200L, Range.closed(null, null), 1L);
         assertThat(actualPositions.size(), is(1));
-        assertIntegerPosition(actualPositions.get(0), UniqueKeyIngestPosition.ofInteger(Range.closed(null, null)));
+        assertIntegerPosition(actualPositions.get(0), Range.closed(null, null));
     }
     
     @Test
     void assertGetIntegerPositionsWithTheSameMinMax() {
         List<IngestPosition> actualPositions = InventoryPositionEstimatedCalculator.getIntegerPositions(200L, Range.closed(BigInteger.valueOf(5L), BigInteger.valueOf(5L)), 100L);
         assertThat(actualPositions.size(), is(1));
-        assertIntegerPosition(actualPositions.get(0), createIntegerPosition(5L, 5L));
+        assertIntegerPosition(actualPositions.get(0), Range.closed(BigInteger.valueOf(5L), BigInteger.valueOf(5L)));
     }
     
     @Test
@@ -78,7 +77,7 @@ class InventoryPositionEstimatedCalculatorTest {
         BigInteger upperBound = BigInteger.valueOf(Long.MAX_VALUE);
         List<IngestPosition> actualPositions = InventoryPositionEstimatedCalculator.getIntegerPositions(tableRecordsCount, Range.closed(lowerBound, upperBound), shardingSize);
         assertThat(actualPositions.size(), is(2));
-        assertIntegerPosition(actualPositions.get(0), createIntegerPosition(lowerBound.longValue(), 0L));
-        assertIntegerPosition(actualPositions.get(1), createIntegerPosition(1L, upperBound.longValue()));
+        assertIntegerPosition(actualPositions.get(0), Range.closed(lowerBound, BigInteger.ZERO));
+        assertIntegerPosition(actualPositions.get(1), Range.openClosed(BigInteger.ZERO, upperBound));
     }
 }

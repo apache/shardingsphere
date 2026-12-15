@@ -21,6 +21,7 @@ import org.apache.shardingsphere.data.pipeline.core.datasource.PipelineDataSourc
 import org.apache.shardingsphere.data.pipeline.core.datasource.PipelineDataSourceManager;
 import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.DumperCommonContext;
 import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.inventory.InventoryDumperContext;
+import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.inventory.query.Range;
 import org.apache.shardingsphere.data.pipeline.core.ingest.position.type.pk.UniqueKeyIngestPosition;
 import org.apache.shardingsphere.data.pipeline.core.metadata.loader.PipelineTableMetaDataUtils;
 import org.apache.shardingsphere.data.pipeline.core.metadata.loader.StandardPipelineTableMetaDataLoader;
@@ -46,6 +47,7 @@ import java.util.List;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -99,9 +101,10 @@ class InventoryTaskSplitterTest {
         initIntPrimaryEnvironment(dumperContext.getCommonContext());
         List<InventoryTask> actual = inventoryTaskSplitter.split(jobItemContext);
         assertThat(actual.size(), is(10));
-        InventoryTask task = actual.get(9);
-        assertThat(((UniqueKeyIngestPosition<?>) task.getTaskProgress().getPosition()).getLowerBound(), is(BigInteger.valueOf(91L)));
-        assertThat(((UniqueKeyIngestPosition<?>) task.getTaskProgress().getPosition()).getUpperBound(), is(BigInteger.valueOf(100L)));
+        Range<?> actualRange = ((UniqueKeyIngestPosition<?>) actual.get(9).getTaskProgress().getPosition()).getRange();
+        assertThat(actualRange.getLowerBound(), is(BigInteger.valueOf(90L)));
+        assertFalse(actualRange.isLowerInclusive());
+        assertThat(actualRange.getUpperBound(), is(BigInteger.valueOf(100L)));
     }
     
     @Test

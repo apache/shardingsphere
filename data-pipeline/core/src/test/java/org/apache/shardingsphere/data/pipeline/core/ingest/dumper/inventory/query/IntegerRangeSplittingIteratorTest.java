@@ -26,7 +26,9 @@ import java.util.NoSuchElementException;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class IntegerRangeSplittingIteratorTest {
     
@@ -62,19 +64,32 @@ class IntegerRangeSplittingIteratorTest {
     
     private void assertRange(final Range<BigInteger> actual, final Range<BigInteger> expected) {
         assertThat(actual.getLowerBound(), is(expected.getLowerBound()));
+        assertTrue(actual.isLowerInclusive() == expected.isLowerInclusive());
         assertThat(actual.getUpperBound(), is(expected.getUpperBound()));
     }
     
     @Test
+    void assertZeroStepWithSignedRange() {
+        BigInteger lowerBound = BigInteger.valueOf(-1L);
+        IntegerRangeSplittingIterator iterator = new IntegerRangeSplittingIterator(lowerBound, BigInteger.ONE, BigInteger.ZERO);
+        assertRange(iterator.next(), Range.closed(lowerBound, lowerBound));
+        assertRange(iterator.next(), Range.openClosed(lowerBound, BigInteger.ZERO));
+        assertRange(iterator.next(), Range.openClosed(BigInteger.ZERO, BigInteger.ONE));
+        assertFalse(iterator.hasNext());
+    }
+    
+    @Test
     void assertIntegerRange() {
-        IntegerRangeSplittingIterator iterator = new IntegerRangeSplittingIterator(BigInteger.valueOf(200L), BigInteger.valueOf(400L), BigInteger.valueOf(100L));
+        IntegerRangeSplittingIterator iterator = new IntegerRangeSplittingIterator(BigInteger.valueOf(200L), BigInteger.valueOf(505L), BigInteger.valueOf(100L));
         List<Range<BigInteger>> actual = new LinkedList<>();
         while (iterator.hasNext()) {
             actual.add(iterator.next());
         }
-        assertThat(actual.size(), is(2));
+        assertThat(actual.size(), is(4));
         assertRange(actual.get(0), Range.closed(BigInteger.valueOf(200L), BigInteger.valueOf(300L)));
-        assertRange(actual.get(1), Range.closed(BigInteger.valueOf(301L), BigInteger.valueOf(400L)));
+        assertRange(actual.get(1), Range.openClosed(BigInteger.valueOf(300L), BigInteger.valueOf(401L)));
+        assertRange(actual.get(2), Range.openClosed(BigInteger.valueOf(401L), BigInteger.valueOf(502L)));
+        assertRange(actual.get(3), Range.openClosed(BigInteger.valueOf(502L), BigInteger.valueOf(505L)));
     }
     
     @Test
@@ -87,6 +102,6 @@ class IntegerRangeSplittingIteratorTest {
         }
         assertThat(actual.size(), is(2));
         assertRange(actual.get(0), Range.closed(new BigInteger("1234567890123456789012345678"), new BigInteger("1234567890123456789022345678")));
-        assertRange(actual.get(1), Range.closed(new BigInteger("1234567890123456789022345679"), new BigInteger("1234567890123456789032345678")));
+        assertRange(actual.get(1), Range.openClosed(new BigInteger("1234567890123456789022345678"), new BigInteger("1234567890123456789032345678")));
     }
 }

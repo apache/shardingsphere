@@ -25,8 +25,10 @@ import java.math.BigInteger;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UniqueKeyIngestPositionTest {
     
@@ -37,6 +39,11 @@ class UniqueKeyIngestPositionTest {
     
     private UniqueKeyIngestPosition<BigInteger> createIntegerPosition(final Long lowerBound, final Long upperBound) {
         return UniqueKeyIngestPosition.ofInteger(Range.closed(null == lowerBound ? null : BigInteger.valueOf(lowerBound), null == upperBound ? null : BigInteger.valueOf(upperBound)));
+    }
+    
+    @Test
+    void assertEncodeOpenInteger() {
+        assertThat(UniqueKeyIngestPosition.ofInteger(Range.openClosed(BigInteger.valueOf(100L), BigInteger.valueOf(200L))).encode(), is("i,>100,200"));
     }
     
     @Test
@@ -84,7 +91,17 @@ class UniqueKeyIngestPositionTest {
         assertThat(actual, isA(UniqueKeyIngestPosition.class));
         assertThat(actual.getType(), is(expected.getType()));
         assertThat(actual.getLowerBound(), is(expected.getLowerBound()));
+        assertTrue(actual.getRange().isLowerInclusive());
         assertThat(actual.getUpperBound(), is(expected.getUpperBound()));
+    }
+    
+    @Test
+    void assertDecodeOpenIntegerPosition() {
+        UniqueKeyIngestPosition<?> actual = UniqueKeyIngestPosition.decode("i,>100,200");
+        assertThat(actual.getType(), is('i'));
+        assertThat(actual.getLowerBound(), is(BigInteger.valueOf(100L)));
+        assertFalse(actual.getRange().isLowerInclusive());
+        assertThat(actual.getUpperBound(), is(BigInteger.valueOf(200L)));
     }
     
     @Test

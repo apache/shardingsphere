@@ -38,9 +38,12 @@ import java.util.List;
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class UniqueKeyIngestPosition<T> implements IngestPosition {
     
+    private static final String EXCLUSIVE_LOWER_BOUND_PREFIX = ">";
+    
     @Getter
     private final char type;
     
+    @Getter
     private final Range<T> range;
     
     /**
@@ -133,9 +136,11 @@ public final class UniqueKeyIngestPosition<T> implements IngestPosition {
         String upperBound = parts.get(2);
         switch (type) {
             case 'i':
-                BigInteger lower = Strings.isNullOrEmpty(lowerBound) ? null : new BigInteger(lowerBound);
+                boolean lowerInclusive = !lowerBound.startsWith(EXCLUSIVE_LOWER_BOUND_PREFIX);
+                String integerLowerBound = lowerInclusive ? lowerBound : lowerBound.substring(EXCLUSIVE_LOWER_BOUND_PREFIX.length());
+                BigInteger lower = Strings.isNullOrEmpty(integerLowerBound) ? null : new BigInteger(integerLowerBound);
                 BigInteger upper = Strings.isNullOrEmpty(upperBound) ? null : new BigInteger(upperBound);
-                return ofInteger(Range.closed(lower, upper));
+                return ofInteger(lowerInclusive ? Range.closed(lower, upper) : Range.openClosed(lower, upper));
             case 's':
                 return ofString(Range.closed(lowerBound, upperBound));
             case 'b':
@@ -165,6 +170,9 @@ public final class UniqueKeyIngestPosition<T> implements IngestPosition {
             case 's':
             case 'u':
                 encodedLowerBound = null == lowerBound ? "" : lowerBound.toString();
+                if ('i' == getType() && !range.isLowerInclusive()) {
+                    encodedLowerBound = EXCLUSIVE_LOWER_BOUND_PREFIX + encodedLowerBound;
+                }
                 encodedUpperBound = null == upperBound ? "" : upperBound.toString();
                 break;
             case 'b':
