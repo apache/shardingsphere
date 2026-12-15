@@ -24,6 +24,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 import java.io.IOException;
+import java.util.Collection;
+import java.util.LinkedList;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -99,16 +101,15 @@ public final class FirebirdBlobWriteCache {
         }
     }
     
-    private void releaseWrite(final int connectionId, final Map<Long, FirebirdBlobWrite> idMap, final long blobId) throws IOException {
+    private boolean releaseWrite(final int connectionId, final Map<Long, FirebirdBlobWrite> idMap, final long blobId) throws IOException {
         FirebirdBlobWrite write = idMap.get(blobId);
         if (null != write) {
             write.release();
             idMap.remove(blobId, write);
             Map<Integer, FirebirdBlobWrite> handleMap = writesByHandle.get(connectionId);
-            if (null != handleMap) {
-                handleMap.remove(write.getBlobHandle(), write);
-            }
+            return null != handleMap && handleMap.remove(write.getBlobHandle(), write);
         }
+        return false;
     }
     
     /**
@@ -198,15 +199,16 @@ public final class FirebirdBlobWriteCache {
     }
     
     /**
-     * Check if a closed BLOB write is available.
+     * Check if write is closed and created by transaction.
      *
      * @param connectionId connection id
+     * @param transactionId transaction id
      * @param blobId blob id
-     * @return whether a closed BLOB write is available
+     * @return whether write is closed and created by transaction
      */
-    public boolean isClosed(final int connectionId, final long blobId) {
+    public boolean isClosedInTransaction(final int connectionId, final int transactionId, final long blobId) {
         FirebirdBlobWrite write = getIdMap(connectionId).get(blobId);
-        return null != write && !write.isReleased() && write.isClosed();
+        return null != write && !write.isReleased() && write.isClosed() && transactionId == write.getTransactionId();
     }
     
     /**
@@ -264,19 +266,23 @@ public final class FirebirdBlobWriteCache {
      *
      * @param connectionId connection id
      * @param transactionId transaction id
+     * @return handles of unclosed BLOB writes
      */
     @HighFrequencyInvocation
-    public void removeTransaction(final int connectionId, final int transactionId) {
+    public Collection<Integer> removeTransaction(final int connectionId, final int transactionId) {
+        Collection<Integer> result = new LinkedList<>();
         Map<Long, FirebirdBlobWrite> idMap = writesById.get(connectionId);
         if (null == idMap) {
-            return;
+            return result;
         }
         IOException exception = null;
         for (FirebirdBlobWrite each : idMap.values()) {
             if (each.getTransactionId() == transactionId) {
                 each.markReleased();
                 try {
-                    releaseWrite(connectionId, idMap, each.getBlobId());
+                    if (releaseWrite(connectionId, idMap, each.getBlobId())) {
+                        result.add(each.getBlobHandle());
+                    }
                 } catch (final IOException ex) {
                     if (null == exception) {
                         exception = ex;
@@ -289,6 +295,7 @@ public final class FirebirdBlobWriteCache {
         if (null != exception) {
             log.warn("Failed to release Firebird BLOB writes for connection {} and transaction {}", connectionId, transactionId, exception);
         }
+        return result;
     }
     
     private Map<Integer, FirebirdBlobWrite> getHandleMap(final int connectionId) {

@@ -28,7 +28,15 @@ import java.util.regex.Pattern;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ShardingTableConstants {
     
+    /**
+     * Trailing numeric data node suffix pattern.
+     */
     public static final Pattern DATA_NODE_SUFFIX_PATTERN = Pattern.compile("\\d+$");
+    
+    /**
+     * Pattern for trailing digits or separator-prefixed alphanumeric suffixes ending in a letter.
+     */
+    public static final Pattern TABLE_SUFFIX_PATTERN = Pattern.compile("(\\d+|(?<=[-_])[a-zA-Z0-9]*[a-zA-Z])$");
     
     public static final char DEFAULT_PADDING_CHAR = '0';
 }

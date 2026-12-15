@@ -1221,6 +1221,30 @@
         </modify-column>
     </alter-table>
     
+    <alter-table sql-case-id="alter_table_alter_character_varying_postgresql">
+        <table name="t_example" start-index="12" stop-index="20" />
+        <modify-column>
+            <column-definition type="VARCHAR" start-index="22" stop-index="68">
+                <column name="c_value" />
+                <dataType value="VARCHAR" start-index="48" stop-index="68" length-present="true" scale="0">
+                    <dataLength><precision>20</precision></dataLength>
+                </dataType>
+            </column-definition>
+        </modify-column>
+        <modify-column>
+            <column-definition type="CHARACTERVARYING" start-index="71" stop-index="117">
+                <column name="c_unbounded" />
+                <dataType value="CHARACTERVARYING" start-index="101" stop-index="117" length-present="false" />
+            </column-definition>
+        </modify-column>
+        <modify-column>
+            <column-definition type="CHARACTERVARYING(20)[]" start-index="120" stop-index="168">
+                <column name="c_array" />
+                <dataType value="CHARACTERVARYING(20)[]" start-index="146" stop-index="168" length-present="false" />
+            </column-definition>
+        </modify-column>
+    </alter-table>
+    
     <alter-table sql-case-id="alter_table_alter_column_set_not_null_postgresql">
         <table name="t_order" start-index="12" stop-index="18" />
         <modify-column>

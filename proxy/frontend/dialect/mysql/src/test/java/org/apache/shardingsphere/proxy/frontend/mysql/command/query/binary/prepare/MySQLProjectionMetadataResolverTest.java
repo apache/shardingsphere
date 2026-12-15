@@ -102,8 +102,9 @@ class MySQLProjectionMetadataResolverTest {
             SQLFederationRule sqlFederationRule = mock(SQLFederationRule.class);
             doReturn(sqlFederationRule).when(globalRuleMetaData).getSingleRule(SQLFederationRule.class);
             when(sqlFederationRule.isSqlFederationEnabled()).thenReturn(federationEnabled);
-            int expectedCharacterSet = MySQLCharacterSets.UTF8MB4_UNICODE_CI.getId();
-            Collection<MySQLPacket> actual = MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, selectStatementContext, expectedCharacterSet,
+            int characterSet = MySQLCharacterSets.UTF8MB4_UNICODE_CI.getId();
+            int expectedCharacterSet = Types.BINARY == jdbcType ? MySQLCharacterSets.BINARY.getId() : characterSet;
+            Collection<MySQLPacket> actual = MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, selectStatementContext, characterSet,
                     !federationEnabled, Collections.emptyList());
             assertThat(actual.size(), is(2));
             for (MySQLPacket each : actual) {
@@ -111,7 +112,7 @@ class MySQLProjectionMetadataResolverTest {
                 skipColumnDefinitionStrings(payload);
                 payload.readIntLenenc();
                 assertThat(payload.readInt2(), is(expectedCharacterSet));
-                payload.skipReserved(4);
+                assertThat(payload.readInt4(), is(columnLength));
                 assertThat(payload.readInt1(), is(expectedColumnType.getValue()));
                 assertThat(payload.readInt2(), is(expectedFlags));
                 assertThat(payload.readInt1(), is(expectedDecimals));
@@ -184,6 +185,9 @@ class MySQLProjectionMetadataResolverTest {
                 Arguments.of("non-mysql-year-integer", Types.INTEGER, "YEAR", 4, 0, ResultSetMetaData.columnNullable, sqlserver, false, MySQLBinaryColumnType.LONG, expectedUnsignedFlag, 0, 1, false),
                 Arguments.of("federation-year-date", Types.DATE, "YEAR", 4, 0, ResultSetMetaData.columnNullable, mysql, true, MySQLBinaryColumnType.DATE, expectedUnsignedFlag, 0, 0, false),
                 Arguments.of("federation-year-smallint", Types.SMALLINT, "YEAR", 4, 0, ResultSetMetaData.columnNullable, mysql, true, MySQLBinaryColumnType.SHORT, expectedUnsignedFlag, 0, 0, false),
+                Arguments.of("time", Types.TIME, "TIME", 10, 0, ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.TIME, expectedUnsignedFlag, 0, 0, false),
+                Arguments.of("binary", Types.BINARY, "BINARY", 10, 0, ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.LONG_BLOB,
+                        expectedUnsignedFlag | MySQLColumnDefinitionFlag.BINARY_COLLATION.getValue() | MySQLColumnDefinitionFlag.BLOB.getValue(), 0, 0, false),
                 Arguments.of("character-large-object", Types.CLOB, "BLOB SUB_TYPE TEXT", 1024, 0, ResultSetMetaData.columnNullable, mysql, false, MySQLBinaryColumnType.BLOB,
                         MySQLColumnDefinitionFlag.BLOB.getValue(), 0, 0, false),
                 Arguments.of("unsigned-not-null-bigint", Types.BIGINT, "BIGINT UNSIGNED", 1024, 0, ResultSetMetaData.columnNoNulls, mysql, false, MySQLBinaryColumnType.LONGLONG,

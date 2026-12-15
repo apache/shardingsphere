@@ -34,6 +34,8 @@ import java.lang.ref.Reference;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -340,22 +342,32 @@ class FirebirdBlobWriteCacheTest {
     }
     
     @Test
-    void assertIsClosedStatusTransitions() {
+    void assertIsClosedInTransactionWithOtherTransaction() {
+        int connectionId = 13;
+        CACHE.registerConnection(connectionId);
+        CACHE.registerBlob(connectionId, 8, 9L, 1, false);
+        CACHE.closeWrite(connectionId, 8);
+        assertTrue(CACHE.isClosedInTransaction(connectionId, 1, 9L));
+        assertFalse(CACHE.isClosedInTransaction(connectionId, 2, 9L));
+    }
+    
+    @Test
+    void assertIsClosedInTransactionStatusTransitions() {
         int connectionId = 6;
         int blobHandle = 8;
         long blobId = 9L;
         CACHE.registerConnection(connectionId);
-        assertFalse(CACHE.isClosed(connectionId, blobId));
+        assertFalse(CACHE.isClosedInTransaction(connectionId, 1, blobId));
         CACHE.registerBlob(connectionId, blobHandle, blobId, 1, false);
         OptionalInt actualSizeAfterAppend = CACHE.appendSegment(connectionId, blobHandle, new byte[]{1, 2, 3});
         assertTrue(actualSizeAfterAppend.isPresent());
         assertThat(actualSizeAfterAppend.getAsInt(), is(3));
-        assertFalse(CACHE.isClosed(connectionId, blobId));
+        assertFalse(CACHE.isClosedInTransaction(connectionId, 1, blobId));
         OptionalInt actualSizeAfterClose = CACHE.closeWrite(connectionId, blobHandle);
         assertTrue(actualSizeAfterClose.isPresent());
         assertThat(actualSizeAfterClose.getAsInt(), is(3));
         assertFalse(CACHE.getBlobId(connectionId, blobHandle).isPresent());
-        assertTrue(CACHE.isClosed(connectionId, blobId));
+        assertTrue(CACHE.isClosedInTransaction(connectionId, 1, blobId));
         Optional<byte[]> actualBlobData = CACHE.getBlobData(connectionId, blobId);
         assertTrue(actualBlobData.isPresent());
         assertThat(actualBlobData.get(), is(new byte[]{1, 2, 3}));
@@ -529,13 +541,15 @@ class FirebirdBlobWriteCacheTest {
         CACHE.registerBlob(2, 12, 21L, 31, false);
         Path actualCompletedFile = getBackingFile(1, 21L);
         Path actualOtherTransactionFile = getBackingFile(1, 24L);
-        CACHE.removeTransaction(1, 31);
+        Collection<Integer> actualUnclosedHandles = CACHE.removeTransaction(1, 31);
+        assertThat(actualUnclosedHandles, is(Collections.singletonList(12)));
         assertFalse(Files.exists(actualCompletedFile));
         assertTrue(Files.exists(actualOtherTransactionFile));
         assertFalse(CACHE.getBlobData(1, 21L).isPresent());
         assertFalse(CACHE.getBlobData(1, 23L).isPresent());
         assertFalse(CACHE.getBlobId(1, 12).isPresent());
         assertThat(CACHE.getBlobId(1, 11), is(OptionalLong.of(22L)));
+        assertTrue(CACHE.getBlobData(1, 22L).isPresent());
         assertTrue(CACHE.useBlobData(1, 24L, 32).isPresent());
         assertTrue(CACHE.getBlobData(2, 21L).isPresent());
         assertThat(CACHE.getBlobId(2, 12), is(OptionalLong.of(21L)));
@@ -570,7 +584,7 @@ class FirebirdBlobWriteCacheTest {
             return invocation.callRealMethod();
         })) {
             CACHE.removeTransaction(1, 31);
-            assertFalse(CACHE.isClosed(1, 21L));
+            assertFalse(CACHE.isClosedInTransaction(1, 31, 21L));
             assertFalse(CACHE.getBlobData(1, 21L).isPresent());
             assertTrue(getIdCache().get(1).containsKey(21L));
             assertTrue(getIdCache().get(1).containsKey(22L));

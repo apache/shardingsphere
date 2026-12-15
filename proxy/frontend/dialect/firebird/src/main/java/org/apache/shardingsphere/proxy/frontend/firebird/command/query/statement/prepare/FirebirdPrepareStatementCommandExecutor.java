@@ -137,10 +137,12 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         int statementId = getStatementId();
         if (packet.isValidStatementHandle()) {
             FirebirdStatementResourceCleaner.clean(connectionSession, statementId, true);
+            connectionSession.getServerPreparedStatementRegistry().removePreparedStatement(statementId);
         }
         FirebirdServerPreparedStatement serverPreparedStatement = new FirebirdServerPreparedStatement(packet.getSQL(), sqlStatementContext, packet.getHintValueContext());
+        Collection<DatabasePacket> result = createResponse(sqlStatementContext, serverPreparedStatement);
         connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(statementId, serverPreparedStatement);
-        return createResponse(sqlStatementContext, serverPreparedStatement);
+        return result;
     }
     
     private SQLStatement resolveCurrentDatabase(final SQLStatement sqlStatement) {
@@ -282,7 +284,6 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                     && selectStatementContext.getProjectionsContext().containsUnexpandedShorthandProjection()) {
                 return resolveUnexpandedShorthandProjections(selectStatementContext, database, schema);
             }
-            // workaround for SubqueryTableBindUtils transform Expression and Aggregation projections to Column projection
             if (selectStatementContext.getSubqueryContexts().isEmpty() || !(selectStatementContext.getSqlStatement().getFrom().orElse(null) instanceof SubqueryTableSegment)) {
                 return selectStatementContext.getProjectionsContext().getExpandProjections();
             }
@@ -706,6 +707,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             case Types.NVARCHAR:
             case Types.LONGVARCHAR:
             case Types.LONGNVARCHAR:
+            case Types.BINARY:
+            case Types.VARBINARY:
                 return true;
             default:
                 return false;

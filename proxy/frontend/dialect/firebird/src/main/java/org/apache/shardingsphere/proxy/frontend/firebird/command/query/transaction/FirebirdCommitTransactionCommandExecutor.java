@@ -27,6 +27,7 @@ import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyB
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.cache.FirebirdBlobWriteCache;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.generator.FirebirdBlobHandleGenerator;
 
 import java.sql.SQLException;
 import java.util.Collection;
@@ -51,7 +52,9 @@ public final class FirebirdCommitTransactionCommandExecutor implements CommandEx
             new ProxyBackendTransactionManager(connectionSession.getDatabaseConnectionManager()).commit();
         }
         FirebirdTransactionIdGenerator.getInstance().closeTransaction(connectionSession.getConnectionId(), transactionHandle);
-        FirebirdBlobWriteCache.getInstance().removeTransaction(connectionSession.getConnectionId(), transactionHandle);
+        for (int each : FirebirdBlobWriteCache.getInstance().removeTransaction(connectionSession.getConnectionId(), transactionHandle)) {
+            FirebirdBlobHandleGenerator.getInstance().releaseBlobHandle(connectionSession.getConnectionId(), each);
+        }
         return Collections.singleton(new FirebirdGenericResponsePacket());
     }
     

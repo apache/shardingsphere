@@ -156,10 +156,10 @@ class FirebirdOpenBlobCommandExecutorTest {
     
     @Test
     void assertExecuteAfterCreatedBlobIsUsed() {
-        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, 11, 21L, 31, false);
+        FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, 11, 21L, transactionId, false);
         FirebirdBlobWriteCache.getInstance().appendSegment(CONNECTION_ID, 11, new byte[]{1, 2, 3});
         FirebirdBlobWriteCache.getInstance().closeWrite(CONNECTION_ID, 11);
-        FirebirdBlobWriteCache.getInstance().useBlobData(CONNECTION_ID, 21L, 31);
+        FirebirdBlobWriteCache.getInstance().useBlobData(CONNECTION_ID, 21L, transactionId);
         releaseSoftlyReachableData(21L);
         when(packet.getBlobId()).thenReturn(21L);
         FirebirdGenericResponsePacket actual = (FirebirdGenericResponsePacket) new FirebirdOpenBlobCommandExecutor(packet, connectionSession).execute().iterator().next();
@@ -197,13 +197,25 @@ class FirebirdOpenBlobCommandExecutorTest {
     @Test
     void assertExecuteWhenCreatedBlobDataIsReleased() {
         FirebirdBlobWriteCache blobWriteCache = mock(FirebirdBlobWriteCache.class);
-        when(blobWriteCache.isClosed(CONNECTION_ID, 5L)).thenReturn(true);
+        when(blobWriteCache.isClosedInTransaction(CONNECTION_ID, transactionId, 5L)).thenReturn(true);
         when(packet.getBlobId()).thenReturn(5L);
         try (MockedStatic<FirebirdBlobWriteCache> mockedBlobWriteCache = mockStatic(FirebirdBlobWriteCache.class)) {
             mockedBlobWriteCache.when(FirebirdBlobWriteCache::getInstance).thenReturn(blobWriteCache);
             FirebirdOpenBlobCommandExecutor executor = new FirebirdOpenBlobCommandExecutor(packet, connectionSession);
             assertThrows(InvalidSegstrIdException.class, executor::execute);
         }
+    }
+    
+    @Test
+    void assertExecuteWithBlobOfOtherTransaction() {
+        FirebirdGenericResponsePacket createdResponse = createBlobWithSegment(new byte[]{1, 2, 3}, false);
+        FirebirdCloseBlobCommandPacket closePacket = mock(FirebirdCloseBlobCommandPacket.class);
+        when(closePacket.getBlobHandle()).thenReturn(createdResponse.getHandle());
+        new FirebirdCloseBlobCommandExecutor(closePacket, connectionSession).execute();
+        when(packet.getTransactionId()).thenReturn(FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID));
+        when(packet.getBlobId()).thenReturn(createdResponse.getId());
+        FirebirdOpenBlobCommandExecutor executor = new FirebirdOpenBlobCommandExecutor(packet, connectionSession);
+        assertThrows(InvalidSegstrIdException.class, executor::execute);
     }
     
     @Test
