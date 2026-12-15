@@ -99,6 +99,16 @@ class FirebirdReturnColumnPacketTest {
     }
     
     @Test
+    void assertWriteScale() {
+        ShardingSphereColumn column = new ShardingSphereColumn("col", Types.NUMERIC, false, false, false, true, false, true);
+        ShardingSphereTable table = new ShardingSphereTable("tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
+        FirebirdReturnColumnPacket packet = new FirebirdReturnColumnPacket(
+                Collections.singletonList(FirebirdSQLInfoPacketType.SCALE), 1, table, column, "t", "c", "o", null, false, null, -1);
+        packet.write(payload);
+        verify(payload).writeInt4LE(-1);
+    }
+    
+    @Test
     void assertWriteWithUnsupportedRequestedItem() {
         FirebirdReturnColumnPacket packet = createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.SELECT), Types.INTEGER, null, false, null);
         try (MockedConstruction<DatabaseProtocolException> ignored = mockConstruction(DatabaseProtocolException.class)) {
