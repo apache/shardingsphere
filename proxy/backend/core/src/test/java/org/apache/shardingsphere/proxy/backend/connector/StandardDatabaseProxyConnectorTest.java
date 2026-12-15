@@ -949,12 +949,13 @@ class StandardDatabaseProxyConnectorTest {
     }
     
     @Test
-    void assertCancelWithClosedStatement() throws SQLException {
+    void assertCancelWithoutCheckingClosedState() throws SQLException {
         DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(createSQLStatementContext(new SQLStatement(databaseType)), mockDatabase()));
         when(statement.isClosed()).thenReturn(true);
         engine.add(statement);
         engine.cancel();
-        verify(statement, never()).cancel();
+        verify(statement, never()).isClosed();
+        verify(statement).cancel();
     }
     
     @Test

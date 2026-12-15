@@ -474,7 +474,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     private Collection<SQLException> cancelStatements() {
         Collection<SQLException> result = new LinkedList<>();
         for (Statement each : cachedStatements) {
-            if (isCachedPreparedStatement(each) || isClosed(each)) {
+            if (isCachedPreparedStatement(each)) {
                 continue;
             }
             try {

@@ -272,7 +272,7 @@ class ProxyJDBCExecutorCallbackTest {
         when(databaseProxyConnector.isDisconnected()).thenReturn(true);
         ProxyJDBCExecutorCallback callback = mockCallback(databaseType, ignored -> Optional.empty(), false, false);
         SQLException actual = assertThrows(SQLException.class, () -> callback.executeSQL("foo_sql", statement, ConnectionMode.MEMORY_STRICTLY, databaseType));
-        assertThat(actual.getMessage(), is("Execution aborted because frontend channel disconnected, SQL: foo_sql"));
+        assertThat(actual.getMessage(), is("Execution aborted because frontend channel disconnected"));
         verify(databaseProxyConnector).add(statement);
         verify(statement, never()).execute(anyString(), anyInt());
     }

@@ -25,7 +25,6 @@ import org.apache.shardingsphere.infra.executor.kernel.model.ExecutionGroupConte
 import org.apache.shardingsphere.infra.executor.kernel.model.ExecutorCallback;
 import org.apache.shardingsphere.infra.executor.kernel.thread.ExecutorServiceManager;
 
-import javax.annotation.Nullable;
 import java.sql.SQLException;
 import java.util.Collection;
 import java.util.Collections;
@@ -94,18 +93,18 @@ public final class ExecutorEngine implements AutoCloseable {
                                            final ExecutorCallback<I, O> callback) throws SQLException {
         ExecutionGroup<I> firstInputs = executionGroups.next();
         Collection<Future<Collection<O>>> restResultFutures = asyncExecute(executionGroups, processId, callback);
-        Exception syncException = null;
+        Collection<Exception> exceptions = new LinkedList<>();
         List<O> result = new LinkedList<>();
         try {
             result.addAll(syncExecute(firstInputs, processId, null == firstCallback ? callback : firstCallback));
         } catch (final SQLException ex) {
-            syncException = ex;
+            exceptions.add(ex);
             // CHECKSTYLE:OFF
         } catch (final RuntimeException ex) {
             // CHECKSTYLE:ON
-            syncException = ex;
+            exceptions.add(ex);
         }
-        result.addAll(getGroupResults(restResultFutures, syncException));
+        getGroupResults(restResultFutures, result, exceptions);
         return result;
     }
     
@@ -125,34 +124,21 @@ public final class ExecutorEngine implements AutoCloseable {
         return executorServiceManager.getExecutorService().submit(() -> callback.execute(executionGroup.getInputs(), false, processId));
     }
     
-    private <O> Collection<O> getGroupResults(final Collection<Future<Collection<O>>> restFutures, @Nullable final Exception previousException) throws SQLException {
-        Collection<O> result = new LinkedList<>();
-        Exception thrown = previousException;
+    private <O> void getGroupResults(final Collection<Future<Collection<O>>> restFutures, final List<O> result, final Collection<Exception> exceptions) throws SQLException {
         for (Future<Collection<O>> each : restFutures) {
             try {
                 result.addAll(each.get());
             } catch (final InterruptedException ex) {
                 Thread.currentThread().interrupt();
-                thrown = addException(thrown, new UnknownSQLException(ex));
+                exceptions.add(new UnknownSQLException(ex));
                 cancelFutures(restFutures);
             } catch (final ExecutionException ex) {
-                thrown = addException(thrown, toException(ex));
+                exceptions.add(toException(ex));
             } catch (final CancellationException ignored) {
                 continue;
             }
         }
-        if (null != thrown) {
-            throwException(thrown);
-        }
-        return result;
-    }
-    
-    private Exception addException(@Nullable final Exception previousException, final Exception currentException) {
-        if (null == previousException) {
-            return currentException;
-        }
-        previousException.addSuppressed(currentException);
-        return previousException;
+        throwIfNotEmpty(exceptions);
     }
     
     private <O> void cancelFutures(final Collection<Future<Collection<O>>> futures) {
@@ -163,6 +149,21 @@ public final class ExecutorEngine implements AutoCloseable {
     
     private Exception toException(final ExecutionException exception) {
         return exception.getCause() instanceof SQLException ? (SQLException) exception.getCause() : new UnknownSQLException(exception);
+    }
+    
+    private void throwIfNotEmpty(final Collection<Exception> exceptions) throws SQLException {
+        if (exceptions.isEmpty()) {
+            return;
+        }
+        Iterator<Exception> iterator = exceptions.iterator();
+        Exception primaryException = iterator.next();
+        while (iterator.hasNext()) {
+            Exception each = iterator.next();
+            if (primaryException != each) {
+                primaryException.addSuppressed(each);
+            }
+        }
+        throwException(primaryException);
     }
     
     private void throwException(final Exception exception) throws SQLException {

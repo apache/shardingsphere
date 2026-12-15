@@ -39,6 +39,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -46,6 +47,7 @@ import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.Mockito.mock;
 
 class ExecutorEngineTest {
@@ -143,6 +145,7 @@ class ExecutorEngineTest {
         CountDownLatch asyncRelease = new CountDownLatch(1);
         CountDownLatch syncThrown = new CountDownLatch(1);
         AtomicBoolean asyncCompleted = new AtomicBoolean(false);
+        AtomicReference<Thread> trunkThread = new AtomicReference<>();
         SQLException expected = new SQLException("sync");
         ExecutorCallback<Object, String> throwingFirstCallback = (inputs, isTrunkThread, processId) -> {
             try {
@@ -165,9 +168,13 @@ class ExecutorEngineTest {
         };
         ExecutorService executorService = Executors.newSingleThreadExecutor();
         try {
-            Future<List<String>> future = executorService.submit(() -> executorEngine.execute(executionGroupContext, throwingFirstCallback, blockingCallback, false));
+            Future<List<String>> future = executorService.submit(() -> {
+                trunkThread.set(Thread.currentThread());
+                return executorEngine.execute(executionGroupContext, throwingFirstCallback, blockingCallback, false);
+            });
             assertTrue(asyncStarted.await(30L, TimeUnit.SECONDS));
             assertTrue(syncThrown.await(30L, TimeUnit.SECONDS));
+            awaitJoinPoint(trunkThread.get(), future);
             assertFalse(future.isDone());
             asyncRelease.countDown();
             ExecutionException actual = assertThrows(ExecutionException.class, future::get);
@@ -175,6 +182,46 @@ class ExecutorEngineTest {
             assertTrue(asyncCompleted.get());
         } finally {
             executorService.shutdownNow();
+            asyncRelease.countDown();
         }
+    }
+    
+    private void awaitJoinPoint(final Thread thread, final Future<?> future) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30L);
+        while (!future.isDone() && System.nanoTime() < deadline) {
+            Thread.State state = thread.getState();
+            if (Thread.State.WAITING == state || Thread.State.TIMED_WAITING == state) {
+                return;
+            }
+            TimeUnit.MILLISECONDS.sleep(10L);
+        }
+        fail("The trunk thread did not reach the async join point");
+    }
+    
+    @Test
+    void assertParallelExecutePropagatesReusedExceptionInstance() throws SQLException, InterruptedException {
+        CountDownLatch asyncStarted = new CountDownLatch(1);
+        CountDownLatch syncThrown = new CountDownLatch(1);
+        SQLException expected = new SQLException("shared");
+        ExecutorCallback<Object, String> throwingFirstCallback = (inputs, isTrunkThread, processId) -> {
+            try {
+                asyncStarted.await(30L, TimeUnit.SECONDS);
+            } catch (final InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            syncThrown.countDown();
+            throw expected;
+        };
+        ExecutorCallback<Object, String> throwingCallback = (inputs, isTrunkThread, processId) -> {
+            asyncStarted.countDown();
+            try {
+                syncThrown.await(30L, TimeUnit.SECONDS);
+            } catch (final InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            throw expected;
+        };
+        SQLException actual = assertThrows(SQLException.class, () -> executorEngine.execute(executionGroupContext, throwingFirstCallback, throwingCallback, false));
+        assertThat(actual, sameInstance(expected));
     }
 }
