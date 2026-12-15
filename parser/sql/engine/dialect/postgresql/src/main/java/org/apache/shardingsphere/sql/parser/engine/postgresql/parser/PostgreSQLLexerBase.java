@@ -20,40 +20,37 @@ package org.apache.shardingsphere.sql.parser.engine.postgresql.parser;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.Lexer;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
-
 /**
  * SQL lexer base for PostgreSQL.
  */
 public abstract class PostgreSQLLexerBase extends Lexer {
     
-    private final Deque<String> tags = new ArrayDeque<>();
+    private String dollarQuoteDelimiter;
     
     protected PostgreSQLLexerBase(final CharStream input) {
         super(input);
     }
     
     /**
-     * Push tag.
+     * Record the opening dollar quote delimiter.
      */
     public void pushTag() {
-        tags.push(getText());
+        dollarQuoteDelimiter = getText();
     }
     
     /**
-     * Judge is tag.
+     * Check whether the text matches the opening dollar quote delimiter.
      *
-     * @return is tag
+     * @return whether the text matches the opening delimiter
      */
     public boolean isTag() {
-        return getText().equals(tags.peek());
+        return getText().equals(dollarQuoteDelimiter);
     }
     
     /**
-     * Pop tag.
+     * Clear the opening dollar quote delimiter.
      */
     public void popTag() {
-        tags.pop();
+        dollarQuoteDelimiter = null;
     }
 }
