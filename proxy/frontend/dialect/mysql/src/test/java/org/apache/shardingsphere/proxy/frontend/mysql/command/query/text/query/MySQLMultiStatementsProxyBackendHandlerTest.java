@@ -271,8 +271,7 @@ class MySQLMultiStatementsProxyBackendHandlerTest {
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
     void assertExecuteWithDuplicateProductionFragments() throws SQLException {
-        String sql = "INSERT INTO t (id, v) VALUES (1, 1), (2, 1) ON DUPLICATE KEY UPDATE v = 2;"
-                + "INSERT INTO t (id, v) VALUES (3, 1), (2, 1) ON DUPLICATE KEY UPDATE v = 2";
+        String sql = "INSERT INTO t (id, v) VALUES (1, 1), (2, 1) ON DUPLICATE KEY UPDATE v = 2;" + "INSERT INTO t (id, v) VALUES (3, 1), (2, 1) ON DUPLICATE KEY UPDATE v = 2";
         ConnectionSession connectionSession = mockConnectionSession();
         UpdateStatement expectedStatement = mock(UpdateStatement.class);
         ContextManager contextManager = mockContextManager(true);
@@ -380,11 +379,9 @@ class MySQLMultiStatementsProxyBackendHandlerTest {
     
     private List<Collection<ExecutionUnit>> createDuplicateProductionExecutionUnits() {
         List<Collection<ExecutionUnit>> result = new ArrayList<>(2);
-        result.add(Arrays.asList(
-                new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (2, 1) ON DUPLICATE KEY UPDATE v = 2", Collections.emptyList())),
+        result.add(Arrays.asList(new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (2, 1) ON DUPLICATE KEY UPDATE v = 2", Collections.emptyList())),
                 new ExecutionUnit("shadow_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (1, 1) ON DUPLICATE KEY UPDATE v = 2", Collections.emptyList()))));
-        result.add(Arrays.asList(
-                new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (2, 1) ON DUPLICATE KEY UPDATE v = 2", Collections.emptyList())),
+        result.add(Arrays.asList(new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (2, 1) ON DUPLICATE KEY UPDATE v = 2", Collections.emptyList())),
                 new ExecutionUnit("shadow_ds", new SQLUnit("INSERT INTO t (id, v) VALUES (3, 1) ON DUPLICATE KEY UPDATE v = 3", Collections.emptyList()))));
         return result;
     }
