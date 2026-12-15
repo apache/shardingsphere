@@ -148,8 +148,7 @@ class BatchPreparedStatementExecutorTest {
         when(preparedStatement1.executeBatch()).thenReturn(new int[]{Statement.SUCCESS_NO_INFO, Statement.SUCCESS_NO_INFO});
         when(preparedStatement2.executeBatch()).thenReturn(new int[]{Statement.SUCCESS_NO_INFO, Statement.SUCCESS_NO_INFO});
         setExecutionGroups(Arrays.asList(preparedStatement1, preparedStatement2));
-        assertThat(executor.executeBatch(Arrays.asList(sqlStatementContext, sqlStatementContext), Arrays.asList(false, false)),
-                is(new int[]{Statement.SUCCESS_NO_INFO, Statement.SUCCESS_NO_INFO}));
+        assertThat(executor.executeBatch(Arrays.asList(sqlStatementContext, sqlStatementContext), Arrays.asList(false, false)), is(new int[]{Statement.SUCCESS_NO_INFO, Statement.SUCCESS_NO_INFO}));
     }
     
     @Test
@@ -159,8 +158,7 @@ class BatchPreparedStatementExecutorTest {
         when(preparedStatement1.executeBatch()).thenReturn(new int[]{1, 1});
         when(preparedStatement2.executeBatch()).thenReturn(new int[]{Statement.SUCCESS_NO_INFO, Statement.SUCCESS_NO_INFO});
         setExecutionGroups(Arrays.asList(preparedStatement1, preparedStatement2));
-        assertThat(executor.executeBatch(Arrays.asList(sqlStatementContext, sqlStatementContext), Arrays.asList(false, false)),
-                is(new int[]{Statement.SUCCESS_NO_INFO, Statement.SUCCESS_NO_INFO}));
+        assertThat(executor.executeBatch(Arrays.asList(sqlStatementContext, sqlStatementContext), Arrays.asList(false, false)), is(new int[]{Statement.SUCCESS_NO_INFO, Statement.SUCCESS_NO_INFO}));
     }
     
     @Test
@@ -170,8 +168,7 @@ class BatchPreparedStatementExecutorTest {
         when(preparedStatement1.executeBatch()).thenReturn(new int[]{1, 1});
         when(preparedStatement2.executeBatch()).thenReturn(new int[]{Statement.EXECUTE_FAILED, Statement.EXECUTE_FAILED});
         setExecutionGroups(Arrays.asList(preparedStatement1, preparedStatement2));
-        assertThat(executor.executeBatch(Arrays.asList(sqlStatementContext, sqlStatementContext), Arrays.asList(false, false)),
-                is(new int[]{Statement.EXECUTE_FAILED, Statement.EXECUTE_FAILED}));
+        assertThat(executor.executeBatch(Arrays.asList(sqlStatementContext, sqlStatementContext), Arrays.asList(false, false)), is(new int[]{Statement.EXECUTE_FAILED, Statement.EXECUTE_FAILED}));
     }
     
     @Test

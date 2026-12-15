@@ -105,11 +105,10 @@ public final class EncryptInsertValuesTokenGenerator implements OptionalSQLToken
     private void processPreviousSQLToken(final InsertStatementContext insertStatementContext, final InsertValuesToken insertValuesToken) {
         String tableName = insertStatementContext.getSqlStatement().getTable().map(optional -> optional.getTableName().getIdentifier().getValue()).orElse("");
         EncryptTable encryptTable = rule.getEncryptTable(tableName);
-        int count = 0;
         String schemaName = insertStatementContext.getTablesContext().getSchemaName().orElseGet(database::getDefaultSchemaName);
+        Iterator<InsertValue> insertValueIterator = insertValuesToken.getInsertValues().iterator();
         for (InsertValueContext each : insertStatementContext.getInsertValueContexts()) {
-            applyInsertColumnTokens(insertValuesToken.getInsertValues().get(count), encryptToken(schemaName, encryptTable, insertStatementContext, each));
-            count++;
+            applyInsertColumnTokens(insertValueIterator.next(), encryptToken(schemaName, encryptTable, insertStatementContext, each));
         }
     }
     

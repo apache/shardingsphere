@@ -42,9 +42,11 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.proxy.backend.connector.ProxyDatabaseConnectionManager;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.statement.JDBCBackendStatement;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyBackendTransactionManager;
 import org.apache.shardingsphere.proxy.backend.context.BackendExecutorContext;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
+import org.apache.shardingsphere.proxy.backend.session.transaction.TransactionStatus;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.assignment.SetAssignmentSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableNameSegment;
@@ -59,6 +61,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
 import org.mockito.Mock;
+import org.mockito.MockedConstruction;
 import org.mockito.internal.configuration.plugins.Plugins;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -71,6 +74,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Properties;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -86,6 +90,9 @@ import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
@@ -192,6 +199,39 @@ class PostgreSQLBatchedStatementsExecutorTest {
         inOrder.verify(preparedStatement).addBatch();
         inOrder.verify(preparedStatement).executeBatch();
         inOrder.verify(preparedStatement).close();
+    }
+    
+    @Test
+    void assertExecuteSplitBatchRollsBackWhenExecutionFails() throws SQLException, ReflectiveOperationException {
+        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
+        when(connection.getMetaData().getURL()).thenReturn("jdbc:mysql://127.0.0.1/db");
+        when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any(ConnectionMode.class))).thenReturn(Collections.singletonList(connection));
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        when(preparedStatement.getConnection()).thenReturn(connection);
+        when(preparedStatement.executeBatch()).thenThrow(new SQLException("fail"));
+        when(backendStatement.createStorageResource(any(ExecutionUnit.class), eq(connection), anyInt(), any(ConnectionMode.class), any(StatementOption.class), nullable(DatabaseType.class)))
+                .thenReturn(preparedStatement);
+        ContextManager contextManager = mockContextManager(mysqlDatabaseType);
+        ConnectionSession connectionSession = mockConnectionSession();
+        when(connectionSession.isAutoCommit()).thenReturn(true);
+        ConnectionContext connectionContext = mock(ConnectionContext.class, RETURNS_DEEP_STUBS);
+        when(connectionContext.getTransactionContext().getTransactionType()).thenReturn(Optional.of("XA"));
+        when(connectionSession.getConnectionContext()).thenReturn(connectionContext);
+        when(connectionSession.getTransactionStatus()).thenReturn(mock(TransactionStatus.class));
+        PostgreSQLServerPreparedStatement postgresqlPreparedStatement = new PostgreSQLServerPreparedStatement("UPDATE t SET col = ? WHERE id = ?", mockUpdateStatementContext(),
+                new HintValueContext(), Arrays.asList(PostgreSQLBinaryColumnType.INT4, PostgreSQLBinaryColumnType.VARCHAR), Arrays.asList(0, 1));
+        List<List<Object>> parameterSets = Collections.singletonList(Arrays.asList(10, "foo"));
+        initBackendExecutorContext(contextManager);
+        PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(connectionSession, postgresqlPreparedStatement, parameterSets);
+        Plugins.getMemberAccessor().set(PostgreSQLBatchedStatementsExecutor.class.getDeclaredField("multiExecutionUnits"), actual, true);
+        prepareExecutionUnitParameters(actual, parameterSets);
+        try (MockedConstruction<ProxyBackendTransactionManager> transactionManagers = mockConstruction(ProxyBackendTransactionManager.class)) {
+            assertThrows(SQLException.class, actual::executeBatch);
+            ProxyBackendTransactionManager transactionManager = transactionManagers.constructed().get(0);
+            verify(transactionManager).begin();
+            verify(transactionManager).rollback();
+            verify(transactionManager, never()).commit();
+        }
     }
     
     @SuppressWarnings("unchecked")

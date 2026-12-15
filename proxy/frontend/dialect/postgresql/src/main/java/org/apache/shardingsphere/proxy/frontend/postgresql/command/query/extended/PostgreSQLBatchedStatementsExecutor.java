@@ -45,6 +45,7 @@ import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.mode.metadata.MetaDataContexts;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.statement.JDBCBackendStatement;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyBackendTransactionManager;
 import org.apache.shardingsphere.proxy.backend.context.BackendExecutorContext;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
@@ -85,6 +86,8 @@ public final class PostgreSQLBatchedStatementsExecutor {
     
     private ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext;
     
+    private boolean multiExecutionUnits;
+    
     public PostgreSQLBatchedStatementsExecutor(final ConnectionSession connectionSession, final PostgreSQLServerPreparedStatement preparedStatement, final List<List<Object>> parameterSets) {
         jdbcExecutor = new JDBCExecutor(BackendExecutorContext.getInstance().getExecutorEngine(), connectionSession.getConnectionContext());
         this.connectionSession = connectionSession;
@@ -97,6 +100,7 @@ public final class PostgreSQLBatchedStatementsExecutor {
             List<Object> firstGroupOfParam = parameterSetsIterator.next();
             sqlStatementContext = createSQLStatementContext(firstGroupOfParam, preparedStatement.getHintValueContext());
             executionContext = createExecutionContext(createQueryContext(sqlStatementContext, firstGroupOfParam, preparedStatement.getHintValueContext()));
+            multiExecutionUnits = executionContext.getExecutionUnits().size() > 1;
             for (ExecutionUnit each : executionContext.getExecutionUnits()) {
                 executionUnitParams.computeIfAbsent(each, unused -> new LinkedList<>()).add(each.getSqlUnit().getParameters());
             }
@@ -121,6 +125,7 @@ public final class PostgreSQLBatchedStatementsExecutor {
                 ((ParameterAware) sqlStatementContext).bindParameters(eachGroupOfParam);
             }
             ExecutionContext eachExecutionContext = createExecutionContext(createQueryContext(sqlStatementContext, eachGroupOfParam, hintValueContext));
+            multiExecutionUnits = multiExecutionUnits || eachExecutionContext.getExecutionUnits().size() > 1;
             for (ExecutionUnit each : eachExecutionContext.getExecutionUnits()) {
                 executionUnitParams.computeIfAbsent(each, unused -> new LinkedList<>()).add(each.getSqlUnit().getParameters());
             }
@@ -145,6 +150,13 @@ public final class PostgreSQLBatchedStatementsExecutor {
      */
     public int executeBatch() throws SQLException {
         connectionSession.getDatabaseConnectionManager().handleAutoCommit();
+        ShardingSphereDatabase database = metaDataContexts.getMetaData().getDatabase(connectionSession.getUsedDatabaseName());
+        return ProxyBackendTransactionManager.isNeedImplicitCommitTransaction(connectionSession, preparedStatement.getSqlStatementContext().getSqlStatement(), multiExecutionUnits)
+                ? ProxyBackendTransactionManager.executeWithImplicitCommitTransaction(connectionSession.getDatabaseConnectionManager(), database, this::doExecuteBatch)
+                : doExecuteBatch();
+    }
+    
+    private int doExecuteBatch() throws SQLException {
         addBatchedParametersToPreparedStatements();
         return executeBatchedPreparedStatements();
     }

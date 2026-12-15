@@ -18,14 +18,22 @@
 package org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction;
 
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.database.exception.core.SQLExceptionTransformEngine;
+import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.session.connection.transaction.TransactionConnectionContext;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
 import org.apache.shardingsphere.proxy.backend.connector.ProxyDatabaseConnectionManager;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
+import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
+import org.apache.shardingsphere.proxy.backend.session.transaction.TransactionStatus;
 import org.apache.shardingsphere.proxy.backend.util.TransactionUtils;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DMLStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.transaction.ShardingSphereTransactionManagerEngine;
 import org.apache.shardingsphere.transaction.api.TransactionType;
+import org.apache.shardingsphere.transaction.implicit.ImplicitTransactionCallback;
 import org.apache.shardingsphere.transaction.rule.TransactionRule;
 import org.apache.shardingsphere.transaction.savepoint.ConnectionSavepointManager;
 import org.apache.shardingsphere.transaction.spi.ShardingSphereDistributedTransactionManager;
@@ -70,6 +78,54 @@ public final class ProxyBackendTransactionManager {
             distributedTransactionManager = null == engine ? null : engine.getTransactionManager(transactionType);
         }
         transactionHooks = OrderedSPILoader.getServices(TransactionHook.class, ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getRules());
+    }
+    
+    /**
+     * Judge whether implicit commit transaction is required.
+     *
+     * @param connectionSession connection session
+     * @param sqlStatement SQL statement
+     * @param multiExecutionUnits whether multiple execution units exist
+     * @return whether implicit commit transaction is required
+     */
+    public static boolean isNeedImplicitCommitTransaction(final ConnectionSession connectionSession, final SQLStatement sqlStatement, final boolean multiExecutionUnits) {
+        if (!connectionSession.isAutoCommit()) {
+            return false;
+        }
+        TransactionType transactionType = TransactionUtils.getTransactionType(connectionSession.getConnectionContext().getTransactionContext());
+        TransactionStatus transactionStatus = connectionSession.getTransactionStatus();
+        return multiExecutionUnits && TransactionType.isDistributedTransaction(transactionType) && !transactionStatus.isInTransaction() && isWriteDMLStatement(sqlStatement);
+    }
+    
+    private static boolean isWriteDMLStatement(final SQLStatement sqlStatement) {
+        return sqlStatement instanceof DMLStatement && !(sqlStatement instanceof SelectStatement);
+    }
+    
+    /**
+     * Execute with implicit commit transaction.
+     *
+     * @param databaseConnectionManager database connection manager
+     * @param database database
+     * @param callback implicit transaction callback
+     * @param <T> type of return value
+     * @return execution result
+     * @throws SQLException SQL exception
+     */
+    public static <T> T executeWithImplicitCommitTransaction(final ProxyDatabaseConnectionManager databaseConnectionManager, final ShardingSphereDatabase database,
+                                                             final ImplicitTransactionCallback<T> callback) throws SQLException {
+        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
+        T result;
+        try {
+            transactionManager.begin();
+            result = callback.execute();
+            transactionManager.commit();
+            // CHECKSTYLE:OFF
+        } catch (final Exception ex) {
+            // CHECKSTYLE:ON
+            transactionManager.rollback();
+            throw SQLExceptionTransformEngine.toSQLException(ex, database.getProtocolType());
+        }
+        return result;
     }
     
     /**

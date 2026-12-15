@@ -63,6 +63,7 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -143,9 +144,10 @@ class ShadowSQLRouterTest {
     
     @Test
     void assertDecorateRouteContextForInsertValuesWithReturning() {
-        InsertStatementContext insertStatementContext = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
+        InsertStatementContext insertStatementContext = mockInsertStatementContext(1, 0, 1);
         when(insertStatementContext.getSqlStatement().getReturning()).thenReturn(Optional.of(mock(ReturningSegment.class)));
         QueryContext queryContext = mockInsertQueryContext(insertStatementContext, false);
+        mockShadowRuleForInsert(createMatchValueAlgorithm(1));
         RouteContext routeContext = createInsertRouteContext();
         sqlRouter.decorateRouteContext(routeContext, queryContext, mock(ShardingSphereDatabase.class), rule, Collections.singleton("foo_tbl"), new ConfigurationProperties(new Properties()));
         assertThat(routeContext.getRouteUnits().size(), is(1));
@@ -154,10 +156,11 @@ class ShadowSQLRouterTest {
     
     @Test
     void assertDecorateRouteContextForInsertValuesWithOutput() {
-        InsertStatementContext insertStatementContext = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
+        InsertStatementContext insertStatementContext = mockInsertStatementContext(1, 0, 1);
         when(insertStatementContext.getSqlStatement().getReturning()).thenReturn(Optional.empty());
         when(insertStatementContext.getSqlStatement().getOutput()).thenReturn(Optional.of(mock(OutputSegment.class)));
         QueryContext queryContext = mockInsertQueryContext(insertStatementContext, false);
+        mockShadowRuleForInsert(createMatchValueAlgorithm(1));
         RouteContext routeContext = createInsertRouteContext();
         sqlRouter.decorateRouteContext(routeContext, queryContext, mock(ShardingSphereDatabase.class), rule, Collections.singleton("foo_tbl"), new ConfigurationProperties(new Properties()));
         assertThat(routeContext.getRouteUnits().size(), is(1));
@@ -180,13 +183,13 @@ class ShadowSQLRouterTest {
     
     private InsertStatementContext mockInsertStatementContext(final Object... fooTypes) {
         InsertStatementContext result = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
-        when(result.getTablesContext().getTableNames()).thenReturn(Collections.singletonList("foo_tbl"));
-        when(result.getInsertColumnNames()).thenReturn(Arrays.asList("foo_id", "foo_type"));
+        lenient().when(result.getTablesContext().getTableNames()).thenReturn(Collections.singletonList("foo_tbl"));
+        lenient().when(result.getInsertColumnNames()).thenReturn(Arrays.asList("foo_id", "foo_type"));
         Collection<InsertValueContext> insertValueContexts = new ArrayList<>(fooTypes.length);
         for (Object each : fooTypes) {
             insertValueContexts.add(createInsertValueContext(each));
         }
-        when(result.getInsertValueContexts()).thenReturn(new ArrayList<>(insertValueContexts));
+        lenient().when(result.getInsertValueContexts()).thenReturn(new ArrayList<>(insertValueContexts));
         when(result.getSqlStatement().getReturning()).thenReturn(Optional.empty());
         return result;
     }
@@ -210,17 +213,17 @@ class ShadowSQLRouterTest {
     
     @SuppressWarnings("unchecked")
     private void mockShadowRuleForInsert(final ColumnShadowAlgorithm<Comparable<?>>... algorithms) {
-        when(rule.filterShadowTables(Collections.singleton("foo_tbl"))).thenReturn(Collections.singletonList("foo_tbl"));
-        when(rule.getShadowColumnNames(ShadowOperationType.INSERT, "foo_tbl")).thenReturn(Collections.singletonList("foo_type"));
-        when(rule.getColumnShadowAlgorithms(ShadowOperationType.INSERT, "foo_tbl", "foo_type")).thenReturn(Arrays.asList(algorithms));
-        when(rule.findProductionDataSourceName("foo_logic_ds")).thenReturn(Optional.of("foo_prod_ds"));
-        when(rule.getShadowDataSourceMappings("foo_tbl")).thenReturn(Collections.singletonMap("foo_prod_ds", "foo_shadow_ds"));
+        lenient().when(rule.filterShadowTables(Collections.singleton("foo_tbl"))).thenReturn(Collections.singletonList("foo_tbl"));
+        lenient().when(rule.getShadowColumnNames(ShadowOperationType.INSERT, "foo_tbl")).thenReturn(Collections.singletonList("foo_type"));
+        lenient().when(rule.getColumnShadowAlgorithms(ShadowOperationType.INSERT, "foo_tbl", "foo_type")).thenReturn(Arrays.asList(algorithms));
+        lenient().when(rule.findProductionDataSourceName("foo_logic_ds")).thenReturn(Optional.of("foo_prod_ds"));
+        lenient().when(rule.getShadowDataSourceMappings("foo_tbl")).thenReturn(Collections.singletonMap("foo_prod_ds", "foo_shadow_ds"));
     }
     
     @SuppressWarnings("unchecked")
     private ColumnShadowAlgorithm<Comparable<?>> createMatchValueAlgorithm(final Object matchedValue) {
         ColumnShadowAlgorithm<Comparable<?>> result = mock(ColumnShadowAlgorithm.class);
-        when(result.isShadow(any())).thenAnswer(invocation -> {
+        lenient().when(result.isShadow(any())).thenAnswer(invocation -> {
             PreciseColumnShadowValue<Comparable<?>> shadowValue = invocation.getArgument(0);
             return matchedValue.equals(shadowValue.getValue());
         });
@@ -229,7 +232,7 @@ class ShadowSQLRouterTest {
     
     private InsertValueContext createInsertValueContext(final Object fooType) {
         InsertValueContext result = mock(InsertValueContext.class);
-        when(result.getLiteralValue(1)).thenReturn(Optional.of(fooType));
+        lenient().when(result.getLiteralValue(1)).thenReturn(Optional.of(fooType));
         return result;
     }
 }

@@ -31,6 +31,10 @@ import org.apache.shardingsphere.shadow.spi.column.ColumnShadowAlgorithm;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
 
 /**
  * Shadow insert value route decider.
@@ -56,30 +60,41 @@ public final class ShadowInsertValueRouteDecider {
      * @return shadow routing flags ordered by insert value
      */
     public Collection<Boolean> decide() {
+        Map<String, Integer> columnIndexes = new LinkedHashMap<>();
+        List<String> insertColumnNames = new ArrayList<>(sqlStatementContext.getInsertColumnNames());
+        for (String each : rule.getShadowColumnNames(ShadowOperationType.INSERT, tableName)) {
+            if (!columnIndexes.containsKey(each)) {
+                columnIndexes.put(each, insertColumnNames.indexOf(each));
+            }
+        }
+        Map<String, Collection<ColumnShadowAlgorithm<Comparable<?>>>> columnAlgorithms = new LinkedHashMap<>();
+        for (Entry<String, Integer> entry : columnIndexes.entrySet()) {
+            if (entry.getValue() >= 0) {
+                columnAlgorithms.put(entry.getKey(), rule.getColumnShadowAlgorithms(ShadowOperationType.INSERT, tableName, entry.getKey()));
+            }
+        }
         Collection<Boolean> result = new ArrayList<>(sqlStatementContext.getInsertValueContexts().size());
         for (InsertValueContext each : sqlStatementContext.getInsertValueContexts()) {
-            result.add(isShadow(each));
+            result.add(isShadow(each, columnIndexes, columnAlgorithms));
         }
         return result;
     }
     
-    private boolean isShadow(final InsertValueContext insertValueContext) {
-        for (String each : rule.getShadowColumnNames(ShadowOperationType.INSERT, tableName)) {
-            if (isMatchAnyColumnShadowAlgorithm(insertValueContext, each)) {
+    private boolean isShadow(final InsertValueContext insertValueContext, final Map<String, Integer> columnIndexes,
+                             final Map<String, Collection<ColumnShadowAlgorithm<Comparable<?>>>> columnAlgorithms) {
+        for (Entry<String, Collection<ColumnShadowAlgorithm<Comparable<?>>>> entry : columnAlgorithms.entrySet()) {
+            if (isMatchAnyColumnShadowAlgorithm(insertValueContext, columnIndexes.get(entry.getKey()), entry.getKey(), entry.getValue())) {
                 return true;
             }
         }
         return false;
     }
     
-    private boolean isMatchAnyColumnShadowAlgorithm(final InsertValueContext insertValueContext, final String shadowColumnName) {
-        int columnIndex = sqlStatementContext.getInsertColumnNames().indexOf(shadowColumnName);
-        if (columnIndex < 0) {
-            return false;
-        }
+    private boolean isMatchAnyColumnShadowAlgorithm(final InsertValueContext insertValueContext, final int columnIndex, final String shadowColumnName,
+                                                    final Collection<ColumnShadowAlgorithm<Comparable<?>>> shadowAlgorithms) {
         Comparable<?> columnValue = getColumnValue(insertValueContext, columnIndex);
         ShadowCondition shadowCondition = new ShadowCondition(tableName, ShadowOperationType.INSERT, new ShadowColumnCondition(tableName, shadowColumnName, Collections.singletonList(columnValue)));
-        for (ColumnShadowAlgorithm<Comparable<?>> each : rule.getColumnShadowAlgorithms(ShadowOperationType.INSERT, tableName, shadowColumnName)) {
+        for (ColumnShadowAlgorithm<Comparable<?>> each : shadowAlgorithms) {
             if (ColumnShadowAlgorithmDeterminer.isShadow(each, shadowCondition)) {
                 return true;
             }

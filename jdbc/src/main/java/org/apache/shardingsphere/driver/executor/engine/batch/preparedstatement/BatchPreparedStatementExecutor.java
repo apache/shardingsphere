@@ -190,8 +190,7 @@ public final class BatchPreparedStatementExecutor {
         return result;
     }
     
-    private void accumulate(final int[] executeResult, final int[] addBatchCounts, final boolean[] initialized,
-                            final boolean[] accumulateFlags, final JDBCExecutionUnit executionUnit) {
+    private void accumulate(final int[] executeResult, final int[] addBatchCounts, final boolean[] initialized, final boolean[] accumulateFlags, final JDBCExecutionUnit executionUnit) {
         for (Entry<Integer, Integer> entry : getJDBCAndActualAddBatchCallTimesMap(executionUnit).entrySet()) {
             int batchIndex = entry.getKey();
             if (!accumulateFlags[batchIndex] && initialized[batchIndex]) {
@@ -223,6 +222,16 @@ public final class BatchPreparedStatementExecutor {
             }
         }
         return Collections.emptyMap();
+    }
+    
+    /**
+     * Get add batch count.
+     *
+     * @param executionUnit execution unit
+     * @return add batch count
+     */
+    public int getAddBatchCount(final JDBCExecutionUnit executionUnit) {
+        return getJDBCAndActualAddBatchCallTimesMap(executionUnit).size();
     }
     
     private boolean isSameDataSourceAndSQL(final BatchExecutionUnit batchExecutionUnit, final JDBCExecutionUnit jdbcExecutionUnit) {

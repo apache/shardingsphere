@@ -31,6 +31,7 @@ import java.sql.Statement;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ShadowPreparedStatementTest extends AbstractShadowDriverTest {
     
@@ -51,6 +52,8 @@ class ShadowPreparedStatementTest extends AbstractShadowDriverTest {
     private static final String MIXED_BATCH_INSERT_WITH_SKIP_REWRITE_SQL = "/* SHARDINGSPHERE_HINT: SKIP_SQL_REWRITE=true */ " + MIXED_BATCH_INSERT_SQL;
     
     private static final String TWO_ROWS_BATCH_INSERT_SQL = "INSERT INTO t_encrypt (id, cipher_pwd, plain_pwd) VALUES (?, ?, ?), (?, ?, ?)";
+    
+    private static final String BATCH_UPSERT_SQL = "INSERT INTO t_encrypt (id, cipher_pwd, plain_pwd) VALUES (?, ?, ?), (?, ?, ?) ON DUPLICATE KEY UPDATE plain_pwd = ?";
     
     @AfterEach
     void clean() throws SQLException {
@@ -147,6 +150,37 @@ class ShadowPreparedStatementTest extends AbstractShadowDriverTest {
         assertThat(actual[1], is(2));
         assertInsertedIds("shadow_jdbc_1", 1);
         assertInsertedIds("shadow_jdbc_0", 2, 3, 4);
+    }
+    
+    @Test
+    void assertInsertBatchPreservesOrderAcrossSplitShapesCase() throws SQLException {
+        try (PreparedStatement preparedStatement = getShadowDataSource().getConnection().prepareStatement(BATCH_UPSERT_SQL)) {
+            setBatchUpsertParameters(preparedStatement, 1, "one", 2, "one", "one");
+            preparedStatement.addBatch();
+            setBatchUpsertParameters(preparedStatement, 2, "two", 3, "two", "two");
+            preparedStatement.addBatch();
+            setBatchUpsertParameters(preparedStatement, 1, "three", 2, "three", "three");
+            preparedStatement.addBatch();
+            assertThat(preparedStatement.executeBatch().length, is(3));
+        }
+        try (
+                Connection connection = getActualDataSources().get("shadow_jdbc_0").getConnection();
+                Statement statement = connection.createStatement();
+                ResultSet resultSet = statement.executeQuery("SELECT plain_pwd FROM t_encrypt WHERE id = 2")) {
+            assertTrue(resultSet.next());
+            assertThat(resultSet.getString(1), is("three"));
+        }
+    }
+    
+    private void setBatchUpsertParameters(final PreparedStatement preparedStatement, final int firstId, final String firstPlain,
+                                          final int secondId, final String secondPlain, final String updatedPlain) throws SQLException {
+        preparedStatement.setObject(1, firstId);
+        preparedStatement.setString(2, "cipher");
+        preparedStatement.setString(3, firstPlain);
+        preparedStatement.setObject(4, secondId);
+        preparedStatement.setString(5, "cipher");
+        preparedStatement.setString(6, secondPlain);
+        preparedStatement.setString(7, updatedPlain);
     }
     
     private void setInsertParameters(final PreparedStatement preparedStatement, final int firstId, final int secondId) throws SQLException {

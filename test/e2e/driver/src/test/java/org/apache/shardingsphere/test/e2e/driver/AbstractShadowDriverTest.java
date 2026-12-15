@@ -25,6 +25,7 @@ import org.junit.jupiter.api.BeforeAll;
 import javax.sql.DataSource;
 import java.io.File;
 import java.io.IOException;
+import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -70,7 +71,8 @@ public abstract class AbstractShadowDriverTest extends AbstractDriverTest {
     protected final void assertInsertedIds(final String dataSourceName, final Integer... expectedIds) throws SQLException {
         Collection<Integer> actualIds = new LinkedList<>();
         try (
-                Statement statement = getActualDataSources().get(dataSourceName).getConnection().createStatement();
+                Connection connection = getActualDataSources().get(dataSourceName).getConnection();
+                Statement statement = connection.createStatement();
                 ResultSet resultSet = statement.executeQuery("SELECT id FROM t_encrypt ORDER BY id")) {
             while (resultSet.next()) {
                 actualIds.add(resultSet.getInt("id"));

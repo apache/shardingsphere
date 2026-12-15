@@ -134,15 +134,6 @@ public final class DriverJDBCPushDownExecuteExecutor {
         }
     }
     
-    /**
-     * Judge whether the last execution splits one INSERT statement into multiple route units.
-     *
-     * @return is insert value split or not
-     */
-    public boolean isInsertValueSplit() {
-        return insertValueSplit;
-    }
-    
     private Collection<Statement> getStatements(final ExecutionGroup<JDBCExecutionUnit> executionGroup) {
         Collection<Statement> result = new LinkedList<>();
         for (JDBCExecutionUnit each : executionGroup.getInputs()) {
@@ -162,6 +153,15 @@ public final class DriverJDBCPushDownExecuteExecutor {
     private boolean isCurrentTransactionCommitRequired(final SQLStatement sqlStatement) {
         return !connection.getAutoCommit() && sqlStatement instanceof DDLStatement
                 && DDLCommitPolicy.COMMIT_CURRENT_TRANSACTION == new DatabaseTypeRegistry(sqlStatement.getDatabaseType()).getDialectDatabaseMetaData().getTransactionOption().getDDLCommitPolicy();
+    }
+    
+    /**
+     * Judge whether the last execution splits one INSERT statement into multiple route units.
+     *
+     * @return is insert value split or not
+     */
+    public boolean isInsertValueSplit() {
+        return insertValueSplit;
     }
     
     /**

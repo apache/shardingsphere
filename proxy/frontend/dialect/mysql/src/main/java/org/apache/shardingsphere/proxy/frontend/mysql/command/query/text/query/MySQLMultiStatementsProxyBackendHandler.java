@@ -46,6 +46,7 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.metadata.MetaDataContexts;
 import org.apache.shardingsphere.parser.rule.SQLParserRule;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.statement.JDBCBackendStatement;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyBackendTransactionManager;
 import org.apache.shardingsphere.proxy.backend.context.BackendExecutorContext;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
@@ -125,6 +126,24 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
             sqlStatementContexts.add(each.getSqlStatementContext());
             insertValueSplits.add(!each.getRouteContext().getRouteUnitInsertValueIndexes().isEmpty());
         }
+        return isNeedImplicitCommitTransaction(executionContexts)
+                ? ProxyBackendTransactionManager.executeWithImplicitCommitTransaction(connectionSession.getDatabaseConnectionManager(),
+                        metaDataContexts.getMetaData().getDatabase(connectionSession.getUsedDatabaseName()),
+                        () -> doExecuteMultiStatements(prepareEngine, executionContexts, sqlStatementContexts, insertValueSplits))
+                : doExecuteMultiStatements(prepareEngine, executionContexts, sqlStatementContexts, insertValueSplits);
+    }
+    
+    private boolean isNeedImplicitCommitTransaction(final Collection<ExecutionContext> executionContexts) {
+        for (ExecutionContext each : executionContexts) {
+            if (ProxyBackendTransactionManager.isNeedImplicitCommitTransaction(connectionSession, each.getSqlStatementContext().getSqlStatement(), each.getExecutionUnits().size() > 1)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    private ResponseHeader doExecuteMultiStatements(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine, final Collection<ExecutionContext> executionContexts,
+                                                    final Collection<SQLStatementContext> sqlStatementContexts, final Collection<Boolean> insertValueSplits) throws SQLException {
         ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext =
                 prepareEngine.prepare(connectionSession.getUsedDatabaseName(), executionContexts.iterator().next(), createExecutionUnits(),
                         new ExecutionGroupReportContext(connectionSession.getProcessId(), connectionSession.getUsedDatabaseName(), connectionSession.getConnectionContext().getGrantee()));
@@ -161,7 +180,9 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
     private void executeAddBatch(final ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext) throws SQLException {
         for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
             for (JDBCExecutionUnit unit : each.getInputs()) {
-                unit.getStorageResource().addBatch(unit.getExecutionUnit().getSqlUnit().getSql());
+                for (int i = 0; i < batchExecutor.getAddBatchCount(unit); i++) {
+                    unit.getStorageResource().addBatch(unit.getExecutionUnit().getSqlUnit().getSql());
+                }
             }
         }
     }

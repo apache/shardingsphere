@@ -41,15 +41,15 @@ public final class ShadowInsertValuesToken extends InsertValuesToken implements 
     }
     
     @Override
+    public String toString() {
+        return getAllInsertValues();
+    }
+    
+    @Override
     @HighFrequencyInvocation
     public String toString(final RouteUnit routeUnit) {
         Collection<Integer> insertValueIndexes = null == routeUnit ? null : dataSourceInsertValueIndexes.get(routeUnit.getDataSourceMapper().getActualName());
         return null == insertValueIndexes ? getAllInsertValues() : getInsertValues(insertValueIndexes);
-    }
-    
-    @Override
-    public String toString() {
-        return getAllInsertValues();
     }
     
     private String getInsertValues(final Collection<Integer> insertValueIndexes) {

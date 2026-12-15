@@ -128,8 +128,7 @@ public final class DriverExecutorFacade implements AutoCloseable {
                              final StatementExecuteUpdateCallback executeUpdateCallback, final StatementAddCallback addCallback, final StatementReplayCallback replayCallback) throws SQLException {
         insertValueSplit = false;
         SQLAuditEngine.audit(queryContext, database);
-        int result = updateExecutor.executeUpdate(database, queryContext, createDriverExecutionPrepareEngine(database, metaData, jdbcDriverType),
-                executeUpdateCallback, addCallback, replayCallback);
+        int result = updateExecutor.executeUpdate(database, queryContext, createDriverExecutionPrepareEngine(database, metaData, jdbcDriverType), executeUpdateCallback, addCallback, replayCallback);
         insertValueSplit = updateExecutor.isInsertValueSplit();
         return result;
     }
@@ -151,8 +150,7 @@ public final class DriverExecutorFacade implements AutoCloseable {
                            final StatementExecuteCallback executeCallback, final StatementAddCallback addCallback, final StatementReplayCallback replayCallback) throws SQLException {
         insertValueSplit = false;
         SQLAuditEngine.audit(queryContext, database);
-        boolean result = executeExecutor.execute(database, queryContext, createDriverExecutionPrepareEngine(database, metaData, jdbcDriverType),
-                executeCallback, addCallback, replayCallback);
+        boolean result = executeExecutor.execute(database, queryContext, createDriverExecutionPrepareEngine(database, metaData, jdbcDriverType), executeCallback, addCallback, replayCallback);
         insertValueSplit = executeExecutor.isInsertValueSplit();
         return result;
     }
