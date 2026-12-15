@@ -17,12 +17,12 @@
 
 lexer grammar OpenGaussStatementLexer;
 
-import ModeLexer;
-
-options {
-    superClass = OpenGaussLexerBase;
-}
+import DollarQuotedStringLexer;
 
 @header {
-    import org.apache.shardingsphere.sql.parser.engine.opengauss.parser.OpenGaussLexerBase;
+    import org.apache.shardingsphere.sql.parser.engine.core.DollarQuoteDelimiter;
+}
+
+@members {
+    private final DollarQuoteDelimiter dollarQuoteDelimiter = new DollarQuoteDelimiter();
 }

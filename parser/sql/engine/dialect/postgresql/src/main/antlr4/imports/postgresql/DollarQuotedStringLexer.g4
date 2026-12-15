@@ -15,13 +15,13 @@
  * limitations under the License.
  */
 
-lexer grammar ModeLexer;
+lexer grammar DollarQuotedStringLexer;
 
-import Symbol, OpenGaussKeyword, Keyword, Comments, Literals;
+import Symbol, PostgreSQLKeyword, Keyword, Comments, Literals;
 
 BEGIN_DOLLAR_STRING_CONSTANT
    : '$' TAG? '$'
-   {pushTag();} -> pushMode (DOLLAR_QUOTED_STRING_MODE)
+   {dollarQuoteDelimiter.record(getText());} -> pushMode (DOLLAR_QUOTED_STRING_MODE)
    ;
 
 fragment TAG
@@ -37,6 +37,6 @@ DOLLAR_TEXT
 
 END_DOLLAR_STRING_CONSTANT
    : ('$' TAG? '$')
-   {isTag()}?
-   {popTag();} -> popMode
+   {dollarQuoteDelimiter.matches(getText())}?
+   {dollarQuoteDelimiter.clear();} -> popMode
    ;
