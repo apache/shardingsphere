@@ -22,7 +22,7 @@ package org.apache.shardingsphere.sql.parser.engine.core;
  */
 public final class DollarQuoteDelimiter {
     
-    private String openingDelimiter;
+    private String delimiter;
     
     /**
      * Record the opening delimiter.
@@ -30,7 +30,7 @@ public final class DollarQuoteDelimiter {
      * @param text opening delimiter text
      */
     public void record(final String text) {
-        openingDelimiter = text;
+        delimiter = text;
     }
     
     /**
@@ -40,13 +40,13 @@ public final class DollarQuoteDelimiter {
      * @return whether the candidate matches the opening delimiter
      */
     public boolean matches(final String text) {
-        return text.equals(openingDelimiter);
+        return text.equals(delimiter);
     }
     
     /**
      * Clear the opening delimiter.
      */
     public void clear() {
-        openingDelimiter = null;
+        delimiter = null;
     }
 }
