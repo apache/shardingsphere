@@ -135,6 +135,20 @@ class FirebirdBlobParameterConverterTest {
     }
     
     @ParameterizedTest(name = "{0}")
+    @MethodSource("octetsArguments")
+    void assertConvertToOctets(final String name, final FirebirdBatchColumnDescriptor field, final byte[] content, final FirebirdReturnColumnPacket parameter, final byte[] expected) {
+        assertThat(new FirebirdBlobParameterConverter(UTF8).convert(content, field, parameter), is(expected));
+    }
+    
+    private static Stream<Arguments> octetsArguments() {
+        return Stream.of(
+                Arguments.of("varbinary_control_bytes", createField(0, NONE), new byte[]{'A', 0, '\n', 'B'}, createParameter(Types.VARBINARY, 10), new byte[]{'A', 0, '\n', 'B'}),
+                Arguments.of("binary_non_utf8", createField(0, NONE), new byte[]{(byte) 0xFF, 0}, createParameter(Types.BINARY, 2), new byte[]{(byte) 0xFF, 0}),
+                Arguments.of("text_blob_unknown_length", createField(1, WIN1251), new byte[]{(byte) 0xC0}, createParameter(Types.VARBINARY, null), new byte[]{(byte) 0xC0}),
+                Arguments.of("excess_zero_padding", createField(0, NONE), new byte[]{'A', 0, 0}, createParameter(Types.BINARY, 2), new byte[]{'A', 0}));
+    }
+    
+    @ParameterizedTest(name = "{0}")
     @MethodSource("integerArguments")
     void assertConvertToInteger(final String name, final int dataType, final String value, final Number expected) {
         assertThat(new FirebirdBlobParameterConverter(UTF8).convert(value.getBytes(StandardCharsets.US_ASCII), createField(1, UTF8), createParameter(dataType, null)), is(expected));
@@ -314,6 +328,8 @@ class FirebirdBlobParameterConverterTest {
                 Arguments.of("malformed_integer_suffix", createField(1, UTF8), new byte[]{'1', (byte) 0xFF}, createParameter(Types.INTEGER, null), UTF8, TransliterationFailedException.class),
                 Arguments.of("integer_transliteration", createField(1, UTF8), "é".getBytes(StandardCharsets.UTF_8), createParameter(Types.INTEGER, null), UTF8, TransliterationFailedException.class),
                 Arguments.of("blob_truncation", createField(1, UTF8), new byte[65536], createParameter(Types.VARCHAR, null), UTF8, BlobTruncationException.class),
+                Arguments.of("octets_blob_truncation", createField(0, NONE), new byte[65536], createParameter(Types.VARBINARY, null), UTF8, BlobTruncationException.class),
+                Arguments.of("octets_nonzero_overflow", createField(0, NONE), new byte[]{'A', ' ', 0}, createParameter(Types.VARBINARY, 1), UTF8, StringTruncationException.class),
                 Arguments.of("internal_filter", createField(2, NONE), new byte[]{1}, createParameter(Types.VARCHAR, 20), UTF8, UnsupportedBlobFilterException.class),
                 Arguments.of("missing_filter", createField(4, NONE), new byte[]{1}, createParameter(Types.VARCHAR, 20), UTF8, BlobFilterNotFoundException.class),
                 Arguments.of("integer_overflow", createField(1, UTF8), "2147483648".getBytes(StandardCharsets.US_ASCII), createParameter(Types.INTEGER, null), UTF8, NumericOutOfRangeException.class),

@@ -53,7 +53,8 @@ import java.util.Optional;
  *
  * <p>Mirrors how Firebird moves a BLOB value of a client message to the statement parameter: {@code mapInOut}, {@code blb::move} and {@code move_to_string}.
  * A text BLOB is moved to a text BLOB parameter with transliteration between two different real character sets.
- * A BLOB is moved to another type as text read through the BLOB filter to the parameter character set, or to ASCII for other types, and the text is converted to the parameter type.
+ * A BLOB is moved to an OCTETS parameter as raw bytes.
+ * Other non-BLOB parameters receive text read through the BLOB filter in the parameter character set or ASCII before conversion to the parameter type.
  * Firebird describes text parameters in the character set of the connection if it is a real one; otherwise the text keeps the character set of the BLOB.
  * Integer and BOOLEAN parameters get the value converted as Firebird converts it; other types get the ASCII text, because the proxy does not describe their scale.
  * An error of the move is reported as {@link ParameterConversionException}.</p>
@@ -236,14 +237,30 @@ public final class FirebirdBlobParameterConverter {
     }
     
     private Object toText(final byte[] content, final FirebirdBatchColumnDescriptor field, final FirebirdReturnColumnPacket parameter) {
+        Optional<Integer> length = parameter.findColumnLength();
+        if (parameter.isOctetsColumn()) {
+            byte[] octets = readText(content, field, ISCConstants.CS_BINARY);
+            return length.isPresent() ? truncateOctets(octets, length.get()) : octets;
+        }
         byte[] text = readText(content, field, connectionCharset.isPresent() ? connectionCharsetId : ISCConstants.CS_NONE);
         Optional<Charset> textCharset = connectionCharset.isPresent() ? connectionCharset : findFieldCharset(field);
         if (!textCharset.isPresent()) {
             return text;
         }
         String result = decode(text, textCharset.get(), true);
-        Optional<Integer> length = parameter.findColumnLength();
         return length.isPresent() ? truncate(result, length.get()) : result;
+    }
+    
+    private byte[] truncateOctets(final byte[] octets, final int length) {
+        if (octets.length <= length) {
+            return octets;
+        }
+        int end = octets.length;
+        while (end > length && 0 == octets[end - 1]) {
+            end--;
+        }
+        ShardingSpherePreconditions.checkState(end == length, () -> new StringTruncationException(length, octets.length));
+        return Arrays.copyOf(octets, length);
     }
     
     private Optional<Charset> findFieldCharset(final FirebirdBatchColumnDescriptor field) {

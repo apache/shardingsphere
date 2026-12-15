@@ -144,7 +144,13 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
         return isOctetsColumn() ? ISCConstants.CS_BINARY : columnType.getSubtype();
     }
     
-    private boolean isOctetsColumn() {
+    /**
+     * Check whether the JDBC column type uses the OCTETS character set.
+     *
+     * @return whether the column type is BINARY or VARBINARY
+     */
+    @HighFrequencyInvocation
+    public boolean isOctetsColumn() {
         return Types.BINARY == column.getDataType() || Types.VARBINARY == column.getDataType();
     }
 }
