@@ -15,42 +15,38 @@
  * limitations under the License.
  */
 
-package org.apache.shardingsphere.sql.parser.engine.postgresql.parser;
-
-import org.antlr.v4.runtime.CharStream;
-import org.antlr.v4.runtime.Lexer;
+package org.apache.shardingsphere.sql.parser.engine.core;
 
 /**
- * SQL lexer base for PostgreSQL.
+ * Opening delimiter of a dollar-quoted string.
  */
-public abstract class PostgreSQLLexerBase extends Lexer {
+public final class DollarQuoteDelimiter {
     
-    private String dollarQuoteDelimiter;
-    
-    protected PostgreSQLLexerBase(final CharStream input) {
-        super(input);
-    }
+    private String delimiter;
     
     /**
-     * Record the opening dollar quote delimiter.
-     */
-    public void pushTag() {
-        dollarQuoteDelimiter = getText();
-    }
-    
-    /**
-     * Check whether the text matches the opening dollar quote delimiter.
+     * Record the opening delimiter.
      *
-     * @return whether the text matches the opening delimiter
+     * @param text opening delimiter text
      */
-    public boolean isTag() {
-        return getText().equals(dollarQuoteDelimiter);
+    public void record(final String text) {
+        delimiter = text;
     }
     
     /**
-     * Clear the opening dollar quote delimiter.
+     * Check whether the candidate matches the opening delimiter.
+     *
+     * @param text candidate delimiter text
+     * @return whether the candidate matches the opening delimiter
      */
-    public void popTag() {
-        dollarQuoteDelimiter = null;
+    public boolean matches(final String text) {
+        return text.equals(delimiter);
+    }
+    
+    /**
+     * Clear the opening delimiter.
+     */
+    public void clear() {
+        delimiter = null;
     }
 }

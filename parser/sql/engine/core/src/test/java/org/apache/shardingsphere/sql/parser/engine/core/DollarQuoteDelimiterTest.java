@@ -15,28 +15,26 @@
  * limitations under the License.
  */
 
-lexer grammar ModeLexer;
+package org.apache.shardingsphere.sql.parser.engine.core;
 
-import Symbol, PostgreSQLKeyword, Keyword, Comments, Literals;
+import org.junit.jupiter.api.Test;
 
-BEGIN_DOLLAR_STRING_CONSTANT
-   : '$' TAG? '$'
-   {pushTag();} -> pushMode (DOLLAR_QUOTED_STRING_MODE)
-   ;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
-fragment TAG
-   : IDENTIFIER_START_CHAR_ STRICT_IDENTIFIER_CHAR_*
-   ;
-
-mode DOLLAR_QUOTED_STRING_MODE;
-
-DOLLAR_TEXT
-   : ~ '$'+
-   | '$' ~ '$'*
-   ;
-
-END_DOLLAR_STRING_CONSTANT
-   : ('$' TAG? '$')
-   {isTag()}?
-   {popTag();} -> popMode
-   ;
+class DollarQuoteDelimiterTest {
+    
+    @Test
+    void assertMatches() {
+        DollarQuoteDelimiter delimiter = new DollarQuoteDelimiter();
+        delimiter.record("$foo$");
+        assertFalse(delimiter.matches("$FOO$"));
+    }
+    
+    @Test
+    void assertClear() {
+        DollarQuoteDelimiter delimiter = new DollarQuoteDelimiter();
+        delimiter.record("$foo$");
+        delimiter.clear();
+        assertFalse(delimiter.matches("$foo$"));
+    }
+}

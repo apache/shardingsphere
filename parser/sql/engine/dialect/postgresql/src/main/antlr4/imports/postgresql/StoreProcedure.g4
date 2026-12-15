@@ -19,7 +19,7 @@ parser grammar StoreProcedure;
 
 import BaseRule;
 
-options {tokenVocab = ModeLexer;}
+options {tokenVocab = DollarQuotedStringLexer;}
 
 call
     : CALL identifier LP_ callArguments? RP_
