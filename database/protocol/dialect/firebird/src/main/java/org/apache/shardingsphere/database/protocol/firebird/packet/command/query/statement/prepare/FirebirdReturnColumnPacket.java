@@ -89,6 +89,7 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     }
     
     @Override
+    @HighFrequencyInvocation
     protected void write(final FirebirdPacketPayload payload) {
         FirebirdBinaryColumnType columnType = getColumnType();
         for (FirebirdSQLInfoPacketType requestedItem : requestedItems) {
@@ -106,12 +107,7 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
                     FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SCALE, 0, payload);
                     break;
                 case LENGTH:
-                    if (FirebirdBinaryColumnType.VARYING == columnType || FirebirdBinaryColumnType.LEGACY_VARYING == columnType || FirebirdBinaryColumnType.TEXT == columnType
-                            || FirebirdBinaryColumnType.LEGACY_TEXT == columnType) {
-                        FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.LENGTH, columnLength, payload);
-                    } else {
-                        FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.LENGTH, columnType.getLength(), payload);
-                    }
+                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.LENGTH, getLength(columnType), payload);
                     break;
                 case FIELD:
                     FirebirdPrepareStatementReturnPacket.writeString(FirebirdSQLInfoPacketType.FIELD, column.getName(), payload);
@@ -142,6 +138,15 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
             return null == blobSubType ? columnType.getSubtype() : blobSubType;
         }
         return isOctetsColumn() ? ISCConstants.CS_BINARY : columnType.getSubtype();
+    }
+    
+    private int getLength(final FirebirdBinaryColumnType type) {
+        if (null == columnLength) {
+            return type.getLength();
+        }
+        return FirebirdBinaryColumnType.VARYING == type || FirebirdBinaryColumnType.LEGACY_VARYING == type || FirebirdBinaryColumnType.TEXT == type || FirebirdBinaryColumnType.LEGACY_TEXT == type
+                ? columnLength
+                : type.getLength();
     }
     
     /**

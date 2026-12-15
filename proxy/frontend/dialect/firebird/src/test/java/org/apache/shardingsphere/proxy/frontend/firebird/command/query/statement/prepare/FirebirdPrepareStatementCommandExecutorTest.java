@@ -932,4 +932,93 @@ class FirebirdPrepareStatementCommandExecutorTest {
         TableNotFoundException actual = assertThrows(TableNotFoundException.class, executor::execute);
         assertThat(actual.getMessage(), is("Table or view 'foo_tbl' does not exist."));
     }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("insertExpressionArguments")
+    void assertExecuteWithInsertExpression(final String sql, final FirebirdBinaryColumnType expectedType, final int expectedLength) throws SQLException {
+        addExpressionTable();
+        FirebirdPacketPayload response = new FirebirdPacketPayload(Unpooled.buffer(), StandardCharsets.UTF_8);
+        try {
+            DatabasePacket actual = new FirebirdPrepareStatementCommandExecutor(createBindRequest(sql), connectionSession).execute().iterator().next();
+            actual.write(response);
+            response.skipReserved(16);
+            FirebirdPacketPayload payload = new FirebirdPacketPayload(response.readBuffer(), StandardCharsets.UTF_8);
+            assertInfoItem(payload, FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoReturnValue.INSERT.getCode());
+            assertThat(payload.readInt1Unsigned(), is(FirebirdSQLInfoPacketType.SELECT.getCode()));
+            assertInfoItem(payload, FirebirdSQLInfoPacketType.DESCRIBE_VARS, 0);
+            assertThat(payload.readInt1Unsigned(), is(FirebirdSQLInfoPacketType.BIND.getCode()));
+            assertInfoItem(payload, FirebirdSQLInfoPacketType.DESCRIBE_VARS, 1);
+            assertInfoItem(payload, FirebirdSQLInfoPacketType.SQLDA_SEQ, 1);
+            assertInfoItem(payload, FirebirdSQLInfoPacketType.TYPE, expectedType.getValue() + 1);
+            assertInfoItem(payload, FirebirdSQLInfoPacketType.SUB_TYPE, 0);
+            assertInfoItem(payload, FirebirdSQLInfoPacketType.SCALE, 0);
+            assertInfoItem(payload, FirebirdSQLInfoPacketType.LENGTH, expectedLength);
+            assertThat(payload.readInt1Unsigned(), is(FirebirdSQLInfoPacketType.DESCRIBE_END.getCode()));
+            assertThat(payload.readInt1Unsigned(), is(ISCConstants.isc_info_end));
+            assertThat(payload.getByteBuf().readableBytes(), is(0));
+        } finally {
+            response.getByteBuf().release();
+        }
+    }
+    
+    private void addExpressionTable() {
+        ShardingSphereColumn id = new ShardingSphereColumn("id", Types.INTEGER, false, false, true, true, false, true);
+        ShardingSphereColumn text = new ShardingSphereColumn("txt", Types.VARCHAR, false, false, true, true, false, true);
+        ShardingSphereColumn active = new ShardingSphereColumn("active_flag", Types.BOOLEAN, false, false, true, true, false, true);
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Arrays.asList(id, text, active), Collections.emptyList(), Collections.emptyList());
+        ProxyContext.getInstance().getContextManager().getDatabase("foo_db").findDefaultSchema().get().putTable(table);
+    }
+    
+    private FirebirdPrepareStatementPacket createBindRequest(final String sql) {
+        FirebirdPacketPayload payload = new FirebirdPacketPayload(Unpooled.buffer(), StandardCharsets.UTF_8);
+        try {
+            payload.getByteBuf().writeZero(8).writeInt(1).writeInt(3);
+            payload.writeString(sql);
+            payload.writeBuffer(new byte[]{ISCConstants.isc_info_sql_stmt_type, ISCConstants.isc_info_sql_bind, ISCConstants.isc_info_sql_describe_vars, ISCConstants.isc_info_sql_sqlda_seq,
+                    ISCConstants.isc_info_sql_type, ISCConstants.isc_info_sql_sub_type, ISCConstants.isc_info_sql_scale, ISCConstants.isc_info_sql_length, ISCConstants.isc_info_sql_describe_end});
+            payload.writeInt4(1024);
+            return new FirebirdPrepareStatementPacket(payload);
+        } finally {
+            payload.getByteBuf().release();
+        }
+    }
+    
+    private void assertInfoItem(final FirebirdPacketPayload payload, final FirebirdSQLInfoPacketType expectedItem, final int expectedValue) {
+        assertThat(payload.readInt1Unsigned(), is(expectedItem.getCode()));
+        assertThat(payload.readInt2LE(), is(Integer.BYTES));
+        assertThat(payload.readInt4LE(), is(expectedValue));
+    }
+    
+    private static Stream<Arguments> insertExpressionArguments() {
+        return Stream.of(
+                Arguments.of("INSERT INTO foo_tbl (txt) VALUES (CAST(? AS VARCHAR(10)))", FirebirdBinaryColumnType.VARYING, 10),
+                Arguments.of("INSERT INTO foo_tbl (txt) VALUES (CAST(? AS CHAR VARYING(10)))", FirebirdBinaryColumnType.VARYING, 10),
+                Arguments.of("INSERT INTO foo_tbl (txt) VALUES (CAST(? AS CHARACTER VARYING(10)))", FirebirdBinaryColumnType.VARYING, 10),
+                Arguments.of("INSERT INTO foo_tbl (txt) VALUES (CAST(? AS CHAR(10)))", FirebirdBinaryColumnType.VARYING, 10),
+                Arguments.of("INSERT INTO foo_tbl (txt) VALUES (CAST(? AS CHARACTER(10)))", FirebirdBinaryColumnType.VARYING, 10),
+                Arguments.of("INSERT INTO foo_tbl (txt) VALUES (CAST(? AS CHAR))", FirebirdBinaryColumnType.VARYING, 1),
+                Arguments.of("INSERT INTO foo_tbl (id) VALUES (COALESCE(?, 1))", FirebirdBinaryColumnType.LONG, 4),
+                Arguments.of("INSERT INTO foo_tbl (id) VALUES (COALESCE(?, NULL, 1))", FirebirdBinaryColumnType.LONG, 4),
+                Arguments.of("INSERT INTO foo_tbl (id) VALUES (COALESCE(?, 1, 2))", FirebirdBinaryColumnType.LONG, 4),
+                Arguments.of("INSERT INTO foo_tbl (id) VALUES (COALESCE(?, 1, 2147483648))", FirebirdBinaryColumnType.INT64, 8),
+                Arguments.of("INSERT INTO foo_tbl (id) VALUES (COALESCE(?, 2147483648, 1))", FirebirdBinaryColumnType.INT64, 8),
+                Arguments.of("INSERT INTO foo_tbl (txt) VALUES (COALESCE(?, 1.25))", FirebirdBinaryColumnType.VARYING, 255),
+                Arguments.of("INSERT INTO foo_tbl (active_flag) VALUES (COALESCE(?, TRUE))", FirebirdBinaryColumnType.BOOLEAN, 1),
+                Arguments.of("INSERT INTO foo_tbl (txt) VALUES (COALESCE(?, 'first', 'x'))", FirebirdBinaryColumnType.VARYING, 5),
+                Arguments.of("INSERT INTO foo_tbl (txt) VALUES (COALESCE('foo', ?))", FirebirdBinaryColumnType.VARYING, 3));
+    }
+    
+    @Test
+    void assertExecuteWithInsertExpressionsWithoutBind() throws SQLException {
+        addExpressionTable();
+        when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (id, txt) VALUES (COALESCE(?, ?, 1), CAST(? AS VARCHAR(17)))");
+        when(packet.nextItem()).thenReturn(false);
+        new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute();
+        List<FirebirdReturnColumnPacket> actual = connectionSession.getServerPreparedStatementRegistry().<FirebirdServerPreparedStatement>getPreparedStatement(1).getParameterColumns();
+        assertThat(actual.size(), is(3));
+        assertThat(actual.get(0).getColumnType(), is(FirebirdBinaryColumnType.LONG));
+        assertThat(actual.get(1).getColumnType(), is(FirebirdBinaryColumnType.LONG));
+        assertThat(actual.get(2).getColumnType(), is(FirebirdBinaryColumnType.VARYING));
+        assertThat(actual.get(2).findColumnLength(), is(Optional.of(17)));
+    }
 }

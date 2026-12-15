@@ -78,6 +78,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simp
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.DataTypeLengthSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.DataTypeSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.ColumnSegmentBoundInfo;
@@ -367,23 +368,25 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return result;
     }
     
-    private void processParameters(final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database,
-                                   final Supplier<Optional<ShardingSphereSchema>> schema, final Collection<FirebirdReturnColumnPacket> describeColumns,
-                                   final Collection<FirebirdSQLInfoPacketType> requestedItems) {
-        Map<Integer, DataTypeSegment> castParams = findCastParameters(sqlStatementContext);
+    @HighFrequencyInvocation
+    private void processParameters(final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema,
+                                   final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems) {
+        Map<Integer, FirebirdReturnColumnPacket> params = findExpressionParameters(sqlStatementContext, requestedItems);
         if (sqlStatementContext instanceof InsertStatementContext) {
-            processInsertStatement((InsertStatementContext) sqlStatementContext, database, schema, describeColumns, requestedItems, castParams);
+            processInsertStatement((InsertStatementContext) sqlStatementContext, database, schema, describeColumns, requestedItems, params);
             return;
         }
         Map<Integer, ColumnSegment> affectedColumns = findAffectedColumns(sqlStatementContext);
         int parametersCount = sqlStatementContext.getSqlStatement().getParameterMarkers().size();
         for (int i = 0; i < parametersCount; i++) {
-            if (processCastParameter(i, castParams, describeColumns, requestedItems)) {
+            FirebirdReturnColumnPacket parameter = params.get(i);
+            if (null != parameter) {
+                describeColumns.add(parameter);
                 continue;
             }
             ColumnSegment columnSegment = affectedColumns.get(i);
             if (null == columnSegment) {
-                processCustomColumn(null, null, null, Types.VARCHAR, describeColumns, requestedItems, i + 1);
+                describeColumns.add(createParameter(requestedItems, i, Types.VARCHAR, null));
                 continue;
             }
             ShardingSphereTable table = getTable(columnSegment.getColumnBoundInfo().getOriginalTable().getValue(), database, schema);
@@ -392,71 +395,155 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
     }
     
-    private Map<Integer, DataTypeSegment> findCastParameters(final SQLStatementContext sqlStatementContext) {
-        Map<Integer, DataTypeSegment> result = new HashMap<>(sqlStatementContext.getSqlStatement().getParameterMarkers().size(), 1F);
+    private Map<Integer, FirebirdReturnColumnPacket> findExpressionParameters(final SQLStatementContext sqlStatementContext, final Collection<FirebirdSQLInfoPacketType> requestedItems) {
+        Map<Integer, FirebirdReturnColumnPacket> result = new HashMap<>(sqlStatementContext.getSqlStatement().getParameterMarkers().size(), 1F);
         if (sqlStatementContext instanceof InsertStatementContext) {
             for (InsertValueContext each : ((InsertStatementContext) sqlStatementContext).getInsertValueContexts()) {
-                each.getValueExpressions().forEach(value -> findCastParameters(value, result));
+                each.getValueExpressions().forEach(value -> findExpressionParameters(value, requestedItems, result));
             }
         }
         if (sqlStatementContext instanceof UpdateStatementContext) {
             for (ColumnAssignmentSegment each : ((UpdateStatementContext) sqlStatementContext).getSqlStatement().getSetAssignment().getAssignments()) {
-                findCastParameters(each.getValue(), result);
+                findExpressionParameters(each.getValue(), requestedItems, result);
             }
         }
         if (sqlStatementContext instanceof WhereContextAvailable) {
             for (WhereSegment each : getWhereSegments((WhereContextAvailable) sqlStatementContext)) {
-                findCastParameters(each.getExpr(), result);
+                findExpressionParameters(each.getExpr(), requestedItems, result);
             }
         }
         return result;
     }
     
-    private void findCastParameters(final ExpressionSegment expression, final Map<Integer, DataTypeSegment> castParams) {
+    private void findExpressionParameters(final ExpressionSegment expression, final Collection<FirebirdSQLInfoPacketType> requestedItems, final Map<Integer, FirebirdReturnColumnPacket> params) {
         if (expression instanceof FunctionSegment) {
             FunctionSegment function = (FunctionSegment) expression;
-            findCastParameter(function, castParams);
-            function.getParameters().forEach(each -> findCastParameters(each, castParams));
+            if ("CAST".equalsIgnoreCase(function.getFunctionName())) {
+                findCastParameter(function, requestedItems, params);
+            } else if ("COALESCE".equalsIgnoreCase(function.getFunctionName())) {
+                findCoalesceParameters(function, requestedItems, params);
+            }
+            function.getParameters().forEach(each -> findExpressionParameters(each, requestedItems, params));
         } else if (expression instanceof BinaryOperationExpression) {
-            findCastParameters(((BinaryOperationExpression) expression).getLeft(), castParams);
-            findCastParameters(((BinaryOperationExpression) expression).getRight(), castParams);
+            findExpressionParameters(((BinaryOperationExpression) expression).getLeft(), requestedItems, params);
+            findExpressionParameters(((BinaryOperationExpression) expression).getRight(), requestedItems, params);
         }
     }
     
-    private void findCastParameter(final FunctionSegment function, final Map<Integer, DataTypeSegment> castParams) {
-        if (!"CAST".equalsIgnoreCase(function.getFunctionName()) || 2 != function.getParameters().size()) {
+    private void findCastParameter(final FunctionSegment function, final Collection<FirebirdSQLInfoPacketType> requestedItems, final Map<Integer, FirebirdReturnColumnPacket> params) {
+        if (2 != function.getParameters().size()) {
             return;
         }
         Iterator<ExpressionSegment> args = function.getParameters().iterator();
         ExpressionSegment source = args.next();
         ExpressionSegment target = args.next();
-        if (source instanceof ParameterMarkerExpressionSegment && target instanceof DataTypeSegment) {
-            castParams.put(((ParameterMarkerExpressionSegment) source).getParameterMarkerIndex(), (DataTypeSegment) target);
+        if (!(source instanceof ParameterMarkerExpressionSegment) || !(target instanceof DataTypeSegment)) {
+            return;
+        }
+        int index = ((ParameterMarkerExpressionSegment) source).getParameterMarkerIndex();
+        DataTypeSegment castType = (DataTypeSegment) target;
+        String typeName = "INT".equalsIgnoreCase(castType.getDataTypeName()) ? "INTEGER" : castType.getDataTypeName();
+        int characterType = getCharacterType(typeName);
+        if (Types.NULL != characterType) {
+            Integer length = castType.getDataTypeLength().map(DataTypeLengthSegment::getPrecision).orElse(Types.CHAR == characterType ? 1 : null);
+            params.put(index, createParameter(requestedItems, index, characterType, length));
+            return;
+        }
+        Optional<Integer> dataType = "BLOB".equalsIgnoreCase(typeName) ? Optional.of(Types.BLOB) : DataTypeRegistry.getDataType("Firebird", typeName);
+        if (dataType.isPresent() && isSupportedCastParameterType(dataType.get())) {
+            params.put(index, createParameter(requestedItems, index, dataType.get(), null));
         }
     }
     
-    private boolean processCastParameter(final int index, final Map<Integer, DataTypeSegment> castParams, final Collection<FirebirdReturnColumnPacket> describeColumns,
-                                         final Collection<FirebirdSQLInfoPacketType> requestedItems) {
-        DataTypeSegment target = castParams.get(index);
-        if (null == target) {
-            return false;
+    private int getCharacterType(final String typeName) {
+        if ("CHAR".equalsIgnoreCase(typeName) || "CHARACTER".equalsIgnoreCase(typeName)) {
+            return Types.CHAR;
         }
-        String typeName = "INT".equalsIgnoreCase(target.getDataTypeName()) ? "INTEGER" : target.getDataTypeName();
-        Optional<Integer> dataType = "BLOB".equalsIgnoreCase(typeName) ? Optional.of(Types.BLOB) : DataTypeRegistry.getDataType("Firebird", typeName);
-        if (!dataType.isPresent() || !isSupportedCastParameterType(dataType.get())) {
-            return false;
-        }
-        processCustomColumn(null, null, null, dataType.get(), describeColumns, requestedItems, index + 1);
-        return true;
+        return "VARCHAR".equalsIgnoreCase(typeName) || "CHAR VARYING".equalsIgnoreCase(typeName) || "CHARACTER VARYING".equalsIgnoreCase(typeName) ? Types.VARCHAR : Types.NULL;
+    }
+    
+    private FirebirdReturnColumnPacket createParameter(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int index, final int dataType, @Nullable final Integer length) {
+        ShardingSphereColumn column = new ShardingSphereColumn(null, dataType, false, false, true, true, false, false);
+        String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
+        return new FirebirdReturnColumnPacket(requestedItems, index + 1, LITERAL_TABLE, column, null, null, owner, length, Types.BLOB == dataType, null);
     }
     
     private boolean isSupportedCastParameterType(final int dataType) {
         return Types.SMALLINT == dataType || Types.INTEGER == dataType || Types.BIGINT == dataType || Types.BOOLEAN == dataType || Types.BLOB == dataType;
     }
     
-    private void processInsertStatement(final InsertStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database,
-                                        final Supplier<Optional<ShardingSphereSchema>> schema, final Collection<FirebirdReturnColumnPacket> describeColumns,
-                                        final Collection<FirebirdSQLInfoPacketType> requestedItems, final Map<Integer, DataTypeSegment> castParams) {
+    private void findCoalesceParameters(final FunctionSegment function, final Collection<FirebirdSQLInfoPacketType> requestedItems, final Map<Integer, FirebirdReturnColumnPacket> params) {
+        int dataType = Types.NULL;
+        int length = 0;
+        for (ExpressionSegment each : function.getParameters()) {
+            if (each instanceof ParameterMarkerExpressionSegment) {
+                continue;
+            }
+            if (!(each instanceof LiteralExpressionSegment)) {
+                return;
+            }
+            Object value = ((LiteralExpressionSegment) each).getLiterals();
+            if (null == value) {
+                continue;
+            }
+            dataType = getCoalesceType(dataType, value);
+            if (Types.NULL == dataType) {
+                return;
+            }
+            if (value instanceof String) {
+                length = Math.max(length, getStringLiteralLength((String) value));
+            }
+        }
+        if (Types.NULL != dataType) {
+            addCoalesceParameters(function, requestedItems, params, dataType, Types.VARCHAR == dataType ? length : null);
+        }
+    }
+    
+    private int getCoalesceType(final int dataType, final Object value) {
+        int literalType = value instanceof Boolean ? Types.BOOLEAN : getLiteralType(value);
+        if (Types.NUMERIC == literalType) {
+            return Types.NULL;
+        }
+        if (Types.NULL == dataType || dataType == literalType) {
+            return literalType;
+        }
+        if (Types.INTEGER == dataType && Types.BIGINT == literalType || Types.BIGINT == dataType && Types.INTEGER == literalType) {
+            return Types.BIGINT;
+        }
+        return Types.NULL;
+    }
+    
+    private int getLiteralType(@Nullable final Object value) {
+        if (value instanceof String) {
+            return Types.VARCHAR;
+        }
+        if (value instanceof Integer) {
+            return Types.INTEGER;
+        }
+        if (value instanceof Long) {
+            return Types.BIGINT;
+        }
+        return value instanceof Number ? Types.NUMERIC : Types.NULL;
+    }
+    
+    private int getStringLiteralLength(final String value) {
+        String text = value.replace("''", "'");
+        return text.codePointCount(0, text.length());
+    }
+    
+    private void addCoalesceParameters(final FunctionSegment function, final Collection<FirebirdSQLInfoPacketType> requestedItems, final Map<Integer, FirebirdReturnColumnPacket> params,
+                                       final int dataType, @Nullable final Integer length) {
+        for (ExpressionSegment each : function.getParameters()) {
+            if (each instanceof ParameterMarkerExpressionSegment) {
+                int index = ((ParameterMarkerExpressionSegment) each).getParameterMarkerIndex();
+                params.put(index, createParameter(requestedItems, index, dataType, length));
+            }
+        }
+    }
+    
+    private void processInsertStatement(final InsertStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema,
+                                        final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems,
+                                        final Map<Integer, FirebirdReturnColumnPacket> params) {
         Collection<String> tableNames = getTableNames(sqlStatementContext);
         Map<Integer, String> affectedColumns = new HashMap<>(sqlStatementContext.getSqlStatement().getParameterMarkers().size(), 1F);
         for (InsertValueContext context : sqlStatementContext.getInsertValueContexts()) {
@@ -466,13 +553,15 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         for (String tableName : tableNames) {
             ShardingSphereTable table = getTable(tableName, database, schema);
             for (int i = 0; i < sqlStatementContext.getSqlStatement().getParameterMarkers().size(); i++) {
-                if (processCastParameter(i, castParams, describeColumns, requestedItems)) {
+                FirebirdReturnColumnPacket parameter = params.get(i);
+                if (null != parameter) {
+                    describeColumns.add(parameter);
                     columnCount++;
                     continue;
                 }
                 String columnName = affectedColumns.get(i);
                 if (null == columnName) {
-                    processCustomColumn(null, null, null, Types.VARCHAR, describeColumns, requestedItems, ++columnCount);
+                    describeColumns.add(createParameter(requestedItems, columnCount++, Types.VARCHAR, null));
                     continue;
                 }
                 ShardingSphereColumn column = table.getColumn(columnName);
@@ -591,17 +680,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             processCustomColumn(null, operationName, expr.getAlias().orElse(null), operationType, describeColumns, requestedItems, columnCount);
         } else if (exprSegment instanceof LiteralExpressionSegment) {
             Object value = ((LiteralExpressionSegment) exprSegment).getLiterals();
-            int type = Types.NULL;
-            if (value instanceof String) {
-                type = Types.VARCHAR;
-            } else if (value instanceof Integer) {
-                type = Types.INTEGER;
-            } else if (value instanceof Long) {
-                type = Types.BIGINT;
-            } else if (value instanceof Number) {
-                type = Types.NUMERIC;
-            }
-            processLiteralColumn(value, expr.getAlias().orElse(null), type, describeColumns, requestedItems, columnCount);
+            processLiteralColumn(value, expr.getAlias().orElse(null), getLiteralType(value), describeColumns, requestedItems, columnCount);
         }
     }
     
@@ -639,11 +718,6 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
         Integer columnLength = value instanceof String ? getStringLiteralLength((String) value) : null;
         describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, columnCount, LITERAL_TABLE, column, null, columnAliasString, owner, columnLength, false, null));
-    }
-    
-    private int getStringLiteralLength(final String value) {
-        String text = value.replace("''", "'");
-        return text.codePointCount(0, text.length());
     }
     
     private void processCustomColumn(final String tableName, final String columnName, final IdentifierValue columnAlias, final int dataType,

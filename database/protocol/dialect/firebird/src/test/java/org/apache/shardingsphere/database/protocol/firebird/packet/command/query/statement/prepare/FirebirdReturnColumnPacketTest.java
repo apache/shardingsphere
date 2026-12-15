@@ -99,6 +99,13 @@ class FirebirdReturnColumnPacketTest {
         verify(payload).writeInt4LE(expectedLength);
     }
     
+    @Test
+    void assertWriteWithUnknownTextLength() {
+        FirebirdReturnColumnPacket packet = createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.LENGTH), Types.VARCHAR, null, false, null);
+        packet.write((PacketPayload) payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getLength());
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertWriteSubTypeArguments")
     void assertWriteSubType(final String name, final int dataType, final boolean blobColumn, final Integer blobSubType, final int expectedSubType) {
