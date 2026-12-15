@@ -32,8 +32,6 @@ public final class IntegerRangeSplittingIterator implements Iterator<Range<BigIn
     
     private final BigInteger stepSize;
     
-    private final BigInteger rangeSize;
-    
     private BigInteger current;
     
     private boolean first = true;
@@ -47,7 +45,6 @@ public final class IntegerRangeSplittingIterator implements Iterator<Range<BigIn
         }
         this.upperBound = upperBound;
         this.stepSize = stepSize;
-        rangeSize = stepSize.add(BigInteger.ONE);
         current = lowerBound;
     }
     
@@ -61,7 +58,8 @@ public final class IntegerRangeSplittingIterator implements Iterator<Range<BigIn
         if (!hasNext()) {
             throw new NoSuchElementException("");
         }
-        BigInteger upperLimit = min(upperBound, current.add(first ? stepSize : rangeSize));
+        BigInteger firstIncludedKey = first ? current : current.add(BigInteger.ONE);
+        BigInteger upperLimit = min(upperBound, firstIncludedKey.add(stepSize));
         Range<BigInteger> result = first ? Range.closed(current, upperLimit) : Range.openClosed(current, upperLimit);
         current = upperLimit;
         first = false;
