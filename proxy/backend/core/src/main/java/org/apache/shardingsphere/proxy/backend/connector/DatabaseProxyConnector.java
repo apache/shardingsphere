@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.proxy.backend.connector;
 
+import org.apache.shardingsphere.infra.executor.sql.execute.result.update.UpdateResult;
 import org.apache.shardingsphere.proxy.backend.connector.records.ExecutionRecordCounts;
 import org.apache.shardingsphere.proxy.backend.handler.data.DatabaseProxyBackendHandler;
 
@@ -44,11 +45,12 @@ public interface DatabaseProxyConnector extends DatabaseProxyBackendHandler {
     void add(ResultSet resultSet);
     
     /**
-     * Add execution record counts.
+     * Add execution record counts of an update result.
      *
-     * @param recordCounts execution record counts to be added
+     * @param updateResult update result
+     * @param recordCounts execution record counts of the update result
      */
-    void add(ExecutionRecordCounts recordCounts);
+    void add(UpdateResult updateResult, ExecutionRecordCounts recordCounts);
     
     /**
      * Get execution record counts.

@@ -299,8 +299,8 @@ class ProxyJDBCExecutorCallbackTest {
             spiLoader.when(() -> DatabaseTypedSPILoader.findService(DialectExecutionRecordCounts.class, databaseType)).thenReturn(Optional.of(dialectRecordCounts));
             UpdateResult actual = (UpdateResult) callback.executeSQL("update_or_insert_sql", statement, ConnectionMode.CONNECTION_STRICTLY, databaseType);
             assertThat(actual.getUpdateCount(), is(1));
+            verify(databaseProxyConnector).add(actual, expected);
         }
-        verify(databaseProxyConnector).add(expected);
     }
     
     @Test
@@ -314,7 +314,7 @@ class ProxyJDBCExecutorCallbackTest {
             callback.executeSQL("insert_sql", statement, ConnectionMode.CONNECTION_STRICTLY, databaseType);
             spiLoader.verifyNoInteractions();
         }
-        verify(databaseProxyConnector, never()).add(any(ExecutionRecordCounts.class));
+        verify(databaseProxyConnector, never()).add(any(UpdateResult.class), any(ExecutionRecordCounts.class));
     }
     
     @ParameterizedTest(name = "{0}")

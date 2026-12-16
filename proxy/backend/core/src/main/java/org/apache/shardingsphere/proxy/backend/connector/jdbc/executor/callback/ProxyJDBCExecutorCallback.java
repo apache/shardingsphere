@@ -33,6 +33,7 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.proxy.backend.connector.DatabaseProxyConnector;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJdbcQueryResultFactory;
 import org.apache.shardingsphere.proxy.backend.connector.records.DialectExecutionRecordCounts;
+import org.apache.shardingsphere.proxy.backend.connector.records.ExecutionRecordCounts;
 import org.apache.shardingsphere.proxy.backend.connector.sane.DialectSaneQueryResultEngine;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
@@ -91,11 +92,13 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
             return createQueryResult(resultSet, connectionMode, storageType);
         }
         int updateCount = Math.max(statement.getUpdateCount(), 0);
-        if (updateOrInsert) {
-            addExecutionRecordCounts(statement, storageType);
-        }
+        Optional<ExecutionRecordCounts> recordCounts = updateOrInsert ? findExecutionRecordCounts(statement, storageType) : Optional.empty();
         Number generatedKey = isReturnGeneratedKeys ? getGeneratedKey(statement) : 0L;
-        return generatedKey instanceof BigInteger ? new UpdateResult(updateCount, (BigInteger) generatedKey) : new UpdateResult(updateCount, generatedKey.longValue());
+        UpdateResult result = generatedKey instanceof BigInteger ? new UpdateResult(updateCount, (BigInteger) generatedKey) : new UpdateResult(updateCount, generatedKey.longValue());
+        if (recordCounts.isPresent()) {
+            databaseProxyConnector.add(result, recordCounts.get());
+        }
+        return result;
     }
     
     protected abstract boolean execute(String sql, Statement statement, boolean isReturnGeneratedKeys) throws SQLException;
@@ -111,11 +114,9 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
         return ConnectionMode.MEMORY_STRICTLY == connectionMode ? new JDBCStreamQueryResult(resultSet, storageType, true) : new JDBCMemoryQueryResult(resultSet, storageType, true);
     }
     
-    private void addExecutionRecordCounts(final Statement statement, final DatabaseType storageType) throws SQLException {
+    private Optional<ExecutionRecordCounts> findExecutionRecordCounts(final Statement statement, final DatabaseType storageType) throws SQLException {
         Optional<DialectExecutionRecordCounts> dialectRecordCounts = DatabaseTypedSPILoader.findService(DialectExecutionRecordCounts.class, storageType);
-        if (dialectRecordCounts.isPresent()) {
-            databaseProxyConnector.add(dialectRecordCounts.get().getRecordCounts(statement));
-        }
+        return dialectRecordCounts.isPresent() ? Optional.of(dialectRecordCounts.get().getRecordCounts(statement)) : Optional.empty();
     }
     
     private Number getGeneratedKey(final Statement statement) throws SQLException {
