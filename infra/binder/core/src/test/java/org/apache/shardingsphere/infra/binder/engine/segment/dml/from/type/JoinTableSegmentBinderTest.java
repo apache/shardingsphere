@@ -48,10 +48,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
@@ -175,6 +177,44 @@ class JoinTableSegmentBinderTest {
         assertJoinTableProjectionSegmentsWithUsing(actual.getDerivedJoinTableProjectionSegments());
         assertTrue(tableBinderContexts.containsKey(CaseInsensitiveString.of("o")));
         assertTrue(tableBinderContexts.containsKey(CaseInsensitiveString.of("i")));
+    }
+    
+    @Test
+    void assertBindWithJoinUsingAlias() {
+        JoinTableSegment joinTableSegment = createJoinUsingTableSegment();
+        AliasSegment usingAlias = new AliasSegment(0, 0, new IdentifierValue("j"));
+        joinTableSegment.setUsingAlias(usingAlias);
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
+        JoinTableSegment actual = JoinTableSegmentBinder.bind(joinTableSegment, new SQLStatementBinderContext(
+                createMetaData(), "foo_db", new HintValueContext(), SelectStatement.builder().databaseType(databaseType).build()), tableBinderContexts, LinkedHashMultimap.create());
+        assertThat(actual.getUsingAliasSegment().get(), is(usingAlias));
+        assertTrue(tableBinderContexts.containsKey(CaseInsensitiveString.of("j")));
+        Collection<ProjectionSegment> actualProjections = tableBinderContexts.get(CaseInsensitiveString.of("j")).iterator().next().getProjectionSegments();
+        assertThat(actualProjections.stream().map(ProjectionSegment::getColumnLabel).collect(Collectors.toList()), is(Arrays.asList("status", "order_id")));
+        assertTrue(tableBinderContexts.containsKey(CaseInsensitiveString.of("o")));
+        assertTrue(tableBinderContexts.containsKey(CaseInsensitiveString.of("i")));
+    }
+    
+    @Test
+    void assertBindWithJoinUsingWithoutAlias() {
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
+        JoinTableSegment actual = JoinTableSegmentBinder.bind(createJoinUsingTableSegment(), new SQLStatementBinderContext(
+                createMetaData(), "foo_db", new HintValueContext(), SelectStatement.builder().databaseType(databaseType).build()), tableBinderContexts, LinkedHashMultimap.create());
+        assertFalse(actual.getUsingAliasSegment().isPresent());
+        assertThat(tableBinderContexts.keySet().size(), is(2));
+    }
+    
+    private JoinTableSegment createJoinUsingTableSegment() {
+        SimpleTableSegment leftTable = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")));
+        leftTable.setAlias(new AliasSegment(0, 0, new IdentifierValue("o")));
+        SimpleTableSegment rightTable = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order_item")));
+        rightTable.setAlias(new AliasSegment(0, 0, new IdentifierValue("i")));
+        JoinTableSegment result = new JoinTableSegment();
+        result.setLeft(leftTable);
+        result.setRight(rightTable);
+        result.setJoinType(JoinType.RIGHT.name());
+        result.setUsing(Arrays.asList(new ColumnSegment(0, 0, new IdentifierValue("status")), new ColumnSegment(0, 0, new IdentifierValue("order_id"))));
+        return result;
     }
     
     private void assertJoinTableProjectionSegmentsWithUsing(final Collection<ProjectionSegment> joinTableProjectionSegments) {
