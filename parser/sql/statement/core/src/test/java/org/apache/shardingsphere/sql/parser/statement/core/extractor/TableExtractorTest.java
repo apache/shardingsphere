@@ -30,9 +30,13 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.Co
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.OnDuplicateKeyColumnsSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.combine.CombineSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.CollateExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExistsSubqueryExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionWithParamsSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.InExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ListExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.RowExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.UnaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonTableExpressionSegment;
@@ -145,6 +149,44 @@ class TableExtractorTest {
         assertThat(actualOwner.getStartIndex(), is(4));
         assertThat(actualOwner.getStopIndex(), is(12));
         assertThat(actualOwner.getTableName().getIdentifier().getValue(), is("foo_table"));
+    }
+    
+    @Test
+    void assertExtractTablesFromCollateExpressionOwner() {
+        SimpleTableSegment table = new SimpleTableSegment(new TableNameSegment(14, 22, new IdentifierValue("foo_table")));
+        ColumnSegment column = new ColumnSegment(40, 45, new IdentifierValue("status"));
+        column.setOwner(new OwnerSegment(30, 38, new IdentifierValue("foo_table")));
+        CollateExpression collateExpression = new CollateExpression(30, 65, new LiteralExpressionSegment(55, 65, "utf8mb4_bin"), column);
+        BinaryOperationExpression condition = new BinaryOperationExpression(30, 71, collateExpression, new LiteralExpressionSegment(69, 71, "x"), "=", "foo_table.status COLLATE utf8mb4_bin = 'x'");
+        tableExtractor.extractTablesFromSelect(SelectStatement.builder().from(table).where(new WhereSegment(24, 71, condition)).build());
+        assertThat(tableExtractor.getRewriteTables().size(), is(2));
+        Iterator<SimpleTableSegment> actualTables = tableExtractor.getRewriteTables().iterator();
+        assertThat(actualTables.next(), is(table));
+        assertTableSegment(actualTables.next(), 30, 38, "foo_table");
+    }
+    
+    @Test
+    void assertExtractTablesFromRowExpressionOwners() {
+        ColumnSegment userIdColumn = new ColumnSegment(41, 47, new IdentifierValue("user_id"));
+        userIdColumn.setOwner(new OwnerSegment(31, 39, new IdentifierValue("foo_table")));
+        ColumnSegment orderIdColumn = new ColumnSegment(60, 67, new IdentifierValue("order_id"));
+        orderIdColumn.setOwner(new OwnerSegment(50, 58, new IdentifierValue("foo_table")));
+        RowExpression left = new RowExpression(30, 68, "(foo_table.user_id, foo_table.order_id)");
+        left.getItems().add(userIdColumn);
+        left.getItems().add(orderIdColumn);
+        RowExpression rightRow = new RowExpression(74, 79, "(1, 1)");
+        rightRow.getItems().add(new LiteralExpressionSegment(75, 75, 1));
+        rightRow.getItems().add(new LiteralExpressionSegment(78, 78, 1));
+        ListExpression right = new ListExpression(73, 80);
+        right.getItems().add(rightRow);
+        InExpression condition = new InExpression(30, 80, left, right, false);
+        SimpleTableSegment table = new SimpleTableSegment(new TableNameSegment(14, 22, new IdentifierValue("foo_table")));
+        tableExtractor.extractTablesFromSelect(SelectStatement.builder().from(table).where(new WhereSegment(24, 80, condition)).build());
+        assertThat(tableExtractor.getRewriteTables().size(), is(3));
+        Iterator<SimpleTableSegment> actualTables = tableExtractor.getRewriteTables().iterator();
+        assertThat(actualTables.next(), is(table));
+        assertTableSegment(actualTables.next(), 31, 39, "foo_table");
+        assertTableSegment(actualTables.next(), 50, 58, "foo_table");
     }
     
     @Test

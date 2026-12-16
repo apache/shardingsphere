@@ -27,7 +27,9 @@ import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPack
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
+import org.firebirdsql.gds.ISCConstants;
 
+import java.sql.Types;
 import java.util.Collection;
 
 /**
@@ -74,8 +76,7 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
                     FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.TYPE, wireType.getValue() + 1, payload);
                     break;
                 case SUB_TYPE:
-                    int subType = FirebirdBinaryColumnType.BLOB == columnType && null != blobSubType ? blobSubType : columnType.getSubtype();
-                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SUB_TYPE, subType, payload);
+                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SUB_TYPE, getSubType(columnType), payload);
                     break;
                 case SCALE:
                     FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SCALE, -fixedPoint.getScale(), payload);
@@ -114,5 +115,16 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     
     private FirebirdBinaryColumnType getWireType(final FirebirdBinaryColumnType columnType) {
         return fixedPoint.getScale() > 0 && fixedPoint.getPrecision() > MAX_INT64_PRECISION ? FirebirdBinaryColumnType.INT128 : columnType;
+    }
+    
+    private int getSubType(final FirebirdBinaryColumnType columnType) {
+        if (FirebirdBinaryColumnType.BLOB == columnType) {
+            return null == blobSubType ? columnType.getSubtype() : blobSubType;
+        }
+        return isOctetsColumn() ? ISCConstants.CS_BINARY : columnType.getSubtype();
+    }
+    
+    private boolean isOctetsColumn() {
+        return Types.BINARY == column.getDataType() || Types.VARBINARY == column.getDataType();
     }
 }

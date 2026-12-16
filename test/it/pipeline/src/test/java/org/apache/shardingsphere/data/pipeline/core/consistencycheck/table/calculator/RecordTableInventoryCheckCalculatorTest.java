@@ -18,19 +18,26 @@
 package org.apache.shardingsphere.data.pipeline.core.consistencycheck.table.calculator;
 
 import org.apache.commons.text.RandomStringGenerator;
+import org.apache.shardingsphere.data.pipeline.core.consistencycheck.ConsistencyCheckJobItemProgressContext;
+import org.apache.shardingsphere.data.pipeline.core.consistencycheck.position.TableCheckRangePosition;
 import org.apache.shardingsphere.data.pipeline.core.consistencycheck.result.RecordTableInventoryCheckCalculatedResult;
 import org.apache.shardingsphere.data.pipeline.core.consistencycheck.result.TableInventoryCheckCalculatedResult;
+import org.apache.shardingsphere.data.pipeline.core.consistencycheck.table.TableDataConsistencyChecker;
+import org.apache.shardingsphere.data.pipeline.core.consistencycheck.table.TableInventoryCheckParameter;
 import org.apache.shardingsphere.data.pipeline.core.datasource.PipelineDataSource;
 import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.inventory.query.QueryType;
 import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.inventory.query.Range;
 import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.inventory.query.StreamingRangeType;
 import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.inventory.query.calculator.TableInventoryCalculateParameter;
+import org.apache.shardingsphere.data.pipeline.core.ingest.position.type.pk.UniqueKeyIngestPosition;
 import org.apache.shardingsphere.data.pipeline.core.metadata.model.PipelineColumnMetaData;
 import org.apache.shardingsphere.data.pipeline.core.util.DataSourceTestUtils;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.metadata.database.schema.QualifiedTable;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.infra.util.close.QuietlyCloser;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -40,6 +47,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.sql.Types;
 import java.util.Arrays;
 import java.util.Collections;
@@ -345,6 +353,30 @@ class RecordTableInventoryCheckCalculatorTest {
         assertThat(actual.getMaxUniqueKeyValue().get(), is(6));
         assertFalse(resultIterator.hasNext());
         QuietlyCloser.close(param.getCalculationContext());
+    }
+    
+    @Test
+    void assertDataMatchWithDifferentTailGroupIndexOrders() throws SQLException {
+        createTailGroupTable("foo_order", "ASC");
+        createTailGroupTable("bar_order", "DESC");
+        ConsistencyCheckJobItemProgressContext progressContext = new ConsistencyCheckJobItemProgressContext("foo_job", 0, "H2");
+        UniqueKeyIngestPosition<?> range = UniqueKeyIngestPosition.newInstance(Range.closed(7, 7));
+        progressContext.getTableCheckRangePositions().add(new TableCheckRangePosition(0, "foo_ds", "t_order", range, range, null));
+        TableInventoryCheckParameter param = new TableInventoryCheckParameter("foo_job", dataSource, dataSource, new QualifiedTable(null, "foo_order"), new QualifiedTable(null, "bar_order"),
+                Collections.emptyList(), buildMultiColumnUniqueKeys(), null, progressContext);
+        TableDataConsistencyChecker checker = TypedSPILoader.getService(TableDataConsistencyChecker.class, "DATA_MATCH", PropertiesBuilder.build(new Property("chunk-size", "2")));
+        assertTrue(checker.buildTableInventoryChecker(param).checkSingleTableInventoryData().isMatched());
+        assertThat(progressContext.getCheckedRecordsCount().get(), is(3L));
+    }
+    
+    private void createTailGroupTable(final String tableName, final String orderIdDirection) throws SQLException {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
+            statement.execute("CREATE TABLE " + tableName + " (user_id INT NOT NULL, order_id INT NOT NULL)");
+            statement.execute("CREATE UNIQUE INDEX idx_" + tableName + " ON " + tableName + " (user_id ASC, order_id " + orderIdDirection + ")");
+            statement.execute("INSERT INTO " + tableName + " VALUES (7,1),(7,2),(7,3)");
+            statement.execute("INSERT INTO " + tableName + " SELECT id + 100, 1 FROM SYSTEM_RANGE(1,1000) AS series(id)");
+            statement.execute("ANALYZE TABLE " + tableName);
+        }
     }
     
     private void assertRecord(final Map<String, Object> recordMap, final int userId, final int orderId) {

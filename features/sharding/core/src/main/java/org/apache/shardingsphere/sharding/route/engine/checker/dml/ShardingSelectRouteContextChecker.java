@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.sharding.route.engine.checker.dml;
 
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
@@ -27,7 +28,11 @@ import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.sharding.exception.syntax.SelectMultipleDataSourcesWithCombineException;
 import org.apache.shardingsphere.sharding.route.engine.checker.ShardingRouteContextChecker;
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.AggregationDistinctProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.AggregationProjectionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ExpressionProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.GroupBySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.ExpressionOrderByItemSegment;
@@ -45,7 +50,15 @@ public final class ShardingSelectRouteContextChecker implements ShardingRouteCon
         if (selectStatement.getCombine().isPresent() && !isRouteToSingleDataSource(routeContext)) {
             throw new SelectMultipleDataSourcesWithCombineException(selectStatement.getCombine().get().getCombineType().name());
         }
-        if (!"openGauss".equals(selectStatement.getDatabaseType().getType()) || routeContext.getRouteUnits().size() < 2) {
+        String databaseType = selectStatement.getDatabaseType().getType();
+        if (routeContext.getRouteUnits().size() < 2) {
+            return;
+        }
+        if ("MySQL".equals(databaseType) || "MariaDB".equals(databaseType)) {
+            ShardingSpherePreconditions.checkState(selectStatement.getComments().isEmpty() || !containsVersionDependentAggregation(selectStatement),
+                    () -> new UnsupportedSQLOperationException("version-dependent GROUP_CONCAT DISTINCT query across multiple data nodes"));
+        }
+        if (!"openGauss".equals(databaseType)) {
             return;
         }
         ShardingSpherePreconditions.checkState(!containsCube(selectStatement),
@@ -69,6 +82,22 @@ public final class ShardingSelectRouteContextChecker implements ShardingRouteCon
             }
         }
         return result;
+    }
+    
+    @HighFrequencyInvocation
+    private boolean containsVersionDependentAggregation(final SelectStatement selectStatement) {
+        for (ProjectionSegment each : selectStatement.getProjections().getProjections()) {
+            if (each instanceof AggregationDistinctProjectionSegment && ((AggregationDistinctProjectionSegment) each).isVersionDependent()) {
+                return true;
+            }
+            if (each instanceof ExpressionProjectionSegment) {
+                ExpressionSegment expression = ((ExpressionProjectionSegment) each).getExpr();
+                if (expression instanceof FunctionSegment && ((FunctionSegment) expression).isVersionDependent()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
     
     private boolean containsCube(final SelectStatement selectStatement) {

@@ -41,6 +41,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.InEx
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ListExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.NotExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.QuantifySubqueryExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.RowExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.TypeCastExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.UnaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonExpressionSegment;
@@ -299,6 +300,9 @@ public final class TableExtractor {
         if (expressionSegment instanceof ListExpression) {
             extractTablesFromExpressions(((ListExpression) expressionSegment).getItems(), tableScope);
         }
+        if (expressionSegment instanceof RowExpression) {
+            extractTablesFromExpressions(((RowExpression) expressionSegment).getItems(), tableScope);
+        }
         if (expressionSegment instanceof CommonExpressionSegment) {
             extractTablesFromExpressions(((CommonExpressionSegment) expressionSegment).getChildren(), tableScope);
         }
@@ -342,6 +346,7 @@ public final class TableExtractor {
             extractTablesFromCaseWhenExpression((CaseWhenExpression) expressionSegment, tableScope);
         }
         if (expressionSegment instanceof CollateExpression) {
+            ((CollateExpression) expressionSegment).getExpr().ifPresent(optional -> extractTablesFromExpression(optional, tableScope));
             extractTablesFromExpression(((CollateExpression) expressionSegment).getCollateName(), tableScope);
         }
         if (expressionSegment instanceof DatetimeExpression) {

@@ -27,6 +27,9 @@ Launch the initial pair in parallel, starting both isolated reviewer contexts be
 A reply limited to one finding remains scoped to that finding and does not require a full-candidate pair unless it makes an overall readiness conclusion.
 Reviewers may discover different relevant raw evidence, but shared evidence must refer to the same content version and all outcome-sensitive evidence must be reconciled before completion.
 Use isolated reviewer contexts within the active task; do not create another user-owned task or send repository material to an external review service.
+Start each reviewer without inherited conversation history if the launcher supports it.
+Prepare one shared handoff for the current review basis before launching reviewers.
+Include references to still-valid verification evidence for the candidate, including applicable pre-review checks completed for a locally implemented candidate.
 Give every independent reviewer the current requirements and their provenance, complete candidate inventory and relevant raw evidence without the author's full session history, earlier assessments, candidate lists or dispositions, a target conclusion or an expected finding count.
 Apply the [main Skill](../SKILL.md)'s evidence-reuse rules when sharing current raw facts and verification evidence.
 Never share reviewed-file statuses, candidate findings, proof conclusions or convergence results between independent reviewers.

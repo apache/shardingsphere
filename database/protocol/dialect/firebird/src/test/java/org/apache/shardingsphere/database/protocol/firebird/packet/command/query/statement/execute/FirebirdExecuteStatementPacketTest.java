@@ -25,6 +25,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.database.protocol.payload.PacketPayload;
 import org.firebirdsql.gds.BlrConstants;
+import org.firebirdsql.gds.ISCConstants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,6 +44,9 @@ import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -82,6 +86,7 @@ class FirebirdExecuteStatementPacketTest {
         assertThat(packet.getTransactionId(), is(2));
         assertThat(packet.getParameterTypes(), is(Collections.singletonList(expectedParameterType)));
         assertThat(packet.getParameterValues(), is(Collections.singletonList(expectedParameterValue)));
+        assertNull(packet.getOutputMetadata());
     }
     
     @Test
@@ -112,6 +117,58 @@ class FirebirdExecuteStatementPacketTest {
     }
     
     @Test
+    void assertExecuteStatementPacketWithOctetsParameters() {
+        ByteBuf blr = Unpooled.buffer().writeZero(4).writeByte(4).writeByte(0).writeByte(BlrConstants.blr_text2).writeShortLE(ISCConstants.CS_BINARY).writeShortLE(4).writeZero(2)
+                .writeByte(BlrConstants.blr_varying2).writeShortLE(ISCConstants.CS_BINARY).writeShortLE(10).writeZero(2).writeByte(BlrConstants.blr_end);
+        FirebirdPacketPayload packetPayload = createExecutePayload(blr, 0);
+        packetPayload.writeBytes(new byte[]{(byte) 0xab, 0x00, 0x01, 0x02});
+        packetPayload.writeBuffer(new byte[]{0x00, (byte) 0xff, (byte) 0x80});
+        FirebirdExecuteStatementPacket actual = new FirebirdExecuteStatementPacket(packetPayload, FirebirdProtocolVersion.PROTOCOL_VERSION13);
+        assertThat(actual.getParameterTypes(), is(Arrays.asList(FirebirdBinaryColumnType.TEXT, FirebirdBinaryColumnType.VARYING)));
+        assertThat((byte[]) actual.getParameterValues().get(0), is(new byte[]{(byte) 0xab, 0x00, 0x01, 0x02}));
+        assertThat((byte[]) actual.getParameterValues().get(1), is(new byte[]{0x00, (byte) 0xff, (byte) 0x80}));
+    }
+    
+    private FirebirdPacketPayload createExecutePayload(final ByteBuf blr, final int nullBits) {
+        FirebirdPacketPayload result = new FirebirdPacketPayload(Unpooled.buffer(), StandardCharsets.UTF_8);
+        result.writeInt4(FirebirdCommandPacketType.EXECUTE.getValue());
+        result.writeInt4(1);
+        result.writeInt4(2);
+        result.writeBuffer(blr);
+        result.writeInt4(0);
+        result.writeInt4(1);
+        result.writeInt1(nullBits);
+        result.writePadding(1);
+        return result;
+    }
+    
+    @Test
+    void assertExecuteStatementPacketWithNullOctetsParameters() {
+        ByteBuf blr = Unpooled.buffer().writeZero(4).writeByte(6).writeByte(0).writeByte(BlrConstants.blr_text2).writeShortLE(ISCConstants.CS_BINARY).writeShortLE(4).writeZero(2)
+                .writeByte(BlrConstants.blr_varying2).writeShortLE(ISCConstants.CS_BINARY).writeShortLE(10).writeZero(2).writeByte(BlrConstants.blr_varying2).writeShortLE(ISCConstants.CS_BINARY)
+                .writeShortLE(10).writeZero(2).writeByte(BlrConstants.blr_end);
+        FirebirdPacketPayload packetPayload = createExecutePayload(blr, 0b101);
+        packetPayload.writeBuffer(new byte[]{0x01, 0x02});
+        FirebirdExecuteStatementPacket actual = new FirebirdExecuteStatementPacket(packetPayload, FirebirdProtocolVersion.PROTOCOL_VERSION13);
+        assertThat(actual.getParameterValues().size(), is(3));
+        assertNull(actual.getParameterValues().get(0));
+        assertThat((byte[]) actual.getParameterValues().get(1), is(new byte[]{0x01, 0x02}));
+        assertNull(actual.getParameterValues().get(2));
+    }
+    
+    @Test
+    void assertExecuteStatementPacketWithTextParameter() {
+        ByteBuf blr = Unpooled.buffer().writeZero(4).writeByte(2).writeByte(0).writeByte(BlrConstants.blr_text2).writeShortLE(4).writeShortLE(3).writeZero(2).writeByte(BlrConstants.blr_end);
+        FirebirdPacketPayload packetPayload = createExecutePayload(blr, 0);
+        packetPayload.writeBytes("foo".getBytes(StandardCharsets.UTF_8));
+        packetPayload.writePadding(3);
+        packetPayload.writeInt4(123);
+        FirebirdExecuteStatementPacket actual = new FirebirdExecuteStatementPacket(packetPayload, FirebirdProtocolVersion.PROTOCOL_VERSION13);
+        assertThat(actual.getParameterValues(), is(Collections.singletonList("foo")));
+        assertThat(packetPayload.readInt4(), is(123));
+    }
+    
+    @Test
     void assertExecuteStatementPacketWithNullParameterValue() {
         when(payload.readInt1()).thenReturn(1);
         when(payload.readInt4()).thenReturn(FirebirdCommandPacketType.EXECUTE.getValue(), 1, 2, 0, 1);
@@ -130,6 +187,46 @@ class FirebirdExecuteStatementPacketTest {
         FirebirdExecuteStatementPacket packet = new FirebirdExecuteStatementPacket(payload, FirebirdProtocolVersion.PROTOCOL_VERSION13);
         assertThat(packet.getParameterTypes(), is(Collections.emptyList()));
         assertThat(packet.getParameterValues(), is(Collections.emptyList()));
+    }
+    
+    @Test
+    void assertExecuteStatementPacketWithOutputMetadata() {
+        ByteBuf blr = Unpooled.buffer().writeZero(4).writeShortLE(4).writeByte(BlrConstants.blr_varying).writeShortLE(300).writeZero(2).writeByte(BlrConstants.blr_text2).writeShortLE(4)
+                .writeShortLE(4).writeZero(2).writeByte(BlrConstants.blr_end);
+        when(payload.readInt4()).thenReturn(FirebirdCommandPacketType.EXECUTE2.getValue(), 1, 2, 0, 0, 9);
+        when(payload.readBuffer()).thenReturn(byteBuf, blr);
+        try {
+            FirebirdExecuteStatementPacket actual = new FirebirdExecuteStatementPacket(payload, FirebirdProtocolVersion.PROTOCOL_VERSION13);
+            assertNotNull(actual.getOutputMetadata());
+            assertThat(actual.getOutputMetadata().getLength(), is(19));
+            assertThat(actual.getOutputMetadata().getColumnTypes(), is(Arrays.asList(FirebirdBinaryColumnType.LEGACY_VARYING, FirebirdBinaryColumnType.TEXT)));
+            assertThat(actual.getOutputMetadata().getColumnCharsets(), is(Arrays.asList(0, 4)));
+            assertThat(actual.getOutputMetadata().getColumnLengths(), is(Arrays.asList(300, 4)));
+            assertThat(actual.getReturnColumns(), is(Arrays.asList(FirebirdBinaryColumnType.LEGACY_VARYING, FirebirdBinaryColumnType.TEXT)));
+            assertThat(actual.getOutputMessageNumber(), is(9));
+            assertTrue(actual.getParameterTypes().isEmpty());
+            assertTrue(actual.getParameterValues().isEmpty());
+        } finally {
+            blr.release();
+        }
+    }
+    
+    @Test
+    void assertExecuteStatementPacketWithEmptyOutputBLR() {
+        when(payload.readInt4()).thenReturn(FirebirdCommandPacketType.EXECUTE2.getValue(), 1, 2, 0, 0, 9);
+        when(payload.readBuffer()).thenReturn(byteBuf);
+        when(payload.readInt4Unsigned()).thenReturn(30L, 1L, 1024L);
+        FirebirdExecuteStatementPacket actual = new FirebirdExecuteStatementPacket(payload, FirebirdProtocolVersion.PROTOCOL_VERSION19);
+        assertNotNull(actual.getOutputMetadata());
+        assertThat(actual.getOutputMetadata().getLength(), is(0));
+        assertTrue(actual.getOutputMetadata().getColumnTypes().isEmpty());
+        assertTrue(actual.getOutputMetadata().getColumnCharsets().isEmpty());
+        assertTrue(actual.getOutputMetadata().getColumnLengths().isEmpty());
+        assertTrue(actual.getReturnColumns().isEmpty());
+        assertThat(actual.getOutputMessageNumber(), is(9));
+        assertThat(actual.getStatementTimeout(), is(30L));
+        assertThat(actual.getCursorFlags(), is(1L));
+        assertThat(actual.getMaxBlobSize(), is(1024L));
     }
     
     @Test
@@ -176,12 +273,13 @@ class FirebirdExecuteStatementPacketTest {
     void assertGetLengthWithFixedPointAndNullParameters() {
         ByteBuf buffer = Unpooled.buffer().writeInt(FirebirdCommandPacketType.EXECUTE.getValue()).writeInt(1).writeInt(2);
         FirebirdPacketPayload packetPayload = new FirebirdPacketPayload(buffer, StandardCharsets.UTF_8);
-        ByteBuf blr = Unpooled.buffer().writeByte(BlrConstants.blr_version5).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0).writeShortLE(6);
+        ByteBuf blr = Unpooled.buffer().writeByte(BlrConstants.blr_version5).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0).writeShortLE(8);
         blr.writeByte(BlrConstants.blr_int128).writeByte(-2).writeByte(BlrConstants.blr_short).writeByte(0);
         blr.writeByte(BlrConstants.blr_int64).writeByte(-4).writeByte(BlrConstants.blr_short).writeByte(0);
+        blr.writeByte(BlrConstants.blr_text2).writeShortLE(ISCConstants.CS_BINARY).writeShortLE(3).writeZero(2);
         blr.writeByte(BlrConstants.blr_varying).writeShortLE(12).writeByte(BlrConstants.blr_short).writeByte(0);
         packetPayload.writeBuffer(blr.writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc));
-        buffer.writeInt(0).writeInt(1).writeByte(2).writeZero(3).writeZero(16);
+        buffer.writeInt(0).writeInt(1).writeByte(2).writeZero(3).writeZero(16).writeMedium(0xABCDEF).writeZero(1);
         packetPayload.writeString("foo");
         int expected = buffer.writerIndex();
         buffer.writeInt(1);

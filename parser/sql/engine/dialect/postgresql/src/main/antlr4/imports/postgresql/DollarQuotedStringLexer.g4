@@ -15,45 +15,28 @@
  * limitations under the License.
  */
 
-package org.apache.shardingsphere.sql.parser.engine.postgresql.parser;
+lexer grammar DollarQuotedStringLexer;
 
-import org.antlr.v4.runtime.CharStream;
-import org.antlr.v4.runtime.Lexer;
+import Symbol, PostgreSQLKeyword, Keyword, Comments, Literals;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
+BEGIN_DOLLAR_STRING_CONSTANT
+   : '$' TAG? '$'
+   {dollarQuoteDelimiter.record(getText());} -> pushMode (DOLLAR_QUOTED_STRING_MODE)
+   ;
 
-/**
- * SQL lexer base for PostgreSQL.
- */
-public abstract class PostgreSQLLexerBase extends Lexer {
-    
-    private final Deque<String> tags = new ArrayDeque<>();
-    
-    protected PostgreSQLLexerBase(final CharStream input) {
-        super(input);
-    }
-    
-    /**
-     * Push tag.
-     */
-    public void pushTag() {
-        tags.push(getText());
-    }
-    
-    /**
-     * Judge is tag.
-     *
-     * @return is tag
-     */
-    public boolean isTag() {
-        return getText().equals(tags.peek());
-    }
-    
-    /**
-     * Pop tag.
-     */
-    public void popTag() {
-        tags.pop();
-    }
-}
+fragment TAG
+   : IDENTIFIER_START_CHAR_ STRICT_IDENTIFIER_CHAR_*
+   ;
+
+mode DOLLAR_QUOTED_STRING_MODE;
+
+DOLLAR_TEXT
+   : ~ '$'+
+   | '$' ~ '$'*
+   ;
+
+END_DOLLAR_STRING_CONSTANT
+   : ('$' TAG? '$')
+   {dollarQuoteDelimiter.matches(getText())}?
+   {dollarQuoteDelimiter.clear();} -> popMode
+   ;

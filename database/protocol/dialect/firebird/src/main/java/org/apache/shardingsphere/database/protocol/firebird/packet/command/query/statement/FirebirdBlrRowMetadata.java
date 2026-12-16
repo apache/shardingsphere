@@ -44,6 +44,10 @@ public final class FirebirdBlrRowMetadata {
     
     private final List<FirebirdBinaryColumnType> columnTypes;
     
+    private final List<Integer> columnCharsets;
+    
+    private final List<Integer> columnLengths;
+    
     @Getter(AccessLevel.NONE)
     private byte[] scales;
     
@@ -57,17 +61,25 @@ public final class FirebirdBlrRowMetadata {
     public static FirebirdBlrRowMetadata parseBLR(final ByteBuf blrBuffer) {
         ByteBuf buffer = blrBuffer.duplicate();
         if (!buffer.isReadable()) {
-            return new FirebirdBlrRowMetadata(0, new ArrayList<>(0));
+            return new FirebirdBlrRowMetadata(0, new ArrayList<>(0), new ArrayList<>(0), new ArrayList<>(0));
         }
         buffer.skipBytes(4);
         int length = buffer.readUnsignedByte();
         length += 256 * buffer.readUnsignedByte();
         int columnCount = length / 2;
-        FirebirdBlrRowMetadata result = new FirebirdBlrRowMetadata(blrBuffer.readableBytes(), new ArrayList<>(columnCount));
+        FirebirdBlrRowMetadata result = new FirebirdBlrRowMetadata(blrBuffer.readableBytes(), new ArrayList<>(columnCount), new ArrayList<>(columnCount), new ArrayList<>(columnCount));
         int blrType = buffer.readUnsignedByte();
         while (BlrConstants.blr_end != blrType) {
             FirebirdBinaryColumnType type = FirebirdBinaryColumnType.valueOfBLRType(blrType);
-            byte scale = readScale(buffer, type);
+            result.columnLengths.add(getColumnLength(buffer, type));
+            byte scale = 0;
+            if (FirebirdBinaryColumnType.VARYING == type || FirebirdBinaryColumnType.TEXT == type) {
+                result.columnCharsets.add(buffer.readUnsignedShortLE());
+                buffer.skipBytes(2);
+            } else {
+                result.columnCharsets.add(0);
+                scale = readScale(buffer, type);
+            }
             if (0 != scale) {
                 if (null == result.scales) {
                     result.scales = new byte[columnCount];
@@ -81,6 +93,19 @@ public final class FirebirdBlrRowMetadata {
         return result;
     }
     
+    private static int getColumnLength(final ByteBuf buffer, final FirebirdBinaryColumnType type) {
+        switch (type) {
+            case VARYING:
+            case TEXT:
+                return buffer.getUnsignedShortLE(buffer.readerIndex() + 2);
+            case LEGACY_TEXT:
+            case LEGACY_VARYING:
+                return buffer.getUnsignedShortLE(buffer.readerIndex());
+            default:
+                return 0;
+        }
+    }
+    
     private static byte readScale(final ByteBuf buffer, final FirebirdBinaryColumnType type) {
         switch (type) {
             case LONG:
@@ -88,10 +113,6 @@ public final class FirebirdBlrRowMetadata {
             case INT64:
             case INT128:
                 return buffer.readByte();
-            case VARYING:
-            case TEXT:
-                buffer.skipBytes(4);
-                break;
             case NULL:
             case LEGACY_TEXT:
             case LEGACY_VARYING:
