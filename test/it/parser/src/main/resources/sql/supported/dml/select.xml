@@ -724,4 +724,8 @@
     <sql-case id="select_scientific_literal_1E20_firebird" value="SELECT 1E20 FROM RDB$DATABASE" db-types="Firebird" />
     <sql-case id="select_identifier_e10_firebird" value="SELECT e10 FROM t_order" db-types="Firebird" />
     <sql-case id="select_quoted_identifier_1e_firebird" value="SELECT &quot;1e&quot; FROM t_order" db-types="Firebird" />
+    <sql-case id="select_mysql_window_rows_start_parameter" value="SELECT FIRST_VALUE(id) OVER (ORDER BY id ROWS ? PRECEDING) FROM t_order WHERE id &gt; ?" db-types="MySQL" case-types="Placeholder" />
+    <sql-case id="select_mysql_window_range_bound_parameters" value="SELECT FIRST_VALUE(id) OVER (ORDER BY id RANGE BETWEEN ? PRECEDING AND ? FOLLOWING) FROM t_order WHERE id &gt; ?" db-types="MySQL" case-types="Placeholder" />
+    <sql-case id="select_mysql_window_rows_literal_bounds" value="SELECT FIRST_VALUE(id) OVER (ORDER BY id ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING) FROM t_order WHERE id &gt; ?" db-types="MySQL" case-types="Placeholder" />
+    <sql-case id="select_mysql_named_window_frame_parameters" value="SELECT FIRST_VALUE(id) OVER foo_window FROM t_order WHERE id &gt; ? WINDOW foo_window AS (ORDER BY id ROWS BETWEEN ? PRECEDING AND ? FOLLOWING)" db-types="MySQL" case-types="Placeholder" />
 </sql-cases>
