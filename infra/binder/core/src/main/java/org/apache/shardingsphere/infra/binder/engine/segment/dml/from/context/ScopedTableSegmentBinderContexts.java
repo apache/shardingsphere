@@ -26,6 +26,7 @@ import org.apache.shardingsphere.database.connector.core.metadata.identifier.Ide
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.type.FunctionTableSegmentBinderContext;
 import org.apache.shardingsphere.infra.metadata.identifier.IdentifierCasePolicyResolver;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ColumnProjectionSegment;
@@ -99,21 +100,25 @@ public final class ScopedTableSegmentBinderContexts extends ForwardingMultimap<C
     }
     
     private boolean isAliasedBy(final TableSegmentBinderContext tableBinderContext, final IdentifierValue alias, final DatabaseType databaseType) {
+        if (tableBinderContext instanceof FunctionTableSegmentBinderContext) {
+            return tableBinderContext.getOriginalOwner().map(optional -> isSameIdentifier(optional.getIdentifier(), alias, databaseType)).orElse(false);
+        }
         for (ProjectionSegment each : tableBinderContext.getProjectionSegments()) {
             if (each instanceof ColumnProjectionSegment) {
                 ColumnSegment column = ((ColumnProjectionSegment) each).getColumn();
-                if (!column.getOwner().isPresent() || !alias.getValue().equalsIgnoreCase(column.getOwner().get().getIdentifier().getValue())) {
-                    return true;
-                }
-                IdentifierValue declared = column.getOwner().get().getIdentifier();
-                if (declared.getValue().equals(alias.getValue()) && declared.getQuoteCharacter() == alias.getQuoteCharacter()) {
-                    return true;
-                }
-                IdentifierCasePolicy identifierCasePolicy = IdentifierCasePolicyResolver.resolveProtocol(databaseType).getPolicy(IdentifierScope.TABLE);
-                return identifierCasePolicy.matches(identifierCasePolicy.normalizeForDefinition(declared.getValue(), declared.getQuoteCharacter()), alias.getValue(), alias.getQuoteCharacter());
+                return !column.getOwner().isPresent() || !alias.getValue().equalsIgnoreCase(column.getOwner().get().getIdentifier().getValue())
+                        || isSameIdentifier(column.getOwner().get().getIdentifier(), alias, databaseType);
             }
         }
         return true;
+    }
+    
+    private boolean isSameIdentifier(final IdentifierValue declared, final IdentifierValue alias, final DatabaseType databaseType) {
+        if (declared.getValue().equals(alias.getValue()) && declared.getQuoteCharacter() == alias.getQuoteCharacter()) {
+            return true;
+        }
+        IdentifierCasePolicy identifierCasePolicy = IdentifierCasePolicyResolver.resolveProtocol(databaseType).getPolicy(IdentifierScope.TABLE);
+        return identifierCasePolicy.matches(identifierCasePolicy.normalizeForDefinition(declared.getValue(), declared.getQuoteCharacter()), alias.getValue(), alias.getQuoteCharacter());
     }
     
     private boolean isQualifiedBy(final TableSegmentBinderContext tableBinderContext, final IdentifierValue qualifier, final DatabaseType databaseType) {
