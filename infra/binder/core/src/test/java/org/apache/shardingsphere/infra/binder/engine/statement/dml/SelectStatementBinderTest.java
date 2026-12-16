@@ -603,6 +603,34 @@ class SelectStatementBinderTest {
     }
     
     @Test
+    void assertBindWithJoinUsingAliasColumn() {
+        SelectStatement selectStatement = createJoinUsingAliasSelectStatement("user_id");
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
+        ColumnSegment actualColumn = ((ColumnProjectionSegment) actual.getProjections().getProjections().iterator().next()).getColumn();
+        assertThat(actualColumn.getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
+        assertThat(actualColumn.getColumnBoundInfo().getOriginalColumn().getValue(), is("user_id"));
+        assertTrue(((JoinTableSegment) actual.getFrom().get()).getUsingAliasSegment().isPresent());
+    }
+    
+    @Test
+    void assertBindWithJoinUsingAliasNonUsingColumn() {
+        SelectStatement selectStatement = createJoinUsingAliasSelectStatement("order_id");
+        assertThrows(ColumnNotFoundException.class,
+                () -> new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement)));
+    }
+    
+    private SelectStatement createJoinUsingAliasSelectStatement(final String columnName) {
+        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
+        projections.getProjections().add(new ColumnProjectionSegment(createOwnerColumnSegment("j", columnName)));
+        JoinTableSegment joinTableSegment = new JoinTableSegment();
+        joinTableSegment.setLeft(createAliasedSimpleTableSegment("t_user", "u"));
+        joinTableSegment.setRight(createAliasedSimpleTableSegment("t_order", "o"));
+        joinTableSegment.setUsing(Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("user_id"))));
+        joinTableSegment.setUsingAlias(new AliasSegment(0, 0, new IdentifierValue("j")));
+        return SelectStatement.builder().databaseType(databaseType).projections(projections).from(joinTableSegment).build();
+    }
+    
+    @Test
     void assertBindRecursiveCteJoinCondition() {
         SelectStatement anchorSelect = SelectStatement.builder().databaseType(databaseType).projections(createOrderProjections())
                 .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))).build();
