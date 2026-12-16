@@ -29,7 +29,7 @@ insertValuesClause
     ;
 
 updateOrInsertValuesClause
-    : columnNames? VALUES assignmentValues
+    : (LP_ columnName (COMMA_ columnName)* RP_)? VALUES LP_ assignmentValue (COMMA_ assignmentValue)* RP_
     ;
 
 insertSelectClause

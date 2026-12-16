@@ -29,6 +29,7 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Alia
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.AssignmentContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.AssignmentValueContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.AssignmentValuesContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ColumnNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ColumnNamesContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.CombineClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DeleteContext;
@@ -144,26 +145,38 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
         return result;
     }
     
+    @SuppressWarnings("unchecked")
     @Override
     public ASTNode visitInsertValuesClause(final InsertValuesClauseContext ctx) {
-        return createInsertValuesStatement(ctx.columnNames(), ctx.start.getStartIndex(), ctx.assignmentValues());
+        InsertColumnsSegment insertColumns;
+        if (null != ctx.columnNames()) {
+            ColumnNamesContext columnNames = ctx.columnNames();
+            CollectionValue<ColumnSegment> columnSegments = (CollectionValue<ColumnSegment>) visit(columnNames);
+            insertColumns = new InsertColumnsSegment(columnNames.start.getStartIndex(), columnNames.stop.getStopIndex(), columnSegments.getValue());
+        } else {
+            insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex() - 1, ctx.start.getStartIndex() - 1, Collections.emptyList());
+        }
+        return InsertStatement.builder().databaseType(getDatabaseType()).insertColumns(insertColumns).values(createInsertValuesSegments(ctx.assignmentValues())).build();
     }
     
     @Override
     public ASTNode visitUpdateOrInsertValuesClause(final UpdateOrInsertValuesClauseContext ctx) {
-        return createInsertValuesStatement(ctx.columnNames(), ctx.start.getStartIndex(), Collections.singletonList(ctx.assignmentValues()));
-    }
-    
-    @SuppressWarnings("unchecked")
-    private InsertStatement createInsertValuesStatement(final ColumnNamesContext columnNames, final int startIndex, final Collection<AssignmentValuesContext> assignmentValuesContexts) {
         InsertColumnsSegment insertColumns;
-        if (null == columnNames) {
-            insertColumns = new InsertColumnsSegment(startIndex - 1, startIndex - 1, Collections.emptyList());
+        if (ctx.columnName().isEmpty()) {
+            insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex() - 1, ctx.start.getStartIndex() - 1, Collections.emptyList());
         } else {
-            CollectionValue<ColumnSegment> columnSegments = (CollectionValue<ColumnSegment>) visit(columnNames);
-            insertColumns = new InsertColumnsSegment(columnNames.start.getStartIndex(), columnNames.stop.getStopIndex(), columnSegments.getValue());
+            Collection<ColumnSegment> columnSegments = new LinkedList<>();
+            for (ColumnNameContext each : ctx.columnName()) {
+                columnSegments.add((ColumnSegment) visit(each));
+            }
+            insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex(), ctx.RP_(0).getSymbol().getStopIndex(), columnSegments);
         }
-        return InsertStatement.builder().databaseType(getDatabaseType()).insertColumns(insertColumns).values(createInsertValuesSegments(assignmentValuesContexts)).build();
+        List<ExpressionSegment> valueSegments = new LinkedList<>();
+        for (AssignmentValueContext each : ctx.assignmentValue()) {
+            valueSegments.add((ExpressionSegment) visit(each));
+        }
+        InsertValuesSegment values = new InsertValuesSegment(ctx.LP_(ctx.LP_().size() - 1).getSymbol().getStartIndex(), ctx.stop.getStopIndex(), valueSegments);
+        return InsertStatement.builder().databaseType(getDatabaseType()).insertColumns(insertColumns).values(Collections.singletonList(values)).build();
     }
     
     private Collection<InsertValuesSegment> createInsertValuesSegments(final Collection<AssignmentValuesContext> assignmentValuesContexts) {

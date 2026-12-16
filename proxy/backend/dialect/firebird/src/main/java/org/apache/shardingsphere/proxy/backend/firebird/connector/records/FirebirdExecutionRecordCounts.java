@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.proxy.backend.firebird.connector.records;
 
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.proxy.backend.connector.records.DialectExecutionRecordCounts;
 import org.apache.shardingsphere.proxy.backend.connector.records.ExecutionRecordCounts;
 import org.firebirdsql.jdbc.FirebirdStatement;
@@ -30,6 +31,7 @@ import java.sql.Statement;
 public final class FirebirdExecutionRecordCounts implements DialectExecutionRecordCounts {
     
     @Override
+    @HighFrequencyInvocation
     public ExecutionRecordCounts getRecordCounts(final Statement statement) throws SQLException {
         FirebirdStatement firebirdStatement = statement.unwrap(FirebirdStatement.class);
         return new ExecutionRecordCounts(firebirdStatement.getInsertedRowsCount(), firebirdStatement.getUpdatedRowsCount());

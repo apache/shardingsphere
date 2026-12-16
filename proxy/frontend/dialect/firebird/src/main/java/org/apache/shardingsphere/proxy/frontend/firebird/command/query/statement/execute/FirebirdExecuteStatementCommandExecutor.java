@@ -103,16 +103,6 @@ public final class FirebirdExecuteStatementCommandExecutor implements CommandExe
         }
     }
     
-    private void setExecutionRecordCounts(final FirebirdServerPreparedStatement preparedStatement, final long updateCount) {
-        SQLStatement sqlStatement = preparedStatement.getSqlStatementContext().getSqlStatement();
-        if (sqlStatement instanceof InsertStatement && ((InsertStatement) sqlStatement).isUpdateOrInsert()) {
-            ExecutionRecordCounts defaultRecordCounts = new ExecutionRecordCounts(updateCount, 0L);
-            preparedStatement.setExecutionRecordCounts(proxyBackendHandler instanceof DatabaseProxyConnector
-                    ? ((DatabaseProxyConnector) proxyBackendHandler).getExecutionRecordCounts().orElse(defaultRecordCounts)
-                    : defaultRecordCounts);
-        }
-    }
-    
     private void validateTransactionHandle() {
         ShardingSpherePreconditions.checkState(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(connectionSession.getConnectionId(), packet.getTransactionId()),
                 () -> new InvalidTransactionHandleException(packet.getTransactionId()));
@@ -157,6 +147,16 @@ public final class FirebirdExecuteStatementCommandExecutor implements CommandExe
             ShardingSpherePreconditions.checkState(FirebirdBlobWriteCache.getInstance().isClosedInTransaction(connectionSession.getConnectionId(), transactionId, blobId),
                     () -> new InvalidSegstrIdException(blobId));
             params.set(i, FirebirdBlobWriteCache.getInstance().getBlobData(connectionSession.getConnectionId(), blobId).get());
+        }
+    }
+    
+    private void setExecutionRecordCounts(final FirebirdServerPreparedStatement preparedStatement, final long updateCount) {
+        SQLStatement sqlStatement = preparedStatement.getSqlStatementContext().getSqlStatement();
+        if (sqlStatement instanceof InsertStatement && ((InsertStatement) sqlStatement).isUpdateOrInsert()) {
+            ExecutionRecordCounts defaultRecordCounts = new ExecutionRecordCounts(updateCount, 0L);
+            preparedStatement.setExecutionRecordCounts(proxyBackendHandler instanceof DatabaseProxyConnector
+                    ? ((DatabaseProxyConnector) proxyBackendHandler).getExecutionRecordCounts().orElse(defaultRecordCounts)
+                    : defaultRecordCounts);
         }
     }
     

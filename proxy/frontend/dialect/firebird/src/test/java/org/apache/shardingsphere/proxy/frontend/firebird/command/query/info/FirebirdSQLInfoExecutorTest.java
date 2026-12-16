@@ -102,10 +102,10 @@ class FirebirdSQLInfoExecutorTest {
         registry.addPreparedStatement(1, preparedStatement);
         when(connectionSession.getServerPreparedStatementRegistry()).thenReturn(registry);
         Collection<DatabasePacket> actual = new FirebirdSQLInfoExecutor(packet, connectionSession).execute();
-        FirebirdSQLInfoReturnPacket returnPacket = (FirebirdSQLInfoReturnPacket) ((FirebirdGenericResponsePacket) actual.iterator().next()).getData();
-        assertThat(returnPacket.getRecordsInfo().getInsertCount(), is(1L));
-        assertThat(returnPacket.getRecordsInfo().getUpdateCount(), is(2L));
-        assertThat(returnPacket.getRecordsInfo().getDeleteCount(), is(0L));
+        FirebirdSQLInfoReturnPacket actualReturnPacket = (FirebirdSQLInfoReturnPacket) ((FirebirdGenericResponsePacket) actual.iterator().next()).getData();
+        assertThat(actualReturnPacket.getRecordsInfo().getInsertCount(), is(1L));
+        assertThat(actualReturnPacket.getRecordsInfo().getUpdateCount(), is(2L));
+        assertThat(actualReturnPacket.getRecordsInfo().getDeleteCount(), is(0L));
     }
     
     private static Stream<Arguments> sqlStatementProvider() {
