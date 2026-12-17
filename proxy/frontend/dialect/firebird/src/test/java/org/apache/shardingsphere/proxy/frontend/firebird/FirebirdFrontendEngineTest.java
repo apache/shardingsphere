@@ -475,8 +475,11 @@ class FirebirdFrontendEngineTest {
         channel.writeInbound(in);
         commands.executeAll(channel);
         assertResponses(channel, 0, expectedError, ISCConstants.isc_bad_batch_handle, 0);
-        assertThat(commands.commandTypes, is(Arrays.asList(FirebirdCommandPacketType.BATCH_RLS, FirebirdCommandPacketType.BATCH_CREATE,
-                FirebirdCommandPacketType.BATCH_BLOB_STREAM, FirebirdCommandPacketType.BATCH_SYNC)));
+        assertThat(commands.commandTypes, is(Arrays.asList(
+                FirebirdCommandPacketType.BATCH_RLS,
+                FirebirdCommandPacketType.BATCH_CREATE,
+                FirebirdCommandPacketType.BATCH_BLOB_STREAM,
+                FirebirdCommandPacketType.BATCH_SYNC)));
         assertNull(FirebirdBatchRegistry.getInstance().getBatchStatement(BATCH_CONNECTION_ID, BATCH_STATEMENT_HANDLE));
         assertTrue(channel.isOpen());
         assertThat(in.refCnt(), is(0));

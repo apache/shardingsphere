@@ -98,8 +98,8 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
             FirebirdBatchRegistry.getInstance().registerRejectedBatchFormat(connectionId, statementId, batchBlr);
             throw ex;
         }
-        FirebirdBatchStatementManager.getInstance().registerBatchStatement(connectionId, statementId, messageFormat.getFields(), batchParameters.getBufferSize(),
-                batchParameters.isRecordCounts(), batchParameters.isMultiError(), batchParameters.isBlobStreamAllowed());
+        FirebirdBatchStatementManager.getInstance().registerBatchStatement(connectionId, statementId, messageFormat.getFields(), batchParameters.getBufferSize(), batchParameters.isRecordCounts(),
+                batchParameters.isMultiError(), batchParameters.isBlobStreamAllowed());
         return Collections.singleton(new FirebirdGenericResponsePacket().setHandle(statementId));
     }
     

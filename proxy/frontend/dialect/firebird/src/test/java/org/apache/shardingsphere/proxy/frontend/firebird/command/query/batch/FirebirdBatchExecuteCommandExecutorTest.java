@@ -523,8 +523,8 @@ class FirebirdBatchExecuteCommandExecutorTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("blobFailureArguments")
     @SuppressWarnings("unchecked")
-    void assertExecuteWithBlobFailures(final String name, final boolean multiError, final boolean backendFailure, final int[] existingBlobIds,
-                                       final int[] expectedCounts, final int[] expectedErrors, final Collection<Integer> expectedExecutedRows) throws SQLException, ReflectiveOperationException {
+    void assertExecuteWithBlobFailures(final String name, final boolean multiError, final boolean backendFailure, final int[] existingBlobIds, final int[] expectedCounts, final int[] expectedErrors,
+                                       final Collection<Integer> expectedExecutedRows) throws SQLException, ReflectiveOperationException {
         when(connectionSession.getAttributeMap().attr(FirebirdConstant.CONNECTION_CHARSET_ID).get()).thenReturn(4);
         when(connectionSession.getConnectionId()).thenReturn(CONNECTION_ID);
         when(packet.getStatementHandle()).thenReturn(STATEMENT_ID);

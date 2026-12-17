@@ -165,8 +165,7 @@ public final class FirebirdBatchExecuteCommandExecutor implements CommandExecuto
     }
     
     private List<Object> bindRowBlobParameters(final List<Object> params, final List<FirebirdBatchColumnDescriptor> columnDescriptors, final List<FirebirdReturnColumnPacket> parameterColumns,
-                                               final Map<Long, Long> blobIds, final Map<Long, byte[]> streamBlobContents,
-                                               final FirebirdBlobParameterConverter converter, final int transactionId) {
+                                               final Map<Long, Long> blobIds, final Map<Long, byte[]> streamBlobContents, final FirebirdBlobParameterConverter converter, final int transactionId) {
         List<Object> result = new ArrayList<>(params);
         resolveBatchBlobIds(result, columnDescriptors, blobIds, streamBlobContents);
         boolean[] moved = moveReadBlobParameters(result, columnDescriptors, parameterColumns, converter, transactionId);

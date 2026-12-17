@@ -110,8 +110,8 @@ public final class FirebirdBatchStatementManager {
      * @param multiError whether multiple errors are requested
      * @param blobStreamAllowed whether BLOB policy allows BLOB stream
      */
-    public void registerBatchStatement(final int connectionId, final int statementId, final List<FirebirdBatchColumnDescriptor> columnDescriptors,
-                                       final long bufferSize, final boolean recordCounts, final boolean multiError, final boolean blobStreamAllowed) {
+    public void registerBatchStatement(final int connectionId, final int statementId, final List<FirebirdBatchColumnDescriptor> columnDescriptors, final long bufferSize, final boolean recordCounts,
+                                       final boolean multiError, final boolean blobStreamAllowed) {
         FirebirdBatchRegistry.getInstance().registerBatchStatement(connectionId, statementId,
                 new FirebirdBatchStatement(statementId, columnDescriptors, bufferSize, recordCounts, multiError, blobStreamAllowed));
     }

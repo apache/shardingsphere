@@ -654,9 +654,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return null == tablesContext ? Collections.emptyList() : tablesContext.getTableNames();
     }
     
-    private void describeInsertParameters(final ShardingSphereTable table, final Collection<FirebirdReturnColumnPacket> describeColumns,
-                                          final Collection<FirebirdSQLInfoPacketType> requestedItems, final Map<Integer, FirebirdReturnColumnPacket> params,
-                                          final Map<Integer, String> affectedColumns, final int parameterCount, final int offset) {
+    private void describeInsertParameters(final ShardingSphereTable table, final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems,
+                                          final Map<Integer, FirebirdReturnColumnPacket> params, final Map<Integer, String> affectedColumns, final int parameterCount, final int offset) {
         for (int i = 0; i < parameterCount; i++) {
             FirebirdReturnColumnPacket parameter = params.get(i);
             if (null != parameter) {

@@ -258,9 +258,8 @@ class FirebirdAuthenticationEngineTest {
     @SneakyThrows(ReflectiveOperationException.class)
     @ParameterizedTest(name = "{0}")
     @MethodSource("attachArguments")
-    void assertAuthenticateAttach(final String name, final boolean containsDatabase, final ShardingSphereUser user, final String currentUsername,
-                                  final String currentDatabase, final String encoding, final boolean expectException, final boolean expectAuthenticateCall,
-                                  final boolean expectFinished, final String expectedDatabase, final String expectedUsername,
+    void assertAuthenticateAttach(final String name, final boolean containsDatabase, final ShardingSphereUser user, final String currentUsername, final String currentDatabase, final String encoding,
+                                  final boolean expectException, final boolean expectAuthenticateCall, final boolean expectFinished, final String expectedDatabase, final String expectedUsername,
                                   final String encryptedPassword, final String attachAuthData, final int expectedCharsetId) {
         AuthorityRule rule = mock(AuthorityRule.class);
         lenient().when(rule.findUser(any(Grantee.class))).thenReturn(Optional.ofNullable(user));
