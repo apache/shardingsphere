@@ -101,11 +101,11 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
      */
     @HighFrequencyInvocation
     public FirebirdBinaryColumnType getStorageType() {
-        FirebirdBinaryColumnType type = getColumnType();
-        if (null == columnLength || FirebirdBinaryColumnType.NUMERIC != type && FirebirdBinaryColumnType.DECIMAL != type) {
-            return type;
+        FirebirdBinaryColumnType result = getColumnType();
+        if (null == columnLength || FirebirdBinaryColumnType.NUMERIC != result && FirebirdBinaryColumnType.DECIMAL != result) {
+            return result;
         }
-        if (columnLength < 5 && FirebirdBinaryColumnType.NUMERIC == type) {
+        if (columnLength < 5 && FirebirdBinaryColumnType.NUMERIC == result) {
             return FirebirdBinaryColumnType.SHORT;
         }
         if (columnLength <= 9) {

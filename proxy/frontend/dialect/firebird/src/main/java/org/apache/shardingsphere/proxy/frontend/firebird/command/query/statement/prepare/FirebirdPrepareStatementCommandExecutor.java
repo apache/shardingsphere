@@ -581,14 +581,14 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     }
     
     private int getCoalesceType(final int dataType, final Object value) {
-        int literalType = value instanceof Boolean ? Types.BOOLEAN : getLiteralType(value);
-        if (Types.NUMERIC == literalType) {
+        int result = value instanceof Boolean ? Types.BOOLEAN : getLiteralType(value);
+        if (Types.NUMERIC == result) {
             return Types.NULL;
         }
-        if (Types.NULL == dataType || dataType == literalType) {
-            return literalType;
+        if (Types.NULL == dataType || dataType == result) {
+            return result;
         }
-        if (Types.INTEGER == dataType && Types.BIGINT == literalType || Types.BIGINT == dataType && Types.INTEGER == literalType) {
+        if (Types.INTEGER == dataType && Types.BIGINT == result || Types.BIGINT == dataType && Types.INTEGER == result) {
             return Types.BIGINT;
         }
         return Types.NULL;

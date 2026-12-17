@@ -261,10 +261,10 @@ public final class FirebirdBatchStatement {
         if (!blob.isSegmented()) {
             return readBytes(buffer, blob, (int) Math.min(blobRemaining, buffer.readableBytes()));
         }
-        int padding = FirebirdBatchBlobStream.getPadding(buffer.readerIndex(), FirebirdBatchBlobStream.SEGMENT_ALIGNMENT);
-        if (padding > 0) {
-            buffer.skipBytes(padding);
-            return padding;
+        int result = FirebirdBatchBlobStream.getPadding(buffer.readerIndex(), FirebirdBatchBlobStream.SEGMENT_ALIGNMENT);
+        if (result > 0) {
+            buffer.skipBytes(result);
+            return result;
         }
         int segmentLength = buffer.readUnsignedShortLE();
         long segmentBlobRemaining = Integer.toUnsignedLong((int) blobRemaining - FirebirdBatchBlobStream.SEGMENT_LENGTH_SIZE);

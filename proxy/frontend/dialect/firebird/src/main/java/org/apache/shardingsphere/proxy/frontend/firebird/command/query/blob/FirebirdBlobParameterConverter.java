@@ -742,11 +742,11 @@ public final class FirebirdBlobParameterConverter {
             return dateTime.toLocalDate();
         }
         if (FirebirdBinaryColumnType.TIME_TZ == type || FirebirdBinaryColumnType.TIMESTAMP_TZ == type) {
-            ZonedDateTime zoned = dateTime.atZone(null == zone ? ZoneId.systemDefault() : zone);
-            if (!(zoned.getZone() instanceof ZoneOffset)) {
-                return zoned;
+            ZonedDateTime result = dateTime.atZone(null == zone ? ZoneId.systemDefault() : zone);
+            if (!(result.getZone() instanceof ZoneOffset)) {
+                return result;
             }
-            return FirebirdBinaryColumnType.TIME_TZ == type ? zoned.toOffsetDateTime().toOffsetTime() : zoned.toOffsetDateTime();
+            return FirebirdBinaryColumnType.TIME_TZ == type ? result.toOffsetDateTime().toOffsetTime() : result.toOffsetDateTime();
         }
         LocalDateTime local = null == zone ? dateTime : dateTime.atZone(zone).withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
         return FirebirdBinaryColumnType.TIME == type ? local.toLocalTime() : local;
