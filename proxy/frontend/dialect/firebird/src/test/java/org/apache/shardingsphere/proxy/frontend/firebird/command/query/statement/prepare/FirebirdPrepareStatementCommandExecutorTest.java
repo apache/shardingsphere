@@ -598,14 +598,28 @@ class FirebirdPrepareStatementCommandExecutorTest {
                 "NOT (CAST(? AS NUMERIC(4,2)) BETWEEN 1 AND 3)");
     }
     
-    @Test
-    void assertPrepareOctetsCastInPredicate() throws SQLException {
-        when(packet.getSQL()).thenReturn("UPDATE foo_tbl SET content = ? WHERE CAST(? AS VARCHAR(8) CHARACTER SET OCTETS) IN ('xx', 'yy')");
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("octetsExpressionArguments")
+    void assertPrepareOctetsCastInExpression(final String sql, final int index) throws SQLException {
+        when(packet.getSQL()).thenReturn(sql);
         when(packet.nextItem()).thenReturn(false);
         new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute();
-        FirebirdReturnColumnPacket actual = connectionSession.getServerPreparedStatementRegistry().<FirebirdServerPreparedStatement>getPreparedStatement(1).getParameterColumns().get(1);
+        FirebirdReturnColumnPacket actual = connectionSession.getServerPreparedStatementRegistry().<FirebirdServerPreparedStatement>getPreparedStatement(1).getParameterColumns().get(index);
         assertTrue(actual.isOctetsColumn());
         assertThat(actual.findColumnLength(), is(Optional.of(8)));
+        FirebirdBatchColumnDescriptor field = new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.BLOB, Long.BYTES, 0, 0);
+        byte[] expected = {65, 0, 10, 66};
+        assertThat((byte[]) new FirebirdBlobParameterConverter(4).convert(expected.clone(), field, actual), is(expected));
+    }
+    
+    private static Stream<Arguments> octetsExpressionArguments() {
+        return Stream.of(
+                Arguments.of("UPDATE foo_tbl SET content = ? WHERE CAST(? AS VARCHAR(8) CHARACTER SET OCTETS) IN ('xx', 'yy')", 1),
+                Arguments.of("UPDATE foo_tbl SET content = (SELECT CAST(? AS VARCHAR(8) CHARACTER SET OCTETS) FROM foo_tbl WHERE id = 1)", 0),
+                Arguments.of("INSERT INTO foo_tbl (content) VALUES ((SELECT CAST(? AS VARCHAR(8) CHARACTER SET OCTETS) FROM foo_tbl WHERE id = 1))", 0),
+                Arguments.of("UPDATE foo_tbl SET content = (SELECT content FROM foo_tbl UNION ALL SELECT CAST(? AS VARCHAR(8) CHARACTER SET OCTETS) FROM foo_tbl)", 0),
+                Arguments.of("UPDATE foo_tbl SET content = ? WHERE EXISTS (SELECT id FROM foo_tbl WHERE content = CAST(? AS VARCHAR(8) CHARACTER SET OCTETS))", 1),
+                Arguments.of("UPDATE foo_tbl SET content = (SELECT (SELECT CAST(? AS VARCHAR(8) CHARACTER SET OCTETS) FROM foo_tbl WHERE id = 1) FROM foo_tbl WHERE id = 2)", 0));
     }
     
     @ParameterizedTest(name = "{0}")

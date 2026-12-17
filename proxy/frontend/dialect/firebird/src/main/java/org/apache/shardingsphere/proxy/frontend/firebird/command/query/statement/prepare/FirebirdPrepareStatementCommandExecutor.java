@@ -72,8 +72,10 @@ import org.apache.shardingsphere.sql.parser.statement.core.extractor.ExpressionE
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.ReturningSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.assignment.ColumnAssignmentSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.combine.CombineSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BetweenExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExistsSubqueryExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.InExpression;
@@ -81,7 +83,10 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.List
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.NotExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubqueryExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ExpressionProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.SubqueryProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.DataTypeLengthSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.DataTypeSegment;
@@ -453,7 +458,28 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             findExpressionParameters(between.getAndExpr(), requestedItems, params);
         } else if (expression instanceof NotExpression) {
             findExpressionParameters(((NotExpression) expression).getExpression(), requestedItems, params);
+        } else if (expression instanceof SubqueryExpressionSegment) {
+            findSubqueryParameters(((SubqueryExpressionSegment) expression).getSubquery().getSelect(), requestedItems, params);
+        } else if (expression instanceof ExistsSubqueryExpression) {
+            findSubqueryParameters(((ExistsSubqueryExpression) expression).getSubquery().getSelect(), requestedItems, params);
         }
+    }
+    
+    private void findSubqueryParameters(final SelectStatement select, final Collection<FirebirdSQLInfoPacketType> requestedItems, final Map<Integer, FirebirdReturnColumnPacket> params) {
+        CombineSegment combine = select.getCombine().orElse(null);
+        if (null != combine) {
+            findSubqueryParameters(combine.getLeft().getSelect(), requestedItems, params);
+            findSubqueryParameters(combine.getRight().getSelect(), requestedItems, params);
+            return;
+        }
+        for (ProjectionSegment each : select.getProjections().getProjections()) {
+            if (each instanceof ExpressionProjectionSegment) {
+                findExpressionParameters(((ExpressionProjectionSegment) each).getExpr(), requestedItems, params);
+            } else if (each instanceof SubqueryProjectionSegment) {
+                findSubqueryParameters(((SubqueryProjectionSegment) each).getSubquery().getSelect(), requestedItems, params);
+            }
+        }
+        select.getWhere().ifPresent(optional -> findExpressionParameters(optional.getExpr(), requestedItems, params));
     }
     
     private void findCastParameter(final FunctionSegment function, final Collection<FirebirdSQLInfoPacketType> requestedItems, final Map<Integer, FirebirdReturnColumnPacket> params) {
