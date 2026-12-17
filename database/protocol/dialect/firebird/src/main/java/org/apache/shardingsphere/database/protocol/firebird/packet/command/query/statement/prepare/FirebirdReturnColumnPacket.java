@@ -17,6 +17,8 @@
 
 package org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.prepare;
 
+import lombok.AllArgsConstructor;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.FirebirdPacket;
@@ -36,6 +38,7 @@ import java.util.Optional;
  * Firebird return column packet.
  */
 @RequiredArgsConstructor
+@AllArgsConstructor
 public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     
     private final Collection<FirebirdSQLInfoPacketType> requestedItems;
@@ -57,6 +60,9 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     private final boolean blobColumn;
     
     private final Integer blobSubType;
+    
+    @Getter
+    private int scale;
     
     /**
      * Find column length.
@@ -88,6 +94,26 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
         return blobColumn ? FirebirdBinaryColumnType.BLOB : FirebirdBinaryColumnType.valueOfJDBCType(column.getDataType());
     }
     
+    /**
+     * Get the Firebird storage type for the column.
+     *
+     * @return storage type
+     */
+    @HighFrequencyInvocation
+    public FirebirdBinaryColumnType getStorageType() {
+        FirebirdBinaryColumnType type = getColumnType();
+        if (null == columnLength || FirebirdBinaryColumnType.NUMERIC != type && FirebirdBinaryColumnType.DECIMAL != type) {
+            return type;
+        }
+        if (columnLength < 5 && FirebirdBinaryColumnType.NUMERIC == type) {
+            return FirebirdBinaryColumnType.SHORT;
+        }
+        if (columnLength <= 9) {
+            return FirebirdBinaryColumnType.LONG;
+        }
+        return columnLength <= 18 ? FirebirdBinaryColumnType.INT64 : FirebirdBinaryColumnType.INT128;
+    }
+    
     @Override
     @HighFrequencyInvocation
     protected void write(final FirebirdPacketPayload payload) {
@@ -98,16 +124,16 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
                     FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SQLDA_SEQ, index, payload);
                     break;
                 case TYPE:
-                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.TYPE, columnType.getValue() + 1, payload);
+                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.TYPE, getStorageType().getValue() + 1, payload);
                     break;
                 case SUB_TYPE:
                     FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SUB_TYPE, getSubType(columnType), payload);
                     break;
                 case SCALE:
-                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SCALE, 0, payload);
+                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SCALE, -scale, payload);
                     break;
                 case LENGTH:
-                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.LENGTH, getLength(columnType), payload);
+                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.LENGTH, getLength(getStorageType()), payload);
                     break;
                 case FIELD:
                     FirebirdPrepareStatementReturnPacket.writeString(FirebirdSQLInfoPacketType.FIELD, column.getName(), payload);

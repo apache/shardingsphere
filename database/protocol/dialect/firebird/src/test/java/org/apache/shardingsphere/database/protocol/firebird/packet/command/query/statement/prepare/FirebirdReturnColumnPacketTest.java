@@ -99,6 +99,29 @@ class FirebirdReturnColumnPacketTest {
         verify(payload).writeInt4LE(expectedLength);
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("numericStorageArguments")
+    void assertWriteNumericDescriptor(final String scenario, final int dataType, final int precision, final FirebirdBinaryColumnType expected) {
+        ShardingSphereColumn column = new ShardingSphereColumn("foo_number", dataType, false, false, false, true, false, true);
+        Collection<FirebirdSQLInfoPacketType> items =
+                Arrays.asList(FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.SUB_TYPE, FirebirdSQLInfoPacketType.SCALE, FirebirdSQLInfoPacketType.LENGTH);
+        FirebirdReturnColumnPacket packet = new FirebirdReturnColumnPacket(items, 1, null, column, null, null, null, precision, false, null, 2);
+        packet.write(payload);
+        verify(payload).writeInt4LE(expected.getValue() + 1);
+        verify(payload).writeInt4LE(Types.NUMERIC == dataType ? 1 : 2);
+        verify(payload).writeInt4LE(-2);
+        verify(payload).writeInt4LE(expected.getLength());
+    }
+    
+    private static Stream<Arguments> numericStorageArguments() {
+        return Stream.of(
+                Arguments.of("numeric_short", Types.NUMERIC, 4, FirebirdBinaryColumnType.SHORT),
+                Arguments.of("decimal_minimum", Types.DECIMAL, 4, FirebirdBinaryColumnType.LONG),
+                Arguments.of("numeric_long", Types.NUMERIC, 9, FirebirdBinaryColumnType.LONG),
+                Arguments.of("numeric_int64", Types.NUMERIC, 18, FirebirdBinaryColumnType.INT64),
+                Arguments.of("decimal_int128", Types.DECIMAL, 19, FirebirdBinaryColumnType.INT128));
+    }
+    
     @Test
     void assertWriteWithUnknownTextLength() {
         FirebirdReturnColumnPacket packet = createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.LENGTH), Types.VARCHAR, null, false, null);

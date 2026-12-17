@@ -508,7 +508,11 @@ public abstract class FirebirdStatementVisitor extends FirebirdStatementBaseVisi
         if (exprSegment instanceof ExpressionSegment) {
             result.getParameters().add((ExpressionSegment) exprSegment);
         }
-        result.getParameters().add((DataTypeSegment) visit(ctx.dataType()));
+        DataTypeSegment target = (DataTypeSegment) visit(ctx.dataType());
+        if (null != ctx.dataType().characterSet()) {
+            target.setDataTypeName(String.join(" ", target.getDataTypeName(), "CHARACTER SET", ctx.dataType().characterSet().ignoredIdentifier().getText()));
+        }
+        result.getParameters().add(target);
         return result;
     }
     

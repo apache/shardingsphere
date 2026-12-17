@@ -27,6 +27,7 @@ import org.apache.shardingsphere.database.exception.core.exception.syntax.databa
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.UnknownDatabaseException;
 import org.apache.shardingsphere.database.protocol.firebird.constant.FirebirdConstant;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchColumnDescriptor;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchExecuteCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchRegistry;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchStatement;
@@ -70,6 +71,7 @@ import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdS
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.batch.FirebirdBatchCompletion;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.batch.FirebirdBatchExecuteCommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.batch.FirebirdBatchedStatementsExecutor;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.FirebirdBlobParameterConverter;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.FirebirdStatementResourceCleaner;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.fetch.FirebirdFetchStatementCache;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.transaction.FirebirdTransactionIdGenerator;
@@ -447,14 +449,64 @@ class FirebirdPrepareStatementCommandExecutorTest {
         assertPrepareParamsForBatch(sql, describeBind, noInfo, blobColumnIndex);
     }
     
-    @Test
-    void assertPrepareBlobCastParameterForBatch() throws Exception {
-        when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (content) VALUES (CAST(? AS BLOB))");
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("blobCastArguments")
+    void assertPrepareBlobCastParameterForBatch(final String target, final int expectedSubType) throws SQLException {
+        when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (content) VALUES (CAST(? AS " + target + "))");
         when(packet.nextItem()).thenReturn(false);
-        executeAndGetReturnPacket();
+        new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute();
         List<FirebirdReturnColumnPacket> actual = connectionSession.getServerPreparedStatementRegistry().<FirebirdServerPreparedStatement>getPreparedStatement(1).getParameterColumns();
         assertThat(actual.size(), is(1));
         assertThat(actual.get(0).getColumnType(), is(FirebirdBinaryColumnType.BLOB));
+        assertThat(actual.get(0).findBlobSubType(), is(Optional.of(expectedSubType)));
+    }
+    
+    private static Stream<Arguments> blobCastArguments() {
+        return Stream.of(Arguments.of("BLOB", 0), Arguments.of("BLOB SUB_TYPE TEXT", 1), Arguments.of("BLOB SUB_TYPE -2", -2),
+                Arguments.of("BLOB (80, 1)", 1), Arguments.of("BLOB CHARACTER SET UTF8", 1));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("binaryCastArguments")
+    void assertPrepareBinaryCastForBatch(final String target, final FirebirdBinaryColumnType expectedType) throws SQLException {
+        when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (content) VALUES (CAST(? AS " + target + "))");
+        new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute();
+        FirebirdReturnColumnPacket actual = connectionSession.getServerPreparedStatementRegistry().<FirebirdServerPreparedStatement>getPreparedStatement(1).getParameterColumns().get(0);
+        assertThat(actual.getColumnType(), is(expectedType));
+        FirebirdBatchColumnDescriptor field = new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.BLOB, Long.BYTES, 0, 0);
+        byte[] expected = {65, 0, 10, 66};
+        assertThat((byte[]) new FirebirdBlobParameterConverter(4).convert(expected.clone(), field, actual), is(expected));
+    }
+    
+    private static Stream<Arguments> binaryCastArguments() {
+        return Stream.of(
+                Arguments.of("BLOB SUB_TYPE 0", FirebirdBinaryColumnType.BLOB),
+                Arguments.of("BLOB SUB_TYPE BINARY SEGMENT SIZE 80", FirebirdBinaryColumnType.BLOB),
+                Arguments.of("VARCHAR(8) CHARACTER SET OCTETS", FirebirdBinaryColumnType.VARYING),
+                Arguments.of("CHAR(4) CHARACTER SET OCTETS", FirebirdBinaryColumnType.TEXT),
+                Arguments.of("VARBINARY(8)", FirebirdBinaryColumnType.VARYING));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("scalarCastArguments")
+    void assertPrepareScalarCastForBatch(final String target, final String type, final int jdbcType, final FirebirdBinaryColumnType expectedType, final int expectedScale) throws SQLException {
+        when(DataTypeRegistry.getDataType("Firebird", type)).thenReturn(Optional.of(jdbcType));
+        when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (content) VALUES (CAST(? AS " + target + "))");
+        new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute();
+        FirebirdReturnColumnPacket actual = connectionSession.getServerPreparedStatementRegistry().<FirebirdServerPreparedStatement>getPreparedStatement(1).getParameterColumns().get(0);
+        assertThat(actual.getStorageType(), is(expectedType));
+        assertThat(actual.getScale(), is(expectedScale));
+    }
+    
+    private static Stream<Arguments> scalarCastArguments() {
+        return Stream.of(
+                Arguments.of("DATE", "DATE", Types.DATE, FirebirdBinaryColumnType.DATE, 0),
+                Arguments.of("TIMESTAMP", "TIMESTAMP", Types.TIMESTAMP, FirebirdBinaryColumnType.TIMESTAMP, 0),
+                Arguments.of("DOUBLE PRECISION", "DOUBLE PRECISION", Types.DOUBLE, FirebirdBinaryColumnType.DOUBLE, 0),
+                Arguments.of("NUMERIC(4,2)", "NUMERIC", Types.NUMERIC, FirebirdBinaryColumnType.SHORT, 2),
+                Arguments.of("NUMERIC(10,2)", "NUMERIC", Types.NUMERIC, FirebirdBinaryColumnType.INT64, 2),
+                Arguments.of("DECIMAL", "DECIMAL", Types.DECIMAL, FirebirdBinaryColumnType.LONG, 0),
+                Arguments.of("INT128", "INT128", Types.NUMERIC, FirebirdBinaryColumnType.INT128, 0));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -468,6 +520,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         return Stream.of(
                 Arguments.of("update_describe_bind", "UPDATE foo_tbl SET id = CAST(? AS INTEGER), content = ?", true, false, 1),
                 Arguments.of("insert_no_info", "INSERT INTO foo_tbl(id, content) VALUES (CAST(? AS INTEGER), ?)", false, true, 1),
+                Arguments.of("binary_blob", "INSERT INTO foo_tbl(id, content) VALUES (CAST(? AS INTEGER), CAST(? AS BLOB SUB_TYPE 0))", true, false, 1),
                 Arguments.of("where_alias_no_info", "UPDATE foo_tbl SET content = ? WHERE id = CAST(? AS INT)", false, true, 0),
                 Arguments.of("nested_statement_type_only", "UPDATE foo_tbl SET id = CAST(CAST(? AS INTEGER) AS INTEGER), content = ?", false, false, 1));
     }

@@ -101,6 +101,7 @@ import org.jspecify.annotations.Nullable;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
@@ -113,6 +114,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Firebird prepare transaction command executor.
@@ -121,6 +124,10 @@ import java.util.function.Supplier;
 public final class FirebirdPrepareStatementCommandExecutor implements CommandExecutor {
     
     private static final ShardingSphereTable LITERAL_TABLE = new ShardingSphereTable(null, Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+    
+    private static final Pattern BLOB_SUB_TYPE = Pattern.compile("(?:SUB_TYPE\\s+|,\\s*)(-?\\d+|[A-Z_]+)");
+    
+    private static final List<String> BLOB_SUB_TYPES = Arrays.asList("BINARY", "TEXT", "BLR", "ACL", "RANGES", "SUMMARY", "FORMAT", "TRANSACTION_DESCRIPTION", "EXTERNAL_FILE_DESCRIPTION");
     
     private final FirebirdPrepareStatementPacket packet;
     
@@ -442,34 +449,83 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
         int index = ((ParameterMarkerExpressionSegment) source).getParameterMarkerIndex();
         DataTypeSegment castType = (DataTypeSegment) target;
-        String typeName = "INT".equalsIgnoreCase(castType.getDataTypeName()) ? "INTEGER" : castType.getDataTypeName();
-        int characterType = getCharacterType(typeName);
-        if (Types.NULL != characterType) {
-            Integer length = castType.getDataTypeLength().map(DataTypeLengthSegment::getPrecision).orElse(Types.CHAR == characterType ? 1 : null);
-            params.put(index, createParameter(requestedItems, index, characterType, length));
+        String typeName = castType.getDataTypeName().toUpperCase(Locale.ENGLISH);
+        if ("BLOB".equals(typeName) || typeName.startsWith("BLOB ")) {
+            params.put(index, createParameter(requestedItems, index, Types.BLOB, null, getBlobSubType(typeName), 0));
             return;
         }
-        Optional<Integer> dataType = "BLOB".equalsIgnoreCase(typeName) ? Optional.of(Types.BLOB) : DataTypeRegistry.getDataType("Firebird", typeName);
-        if (dataType.isPresent() && isSupportedCastParameterType(dataType.get())) {
-            params.put(index, createParameter(requestedItems, index, dataType.get(), null));
+        int charsetIndex = typeName.indexOf(" CHARACTER SET ");
+        String name = -1 == charsetIndex ? typeName : typeName.substring(0, charsetIndex);
+        int dataType = getCastType(name, typeName.endsWith(" CHARACTER SET OCTETS"));
+        if (Types.NULL == dataType) {
+            return;
         }
+        if (Types.NUMERIC == dataType || Types.DECIMAL == dataType) {
+            int precision = castType.getDataTypeLength().map(DataTypeLengthSegment::getPrecision).orElse("INT128".equals(name) ? 38 : 9);
+            int scale = castType.getDataTypeLength().flatMap(DataTypeLengthSegment::getScale).orElse(0);
+            params.put(index, createParameter(requestedItems, index, dataType, precision, null, scale));
+            return;
+        }
+        Integer length = castType.getDataTypeLength().map(DataTypeLengthSegment::getPrecision).orElse(Types.CHAR == dataType || Types.BINARY == dataType ? 1 : null);
+        params.put(index, createParameter(requestedItems, index, dataType, length));
     }
     
-    private int getCharacterType(final String typeName) {
-        if ("CHAR".equalsIgnoreCase(typeName) || "CHARACTER".equalsIgnoreCase(typeName)) {
-            return Types.CHAR;
+    private int getBlobSubType(final String typeName) {
+        Matcher matcher = BLOB_SUB_TYPE.matcher(typeName);
+        if (!matcher.find()) {
+            return typeName.contains("CHARACTER SET") ? 1 : 0;
         }
-        return "VARCHAR".equalsIgnoreCase(typeName) || "CHAR VARYING".equalsIgnoreCase(typeName) || "CHARACTER VARYING".equalsIgnoreCase(typeName) ? Types.VARCHAR : Types.NULL;
+        String subType = matcher.group(1);
+        int index = BLOB_SUB_TYPES.indexOf(subType);
+        return -1 == index ? Integer.parseInt(subType) : index;
+    }
+    
+    private int getCastType(final String typeName, final boolean octets) {
+        switch (typeName) {
+            case "CHAR":
+            case "CHARACTER":
+                return octets ? Types.BINARY : Types.CHAR;
+            case "VARCHAR":
+            case "CHAR VARYING":
+            case "CHARACTER VARYING":
+                return octets ? Types.VARBINARY : Types.VARCHAR;
+            case "VARBINARY":
+                return Types.VARBINARY;
+            case "DEC":
+                return Types.DECIMAL;
+            case "REAL":
+                return Types.REAL;
+            case "INT":
+                return Types.INTEGER;
+            case "SMALLINT":
+            case "INTEGER":
+            case "BIGINT":
+            case "INT128":
+            case "NUMERIC":
+            case "DECIMAL":
+            case "BOOLEAN":
+            case "FLOAT":
+            case "DOUBLE PRECISION":
+            case "DATE":
+            case "TIME":
+            case "TIMESTAMP":
+            case "TIME WITH TIME ZONE":
+            case "TIMESTAMP WITH TIME ZONE":
+                return DataTypeRegistry.getDataType("Firebird", typeName).orElse(Types.NULL);
+            default:
+                return Types.NULL;
+        }
     }
     
     private FirebirdReturnColumnPacket createParameter(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int index, final int dataType, @Nullable final Integer length) {
-        ShardingSphereColumn column = new ShardingSphereColumn(null, dataType, false, false, true, true, false, false);
-        String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
-        return new FirebirdReturnColumnPacket(requestedItems, index + 1, LITERAL_TABLE, column, null, null, owner, length, Types.BLOB == dataType, null);
+        return createParameter(requestedItems, index, dataType, length, null, 0);
     }
     
-    private boolean isSupportedCastParameterType(final int dataType) {
-        return Types.SMALLINT == dataType || Types.INTEGER == dataType || Types.BIGINT == dataType || Types.BOOLEAN == dataType || Types.BLOB == dataType;
+    private FirebirdReturnColumnPacket createParameter(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int index, final int dataType, @Nullable final Integer length,
+                                                       @Nullable final Integer blobSubType, final int scale) {
+        ShardingSphereColumn column = new ShardingSphereColumn(null, dataType, false, false, true, true, false, false);
+        String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
+        return new FirebirdReturnColumnPacket(requestedItems, index + 1, LITERAL_TABLE, column, null, null, owner, length, Types.BLOB == dataType, blobSubType, scale);
     }
     
     private void findCoalesceParameters(final FunctionSegment function, final Collection<FirebirdSQLInfoPacketType> requestedItems, final Map<Integer, FirebirdReturnColumnPacket> params) {
