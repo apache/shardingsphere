@@ -107,9 +107,8 @@ public final class FirebirdBatchExecuteCommandExecutor implements CommandExecuto
     }
     
     private FirebirdBatchCompletion executeBatch(final FirebirdBatchStatement batchStatement, final FirebirdServerPreparedStatement preparedStatement, final int transactionId) throws SQLException {
-        List<FirebirdBatchColumnDescriptor> columnDescriptors = batchStatement.getColumnDescriptors();
         boolean containsBlob = false;
-        for (FirebirdBatchColumnDescriptor each : columnDescriptors) {
+        for (FirebirdBatchColumnDescriptor each : batchStatement.getColumnDescriptors()) {
             containsBlob |= FirebirdBinaryColumnType.BLOB == each.getType();
         }
         if (!containsBlob) {
