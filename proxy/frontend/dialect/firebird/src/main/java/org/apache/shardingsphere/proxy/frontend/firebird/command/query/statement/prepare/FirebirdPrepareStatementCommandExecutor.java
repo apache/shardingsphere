@@ -130,6 +130,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     
     private static final List<String> BLOB_SUB_TYPES = Arrays.asList("BINARY", "TEXT", "BLR", "ACL", "RANGES", "SUMMARY", "FORMAT", "TRANSACTION_DESCRIPTION", "EXTERNAL_FILE_DESCRIPTION");
     
+    private static final int FLOAT_PRECISION = 24;
+    
     private final FirebirdPrepareStatementPacket packet;
     
     private final ConnectionSession connectionSession;
@@ -457,7 +459,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
         int charsetIndex = typeName.indexOf(" CHARACTER SET ");
         String name = -1 == charsetIndex ? typeName : typeName.substring(0, charsetIndex);
-        int dataType = getCastType(name, typeName.endsWith(" CHARACTER SET OCTETS"));
+        int dataType = getCastType(name, typeName.endsWith(" CHARACTER SET OCTETS"), castType);
         if (Types.NULL == dataType) {
             return;
         }
@@ -481,7 +483,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return -1 == index ? Integer.parseInt(subType) : index;
     }
     
-    private int getCastType(final String typeName, final boolean octets) {
+    private int getCastType(final String typeName, final boolean octets, final DataTypeSegment castType) {
         switch (typeName) {
             case "CHAR":
             case "CHARACTER":
@@ -496,6 +498,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                 return Types.DECIMAL;
             case "REAL":
                 return Types.REAL;
+            case "FLOAT":
+                return castType.getDataTypeLength().map(DataTypeLengthSegment::getPrecision).orElse(0) > FLOAT_PRECISION ? Types.DOUBLE : Types.FLOAT;
             case "INT":
                 return Types.INTEGER;
             case "SMALLINT":
@@ -505,7 +509,6 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             case "NUMERIC":
             case "DECIMAL":
             case "BOOLEAN":
-            case "FLOAT":
             case "DOUBLE PRECISION":
             case "DATE":
             case "TIME":

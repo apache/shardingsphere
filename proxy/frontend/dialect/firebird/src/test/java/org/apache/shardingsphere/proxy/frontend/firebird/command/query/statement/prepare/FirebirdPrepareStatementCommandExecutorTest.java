@@ -535,6 +535,21 @@ class FirebirdPrepareStatementCommandExecutorTest {
     }
     
     @ParameterizedTest(name = "{0}")
+    @MethodSource("floatCastArguments")
+    void assertPrepareFloatCastForBatch(final String target, final Number expected) throws SQLException {
+        when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (id) VALUES (CAST(? AS " + target + "))");
+        new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute();
+        FirebirdReturnColumnPacket parameter = connectionSession.getServerPreparedStatementRegistry().<FirebirdServerPreparedStatement>getPreparedStatement(1).getParameterColumns().get(0);
+        FirebirdBatchColumnDescriptor field = new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.BLOB, Long.BYTES, 0, 0);
+        Object actual = new FirebirdBlobParameterConverter(4).convert("16777217".getBytes(StandardCharsets.US_ASCII), field, parameter);
+        assertThat(actual, is(expected));
+    }
+    
+    private static Stream<Arguments> floatCastArguments() {
+        return Stream.of(Arguments.of("FLOAT", 16777216F), Arguments.of("FLOAT(24)", 16777216F), Arguments.of("FLOAT(25)", 16777217D), Arguments.of("FLOAT(53)", 16777217D));
+    }
+    
+    @ParameterizedTest(name = "{0}")
     @MethodSource("castParameterInfoArguments")
     void assertPrepareCastParametersForBatch(final String name, final String sql, final boolean describeBind, final boolean noInfo, final int blobColumnIndex) throws Exception {
         when(DataTypeRegistry.getDataType("Firebird", "INTEGER")).thenReturn(Optional.of(Types.INTEGER));
