@@ -487,8 +487,15 @@ class FirebirdPrepareStatementCommandExecutorTest {
     }
     
     private static Stream<Arguments> blobCastArguments() {
-        return Stream.of(Arguments.of("BLOB", 0), Arguments.of("BLOB SUB_TYPE TEXT", 1), Arguments.of("BLOB SUB_TYPE -2", -2),
-                Arguments.of("BLOB (80, 1)", 1), Arguments.of("BLOB CHARACTER SET UTF8", 1));
+        return Stream.of(
+                Arguments.of("BLOB", 0),
+                Arguments.of("BLOB SUB_TYPE TEXT", 1),
+                Arguments.of("BLOB SUB_TYPE -2", -2),
+                Arguments.of("BLOB SUB_TYPE - 2", -2),
+                Arguments.of("BLOB (80, 1)", 1),
+                Arguments.of("BLOB (80, - 2)", -2),
+                Arguments.of("BLOB CHARACTER SET UTF8", 1),
+                Arguments.of("BLOB CHARACTER  SET UTF8", 1));
     }
     
     @ParameterizedTest(name = "{0}")
