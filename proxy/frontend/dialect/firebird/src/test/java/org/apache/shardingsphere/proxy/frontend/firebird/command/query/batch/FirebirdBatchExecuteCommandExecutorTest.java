@@ -328,7 +328,7 @@ class FirebirdBatchExecuteCommandExecutorTest {
         when(batchStatement.getColumnDescriptors()).thenReturn(Collections.singletonList(columnDescriptor));
         when(preparedStatement.getParameterColumns()).thenReturn(Collections.singletonList(createParameterColumn(Types.BLOB, null)));
         if (!registeredBlobIds.isEmpty()) {
-            when(batchStatement.getBlobIds()).thenReturn(new HashMap<>(registeredBlobIds));
+            when(batchStatement.getBlobIds()).thenReturn(registeredBlobIds);
         }
         when(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(STATEMENT_ID)).thenReturn(preparedStatement);
         FirebirdBatchRegistry.getInstance().registerBatchStatement(CONNECTION_ID, STATEMENT_ID, batchStatement);

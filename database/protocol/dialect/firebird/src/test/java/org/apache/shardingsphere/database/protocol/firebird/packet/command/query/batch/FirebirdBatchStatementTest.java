@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch;
 
+import com.google.common.collect.Iterables;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
@@ -35,8 +36,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Stream;
@@ -209,7 +210,9 @@ class FirebirdBatchStatementTest {
     void assertAppendBlobStreamWithLongBatchBlobId() {
         ByteBuf data = createBlobHeader(0x100000002L, 5, 0);
         data.writeBytes("abcde".getBytes(StandardCharsets.US_ASCII));
-        byte[] actual = appendBlobStream(createBatchStatement(), data, 24L);
+        FirebirdBatchStatement batchStatement = createBatchStatement();
+        batchStatement.appendBlobStream(data, 24L);
+        byte[] actual = Iterables.getOnlyElement(batchStatement.getBlobBuffer());
         ByteBuf expected = Unpooled.buffer().writeIntLE(1).writeIntLE(2).writeIntLE(5).writeIntLE(0).writeBytes("abcde".getBytes(StandardCharsets.US_ASCII)).writeZero(3);
         assertThat(actual, is(ByteBufUtil.getBytes(expected)));
         assertThat(data.readerIndex(), is(21));
@@ -223,7 +226,9 @@ class FirebirdBatchStatementTest {
         data.writeBytes("abc".getBytes(StandardCharsets.US_ASCII));
         data.writeInt(2);
         data.writeBytes("de".getBytes(StandardCharsets.US_ASCII));
-        byte[] actual = appendBlobStream(createBatchStatement(), data, 32L);
+        FirebirdBatchStatement batchStatement = createBatchStatement();
+        batchStatement.appendBlobStream(data, 32L);
+        byte[] actual = Iterables.getOnlyElement(batchStatement.getBlobBuffer());
         ByteBuf expected = createRestoredHeader(10, 14, SEGMENTED_BPB.length).writeBytes(SEGMENTED_BPB).writeShortLE(3).writeBytes("abc".getBytes(StandardCharsets.US_ASCII)).writeZero(1)
                 .writeShortLE(2).writeBytes("de".getBytes(StandardCharsets.US_ASCII)).writeZero(2);
         assertThat(actual, is(ByteBufUtil.getBytes(expected)));
@@ -235,9 +240,10 @@ class FirebirdBatchStatementTest {
         FirebirdBatchStatement batchStatement = createBatchStatement();
         ByteBuf firstData = createBlobHeader(1L, 20, 0);
         firstData.writeBytes(new byte[16]);
-        appendBlobStream(batchStatement, firstData, 32L);
+        batchStatement.appendBlobStream(firstData, 32L);
         ByteBuf secondData = Unpooled.wrappedBuffer(new byte[]{1, 2, 3, 4});
-        assertThat(appendBlobStream(batchStatement, secondData, 4L), is(new byte[]{1, 2, 3, 4}));
+        batchStatement.appendBlobStream(secondData, 4L);
+        assertThat(Iterables.getLast(batchStatement.getBlobBuffer()), is(new byte[]{1, 2, 3, 4}));
         assertThat(secondData.readerIndex(), is(4));
     }
     
@@ -246,7 +252,9 @@ class FirebirdBatchStatementTest {
         ByteBuf data = createBlobHeader(1L, 12, 0);
         data.writeBytes(new byte[12]);
         data.writeInt(1);
-        byte[] actual = appendBlobStream(createBatchStatement(), data, 40L);
+        FirebirdBatchStatement batchStatement = createBatchStatement();
+        batchStatement.appendBlobStream(data, 40L);
+        byte[] actual = Iterables.getOnlyElement(batchStatement.getBlobBuffer());
         assertThat(actual, is(ByteBufUtil.getBytes(createRestoredHeader(1, 12, 0).writeZero(12))));
         assertThat(data.readerIndex(), is(28));
     }
@@ -258,7 +266,8 @@ class FirebirdBatchStatementTest {
         ByteBuf data = createBlobHeader(1L, 4, 0);
         data.writeInt(2);
         data.writeBytes(new byte[]{7, 8});
-        byte[] actual = appendBlobStream(batchStatement, data, 20L);
+        batchStatement.appendBlobStream(data, 20L);
+        byte[] actual = Iterables.getOnlyElement(batchStatement.getBlobBuffer());
         assertThat(actual, is(ByteBufUtil.getBytes(createRestoredHeader(1, 4, 0).writeShortLE(2).writeBytes(new byte[]{7, 8}))));
         assertThat(data.readerIndex(), is(22));
     }
@@ -269,7 +278,8 @@ class FirebirdBatchStatementTest {
         batchStatement.getBlobStream().setDefaultBpb(Unpooled.wrappedBuffer(new byte[]{1, 3, 4, 1, 0, 0, 0}));
         ByteBuf data = createBlobHeader(1L, 4, 0);
         data.writeBytes(new byte[]{7, 8, 9, 10});
-        byte[] actual = appendBlobStream(batchStatement, data, 20L);
+        batchStatement.appendBlobStream(data, 20L);
+        byte[] actual = Iterables.getOnlyElement(batchStatement.getBlobBuffer());
         assertThat(actual, is(ByteBufUtil.getBytes(createRestoredHeader(1, 4, 0).writeBytes(new byte[]{7, 8, 9, 10}))));
         assertThat(data.readerIndex(), is(20));
     }
@@ -279,7 +289,9 @@ class FirebirdBatchStatementTest {
         ByteBuf data = createBlobHeader(1L, 2, 4);
         data.writeBytes(new byte[]{1, 3, 1, 1});
         data.writeBytes(new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12});
-        byte[] actual = appendBlobStream(createBatchStatement(), data, 32L);
+        FirebirdBatchStatement batchStatement = createBatchStatement();
+        batchStatement.appendBlobStream(data, 32L);
+        byte[] actual = Iterables.getOnlyElement(batchStatement.getBlobBuffer());
         assertThat(actual, is(ByteBufUtil.getBytes(createRestoredHeader(1, 2, 4).writeBytes(new byte[]{1, 3, 1, 1}).writeBytes(new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}))));
     }
     
@@ -291,7 +303,9 @@ class FirebirdBatchStatementTest {
         data.writeBytes(new byte[]{1, 2});
         data.writeInt(2);
         data.writeBytes(new byte[]{3, 4});
-        byte[] actual = appendBlobStream(createBatchStatement(), data, 28L);
+        FirebirdBatchStatement batchStatement = createBatchStatement();
+        batchStatement.appendBlobStream(data, 28L);
+        byte[] actual = Iterables.getOnlyElement(batchStatement.getBlobBuffer());
         assertThat(actual, is(ByteBufUtil.getBytes(createRestoredHeader(1, 9, SEGMENTED_BPB.length).writeBytes(SEGMENTED_BPB).writeShortLE(2).writeBytes(new byte[]{1, 2}).writeShortLE(2)
                 .writeBytes(new byte[]{3, 4}))));
     }
@@ -300,17 +314,11 @@ class FirebirdBatchStatementTest {
     void assertAppendBlobStreamWithIncompleteData() {
         ByteBuf data = createBlobHeader(1L, 5, 0);
         data.writeBytes(new byte[2]);
-        assertThrows(IndexOutOfBoundsException.class, () -> appendBlobStream(createBatchStatement(), data, 24L));
+        assertThrows(IndexOutOfBoundsException.class, () -> createBatchStatement().appendBlobStream(data, 24L));
     }
     
     private static FirebirdBatchStatement createBatchStatement() {
         return new FirebirdBatchStatement(1, Collections.emptyList(), 1024L, false, false, true);
-    }
-    
-    private static byte[] appendBlobStream(final FirebirdBatchStatement batchStatement, final ByteBuf data, final long length) {
-        batchStatement.appendBlobStream(data, length);
-        List<byte[]> portions = new ArrayList<>(batchStatement.getBlobBuffer());
-        return portions.get(portions.size() - 1);
     }
     
     private static ByteBuf createRestoredHeader(final int batchBlobId, final int blobLength, final int bpbLength) {
@@ -324,14 +332,16 @@ class FirebirdBatchStatementTest {
         data.writeBytes(createBlobHeader(0L, 1, 0)).writeByte(3);
         data.writeBytes(createBlobHeader(2L, 1, 0)).writeByte(4);
         batchStatement.appendBlobStream(data, 60L);
-        List<FirebirdBatchStreamBlob> actual = new ArrayList<>(batchStatement.readStreamBlobs());
+        Collection<FirebirdBatchStreamBlob> actual = batchStatement.readStreamBlobs();
         assertThat(actual.size(), is(2));
-        assertThat(actual.get(0).getBatchBlobId(), is(1L));
-        assertThat(actual.get(0).getBpb(), is(new byte[]{1, 3, 1, 1}));
-        assertFalse(actual.get(0).isSegmented());
-        assertThat(actual.get(0).getData().toByteArray(), is(new byte[]{1, 2, 3}));
-        assertThat(actual.get(1).getBatchBlobId(), is(2L));
-        assertThat(actual.get(1).getData().toByteArray(), is(new byte[]{4}));
+        FirebirdBatchStreamBlob actualFirst = actual.iterator().next();
+        FirebirdBatchStreamBlob actualLast = Iterables.getLast(actual);
+        assertThat(actualFirst.getBatchBlobId(), is(1L));
+        assertThat(actualFirst.getBpb(), is(new byte[]{1, 3, 1, 1}));
+        assertFalse(actualFirst.isSegmented());
+        assertThat(actualFirst.getData().toByteArray(), is(new byte[]{1, 2, 3}));
+        assertThat(actualLast.getBatchBlobId(), is(2L));
+        assertThat(actualLast.getData().toByteArray(), is(new byte[]{4}));
     }
     
     @Test
@@ -362,10 +372,9 @@ class FirebirdBatchStatementTest {
         batchStatement.reset();
         ByteBuf data = Unpooled.buffer().writeIntLE(0).writeIntLE(2).writeIntLE(3).writeIntLE(0).writeBytes(new byte[]{1, 2, 3, 0});
         batchStatement.appendBlobStream(data, 20L);
-        List<FirebirdBatchStreamBlob> actual = new ArrayList<>(batchStatement.readStreamBlobs());
-        assertThat(actual.size(), is(1));
-        assertThat(actual.get(0).getBatchBlobId(), is(2L));
-        assertThat(actual.get(0).getData().toByteArray(), is(new byte[]{1, 2, 3}));
+        FirebirdBatchStreamBlob actual = Iterables.getOnlyElement(batchStatement.readStreamBlobs());
+        assertThat(actual.getBatchBlobId(), is(2L));
+        assertThat(actual.getData().toByteArray(), is(new byte[]{1, 2, 3}));
     }
     
     @Test
@@ -375,10 +384,9 @@ class FirebirdBatchStatementTest {
         batchStatement.reset();
         ByteBuf data = Unpooled.buffer().writeIntLE(0).writeInt(2).writeInt(3).writeInt(0).writeBytes(new byte[]{0, 3, 2, 1});
         batchStatement.appendBlobStream(data, 20L);
-        List<FirebirdBatchStreamBlob> actual = new ArrayList<>(batchStatement.readStreamBlobs());
-        assertThat(actual.size(), is(1));
-        assertThat(actual.get(0).getBatchBlobId(), is(2L));
-        assertThat(actual.get(0).getData().toByteArray(), is(new byte[]{1, 2, 3}));
+        FirebirdBatchStreamBlob actual = Iterables.getOnlyElement(batchStatement.readStreamBlobs());
+        assertThat(actual.getBatchBlobId(), is(2L));
+        assertThat(actual.getData().toByteArray(), is(new byte[]{1, 2, 3}));
     }
     
     @Test
@@ -414,10 +422,11 @@ class FirebirdBatchStatementTest {
         FirebirdBatchStatement batchStatement = new FirebirdBatchStatement(32, Collections.emptyList(), 262144L);
         ByteBuf data = createBlobHeader(1L, 131052, 0).writeZero(131052).writeBytes(createBlobHeader(2L, 1, 0)).writeByte(42);
         batchStatement.appendBlobStream(data, 131088L);
-        List<FirebirdBatchStreamBlob> actual = new ArrayList<>(batchStatement.readStreamBlobs());
+        Collection<FirebirdBatchStreamBlob> actual = batchStatement.readStreamBlobs();
         assertThat(actual.size(), is(2));
-        assertThat(actual.get(1).getBatchBlobId(), is(2L));
-        assertThat(actual.get(1).getData().toByteArray(), is(new byte[]{42}));
+        FirebirdBatchStreamBlob actualLast = Iterables.getLast(actual);
+        assertThat(actualLast.getBatchBlobId(), is(2L));
+        assertThat(actualLast.getData().toByteArray(), is(new byte[]{42}));
     }
     
     @Test
@@ -425,10 +434,11 @@ class FirebirdBatchStatementTest {
         FirebirdBatchStatement batchStatement = new FirebirdBatchStatement(32, Collections.emptyList(), 262144L);
         ByteBuf data = createBlobHeader(1L, 131040, 0).writeZero(131040).writeBytes(createBlobHeader(2L, 5, 4)).writeBytes(new byte[]{1, 3, 1, 1}).writeByte(42);
         batchStatement.appendBlobStream(data, 131080L);
-        List<FirebirdBatchStreamBlob> actual = new ArrayList<>(batchStatement.readStreamBlobs());
+        Collection<FirebirdBatchStreamBlob> actual = batchStatement.readStreamBlobs();
         assertThat(actual.size(), is(2));
-        assertThat(actual.get(1).getBpb(), is(new byte[]{1, 3, 1, 1}));
-        assertThat(actual.get(1).getData().toByteArray(), is(new byte[]{42}));
+        FirebirdBatchStreamBlob actualLast = Iterables.getLast(actual);
+        assertThat(actualLast.getBpb(), is(new byte[]{1, 3, 1, 1}));
+        assertThat(actualLast.getData().toByteArray(), is(new byte[]{42}));
     }
     
     @Test
@@ -436,11 +446,12 @@ class FirebirdBatchStatementTest {
         FirebirdBatchStatement batchStatement = new FirebirdBatchStatement(32, Collections.emptyList(), 262144L);
         ByteBuf data = createBlobHeader(1L, 131032, 0).writeZero(131032).writeBytes(createBlobHeader(2L, 9, 4)).writeBytes(new byte[]{1, 3, 1, 0}).writeInt(3).writeBytes(new byte[]{41, 42, 43});
         batchStatement.appendBlobStream(data, 131076L);
-        List<FirebirdBatchStreamBlob> actual = new ArrayList<>(batchStatement.readStreamBlobs());
+        Collection<FirebirdBatchStreamBlob> actual = batchStatement.readStreamBlobs();
         assertThat(actual.size(), is(2));
-        assertTrue(actual.get(1).isSegmented());
-        assertThat(actual.get(1).getData().toByteArray(), is(new byte[]{41, 42, 43}));
-        assertThat(actual.get(1).getDataEnds().stream().toArray(), is(new int[]{3}));
+        FirebirdBatchStreamBlob actualLast = Iterables.getLast(actual);
+        assertTrue(actualLast.isSegmented());
+        assertThat(actualLast.getData().toByteArray(), is(new byte[]{41, 42, 43}));
+        assertThat(actualLast.getDataEnds().stream().toArray(), is(new int[]{3}));
     }
     
     @Test
