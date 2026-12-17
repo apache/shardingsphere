@@ -74,6 +74,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -936,6 +937,8 @@ class FirebirdBatchExecuteCommandExecutorTest {
                 Arguments.of("invalid_boolean_word", 1, 0, 4, 4, "garbage".getBytes(StandardCharsets.US_ASCII), Types.BOOLEAN, ConversionErrorException.class),
                 Arguments.of("invalid_boolean_number", 1, 0, 4, 4, new byte[]{'1'}, Types.BOOLEAN, ConversionErrorException.class),
                 Arguments.of("empty_boolean", 1, 0, 4, 4, new byte[0], Types.BOOLEAN, ConversionErrorException.class),
+                Arguments.of("invalid_double", 1, 0, 4, 4, new byte[]{'1', 'd'}, Types.DOUBLE, ConversionErrorException.class),
+                Arguments.of("invalid_date", 1, 0, 4, 4, "31.02.2024".getBytes(StandardCharsets.US_ASCII), Types.DATE, ConversionErrorException.class),
                 Arguments.of("internal_subtype_to_text", 2, 1, 4, 4, new byte[]{'a', 'b'}, Types.BLOB, UnsupportedBlobFilterException.class),
                 Arguments.of("text_to_other_subtype", 1, 2, 4, 4, new byte[]{'a', 'b'}, Types.BLOB, BlobFilterNotFoundException.class));
     }
@@ -943,9 +946,16 @@ class FirebirdBatchExecuteCommandExecutorTest {
     @Test
     @SuppressWarnings("unchecked")
     void assertExecuteWithConvertedBlobParameters() throws SQLException {
-        mockBlobParameterBatch(Collections.singletonList(Arrays.asList(10L, 11L)), Arrays.asList(createParameterColumn(Types.INTEGER, null), createParameterColumn(Types.VARCHAR, 20)));
+        List<FirebirdReturnColumnPacket> columns = Arrays.asList(
+                createParameterColumn(Types.INTEGER, null),
+                createParameterColumn(Types.VARCHAR, 20),
+                createParameterColumn(Types.DOUBLE, null),
+                createParameterColumn(Types.DATE, null));
+        mockBlobParameterBatch(Collections.singletonList(Arrays.asList(10L, 11L, 12L, 13L)), columns);
         when(blobWriteCache.useBlobData(CONNECTION_ID, 10L, transactionId)).thenReturn(Optional.of("231".getBytes(StandardCharsets.US_ASCII)));
         when(blobWriteCache.useBlobData(CONNECTION_ID, 11L, transactionId)).thenReturn(Optional.of("short".getBytes(StandardCharsets.US_ASCII)));
+        when(blobWriteCache.useBlobData(CONNECTION_ID, 12L, transactionId)).thenReturn(Optional.of("1.5e1".getBytes(StandardCharsets.US_ASCII)));
+        when(blobWriteCache.useBlobData(CONNECTION_ID, 13L, transactionId)).thenReturn(Optional.of("31.12.2024".getBytes(StandardCharsets.US_ASCII)));
         List<List<Object>> actualParams = new ArrayList<>(1);
         try (MockedConstruction<FirebirdBatchedStatementsExecutor> ignored = mockConstruction(FirebirdBatchedStatementsExecutor.class, (mock, context) -> {
             actualParams.addAll((List<List<Object>>) context.arguments().get(2));
@@ -953,7 +963,7 @@ class FirebirdBatchExecuteCommandExecutorTest {
         })) {
             when(FirebirdBlobWriteCache.getInstance()).thenReturn(blobWriteCache);
             new FirebirdBatchExecuteCommandExecutor(packet, connectionSession).execute();
-            assertThat(actualParams, is(Collections.singletonList(Arrays.<Object>asList(231, "short"))));
+            assertThat(actualParams, is(Collections.singletonList(Arrays.<Object>asList(231, "short", 15D, LocalDate.of(2024, 12, 31)))));
         }
     }
     

@@ -47,6 +47,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BlobTruncationException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.CannotUpdateOldBlobException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.ConversionErrorException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.DateTimeRangeExceededException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.ExcessTransactionsException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchBlobPolicyException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchHandleException;
@@ -59,6 +60,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrIdException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrTypeException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidStatementHandleException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidTimeZoneException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidTransactionHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.MalformedStringException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.NumericOutOfRangeException;
@@ -292,6 +294,23 @@ class FirebirdDialectExceptionMapperTest {
     @Test
     void assertConvertWithMalformedString() {
         assertSQLException(mapper.convert(new MalformedStringException()), FirebirdVendorError.MALFORMED_STRING);
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("temporalParameterArguments")
+    void assertConvertWithTemporalParameterError(final String name, final SQLDialectException error, final String expectedState, final List<Object> expectedEntry) {
+        SQLException actual = mapper.convert(new ParameterConversionException(error));
+        assertThat(actual.getSQLState(), is(expectedState));
+        assertThat(actual.getErrorCode(), is(expectedEntry.get(0)));
+        assertStatusVector(actual, Arrays.asList(Collections.singletonList(ISCConstants.isc_dsql_error), Arrays.asList(ISCConstants.isc_sqlerr, -303), expectedEntry));
+    }
+    
+    private static Stream<Arguments> temporalParameterArguments() {
+        return Stream.of(
+                Arguments.of("date", new DateTimeRangeExceededException(false), "22008", Collections.singletonList(ISCConstants.isc_date_range_exceeded)),
+                Arguments.of("timestamp", new DateTimeRangeExceededException(true), "22008", Collections.singletonList(ISCConstants.isc_datetime_range_exceeded)),
+                Arguments.of("offset", new InvalidTimeZoneException("+14:01"), "22009", Arrays.asList(ISCConstants.isc_invalid_timezone_offset, "+14:01")),
+                Arguments.of("region", new InvalidTimeZoneException("Z"), "22009", Arrays.asList(ISCConstants.isc_invalid_timezone_region, "Z")));
     }
     
     @Test

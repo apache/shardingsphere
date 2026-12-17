@@ -21,6 +21,8 @@ import org.apache.shardingsphere.database.exception.core.exception.SQLDialectExc
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BlobFilterNotFoundException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BlobTruncationException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.ConversionErrorException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.DateTimeRangeExceededException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidTimeZoneException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.MalformedStringException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.NumericOutOfRangeException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.ParameterConversionException;
@@ -32,8 +34,11 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.firebirdsql.gds.ISCConstants;
+import org.jspecify.annotations.Nullable;
 
 import java.io.ByteArrayOutputStream;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -42,11 +47,24 @@ import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CoderResult;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.Month;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * BLOB parameter converter for Firebird.
@@ -56,7 +74,7 @@ import java.util.Optional;
  * A BLOB is moved to an OCTETS parameter as raw bytes.
  * Other non-BLOB parameters receive text read through the BLOB filter in the parameter character set or ASCII before conversion to the parameter type.
  * Firebird describes text parameters in the character set of the connection if it is a real one; otherwise the text keeps the character set of the BLOB.
- * Integer and BOOLEAN parameters get the value converted as Firebird converts it; other types get the ASCII text, because the proxy does not describe their scale.
+ * Numeric, boolean and temporal parameters are converted before JDBC binding.
  * An error of the move is reported as {@link ParameterConversionException}.</p>
  */
 @HighFrequencyInvocation
@@ -84,7 +102,45 @@ public final class FirebirdBlobParameterConverter {
     
     private static final int EXPONENT_LIMIT = 3276;
     
+    private static final int MAX_DOUBLE_EXPONENT = 308;
+    
+    private static final int POWER_OF_TEN_STEP = 32;
+    
+    private static final int INT128_BITS = 128;
+    
+    private static final int MAX_DECIMAL_DIGITS = 39;
+    
+    private static final BigInteger INT128_LIMIT_BY_TEN = BigInteger.ONE.shiftLeft(INT128_BITS - 1).divide(BigInteger.TEN);
+    
+    private static final Pattern DATE_PATTERN = Pattern.compile("(\\d{1,4}|[a-zA-Z]{3,9})([ \\t]*+[./-][ \\t]*+|[ \\t]++)(\\d{1,2}|[a-zA-Z]{3,9})(?:([ \\t]*+[./-][ \\t]*+|[ \\t]++)(\\d{1,4})?)?");
+    
+    private static final Pattern TIME_PATTERN = Pattern.compile("(\\d{1,2})[ \\t]*+:[ \\t]*+(\\d{1,2})(?:[ \\t]*+:[ \\t]*+(\\d{1,2}))?(?:[ \\t]*+[.:][ \\t]*+(\\d{1,4}))?");
+    
+    private static final Pattern OFFSET_PATTERN = Pattern.compile("[+-][ \\t]*+(\\d++)[ \\t]*+:[ \\t]*+(\\d++)");
+    
+    private static final LocalDate TIME_ZONE_BASE_DATE = LocalDate.of(2020, 1, 1);
+    
+    private static final Map<String, String> TIME_ZONE_REGIONS = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    
+    private static final Month[] MONTHS = Month.values();
+    
     private static final String UNMAPPABLE_REPLACEMENT = String.valueOf(Character.MIN_VALUE);
+    
+    static {
+        for (String each : ZoneId.getAvailableZoneIds()) {
+            TIME_ZONE_REGIONS.put(each, each);
+        }
+        TIME_ZONE_REGIONS.putAll(ZoneId.SHORT_IDS);
+        TIME_ZONE_REGIONS.put("EST", "-05:00");
+        TIME_ZONE_REGIONS.put("MST", "-07:00");
+        TIME_ZONE_REGIONS.put("HST", "-10:00");
+        TIME_ZONE_REGIONS.put("Canada/East-Saskatchewan", "America/Regina");
+        TIME_ZONE_REGIONS.put("Factory", "GMT");
+        TIME_ZONE_REGIONS.put("GMT+0", "GMT");
+        TIME_ZONE_REGIONS.put("GMT-0", "GMT");
+        TIME_ZONE_REGIONS.put("ROC", "Asia/Taipei");
+        TIME_ZONE_REGIONS.put("US/Pacific-New", "America/Los_Angeles");
+    }
     
     private final int connectionCharsetId;
     
@@ -162,11 +218,28 @@ public final class FirebirdBlobParameterConverter {
         if (isText(type)) {
             return toText(content, field, parameter);
         }
-        String result = new String(readText(content, field, CHARSET_ASCII), StandardCharsets.ISO_8859_1);
-        if (FirebirdBinaryColumnType.BOOLEAN == type) {
-            return toBoolean(result);
+        String value = new String(readText(content, field, CHARSET_ASCII), StandardCharsets.ISO_8859_1);
+        switch (type) {
+            case BOOLEAN:
+                return toBoolean(value);
+            case SHORT:
+            case LONG:
+            case INT64:
+                return toInteger(value, type);
+            case NUMERIC:
+            case DECIMAL:
+            case FLOAT:
+            case DOUBLE:
+                return toNumber(value, type);
+            case DATE:
+            case TIME:
+            case TIMESTAMP:
+            case TIME_TZ:
+            case TIMESTAMP_TZ:
+                return toDateTime(value, type);
+            default:
+                return value;
         }
-        return isInteger(type) ? toInteger(result, type) : result;
     }
     
     private Object toBlob(final byte[] content, final FirebirdBatchColumnDescriptor field, final FirebirdReturnColumnPacket parameter) {
@@ -301,10 +374,6 @@ public final class FirebirdBlobParameterConverter {
         return ' ' == value || value >= '\t' && value <= '\r';
     }
     
-    private boolean isInteger(final FirebirdBinaryColumnType type) {
-        return FirebirdBinaryColumnType.SHORT == type || FirebirdBinaryColumnType.LONG == type || FirebirdBinaryColumnType.INT64 == type;
-    }
-    
     private Number toInteger(final String value, final FirebirdBinaryColumnType type) {
         if (FirebirdBinaryColumnType.SHORT == type) {
             return (short) toLong(value, Short.SIZE);
@@ -316,14 +385,23 @@ public final class FirebirdBlobParameterConverter {
     }
     
     private long toLong(final String value, final int bits) {
-        int start = 0;
-        while (start < value.length() && ' ' == value.charAt(start)) {
-            start++;
-        }
-        if (start + 2 < value.length() && '0' == value.charAt(start) && 'X' == Character.toUpperCase(value.charAt(start + 1))) {
+        int start = skipSpaces(value);
+        if (isHex(value, start)) {
             return toHexLong(value, start + 2, bits);
         }
         return toDecimalLong(value, start, Long.MAX_VALUE >>> Long.SIZE - bits);
+    }
+    
+    private int skipSpaces(final String value) {
+        int result = 0;
+        while (result < value.length() && ' ' == value.charAt(result)) {
+            result++;
+        }
+        return result;
+    }
+    
+    private boolean isHex(final String value, final int start) {
+        return start + 2 < value.length() && '0' == value.charAt(start) && 'X' == Character.toUpperCase(value.charAt(start + 1));
     }
     
     private long toHexLong(final String value, final int start, final int bits) {
@@ -457,6 +535,259 @@ public final class FirebirdBlobParameterConverter {
             result *= 10;
         }
         return result;
+    }
+    
+    private Number toNumber(final String value, final FirebirdBinaryColumnType type) {
+        int start = skipSpaces(value);
+        boolean exact = FirebirdBinaryColumnType.DECIMAL == type || FirebirdBinaryColumnType.NUMERIC == type;
+        if (exact && isHex(value, start)) {
+            return toHexDecimal(value, start + 2);
+        }
+        int index = start;
+        boolean negative = index < value.length() && '-' == value.charAt(index);
+        if (negative || index < value.length() && '+' == value.charAt(index)) {
+            index++;
+        }
+        double mantissa = 0D;
+        boolean digitSeen = false;
+        int point = -1;
+        int digits = 0;
+        for (; index < value.length(); index++) {
+            char each = value.charAt(index);
+            if (each >= '0' && each <= '9') {
+                digitSeen = true;
+                if (!exact) {
+                    mantissa = mantissa * 10D + (each - '0');
+                } else if (digits >= MAX_DECIMAL_DIGITS - 1 && new BigDecimal(value.substring(start, index)).unscaledValue().abs().compareTo(INT128_LIMIT_BY_TEN) > 0) {
+                    ShardingSpherePreconditions.checkState(-1 != point && isZerosToEnd(value, index), NumericOutOfRangeException::new);
+                    return toBigDecimal(value.substring(start, index), 0);
+                } else if (0 != digits || '0' != each) {
+                    digits++;
+                }
+            } else if ('.' == each && -1 == point) {
+                point = index;
+            } else {
+                break;
+            }
+        }
+        ShardingSpherePreconditions.checkState(digitSeen, () -> createConversionError(value));
+        int exponent = getExponent(value, index);
+        if (exact) {
+            return toBigDecimal(value.substring(start, index), exponent);
+        }
+        int fractionDigits = -1 == point ? 0 : index - point - 1;
+        double result = scaleDouble(negative ? -mantissa : mantissa, fractionDigits - exponent);
+        if (FirebirdBinaryColumnType.FLOAT == type) {
+            ShardingSpherePreconditions.checkState(Math.abs(result) <= Float.MAX_VALUE, NumericOutOfRangeException::new);
+            return (float) result;
+        }
+        return result;
+    }
+    
+    private BigDecimal toHexDecimal(final String value, final int start) {
+        String digits = value.substring(start).trim();
+        ShardingSpherePreconditions.checkState(value.length() - start <= INT128_BITS / 4 && isSpacesToEnd(value, start + digits.length()), () -> createConversionError(value));
+        if (digits.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        for (int i = 0; i < digits.length(); i++) {
+            ShardingSpherePreconditions.checkState(Character.digit(digits.charAt(i), 16) >= 0, () -> createConversionError(value));
+        }
+        BigInteger number = new BigInteger(digits, 16);
+        return new BigDecimal(number.testBit(INT128_BITS - 1) ? number.subtract(BigInteger.ONE.shiftLeft(INT128_BITS)) : number);
+    }
+    
+    private BigDecimal toBigDecimal(final String mantissa, final int exponent) {
+        BigDecimal result = new BigDecimal(mantissa).scaleByPowerOfTen(exponent);
+        ShardingSpherePreconditions.checkState(result.unscaledValue().bitLength() < INT128_BITS, NumericOutOfRangeException::new);
+        if (result.scale() < 0 && 0 != result.signum()) {
+            ShardingSpherePreconditions.checkState(result.precision() - result.scale() <= MAX_DECIMAL_DIGITS && result.toBigInteger().bitLength() < INT128_BITS, NumericOutOfRangeException::new);
+        }
+        return result;
+    }
+    
+    private int getExponent(final String value, final int index) {
+        if (index < value.length() && isExponent(value.charAt(index))) {
+            return toExponent(value, index + 1);
+        }
+        ShardingSpherePreconditions.checkState(isSpacesToEnd(value, index), () -> createConversionError(value));
+        return 0;
+    }
+    
+    private double scaleDouble(final double value, final int scale) {
+        ShardingSpherePreconditions.checkState(Math.abs(scale) <= MAX_DOUBLE_EXPONENT, NumericOutOfRangeException::new);
+        double result = value;
+        if (0 != scale) {
+            int power = Math.abs(scale);
+            double factor = Math.pow(10D, power / POWER_OF_TEN_STEP * POWER_OF_TEN_STEP) * Math.pow(10D, power % POWER_OF_TEN_STEP);
+            result = scale > 0 ? value / factor : value * factor;
+        }
+        ShardingSpherePreconditions.checkState(Double.isFinite(result), NumericOutOfRangeException::new);
+        return result;
+    }
+    
+    private Object toDateTime(final String value, final FirebirdBinaryColumnType type) {
+        String literal = trimDateTime(value);
+        try {
+            if ("NOW".equalsIgnoreCase(literal)) {
+                ZonedDateTime now = ZonedDateTime.now().truncatedTo(ChronoUnit.MILLIS);
+                return FirebirdBinaryColumnType.TIMESTAMP_TZ == type ? now : toTemporalValue(now.toLocalDateTime(), type, null);
+            }
+            if (FirebirdBinaryColumnType.TIME == type || FirebirdBinaryColumnType.TIME_TZ == type) {
+                return toTime(value, literal, null, type);
+            }
+            Matcher date = DATE_PATTERN.matcher(literal);
+            if (!date.lookingAt()) {
+                return toRelativeDate(literal, value, type);
+            }
+            if (date.end() == literal.length()) {
+                return toTemporalValue(toDate(date, value, type).atStartOfDay(), type, null);
+            }
+            ShardingSpherePreconditions.checkState(FirebirdBinaryColumnType.DATE != type && null != date.group(5) && !Character.isDigit(literal.charAt(date.end())),
+                    () -> createConversionError(value));
+            String suffix = trimDateTime(literal.substring(date.end()));
+            if (Character.isDigit(suffix.charAt(0))) {
+                return toTime(value, suffix, date, type);
+            }
+            ZoneId zone = parseTimeZone(suffix);
+            return toTemporalValue(toDate(date, value, type).atStartOfDay(), type, zone);
+        } catch (final DateTimeException | NumberFormatException ex) {
+            throw createConversionError(value);
+        }
+    }
+    
+    private String trimDateTime(final String value) {
+        int start = 0;
+        int end = value.length();
+        while (start < end && isDateTimeSpace(value.charAt(start))) {
+            start++;
+        }
+        while (end > start && isDateTimeSpace(value.charAt(end - 1))) {
+            end--;
+        }
+        return value.substring(start, end);
+    }
+    
+    private boolean isDateTimeSpace(final char value) {
+        return ' ' == value || '\t' == value;
+    }
+    
+    private Object toTemporalValue(final LocalDateTime dateTime, final FirebirdBinaryColumnType type, @Nullable final ZoneId zone) {
+        if (FirebirdBinaryColumnType.DATE == type) {
+            return dateTime.toLocalDate();
+        }
+        if (FirebirdBinaryColumnType.TIME_TZ == type || FirebirdBinaryColumnType.TIMESTAMP_TZ == type) {
+            ZonedDateTime zoned = dateTime.atZone(null == zone ? ZoneId.systemDefault() : zone);
+            if (!(zoned.getZone() instanceof ZoneOffset)) {
+                return zoned;
+            }
+            return FirebirdBinaryColumnType.TIME_TZ == type ? zoned.toOffsetDateTime().toOffsetTime() : zoned.toOffsetDateTime();
+        }
+        LocalDateTime local = null == zone ? dateTime : dateTime.atZone(zone).withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
+        return FirebirdBinaryColumnType.TIME == type ? local.toLocalTime() : local;
+    }
+    
+    private Object toTime(final String value, final String literal, @Nullable final Matcher date, final FirebirdBinaryColumnType type) {
+        Matcher time = TIME_PATTERN.matcher(literal);
+        ShardingSpherePreconditions.checkState(time.lookingAt() && (time.end() == literal.length() || !Character.isDigit(literal.charAt(time.end()))), () -> createConversionError(value));
+        String zone = trimDateTime(literal.substring(time.end()));
+        if (null == time.group(4) && (zone.startsWith(":") || zone.startsWith("."))) {
+            ShardingSpherePreconditions.checkState(1 == zone.length(), () -> createConversionError(value));
+            zone = "";
+        }
+        ZoneId zoneId = zone.isEmpty() ? null : parseTimeZone(zone);
+        LocalTime clock = toLocalTime(time);
+        if (FirebirdBinaryColumnType.TIME == type) {
+            return null == zoneId ? clock : LocalDate.now().atTime(clock).atZone(zoneId).withZoneSameInstant(ZoneId.systemDefault()).toLocalTime();
+        }
+        LocalDate day = null == date ? TIME_ZONE_BASE_DATE : toDate(date, value, type);
+        return toTemporalValue(day.atTime(clock), type, zoneId);
+    }
+    
+    private ZoneId parseTimeZone(final String zone) {
+        try {
+            if ('+' != zone.charAt(0) && '-' != zone.charAt(0)) {
+                String region = TIME_ZONE_REGIONS.get(zone);
+                ShardingSpherePreconditions.checkNotNull(region, () -> new InvalidTimeZoneException(zone));
+                return ZoneId.of(region);
+            }
+            Matcher offset = OFFSET_PATTERN.matcher(zone);
+            ShardingSpherePreconditions.checkState(offset.matches(), () -> new InvalidTimeZoneException(zone));
+            int hours = Integer.parseInt(offset.group(1));
+            int minutes = Integer.parseInt(offset.group(2));
+            ShardingSpherePreconditions.checkState(minutes < 60 && (hours < 14 || 14 == hours && 0 == minutes),
+                    () -> new InvalidTimeZoneException(String.format(Locale.ROOT, "%c%02d:%02d", zone.charAt(0), hours, minutes)));
+            int sign = '-' == zone.charAt(0) ? -1 : 1;
+            return ZoneOffset.ofHoursMinutes(sign * hours, sign * minutes);
+        } catch (final DateTimeException | NumberFormatException ex) {
+            throw new InvalidTimeZoneException(zone);
+        }
+    }
+    
+    private LocalTime toLocalTime(final Matcher time) {
+        int second = null == time.group(3) ? 0 : Integer.parseInt(time.group(3));
+        String fraction = time.group(4);
+        int nanos = null == fraction ? 0 : Integer.parseInt(fraction) * (int) Math.pow(10, 9 - fraction.length());
+        return LocalTime.of(Integer.parseInt(time.group(1)), Integer.parseInt(time.group(2)), second, nanos);
+    }
+    
+    private Object toRelativeDate(final String literal, final String value, final FirebirdBinaryColumnType type) {
+        int days = 0;
+        if ("TOMORROW".equalsIgnoreCase(literal)) {
+            days = 1;
+        } else if ("YESTERDAY".equalsIgnoreCase(literal)) {
+            days = -1;
+        } else {
+            ShardingSpherePreconditions.checkState("TODAY".equalsIgnoreCase(literal), () -> createConversionError(value));
+        }
+        if (FirebirdBinaryColumnType.TIMESTAMP_TZ == type) {
+            return LocalDate.now(ZoneOffset.UTC).plusDays(days).atStartOfDay(ZoneOffset.UTC).withZoneSameInstant(ZoneId.systemDefault());
+        }
+        LocalDate result = LocalDate.now().plusDays(days);
+        return FirebirdBinaryColumnType.DATE == type ? result : result.atStartOfDay();
+    }
+    
+    private LocalDate toDate(final Matcher date, final String value, final FirebirdBinaryColumnType type) {
+        String first = date.group(1);
+        String separator = date.group(2).trim();
+        String second = date.group(3);
+        String third = date.group(5);
+        ShardingSpherePreconditions.checkState(null == date.group(4) || separator.equals(date.group(4).trim()), () -> createConversionError(value));
+        if (first.length() >= 3 && Character.isDigit(first.charAt(0))) {
+            ShardingSpherePreconditions.checkState(null != third && third.length() <= 2, () -> createConversionError(value));
+            return createDate(toYear(first), toMonth(second, value), Integer.parseInt(third), value, type);
+        }
+        int year = null == third ? LocalDate.now().getYear() : toYear(third);
+        boolean dayFirst = Character.isLetter(second.charAt(0)) || ".".equals(separator) && Character.isDigit(first.charAt(0));
+        return createDate(year, toMonth(dayFirst ? second : first, value), Integer.parseInt(dayFirst ? first : second), value, type);
+    }
+    
+    private LocalDate createDate(final int year, final int month, final int day, final String value, final FirebirdBinaryColumnType type) {
+        LocalDate result = LocalDate.of(year, 1, 1).plusMonths(month - 1L).plusDays(day - 1L);
+        ShardingSpherePreconditions.checkState(result.getYear() > 0 && result.getYear() <= 9999, () -> new DateTimeRangeExceededException(FirebirdBinaryColumnType.DATE != type));
+        ShardingSpherePreconditions.checkState(result.getMonthValue() == month && result.getDayOfMonth() == day, () -> createConversionError(value));
+        return result;
+    }
+    
+    private int toYear(final String year) {
+        int result = Integer.parseInt(year);
+        if (year.length() <= 2) {
+            int start = LocalDate.now().getYear() - 50;
+            return start + Math.floorMod(result - start, 100);
+        }
+        return result;
+    }
+    
+    private int toMonth(final String month, final String value) {
+        if (Character.isDigit(month.charAt(0))) {
+            return Integer.parseInt(month);
+        }
+        for (Month each : MONTHS) {
+            if (each.name().regionMatches(true, 0, month, 0, month.length())) {
+                return each.getValue();
+            }
+        }
+        throw createConversionError(value);
     }
     
     private byte[] readText(final byte[] content, final FirebirdBatchColumnDescriptor field, final int charsetId) {

@@ -45,6 +45,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BlobTruncationException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.CannotUpdateOldBlobException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.ConversionErrorException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.DateTimeRangeExceededException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.ExcessTransactionsException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchBlobPolicyException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchHandleException;
@@ -57,6 +58,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrIdException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrTypeException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidStatementHandleException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidTimeZoneException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidTransactionHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.MalformedStringException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.NumericOutOfRangeException;
@@ -225,6 +227,13 @@ public final class FirebirdDialectExceptionMapper implements SQLDialectException
         }
         if (sqlDialectException instanceof ConversionErrorException) {
             return toFirebirdException(FirebirdVendorError.CONVERSION_ERROR, ((ConversionErrorException) sqlDialectException).getValue());
+        }
+        if (sqlDialectException instanceof DateTimeRangeExceededException) {
+            return toFirebirdException(((DateTimeRangeExceededException) sqlDialectException).isTimestamp() ? FirebirdVendorError.DATETIME_RANGE_EXCEEDED : FirebirdVendorError.DATE_RANGE_EXCEEDED);
+        }
+        if (sqlDialectException instanceof InvalidTimeZoneException) {
+            InvalidTimeZoneException ex = (InvalidTimeZoneException) sqlDialectException;
+            return toFirebirdException(ex.isOffset() ? FirebirdVendorError.INVALID_TIME_ZONE_OFFSET : FirebirdVendorError.INVALID_TIME_ZONE_REGION, ex.getTimeZone());
         }
         if (sqlDialectException instanceof MalformedStringException) {
             return toSQLException(FirebirdVendorError.MALFORMED_STRING);
