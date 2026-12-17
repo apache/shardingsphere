@@ -504,8 +504,8 @@ class FirebirdFrontendEngineTest {
     
     private ByteBuf buildBatchCreateWithInvalidInteger(final int tag) {
         ByteBuf result = buildBatchCreate(BlrConstants.blr_blob2, false);
-        int parametersOffset = 16 + (result.getInt(8) + 3 & ~3);
-        result.writerIndex(parametersOffset);
+        int paramsOffset = 16 + (result.getInt(8) + 3 & ~3);
+        result.writerIndex(paramsOffset);
         return result.writeInt(11).writeByte(1).writeByte(tag).writeIntLE(5).writeZero(6);
     }
     
