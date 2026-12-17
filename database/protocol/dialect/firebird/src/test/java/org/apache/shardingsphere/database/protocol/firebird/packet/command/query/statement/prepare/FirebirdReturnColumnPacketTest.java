@@ -101,16 +101,9 @@ class FirebirdReturnColumnPacketTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("numericStorageArguments")
-    void assertWriteNumericDescriptor(final String scenario, final int dataType, final int precision, final FirebirdBinaryColumnType expected) {
-        ShardingSphereColumn column = new ShardingSphereColumn("foo_number", dataType, false, false, false, true, false, true);
-        Collection<FirebirdSQLInfoPacketType> items =
-                Arrays.asList(FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.SUB_TYPE, FirebirdSQLInfoPacketType.SCALE, FirebirdSQLInfoPacketType.LENGTH);
-        FirebirdReturnColumnPacket packet = new FirebirdReturnColumnPacket(items, 1, null, column, null, null, null, precision, false, null, 2);
-        packet.write(payload);
-        verify(payload).writeInt4LE(expected.getValue() + 1);
-        verify(payload).writeInt4LE(Types.NUMERIC == dataType ? 1 : 2);
-        verify(payload).writeInt4LE(-2);
-        verify(payload).writeInt4LE(expected.getLength());
+    void assertGetStorageType(final String scenario, final int dataType, final int precision, final FirebirdBinaryColumnType expected) {
+        FirebirdReturnColumnPacket packet = createPacket(Collections.emptyList(), dataType, precision, false, null);
+        assertThat(packet.getStorageType(), is(expected));
     }
     
     private static Stream<Arguments> numericStorageArguments() {
@@ -120,6 +113,19 @@ class FirebirdReturnColumnPacketTest {
                 Arguments.of("numeric_long", Types.NUMERIC, 9, FirebirdBinaryColumnType.LONG),
                 Arguments.of("numeric_int64", Types.NUMERIC, 18, FirebirdBinaryColumnType.INT64),
                 Arguments.of("decimal_int128", Types.DECIMAL, 19, FirebirdBinaryColumnType.INT128));
+    }
+    
+    @Test
+    void assertWriteWithNumericBatchMetadata() {
+        ShardingSphereColumn column = new ShardingSphereColumn("foo_number", Types.NUMERIC, false, false, false, true, false, true);
+        Collection<FirebirdSQLInfoPacketType> items =
+                Arrays.asList(FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.SUB_TYPE, FirebirdSQLInfoPacketType.SCALE, FirebirdSQLInfoPacketType.LENGTH);
+        FirebirdReturnColumnPacket packet = new FirebirdReturnColumnPacket(items, 1, null, column, null, null, null, 4, false, null, 2);
+        packet.write((PacketPayload) payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.INT64.getValue() + 1);
+        verify(payload).writeInt4LE(1);
+        verify(payload).writeInt4LE(0);
+        verify(payload).writeInt4LE(Long.BYTES);
     }
     
     @Test
