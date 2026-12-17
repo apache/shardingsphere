@@ -48,7 +48,6 @@ final class FirebirdNonFixedLengthColumnSizeLoader {
         if (material.getActualTableNames().isEmpty()) {
             return Collections.emptyMap();
         }
-        numericColumns.clear();
         Map<String, Map<String, Integer>> result = new HashMap<>(material.getActualTableNames().size(), 1F);
         try (MetaDataLoaderConnection connection = new MetaDataLoaderConnection(material.getStorageType(), material.getDataSource().getConnection())) {
             for (String each : material.getActualTableNames()) {
