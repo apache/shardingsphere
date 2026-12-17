@@ -516,6 +516,8 @@ class FirebirdPrepareStatementCommandExecutorTest {
                 Arguments.of("BLOB SUB_TYPE BINARY SEGMENT SIZE 80", FirebirdBinaryColumnType.BLOB),
                 Arguments.of("VARCHAR(8) CHARACTER SET OCTETS", FirebirdBinaryColumnType.VARYING),
                 Arguments.of("CHAR(4) CHARACTER SET OCTETS", FirebirdBinaryColumnType.TEXT),
+                Arguments.of("VARCHAR(8) CHARACTER SET \"OCTETS\"", FirebirdBinaryColumnType.VARYING),
+                Arguments.of("CHAR(4) CHARACTER SET \"OCTETS\"", FirebirdBinaryColumnType.TEXT),
                 Arguments.of("VARBINARY(8)", FirebirdBinaryColumnType.VARYING));
     }
     

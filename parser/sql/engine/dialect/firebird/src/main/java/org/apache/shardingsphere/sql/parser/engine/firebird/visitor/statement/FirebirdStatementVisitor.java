@@ -510,7 +510,8 @@ public abstract class FirebirdStatementVisitor extends FirebirdStatementBaseVisi
         }
         DataTypeSegment target = (DataTypeSegment) visit(ctx.dataType());
         if (null != ctx.dataType().characterSet()) {
-            target.setDataTypeName(String.join(" ", target.getDataTypeName(), "CHARACTER SET", ctx.dataType().characterSet().ignoredIdentifier().getText()));
+            IdentifierValue characterSet = new IdentifierValue(ctx.dataType().characterSet().ignoredIdentifier().getText());
+            target.setDataTypeName(String.join(" ", target.getDataTypeName(), "CHARACTER SET", characterSet.getValue()));
         }
         result.getParameters().add(target);
         return result;
