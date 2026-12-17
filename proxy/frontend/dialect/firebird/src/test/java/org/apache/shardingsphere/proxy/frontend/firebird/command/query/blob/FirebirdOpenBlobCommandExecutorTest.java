@@ -69,9 +69,6 @@ import static org.mockito.Mockito.when;
 
 /**
  * Test of {@link FirebirdOpenBlobCommandExecutor}.
- *
- * <p>{@link FirebirdBlobWriteCache} is mocked with a direct {@code mockStatic} in one test only, because the other tests use the real cache instance,
- * so {@code StaticMockSettings} of {@code AutoMockExtension} cannot be applied to the whole class.</p>
  */
 @ExtendWith(MockitoExtension.class)
 class FirebirdOpenBlobCommandExecutorTest {
@@ -194,6 +191,9 @@ class FirebirdOpenBlobCommandExecutorTest {
         assertThrows(InvalidSegstrIdException.class, executor::execute);
     }
     
+    /**
+     * Only this test needs a released BLOB. AutoMockExtension would also replace the real cache used by the other tests.
+     */
     @Test
     void assertExecuteWhenCreatedBlobDataIsReleased() {
         FirebirdBlobWriteCache blobWriteCache = mock(FirebirdBlobWriteCache.class);
