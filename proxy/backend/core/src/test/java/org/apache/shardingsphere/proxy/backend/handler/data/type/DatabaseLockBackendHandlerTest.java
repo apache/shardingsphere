@@ -1,0 +1,323 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package org.apache.shardingsphere.proxy.backend.handler.data.type;
+
+import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
+import org.apache.shardingsphere.infra.datanode.DataNode;
+import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
+import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMode;
+import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
+import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
+import org.apache.shardingsphere.infra.route.context.RouteContext;
+import org.apache.shardingsphere.infra.route.context.RouteMapper;
+import org.apache.shardingsphere.infra.route.context.RouteUnit;
+import org.apache.shardingsphere.infra.route.engine.SQLRouteEngine;
+import org.apache.shardingsphere.infra.rule.attribute.datanode.DataNodeRuleAttribute;
+import org.apache.shardingsphere.infra.session.query.QueryContext;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.proxy.backend.connector.ProxyDatabaseConnectionManager;
+import org.apache.shardingsphere.proxy.backend.response.header.ResponseHeader;
+import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResponseHeader;
+import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
+import org.apache.shardingsphere.proxy.backend.session.transaction.TransactionStatus;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.AliasSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableNameSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.lcl.LockStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
+import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.MockedConstruction;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.isA;
+import static org.hamcrest.Matchers.sameInstance;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(AutoMockExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class DatabaseLockBackendHandlerTest {
+    
+    private static final String DATABASE_NAME = "foo_db";
+    
+    private static final String DATA_SOURCE_NAME = "ds";
+    
+    private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
+    
+    private final TransactionStatus transactionStatus = new TransactionStatus();
+    
+    @Mock
+    private ConnectionSession connectionSession;
+    
+    @Mock
+    private ProxyDatabaseConnectionManager connectionManager;
+    
+    @Mock
+    private QueryContext queryContext;
+    
+    @Mock
+    private Connection connection;
+    
+    @Mock
+    private Statement statement;
+    
+    private ShardingSphereDatabase database;
+    
+    private DatabaseLockBackendHandler databaseLockBackendHandler;
+    
+    @BeforeEach
+    void setUp() throws SQLException {
+        when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(connectionManager);
+        when(connectionSession.getUsedDatabaseName()).thenReturn(DATABASE_NAME);
+        database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
+        when(database.getResourceMetaData().getStorageUnits()).thenReturn(Stream.of("ds_0", "ds_1").collect(Collectors.toMap(each -> each, each -> mock())));
+        when(queryContext.getUsedDatabase()).thenReturn(database);
+        when(queryContext.getMetaData()).thenReturn(mock(ShardingSphereMetaData.class, RETURNS_DEEP_STUBS));
+        when(connection.createStatement()).thenReturn(statement);
+        when(connectionManager.getConnections(eq(DATABASE_NAME), any(String.class), eq(0), eq(1), eq(ConnectionMode.MEMORY_STRICTLY)))
+                .thenReturn(Collections.singletonList(connection));
+        databaseLockBackendHandler = new DatabaseLockBackendHandler(queryContext, connectionSession);
+    }
+    
+    private void mockLockStatement(final LockStatement lockStatement) {
+        SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class);
+        when(sqlStatementContext.getSqlStatement()).thenReturn(lockStatement);
+        when(queryContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
+    }
+    
+    private SimpleTableSegment createTableSegment(final String tableName) {
+        return new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue(tableName)));
+    }
+    
+    private MockedConstruction<SQLRouteEngine> mockRouteContext(final RouteContext routeContext) {
+        return mockConstruction(SQLRouteEngine.class, (mock, context) -> when(mock.route(any(), any(), any())).thenReturn(routeContext));
+    }
+    
+    @Test
+    void assertExecute() throws SQLException {
+        mockLockStatement(new LockStatement(databaseType, Collections.singletonList(createTableSegment("t_order")), Collections.singletonList("READ")));
+        RouteContext routeContext = new RouteContext();
+        routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper(DATA_SOURCE_NAME, DATA_SOURCE_NAME),
+                Arrays.asList(new RouteMapper("t_order", "t_order_0"), new RouteMapper("t_order_item", "t_order_item_0"))));
+        routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper(DATA_SOURCE_NAME, DATA_SOURCE_NAME), Collections.singleton(new RouteMapper("t_order", "t_order_1"))));
+        try (MockedConstruction<SQLRouteEngine> ignored = mockRouteContext(routeContext)) {
+            ResponseHeader actual = databaseLockBackendHandler.execute();
+            assertThat(actual, isA(UpdateResponseHeader.class));
+            verify(connectionManager).releaseTableLocks();
+            verify(statement).execute("LOCK TABLES t_order_0 READ, t_order_1 READ");
+            assertTrue(transactionStatus.isTableLocked());
+        }
+    }
+    
+    @Test
+    void assertExecuteWithRuleDataNodesIndependentOfRoutedUnits() throws SQLException {
+        mockLockStatement(new LockStatement(databaseType, Arrays.asList(createTableSegment("t_account"), createTableSegment("t_order")), Arrays.asList("WRITE", "READ")));
+        DataNodeRuleAttribute dataNodeRuleAttribute = mock(DataNodeRuleAttribute.class);
+        when(dataNodeRuleAttribute.getDataNodesByTableName("t_account")).thenReturn(Arrays.asList(new DataNode("ds_0.t_account_0"), new DataNode("ds_1.t_account_1")));
+        when(database.getRuleMetaData().getAttributes(DataNodeRuleAttribute.class)).thenReturn(Collections.singletonList(dataNodeRuleAttribute));
+        RouteContext routeContext = new RouteContext();
+        routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper("ds_0", "ds_0"), Collections.singleton(new RouteMapper("t_order", "t_order_0"))));
+        Connection connectionOfDs1 = mock(Connection.class);
+        Statement statementOfDs1 = mock(Statement.class);
+        when(connectionOfDs1.createStatement()).thenReturn(statementOfDs1);
+        when(connectionManager.getConnections(DATABASE_NAME, "ds_0", 0, 1, ConnectionMode.MEMORY_STRICTLY)).thenReturn(Collections.singletonList(connection));
+        when(connectionManager.getConnections(DATABASE_NAME, "ds_1", 0, 1, ConnectionMode.MEMORY_STRICTLY)).thenReturn(Collections.singletonList(connectionOfDs1));
+        try (MockedConstruction<SQLRouteEngine> ignored = mockRouteContext(routeContext)) {
+            databaseLockBackendHandler.execute();
+            verify(statement).execute("LOCK TABLES t_account_0 WRITE, t_order_0 READ");
+            verify(statementOfDs1).execute("LOCK TABLES t_account_1 WRITE");
+            assertTrue(transactionStatus.isTableLocked());
+        }
+    }
+    
+    @Test
+    void assertExecuteWithReadwriteSplittingGroupDataSource() throws SQLException {
+        mockLockStatement(new LockStatement(databaseType, Collections.singletonList(createTableSegment("t_account")), Collections.singletonList("WRITE")));
+        DataNodeRuleAttribute dataNodeRuleAttribute = mock(DataNodeRuleAttribute.class);
+        when(dataNodeRuleAttribute.getDataNodesByTableName("t_account")).thenReturn(Collections.singletonList(new DataNode("readwrite_ds_0.t_account_0")));
+        when(database.getRuleMetaData().getAttributes(DataNodeRuleAttribute.class)).thenReturn(Collections.singletonList(dataNodeRuleAttribute));
+        RouteContext routeContext = new RouteContext();
+        routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper("readwrite_ds_0", "ds_0"), Collections.emptyList()));
+        Connection connectionOfDs0 = mock(Connection.class);
+        Statement statementOfDs0 = mock(Statement.class);
+        when(connectionOfDs0.createStatement()).thenReturn(statementOfDs0);
+        when(connectionManager.getConnections(DATABASE_NAME, "ds_0", 0, 1, ConnectionMode.MEMORY_STRICTLY)).thenReturn(Collections.singletonList(connectionOfDs0));
+        try (MockedConstruction<SQLRouteEngine> ignored = mockRouteContext(routeContext)) {
+            databaseLockBackendHandler.execute();
+            verify(statementOfDs0).execute("LOCK TABLES t_account_0 WRITE");
+            assertTrue(transactionStatus.isTableLocked());
+        }
+    }
+    
+    @Test
+    void assertExecuteWithUnresolvableDataSource() {
+        mockLockStatement(new LockStatement(databaseType, Collections.singletonList(createTableSegment("t_account")), Collections.singletonList("READ")));
+        DataNodeRuleAttribute dataNodeRuleAttribute = mock(DataNodeRuleAttribute.class);
+        when(dataNodeRuleAttribute.getDataNodesByTableName("t_account")).thenReturn(Collections.singletonList(new DataNode("unknown_group.t_account_0")));
+        when(database.getRuleMetaData().getAttributes(DataNodeRuleAttribute.class)).thenReturn(Collections.singletonList(dataNodeRuleAttribute));
+        try (MockedConstruction<SQLRouteEngine> ignored = mockRouteContext(new RouteContext())) {
+            assertThrows(UnsupportedSQLOperationException.class, () -> databaseLockBackendHandler.execute());
+            verify(connectionManager).releaseTableLocks();
+            assertFalse(transactionStatus.isTableLocked());
+        }
+    }
+    
+    @Test
+    void assertExecuteWithAlias() throws SQLException {
+        SimpleTableSegment table = createTableSegment("t_order");
+        table.setAlias(new AliasSegment(0, 0, new IdentifierValue("o")));
+        mockLockStatement(new LockStatement(databaseType, Collections.singletonList(table), Collections.singletonList("WRITE")));
+        RouteContext routeContext = new RouteContext();
+        routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper(DATA_SOURCE_NAME, DATA_SOURCE_NAME), Collections.singleton(new RouteMapper("t_order", "t_order_0"))));
+        try (MockedConstruction<SQLRouteEngine> ignored = mockRouteContext(routeContext)) {
+            databaseLockBackendHandler.execute();
+            verify(statement).execute("LOCK TABLES t_order_0 AS o WRITE");
+        }
+    }
+    
+    @Test
+    void assertExecuteWithAliasAndMultipleDataNodesInOneDataSource() {
+        SimpleTableSegment table = createTableSegment("t_order");
+        table.setAlias(new AliasSegment(0, 0, new IdentifierValue("o")));
+        mockLockStatement(new LockStatement(databaseType, Collections.singletonList(table), Collections.singletonList("READ")));
+        RouteContext routeContext = new RouteContext();
+        routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper(DATA_SOURCE_NAME, DATA_SOURCE_NAME), Collections.singleton(new RouteMapper("t_order", "t_order_0"))));
+        routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper(DATA_SOURCE_NAME, DATA_SOURCE_NAME), Collections.singleton(new RouteMapper("t_order", "t_order_1"))));
+        try (MockedConstruction<SQLRouteEngine> ignored = mockRouteContext(routeContext)) {
+            assertThrows(UnsupportedSQLOperationException.class, () -> databaseLockBackendHandler.execute());
+            verify(connectionManager).releaseTableLocks();
+            assertFalse(transactionStatus.isTableLocked());
+        }
+    }
+    
+    @Test
+    void assertExecuteWithRepeatedTableEntries() throws SQLException {
+        SimpleTableSegment aliasedTable = createTableSegment("t_order");
+        aliasedTable.setAlias(new AliasSegment(0, 0, new IdentifierValue("a")));
+        mockLockStatement(new LockStatement(databaseType, Arrays.asList(createTableSegment("t_order"), aliasedTable), Arrays.asList("WRITE", "READ")));
+        RouteContext routeContext = new RouteContext();
+        routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper(DATA_SOURCE_NAME, DATA_SOURCE_NAME), Collections.singleton(new RouteMapper("t_order", "t_order_0"))));
+        try (MockedConstruction<SQLRouteEngine> ignored = mockRouteContext(routeContext)) {
+            databaseLockBackendHandler.execute();
+            verify(statement).execute("LOCK TABLES t_order_0 WRITE, t_order_0 AS a READ");
+        }
+    }
+    
+    @Test
+    void assertExecuteWithMultipleDataSources() throws SQLException {
+        mockLockStatement(new LockStatement(databaseType, Collections.singletonList(createTableSegment("t_order")), Collections.singletonList("READ")));
+        RouteContext routeContext = new RouteContext();
+        routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper("ds_0", "ds_0"), Collections.singleton(new RouteMapper("t_order", "t_order_0"))));
+        routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper("ds_1", "ds_1"), Collections.singleton(new RouteMapper("t_order", "t_order_1"))));
+        Connection connectionOfDs1 = mock(Connection.class);
+        Statement statementOfDs1 = mock(Statement.class);
+        when(connectionOfDs1.createStatement()).thenReturn(statementOfDs1);
+        when(connectionManager.getConnections(DATABASE_NAME, "ds_0", 0, 1, ConnectionMode.MEMORY_STRICTLY)).thenReturn(Collections.singletonList(connection));
+        when(connectionManager.getConnections(DATABASE_NAME, "ds_1", 0, 1, ConnectionMode.MEMORY_STRICTLY)).thenReturn(Collections.singletonList(connectionOfDs1));
+        try (MockedConstruction<SQLRouteEngine> ignored = mockRouteContext(routeContext)) {
+            databaseLockBackendHandler.execute();
+            verify(connectionManager).releaseTableLocks();
+            verify(statement).execute("LOCK TABLES t_order_0 READ");
+            verify(statementOfDs1).execute("LOCK TABLES t_order_1 READ");
+            assertTrue(transactionStatus.isTableLocked());
+        }
+    }
+    
+    @Test
+    void assertExecuteWithRoutedAndUnroutedTables() throws SQLException {
+        mockLockStatement(new LockStatement(databaseType, Arrays.asList(createTableSegment("t_order"), createTableSegment("t_config")), Arrays.asList("READ", "WRITE")));
+        RouteContext routeContext = new RouteContext();
+        routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper("ds_0", "ds_0"), Collections.singleton(new RouteMapper("t_order", "t_order_0"))));
+        Connection connectionOfDs1 = mock(Connection.class);
+        Statement statementOfDs1 = mock(Statement.class);
+        when(connectionOfDs1.createStatement()).thenReturn(statementOfDs1);
+        when(connectionManager.getConnections(DATABASE_NAME, "ds_0", 0, 1, ConnectionMode.MEMORY_STRICTLY)).thenReturn(Collections.singletonList(connection));
+        when(connectionManager.getConnections(DATABASE_NAME, "ds_1", 0, 1, ConnectionMode.MEMORY_STRICTLY)).thenReturn(Collections.singletonList(connectionOfDs1));
+        try (MockedConstruction<SQLRouteEngine> ignored = mockRouteContext(routeContext)) {
+            databaseLockBackendHandler.execute();
+            verify(statement).execute("LOCK TABLES t_order_0 READ, t_config WRITE");
+            verify(statementOfDs1).execute("LOCK TABLES t_config WRITE");
+            assertTrue(transactionStatus.isTableLocked());
+        }
+    }
+    
+    @Test
+    void assertExecuteWithUnroutedTables() throws SQLException {
+        mockLockStatement(new LockStatement(databaseType, Collections.singletonList(createTableSegment("t_order")), Collections.singletonList("READ")));
+        Connection connectionOfDs1 = mock(Connection.class);
+        Statement statementOfDs1 = mock(Statement.class);
+        when(connectionOfDs1.createStatement()).thenReturn(statementOfDs1);
+        when(connectionManager.getConnections(DATABASE_NAME, "ds_0", 0, 1, ConnectionMode.MEMORY_STRICTLY)).thenReturn(Collections.singletonList(connection));
+        when(connectionManager.getConnections(DATABASE_NAME, "ds_1", 0, 1, ConnectionMode.MEMORY_STRICTLY)).thenReturn(Collections.singletonList(connectionOfDs1));
+        try (MockedConstruction<SQLRouteEngine> ignored = mockRouteContext(new RouteContext())) {
+            databaseLockBackendHandler.execute();
+            verify(connectionManager).releaseTableLocks();
+            verify(statement).execute("LOCK TABLES t_order READ");
+            verify(statementOfDs1).execute("LOCK TABLES t_order READ");
+            assertTrue(transactionStatus.isTableLocked());
+        }
+    }
+    
+    @Test
+    void assertExecuteWithException() throws SQLException {
+        mockLockStatement(new LockStatement(databaseType, Collections.singletonList(createTableSegment("t_order")), Collections.singletonList("READ")));
+        SQLException expected = new SQLException("");
+        doThrow(expected).when(statement).execute("LOCK TABLES t_order READ");
+        try (MockedConstruction<SQLRouteEngine> ignored = mockRouteContext(new RouteContext())) {
+            SQLException actual = assertThrows(SQLException.class, () -> databaseLockBackendHandler.execute());
+            assertThat(actual, sameInstance(expected));
+            verify(connectionManager, times(2)).releaseTableLocks();
+            assertFalse(transactionStatus.isTableLocked());
+        }
+    }
+    
+    @Test
+    void assertExecuteInTransaction() {
+        mockLockStatement(new LockStatement(databaseType, Collections.singletonList(createTableSegment("t_order")), Collections.singletonList("READ")));
+        transactionStatus.setInTransaction(true);
+        assertThrows(UnsupportedSQLOperationException.class, () -> databaseLockBackendHandler.execute());
+        verify(connectionManager, never()).releaseTableLocks();
+    }
+}

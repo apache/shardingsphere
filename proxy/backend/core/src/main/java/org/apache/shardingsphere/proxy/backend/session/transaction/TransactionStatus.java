@@ -30,6 +30,8 @@ public final class TransactionStatus {
     
     private volatile boolean inTransaction;
     
+    private volatile boolean tableLocked;
+    
     /**
      * Judge whether in connection held transaction.
      *

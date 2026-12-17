@@ -21,6 +21,7 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.sql.parser.api.ASTNode;
 import org.apache.shardingsphere.sql.parser.api.visitor.statement.type.LCLStatementVisitor;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.LockContext;
+import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.LockOptionContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.TableLockContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.UnlockContext;
 import org.apache.shardingsphere.sql.parser.engine.doris.visitor.statement.DorisStatementVisitor;
@@ -30,9 +31,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.lcl.Lo
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.lcl.UnlockStatement;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.LinkedList;
-import java.util.List;
 
 /**
  * LCL statement visitor for Doris.
@@ -45,19 +44,26 @@ public final class DorisLCLStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitLock(final LockContext ctx) {
-        return new LockStatement(getDatabaseType(), null == ctx.tableLock() ? Collections.emptyList() : getLockTables(ctx.tableLock()));
+        Collection<SimpleTableSegment> tables = new LinkedList<>();
+        Collection<String> tableLockTypes = new LinkedList<>();
+        if (null != ctx.tableLock()) {
+            for (TableLockContext each : ctx.tableLock()) {
+                SimpleTableSegment table = (SimpleTableSegment) visit(each.tableName());
+                if (null != each.alias()) {
+                    table.setAlias((AliasSegment) visit(each.alias()));
+                }
+                tables.add(table);
+                tableLockTypes.add(getLockType(each.lockOption()));
+            }
+        }
+        return new LockStatement(getDatabaseType(), tables, tableLockTypes);
     }
     
-    private Collection<SimpleTableSegment> getLockTables(final List<TableLockContext> tableLockContexts) {
-        Collection<SimpleTableSegment> result = new LinkedList<>();
-        for (TableLockContext each : tableLockContexts) {
-            SimpleTableSegment simpleTableSegment = (SimpleTableSegment) visit(each.tableName());
-            if (null != each.alias()) {
-                simpleTableSegment.setAlias((AliasSegment) visit(each.alias()));
-            }
-            result.add(simpleTableSegment);
+    private String getLockType(final LockOptionContext ctx) {
+        if (null != ctx.READ()) {
+            return null == ctx.LOCAL() ? "READ" : "READ LOCAL";
         }
-        return result;
+        return "WRITE";
     }
     
     @Override

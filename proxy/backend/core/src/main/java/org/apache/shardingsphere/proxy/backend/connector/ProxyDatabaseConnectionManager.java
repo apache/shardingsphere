@@ -218,9 +218,46 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
         }
     }
     
+    /**
+     * Apply registered connection post processors to cached connections.
+     */
+    public void processConnectionPostProcessors() {
+        synchronized (cachedConnections) {
+            for (Connection each : cachedConnections.values()) {
+                try {
+                    processConnectionPostProcessors(each);
+                } catch (final SQLException ex) {
+                    log.warn("Process connection post processors for connection {} failed.", each, ex);
+                }
+            }
+        }
+    }
+    
     private void processConnectionPostProcessors(final Connection target) throws SQLException {
         for (ConnectionPostProcessor each : connectionPostProcessors) {
             each.process(target);
+        }
+    }
+    
+    /**
+     * Clear connection post processors registered for the finished transaction.
+     */
+    public void clearConnectionPostProcessors() {
+        connectionPostProcessors.clear();
+    }
+    
+    /**
+     * Restore the session auto commit state for cached connections kept after a transaction.
+     */
+    public void restoreAutoCommitState() {
+        synchronized (cachedConnections) {
+            for (Connection each : cachedConnections.values()) {
+                try {
+                    each.setAutoCommit(connectionSession.isAutoCommit());
+                } catch (final SQLException ex) {
+                    log.warn("Restore auto commit state for connection {} failed.", each, ex);
+                }
+            }
         }
     }
     
@@ -326,7 +363,8 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
     public void closeExecutionResources() throws BackendConnectionException {
         synchronized (closeLock) {
             Collection<Exception> result = new LinkedList<>(closeHandlers(false));
-            if (!connectionSession.getTransactionStatus().isInConnectionHeldTransaction(TransactionUtils.getTransactionType(connectionSession.getConnectionContext().getTransactionContext()))) {
+            if (!connectionSession.getTransactionStatus().isInConnectionHeldTransaction(TransactionUtils.getTransactionType(connectionSession.getConnectionContext().getTransactionContext()))
+                    && !connectionSession.getTransactionStatus().isTableLocked()) {
                 result.addAll(closeHandlers(true));
                 result.addAll(closeConnections(false));
             } else if (closed.get()) {
@@ -338,6 +376,26 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
             }
             throw new BackendConnectionException(result);
         }
+    }
+    
+    /**
+     * Release table locks held by connections of the current session.
+     *
+     * @return exceptions occurred during releasing table locks
+     */
+    public Collection<SQLException> releaseTableLocks() {
+        Collection<SQLException> result = new LinkedList<>();
+        synchronized (cachedConnections) {
+            for (Connection each : cachedConnections.values()) {
+                try (Statement statement = each.createStatement()) {
+                    statement.execute("UNLOCK TABLES");
+                } catch (final SQLException ex) {
+                    result.add(ex);
+                }
+            }
+        }
+        connectionSession.getTransactionStatus().setTableLocked(false);
+        return result;
     }
     
     /**
@@ -390,20 +448,19 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
         Collection<SQLException> result = new LinkedList<>();
         synchronized (cachedConnections) {
             resetSessionVariablesIfNecessary(cachedConnections.values(), result);
+            if (forceRollback && connectionSession.getTransactionStatus().isInTransaction()) {
+                rollbackConnections();
+            }
+            if (connectionSession.getTransactionStatus().isTableLocked()) {
+                result.addAll(releaseTableLocks());
+            }
             for (Connection each : cachedConnections.values()) {
                 try {
-                    if (forceRollback && connectionSession.getTransactionStatus().isInTransaction()) {
-                        each.rollback();
-                    }
-                } catch (final SQLException ignored) {
-                } finally {
-                    try {
-                        each.close();
-                    } catch (final SQLException ex) {
-                        if (!isClosed(each)) {
-                            log.warn("Close connection {} failed.", each, ex);
-                            result.add(ex);
-                        }
+                    each.close();
+                } catch (final SQLException ex) {
+                    if (!isClosed(each)) {
+                        log.warn("Close connection {} failed.", each, ex);
+                        result.add(ex);
                     }
                 }
             }
@@ -415,6 +472,15 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
             connectionPostProcessors.clear();
         }
         return result;
+    }
+    
+    private void rollbackConnections() {
+        for (Connection each : cachedConnections.values()) {
+            try {
+                each.rollback();
+            } catch (final SQLException ignored) {
+            }
+        }
     }
     
     private boolean isClosed(final Connection connection) {

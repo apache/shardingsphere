@@ -20,19 +20,28 @@ package org.apache.shardingsphere.sql.parser.statement.core.statement.type.lcl;
 import lombok.Getter;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.SQLStatementAttributes;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.type.TableSQLStatementAttribute;
 
 import java.util.Collection;
 
 /**
- * Lock statement.
+ * Lock statement whose table lock types keep the lock mode expression of each locked table in the table declaration order,
+ * such as {@code READ} or {@code READ LOCAL}; empty when the dialect applies one lock mode to the whole statement.
  */
 @Getter
 public final class LockStatement extends LCLStatement {
     
     private final Collection<SimpleTableSegment> tables;
     
-    public LockStatement(final DatabaseType databaseType, final Collection<SimpleTableSegment> tables) {
+    private final Collection<String> tableLockTypes;
+    
+    private final SQLStatementAttributes attributes;
+    
+    public LockStatement(final DatabaseType databaseType, final Collection<SimpleTableSegment> tables, final Collection<String> tableLockTypes) {
         super(databaseType);
         this.tables = tables;
+        this.tableLockTypes = tableLockTypes;
+        attributes = new SQLStatementAttributes(new TableSQLStatementAttribute(tables));
     }
 }

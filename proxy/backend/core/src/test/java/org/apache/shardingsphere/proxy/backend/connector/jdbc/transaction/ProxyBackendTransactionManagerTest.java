@@ -21,6 +21,7 @@ import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import lombok.SneakyThrows;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
@@ -177,6 +178,43 @@ class ProxyBackendTransactionManagerTest {
         } else {
             assertFalse(transactionContext.isTransactionStarted());
         }
+    }
+    
+    @Test
+    void assertBeginWithTableLocked() {
+        when(transactionStatus.isInTransaction()).thenReturn(false);
+        when(transactionStatus.isTableLocked()).thenReturn(true);
+        mockProxyContext(TransactionType.LOCAL, null, Collections.emptyMap());
+        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
+        setLocalTransactionManager(transactionManager);
+        transactionManager.begin();
+        verify(databaseConnectionManager).closeHandlers(true);
+        verify(databaseConnectionManager, never()).closeConnections(false);
+        verify(databaseConnectionManager).processConnectionPostProcessors();
+        verify(transactionStatus).setInTransaction(true);
+    }
+    
+    @Test
+    void assertBeginWithTableLockedAndNonLocalTransaction() {
+        when(transactionStatus.isInTransaction()).thenReturn(false);
+        when(transactionStatus.isTableLocked()).thenReturn(true);
+        mockProxyContext(TransactionType.XA, null, Collections.emptyMap());
+        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
+        assertThrows(UnsupportedSQLOperationException.class, transactionManager::begin);
+        verify(databaseConnectionManager, never()).closeConnections(false);
+        verify(transactionStatus, never()).setInTransaction(true);
+    }
+    
+    @Test
+    void assertCommitRestoresAutoCommitStateWhenTableLocked() throws SQLException {
+        when(transactionStatus.isInTransaction()).thenReturn(true);
+        when(transactionStatus.isTableLocked()).thenReturn(true);
+        mockProxyContext(TransactionType.LOCAL, null, Collections.emptyMap());
+        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
+        setLocalTransactionManager(transactionManager);
+        transactionManager.commit();
+        verify(databaseConnectionManager).restoreAutoCommitState();
+        verify(databaseConnectionManager).clearConnectionPostProcessors();
     }
     
     @Test

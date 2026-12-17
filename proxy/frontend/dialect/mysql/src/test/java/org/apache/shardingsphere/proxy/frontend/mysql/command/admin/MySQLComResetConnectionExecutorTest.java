@@ -62,4 +62,17 @@ class MySQLComResetConnectionExecutorTest {
         verify(connectionSession).setIsolationLevel(null);
         assertNull(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(statementId));
     }
+    
+    @Test
+    void assertExecuteWithTableLocked() throws SQLException {
+        ConnectionSession connectionSession = mock(ConnectionSession.class);
+        ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
+        TransactionStatus transactionStatus = new TransactionStatus();
+        transactionStatus.setTableLocked(true);
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(databaseConnectionManager);
+        when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
+        when(connectionSession.getServerPreparedStatementRegistry()).thenReturn(new ServerPreparedStatementRegistry());
+        new MySQLComResetConnectionExecutor(connectionSession).execute();
+        verify(databaseConnectionManager).releaseTableLocks();
+    }
 }

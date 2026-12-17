@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.test.it.sql.parser.internal.asserts.statement.lcl.type;
 
+import com.google.common.base.Strings;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
@@ -27,6 +28,8 @@ import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.s
 
 import java.util.Collection;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -45,6 +48,7 @@ public final class LockStatementAssert {
      */
     public static void assertIs(final SQLCaseAssertContext assertContext, final LockStatement actual, final LockStatementTestCase expected) {
         assertIs(assertContext, actual.getTables(), expected);
+        assertLockTypes(actual.getTableLockTypes(), expected);
     }
     
     private static void assertIs(final SQLCaseAssertContext assertContext, final Collection<SimpleTableSegment> actual, final LockStatementTestCase expected) {
@@ -56,6 +60,19 @@ public final class LockStatementAssert {
         int count = 0;
         for (SimpleTableSegment each : actual) {
             TableAssert.assertIs(assertContext, each, expected.getTables().get(count));
+            count++;
+        }
+    }
+    
+    private static void assertLockTypes(final Collection<String> actual, final LockStatementTestCase expected) {
+        if (Strings.isNullOrEmpty(expected.getLockTypes())) {
+            return;
+        }
+        String[] expectedLockTypes = expected.getLockTypes().split(",");
+        assertThat(actual.size(), is(expectedLockTypes.length));
+        int count = 0;
+        for (String each : actual) {
+            assertThat(each, is(expectedLockTypes[count]));
             count++;
         }
     }

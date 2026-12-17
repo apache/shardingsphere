@@ -45,6 +45,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.pr
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.procedure.CreateProcedureStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.procedure.DropProcedureStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DMLStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.lcl.LockStatement;
 
 import java.util.Collection;
 
@@ -82,6 +83,9 @@ public final class ShardingRouteEngineFactory {
         }
         if (sqlStatement instanceof DCLStatement) {
             return getDCLRouteEngine(database, sqlStatementContext, logicTableNames);
+        }
+        if (sqlStatement instanceof LockStatement) {
+            return new ShardingTableBroadcastRouteEngine(database, sqlStatement, logicTableNames);
         }
         return getDQLRouteEngine(rule, sqlStatementContext, queryContext, shardingConditions, logicTableNames, props);
     }

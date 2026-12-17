@@ -18,6 +18,8 @@
 package org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction;
 
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
+import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.session.connection.transaction.TransactionConnectionContext;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
@@ -76,13 +78,23 @@ public final class ProxyBackendTransactionManager {
      * Begin transaction.
      */
     public void begin() {
+        boolean tableLocked = connection.getConnectionSession().getTransactionStatus().isTableLocked();
+        if (tableLocked) {
+            ShardingSpherePreconditions.checkState(TransactionType.LOCAL == TransactionUtils.getTransactionType(transactionContext),
+                    () -> new UnsupportedSQLOperationException("XA and BASE transactions are not supported while tables are locked by the current session"));
+        }
         if (!connection.getConnectionSession().getTransactionStatus().isInTransaction()) {
             connection.closeHandlers(true);
-            connection.closeConnections(false);
+            if (!tableLocked) {
+                connection.closeConnections(false);
+            }
             connection.getConnectionSession().getTransactionStatus().setInTransaction(true);
             transactionContext.beginTransaction(transactionType.name(), distributedTransactionManager);
         }
         doBegin();
+        if (tableLocked) {
+            connection.processConnectionPostProcessors();
+        }
     }
     
     private void doBegin() {
@@ -150,6 +162,10 @@ public final class ProxyBackendTransactionManager {
         }
         connection.getConnectionSession().getTransactionStatus().setInTransaction(false);
         connection.getConnectionSession().getConnectionContext().close();
+        if (connection.getConnectionSession().getTransactionStatus().isTableLocked()) {
+            connection.restoreAutoCommitState();
+            connection.clearConnectionPostProcessors();
+        }
     }
     
     /**

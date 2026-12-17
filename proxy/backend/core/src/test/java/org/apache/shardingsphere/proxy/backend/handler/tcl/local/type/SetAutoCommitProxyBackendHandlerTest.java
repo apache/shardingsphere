@@ -74,6 +74,49 @@ class SetAutoCommitProxyBackendHandlerTest {
     }
     
     @Test
+    void assertExecuteRestoresAutoCommitWhenTableLocked() throws SQLException {
+        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false);
+        TransactionStatus transactionStatus = new TransactionStatus();
+        transactionStatus.setTableLocked(true);
+        ConnectionSession connectionSession = mock(ConnectionSession.class);
+        ProxyDatabaseConnectionManager connectionManager = mock(ProxyDatabaseConnectionManager.class);
+        when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
+        when(connectionSession.getProtocolType()).thenReturn(databaseType);
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(connectionManager);
+        SetAutoCommitStatement sqlStatement = mock(SetAutoCommitStatement.class);
+        when(sqlStatement.isAutoCommit()).thenReturn(true);
+        try (
+                MockedStatic<DatabaseTypedSPILoader> mockedStatic = mockStatic(DatabaseTypedSPILoader.class);
+                MockedConstruction<ProxyBackendTransactionManager> ignored = mockConstruction(ProxyBackendTransactionManager.class)) {
+            mockedStatic.when(() -> DatabaseTypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType)).thenReturn(dialectDatabaseMetaData);
+            new SetAutoCommitProxyBackendHandler(sqlStatement, connectionSession).execute();
+            verify(connectionManager).restoreAutoCommitState();
+        }
+    }
+    
+    @Test
+    void assertExecuteWithoutRestoreWhenTableLockedInTransaction() throws SQLException {
+        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false);
+        TransactionStatus transactionStatus = new TransactionStatus();
+        transactionStatus.setTableLocked(true);
+        transactionStatus.setInTransaction(true);
+        ConnectionSession connectionSession = mock(ConnectionSession.class);
+        ProxyDatabaseConnectionManager connectionManager = mock(ProxyDatabaseConnectionManager.class);
+        when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
+        when(connectionSession.getProtocolType()).thenReturn(databaseType);
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(connectionManager);
+        SetAutoCommitStatement sqlStatement = mock(SetAutoCommitStatement.class);
+        when(sqlStatement.isAutoCommit()).thenReturn(true);
+        try (
+                MockedStatic<DatabaseTypedSPILoader> mockedStatic = mockStatic(DatabaseTypedSPILoader.class);
+                MockedConstruction<ProxyBackendTransactionManager> ignored = mockConstruction(ProxyBackendTransactionManager.class)) {
+            mockedStatic.when(() -> DatabaseTypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType)).thenReturn(dialectDatabaseMetaData);
+            new SetAutoCommitProxyBackendHandler(sqlStatement, connectionSession).execute();
+            verify(connectionManager, never()).restoreAutoCommitState();
+        }
+    }
+    
+    @Test
     void assertExecuteWithoutCommitWhenNestedTransactionUnsupported() throws SQLException {
         final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false);
         TransactionStatus transactionStatus = new TransactionStatus();
