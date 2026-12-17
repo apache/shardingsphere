@@ -151,6 +151,18 @@ class FirebirdBatchStatementTest {
     }
     
     @Test
+    void assertAppendBlobStreamWithOnlyDeferredHeaders() {
+        FirebirdBatchStatement batchStatement = new FirebirdBatchStatement(32, Collections.emptyList(), 16L);
+        batchStatement.appendBlobStream(Unpooled.EMPTY_BUFFER, 4L);
+        batchStatement.appendBlobStream(Unpooled.EMPTY_BUFFER, 12L);
+        assertTrue(batchStatement.getBlobBuffer().isEmpty());
+        assertThat(batchStatement.getBlobStreamSize(), is(0L));
+        batchStatement.appendBlobStream(createBlobHeader(1L, 0, 0), 16L);
+        assertThat(batchStatement.getBlobBuffer().size(), is(1));
+        assertThat(batchStatement.getBlobStreamSize(), is(16L));
+    }
+    
+    @Test
     void assertAppendBlobStreamWithDeferredHeaderAtBufferLimit() {
         FirebirdBatchStatement batchStatement = new FirebirdBatchStatement(32, Collections.emptyList(), 28L);
         ByteBuf data = createBlobHeader(1L, 12, 0).writeZero(12);

@@ -184,6 +184,9 @@ public final class FirebirdBatchStatement {
      */
     public void appendBlobStream(final ByteBuf data, final long length) {
         byte[] portion = blobStream.read(data, length);
+        if (0 == portion.length) {
+            return;
+        }
         ShardingSpherePreconditions.checkState(blobStreamSize + portion.length <= bufferSize, () -> new BatchTooBigException(statementHandle, blobStreamSize, portion.length, bufferSize));
         blobBuffer.add(portion);
         blobStreamSize += portion.length;

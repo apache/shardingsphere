@@ -121,6 +121,7 @@ class FirebirdBatchBlobStreamCommandExecutorTest {
     void assertExecuteWithoutBlobPolicy() {
         manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID, createBlobFields(), 64L, false, false, false);
         when(packet.getLength()).thenReturn(16L);
+        when(packet.getData()).thenReturn(Unpooled.buffer().writeLong(1L).writeLong(0L));
         assertThrows(InvalidBatchBlobPolicyException.class, () -> new FirebirdBatchBlobStreamCommandExecutor(packet, connectionSession).execute());
         FirebirdBatchStatement actualBatchStatement = manager.getBatchStatement(CONNECTION_ID, STATEMENT_ID);
         assertTrue(actualBatchStatement.getBlobBuffer().isEmpty());
@@ -139,10 +140,35 @@ class FirebirdBatchBlobStreamCommandExecutorTest {
     }
     
     @Test
+    void assertExecuteWithDeferredHeaderWithoutBlobPolicy() {
+        manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID, createBlobFields(), 16L, false, false, false);
+        when(packet.getLength()).thenReturn(4L);
+        when(packet.getData()).thenReturn(Unpooled.EMPTY_BUFFER);
+        Collection<DatabasePacket> actual = new FirebirdBatchBlobStreamCommandExecutor(packet, connectionSession).execute();
+        assertThat(actual.iterator().next(), isA(FirebirdGenericResponsePacket.class));
+        assertTrue(manager.getBatchStatement(CONNECTION_ID, STATEMENT_ID).getBlobBuffer().isEmpty());
+    }
+    
+    @Test
+    void assertExecuteWithShortContinuation() {
+        manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID, createBlobFields(), 20L, false, false, true);
+        when(packet.getLength()).thenReturn(16L, 4L);
+        byte[] expected = {1, 2, 3, 4};
+        when(packet.getData()).thenReturn(Unpooled.buffer().writeLong(1L).writeInt(4).writeInt(0), Unpooled.wrappedBuffer(expected));
+        FirebirdBatchBlobStreamCommandExecutor executor = new FirebirdBatchBlobStreamCommandExecutor(packet, connectionSession);
+        executor.execute();
+        executor.execute();
+        FirebirdBatchStatement actual = manager.getBatchStatement(CONNECTION_ID, STATEMENT_ID);
+        assertThat(actual.getBlobStreamSize(), is(20L));
+        assertThat(actual.readStreamBlobs().iterator().next().getData().toByteArray(), is(expected));
+    }
+    
+    @Test
     void assertExecuteWithNonemptyStreamWithoutBlobFields() {
         manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID,
                 Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.LONG, Integer.BYTES, 0, 0)), 64L, false, false, true);
         when(packet.getLength()).thenReturn(16L);
+        when(packet.getData()).thenReturn(Unpooled.buffer().writeLong(1L).writeLong(0L));
         assertThrows(BatchWithoutBlobsException.class, () -> new FirebirdBatchBlobStreamCommandExecutor(packet, connectionSession).execute());
         assertTrue(manager.getBatchStatement(CONNECTION_ID, STATEMENT_ID).getBlobBuffer().isEmpty());
     }
@@ -152,6 +178,7 @@ class FirebirdBatchBlobStreamCommandExecutorTest {
         manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID,
                 Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.LONG, Integer.BYTES, 0, 0)), 64L, false, false, false);
         when(packet.getLength()).thenReturn(16L);
+        when(packet.getData()).thenReturn(Unpooled.buffer().writeLong(1L).writeLong(0L));
         assertThrows(BatchWithoutBlobsException.class, () -> new FirebirdBatchBlobStreamCommandExecutor(packet, connectionSession).execute());
         assertTrue(manager.getBatchStatement(CONNECTION_ID, STATEMENT_ID).getBlobBuffer().isEmpty());
     }
