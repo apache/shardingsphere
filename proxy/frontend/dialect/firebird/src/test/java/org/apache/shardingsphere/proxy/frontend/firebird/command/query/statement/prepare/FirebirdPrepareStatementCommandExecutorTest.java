@@ -550,6 +550,36 @@ class FirebirdPrepareStatementCommandExecutorTest {
     }
     
     @ParameterizedTest(name = "{0}")
+    @MethodSource("numericPredicateArguments")
+    void assertPrepareNumericCastInPredicate(final String predicate) throws Exception {
+        when(DataTypeRegistry.getDataType("Firebird", "NUMERIC")).thenReturn(Optional.of(Types.NUMERIC));
+        mockDescribeBind("UPDATE foo_tbl SET content = ? WHERE " + predicate);
+        FirebirdPrepareStatementReturnPacket actual = getReturnPacket(new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute());
+        assertThat(actual.getDescribeBind().get(0).getColumnType(), is(FirebirdBinaryColumnType.BLOB));
+        assertThat(actual.getDescribeBind().get(1).getStorageType(), is(FirebirdBinaryColumnType.SHORT));
+        assertThat(actual.getDescribeBind().get(1).getScale(), is(2));
+    }
+    
+    private static Stream<String> numericPredicateArguments() {
+        return Stream.of(
+                "id IN (1, CAST(? AS NUMERIC(4,2)))",
+                "id NOT IN (CAST(? AS NUMERIC(4,2)))",
+                "id BETWEEN CAST(? AS NUMERIC(4,2)) AND 3",
+                "id BETWEEN 1 AND CAST(? AS NUMERIC(4,2))",
+                "NOT (CAST(? AS NUMERIC(4,2)) BETWEEN 1 AND 3)");
+    }
+    
+    @Test
+    void assertPrepareOctetsCastInPredicate() throws SQLException {
+        when(packet.getSQL()).thenReturn("UPDATE foo_tbl SET content = ? WHERE CAST(? AS VARCHAR(8) CHARACTER SET OCTETS) IN ('xx', 'yy')");
+        when(packet.nextItem()).thenReturn(false);
+        new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute();
+        FirebirdReturnColumnPacket actual = connectionSession.getServerPreparedStatementRegistry().<FirebirdServerPreparedStatement>getPreparedStatement(1).getParameterColumns().get(1);
+        assertTrue(actual.isOctetsColumn());
+        assertThat(actual.findColumnLength(), is(Optional.of(8)));
+    }
+    
+    @ParameterizedTest(name = "{0}")
     @MethodSource("castParameterInfoArguments")
     void assertPrepareCastParametersForBatch(final String name, final String sql, final boolean describeBind, final boolean noInfo, final int blobColumnIndex) throws Exception {
         when(DataTypeRegistry.getDataType("Firebird", "INTEGER")).thenReturn(Optional.of(Types.INTEGER));

@@ -72,9 +72,13 @@ import org.apache.shardingsphere.sql.parser.statement.core.extractor.ExpressionE
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.ReturningSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.assignment.ColumnAssignmentSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BetweenExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.InExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ListExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.NotExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
@@ -437,6 +441,18 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         } else if (expression instanceof BinaryOperationExpression) {
             findExpressionParameters(((BinaryOperationExpression) expression).getLeft(), requestedItems, params);
             findExpressionParameters(((BinaryOperationExpression) expression).getRight(), requestedItems, params);
+        } else if (expression instanceof InExpression) {
+            findExpressionParameters(((InExpression) expression).getLeft(), requestedItems, params);
+            findExpressionParameters(((InExpression) expression).getRight(), requestedItems, params);
+        } else if (expression instanceof ListExpression) {
+            ((ListExpression) expression).getItems().forEach(each -> findExpressionParameters(each, requestedItems, params));
+        } else if (expression instanceof BetweenExpression) {
+            BetweenExpression between = (BetweenExpression) expression;
+            findExpressionParameters(between.getLeft(), requestedItems, params);
+            findExpressionParameters(between.getBetweenExpr(), requestedItems, params);
+            findExpressionParameters(between.getAndExpr(), requestedItems, params);
+        } else if (expression instanceof NotExpression) {
+            findExpressionParameters(((NotExpression) expression).getExpression(), requestedItems, params);
         }
     }
     
