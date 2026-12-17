@@ -121,8 +121,8 @@ public final class FirebirdNonFixedLengthColumnSizeRegistry {
             return;
         }
         Map<String, NumericColumn> normalized = new HashMap<>(columns.size(), 1F);
-        for (Entry<String, NumericColumn> each : columns.entrySet()) {
-            normalized.put(toKey(each.getKey()), each.getValue());
+        for (Entry<String, NumericColumn> entry : columns.entrySet()) {
+            normalized.put(toKey(entry.getKey()), entry.getValue());
         }
         NUMERIC_COLUMNS.put(tableKey, normalized);
     }

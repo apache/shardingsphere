@@ -37,8 +37,8 @@ import java.util.Optional;
 /**
  * Firebird return column packet.
  */
-@RequiredArgsConstructor
 @AllArgsConstructor
+@RequiredArgsConstructor
 public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     
     private final Collection<FirebirdSQLInfoPacketType> requestedItems;
