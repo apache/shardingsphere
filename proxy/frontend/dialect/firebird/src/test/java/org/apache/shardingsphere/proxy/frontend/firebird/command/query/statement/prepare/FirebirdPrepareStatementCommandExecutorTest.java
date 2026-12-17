@@ -625,6 +625,14 @@ class FirebirdPrepareStatementCommandExecutorTest {
                 Arguments.of("INSERT INTO foo_tbl (content) VALUES ((SELECT CAST(? AS VARCHAR(8) CHARACTER SET OCTETS) FROM foo_tbl WHERE id = 1))", 0),
                 Arguments.of("UPDATE foo_tbl SET content = (SELECT content FROM foo_tbl UNION ALL SELECT CAST(? AS VARCHAR(8) CHARACTER SET OCTETS) FROM foo_tbl)", 0),
                 Arguments.of("UPDATE foo_tbl SET content = ? WHERE EXISTS (SELECT id FROM foo_tbl WHERE content = CAST(? AS VARCHAR(8) CHARACTER SET OCTETS))", 1),
+                Arguments.of("UPDATE foo_tbl SET content = (SELECT MAX(CAST(? AS VARCHAR(8) CHARACTER SET OCTETS)) FROM foo_tbl)", 0),
+                Arguments.of("UPDATE foo_tbl SET content = (SELECT MIN(CAST(? AS VARCHAR(8) CHARACTER SET OCTETS)) FROM foo_tbl a CROSS JOIN foo_tbl b ORDER BY 1)", 0),
+                Arguments.of("UPDATE foo_tbl SET content = (SELECT d.x FROM (SELECT CAST(? AS VARCHAR(8) CHARACTER SET OCTETS) AS x FROM foo_tbl WHERE id = 1) d)", 0),
+                Arguments.of("UPDATE foo_tbl SET content = (SELECT a.content FROM foo_tbl a JOIN foo_tbl b ON a.id=b.id AND b.content = CAST(? AS VARCHAR(8) CHARACTER SET OCTETS) WHERE a.id=1)", 0),
+                Arguments.of("UPDATE foo_tbl SET content = ? WHERE EXISTS (SELECT id FROM foo_tbl GROUP BY id HAVING CAST(? AS VARCHAR(8) CHARACTER SET OCTETS) = 'xx')", 1),
+                Arguments.of("UPDATE foo_tbl SET content = (SELECT MAX(content) FROM foo_tbl GROUP BY CAST(? AS VARCHAR(8) CHARACTER SET OCTETS))", 0),
+                Arguments.of("UPDATE foo_tbl SET content = (SELECT content FROM foo_tbl WHERE id = 1 ORDER BY CAST(? AS VARCHAR(8) CHARACTER SET OCTETS))", 0),
+                Arguments.of("UPDATE foo_tbl SET content = (WITH p AS (SELECT CAST(? AS VARCHAR(8) CHARACTER SET OCTETS) AS x FROM foo_tbl WHERE id = 1) SELECT x FROM p)", 0),
                 Arguments.of("UPDATE foo_tbl SET content = (SELECT (SELECT CAST(? AS VARCHAR(8) CHARACTER SET OCTETS) FROM foo_tbl WHERE id = 1) FROM foo_tbl WHERE id = 2)", 0));
     }
     

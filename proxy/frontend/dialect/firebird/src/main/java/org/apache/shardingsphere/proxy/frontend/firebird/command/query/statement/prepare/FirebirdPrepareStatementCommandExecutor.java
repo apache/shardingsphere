@@ -84,16 +84,21 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.NotE
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubqueryExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.AggregationProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ExpressionProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.SubqueryProjectionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.ExpressionOrderByItemSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.OrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.DataTypeLengthSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.DataTypeSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.ColumnSegmentBoundInfo;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.JoinTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SubqueryTableSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.DDLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.database.DropDatabaseStatement;
@@ -458,6 +463,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             findExpressionParameters(between.getAndExpr(), requestedItems, params);
         } else if (expression instanceof NotExpression) {
             findExpressionParameters(((NotExpression) expression).getExpression(), requestedItems, params);
+        } else if (expression instanceof AggregationProjectionSegment) {
+            ((AggregationProjectionSegment) expression).getParameters().forEach(each -> findExpressionParameters(each, requestedItems, params));
         } else if (expression instanceof SubqueryExpressionSegment) {
             findSubqueryParameters(((SubqueryExpressionSegment) expression).getSubquery().getSelect(), requestedItems, params);
         } else if (expression instanceof ExistsSubqueryExpression) {
@@ -632,6 +639,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     }
     
     private void findSubqueryParameters(final SelectStatement select, final Collection<FirebirdSQLInfoPacketType> requestedItems, final Map<Integer, FirebirdReturnColumnPacket> params) {
+        select.getWith().ifPresent(optional -> optional.getCommonTableExpressions().forEach(each -> findSubqueryParameters(each.getSubquery().getSelect(), requestedItems, params)));
+        select.getOrderBy().ifPresent(optional -> findOrderParameters(optional.getOrderByItems(), requestedItems, params));
         CombineSegment combine = select.getCombine().orElse(null);
         if (null != combine) {
             findSubqueryParameters(combine.getLeft().getSelect(), requestedItems, params);
@@ -643,9 +652,35 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                 findExpressionParameters(((ExpressionProjectionSegment) each).getExpr(), requestedItems, params);
             } else if (each instanceof SubqueryProjectionSegment) {
                 findSubqueryParameters(((SubqueryProjectionSegment) each).getSubquery().getSelect(), requestedItems, params);
+            } else if (each instanceof AggregationProjectionSegment) {
+                findExpressionParameters((AggregationProjectionSegment) each, requestedItems, params);
             }
         }
+        select.getFrom().ifPresent(optional -> findTableParameters(optional, requestedItems, params));
         select.getWhere().ifPresent(optional -> findExpressionParameters(optional.getExpr(), requestedItems, params));
+        select.getGroupBy().ifPresent(optional -> findOrderParameters(optional.getGroupByItems(), requestedItems, params));
+        select.getHaving().ifPresent(optional -> findExpressionParameters(optional.getExpr(), requestedItems, params));
+    }
+    
+    private void findOrderParameters(final Collection<OrderByItemSegment> items, final Collection<FirebirdSQLInfoPacketType> requestedItems, final Map<Integer, FirebirdReturnColumnPacket> params) {
+        for (OrderByItemSegment each : items) {
+            if (each instanceof ExpressionOrderByItemSegment) {
+                findExpressionParameters(((ExpressionOrderByItemSegment) each).getExpr(), requestedItems, params);
+            }
+        }
+    }
+    
+    private void findTableParameters(final TableSegment table, final Collection<FirebirdSQLInfoPacketType> requestedItems, final Map<Integer, FirebirdReturnColumnPacket> params) {
+        if (table instanceof SubqueryTableSegment) {
+            findSubqueryParameters(((SubqueryTableSegment) table).getSubquery().getSelect(), requestedItems, params);
+        } else if (table instanceof JoinTableSegment) {
+            JoinTableSegment join = (JoinTableSegment) table;
+            findTableParameters(join.getLeft(), requestedItems, params);
+            findTableParameters(join.getRight(), requestedItems, params);
+            if (null != join.getCondition()) {
+                findExpressionParameters(join.getCondition(), requestedItems, params);
+            }
+        }
     }
     
     private void processInsertStatement(final InsertStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema,
