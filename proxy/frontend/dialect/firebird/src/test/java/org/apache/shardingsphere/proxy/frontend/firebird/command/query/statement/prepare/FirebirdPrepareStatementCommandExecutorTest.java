@@ -239,7 +239,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         assertParameterType(actual.getDescribeBind().get(1), FirebirdBinaryColumnType.LONG);
     }
     
-    private void mockDescribeBind(final String sql) throws Exception {
+    private void mockDescribeBind(final String sql) {
         when(packet.getSQL()).thenReturn(sql);
         when(packet.nextItem()).thenReturn(true, true, true, true, true, false);
         when(packet.getCurrentItem()).thenReturn(
@@ -338,7 +338,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         verify(payload).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue() + 1);
     }
     
-    private void mockSingleColumn(final String sql) throws Exception {
+    private void mockSingleColumn(final String sql) {
         when(packet.getSQL()).thenReturn(sql);
         when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
         when(packet.getCurrentItem()).thenReturn(
@@ -646,7 +646,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
                 Arguments.of("nested_statement_type_only", "UPDATE foo_tbl SET id = CAST(CAST(? AS INTEGER) AS INTEGER), content = ?", false, false, 1));
     }
     
-    private void mockBatchRequest(final String sql, final boolean describeBind, final boolean noInfo) throws Exception {
+    private void mockBatchRequest(final String sql, final boolean describeBind, final boolean noInfo) {
         if (describeBind) {
             mockDescribeBind(sql);
         } else {
