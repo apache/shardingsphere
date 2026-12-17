@@ -46,10 +46,10 @@ class ShardingRouteContextCheckUtilsTest {
         when(sqlStatementContext.getTablesContext().getTableNames()).thenReturn(Collections.singleton("foo_tbl"));
         ShardingRule rule = mock(ShardingRule.class);
         when(rule.findShardingColumn("foo_col", "foo_tbl")).thenReturn(Optional.of("foo_col"));
-        ColumnAssignmentSegment assignment = new ColumnAssignmentSegment(0, 0,
-                Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("foo_col"))), new ParameterMarkerExpressionSegment(0, 0, 0));
-        Optional<ShardingConditions> actual = ShardingRouteContextCheckUtils.createShardingConditions(
-                sqlStatementContext, rule, Collections.singletonList(assignment), Collections.singletonList(new NationalCharacterString("foo_value")));
+        ColumnAssignmentSegment assignment = new ColumnAssignmentSegment(0, 0, Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("foo_col"))),
+                new ParameterMarkerExpressionSegment(0, 0, 0));
+        Optional<ShardingConditions> actual = ShardingRouteContextCheckUtils.createShardingConditions(sqlStatementContext, rule, Collections.singletonList(assignment),
+                Collections.singletonList(new NationalCharacterString("foo_value")));
         assertTrue(actual.isPresent());
         ListShardingConditionValue<?> actualValue = (ListShardingConditionValue<?>) actual.get().getConditions().get(0).getValues().iterator().next();
         assertThat(actualValue.getColumnName(), is("foo_col"));

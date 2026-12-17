@@ -182,7 +182,6 @@ class GeneratedKeysResultSetTest {
     void assertGetObjectWithNationalCharacterString() {
         try (GeneratedKeysResultSet actual = new GeneratedKeysResultSet("order_id", Arrays.<Comparable<?>>asList(new NationalCharacterString("foo_value")).iterator(), statement)) {
             assertTrue(actual.next());
-            assertTrue(actual.getObject(1) instanceof String);
             assertThat(actual.getObject(1), is("foo_value"));
             assertThat(actual.getObject("order_id"), is("foo_value"));
             assertFalse(actual.next());

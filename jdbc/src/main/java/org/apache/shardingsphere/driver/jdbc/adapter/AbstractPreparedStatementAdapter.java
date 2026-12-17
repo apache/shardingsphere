@@ -103,7 +103,7 @@ public abstract class AbstractPreparedStatementAdapter extends AbstractUnsupport
     @HighFrequencyInvocation
     @Override
     public final void setNString(final int parameterIndex, final String x) throws SQLException {
-        setParameter(parameterIndex, null == x ? null : new NationalCharacterString(x));
+        setParameter(parameterIndex, new NationalCharacterString(x));
     }
     
     @Override

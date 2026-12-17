@@ -24,7 +24,6 @@ import org.apache.shardingsphere.driver.executor.engine.facade.DriverExecutorFac
 import org.apache.shardingsphere.driver.jdbc.core.connection.ShardingSphereConnection;
 import org.apache.shardingsphere.driver.jdbc.core.statement.ShardingSpherePreparedStatement;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
-import org.apache.shardingsphere.infra.executor.sql.context.NationalCharacterString;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
@@ -152,24 +151,22 @@ class PreparedStatementAdapterTest {
     }
     
     @Test
-    void assertSetNString() throws SQLException {
-        shardingSpherePreparedStatement.setNString(1, "0");
-        assertParameter(shardingSpherePreparedStatement, 1, new NationalCharacterString("0"));
-    }
-    
-    @Test
-    void assertSetNStringWithNull() throws SQLException {
-        shardingSpherePreparedStatement.setNString(1, null);
-        assertParameter(shardingSpherePreparedStatement, 1, null);
-    }
-    
-    @Test
     void assertExecuteQueryReplaysNStringParameter() throws SQLException, ReflectiveOperationException {
         PreparedStatement preparedStatement = mock(PreparedStatement.class);
         mockDriverExecutorFacadeForReplay(preparedStatement);
         shardingSpherePreparedStatement.setNString(1, "0");
         shardingSpherePreparedStatement.executeQuery();
         verify(preparedStatement).setNString(1, "0");
+        verify(preparedStatement, never()).setObject(anyInt(), any());
+    }
+    
+    @Test
+    void assertExecuteQueryReplaysNullNStringParameter() throws SQLException, ReflectiveOperationException {
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        mockDriverExecutorFacadeForReplay(preparedStatement);
+        shardingSpherePreparedStatement.setNString(1, null);
+        shardingSpherePreparedStatement.executeQuery();
+        verify(preparedStatement).setNString(1, null);
         verify(preparedStatement, never()).setObject(anyInt(), any());
     }
     
