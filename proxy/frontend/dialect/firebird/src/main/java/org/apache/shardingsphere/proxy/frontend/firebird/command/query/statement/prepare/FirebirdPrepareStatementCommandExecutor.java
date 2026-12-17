@@ -503,10 +503,15 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         switch (typeName) {
             case "CHAR":
             case "CHARACTER":
+            case "NCHAR":
+            case "NATIONAL CHAR":
+            case "NATIONAL CHARACTER":
                 return octets ? Types.BINARY : Types.CHAR;
             case "VARCHAR":
             case "CHAR VARYING":
             case "CHARACTER VARYING":
+            case "NATIONAL CHAR VARYING":
+            case "NATIONAL CHARACTER VARYING":
                 return octets ? Types.VARBINARY : Types.VARCHAR;
             case "VARBINARY":
                 return Types.VARBINARY;

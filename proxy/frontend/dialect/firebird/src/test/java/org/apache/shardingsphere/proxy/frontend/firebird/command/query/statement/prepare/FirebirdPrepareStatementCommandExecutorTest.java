@@ -513,6 +513,26 @@ class FirebirdPrepareStatementCommandExecutorTest {
     }
     
     @ParameterizedTest(name = "{0}")
+    @MethodSource("nationalCharacterCastArguments")
+    void assertPrepareNationalCharacterCast(final String target, final int expectedLength) throws SQLException {
+        when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (content) VALUES (CAST(? AS " + target + "))");
+        new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute();
+        FirebirdReturnColumnPacket actual = connectionSession.getServerPreparedStatementRegistry().<FirebirdServerPreparedStatement>getPreparedStatement(1).getParameterColumns().get(0);
+        assertThat(actual.getColumnType(), is(FirebirdBinaryColumnType.VARYING));
+        assertThat(actual.findColumnLength(), is(Optional.of(expectedLength)));
+    }
+    
+    private static Stream<Arguments> nationalCharacterCastArguments() {
+        return Stream.of(
+                Arguments.of("NCHAR", 1),
+                Arguments.of("NCHAR(1)", 1),
+                Arguments.of("NATIONAL CHAR(2)", 2),
+                Arguments.of("NATIONAL CHARACTER(3)", 3),
+                Arguments.of("NATIONAL CHAR VARYING(4)", 4),
+                Arguments.of("NATIONAL CHARACTER VARYING(5)", 5));
+    }
+    
+    @ParameterizedTest(name = "{0}")
     @MethodSource("scalarCastArguments")
     void assertPrepareScalarCastForBatch(final String target, final String type, final int jdbcType, final FirebirdBinaryColumnType expectedType, final int expectedScale) throws SQLException {
         when(DataTypeRegistry.getDataType("Firebird", type)).thenReturn(Optional.of(jdbcType));
