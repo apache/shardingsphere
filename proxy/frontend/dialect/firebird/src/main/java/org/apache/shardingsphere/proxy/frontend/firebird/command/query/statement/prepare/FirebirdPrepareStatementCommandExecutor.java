@@ -465,23 +465,6 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
     }
     
-    private void findSubqueryParameters(final SelectStatement select, final Collection<FirebirdSQLInfoPacketType> requestedItems, final Map<Integer, FirebirdReturnColumnPacket> params) {
-        CombineSegment combine = select.getCombine().orElse(null);
-        if (null != combine) {
-            findSubqueryParameters(combine.getLeft().getSelect(), requestedItems, params);
-            findSubqueryParameters(combine.getRight().getSelect(), requestedItems, params);
-            return;
-        }
-        for (ProjectionSegment each : select.getProjections().getProjections()) {
-            if (each instanceof ExpressionProjectionSegment) {
-                findExpressionParameters(((ExpressionProjectionSegment) each).getExpr(), requestedItems, params);
-            } else if (each instanceof SubqueryProjectionSegment) {
-                findSubqueryParameters(((SubqueryProjectionSegment) each).getSubquery().getSelect(), requestedItems, params);
-            }
-        }
-        select.getWhere().ifPresent(optional -> findExpressionParameters(optional.getExpr(), requestedItems, params));
-    }
-    
     private void findCastParameter(final FunctionSegment function, final Collection<FirebirdSQLInfoPacketType> requestedItems, final Map<Integer, FirebirdReturnColumnPacket> params) {
         if (2 != function.getParameters().size()) {
             return;
@@ -646,6 +629,23 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                 params.put(index, createParameter(requestedItems, index, dataType, length));
             }
         }
+    }
+    
+    private void findSubqueryParameters(final SelectStatement select, final Collection<FirebirdSQLInfoPacketType> requestedItems, final Map<Integer, FirebirdReturnColumnPacket> params) {
+        CombineSegment combine = select.getCombine().orElse(null);
+        if (null != combine) {
+            findSubqueryParameters(combine.getLeft().getSelect(), requestedItems, params);
+            findSubqueryParameters(combine.getRight().getSelect(), requestedItems, params);
+            return;
+        }
+        for (ProjectionSegment each : select.getProjections().getProjections()) {
+            if (each instanceof ExpressionProjectionSegment) {
+                findExpressionParameters(((ExpressionProjectionSegment) each).getExpr(), requestedItems, params);
+            } else if (each instanceof SubqueryProjectionSegment) {
+                findSubqueryParameters(((SubqueryProjectionSegment) each).getSubquery().getSelect(), requestedItems, params);
+            }
+        }
+        select.getWhere().ifPresent(optional -> findExpressionParameters(optional.getExpr(), requestedItems, params));
     }
     
     private void processInsertStatement(final InsertStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema,
