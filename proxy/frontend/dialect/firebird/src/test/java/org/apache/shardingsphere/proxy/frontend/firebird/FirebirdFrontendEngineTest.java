@@ -25,6 +25,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.exception.core.exception.transaction.InTransactionException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchBlobBufferFormatException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchBlobContinuationBpbException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchBpbTooBigException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchDefaultBpbChangeException;
@@ -44,6 +45,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.StringTruncationException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.TransliterationFailedException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnknownBatchBlobIdException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnsupportedBlobFilterException;
 import org.apache.shardingsphere.database.protocol.codec.PacketCodec;
 import org.apache.shardingsphere.database.protocol.constant.CommonConstants;
 import org.apache.shardingsphere.database.protocol.firebird.codec.FirebirdPacketCodecEngine;
@@ -59,6 +61,8 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.proxy.backend.connector.ProxyDatabaseConnectionManager;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.LocalTransactionManager;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.backend.session.ServerPreparedStatementRegistry;
@@ -89,6 +93,8 @@ import org.mockito.Mock;
 import org.mockito.internal.configuration.plugins.Plugins;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -108,6 +114,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -688,6 +695,27 @@ class FirebirdFrontendEngineTest {
                 Arguments.of("skip when transliteration failed exception", true, new TransliterationFailedException()),
                 Arguments.of("skip when unknown batch blob id exception", true, new UnknownBatchBlobIdException(1L)),
                 Arguments.of("skip when not in transaction", false, new Exception("error")));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("provideRecoverableStreamErrors")
+    void assertCommitAfterStreamError(final String scenario, final Exception exception) throws SQLException {
+        mockConnectionSession(true, false);
+        ProxyDatabaseConnectionManager manager = connectionSession.getDatabaseConnectionManager();
+        when(manager.getConnectionSession()).thenReturn(connectionSession);
+        Connection connection = mock(Connection.class);
+        when(manager.getCachedConnections().values()).thenReturn(Collections.singleton(connection));
+        engine.handleException(connectionSession, exception);
+        new LocalTransactionManager(manager).commit();
+        verify(connection).commit();
+        verify(connection, never()).rollback();
+    }
+    
+    private static Stream<Arguments> provideRecoverableStreamErrors() {
+        return Stream.of(
+                Arguments.of("orphan continuation", new BatchBlobBufferFormatException(BATCH_STATEMENT_HANDLE)),
+                Arguments.of("unsupported filter", new UnsupportedBlobFilterException()),
+                Arguments.of("missing filter", new BlobFilterNotFoundException(0, 2)));
     }
     
     private final class BatchCommandHandler extends ChannelInboundHandlerAdapter {

@@ -21,6 +21,7 @@ import io.netty.channel.Channel;
 import lombok.Getter;
 import org.apache.shardingsphere.database.exception.core.exception.SQLDialectException;
 import org.apache.shardingsphere.database.exception.core.exception.transaction.InTransactionException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchBlobBufferFormatException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchBlobContinuationBpbException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchBpbTooBigException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchDefaultBpbChangeException;
@@ -39,6 +40,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.RepeatedBatchBlobIdException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.TransliterationFailedException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnknownBatchBlobIdException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnsupportedBlobFilterException;
 import org.apache.shardingsphere.database.protocol.codec.DatabasePacketCodecEngine;
 import org.apache.shardingsphere.database.protocol.firebird.codec.FirebirdPacketCodecEngine;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
@@ -59,6 +61,7 @@ import java.util.Collection;
 public final class FirebirdFrontendEngine implements DatabaseProtocolFrontendEngine {
     
     private static final Collection<Class<? extends SQLDialectException>> BATCH_BLOB_EXCEPTION_TYPES = Arrays.asList(
+            BatchBlobBufferFormatException.class,
             BatchBlobContinuationBpbException.class,
             BatchBpbTooBigException.class,
             BatchDefaultBpbChangeException.class,
@@ -73,7 +76,8 @@ public final class FirebirdFrontendEngine implements DatabaseProtocolFrontendEng
             ParameterConversionException.class,
             RepeatedBatchBlobIdException.class,
             TransliterationFailedException.class,
-            UnknownBatchBlobIdException.class);
+            UnknownBatchBlobIdException.class,
+            UnsupportedBlobFilterException.class);
     
     private final AuthenticationEngine authenticationEngine = new FirebirdAuthenticationEngine();
     
