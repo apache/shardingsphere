@@ -103,10 +103,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Test of {@link FirebirdBatchExecuteCommandExecutor}.
- *
- * <p>{@link FirebirdBatchedStatementsExecutor} is mocked with a direct {@code mockConstruction} because every test stubs the result of the batch in the initializer of the construction mock,
- * which {@code AutoMockExtension} does not support.</p>
+ * Batch execution with per-instance completion results unavailable in AutoMockExtension.
  */
 @ExtendWith(AutoMockExtension.class)
 @StaticMockSettings({FirebirdBlobWriteCache.class, FirebirdBlobBinaryProtocolValue.class})

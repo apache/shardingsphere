@@ -606,24 +606,12 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         for (InsertValueContext context : sqlStatementContext.getInsertValueContexts()) {
             affectedColumns.putAll(processInsertValueContext(sqlStatementContext, context));
         }
-        int columnCount = 0;
-        for (String tableName : tableNames) {
-            ShardingSphereTable table = getTable(tableName, database, schema);
-            for (int i = 0; i < sqlStatementContext.getSqlStatement().getParameterMarkers().size(); i++) {
-                FirebirdReturnColumnPacket parameter = params.get(i);
-                if (null != parameter) {
-                    describeColumns.add(parameter);
-                    columnCount++;
-                    continue;
-                }
-                String columnName = affectedColumns.get(i);
-                if (null == columnName) {
-                    describeColumns.add(createParameter(requestedItems, columnCount++, Types.VARCHAR, null));
-                    continue;
-                }
-                ShardingSphereColumn column = table.getColumn(columnName);
-                processColumn(describeColumns, requestedItems, table, column, null, null, ++columnCount);
-            }
+        int parameterCount = sqlStatementContext.getSqlStatement().getParameterMarkers().size();
+        int offset = 0;
+        for (String each : tableNames) {
+            ShardingSphereTable table = getTable(each, database, schema);
+            describeInsertParameters(table, describeColumns, requestedItems, params, affectedColumns, parameterCount, offset);
+            offset += parameterCount;
         }
     }
     
@@ -640,6 +628,25 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     private Collection<String> getTableNames(final SQLStatementContext sqlStatementContext) {
         TablesContext tablesContext = sqlStatementContext.getTablesContext();
         return null == tablesContext ? Collections.emptyList() : tablesContext.getTableNames();
+    }
+    
+    private void describeInsertParameters(final ShardingSphereTable table, final Collection<FirebirdReturnColumnPacket> describeColumns,
+                                          final Collection<FirebirdSQLInfoPacketType> requestedItems, final Map<Integer, FirebirdReturnColumnPacket> params,
+                                          final Map<Integer, String> affectedColumns, final int parameterCount, final int offset) {
+        for (int i = 0; i < parameterCount; i++) {
+            FirebirdReturnColumnPacket parameter = params.get(i);
+            if (null != parameter) {
+                describeColumns.add(parameter);
+                continue;
+            }
+            String columnName = affectedColumns.get(i);
+            if (null == columnName) {
+                describeColumns.add(createParameter(requestedItems, offset + i, Types.VARCHAR, null));
+                continue;
+            }
+            ShardingSphereColumn column = table.getColumn(columnName);
+            processColumn(describeColumns, requestedItems, table, column, null, null, offset + i + 1);
+        }
     }
     
     private Map<Integer, ColumnSegment> findAffectedColumns(final SQLStatementContext sqlStatementContext) {

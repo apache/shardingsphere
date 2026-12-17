@@ -56,6 +56,9 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/**
+ * Resource cleanup with scoped Files mocks because AutoMockExtension also intercepts real file deletion.
+ */
 @ExtendWith(AutoMockExtension.class)
 @StaticMockSettings({
         FirebirdTransactionIdGenerator.class, FirebirdStatementIdGenerator.class, FirebirdBlobIdGenerator.class, FirebirdBlobHandleGenerator.class,

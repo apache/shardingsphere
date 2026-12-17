@@ -26,9 +26,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Firebird exception.
- *
- * <p>Carries the status vector that Firebird reports for the error, because the error code and message of a SQL exception cannot hold several error codes and numeric arguments.</p>
+ * Firebird exception with a status vector.
  */
 @Getter
 public final class FirebirdException extends SQLException {

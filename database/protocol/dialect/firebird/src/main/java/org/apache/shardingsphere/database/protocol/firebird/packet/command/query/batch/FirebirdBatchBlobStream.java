@@ -35,16 +35,6 @@ import java.util.Arrays;
 
 /**
  * BLOB stream state of a Firebird batch.
- *
- * <p>Mirrors {@code Rsr::BatchStream} of the Firebird remote protocol. {@code op_batch_blob_stream} declares the length of the
- * client stream buffer, but the alignment padding is not sent, a segment length is sent as 4 bytes instead of 2 and the tail of a
- * BLOB header split by the client buffer is sent as part of the next packet.
- * Reading a packet therefore depends on the state left by previous packets of the same statement.
- * Batch creation resets the continuation state, and cancelling the batch keeps it.
- * Processing CREATE parameters resets the default BLOB kind separately from the current continuation.</p>
- *
- * <p>As Firebird does, the stream is read with unsigned 32-bit lengths and is rejected only when it cannot be decoded,
- * because Firebird checks the BLOBs restored from the stream when executing the batch.</p>
  */
 @HighFrequencyInvocation
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
@@ -106,9 +96,7 @@ public final class FirebirdBatchBlobStream {
     }
     
     /**
-     * Set default BLOB parameter buffer, which decides whether a BLOB without its own parameter buffer is segmented.
-     *
-     * <p>Mirrors {@code fb_utils::isBpbSegmented}, which reads the BLOB parameter buffer with {@code ClumpletReader}.</p>
+     * Set the default segmentation mode for BLOBs without a parameter buffer.
      *
      * @param defaultBpb default BLOB parameter buffer
      * @throws InvalidClumpletStructureException when BLOB parameter buffer has invalid structure
@@ -128,8 +116,6 @@ public final class FirebirdBatchBlobStream {
     /**
      * Skip one stream portion of {@code op_batch_blob_stream}.
      *
-     * <p>The tail of a BLOB header which the client sends with the next packet is not skipped.</p>
-     *
      * @param data packet data starting at the stream portion
      * @param length declared length of the stream portion
      * @return whether the packet data holds the whole stream portion; if not, the stream state and the reader index of the data are undefined
@@ -142,14 +128,11 @@ public final class FirebirdBatchBlobStream {
     }
     
     /**
-     * Read one stream portion of {@code op_batch_blob_stream} as Firebird restores it for its BLOB buffer.
-     *
-     * <p>BLOB headers and segment lengths are restored in little-endian byte order and alignment padding is restored as zero bytes.
-     * The restored portion excludes the tail of a BLOB header which the client sends with the next packet.</p>
+     * Restore one batch BLOB stream portion.
      *
      * @param data packet data starting at the stream portion
      * @param length declared length of the stream portion
-     * @return restored stream portion
+     * @return restored bytes excluding any deferred header
      * @throws IndexOutOfBoundsException when packet data is incomplete
      * @throws DatabaseProtocolException when stream portion is invalid
      * @throws InvalidClumpletStructureException when BLOB parameter buffer of stream portion has invalid structure

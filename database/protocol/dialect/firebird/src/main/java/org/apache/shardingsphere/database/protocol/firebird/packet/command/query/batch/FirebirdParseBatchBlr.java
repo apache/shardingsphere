@@ -57,10 +57,7 @@ public final class FirebirdParseBatchBlr {
     }
     
     /**
-     * Parse a BLR message buffer into its message format for codec framing only, without semantic support validation.
-     *
-     * <p>Used by the packet codec to split a coalesced {@code BATCH_CREATE + BATCH_MSG} frame. Structurally valid fields
-     * are returned as descriptors; the command path applies the protocol behavior later.</p>
+     * Parse the BLR message format for packet framing.
      *
      * @param blr BLR buffer
      * @param blrLength BLR length

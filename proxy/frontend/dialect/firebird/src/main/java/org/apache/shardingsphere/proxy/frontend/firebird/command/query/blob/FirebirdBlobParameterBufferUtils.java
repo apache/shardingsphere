@@ -43,12 +43,7 @@ public final class FirebirdBlobParameterBufferUtils {
     private static final int BLOB_SUB_TYPE_RANGES = 4;
     
     /**
-     * Create the transliterator of the BLOB filter that Firebird applies to the data of a BLOB created with the BLOB parameter buffer.
-     *
-     * <p>Mirrors {@code gds__parse_bpb2} and the filter decision of {@code blb::create2}, which replaces {@code CS_dynamic} with the character set of the connection.
-     * Firebird transliterates text between two different character sets other than {@code NONE} and {@code BINARY}; other BLOB filters are not supported.
-     * Firebird has internal BLOB filters from its sub types other than ranges to text; other sub type conversions fail as in a database without declared BLOB filters.
-     * If the character set of the connection is unknown, it is passed as {@code CS_dynamic}, which has no Java character set.</p>
+     * Create the transliterator specified by a BLOB parameter buffer.
      *
      * @param bpb BLOB parameter buffer
      * @param connectionCharsetId character set ID of the connection
@@ -119,8 +114,6 @@ public final class FirebirdBlobParameterBufferUtils {
     
     /**
      * Create the transliterator of the text BLOB filter of Firebird.
-     *
-     * <p>Firebird transliterates text between two different character sets other than {@code NONE} and {@code BINARY}.</p>
      *
      * @param sourceCharsetId character set ID of the source text
      * @param targetCharsetId character set ID of the target text

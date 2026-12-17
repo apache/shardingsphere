@@ -193,11 +193,7 @@ public final class FirebirdBatchStatement {
     }
     
     /**
-     * Read BLOBs from the BLOB buffer as Firebird does before executing batch messages.
-     *
-     * <p>The BLOB buffer is read from its start regardless of the BLOB stream state, which cancelling the batch keeps inside a cancelled BLOB.
-     * A BLOB header with batch BLOB ID zero continues the previous BLOB in its segmentation mode.
-     * Lengths are unsigned 32-bit numbers, so a BLOB parameter buffer longer than its BLOB makes the BLOB take the rest of the BLOB buffer.</p>
+     * Read buffered batch BLOBs and their continuations.
      *
      * @return BLOBs in the order of the BLOB buffer
      * @throws BatchSmallDataException if a BLOB header is incomplete
@@ -291,10 +287,7 @@ public final class FirebirdBatchStatement {
     }
     
     /**
-     * Clear BLOB buffer after its BLOBs are read, which keeps the BLOB stream state.
-     *
-     * <p>Firebird moves a BLOB buffer that exceeds its memory cache to a temporary file and keeps counting it until the batch is reset,
-     * so the BLOB stream size is kept for such BLOB buffer.</p>
+     * Clear buffered BLOBs while preserving stream state and the size of spilled data.
      */
     public void clearBlobStream() {
         blobBuffer.clear();

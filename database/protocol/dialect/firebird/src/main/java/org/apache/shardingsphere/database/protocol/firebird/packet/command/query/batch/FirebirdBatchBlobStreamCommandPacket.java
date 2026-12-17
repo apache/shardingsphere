@@ -53,9 +53,7 @@ public final class FirebirdBatchBlobStreamCommandPacket extends FirebirdCommandP
     }
     
     /**
-     * Get length of packet.
-     *
-     * <p>The declared stream length differs from the length of the packet, so the stream is read with the BLOB stream state left by the previous packets.</p>
+     * Get the wire length of a batch BLOB stream packet.
      *
      * @param payload Firebird packet payload
      * @param blobStream BLOB stream state of the batch, advanced to the end of the packet if the packet is complete

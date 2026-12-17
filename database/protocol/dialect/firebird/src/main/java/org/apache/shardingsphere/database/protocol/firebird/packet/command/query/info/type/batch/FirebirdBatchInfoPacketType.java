@@ -51,12 +51,10 @@ public enum FirebirdBatchInfoPacketType implements FirebirdInfoPacketType {
     }
     
     /**
-     * Creates info packet of this type.
-     *
-     * <p>An item other than a batch item, the end item or the length item is parsed as {@link FirebirdCommonInfoPacketType#ERROR}, because Firebird answers it with an info error.</p>
+     * Create a batch information packet.
      *
      * @param payload Firebird packet payload
-     * @return Firebird batch info packet
+     * @return batch information packet with unknown items mapped to {@link FirebirdCommonInfoPacketType#ERROR}
      */
     public static FirebirdInfoPacket createPacket(final FirebirdPacketPayload payload) {
         return new FirebirdInfoPacket(payload, FirebirdBatchInfoPacketType::toInfoItem);

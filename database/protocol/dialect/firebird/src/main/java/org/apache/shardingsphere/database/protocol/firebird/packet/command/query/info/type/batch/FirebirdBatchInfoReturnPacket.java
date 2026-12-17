@@ -34,9 +34,6 @@ import java.util.Map.Entry;
 
 /**
  * Batch info return data packet for Firebird.
- *
- * <p>Mirrors {@code DsqlBatch::info} behind the remote server: the items are written within the requested buffer length, which also has to hold the total length
- * item the server requests and removes, and a truncated or length-less response occupies the whole requested buffer.</p>
  */
 @RequiredArgsConstructor
 public final class FirebirdBatchInfoReturnPacket extends FirebirdPacket {

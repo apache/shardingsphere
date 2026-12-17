@@ -212,9 +212,7 @@ public final class FirebirdBlobWriteCache {
     }
     
     /**
-     * Use data of a closed BLOB write in a statement of transaction.
-     *
-     * <p>The data stays available for reuse until the transaction ends.</p>
+     * Reuse closed BLOB data until the transaction ends.
      *
      * @param connectionId connection id
      * @param blobId blob id

@@ -80,8 +80,6 @@ public final class FirebirdBatchRegistry {
     /**
      * Consume the native CREATE phase when the current command response is written.
      *
-     * <p>Connection flow control permits one dispatched command until its response completes.</p>
-     *
      * @param connectionId connection ID
      * @return phase reached by the command
      */

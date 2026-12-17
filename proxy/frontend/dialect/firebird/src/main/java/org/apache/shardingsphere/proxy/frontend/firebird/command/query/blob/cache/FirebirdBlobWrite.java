@@ -32,8 +32,6 @@ import java.util.Optional;
 
 /**
  * Firebird BLOB data written by the client and buffered by the proxy.
- *
- * <p>Used BLOB data is backed by a temporary file until its transaction ends so statements and open_blob can reuse its ID independently of garbage collection.</p>
  */
 @RequiredArgsConstructor
 public final class FirebirdBlobWrite {
@@ -87,9 +85,7 @@ public final class FirebirdBlobWrite {
     /**
      * Get BLOB data.
      *
-     * <p>Callers must not modify the returned data, which is shared while cached.</p>
-     *
-     * @return BLOB data
+     * @return shared BLOB data that callers must not modify, or empty after release
      */
     @HighFrequencyInvocation
     public Optional<byte[]> getBytes() {

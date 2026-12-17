@@ -31,13 +31,7 @@ import java.nio.charset.CodingErrorAction;
 import java.util.Arrays;
 
 /**
- * BLOB transliterator for Firebird.
- *
- * <p>Mirrors the text transliteration BLOB filter of Firebird for written BLOB data.
- * Every put converts the bytes kept by the previous put followed by the new bytes and keeps an invalid or incomplete character at their end for the next put.
- * A put fails if it cannot convert any byte or the target character set cannot represent a character, and then it keeps the bytes of the previous put.
- * A byte sequence that the source character set does not map is converted to {@code U+0000}, as Firebird does for undefined bytes of its single-byte character sets.
- * Bytes kept when the BLOB is closed are discarded, because Firebird ignores the result of the filter at close.</p>
+ * Incremental character set conversion for Firebird BLOBs.
  */
 @HighFrequencyInvocation
 public final class FirebirdBlobTransliterator {

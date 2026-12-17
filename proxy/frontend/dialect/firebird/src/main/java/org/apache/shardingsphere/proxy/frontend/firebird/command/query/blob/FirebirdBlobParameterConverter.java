@@ -69,14 +69,6 @@ import java.util.regex.Pattern;
 
 /**
  * BLOB parameter converter for Firebird.
- *
- * <p>Mirrors how Firebird moves a BLOB value of a client message to the statement parameter: {@code mapInOut}, {@code blb::move} and {@code move_to_string}.
- * A text BLOB is moved to a text BLOB parameter with transliteration between two different real character sets.
- * A BLOB is moved to an OCTETS parameter as raw bytes.
- * Other non-BLOB parameters receive text read through the BLOB filter in the parameter character set or ASCII before conversion to the parameter type.
- * Firebird describes text parameters in the character set of the connection if it is a real one; otherwise the text keeps the character set of the BLOB.
- * Numeric, boolean and temporal parameters are converted before JDBC binding.
- * An error of the move is reported as {@link ParameterConversionException}.</p>
  */
 @HighFrequencyInvocation
 public final class FirebirdBlobParameterConverter {
@@ -157,10 +149,7 @@ public final class FirebirdBlobParameterConverter {
     }
     
     /**
-     * Judge whether Firebird reads the BLOB while it moves the message to the parameter.
-     *
-     * <p>Firebird reads the BLOB to convert it to another type, sub type or character set, or to validate text moved from {@code NONE} or {@code BINARY};
-     * otherwise it moves the BLOB ID, and the BLOB is read when the statement uses it.</p>
+     * Determine whether binding a parameter requires reading its BLOB.
      *
      * @param field BLOB field of message
      * @param parameter statement parameter
@@ -283,6 +272,10 @@ public final class FirebirdBlobParameterConverter {
         ShardingSpherePreconditions.checkState(result.isUnderflow(), MalformedStringException::new);
     }
     
+    private CharsetDecoder createDecoder(final Charset charset, final CodingErrorAction malformedInputAction) {
+        return charset.newDecoder().onMalformedInput(malformedInputAction).onUnmappableCharacter(CodingErrorAction.REPLACE).replaceWith(UNMAPPABLE_REPLACEMENT);
+    }
+    
     private void checkDoubleByteBlobWellFormed(final byte[] content) {
         int index = 0;
         while (index < content.length) {
@@ -307,6 +300,46 @@ public final class FirebirdBlobParameterConverter {
         return value >= 0x80;
     }
     
+    private byte[] filter(final byte[] content, final FirebirdBatchColumnDescriptor field, final int charsetId) {
+        int subType = field.getSubType();
+        if (ISCConstants.BLOB_SUB_TYPE_TEXT == subType) {
+            Optional<FirebirdBlobTransliterator> transliterator = FirebirdBlobParameterBufferUtils.createTextTransliterator(field.getScale(), charsetId, connectionCharsetId);
+            return transliterator.isPresent() ? transliterator.get().read(content) : content;
+        }
+        if (ISCConstants.CS_BINARY == charsetId) {
+            return content;
+        }
+        if (ISCConstants.BLOB_SUB_TYPE_BINARY == subType) {
+            return filterText(content);
+        }
+        throw FirebirdBlobParameterBufferUtils.hasInternalTextFilter(subType) ? new UnsupportedBlobFilterException() : new BlobFilterNotFoundException(subType, ISCConstants.BLOB_SUB_TYPE_TEXT);
+    }
+    
+    private byte[] filterText(final byte[] content) {
+        ByteArrayOutputStream result = new ByteArrayOutputStream(content.length);
+        for (byte each : content) {
+            if ('\n' != each) {
+                result.write(isPrintable(each) ? each : '.');
+            }
+        }
+        return result.toByteArray();
+    }
+    
+    private boolean isPrintable(final byte value) {
+        return value >= '\b' && value <= '\r' || value >= ' ' && value < Byte.MAX_VALUE;
+    }
+    
+    private String decode(final byte[] text, final Charset charset, final boolean wellFormed) {
+        CharsetDecoder decoder = wellFormed
+                ? wellFormedDecoders.computeIfAbsent(charset, each -> createDecoder(each, CodingErrorAction.REPORT))
+                : replacingDecoders.computeIfAbsent(charset, each -> createDecoder(each, CodingErrorAction.REPLACE));
+        try {
+            return decoder.reset().decode(ByteBuffer.wrap(text)).toString();
+        } catch (final CharacterCodingException ex) {
+            throw new MalformedStringException();
+        }
+    }
+    
     private boolean isText(final FirebirdBinaryColumnType type) {
         return FirebirdBinaryColumnType.TEXT == type || FirebirdBinaryColumnType.VARYING == type || FirebirdBinaryColumnType.LEGACY_TEXT == type || FirebirdBinaryColumnType.LEGACY_VARYING == type;
     }
@@ -324,6 +357,12 @@ public final class FirebirdBlobParameterConverter {
         }
         String result = decode(text, textCharset.get(), true);
         return length.isPresent() ? truncate(result, length.get()) : result;
+    }
+    
+    private byte[] readText(final byte[] content, final FirebirdBatchColumnDescriptor field, final int charsetId) {
+        byte[] result = filter(content, field, charsetId);
+        ShardingSpherePreconditions.checkState(result.length <= MAX_STRING_LENGTH, BlobTruncationException::new);
+        return result;
     }
     
     private byte[] truncateOctets(final byte[] octets, final int length) {
@@ -376,6 +415,15 @@ public final class FirebirdBlobParameterConverter {
         return ' ' == value || value >= '\t' && value <= '\r';
     }
     
+    private ConversionErrorException createConversionError(final String value) {
+        StringBuilder result = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char each = value.charAt(i);
+            result.append(each < ' ' || each > Byte.MAX_VALUE ? String.format("#x%02x", (int) each) : String.valueOf(each));
+        }
+        return new ConversionErrorException(result.toString());
+    }
+    
     private Number toInteger(final String value, final FirebirdBinaryColumnType type) {
         if (FirebirdBinaryColumnType.SHORT == type) {
             return (short) toLong(value, Short.SIZE, 0);
@@ -411,39 +459,6 @@ public final class FirebirdBlobParameterConverter {
     
     private boolean isHex(final String value, final int start) {
         return start + 2 < value.length() && '0' == value.charAt(start) && 'X' == Character.toUpperCase(value.charAt(start + 1));
-    }
-    
-    private long toHexLong(final String value, final int start, final int bits) {
-        int digitsEnd = start;
-        while (digitsEnd < value.length() && '\0' != value.charAt(digitsEnd) && ' ' != value.charAt(digitsEnd)) {
-            digitsEnd++;
-        }
-        ShardingSpherePreconditions.checkState(isSpacesToEnd(value, digitsEnd) && (value.length() - start) * 4L <= bits, () -> createConversionError(value));
-        long result = 0L;
-        for (int i = start; i < digitsEnd; i++) {
-            char each = value.charAt(i);
-            ShardingSpherePreconditions.checkState(each < 128 && Character.digit(each, 16) >= 0, () -> createConversionError(value));
-            result = result * 16 + Character.digit(each, 16);
-        }
-        return digitsEnd - start <= 8 ? result & 0xFFFFFFFFL : result;
-    }
-    
-    private boolean isSpacesToEnd(final String value, final int start) {
-        for (int i = start; i < value.length(); i++) {
-            if (' ' != value.charAt(i)) {
-                return false;
-            }
-        }
-        return true;
-    }
-    
-    private ConversionErrorException createConversionError(final String value) {
-        StringBuilder result = new StringBuilder(value.length());
-        for (int i = 0; i < value.length(); i++) {
-            char each = value.charAt(i);
-            result.append(each < ' ' || each > Byte.MAX_VALUE ? String.format("#x%02x", (int) each) : String.valueOf(each));
-        }
-        return new ConversionErrorException(result.toString());
     }
     
     private long toDecimalLong(final String value, final int start, final long maxValue, final int targetScale) {
@@ -503,6 +518,15 @@ public final class FirebirdBlobParameterConverter {
         return true;
     }
     
+    private boolean isSpacesToEnd(final String value, final int start) {
+        for (int i = start; i < value.length(); i++) {
+            if (' ' != value.charAt(i)) {
+                return false;
+            }
+        }
+        return true;
+    }
+    
     private int toExponent(final String value, final int start) {
         int result = 0;
         int sign = 0;
@@ -544,6 +568,21 @@ public final class FirebirdBlobParameterConverter {
             result *= 10;
         }
         return result;
+    }
+    
+    private long toHexLong(final String value, final int start, final int bits) {
+        int digitsEnd = start;
+        while (digitsEnd < value.length() && '\0' != value.charAt(digitsEnd) && ' ' != value.charAt(digitsEnd)) {
+            digitsEnd++;
+        }
+        ShardingSpherePreconditions.checkState(isSpacesToEnd(value, digitsEnd) && (value.length() - start) * 4L <= bits, () -> createConversionError(value));
+        long result = 0L;
+        for (int i = start; i < digitsEnd; i++) {
+            char each = value.charAt(i);
+            ShardingSpherePreconditions.checkState(each < 128 && Character.digit(each, 16) >= 0, () -> createConversionError(value));
+            result = result * 16 + Character.digit(each, 16);
+        }
+        return digitsEnd - start <= 8 ? result & 0xFFFFFFFFL : result;
     }
     
     private BigDecimal toExactNumber(final String value, final FirebirdReturnColumnPacket parameter) {
@@ -757,22 +796,6 @@ public final class FirebirdBlobParameterConverter {
         return LocalTime.of(Integer.parseInt(time.group(1)), Integer.parseInt(time.group(2)), second, nanos);
     }
     
-    private Object toRelativeDate(final String literal, final String value, final FirebirdBinaryColumnType type) {
-        int days = 0;
-        if ("TOMORROW".equalsIgnoreCase(literal)) {
-            days = 1;
-        } else if ("YESTERDAY".equalsIgnoreCase(literal)) {
-            days = -1;
-        } else {
-            ShardingSpherePreconditions.checkState("TODAY".equalsIgnoreCase(literal), () -> createConversionError(value));
-        }
-        if (FirebirdBinaryColumnType.TIMESTAMP_TZ == type) {
-            return LocalDate.now(ZoneOffset.UTC).plusDays(days).atStartOfDay(ZoneOffset.UTC).withZoneSameInstant(ZoneId.systemDefault());
-        }
-        LocalDate result = LocalDate.now().plusDays(days);
-        return FirebirdBinaryColumnType.DATE == type ? result : result.atStartOfDay();
-    }
-    
     private LocalDate toDate(final Matcher date, final String value, final FirebirdBinaryColumnType type) {
         String first = date.group(1);
         String separator = date.group(2).trim();
@@ -816,53 +839,19 @@ public final class FirebirdBlobParameterConverter {
         throw createConversionError(value);
     }
     
-    private byte[] readText(final byte[] content, final FirebirdBatchColumnDescriptor field, final int charsetId) {
-        byte[] result = filter(content, field, charsetId);
-        ShardingSpherePreconditions.checkState(result.length <= MAX_STRING_LENGTH, BlobTruncationException::new);
-        return result;
-    }
-    
-    private byte[] filter(final byte[] content, final FirebirdBatchColumnDescriptor field, final int charsetId) {
-        int subType = field.getSubType();
-        if (ISCConstants.BLOB_SUB_TYPE_TEXT == subType) {
-            Optional<FirebirdBlobTransliterator> transliterator = FirebirdBlobParameterBufferUtils.createTextTransliterator(field.getScale(), charsetId, connectionCharsetId);
-            return transliterator.isPresent() ? transliterator.get().read(content) : content;
+    private Object toRelativeDate(final String literal, final String value, final FirebirdBinaryColumnType type) {
+        int days = 0;
+        if ("TOMORROW".equalsIgnoreCase(literal)) {
+            days = 1;
+        } else if ("YESTERDAY".equalsIgnoreCase(literal)) {
+            days = -1;
+        } else {
+            ShardingSpherePreconditions.checkState("TODAY".equalsIgnoreCase(literal), () -> createConversionError(value));
         }
-        if (ISCConstants.CS_BINARY == charsetId) {
-            return content;
+        if (FirebirdBinaryColumnType.TIMESTAMP_TZ == type) {
+            return LocalDate.now(ZoneOffset.UTC).plusDays(days).atStartOfDay(ZoneOffset.UTC).withZoneSameInstant(ZoneId.systemDefault());
         }
-        if (ISCConstants.BLOB_SUB_TYPE_BINARY == subType) {
-            return filterText(content);
-        }
-        throw FirebirdBlobParameterBufferUtils.hasInternalTextFilter(subType) ? new UnsupportedBlobFilterException() : new BlobFilterNotFoundException(subType, ISCConstants.BLOB_SUB_TYPE_TEXT);
-    }
-    
-    private byte[] filterText(final byte[] content) {
-        ByteArrayOutputStream result = new ByteArrayOutputStream(content.length);
-        for (byte each : content) {
-            if ('\n' != each) {
-                result.write(isPrintable(each) ? each : '.');
-            }
-        }
-        return result.toByteArray();
-    }
-    
-    private boolean isPrintable(final byte value) {
-        return value >= '\b' && value <= '\r' || value >= ' ' && value < Byte.MAX_VALUE;
-    }
-    
-    private String decode(final byte[] text, final Charset charset, final boolean wellFormed) {
-        CharsetDecoder decoder = wellFormed
-                ? wellFormedDecoders.computeIfAbsent(charset, each -> createDecoder(each, CodingErrorAction.REPORT))
-                : replacingDecoders.computeIfAbsent(charset, each -> createDecoder(each, CodingErrorAction.REPLACE));
-        try {
-            return decoder.reset().decode(ByteBuffer.wrap(text)).toString();
-        } catch (final CharacterCodingException ex) {
-            throw new MalformedStringException();
-        }
-    }
-    
-    private CharsetDecoder createDecoder(final Charset charset, final CodingErrorAction malformedInputAction) {
-        return charset.newDecoder().onMalformedInput(malformedInputAction).onUnmappableCharacter(CodingErrorAction.REPLACE).replaceWith(UNMAPPABLE_REPLACEMENT);
+        LocalDate result = LocalDate.now().plusDays(days);
+        return FirebirdBinaryColumnType.DATE == type ? result : result.atStartOfDay();
     }
 }

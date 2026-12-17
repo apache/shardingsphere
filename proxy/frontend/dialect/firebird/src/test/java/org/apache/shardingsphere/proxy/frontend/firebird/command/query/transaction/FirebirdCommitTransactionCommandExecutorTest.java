@@ -49,6 +49,9 @@ import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/**
+ * Transaction commit with per-instance failure stubs and instance verification unavailable in AutoMockExtension.
+ */
 @ExtendWith(MockitoExtension.class)
 class FirebirdCommitTransactionCommandExecutorTest {
     

@@ -60,6 +60,9 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
 
+/**
+ * File operations with scoped Files mocks because AutoMockExtension also intercepts file cleanup.
+ */
 class FirebirdBlobWriteCacheTest {
     
     private static final FirebirdBlobWriteCache CACHE = FirebirdBlobWriteCache.getInstance();

@@ -21,10 +21,7 @@ import lombok.Getter;
 import org.apache.shardingsphere.database.exception.core.exception.SQLDialectException;
 
 /**
- * Parameter conversion exception for Firebird.
- *
- * <p>Firebird moves a value of the client message to the statement parameter by {@code MOVD_move} and reports an error of the move
- * after the Dynamic SQL error with SQL error code -303.</p>
+ * Firebird parameter conversion error with SQL code -303.
  */
 @Getter
 public final class ParameterConversionException extends SQLDialectException {
