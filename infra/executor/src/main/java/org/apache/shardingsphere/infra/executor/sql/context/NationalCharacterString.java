@@ -22,6 +22,7 @@ import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.util.Objects;
 
 /**
  * String parameter that must be bound through JDBC national character setter.
@@ -29,6 +30,9 @@ import java.sql.SQLException;
 @RequiredArgsConstructor
 public final class NationalCharacterString implements Comparable<Object> {
     
+    /**
+     * String value, or {@code null} for SQL NULL.
+     */
     private final String value;
     
     /**
@@ -42,7 +46,7 @@ public final class NationalCharacterString implements Comparable<Object> {
     @HighFrequencyInvocation
     public static void bind(final PreparedStatement preparedStatement, final int parameterIndex, final Object value) throws SQLException {
         if (value instanceof NationalCharacterString) {
-            preparedStatement.setNString(parameterIndex, value.toString());
+            preparedStatement.setNString(parameterIndex, ((NationalCharacterString) value).value);
         } else {
             preparedStatement.setObject(parameterIndex, value);
         }
@@ -66,12 +70,12 @@ public final class NationalCharacterString implements Comparable<Object> {
     
     @Override
     public boolean equals(final Object obj) {
-        return obj instanceof NationalCharacterString && value.equals(((NationalCharacterString) obj).value);
+        return obj instanceof NationalCharacterString && Objects.equals(value, ((NationalCharacterString) obj).value);
     }
     
     @Override
     public int hashCode() {
-        return value.hashCode();
+        return Objects.hashCode(value);
     }
     
     @Override

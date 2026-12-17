@@ -52,8 +52,20 @@ class NationalCharacterStringTest {
     }
     
     @Test
+    void assertBindWithNullNString() throws SQLException {
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        NationalCharacterString.bind(preparedStatement, 1, new NationalCharacterString(null));
+        verify(preparedStatement).setNString(1, null);
+    }
+    
+    @Test
     void assertUnwrapWithNationalCharacterString() {
         assertThat(NationalCharacterString.unwrap(new NationalCharacterString("foo_value")), is("foo_value"));
+    }
+    
+    @Test
+    void assertUnwrapWithNullNString() {
+        assertNull(NationalCharacterString.unwrap(new NationalCharacterString(null)));
     }
     
     @Test
