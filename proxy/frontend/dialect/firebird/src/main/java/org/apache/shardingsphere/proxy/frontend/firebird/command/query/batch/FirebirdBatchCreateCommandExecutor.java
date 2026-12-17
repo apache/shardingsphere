@@ -90,10 +90,10 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
         validateMessageLength(messageFormat.getMessageLength());
         BatchParameters batchParameters;
         try {
-            prepareBatchStream(connectionId);
+            ByteBuf paramsBuffer = prepareBatchStream(connectionId);
             FirebirdBatchRegistry.getInstance().markBatchCreationAttempt(connectionId);
             ShardingSpherePreconditions.checkNotEmpty(messageFormat.getFields(), () -> new BatchParametersRequiredException(statementId));
-            batchParameters = BatchParameters.parse(packet.getBatchParametersBuffer());
+            batchParameters = BatchParameters.parse(paramsBuffer);
         } catch (final SQLDialectException ex) {
             FirebirdBatchRegistry.getInstance().registerRejectedBatchFormat(connectionId, statementId, batchBlr);
             throw ex;
@@ -108,12 +108,13 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
                 () -> new InvalidBatchMessageFormatException(String.format("invalid message length: computed %d from BLR but client sent %d", expectedMessageLength, packet.getBatchMessageLength())));
     }
     
-    private void prepareBatchStream(final int connectionId) {
-        ByteBuf paramsBuffer = packet.getBatchParametersBuffer();
-        BatchParameters.validateVersion(paramsBuffer);
-        BatchParameters.validateWireParameter(paramsBuffer, TAG_RECORD_COUNTS);
+    private ByteBuf prepareBatchStream(final int connectionId) {
+        ByteBuf result = packet.getBatchParametersBuffer();
+        BatchParameters.validateVersion(result);
+        BatchParameters.validateWireParameter(result, TAG_RECORD_COUNTS);
         FirebirdBatchRegistry.getInstance().markBatchStreamDefaultsReset(connectionId);
-        BatchParameters.validateWireParameter(paramsBuffer, TAG_BLOB_POLICY);
+        BatchParameters.validateWireParameter(result, TAG_BLOB_POLICY);
+        return result;
     }
     
     @RequiredArgsConstructor
@@ -131,9 +132,8 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
         private final boolean blobStreamAllowed;
         
         static BatchParameters parse(final ByteBuf batchParametersBuffer) {
-            int version = validateVersion(batchParametersBuffer);
             if (!batchParametersBuffer.isReadable()) {
-                return new BatchParameters(version, DEFAULT_BUFFER_SIZE, false, false, false);
+                return new BatchParameters(BATCH_VERSION_1, DEFAULT_BUFFER_SIZE, false, false, false);
             }
             ByteBuf reader = batchParametersBuffer.duplicate();
             reader.skipBytes(1);
@@ -160,13 +160,12 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
                     reader.skipBytes(valueLength);
                 }
             }
-            return new BatchParameters(version, bufferSize, recordCounts, multiError, blobStreamAllowed);
+            return new BatchParameters(BATCH_VERSION_1, bufferSize, recordCounts, multiError, blobStreamAllowed);
         }
         
-        private static int validateVersion(final ByteBuf batchParamsBuffer) {
-            int result = batchParamsBuffer.isReadable() ? batchParamsBuffer.getUnsignedByte(batchParamsBuffer.readerIndex()) : BATCH_VERSION_1;
-            ShardingSpherePreconditions.checkState(BATCH_VERSION_1 == result, () -> new InvalidBatchParameterVersionException(result, BATCH_VERSION_1));
-            return result;
+        private static void validateVersion(final ByteBuf batchParamsBuffer) {
+            int version = batchParamsBuffer.isReadable() ? batchParamsBuffer.getUnsignedByte(batchParamsBuffer.readerIndex()) : BATCH_VERSION_1;
+            ShardingSpherePreconditions.checkState(BATCH_VERSION_1 == version, () -> new InvalidBatchParameterVersionException(version, BATCH_VERSION_1));
         }
         
         private static long getBufferSize(final int requestedBufferSize) {
