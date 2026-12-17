@@ -135,7 +135,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     
     private static final ShardingSphereTable LITERAL_TABLE = new ShardingSphereTable(null, Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
     
-    private static final Pattern BLOB_SUB_TYPE = Pattern.compile("(?:SUB_TYPE\\s+|,\\s*)(-?)\\s*(\\d+|[A-Z_]+)");
+    private static final Pattern BLOB_SUB_TYPE = Pattern.compile("^BLOB (?:SUB_TYPE |\\(\\d*,)(-?\\d+|[A-Z_]+)");
     
     private static final List<String> BLOB_SUB_TYPES = Arrays.asList("BINARY", "TEXT", "BLR", "ACL", "RANGES", "SUMMARY", "FORMAT", "TRANSACTION_DESCRIPTION", "EXTERNAL_FILE_DESCRIPTION");
     
@@ -520,7 +520,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         if (!matcher.find()) {
             return typeName.contains(" CHARACTER") ? 1 : 0;
         }
-        String subType = matcher.group(1).concat(matcher.group(2));
+        String subType = matcher.group(1);
         int index = BLOB_SUB_TYPES.indexOf(subType);
         return -1 == index ? Integer.parseInt(subType) : index;
     }

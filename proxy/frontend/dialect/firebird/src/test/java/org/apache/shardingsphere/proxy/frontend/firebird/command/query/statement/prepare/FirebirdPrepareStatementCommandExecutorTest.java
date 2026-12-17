@@ -490,6 +490,12 @@ class FirebirdPrepareStatementCommandExecutorTest {
         return Stream.of(
                 Arguments.of("BLOB", 0),
                 Arguments.of("BLOB SUB_TYPE TEXT", 1),
+                Arguments.of("BLOB SUB_TYPE /* comment, ok */ TEXT", 1),
+                Arguments.of("BLOB SUB_TYPE /* text */ TEXT", 1),
+                Arguments.of("BLOB SUB_TYPE - /* sign */ 2", -2),
+                Arguments.of("BLOB (80, /* text */ 1)", 1),
+                Arguments.of("BLOB (80, /* signed */ -2)", -2),
+                Arguments.of("BLOB SEGMENT /* , TEXT */ SIZE 80", 0),
                 Arguments.of("BLOB SUB_TYPE -2", -2),
                 Arguments.of("BLOB SUB_TYPE - 2", -2),
                 Arguments.of("BLOB (80, 1)", 1),
