@@ -171,6 +171,31 @@ class FirebirdBlobParameterConverterTest {
         assertThat(new FirebirdBlobParameterConverter(UTF8).convert(value.getBytes(StandardCharsets.US_ASCII), createField(1, UTF8), createParameter(dataType, null)), is(expected));
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("scaledNumberArguments")
+    void assertConvertToScaledNumber(final String scenario, final int dataType, final int precision, final String value, final String expected) {
+        FirebirdReturnColumnPacket parameter = createScaledParameter(dataType, precision);
+        Object actual = new FirebirdBlobParameterConverter(UTF8).convert(value.getBytes(StandardCharsets.US_ASCII), createField(1, UTF8), parameter);
+        assertThat(actual, is(new BigDecimal(expected)));
+    }
+    
+    private static FirebirdReturnColumnPacket createScaledParameter(final int dataType, final int precision) {
+        ShardingSphereColumn column = new ShardingSphereColumn("foo_col", dataType, false, false, true, true, false, true);
+        return new FirebirdReturnColumnPacket(Collections.emptyList(), 1, createTable(), column, null, null, null, precision, false, null, 2);
+    }
+    
+    private static Stream<Arguments> scaledNumberArguments() {
+        return Stream.of(
+                Arguments.of("short_minimum", Types.NUMERIC, 4, "-327.68", "-327.68"),
+                Arguments.of("short_zero_tail", Types.NUMERIC, 4, "327.6700", "327.67"),
+                Arguments.of("short_hex", Types.NUMERIC, 4, "0xFFFF", "-1.00"),
+                Arguments.of("short_rounding", Types.NUMERIC, 4, "-1.235", "-1.24"),
+                Arguments.of("decimal_minimum_width", Types.DECIMAL, 4, "12.3456", "12.35"),
+                Arguments.of("long_exponent", Types.NUMERIC, 9, "1.25e2", "125.00"),
+                Arguments.of("int64", Types.NUMERIC, 18, "92233720368547758.07", "92233720368547758.07"),
+                Arguments.of("int128", Types.DECIMAL, 38, "92233720368547758.085", "92233720368547758.09"));
+    }
+    
     private static Stream<Arguments> numberArguments() {
         return Stream.of(
                 Arguments.of("integer", Types.INTEGER, "231", 231),
@@ -481,6 +506,11 @@ class FirebirdBlobParameterConverterTest {
                 Arguments.of("double_overflow", createField(1, UTF8), "2e308".getBytes(StandardCharsets.US_ASCII), createParameter(Types.DOUBLE, null), UTF8, NumericOutOfRangeException.class),
                 Arguments.of("double_underflow", createField(1, UTF8), "1e-309".getBytes(StandardCharsets.US_ASCII), createParameter(Types.DOUBLE, null), UTF8, NumericOutOfRangeException.class),
                 Arguments.of("float_overflow", createField(1, UTF8), "3.5e38".getBytes(StandardCharsets.US_ASCII), createParameter(Types.FLOAT, null), UTF8, NumericOutOfRangeException.class),
+                Arguments.of("short_mantissa", createField(1, UTF8), "12.3456".getBytes(StandardCharsets.US_ASCII), createScaledParameter(Types.NUMERIC, 4), UTF8, NumericOutOfRangeException.class),
+                Arguments.of("short_scale", createField(1, UTF8), "328".getBytes(StandardCharsets.US_ASCII), createScaledParameter(Types.NUMERIC, 4), UTF8, NumericOutOfRangeException.class),
+                Arguments.of("decimal_scale", createField(1, UTF8), "21474837".getBytes(StandardCharsets.US_ASCII), createScaledParameter(Types.DECIMAL, 4), UTF8, NumericOutOfRangeException.class),
+                Arguments.of("int64_scale", createField(1, UTF8), "1e17".getBytes(StandardCharsets.US_ASCII), createScaledParameter(Types.NUMERIC, 18), UTF8, NumericOutOfRangeException.class),
+                Arguments.of("int128_scale", createField(1, UTF8), "2e36".getBytes(StandardCharsets.US_ASCII), createScaledParameter(Types.DECIMAL, 38), UTF8, NumericOutOfRangeException.class),
                 Arguments.of("numeric_overflow", createField(1, UTF8), "1e100".getBytes(StandardCharsets.US_ASCII), createParameter(Types.NUMERIC, null), UTF8, NumericOutOfRangeException.class),
                 Arguments.of("decimal_overflow", createField(1, UTF8), "2e38".getBytes(StandardCharsets.US_ASCII), createParameter(Types.DECIMAL, null), UTF8, NumericOutOfRangeException.class),
                 Arguments.of("date_range", createField(1, UTF8), "0000-01-01".getBytes(StandardCharsets.US_ASCII), createParameter(Types.DATE, null), UTF8, DateTimeRangeExceededException.class),

@@ -26,6 +26,7 @@ import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoa
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry.NumericColumn;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedConstruction;
@@ -60,6 +61,7 @@ class FirebirdMetaDataLoaderTest {
         TableMetaData tableMetaData = new TableMetaData("TEST_TABLE", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         Map<String, Integer> tableSizes = Collections.singletonMap("COLUMN", 16);
         Map<String, Map<String, Integer>> allSizes = Collections.singletonMap("TEST_TABLE", tableSizes);
+        Map<String, NumericColumn> numericColumns = Collections.singletonMap("FOO_NUMBER", new NumericColumn(4, 2));
         Map<String, Integer> tableBlobColumns = Collections.singletonMap("BLOB_COL", 1);
         Map<String, Map<String, Integer>> allBlobColumns = Collections.singletonMap("TEST_TABLE", tableBlobColumns);
         try (
@@ -67,7 +69,10 @@ class FirebirdMetaDataLoaderTest {
                 MockedStatic<FirebirdNonFixedLengthColumnSizeRegistry> sizeRegistryMocked = mockStatic(FirebirdNonFixedLengthColumnSizeRegistry.class);
                 MockedStatic<FirebirdBlobInfoRegistry> blobRegistryMocked = mockStatic(FirebirdBlobInfoRegistry.class);
                 MockedConstruction<FirebirdNonFixedLengthColumnSizeLoader> columnSizeLoaderMocked =
-                        mockConstruction(FirebirdNonFixedLengthColumnSizeLoader.class, (mock, context) -> when(mock.load()).thenReturn(allSizes));
+                        mockConstruction(FirebirdNonFixedLengthColumnSizeLoader.class, (mock, context) -> {
+                            when(mock.load()).thenReturn(allSizes);
+                            when(mock.getNumericColumns()).thenReturn(Collections.singletonMap("TEST_TABLE", numericColumns));
+                        });
                 MockedConstruction<FirebirdBlobColumnLoader> blobColumnLoaderMocked =
                         mockConstruction(FirebirdBlobColumnLoader.class, (mock, context) -> when(mock.load()).thenReturn(allBlobColumns))) {
             tableLoaderMocked.when(() -> TableMetaDataLoader.loadNormalized(dataSource, "TEST_TABLE", databaseType)).thenReturn(Optional.of(tableMetaData));
@@ -77,6 +82,7 @@ class FirebirdMetaDataLoaderTest {
             assertThat(schema.getName(), is("schema"));
             assertThat(schema.getTables(), contains(tableMetaData));
             sizeRegistryMocked.verify(() -> FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("schema", "TEST_TABLE", tableSizes));
+            sizeRegistryMocked.verify(() -> FirebirdNonFixedLengthColumnSizeRegistry.refreshNumericColumns("schema", "TEST_TABLE", numericColumns));
             blobRegistryMocked.verify(() -> FirebirdBlobInfoRegistry.refreshTable("schema", "TEST_TABLE", tableBlobColumns));
             verify(columnSizeLoaderMocked.constructed().get(0)).load();
             verify(blobColumnLoaderMocked.constructed().get(0)).load();

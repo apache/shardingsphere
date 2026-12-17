@@ -23,6 +23,7 @@ import org.apache.shardingsphere.database.connector.core.metadata.database.datat
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry.NumericColumn;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.NoDatabaseSelectedException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.UnknownDatabaseException;
 import org.apache.shardingsphere.database.protocol.firebird.constant.FirebirdConstant;
@@ -166,6 +167,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl_0", Collections.emptyMap());
         FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "octets_tbl", Collections.emptyMap());
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshNumericColumns("foo_db", "foo_amounts", Collections.emptyMap());
     }
     
     private MetaDataContexts createMetaDataContexts() {
@@ -174,7 +176,9 @@ class FirebirdPrepareStatementCommandExecutorTest {
         ShardingSphereColumn column = new ShardingSphereColumn("id", Types.INTEGER, false, false, true, true, false, true);
         ShardingSphereColumn blobColumn = new ShardingSphereColumn("content", Types.BLOB, false, false, true, true, false, true);
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Arrays.asList(column, blobColumn), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", databaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereColumn amount = new ShardingSphereColumn("amount", Types.NUMERIC, false, false, true, true, false, true);
+        ShardingSphereTable amounts = new ShardingSphereTable("foo_amounts", Collections.singleton(amount), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", databaseType, Arrays.asList(table, amounts), Collections.emptyList());
         ShardingSphereDatabase database = spy(new ShardingSphereDatabase(
                 "foo_db", databaseType, new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), Collections.singleton(schema),
                 new ConfigurationProperties(new Properties())));
@@ -447,6 +451,16 @@ class FirebirdPrepareStatementCommandExecutorTest {
     @MethodSource("expressionParameterInfoArguments")
     void assertPrepareExpressionParametersForBatch(final String name, final String sql, final boolean describeBind, final boolean noInfo, final int blobColumnIndex) throws Exception {
         assertPrepareParamsForBatch(sql, describeBind, noInfo, blobColumnIndex);
+    }
+    
+    @Test
+    void assertPrepareNumericColumnForBatch() throws SQLException {
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshNumericColumns("foo_db", "foo_amounts", Collections.singletonMap("amount", new NumericColumn(4, 2)));
+        when(packet.getSQL()).thenReturn("INSERT INTO foo_amounts (amount) VALUES (?)");
+        new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute();
+        FirebirdReturnColumnPacket actual = connectionSession.getServerPreparedStatementRegistry().<FirebirdServerPreparedStatement>getPreparedStatement(1).getParameterColumns().get(0);
+        assertThat(actual.getStorageType(), is(FirebirdBinaryColumnType.SHORT));
+        assertThat(actual.getScale(), is(2));
     }
     
     @ParameterizedTest(name = "{0}")

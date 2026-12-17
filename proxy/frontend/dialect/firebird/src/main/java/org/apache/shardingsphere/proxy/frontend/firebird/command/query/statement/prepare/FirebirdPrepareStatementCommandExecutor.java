@@ -23,6 +23,7 @@ import org.apache.shardingsphere.database.connector.core.metadata.database.datat
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry.NumericColumn;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.NoDatabaseSelectedException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoPacketType;
@@ -788,20 +789,14 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         String tableAliasString = null == tableAlias ? table.getName() : tableAlias.getValue();
         String columnAliasString = null == columnAlias ? column.getName() : columnAlias.getValue();
         String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
-        boolean blobColumn = isBlobColumn(table, column);
-        Integer blobSubtype = blobColumn && null != table.getName() ? resolveBlobSubtype(table, column) : null;
-        Integer columnLength = blobColumn ? null : resolveColumnLength(table, column);
-        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, idx, table, column, tableAliasString, columnAliasString, owner, columnLength, blobColumn, blobSubtype));
-    }
-    
-    private boolean isBlobColumn(final ShardingSphereTable table, final ShardingSphereColumn column) {
-        if (null == table || null == column) {
-            return false;
-        }
-        if (null != table.getName() && FirebirdBlobInfoRegistry.isBlobColumn(connectionSession.getCurrentDatabaseName(), getActualTableName(table.getName()), column.getName())) {
-            return true;
-        }
-        return Types.BLOB == column.getDataType();
+        String actualTableName = null == table.getName() ? null : getActualTableName(table.getName());
+        String databaseName = connectionSession.getCurrentDatabaseName();
+        boolean blobColumn = Types.BLOB == column.getDataType() || null != actualTableName && FirebirdBlobInfoRegistry.isBlobColumn(databaseName, actualTableName, column.getName());
+        Integer blobSubtype = blobColumn && null != actualTableName ? resolveBlobSubtype(actualTableName, column) : null;
+        Optional<NumericColumn> numeric = blobColumn || null == actualTableName ? Optional.empty() : findNumericColumn(actualTableName, column);
+        Integer length = blobColumn ? null : numeric.map(NumericColumn::getPrecision).orElseGet(() -> resolveColumnLength(table, column));
+        int scale = numeric.map(NumericColumn::getScale).orElse(0);
+        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, idx, table, column, tableAliasString, columnAliasString, owner, length, blobColumn, blobSubtype, scale));
     }
     
     @HighFrequencyInvocation
@@ -816,9 +811,16 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return logicTableName;
     }
     
-    private Integer resolveBlobSubtype(final ShardingSphereTable table, final ShardingSphereColumn column) {
-        OptionalInt subtype = FirebirdBlobInfoRegistry.findBlobSubtype(connectionSession.getCurrentDatabaseName(), getActualTableName(table.getName()), column.getName());
+    @Nullable
+    private Integer resolveBlobSubtype(final String actualTableName, final ShardingSphereColumn column) {
+        OptionalInt subtype = FirebirdBlobInfoRegistry.findBlobSubtype(connectionSession.getCurrentDatabaseName(), actualTableName, column.getName());
         return subtype.isPresent() ? subtype.getAsInt() : null;
+    }
+    
+    private Optional<NumericColumn> findNumericColumn(final String actualTableName, final ShardingSphereColumn column) {
+        return Types.NUMERIC == column.getDataType() || Types.DECIMAL == column.getDataType()
+                ? FirebirdNonFixedLengthColumnSizeRegistry.findNumericColumn(connectionSession.getCurrentDatabaseName(), actualTableName, column.getName())
+                : Optional.empty();
     }
     
     private Integer resolveColumnLength(final ShardingSphereTable table, final ShardingSphereColumn column) {

@@ -19,6 +19,7 @@ package org.apache.shardingsphere.database.connector.firebird.metadata.data.load
 
 import org.apache.shardingsphere.database.connector.core.metadata.data.loader.MetaDataLoaderMaterial;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry.NumericColumn;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -99,6 +100,25 @@ class FirebirdNonFixedLengthColumnSizeLoaderTest {
         Map<String, Map<String, Integer>> actual = new FirebirdNonFixedLengthColumnSizeLoader(material).load();
         assertThat(actual, hasKey("FOO_TBL"));
         assertTrue(actual.get("FOO_TBL").isEmpty());
+    }
+    
+    @Test
+    void assertLoadNumericColumns() throws SQLException {
+        mockLoadPrerequisites();
+        when(columnsResultSet.next()).thenReturn(true, true, false);
+        when(columnsResultSet.getString("TABLE_NAME")).thenReturn("FOO_TBL");
+        when(columnsResultSet.getInt("DATA_TYPE")).thenReturn(Types.NUMERIC, Types.DECIMAL);
+        when(columnsResultSet.getString("COLUMN_NAME")).thenReturn("FOO_NUM", "FOO_DEC");
+        when(columnsResultSet.getInt("COLUMN_SIZE")).thenReturn(4, 18);
+        when(columnsResultSet.getInt("DECIMAL_DIGITS")).thenReturn(2, 0);
+        FirebirdNonFixedLengthColumnSizeLoader loader = new FirebirdNonFixedLengthColumnSizeLoader(
+                new MetaDataLoaderMaterial(Collections.singleton("FOO_TBL"), "logic_ds", dataSource, databaseType, "schema"));
+        assertTrue(loader.load().get("FOO_TBL").isEmpty());
+        Map<String, NumericColumn> actual = loader.getNumericColumns().get("FOO_TBL");
+        assertThat(actual.get("FOO_NUM").getPrecision(), is(4));
+        assertThat(actual.get("FOO_NUM").getScale(), is(2));
+        assertThat(actual.get("FOO_DEC").getPrecision(), is(18));
+        assertThat(actual.get("FOO_DEC").getScale(), is(0));
     }
     
     @Test

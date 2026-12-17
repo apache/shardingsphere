@@ -39,6 +39,7 @@ import org.jspecify.annotations.Nullable;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.math.RoundingMode;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -228,6 +229,7 @@ public final class FirebirdBlobParameterConverter {
                 return toInteger(value, type);
             case NUMERIC:
             case DECIMAL:
+                return toExactNumber(value, parameter);
             case FLOAT:
             case DOUBLE:
                 return toNumber(value, type);
@@ -376,20 +378,27 @@ public final class FirebirdBlobParameterConverter {
     
     private Number toInteger(final String value, final FirebirdBinaryColumnType type) {
         if (FirebirdBinaryColumnType.SHORT == type) {
-            return (short) toLong(value, Short.SIZE);
+            return (short) toLong(value, Short.SIZE, 0);
         }
         if (FirebirdBinaryColumnType.LONG == type) {
-            return (int) toLong(value, Integer.SIZE);
+            return (int) toLong(value, Integer.SIZE, 0);
         }
-        return toLong(value, Long.SIZE);
+        return toLong(value, Long.SIZE, 0);
     }
     
-    private long toLong(final String value, final int bits) {
+    private long toLong(final String value, final int bits, final int targetScale) {
         int start = skipSpaces(value);
-        if (isHex(value, start)) {
-            return toHexLong(value, start + 2, bits);
+        long maxValue = Long.MAX_VALUE >>> Long.SIZE - bits;
+        if (!isHex(value, start)) {
+            return toDecimalLong(value, start, maxValue, targetScale);
         }
-        return toDecimalLong(value, start, Long.MAX_VALUE >>> Long.SIZE - bits);
+        long hex = toHexLong(value, start + 2, bits);
+        if (Short.SIZE == bits) {
+            hex = (short) hex;
+        } else if (Integer.SIZE == bits) {
+            hex = (int) hex;
+        }
+        return adjustForScale(hex, -targetScale, maxValue / 10);
     }
     
     private int skipSpaces(final String value) {
@@ -437,7 +446,7 @@ public final class FirebirdBlobParameterConverter {
         return new ConversionErrorException(result.toString());
     }
     
-    private long toDecimalLong(final String value, final int start, final long maxValue) {
+    private long toDecimalLong(final String value, final int start, final long maxValue, final int targetScale) {
         long limit = maxValue / 10;
         long result = 0L;
         int scale = 0;
@@ -478,7 +487,7 @@ public final class FirebirdBlobParameterConverter {
         if (index < value.length()) {
             scale += toExponent(value, index + 1);
         }
-        return adjustForScale(result, -scale, limit);
+        return adjustForScale(result, -scale - targetScale, limit);
     }
     
     private boolean isExponent(final char value) {
@@ -535,6 +544,23 @@ public final class FirebirdBlobParameterConverter {
             result *= 10;
         }
         return result;
+    }
+    
+    private BigDecimal toExactNumber(final String value, final FirebirdReturnColumnPacket parameter) {
+        FirebirdBinaryColumnType storageType = parameter.getStorageType();
+        int scale = parameter.getScale();
+        switch (storageType) {
+            case SHORT:
+            case LONG:
+            case INT64:
+                return BigDecimal.valueOf(toLong(value, storageType.getLength() * Byte.SIZE, scale), scale);
+            case INT128:
+                BigDecimal result = ((BigDecimal) toNumber(value, parameter.getColumnType())).setScale(scale, RoundingMode.HALF_UP);
+                ShardingSpherePreconditions.checkState(result.unscaledValue().bitLength() < INT128_BITS, NumericOutOfRangeException::new);
+                return result;
+            default:
+                return (BigDecimal) toNumber(value, parameter.getColumnType());
+        }
     }
     
     private Number toNumber(final String value, final FirebirdBinaryColumnType type) {
