@@ -291,9 +291,9 @@ class FirebirdPrepareStatementCommandExecutorTest {
     void assertDescribeBlobColumnRegisteredInBlobInfoRegistryReturnsBlobTypeAndSubtype() throws Exception {
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl", Collections.singletonMap("id", 7));
         mockSingleColumn("SELECT id FROM foo_tbl");
-        FirebirdReturnColumnPacket columnPacket = getSingleColumn(new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute());
+        FirebirdReturnColumnPacket actualColumnPacket = getSingleColumn(new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute());
         FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
-        columnPacket.write(payload);
+        actualColumnPacket.write(payload);
         verify(payload).writeInt4LE(FirebirdBinaryColumnType.BLOB.getValue() + 1);
         verify(payload).writeInt4LE(7);
     }
@@ -318,9 +318,9 @@ class FirebirdPrepareStatementCommandExecutorTest {
     @Test
     void assertDescribeBlobTypeColumnWithoutRegistryEntryReturnsBlobTypeAndDefaultSubtype() throws Exception {
         mockSingleColumn("SELECT content FROM foo_tbl");
-        FirebirdReturnColumnPacket columnPacket = getSingleColumn(new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute());
+        FirebirdReturnColumnPacket actualColumnPacket = getSingleColumn(new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute());
         FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
-        columnPacket.write(payload);
+        actualColumnPacket.write(payload);
         verify(payload).writeInt4LE(FirebirdBinaryColumnType.BLOB.getValue() + 1);
         verify(payload).writeInt4LE(FirebirdBinaryColumnType.BLOB.getSubtype());
     }
