@@ -541,8 +541,7 @@ class FirebirdFrontendEngineTest {
         BatchCommandHandler commands = new BatchCommandHandler();
         EmbeddedChannel channel = createBatchChannel(commands);
         registerBatch();
-        channel.writeInbound(Unpooled.buffer().writeInt(FirebirdCommandPacketType.BATCH_SET_BPB.getValue()).writeInt(BATCH_STATEMENT_HANDLE).writeInt(4)
-                .writeBytes(new byte[]{1, 3, 1, 0}));
+        channel.writeInbound(Unpooled.buffer().writeInt(FirebirdCommandPacketType.BATCH_SET_BPB.getValue()).writeInt(BATCH_STATEMENT_HANDLE).writeInt(4).writeBytes(new byte[]{1, 3, 1, 0}));
         commands.executeAll(channel);
         assertResponses(channel, 0);
         channel.writeInbound(buildBlobStream(20, Unpooled.buffer().writeLong(1L).writeInt(12).writeInt(0).writeInt(10).writeZero(2)));
@@ -571,10 +570,7 @@ class FirebirdFrontendEngineTest {
     }
     
     private static Stream<Arguments> rejectedCreateDefaultBpbCases() {
-        return Stream.of(
-                Arguments.of("parameter_version_preserves_default", 0, true),
-                Arguments.of("record_counts_preserves_default", 2, true),
-                Arguments.of("blob_policy_clears_default", 4, false));
+        return Stream.of(Arguments.of("parameter_version_preserves_default", 0, true), Arguments.of("record_counts_preserves_default", 2, true), Arguments.of("blob_policy_clears_default", 4, false));
     }
     
     private static Stream<Arguments> earlyRejectedCreateCases() {

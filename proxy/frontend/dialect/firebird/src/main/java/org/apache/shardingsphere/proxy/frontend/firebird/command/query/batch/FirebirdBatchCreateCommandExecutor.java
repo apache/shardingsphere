@@ -208,8 +208,7 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
         }
         
         private static void validateWireIntegerLength(final int tag, final int valueLength) {
-            ShardingSpherePreconditions.checkState(valueLength <= INTEGER_VALUE_LENGTH,
-                    () -> new DatabaseProtocolException("Invalid batch parameter integer length for tag %d: %d", tag, valueLength));
+            ShardingSpherePreconditions.checkState(valueLength <= INTEGER_VALUE_LENGTH, () -> new DatabaseProtocolException("Invalid batch parameter integer length for tag %d: %d", tag, valueLength));
         }
     }
 }

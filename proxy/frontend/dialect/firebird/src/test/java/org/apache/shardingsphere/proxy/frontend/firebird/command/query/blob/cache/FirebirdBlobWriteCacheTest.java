@@ -122,6 +122,12 @@ class FirebirdBlobWriteCacheTest {
         assertFalse(getHandleCache().containsKey(1));
     }
     
+    private void registerClosedBlob(final int connectionId, final int blobHandle, final long blobId, final int transactionId, final byte[] data) {
+        CACHE.registerBlob(connectionId, blobHandle, blobId, transactionId, false);
+        CACHE.appendSegment(connectionId, blobHandle, data);
+        CACHE.closeWrite(connectionId, blobHandle);
+    }
+    
     @Test
     void assertUnregisterConnectionWhenReleaseFails() throws IOException {
         byte[] expectedData = new byte[]{1, 2, 3};
@@ -214,7 +220,7 @@ class FirebirdBlobWriteCacheTest {
             Future<Optional<byte[]>> actualOtherData = executor.submit(() -> CACHE.useBlobData(2, 22L, 32));
             assertThat(actualOtherData.get(5, TimeUnit.SECONDS).get(), is(expectedData));
             continueAccess.countDown();
-            actualData.get(5, TimeUnit.SECONDS).ifPresent(actual -> assertThat(actual, is(expectedData)));
+            actualData.get(5, TimeUnit.SECONDS).ifPresent(optional -> assertThat(optional, is(expectedData)));
             unregister.get(5, TimeUnit.SECONDS);
             assertFalse(getIdCache().containsKey(1));
             assertFalse(getHandleCache().containsKey(1));
@@ -234,12 +240,6 @@ class FirebirdBlobWriteCacheTest {
                 }
             }
         }
-    }
-    
-    private void registerClosedBlob(final int connectionId, final int blobHandle, final long blobId, final int transactionId, final byte[] data) {
-        CACHE.registerBlob(connectionId, blobHandle, blobId, transactionId, false);
-        CACHE.appendSegment(connectionId, blobHandle, data);
-        CACHE.closeWrite(connectionId, blobHandle);
     }
     
     @SneakyThrows(IllegalAccessException.class)

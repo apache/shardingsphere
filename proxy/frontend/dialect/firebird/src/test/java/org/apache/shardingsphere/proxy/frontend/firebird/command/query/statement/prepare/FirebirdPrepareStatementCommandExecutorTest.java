@@ -89,7 +89,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.MockedConstruction;
-import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
@@ -117,14 +116,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
-@StaticMockSettings(ProxyContext.class)
+@StaticMockSettings({ProxyContext.class, DataTypeRegistry.class})
 @MockitoSettings(strictness = Strictness.LENIENT)
 class FirebirdPrepareStatementCommandExecutorTest {
     
@@ -462,10 +460,8 @@ class FirebirdPrepareStatementCommandExecutorTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("castParameterInfoArguments")
     void assertPrepareCastParametersForBatch(final String name, final String sql, final boolean describeBind, final boolean noInfo, final int blobColumnIndex) throws Exception {
-        try (MockedStatic<DataTypeRegistry> dataTypes = mockStatic(DataTypeRegistry.class)) {
-            dataTypes.when(() -> DataTypeRegistry.getDataType("Firebird", "INTEGER")).thenReturn(Optional.of(Types.INTEGER));
-            assertPrepareParamsForBatch(sql, describeBind, noInfo, blobColumnIndex);
-        }
+        when(DataTypeRegistry.getDataType("Firebird", "INTEGER")).thenReturn(Optional.of(Types.INTEGER));
+        assertPrepareParamsForBatch(sql, describeBind, noInfo, blobColumnIndex);
     }
     
     private static Stream<Arguments> castParameterInfoArguments() {

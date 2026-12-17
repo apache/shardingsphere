@@ -116,6 +116,10 @@ class FirebirdBatchStatementTest {
         assertThat(batchStatement.getBlobBuffer().iterator().next(), is(new byte[]{0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0}));
     }
     
+    private static ByteBuf createBlobHeader(final long batchBlobId, final int blobLength, final int bpbLength) {
+        return Unpooled.buffer().writeLong(batchBlobId).writeInt(blobLength).writeInt(bpbLength);
+    }
+    
     @Test
     void assertAppendBlobStreamAtBufferLimit() {
         FirebirdBatchStatement batchStatement = new FirebirdBatchStatement(32, Collections.emptyList(), 16L);
@@ -500,9 +504,5 @@ class FirebirdBatchStatementTest {
         assertThat(otherBatchStatement.getBlobIds(), is(Collections.singletonMap(1L, 3L)));
         assertThat(batchStatement.getAlignedMessageLength(), is(16));
         assertThat(otherBatchStatement.getAlignedMessageLength(), is(0));
-    }
-    
-    private static ByteBuf createBlobHeader(final long batchBlobId, final int blobLength, final int bpbLength) {
-        return Unpooled.buffer().writeLong(batchBlobId).writeInt(blobLength).writeInt(bpbLength);
     }
 }

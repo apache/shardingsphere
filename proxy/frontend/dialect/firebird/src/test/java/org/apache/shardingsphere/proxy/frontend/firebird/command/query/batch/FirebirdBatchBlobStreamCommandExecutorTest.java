@@ -131,7 +131,6 @@ class FirebirdBatchBlobStreamCommandExecutorTest {
     void assertExecuteWithEmptyStreamWithoutBlobPolicy() {
         manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID,
                 Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.LONG, Integer.BYTES, 0, 0)), 64L, false, false, false);
-        when(packet.getLength()).thenReturn(0L);
         Collection<DatabasePacket> actual = new FirebirdBatchBlobStreamCommandExecutor(packet, connectionSession).execute();
         assertThat(actual.iterator().next(), isA(FirebirdGenericResponsePacket.class));
         FirebirdBatchStatement actualBatchStatement = manager.getBatchStatement(CONNECTION_ID, STATEMENT_ID);
