@@ -20,15 +20,14 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.statemen
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
-import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrIdException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidStatementHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidTransactionHandleException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.execute.FirebirdExecuteStatementPacket;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.execute.protocol.FirebirdBlobBinaryProtocolValue;
 import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdGenericResponsePacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdSQLResponsePacket;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.aware.ParameterAware;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
@@ -44,7 +43,7 @@ import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.command.executor.ResponseType;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdServerPreparedStatement;
-import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.cache.FirebirdBlobWriteCache;
+import org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.FirebirdBlobContentResolver;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.FirebirdBinaryRowBuilder;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.FirebirdStatementResourceCleaner;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.fetch.FirebirdFetchStatementCache;
@@ -114,33 +113,17 @@ public final class FirebirdExecuteStatementCommandExecutor implements CommandExe
         return proxyBackendHandler.execute();
     }
     
+    @HighFrequencyInvocation
     private void bindBlobParameters(final List<Object> params) {
         List<FirebirdBinaryColumnType> parameterTypes = packet.getParameterTypes();
-        int transactionId = FirebirdTransactionIdGenerator.getInstance().resolveTransactionId(connectionSession.getConnectionId(), packet.getTransactionId());
+        int connectionId = connectionSession.getConnectionId();
+        int transactionId = FirebirdTransactionIdGenerator.getInstance().resolveTransactionId(connectionId, packet.getTransactionId());
         int paramCount = Math.min(parameterTypes.size(), params.size());
         for (int i = 0; i < paramCount; i++) {
-            if (parameterTypes.get(i) != FirebirdBinaryColumnType.BLOB) {
-                continue;
+            if (FirebirdBinaryColumnType.BLOB == parameterTypes.get(i)) {
+                Object value = params.get(i);
+                params.set(i, value instanceof Long ? FirebirdBlobContentResolver.resolve(connectionId, transactionId, (Long) value) : null);
             }
-            Object paramValue = params.get(i);
-            if (!(paramValue instanceof Long)) {
-                params.set(i, null);
-                continue;
-            }
-            long blobId = (Long) paramValue;
-            if (0L == blobId) {
-                params.set(i, new byte[0]);
-                continue;
-            }
-            if (blobId < 0L) {
-                byte[] resultBlobContent = FirebirdBlobBinaryProtocolValue.getBlobContent(connectionSession.getConnectionId(), blobId);
-                ShardingSpherePreconditions.checkNotNull(resultBlobContent, () -> new InvalidSegstrIdException(blobId));
-                params.set(i, resultBlobContent);
-                continue;
-            }
-            ShardingSpherePreconditions.checkState(FirebirdBlobWriteCache.getInstance().isClosedInTransaction(connectionSession.getConnectionId(), transactionId, blobId),
-                    () -> new InvalidSegstrIdException(blobId));
-            params.set(i, FirebirdBlobWriteCache.getInstance().getBlobData(connectionSession.getConnectionId(), blobId).get());
         }
     }
     

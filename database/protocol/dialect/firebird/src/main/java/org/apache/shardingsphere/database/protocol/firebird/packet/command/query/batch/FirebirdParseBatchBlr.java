@@ -21,7 +21,6 @@ import io.netty.buffer.ByteBuf;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.firebirdsql.gds.BlrConstants;
@@ -45,26 +44,19 @@ public final class FirebirdParseBatchBlr {
     private final int netLength;
     
     /**
-     * Parse a BLR message buffer into its message format and validate that every field is supported.
+     * Parse a batch BLR message format.
      *
      * @param blr BLR buffer
      * @param blrLength BLR length
      * @return parsed message format
      * @throws IllegalArgumentException when BLR format is structurally invalid
-     * @throws DatabaseProtocolException when BLR contains a field type that batch operations do not support yet
      */
     public static FirebirdParseBatchBlr parse(final ByteBuf blr, final int blrLength) {
-        FirebirdParseBatchBlr result = parseForFraming(blr, blrLength);
-        validateSupported(result.fields);
-        return result;
+        return parseForFraming(blr, blrLength);
     }
     
     /**
-     * Parse a BLR message buffer into its message format for codec framing only, without semantic support validation.
-     *
-     * <p>Used by the packet codec to split a coalesced {@code BATCH_CREATE + BATCH_MSG} frame. Semantically unsupported
-     * but structurally valid fields (such as BLOB) are returned as descriptors instead of being rejected here, so that the
-     * rejection happens later on the command/error path rather than as a codec-level channel close.</p>
+     * Parse the BLR message format for framing coalesced batch packets.
      *
      * @param blr BLR buffer
      * @param blrLength BLR length
@@ -97,13 +89,6 @@ public final class FirebirdParseBatchBlr {
     
     private static int remainingWithinBlr(final ByteBuf buffer, final int startReaderIndex, final int blrLength) {
         return blrLength - (buffer.readerIndex() - startReaderIndex);
-    }
-    
-    private static void validateSupported(final List<FirebirdBatchColumnDescriptor> fields) {
-        for (FirebirdBatchColumnDescriptor each : fields) {
-            // TODO Implement BATCH_REGBLOB, BATCH_BLOB_STREAM and BATCH_SET_BPB before accepting BLOB fields.
-            ShardingSpherePreconditions.checkState(FirebirdBinaryColumnType.BLOB != each.getType(), () -> new DatabaseProtocolException("BLOB fields are not supported in Firebird batch operations"));
-        }
     }
     
     private static FirebirdParseBatchBlr parseFormat(final ByteBuf buffer) {
