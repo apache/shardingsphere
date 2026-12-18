@@ -23,6 +23,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLRecordsInfo;
 import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdGenericResponsePacket;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.proxy.backend.connector.records.ExecutionRecordCounts;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdServerPreparedStatement;
@@ -54,8 +55,12 @@ public final class FirebirdSQLInfoExecutor implements CommandExecutor {
         if (null == preparedStatement) {
             return new FirebirdSQLRecordsInfo(0L, 0L, 0L);
         }
-        long affectedRows = preparedStatement.getAffectedRows();
         SQLStatement sqlStatement = preparedStatement.getSqlStatementContext().getSqlStatement();
+        if (sqlStatement instanceof InsertStatement && ((InsertStatement) sqlStatement).isUpdateOrInsert()) {
+            ExecutionRecordCounts recordCounts = preparedStatement.getExecutionRecordCounts();
+            return new FirebirdSQLRecordsInfo(recordCounts.getInserted(), recordCounts.getUpdated(), 0L);
+        }
+        long affectedRows = preparedStatement.getAffectedRows();
         long insertCount = sqlStatement instanceof InsertStatement ? affectedRows : 0L;
         long updateCount = sqlStatement instanceof UpdateStatement ? affectedRows : 0L;
         long deleteCount = sqlStatement instanceof DeleteStatement ? affectedRows : 0L;

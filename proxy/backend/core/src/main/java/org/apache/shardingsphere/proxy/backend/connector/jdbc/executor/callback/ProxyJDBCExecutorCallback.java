@@ -32,9 +32,12 @@ import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaDa
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.proxy.backend.connector.DatabaseProxyConnector;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJdbcQueryResultFactory;
+import org.apache.shardingsphere.proxy.backend.connector.records.DialectExecutionRecordCounts;
+import org.apache.shardingsphere.proxy.backend.connector.records.ExecutionRecordCounts;
 import org.apache.shardingsphere.proxy.backend.connector.sane.DialectSaneQueryResultEngine;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -60,6 +63,8 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
     
     private final boolean fetchMetaData;
     
+    private final boolean updateOrInsert;
+    
     private final Optional<DialectJdbcQueryResultFactory> queryResultFactory;
     
     private boolean hasMetaData;
@@ -72,6 +77,7 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
         this.databaseProxyConnector = databaseProxyConnector;
         this.isReturnGeneratedKeys = isReturnGeneratedKeys;
         this.fetchMetaData = fetchMetaData;
+        updateOrInsert = sqlStatement instanceof InsertStatement && ((InsertStatement) sqlStatement).isUpdateOrInsert();
         queryResultFactory = queryResultFactorySelector.apply(protocolType);
     }
     
@@ -86,8 +92,13 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
             return createQueryResult(resultSet, connectionMode, storageType);
         }
         int updateCount = Math.max(statement.getUpdateCount(), 0);
+        Optional<ExecutionRecordCounts> recordCounts = updateOrInsert ? findExecutionRecordCounts(statement, storageType) : Optional.empty();
         Number generatedKey = isReturnGeneratedKeys ? getGeneratedKey(statement) : 0L;
-        return generatedKey instanceof BigInteger ? new UpdateResult(updateCount, (BigInteger) generatedKey) : new UpdateResult(updateCount, generatedKey.longValue());
+        UpdateResult result = generatedKey instanceof BigInteger ? new UpdateResult(updateCount, (BigInteger) generatedKey) : new UpdateResult(updateCount, generatedKey.longValue());
+        if (recordCounts.isPresent()) {
+            databaseProxyConnector.add(result, recordCounts.get());
+        }
+        return result;
     }
     
     protected abstract boolean execute(String sql, Statement statement, boolean isReturnGeneratedKeys) throws SQLException;
@@ -101,6 +112,11 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
             }
         }
         return ConnectionMode.MEMORY_STRICTLY == connectionMode ? new JDBCStreamQueryResult(resultSet, storageType, true) : new JDBCMemoryQueryResult(resultSet, storageType, true);
+    }
+    
+    private Optional<ExecutionRecordCounts> findExecutionRecordCounts(final Statement statement, final DatabaseType storageType) throws SQLException {
+        Optional<DialectExecutionRecordCounts> dialectRecordCounts = DatabaseTypedSPILoader.findService(DialectExecutionRecordCounts.class, storageType);
+        return dialectRecordCounts.isPresent() ? Optional.of(dialectRecordCounts.get().getRecordCounts(statement)) : Optional.empty();
     }
     
     private Number getGeneratedKey(final Statement statement) throws SQLException {

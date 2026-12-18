@@ -36,6 +36,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.generic.Fireb
 import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdSQLResponsePacket;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.infra.binder.context.statement.type.dml.InsertStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.UpdateStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
@@ -47,7 +48,9 @@ import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.proxy.backend.connector.DatabaseProxyConnector;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyBackendTransactionManager;
+import org.apache.shardingsphere.proxy.backend.connector.records.ExecutionRecordCounts;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandlerFactory;
@@ -72,6 +75,7 @@ import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.transaction.FirebirdCommitTransactionCommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.transaction.FirebirdRollbackTransactionCommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.transaction.FirebirdTransactionIdGenerator;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
@@ -95,6 +99,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Properties;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -131,6 +136,9 @@ class FirebirdExecuteStatementCommandExecutorTest {
     private ProxyBackendHandler proxyBackendHandler;
     
     @Mock
+    private DatabaseProxyConnector databaseProxyConnector;
+    
+    @Mock
     private ConnectionContext connectionContext;
     
     @Mock
@@ -141,6 +149,9 @@ class FirebirdExecuteStatementCommandExecutorTest {
     
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     private SelectStatementContext selectContext;
+    
+    @Mock(answer = Answers.RETURNS_DEEP_STUBS)
+    private InsertStatementContext updateOrInsertContext;
     
     private FirebirdExecuteStatementCommandExecutor executor;
     
@@ -167,6 +178,9 @@ class FirebirdExecuteStatementCommandExecutorTest {
         registry.addPreparedStatement(1, new FirebirdServerPreparedStatement("SELECT * FROM tbl", selectContext, new HintValueContext()));
         when(updateContext.getSqlStatement()).thenReturn(UpdateStatement.builder().databaseType(DATABASE_TYPE).build());
         registry.addPreparedStatement(2, new FirebirdServerPreparedStatement("UPDATE tbl SET col=1", updateContext, new HintValueContext()));
+        InsertStatement updateOrInsertStatement = InsertStatement.builder().databaseType(DATABASE_TYPE).updateOrInsert(true).build();
+        when(updateOrInsertContext.getSqlStatement()).thenReturn(updateOrInsertStatement);
+        registry.addPreparedStatement(3, new FirebirdServerPreparedStatement("UPDATE OR INSERT INTO tbl (id) VALUES (?)", updateOrInsertContext, new HintValueContext()));
     }
     
     @AfterEach
@@ -231,6 +245,35 @@ class FirebirdExecuteStatementCommandExecutorTest {
         assertNull(FirebirdFetchStatementCache.getInstance().getFetchBackendHandler(CONNECTION_ID, STATEMENT_ID));
         verify(connectionSession).beginPreparedStatementCache(FirebirdStatementResourceCleaner.createPreparedStatementCacheKey(2));
         verify(connectionSession).finishPreparedStatementCache();
+    }
+    
+    @Test
+    void assertIsUpdateResponseWithUpdateOrInsertRecordCounts() throws SQLException {
+        when(packet.getStatementId()).thenReturn(3);
+        executor = new FirebirdExecuteStatementCommandExecutor(packet, connectionSession);
+        UpdateResponseHeader responseHeader = new UpdateResponseHeader(updateOrInsertContext.getSqlStatement(), Collections.singleton(new UpdateResult(1, 0L)));
+        when(databaseProxyConnector.execute()).thenReturn(responseHeader);
+        when(databaseProxyConnector.getExecutionRecordCounts()).thenReturn(Optional.of(new ExecutionRecordCounts(0L, 1L)));
+        when(ProxyBackendHandlerFactory.newInstance(eq(DATABASE_TYPE), any(QueryContext.class), eq(connectionSession), eq(true))).thenReturn(databaseProxyConnector);
+        executor.execute();
+        FirebirdServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(3);
+        assertThat(preparedStatement.getAffectedRows(), is(1L));
+        assertThat(preparedStatement.getExecutionRecordCounts().getInserted(), is(0L));
+        assertThat(preparedStatement.getExecutionRecordCounts().getUpdated(), is(1L));
+    }
+    
+    @Test
+    void assertIsUpdateResponseWithUpdateOrInsertWithoutRecordCounts() throws SQLException {
+        when(packet.getStatementId()).thenReturn(3);
+        executor = new FirebirdExecuteStatementCommandExecutor(packet, connectionSession);
+        UpdateResponseHeader responseHeader = new UpdateResponseHeader(updateOrInsertContext.getSqlStatement(), Collections.singleton(new UpdateResult(1, 0L)));
+        when(databaseProxyConnector.execute()).thenReturn(responseHeader);
+        when(databaseProxyConnector.getExecutionRecordCounts()).thenReturn(Optional.empty());
+        when(ProxyBackendHandlerFactory.newInstance(eq(DATABASE_TYPE), any(QueryContext.class), eq(connectionSession), eq(true))).thenReturn(databaseProxyConnector);
+        executor.execute();
+        FirebirdServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(3);
+        assertThat(preparedStatement.getExecutionRecordCounts().getInserted(), is(1L));
+        assertThat(preparedStatement.getExecutionRecordCounts().getUpdated(), is(0L));
     }
     
     @Test

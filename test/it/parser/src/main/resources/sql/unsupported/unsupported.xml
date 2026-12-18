@@ -26,6 +26,14 @@
     <sql-case id="unsupported_firebird_blob_subtype_with_negative_fraction" value="CREATE TABLE t_blob (payload BLOB SUB_TYPE -1.5)" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_firebird_blob_abbreviated_subtype_with_negative_fraction" value="CREATE TABLE t_blob (payload BLOB(,-1.5))" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_firebird_blob_segment_and_subtype_with_negative_fraction" value="CREATE TABLE t_blob (payload BLOB(80,-1.5))" db-types="Firebird" case-types="literal" />
+    <sql-case id="unsupported_firebird_update_or_insert_with_returning" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (1, 2) RETURNING id" db-types="Firebird" case-types="literal" />
+    <sql-case id="unsupported_firebird_update_or_insert_with_multiple_rows" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (1, 2), (3, 4)" db-types="Firebird" case-types="literal" />
+    <sql-case id="unsupported_firebird_update_or_insert_with_value_keyword" value="UPDATE OR INSERT INTO t_order (id, status) VALUE (1, 2)" db-types="Firebird" case-types="literal" />
+    <sql-case id="unsupported_firebird_update_or_insert_with_column_list_without_parentheses" value="UPDATE OR INSERT INTO t_order id VALUES (1)" db-types="Firebird" case-types="literal" />
+    <sql-case id="unsupported_firebird_update_or_insert_with_column_list_without_closing_parenthesis" value="UPDATE OR INSERT INTO t_order (id VALUES (1)" db-types="Firebird" case-types="literal" />
+    <sql-case id="unsupported_firebird_update_or_insert_with_column_list_without_opening_parenthesis" value="UPDATE OR INSERT INTO t_order id) VALUES (1)" db-types="Firebird" case-types="literal" />
+    <sql-case id="unsupported_firebird_update_or_insert_with_empty_values" value="UPDATE OR INSERT INTO t_order VALUES ()" db-types="Firebird" case-types="literal" />
+    <sql-case id="unsupported_firebird_update_or_insert_with_matching" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (1, 2) MATCHING (id)" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_firebird_blob_subtype_with_negative_exponent" value="CREATE TABLE t_blob (payload BLOB SUB_TYPE -1e+2)" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_show_table_metadata_with_single_quoted_table_name" value="SHOW TABLE METADATA 'T_ORDER'" db-types="ShardingSphere" />
     <sql-case id="unsupported_refresh_table_metadata_with_single_quoted_table_name" value="REFRESH TABLE METADATA 'T_ORDER'" db-types="ShardingSphere" />

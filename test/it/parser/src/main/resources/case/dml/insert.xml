@@ -4812,6 +4812,57 @@
         </values>
     </insert>
 
+    <insert sql-case-id="update_or_insert_with_parameters_firebird" update-or-insert="true" parameters="1, 2">
+        <table name="t_order" start-index="22" stop-index="28" />
+        <columns start-index="30" stop-index="41">
+            <column name="id" start-index="31" stop-index="32" />
+            <column name="status" start-index="35" stop-index="40" />
+        </columns>
+        <values>
+            <value>
+                <assignment-value>
+                    <parameter-marker-expression parameter-index="0" start-index="51" stop-index="51" />
+                </assignment-value>
+                <assignment-value>
+                    <parameter-marker-expression parameter-index="1" start-index="54" stop-index="54" />
+                </assignment-value>
+            </value>
+        </values>
+    </insert>
+
+    <insert sql-case-id="update_or_insert_with_literals_firebird" update-or-insert="true">
+        <table name="t_order" start-index="22" stop-index="28" />
+        <columns start-index="30" stop-index="41">
+            <column name="id" start-index="31" stop-index="32" />
+            <column name="status" start-index="35" stop-index="40" />
+        </columns>
+        <values>
+            <value>
+                <assignment-value>
+                    <literal-expression value="1" start-index="51" stop-index="51" />
+                </assignment-value>
+                <assignment-value>
+                    <literal-expression value="init" start-index="54" stop-index="59" />
+                </assignment-value>
+            </value>
+        </values>
+    </insert>
+
+    <insert sql-case-id="update_or_insert_without_columns_firebird" update-or-insert="true">
+        <table name="t_order" start-index="22" stop-index="28" />
+        <columns start-index="29" stop-index="29" />
+        <values>
+            <value>
+                <assignment-value>
+                    <literal-expression value="1" start-index="38" stop-index="38" />
+                </assignment-value>
+                <assignment-value>
+                    <literal-expression value="2" start-index="41" stop-index="41" />
+                </assignment-value>
+            </value>
+        </values>
+    </insert>
+
     <insert sql-case-id="insert_with_geom_collection_function">
         <table name="t1" start-index="12" stop-index="13" />
         <columns start-index="14" stop-index="14" />
