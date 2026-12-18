@@ -25,6 +25,7 @@ import org.apache.shardingsphere.encrypt.spi.EncryptAlgorithm;
 import org.apache.shardingsphere.infra.algorithm.core.config.AlgorithmConfiguration;
 import org.apache.shardingsphere.infra.algorithm.core.context.AlgorithmSQLContext;
 import org.apache.shardingsphere.infra.algorithm.cryptographic.core.CryptographicAlgorithmValueUtils;
+import org.apache.shardingsphere.infra.executor.sql.context.NationalCharacterString;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -53,7 +54,7 @@ public final class EncryptAlgorithmEngine {
      */
     public static Object encrypt(final EncryptAlgorithm encryptAlgorithm, final Object plainValue, final AlgorithmSQLContext algorithmSQLContext,
                                  final String encoder, final boolean preferBinaryType) {
-        Object result = encryptAlgorithm.encrypt(plainValue, algorithmSQLContext);
+        Object result = encryptAlgorithm.encrypt(NationalCharacterString.unwrap(plainValue), algorithmSQLContext);
         return result instanceof byte[] && !preferBinaryType ? encode(encryptAlgorithm, (byte[]) result, encoder) : result;
     }
     
