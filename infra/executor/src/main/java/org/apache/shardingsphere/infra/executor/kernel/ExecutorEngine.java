@@ -31,6 +31,7 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 
@@ -92,7 +93,19 @@ public final class ExecutorEngine implements AutoCloseable {
                                            final ExecutorCallback<I, O> callback) throws SQLException {
         ExecutionGroup<I> firstInputs = executionGroups.next();
         Collection<Future<Collection<O>>> restResultFutures = asyncExecute(executionGroups, processId, callback);
-        return getGroupResults(syncExecute(firstInputs, processId, null == firstCallback ? callback : firstCallback), restResultFutures);
+        Collection<Exception> exceptions = new LinkedList<>();
+        List<O> result = new LinkedList<>();
+        try {
+            result.addAll(syncExecute(firstInputs, processId, null == firstCallback ? callback : firstCallback));
+        } catch (final SQLException ex) {
+            exceptions.add(ex);
+            // CHECKSTYLE:OFF
+        } catch (final RuntimeException ex) {
+            // CHECKSTYLE:ON
+            exceptions.add(ex);
+        }
+        getGroupResults(restResultFutures, result, exceptions);
+        return result;
     }
     
     private <I, O> Collection<O> syncExecute(final ExecutionGroup<I> executionGroup, final String processId, final ExecutorCallback<I, O> callback) throws SQLException {
@@ -111,24 +124,54 @@ public final class ExecutorEngine implements AutoCloseable {
         return executorServiceManager.getExecutorService().submit(() -> callback.execute(executionGroup.getInputs(), false, processId));
     }
     
-    private <O> List<O> getGroupResults(final Collection<O> firstResults, final Collection<Future<Collection<O>>> restFutures) throws SQLException {
-        List<O> result = new LinkedList<>(firstResults);
+    private <O> void getGroupResults(final Collection<Future<Collection<O>>> restFutures, final List<O> result, final Collection<Exception> exceptions) throws SQLException {
         for (Future<Collection<O>> each : restFutures) {
             try {
                 result.addAll(each.get());
             } catch (final InterruptedException ex) {
                 Thread.currentThread().interrupt();
-                return throwException(ex);
+                exceptions.add(new UnknownSQLException(ex));
+                cancelFutures(restFutures);
             } catch (final ExecutionException ex) {
-                return throwException(ex);
+                exceptions.add(toException(ex));
+            } catch (final CancellationException ignored) {
+                continue;
             }
         }
-        return result;
+        throwIfNotEmpty(exceptions);
     }
     
-    private <O> List<O> throwException(final Exception exception) throws SQLException {
-        if (exception.getCause() instanceof SQLException) {
-            throw (SQLException) exception.getCause();
+    private <O> void cancelFutures(final Collection<Future<Collection<O>>> futures) {
+        for (Future<Collection<O>> each : futures) {
+            each.cancel(true);
+        }
+    }
+    
+    private Exception toException(final ExecutionException exception) {
+        return exception.getCause() instanceof SQLException ? (SQLException) exception.getCause() : new UnknownSQLException(exception);
+    }
+    
+    private void throwIfNotEmpty(final Collection<Exception> exceptions) throws SQLException {
+        if (exceptions.isEmpty()) {
+            return;
+        }
+        Iterator<Exception> iterator = exceptions.iterator();
+        Exception primaryException = iterator.next();
+        while (iterator.hasNext()) {
+            Exception each = iterator.next();
+            if (primaryException != each) {
+                primaryException.addSuppressed(each);
+            }
+        }
+        throwException(primaryException);
+    }
+    
+    private void throwException(final Exception exception) throws SQLException {
+        if (exception instanceof SQLException) {
+            throw (SQLException) exception;
+        }
+        if (exception instanceof RuntimeException) {
+            throw (RuntimeException) exception;
         }
         throw new UnknownSQLException(exception);
     }

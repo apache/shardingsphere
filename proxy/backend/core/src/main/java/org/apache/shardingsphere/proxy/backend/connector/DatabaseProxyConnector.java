@@ -20,6 +20,7 @@ package org.apache.shardingsphere.proxy.backend.connector;
 import org.apache.shardingsphere.proxy.backend.handler.data.DatabaseProxyBackendHandler;
 
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 
 /**
@@ -40,4 +41,19 @@ public interface DatabaseProxyConnector extends DatabaseProxyBackendHandler {
      * @param resultSet result set to be added
      */
     void add(ResultSet resultSet);
+    
+    /**
+     * Cancel the execution in progress from another thread.
+     * Statements stay open and are closed by the executing thread.
+     *
+     * @throws SQLException SQL exception
+     */
+    void cancel() throws SQLException;
+    
+    /**
+     * Whether the frontend channel has disconnected.
+     *
+     * @return true if disconnected
+     */
+    boolean isDisconnected();
 }

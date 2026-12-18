@@ -169,11 +169,20 @@ class PostgreSQLCommandExecuteEngineTest {
     }
     
     @Test
-    void assertWriteQueryDataWhenChannelInactiveForQuery() throws SQLException {
+    void assertWriteQueryDataDrainsWhenChannelInactiveForQuery() throws SQLException {
         when(queryCommandExecutor.getResponseType()).thenReturn(ResponseType.QUERY);
+        when(queryCommandExecutor.next()).thenReturn(true, false);
         commandExecuteEngine.writeQueryData(channelHandlerContext, databaseConnectionManager, queryCommandExecutor, 0);
-        verify(queryCommandExecutor, never()).next();
-        verify(channelHandlerContext).write(isA(PostgreSQLCommandCompletePacket.class));
+        verify(queryCommandExecutor, times(2)).next();
+        verify(channelHandlerContext, never()).write(any());
+    }
+    
+    @Test
+    void assertWriteQueryDataSwallowsExceptionWhenChannelInactiveForQuery() throws SQLException {
+        when(queryCommandExecutor.getResponseType()).thenReturn(ResponseType.QUERY);
+        when(queryCommandExecutor.next()).thenThrow(new SQLException("killed"));
+        commandExecuteEngine.writeQueryData(channelHandlerContext, databaseConnectionManager, queryCommandExecutor, 0);
+        verify(channelHandlerContext, never()).write(any());
     }
     
     @Test
