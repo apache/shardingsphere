@@ -69,6 +69,8 @@ import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.ExprCon
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.ExtractFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.FieldLengthContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.FieldsContext;
+import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.FrameClauseContext;
+import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.FrameStartContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.FromClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.FunctionCallContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.FunctionNameContext;
@@ -284,6 +286,7 @@ import java.math.BigDecimal;
 import java.nio.CharBuffer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Collection;
 import java.util.Collections;
@@ -1462,12 +1465,26 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
             result.setOrderBySegment((OrderBySegment) visit(ctx.orderByClause()));
         }
         if (null != ctx.frameClause()) {
-            result.setFrameClause(new CommonExpressionSegment(ctx.frameClause().start.getStartIndex(), ctx.frameClause().stop.getStopIndex(), ctx.frameClause().getText(), Collections.emptyList()));
+            result.setFrameClause((ExpressionSegment) visit(ctx.frameClause()));
         }
         if (null != ctx.identifier()) {
             result.setWindowName(new IdentifierValue(ctx.identifier().getText()));
         }
         return result;
+    }
+    
+    @Override
+    public ASTNode visitFrameClause(final FrameClauseContext ctx) {
+        Collection<FrameStartContext> bounds = null == ctx.frameStart()
+                ? Arrays.asList(ctx.frameBetween().frameStart(), ctx.frameBetween().frameEnd().frameStart())
+                : Collections.singletonList(ctx.frameStart());
+        Collection<ExpressionSegment> expressions = new ArrayList<>(bounds.size());
+        for (FrameStartContext each : bounds) {
+            if (null != each.expr()) {
+                expressions.add((ExpressionSegment) visit(each.expr()));
+            }
+        }
+        return new CommonExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.getText(), expressions);
     }
     
     @Override
