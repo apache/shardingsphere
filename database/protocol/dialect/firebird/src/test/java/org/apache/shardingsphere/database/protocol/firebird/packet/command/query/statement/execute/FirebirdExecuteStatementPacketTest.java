@@ -35,6 +35,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
@@ -86,6 +87,21 @@ class FirebirdExecuteStatementPacketTest {
         assertThat(packet.getParameterTypes(), is(Collections.singletonList(expectedParameterType)));
         assertThat(packet.getParameterValues(), is(Collections.singletonList(expectedParameterValue)));
         assertNull(packet.getOutputMetadata());
+    }
+    
+    @Test
+    void assertExecuteStatementPacketWithFixedPointParameters() {
+        ByteBuf buffer = Unpooled.buffer().writeInt(FirebirdCommandPacketType.EXECUTE.getValue()).writeInt(1).writeInt(2);
+        FirebirdPacketPayload packetPayload = new FirebirdPacketPayload(buffer, StandardCharsets.UTF_8);
+        ByteBuf blr = Unpooled.buffer().writeByte(BlrConstants.blr_version5).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0).writeShortLE(8);
+        blr.writeByte(BlrConstants.blr_long).writeByte(0).writeByte(BlrConstants.blr_short).writeByte(0);
+        blr.writeByte(BlrConstants.blr_int64).writeByte(-4).writeByte(BlrConstants.blr_short).writeByte(0);
+        blr.writeByte(BlrConstants.blr_long).writeByte(-3).writeByte(BlrConstants.blr_short).writeByte(0);
+        blr.writeByte(BlrConstants.blr_short).writeByte(-2).writeByte(BlrConstants.blr_short).writeByte(0);
+        packetPayload.writeBuffer(blr.writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc));
+        buffer.writeInt(0).writeInt(1).writeByte(4).writeZero(3).writeInt(913).writeLong(12345L).writeInt(1234);
+        FirebirdExecuteStatementPacket actual = new FirebirdExecuteStatementPacket(packetPayload, FirebirdProtocolVersion.PROTOCOL_VERSION13);
+        assertThat(actual.getParameterValues(), is(Arrays.asList(913, new BigDecimal("1.2345"), null, new BigDecimal("12.34"))));
     }
     
     @Test
@@ -251,6 +267,24 @@ class FirebirdExecuteStatementPacketTest {
         FirebirdPacketPayload writePayload = mock(FirebirdPacketPayload.class);
         packet.write((PacketPayload) writePayload);
         verifyNoInteractions(writePayload);
+    }
+    
+    @Test
+    void assertGetLengthWithFixedPointAndNullParameters() {
+        ByteBuf buffer = Unpooled.buffer().writeInt(FirebirdCommandPacketType.EXECUTE.getValue()).writeInt(1).writeInt(2);
+        FirebirdPacketPayload packetPayload = new FirebirdPacketPayload(buffer, StandardCharsets.UTF_8);
+        ByteBuf blr = Unpooled.buffer().writeByte(BlrConstants.blr_version5).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0).writeShortLE(8);
+        blr.writeByte(BlrConstants.blr_int128).writeByte(-2).writeByte(BlrConstants.blr_short).writeByte(0);
+        blr.writeByte(BlrConstants.blr_int64).writeByte(-4).writeByte(BlrConstants.blr_short).writeByte(0);
+        blr.writeByte(BlrConstants.blr_text2).writeShortLE(ISCConstants.CS_BINARY).writeShortLE(3).writeZero(2);
+        blr.writeByte(BlrConstants.blr_varying).writeShortLE(12).writeByte(BlrConstants.blr_short).writeByte(0);
+        packetPayload.writeBuffer(blr.writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc));
+        buffer.writeInt(0).writeInt(1).writeByte(2).writeZero(3).writeZero(16).writeMedium(0xABCDEF).writeZero(1);
+        packetPayload.writeString("foo");
+        int expected = buffer.writerIndex();
+        buffer.writeInt(1);
+        assertThat(FirebirdExecuteStatementPacket.getLength(packetPayload, FirebirdProtocolVersion.PROTOCOL_VERSION13), is(expected));
+        assertThat(buffer.readerIndex(), is(0));
     }
     
     @Test
