@@ -39,10 +39,10 @@ import java.sql.SQLException;
 import java.util.Collections;
 
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.verify;
@@ -81,7 +81,7 @@ class DatabaseUnlockBackendHandlerTest {
         try (MockedConstruction<ProxyBackendTransactionManager> mocked = mockConstruction(ProxyBackendTransactionManager.class)) {
             ResponseHeader actual = databaseUnlockBackendHandler.execute();
             assertThat(actual, isA(UpdateResponseHeader.class));
-            assertThat(mocked.constructed().size(), is(0));
+            assertTrue(mocked.constructed().isEmpty());
             verify(connectionManager).releaseTableLocks();
         }
     }

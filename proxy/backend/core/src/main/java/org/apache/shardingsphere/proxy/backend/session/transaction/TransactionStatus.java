@@ -21,6 +21,9 @@ import lombok.Getter;
 import lombok.Setter;
 import org.apache.shardingsphere.transaction.api.TransactionType;
 
+import java.util.Collection;
+import java.util.Collections;
+
 /**
  * Transaction status.
  */
@@ -31,6 +34,8 @@ public final class TransactionStatus {
     private volatile boolean inTransaction;
     
     private volatile boolean tableLocked;
+    
+    private volatile Collection<String> tableLockedDataSourceNames = Collections.emptySet();
     
     /**
      * Judge whether in connection held transaction.

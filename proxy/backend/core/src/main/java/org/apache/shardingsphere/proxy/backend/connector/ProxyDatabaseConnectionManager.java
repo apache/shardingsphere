@@ -380,22 +380,32 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
     
     /**
      * Release table locks held by connections of the current session.
+     * Only connections of the data sources that were locked by the session receive the unlock statement.
      *
      * @return exceptions occurred during releasing table locks
      */
     public Collection<SQLException> releaseTableLocks() {
         Collection<SQLException> result = new LinkedList<>();
+        Collection<String> lockedDataSourceNames = connectionSession.getTransactionStatus().getTableLockedDataSourceNames();
         synchronized (cachedConnections) {
-            for (Connection each : cachedConnections.values()) {
-                try (Statement statement = each.createStatement()) {
+            for (Entry<String, Connection> entry : cachedConnections.entries()) {
+                if (!lockedDataSourceNames.contains(getDataSourceNameOfCacheKey(entry.getKey()))) {
+                    continue;
+                }
+                try (Statement statement = entry.getValue().createStatement()) {
                     statement.execute("UNLOCK TABLES");
                 } catch (final SQLException ex) {
                     result.add(ex);
                 }
             }
         }
+        connectionSession.getTransactionStatus().setTableLockedDataSourceNames(Collections.emptySet());
         connectionSession.getTransactionStatus().setTableLocked(false);
         return result;
+    }
+    
+    private String getDataSourceNameOfCacheKey(final String cacheKey) {
+        return cacheKey.split("\\.", 2)[1];
     }
     
     /**

@@ -75,7 +75,7 @@ class SetAutoCommitProxyBackendHandlerTest {
     
     @Test
     void assertExecuteRestoresAutoCommitWhenTableLocked() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false);
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false);
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setTableLocked(true);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
@@ -96,7 +96,7 @@ class SetAutoCommitProxyBackendHandlerTest {
     
     @Test
     void assertExecuteWithoutRestoreWhenTableLockedInTransaction() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false);
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false);
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setTableLocked(true);
         transactionStatus.setInTransaction(true);

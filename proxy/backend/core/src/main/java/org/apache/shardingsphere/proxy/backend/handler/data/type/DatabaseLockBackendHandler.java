@@ -68,6 +68,7 @@ public final class DatabaseLockBackendHandler implements DatabaseProxyBackendHan
         LockStatement lockStatement = (LockStatement) queryContext.getSqlStatementContext().getSqlStatement();
         connectionSession.getDatabaseConnectionManager().releaseTableLocks();
         Map<String, String> lockSQLs = createLockTableSQLs(lockStatement);
+        connectionSession.getTransactionStatus().setTableLockedDataSourceNames(new LinkedHashSet<>(lockSQLs.keySet()));
         try {
             for (Entry<String, String> entry : lockSQLs.entrySet()) {
                 executeLock(entry.getKey(), entry.getValue());
@@ -169,7 +170,7 @@ public final class DatabaseLockBackendHandler implements DatabaseProxyBackendHan
     
     private String getPhysicalDataSourceName(final String dataSourceName, final Map<String, String> dataSourceMappings) {
         String result = dataSourceMappings.getOrDefault(dataSourceName, dataSourceName);
-        ShardingSpherePreconditions.checkState(queryContext.getUsedDatabase().getResourceMetaData().getStorageUnits().containsKey(result),
+        ShardingSpherePreconditions.checkContainsKey(queryContext.getUsedDatabase().getResourceMetaData().getStorageUnits(), result,
                 () -> new UnsupportedSQLOperationException(String.format("LOCK TABLES can not resolve data source `%s`", dataSourceName)));
         return result;
     }

@@ -261,7 +261,6 @@ class ProxyDatabaseConnectionManagerTest {
         Multimap<String, Connection> cachedConnections = (Multimap<String, Connection>) Plugins.getMemberAccessor()
                 .get(ProxyDatabaseConnectionManager.class.getDeclaredField("cachedConnections"), databaseConnectionManager);
         Connection connection = prepareCachedConnections();
-        cachedConnections.put("ignoredDataSourceName", connection);
         databaseConnectionManager.closeConnections(false);
         verify(connection).close();
         assertTrue(cachedConnections.isEmpty());
@@ -617,6 +616,7 @@ class ProxyDatabaseConnectionManagerTest {
     @Test
     void assertCloseConnectionsReleasesTableLocks() throws SQLException {
         connectionSession.getTransactionStatus().setTableLocked(true);
+        connectionSession.getTransactionStatus().setTableLockedDataSourceNames(Collections.singleton("ignoredDataSourceName"));
         Connection connection = prepareCachedConnections();
         Statement statement = mock(Statement.class);
         when(connection.createStatement()).thenReturn(statement);
@@ -629,6 +629,7 @@ class ProxyDatabaseConnectionManagerTest {
     @Test
     void assertReleaseTableLocks() throws SQLException {
         connectionSession.getTransactionStatus().setTableLocked(true);
+        connectionSession.getTransactionStatus().setTableLockedDataSourceNames(Collections.singleton("ignoredDataSourceName"));
         Connection connection = prepareCachedConnections();
         Statement statement = mock(Statement.class);
         when(connection.createStatement()).thenReturn(statement);
@@ -641,6 +642,7 @@ class ProxyDatabaseConnectionManagerTest {
     @Test
     void assertReleaseTableLocksWithException() throws SQLException {
         connectionSession.getTransactionStatus().setTableLocked(true);
+        connectionSession.getTransactionStatus().setTableLockedDataSourceNames(Collections.singleton("ignoredDataSourceName"));
         Connection connection = prepareCachedConnections();
         Statement statement = mock(Statement.class);
         SQLException expectedException = new SQLException("");
@@ -649,6 +651,21 @@ class ProxyDatabaseConnectionManagerTest {
         Collection<SQLException> actual = databaseConnectionManager.releaseTableLocks();
         assertThat(actual.size(), is(1));
         assertThat(actual.iterator().next(), sameInstance(expectedException));
+        assertFalse(connectionSession.getTransactionStatus().isTableLocked());
+    }
+    
+    @Test
+    void assertReleaseTableLocksIgnoresDataSourcesNotLocked() throws SQLException {
+        connectionSession.getTransactionStatus().setTableLocked(true);
+        connectionSession.getTransactionStatus().setTableLockedDataSourceNames(Collections.singleton("ignoredDataSourceName"));
+        Connection lockedConnection = prepareCachedConnections();
+        Statement lockedStatement = mock(Statement.class);
+        when(lockedConnection.createStatement()).thenReturn(lockedStatement);
+        Connection otherConnection = prepareCachedConnections("otherDataSourceName");
+        Collection<SQLException> actual = databaseConnectionManager.releaseTableLocks();
+        assertTrue(actual.isEmpty());
+        verify(lockedStatement).execute("UNLOCK TABLES");
+        verify(otherConnection, never()).createStatement();
         assertFalse(connectionSession.getTransactionStatus().isTableLocked());
     }
     
@@ -673,6 +690,7 @@ class ProxyDatabaseConnectionManagerTest {
     void assertCloseConnectionsRollsBackBeforeReleasingTableLocks() throws SQLException {
         connectionSession.getTransactionStatus().setInTransaction(true);
         connectionSession.getTransactionStatus().setTableLocked(true);
+        connectionSession.getTransactionStatus().setTableLockedDataSourceNames(Collections.singleton("ignoredDataSourceName"));
         Connection connection = prepareCachedConnections();
         Statement statement = mock(Statement.class);
         when(connection.createStatement()).thenReturn(statement);
@@ -758,13 +776,17 @@ class ProxyDatabaseConnectionManagerTest {
         verify(cachedConnection).rollback();
     }
     
+    private Connection prepareCachedConnections() {
+        return prepareCachedConnections("ignoredDataSourceName");
+    }
+    
     @SuppressWarnings("unchecked")
     @SneakyThrows(ReflectiveOperationException.class)
-    private Connection prepareCachedConnections() {
+    private Connection prepareCachedConnections(final String dataSourceName) {
         Multimap<String, Connection> cachedConnections = (Multimap<String, Connection>) Plugins.getMemberAccessor()
                 .get(ProxyDatabaseConnectionManager.class.getDeclaredField("cachedConnections"), databaseConnectionManager);
         Connection connection = mock(Connection.class);
-        cachedConnections.put("ignoredDataSourceName", connection);
+        cachedConnections.put(connectionSession.getUsedDatabaseName().toLowerCase() + "." + dataSourceName, connection);
         return connection;
     }
     

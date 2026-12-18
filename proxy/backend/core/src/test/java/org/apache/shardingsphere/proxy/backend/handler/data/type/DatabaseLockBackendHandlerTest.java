@@ -59,6 +59,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -148,6 +149,7 @@ class DatabaseLockBackendHandlerTest {
             verify(connectionManager).releaseTableLocks();
             verify(statement).execute("LOCK TABLES t_order_0 READ, t_order_1 READ");
             assertTrue(transactionStatus.isTableLocked());
+            assertThat(transactionStatus.getTableLockedDataSourceNames(), is(Collections.singleton(DATA_SOURCE_NAME)));
         }
     }
     
@@ -319,5 +321,6 @@ class DatabaseLockBackendHandlerTest {
         transactionStatus.setInTransaction(true);
         assertThrows(UnsupportedSQLOperationException.class, () -> databaseLockBackendHandler.execute());
         verify(connectionManager, never()).releaseTableLocks();
+        assertTrue(transactionStatus.getTableLockedDataSourceNames().isEmpty());
     }
 }
