@@ -86,11 +86,28 @@ class FirebirdReturnColumnPacketTest {
         verify(payload).writeInt4LE(expectedLength);
     }
     
+    @Test
+    void assertWriteLengthWithNullColumnLength() {
+        FirebirdReturnColumnPacket packet = createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.LENGTH), Types.VARCHAR, null, false, null);
+        packet.write(payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getLength());
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertWriteSubTypeArguments")
     void assertWriteSubType(final String name, final int dataType, final boolean blobColumn, final Integer blobSubType, final int expectedSubType) {
         createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.SUB_TYPE), dataType, null, blobColumn, blobSubType).write((PacketPayload) payload);
         verify(payload).writeInt4LE(expectedSubType);
+    }
+    
+    @Test
+    void assertWriteScale() {
+        ShardingSphereColumn column = new ShardingSphereColumn("col", Types.NUMERIC, false, false, false, true, false, true);
+        ShardingSphereTable table = new ShardingSphereTable("tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
+        FirebirdReturnColumnPacket packet = new FirebirdReturnColumnPacket(
+                Collections.singletonList(FirebirdSQLInfoPacketType.SCALE), 1, table, column, "t", "c", "o", null, false, null, -1);
+        packet.write(payload);
+        verify(payload).writeInt4LE(-1);
     }
     
     @Test
