@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction;
 
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.session.connection.transaction.TransactionConnectionContext;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
@@ -105,43 +106,52 @@ public final class ProxyBackendTransactionManager {
      *
      * @throws SQLException SQL exception
      */
+    @HighFrequencyInvocation
     public void commit() throws SQLException {
         if (!connection.getConnectionSession().getTransactionStatus().isInTransaction()) {
             return;
         }
         DatabaseType databaseType = ProxyContext.getInstance().getContextManager().getDatabaseType();
-        boolean isNeedLock = isNeedLockWhenCommit();
-        if (isNeedLock) {
-            // FIXME if timeout when lock required, TSO not assigned, but commit will continue, solution is use redis lock in impl to instead of reg center's lock. #35041
-            ProxyContext.getInstance().getContextManager().getExclusiveOperatorEngine().operate(new TransactionCommitOperation(), 200L, () -> commit(databaseType));
-        } else {
-            commit(databaseType);
+        int beforeCommitHookCount = 0;
+        try {
+            for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
+                entry.getValue().beforeCommit(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
+                beforeCommitHookCount++;
+            }
+        } finally {
+            if (beforeCommitHookCount < transactionHooks.size()) {
+                callAfterCommitHooks(transactionHooks.keySet().iterator(), beforeCommitHookCount, databaseType);
+            }
+        }
+        try {
+            commitWithAfterCommitHooks(databaseType);
+        } finally {
+            clear();
         }
     }
     
-    private void commit(final DatabaseType databaseType) throws SQLException {
+    private void callAfterCommitHooks(final Iterator<ShardingSphereRule> rules, final int hookCount, final DatabaseType databaseType) {
+        if (0 == hookCount) {
+            return;
+        }
+        ShardingSphereRule rule = rules.next();
         try {
-            // FIXME if timeout when lock required, TSO not assigned, but commit will continue, solution is use redis lock in impl to instead of reg center's lock. #35041
-            for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
-                entry.getValue().beforeCommit(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
-            }
+            transactionHooks.get(rule).afterCommit(rule, databaseType, connection.getCachedConnections().values(), transactionContext);
+        } finally {
+            callAfterCommitHooks(rules, hookCount - 1, databaseType);
+        }
+    }
+    
+    private void commitWithAfterCommitHooks(final DatabaseType databaseType) throws SQLException {
+        try {
             if (TransactionType.LOCAL == TransactionUtils.getTransactionType(transactionContext) || null == distributedTransactionManager) {
                 localTransactionManager.commit();
             } else {
                 distributedTransactionManager.commit(transactionContext.isExceptionOccur());
             }
         } finally {
-            clear();
+            callAfterCommitHooks(transactionHooks.keySet().iterator(), transactionHooks.size(), databaseType);
         }
-    }
-    
-    private boolean isNeedLockWhenCommit() {
-        for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
-            if (entry.getValue().isNeedLockWhenCommit(entry.getKey())) {
-                return true;
-            }
-        }
-        return false;
     }
     
     private void clear() {
