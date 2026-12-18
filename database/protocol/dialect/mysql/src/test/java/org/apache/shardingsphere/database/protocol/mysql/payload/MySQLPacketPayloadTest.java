@@ -22,10 +22,14 @@ import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.nio.charset.StandardCharsets;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -155,31 +159,32 @@ class MySQLPacketPayloadTest {
         assertThat(new MySQLPacketPayload(byteBuf, StandardCharsets.UTF_8).readIntLenenc(), is(Long.MAX_VALUE));
     }
     
-    @Test
-    void assertWriteIntLenencWithOneByte() {
-        new MySQLPacketPayload(byteBuf, StandardCharsets.UTF_8).writeIntLenenc(1L);
-        verify(byteBuf).writeByte(1);
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("writeIntLenencArguments")
+    void assertWriteIntLenenc(final String name, final long value, final String expected) {
+        ByteBuf actual = Unpooled.buffer();
+        try {
+            new MySQLPacketPayload(actual, StandardCharsets.UTF_8).writeIntLenenc(value);
+            assertThat(ByteBufUtil.hexDump(actual), is(expected));
+        } finally {
+            actual.release();
+        }
     }
     
-    @Test
-    void assertWriteIntLenencWithTwoBytes() {
-        new MySQLPacketPayload(byteBuf, StandardCharsets.UTF_8).writeIntLenenc((long) Math.pow(2D, 16D) - 1L);
-        verify(byteBuf).writeByte(0xfc);
-        verify(byteBuf).writeShortLE((int) Math.pow(2D, 16D) - 1);
-    }
-    
-    @Test
-    void assertWriteIntLenencWithThreeBytes() {
-        new MySQLPacketPayload(byteBuf, StandardCharsets.UTF_8).writeIntLenenc((long) Math.pow(2D, 24D) - 1L);
-        verify(byteBuf).writeByte(0xfd);
-        verify(byteBuf).writeMediumLE((int) Math.pow(2D, 24D) - 1);
-    }
-    
-    @Test
-    void assertWriteIntLenencWithFourBytes() {
-        new MySQLPacketPayload(byteBuf, StandardCharsets.UTF_8).writeIntLenenc((long) Math.pow(2D, 25D) - 1L);
-        verify(byteBuf).writeByte(0xfe);
-        verify(byteBuf).writeLongLE((int) Math.pow(2D, 25D) - 1L);
+    private static Stream<Arguments> writeIntLenencArguments() {
+        return Stream.of(
+                Arguments.of("zero", 0L, "00"),
+                Arguments.of("ordinary integer", 1L, "01"),
+                Arguments.of("one-byte upper boundary", 250L, "fa"),
+                Arguments.of("two-byte lower boundary", 251L, "fcfb00"),
+                Arguments.of("two-byte upper boundary", 65535L, "fcffff"),
+                Arguments.of("three-byte lower boundary", 65536L, "fd000001"),
+                Arguments.of("three-byte upper boundary", 16777215L, "fdffffff"),
+                Arguments.of("eight-byte lower boundary", 16777216L, "fe0000000100000000"),
+                Arguments.of("ordinary eight-byte integer", 33554431L, "feffffff0100000000"),
+                Arguments.of("signed long upper boundary", Long.MAX_VALUE, "feffffffffffffff7f"),
+                Arguments.of("unsigned high-bit lower boundary", Long.MIN_VALUE, "fe0000000000000080"),
+                Arguments.of("unsigned long upper boundary", -1L, "feffffffffffffffff"));
     }
     
     @Test

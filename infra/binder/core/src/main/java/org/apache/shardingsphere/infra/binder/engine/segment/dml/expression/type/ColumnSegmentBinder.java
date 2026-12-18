@@ -180,12 +180,15 @@ public final class ColumnSegmentBinder {
     }
     
     private static OwnerSegment bindOwnerTableContext(final OwnerSegment owner, final ColumnSegment inputColumnSegment) {
+        OwnerSegment result = new OwnerSegment(owner.getStartIndex(), owner.getStopIndex(), owner.getIdentifier());
+        owner.getOwner().ifPresent(result::setOwner);
+        owner.getTableBoundInfo().ifPresent(result::setTableBoundInfo);
         IdentifierValue originalDatabase = null == inputColumnSegment ? null : inputColumnSegment.getColumnBoundInfo().getOriginalDatabase();
         IdentifierValue originalSchema = null == inputColumnSegment ? null : inputColumnSegment.getColumnBoundInfo().getOriginalSchema();
         if (null != originalDatabase && null != originalSchema) {
-            owner.setTableBoundInfo(new TableSegmentBoundInfo(originalDatabase, originalSchema));
+            result.setTableBoundInfo(new TableSegmentBoundInfo(originalDatabase, originalSchema));
         }
-        return owner;
+        return result;
     }
     
     private static Collection<TableSegmentBinderContext> getTableSegmentBinderContexts(final ColumnSegment segment, final SegmentType parentSegmentType,

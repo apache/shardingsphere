@@ -32,7 +32,7 @@ DOUBLE_QUOTED_TEXT
     ;
 
 BQUOTA_STRING
-    : BQ_ ( '\\'. | '``' | ~('`'|'\\'))* BQ_
+    : BQ_ ('``' | ~'`')* BQ_
     ;
 
 NCHAR_TEXT

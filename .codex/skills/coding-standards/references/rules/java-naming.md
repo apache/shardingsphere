@@ -25,7 +25,7 @@ Apply these rules to fields, local variables, method and constructor parameters,
 - Spell the PostgreSQL component of a variable identifier `postgresql`; `postgreSQL` is prohibited.
 - In ordinary variable identifiers, abbreviate `arguments` as `args`, `parameters` as `params`, `environment` as `env`, `configuration` as `config`, `configurations` as `configs`, and `properties` as `props`.
 - Apply the abbreviation rule to a whole identifier and to the corresponding lower-camel-case component of a compound identifier.
-- An ordinary variable identifier must not contain `optional`; the direct lambda parameter of `java.util.Optional#map` is the only naming exception.
+- An ordinary variable identifier must not contain `optional`; the direct lambda parameters of `java.util.Optional#map` and `java.util.Optional#ifPresent` are the only naming exceptions.
 - Method parameters must not be named `result`, `each`, or `entry` unless a verified contract fixes the parameter name.
 
 ## Generated Accessor Field Names
@@ -62,12 +62,12 @@ return result;
 
 ## Lambda Parameters
 
-- Name the direct lambda parameter of `java.util.Optional#map` exactly `optional`, regardless of the contained value's domain type.
+- Name the direct lambda parameter of `java.util.Optional#map` or `java.util.Optional#ifPresent` exactly `optional`, regardless of the contained value's domain type.
 - The exact `optional` identifier is mandatory for this parameter; do not use `value`, `each`, a domain-specific name, or a compound name such as `optionalRule`.
 - This specific rule overrides the ordinary prohibition on `optional` and any general preference for domain-specific lambda parameter names.
-- Given `Optional<Rule> maybeRule`, the compliant lambda form is `maybeRule.map(optional -> normalize(optional))`.
-- Do not apply the `optional` name to `Stream#map`, `flatMap`, `filter`, `ifPresent`, or any other operation.
-- A method reference passed to `Optional#map` has no lambda parameter to name and is not constrained by the `optional` rule.
+- Given `Optional<Rule> maybeRule`, the compliant lambda forms are `maybeRule.map(optional -> normalize(optional))` and `maybeRule.ifPresent(optional -> consume(optional))`.
+- Do not apply the `optional` name to `Stream#map`, `flatMap`, `filter`, or any other operation.
+- A method reference passed to `Optional#map` or `Optional#ifPresent` has no lambda parameter to name and is not constrained by the `optional` rule.
 - Do not use generic two-parameter lambda pairs such as `(a, b)` or `(k, v)`.
 - Name a map key-and-value pair `(key, value)` or use more specific domain names that express both roles.
 - When the two lambda parameters semantically represent the old value and the current value, name them exactly `(oldValue, currentValue)` in that order.

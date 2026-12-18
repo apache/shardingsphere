@@ -21,6 +21,7 @@
 ### Bug Fixes
 
 1. Proxy: Reject Firebird batch creation for SELECT statements - [#40404](https://github.com/apache/shardingsphere/issues/40404)
+1. Proxy: Return the original error instead of placeholder values when no backend connection can be obtained - [#40555](https://github.com/apache/shardingsphere/issues/40555)
 1. Infra: Avoid retaining transient multi-object lookup keys in `OrderedSPILoader` - [#38980](https://github.com/apache/shardingsphere/pull/38980)
 1. Infra: Fix invalid target selection after counter overflow in `RoundRobinLoadBalanceAlgorithm` - [#39339](https://github.com/apache/shardingsphere/pull/39339)
 1. Infra: Reject incomplete WEIGHT load balancer properties during rule configuration validation - [#39378](https://github.com/apache/shardingsphere/pull/39378)
@@ -50,6 +51,8 @@
 1. SQL Parser: Preserve parentheses around column projections in PostgreSQL, openGauss, SQLServer, and Hive - [#40010](https://github.com/apache/shardingsphere/pull/40010)
 1. SQL Parser: Fix `ORDER BY` binding for Oracle set operations - [#40019](https://github.com/apache/shardingsphere/pull/40019)
 1. SQL Parser: Capture `ALTER TABLE ... SET SCHEMA` destination schema in PostgreSQL and openGauss - [#40367](https://github.com/apache/shardingsphere/pull/40367)
+1. SQL Parser: Extract table owners from COLLATE and row expressions for SQL rewriting - [#40606](https://github.com/apache/shardingsphere/pull/40606)
+1. SQL Parser: Fix missing parameter markers in INTERVAL, BETWEEN and NOT expressions - [#40604](https://github.com/apache/shardingsphere/pull/40604)
 1. SQL Binder: Fix columns being incorrectly skipped during binding - [#38350](https://github.com/apache/shardingsphere/pull/38350)
 1. SQL Binder: Fix wrong bind info when order by refer column from with temporary table - [#38353](https://github.com/apache/shardingsphere/pull/38353)
 1. SQL Binder: Fix wrong column label case for PostgreSQL and openGauss function projections - [#39393](https://github.com/apache/shardingsphere/pull/39393)
@@ -101,6 +104,7 @@
 1. Proxy: Send Firebird batch parameter version error arguments as numbers - [#40418](https://github.com/apache/shardingsphere/issues/40418)
 1. Proxy: Fix startup failure when storage units set `dataSourceClassName` to `com.zaxxer.hikari.HikariDataSource` - [#40303](https://github.com/apache/shardingsphere/issues/40303)
 1. Proxy: Fix Firebird system table schemas: add missing tables and columns and correct column types - [#40254](https://github.com/apache/shardingsphere/issues/40254)
+1. Proxy: Fix incorrect `BIT(1)` values in MySQL server-side prepared statement results - [#40642](https://github.com/apache/shardingsphere/pull/40642)
 1. Proxy: Fix Firebird `SJIS_0208` connection character set mapping to use Shift-JIS instead of ISO-2022-JP - [#40243](https://github.com/apache/shardingsphere/issues/40243)
 1. JDBC & Proxy: Remove default MySQL prepared statement query properties when creating data sources - [#38593](https://github.com/apache/shardingsphere/pull/38593)
 1. JDBC & Proxy: Reject ordinary pushdown SELECT statements routed to different storage database types - [#40385](https://github.com/apache/shardingsphere/pull/40385)
@@ -110,6 +114,7 @@
 1. Pipeline: Fix MySQL zero-value temporal binlog decoding with fractional precision in migration - [#38629](https://github.com/apache/shardingsphere/pull/38629)
 1. Pipeline: Fix escape MySQL JSON binlog control characters - [#38800](https://github.com/apache/shardingsphere/pull/38800)
 1. Pipeline: Use UTF-8 to decode MySQL JSON binlog string and key values instead of the JVM default charset - [#39140](https://github.com/apache/shardingsphere/pull/39140)
+1. Pipeline: Fix repeated reads of composite key groups in Pipeline inventory - [#40610](https://github.com/apache/shardingsphere/pull/40610)
 1. Sharding: Support ORDER BY MySQL VARBINARY column - [#38699](https://github.com/apache/shardingsphere/pull/38699)
 1. Sharding: Fix generated actual index names exceeding database identifier length limits while preserving legacy generated index name compatibility - [#38449](https://github.com/apache/shardingsphere/pull/38449)
 1. Sharding: Fix AUTO_INTERVAL sharding failure under JVM default locales that use comma decimal separators - [#38806](https://github.com/apache/shardingsphere/pull/38806)

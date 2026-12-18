@@ -19,7 +19,7 @@ parser grammar DCLStatement;
 
 import DDLStatement;
 
-options {tokenVocab = ModeLexer;}
+options {tokenVocab = DollarQuotedStringLexer;}
 
 grant
     : GRANT (privilegeClause | roleClause)

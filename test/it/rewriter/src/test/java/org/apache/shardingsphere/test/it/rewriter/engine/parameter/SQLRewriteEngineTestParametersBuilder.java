@@ -230,6 +230,9 @@ public final class SQLRewriteEngineTestParametersBuilder {
         if ("NULL".equalsIgnoreCase(actualInputParam)) {
             return null;
         }
+        if (actualInputParam.length() > 1 && actualInputParam.startsWith("'") && actualInputParam.endsWith("'")) {
+            return actualInputParam.substring(1, actualInputParam.length() - 1);
+        }
         if (NumberUtils.isCreatable(actualInputParam) && null != ifNullColumnName) {
             String actualColumnName = ifNullColumnName.toLowerCase();
             if (actualColumnName.contains("_decimal") || actualColumnName.contains("_numeric")) {

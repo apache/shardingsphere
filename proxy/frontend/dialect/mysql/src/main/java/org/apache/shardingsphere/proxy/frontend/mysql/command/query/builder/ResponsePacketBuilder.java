@@ -78,12 +78,25 @@ public final class ResponsePacketBuilder {
         for (QueryHeader each : queryHeaders) {
             int characterSet = BINARY_TYPES.contains(each.getColumnType()) || Types.TIME == each.getColumnType() ? MySQLCharacterSets.BINARY.getId() : sessionCharacterSet;
             MySQLBinaryColumnType columnType = (MySQLBinaryColumnType) each.getProtocolAttributes().get(MySQLQueryHeaderBuilder.COLUMN_TYPE);
-            int decimals = (int) each.getProtocolAttributes().getOrDefault(MySQLQueryHeaderBuilder.DECIMALS, each.getDecimals());
-            result.add(new MySQLColumnDefinition41Packet(characterSet, getColumnDefinitionFlag(each), each.getSchema(), each.getTable(), each.getTable(), each.getColumnLabel(), each.getColumnName(),
-                    each.getColumnLength(), null == columnType ? MySQLBinaryColumnType.valueOfJDBCType(each.getColumnType()) : columnType, decimals, false));
+            result.add(buildColumnDefinitionPacket(each, characterSet, null == columnType ? MySQLBinaryColumnType.valueOfJDBCType(each.getColumnType()) : columnType));
         }
         result.add(new MySQLEofPacket(statusFlags));
         return result;
+    }
+    
+    /**
+     * Build a column definition packet.
+     *
+     * @param header query header
+     * @param characterSet MySQL character set id
+     * @param columnType MySQL column type
+     * @return column definition packet
+     */
+    @HighFrequencyInvocation
+    public static MySQLColumnDefinition41Packet buildColumnDefinitionPacket(final QueryHeader header, final int characterSet, final MySQLBinaryColumnType columnType) {
+        int decimals = (int) header.getProtocolAttributes().getOrDefault(MySQLQueryHeaderBuilder.DECIMALS, header.getDecimals());
+        return new MySQLColumnDefinition41Packet(characterSet, getColumnDefinitionFlag(header), header.getSchema(), header.getTable(), header.getTable(), header.getColumnLabel(),
+                header.getColumnName(), header.getColumnLength(), columnType, decimals, false);
     }
     
     private static int getColumnDefinitionFlag(final QueryHeader header) {

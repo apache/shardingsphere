@@ -17,12 +17,12 @@
 
 lexer grammar PostgreSQLStatementLexer;
 
-import ModeLexer;
-
-options {
-    superClass = PostgreSQLLexerBase;
-}
+import DollarQuotedStringLexer;
 
 @header {
-    import org.apache.shardingsphere.sql.parser.engine.postgresql.parser.PostgreSQLLexerBase;
+    import org.apache.shardingsphere.sql.parser.engine.core.DollarQuoteDelimiter;
+}
+
+@members {
+    private final DollarQuoteDelimiter dollarQuoteDelimiter = new DollarQuoteDelimiter();
 }

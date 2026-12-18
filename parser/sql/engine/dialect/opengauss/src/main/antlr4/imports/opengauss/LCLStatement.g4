@@ -20,7 +20,7 @@ parser grammar LCLStatement;
 import DMLStatement;
 
 options {
-    tokenVocab = ModeLexer;
+    tokenVocab = DollarQuotedStringLexer;
 }
 
 lock
