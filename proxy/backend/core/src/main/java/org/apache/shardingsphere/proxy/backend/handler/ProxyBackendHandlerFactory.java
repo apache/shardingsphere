@@ -45,6 +45,8 @@ import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.distsql.DistSQLStatementContext;
 import org.apache.shardingsphere.proxy.backend.handler.admin.DatabaseAdminProxyBackendHandlerFactory;
 import org.apache.shardingsphere.proxy.backend.handler.data.DatabaseProxyBackendHandlerFactory;
+import org.apache.shardingsphere.proxy.backend.handler.data.type.DatabaseLockBackendHandler;
+import org.apache.shardingsphere.proxy.backend.handler.data.type.DatabaseUnlockBackendHandler;
 import org.apache.shardingsphere.proxy.backend.handler.database.DatabaseOperateProxyBackendHandlerFactory;
 import org.apache.shardingsphere.proxy.backend.handler.distsql.DistSQLProxyBackendHandlerFactory;
 import org.apache.shardingsphere.proxy.backend.handler.skip.SkipProxyBackendHandler;
@@ -59,6 +61,8 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dcl.DC
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.database.CreateDatabaseStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.database.DropDatabaseStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.RenameTableStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.lcl.LockStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.lcl.UnlockStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.CommitStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.RollbackStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.TCLStatement;
@@ -182,6 +186,12 @@ public final class ProxyBackendHandlerFactory {
         if (null != databaseName) {
             checkSQLExecution(queryContext, connectionSession.getConnectionContext().getGrantee(), databaseName);
         }
+        if (sqlStatement instanceof LockStatement && isMySQLFrontend(databaseType) && !((LockStatement) sqlStatement).getTables().isEmpty()) {
+            return new DatabaseLockBackendHandler(queryContext, connectionSession);
+        }
+        if (sqlStatement instanceof UnlockStatement && isMySQLFrontend(databaseType) && connectionSession.getTransactionStatus().isTableLocked()) {
+            return new DatabaseUnlockBackendHandler(queryContext, connectionSession);
+        }
         return DatabaseProxyBackendHandlerFactory.newInstance(queryContext, connectionSession, preferPreparedStatement);
     }
     
@@ -209,5 +219,9 @@ public final class ProxyBackendHandlerFactory {
     private static void checkSQLExecution(final QueryContext queryContext, final Grantee grantee, final String databaseName) {
         ShardingSphereDatabase database = queryContext.getMetaData().getDatabase(databaseName);
         ShardingSphereServiceLoader.getServiceInstances(SQLExecutionChecker.class).forEach(each -> each.check(grantee, queryContext, database));
+    }
+    
+    private static boolean isMySQLFrontend(final DatabaseType databaseType) {
+        return "MySQL".equalsIgnoreCase(databaseType.getTrunkDatabaseType().orElse(databaseType).getType());
     }
 }

@@ -41,6 +41,9 @@ public final class MySQLComResetConnectionExecutor implements CommandExecutor {
     public Collection<DatabasePacket> execute() throws SQLException {
         ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(connectionSession.getDatabaseConnectionManager());
         transactionManager.rollback();
+        if (connectionSession.getTransactionStatus().isTableLocked()) {
+            connectionSession.getDatabaseConnectionManager().releaseTableLocks();
+        }
         connectionSession.setAutoCommit(true);
         connectionSession.setIsolationLevel(null);
         connectionSession.getServerPreparedStatementRegistry().clear();

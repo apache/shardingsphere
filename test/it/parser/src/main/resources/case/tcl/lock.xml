@@ -17,43 +17,43 @@
   -->
 
 <sql-parser-test-cases>
-    <lock sql-case-id="lock_single_table_with_table_owner_read">
+    <lock sql-case-id="lock_single_table_with_table_owner_read" lock-types="READ">
         <table name="general_log" start-index="11" stop-index="27">
             <owner name="mysql" start-index="11" stop-index="15" />
         </table>
     </lock>
-    <lock sql-case-id="lock_single_table_with_alias_table_write">
+    <lock sql-case-id="lock_single_table_with_alias_table_write" lock-types="WRITE">
         <table name="general_log" start-index="11" stop-index="27">
             <owner name="mysql" start-index="11" stop-index="15" />
         </table>
     </lock>
-    <lock sql-case-id="lock_table_with_table_owner_read">
+    <lock sql-case-id="lock_table_with_table_owner_read" lock-types="READ">
         <table name="general_log" start-index="12" stop-index="28">
             <owner name="mysql" start-index="12" stop-index="16" />
         </table>
     </lock>
-    <lock sql-case-id="lock_table_with_alias_table_write">
+    <lock sql-case-id="lock_table_with_alias_table_write" lock-types="WRITE">
         <table name="general_log" start-index="12" stop-index="28">
             <owner name="mysql" start-index="12" stop-index="16" />
         </table>
     </lock>
-    <lock sql-case-id="lock_table_with_read">
+    <lock sql-case-id="lock_table_with_read" lock-types="READ">
         <table name="t1" start-index="12" stop-index="13" />
     </lock>
-    <lock sql-case-id="lock_table_with_write">
+    <lock sql-case-id="lock_table_with_write" lock-types="WRITE">
         <table name="t1" start-index="12" stop-index="13" />
     </lock>
-    <lock sql-case-id="lock_table_with_multi_table">
+    <lock sql-case-id="lock_table_with_multi_table" lock-types="WRITE,READ,READ">
         <table name="t1" start-index="12" stop-index="13" />
         <table name="t1" alias="a" start-index="22" stop-index="28" />
         <table name="t1" alias="b" start-index="36" stop-index="42" />
     </lock>
     <lock sql-case-id="lock_instance_for_backup" />
     <lock sql-case-id="lock_instance_for_backup_doris" />
-    <lock sql-case-id="lock_table_with_read_local">
+    <lock sql-case-id="lock_table_with_read_local" lock-types="READ LOCAL">
         <table name="t1" start-index="12" stop-index="13" />
     </lock>
-    <lock sql-case-id="lock_table_with_alias">
+    <lock sql-case-id="lock_table_with_alias" lock-types="READ,READ">
         <table name="t1" start-index="12" stop-index="13" />
         <table name="t1" alias="TableAlias" start-index="21" stop-index="36" />
     </lock>

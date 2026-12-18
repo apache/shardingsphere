@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ~ Licensed to the Apache Software Foundation (ASF) under one or more
+  ~ contributor license agreements.  See the NOTICE file distributed with
+  ~ this work for additional information regarding copyright ownership.
+  ~ The ASF licenses this file to You under the Apache License, Version 2.0
+  ~ (the "License"); you may not use this file except in compliance with
+  ~ the License.  You may obtain a copy of the License at
+  ~
+  ~     http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+
+<rewrite-assertions yaml-rule="scenario/sharding/config/sharding-rule.yaml">
+    <rewrite-assertion id="lock_single_data_node_sharding_table_for_mysql" db-types="MySQL">
+        <input sql="LOCK TABLES t_order READ" />
+        <output sql="LOCK TABLES t_order_0 READ" />
+    </rewrite-assertion>
+    <rewrite-assertion id="lock_multi_data_node_sharding_table_for_mysql" db-types="MySQL">
+        <input sql="LOCK TABLES t_account WRITE" />
+        <output sql="LOCK TABLES t_account_0 WRITE" />
+        <output sql="LOCK TABLES t_account_1 WRITE" />
+    </rewrite-assertion>
+    <rewrite-assertion id="lock_single_data_node_binding_table_for_mysql" db-types="MySQL">
+        <input sql="LOCK TABLES t_order WRITE, t_order_item READ" />
+        <output sql="LOCK TABLES t_order_0 WRITE, t_order_item_0 READ" />
+    </rewrite-assertion>
+    <rewrite-assertion id="lock_multi_data_node_and_single_data_node_table_for_mysql" db-types="MySQL">
+        <input sql="LOCK TABLES t_account WRITE, t_order READ" />
+        <output sql="LOCK TABLES t_account_0 WRITE, t_order_0 READ" />
+        <output sql="LOCK TABLES t_account_1 WRITE, t_order_0 READ" />
+    </rewrite-assertion>
+    <rewrite-assertion id="lock_broadcast_table_for_mysql" db-types="MySQL">
+        <input sql="LOCK TABLES t_config READ" />
+        <output sql="LOCK TABLES t_config READ" />
+    </rewrite-assertion>
+    <rewrite-assertion id="unlock_tables_for_mysql" db-types="MySQL">
+        <input sql="UNLOCK TABLES" />
+        <output sql="UNLOCK TABLES" />
+    </rewrite-assertion>
+    <rewrite-assertion id="lock_single_data_node_sharding_table_for_postgresql" db-types="PostgreSQL">
+        <input sql="LOCK TABLE t_order" />
+        <output sql="LOCK TABLE t_order_0" />
+    </rewrite-assertion>
+    <rewrite-assertion id="lock_multi_data_node_sharding_table_for_postgresql" db-types="PostgreSQL">
+        <input sql="LOCK TABLE t_account" />
+        <output sql="LOCK TABLE t_account_0" />
+        <output sql="LOCK TABLE t_account_1" />
+    </rewrite-assertion>
+    <rewrite-assertion id="lock_multi_data_node_and_single_data_node_table_for_postgresql" db-types="PostgreSQL">
+        <input sql="LOCK TABLE t_account, t_order" />
+        <output sql="LOCK TABLE t_account_0, t_order_0" />
+        <output sql="LOCK TABLE t_account_1, t_order_0" />
+    </rewrite-assertion>
+</rewrite-assertions>
