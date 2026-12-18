@@ -20,9 +20,11 @@ package org.apache.shardingsphere.database.protocol.mysql.packet.command.query.b
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.protocol.binary.BinaryCell;
 import org.apache.shardingsphere.database.protocol.binary.BinaryRow;
+import org.apache.shardingsphere.database.protocol.mysql.constant.MySQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.mysql.packet.MySQLPacket;
 import org.apache.shardingsphere.database.protocol.mysql.packet.command.query.binary.execute.protocol.MySQLBinaryProtocolValueFactory;
 import org.apache.shardingsphere.database.protocol.mysql.payload.MySQLPacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 /**
  * Binary result set row packet for MySQL.
@@ -63,12 +65,17 @@ public final class MySQLBinaryResultSetRowPacket extends MySQLPacket {
         return result;
     }
     
+    @HighFrequencyInvocation
     private void writeValues(final MySQLPacketPayload payload) {
         for (BinaryCell each : row.getCells()) {
             Object data = each.getData();
-            if (null != data) {
-                MySQLBinaryProtocolValueFactory.getBinaryProtocolValue(each.getColumnType()).write(payload, data);
+            if (null == data) {
+                continue;
             }
+            if (data instanceof Boolean && MySQLBinaryColumnType.BIT == each.getColumnType()) {
+                data = (boolean) data ? new byte[]{1} : new byte[]{0};
+            }
+            MySQLBinaryProtocolValueFactory.getBinaryProtocolValue(each.getColumnType()).write(payload, data);
         }
     }
 }
