@@ -17,10 +17,14 @@
 
 package org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.memory;
 
+import org.apache.shardingsphere.database.connector.core.resultset.DialectResultSetMapper;
+import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.metadata.JDBCQueryResultMetaData;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.type.memory.AbstractMemoryQueryResult;
 
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Optional;
@@ -37,8 +41,17 @@ public final class JDBCMemoryQueryResult extends AbstractMemoryQueryResult {
     }
     
     public JDBCMemoryQueryResult(final ResultSet resultSet, final DatabaseType databaseType, final boolean containsJDBCResultSet) throws SQLException {
-        super(new JDBCQueryResultMetaData(resultSet.getMetaData()), new QueryResultDataRowLoader(databaseType).load(resultSet.getMetaData().getColumnCount(), resultSet));
+        super(new JDBCQueryResultMetaData(resultSet.getMetaData()), new QueryResultDataRowLoader(databaseType).load(resultSet.getMetaData().getColumnCount(), resultSet),
+                isHexadecimalBinaryCharacterStream(databaseType), getAsciiStreamCharset(databaseType));
         jdbcResultSet = containsJDBCResultSet ? resultSet : null;
+    }
+    
+    private static boolean isHexadecimalBinaryCharacterStream(final DatabaseType databaseType) {
+        return DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType).map(DialectResultSetMapper::isHexadecimalBinaryCharacterStream).orElse(false);
+    }
+    
+    private static Charset getAsciiStreamCharset(final DatabaseType databaseType) {
+        return DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType).map(DialectResultSetMapper::getAsciiStreamCharset).orElse(StandardCharsets.US_ASCII);
     }
     
     @Override
