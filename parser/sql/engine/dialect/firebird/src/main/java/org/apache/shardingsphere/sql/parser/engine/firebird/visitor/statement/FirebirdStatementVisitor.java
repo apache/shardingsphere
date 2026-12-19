@@ -505,11 +505,46 @@ public abstract class FirebirdStatementVisitor extends FirebirdStatementBaseVisi
     public final ASTNode visitCastFunction(final CastFunctionContext ctx) {
         FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.CAST().getText(), getOriginalText(ctx));
         ASTNode exprSegment = visit(ctx.expr());
-        if (exprSegment instanceof ColumnSegment || exprSegment instanceof LiteralExpressionSegment) {
+        if (exprSegment instanceof ExpressionSegment) {
             result.getParameters().add((ExpressionSegment) exprSegment);
         }
-        result.getParameters().add((DataTypeSegment) visit(ctx.dataType()));
+        BlobDataTypeContext blobType = ctx.dataType().blobDataType();
+        DataTypeSegment target = null == blobType ? (DataTypeSegment) visit(ctx.dataType()) : createBlobDataType(blobType, true);
+        if (null != ctx.dataType().characterSet()) {
+            IdentifierValue characterSet = new IdentifierValue(ctx.dataType().characterSet().ignoredIdentifier().getText());
+            target.setDataTypeName(String.join(" ", target.getDataTypeName(), "CHARACTER SET", characterSet.getValue()));
+        }
+        result.getParameters().add(target);
         return result;
+    }
+    
+    private DataTypeSegment createBlobDataType(final BlobDataTypeContext ctx, final boolean cast) {
+        DataTypeSegment result = new DataTypeSegment();
+        result.setStartIndex(ctx.start.getStartIndex());
+        result.setStopIndex(ctx.stop.getStopIndex());
+        StringBuilder name = new StringBuilder(ctx.BLOB().getText());
+        appendClause(name, ctx.blobSubTypeDefinition(), cast);
+        appendClause(name, ctx.blobSegmentSizeClause(), cast);
+        appendClause(name, ctx.characterSet(), cast);
+        if (null != ctx.blobAbbreviatedAttributes()) {
+            String attributes = cast ? ctx.blobAbbreviatedAttributes().getText() : getOriginalText(ctx.blobAbbreviatedAttributes()).trim();
+            name.append(" (").append(attributes).append(')');
+        }
+        result.setDataTypeName(name.toString());
+        return result;
+    }
+    
+    private void appendClause(final StringBuilder builder, @Nullable final ParserRuleContext ctx, final boolean cast) {
+        if (null == ctx) {
+            return;
+        }
+        if (!cast) {
+            builder.append(' ').append(getOriginalText(ctx).trim());
+            return;
+        }
+        for (int i = 0; i < ctx.getChildCount(); i++) {
+            builder.append(' ').append(ctx.getChild(i).getText());
+        }
     }
     
     @Override
@@ -610,28 +645,7 @@ public abstract class FirebirdStatementVisitor extends FirebirdStatementBaseVisi
     
     @Override
     public final ASTNode visitBlobDataType(final BlobDataTypeContext ctx) {
-        DataTypeSegment result = new DataTypeSegment();
-        result.setStartIndex(ctx.start.getStartIndex());
-        result.setStopIndex(ctx.stop.getStopIndex());
-        result.setDataTypeName(buildBlobDataTypeName(ctx));
-        return result;
-    }
-    
-    private String buildBlobDataTypeName(final BlobDataTypeContext ctx) {
-        StringBuilder result = new StringBuilder(ctx.BLOB().getText());
-        appendClause(result, ctx.blobSubTypeDefinition());
-        appendClause(result, ctx.blobSegmentSizeClause());
-        appendClause(result, ctx.characterSet());
-        if (null != ctx.blobAbbreviatedAttributes()) {
-            result.append(" (").append(getOriginalText(ctx.blobAbbreviatedAttributes()).trim()).append(')');
-        }
-        return result.toString();
-    }
-    
-    private void appendClause(final StringBuilder builder, final ParserRuleContext ctx) {
-        if (null != ctx) {
-            builder.append(' ').append(getOriginalText(ctx).trim());
-        }
+        return createBlobDataType(ctx, false);
     }
     
     @Override

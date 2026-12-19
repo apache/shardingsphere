@@ -19,6 +19,8 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.batch;
 
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchTooBigException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchHandleException;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchColumnDescriptor;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchMessageCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchStatement;
 import org.junit.jupiter.api.AfterEach;
@@ -67,40 +69,43 @@ class FirebirdBatchStatementManagerTest {
     
     @Test
     void assertRegisterBatchStatement() {
-        manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID, Collections.emptyList(), 16L, true, true);
+        manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID, Collections.emptyList(), 16L, true, true, true);
         FirebirdBatchStatement actual = manager.getBatchStatement(CONNECTION_ID, STATEMENT_ID);
         assertThat(actual.getStatementHandle(), is(STATEMENT_ID));
         assertThat(actual.getBufferSize(), is(16L));
         assertTrue(actual.isRecordCounts());
         assertTrue(actual.isMultiError());
+        assertTrue(actual.isBlobStreamAllowed());
     }
     
     @Test
     void assertAppendBatchMessage() {
-        manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID, Collections.emptyList(), 8L, false, false);
-        List<List<Object>> expectedParameterValues = Arrays.asList(Collections.singletonList("foo_value"), Collections.singletonList("bar_value"));
+        List<FirebirdBatchColumnDescriptor> columns = Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.INT64, Long.BYTES, 0, 0));
+        manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID, columns, 26L, false, false, false);
+        List<List<Object>> expectedParameterValues = Arrays.asList(Collections.singletonList(null), Collections.singletonList(1L));
         when(packet.getStatementHandle()).thenReturn(STATEMENT_ID);
-        when(packet.getDataLength()).thenReturn(4);
-        when(packet.readParameterValues(Collections.emptyList())).thenReturn(expectedParameterValues);
+        when(packet.getMessageCount()).thenReturn(2L);
+        when(packet.readParameterValues(columns)).thenReturn(expectedParameterValues);
         manager.appendBatchMessage(CONNECTION_ID, packet);
         FirebirdBatchStatement actual = manager.getBatchStatement(CONNECTION_ID, STATEMENT_ID);
         assertThat(actual.getParameterValues(), is(expectedParameterValues));
-        assertThat(actual.getAccumulatedSize(), is(4L));
+        assertThat(actual.getAccumulatedSize(), is(32L));
     }
     
     @Test
     void assertAppendBatchMessageWhenBatchNotFound() {
         when(packet.getStatementHandle()).thenReturn(STATEMENT_ID);
         assertThrows(InvalidBatchHandleException.class, () -> manager.appendBatchMessage(CONNECTION_ID, packet));
-        verify(packet, never()).getDataLength();
+        verify(packet, never()).getMessageCount();
         verify(packet, never()).readParameterValues(anyList());
     }
     
     @Test
     void assertAppendBatchMessageWhenBufferSizeExceeded() {
-        manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID, Collections.emptyList(), 8L, false, false);
+        List<FirebirdBatchColumnDescriptor> columns = Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.INT64, Long.BYTES, 0, 0));
+        manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID, columns, 25L, false, false, false);
         when(packet.getStatementHandle()).thenReturn(STATEMENT_ID);
-        when(packet.getDataLength()).thenReturn(9);
+        when(packet.getMessageCount()).thenReturn(2L);
         assertThrows(BatchTooBigException.class, () -> manager.appendBatchMessage(CONNECTION_ID, packet));
         verify(packet, never()).readParameterValues(anyList());
         FirebirdBatchStatement actual = manager.getBatchStatement(CONNECTION_ID, STATEMENT_ID);
@@ -110,7 +115,7 @@ class FirebirdBatchStatementManagerTest {
     
     @Test
     void assertResetBatchStatement() {
-        manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID, Collections.emptyList(), 8L, false, false);
+        manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID, Collections.emptyList(), 8L, false, false, false);
         FirebirdBatchStatement batchStatement = manager.getBatchStatement(CONNECTION_ID, STATEMENT_ID);
         batchStatement.addParameterValues(Collections.singletonList("foo_value"));
         batchStatement.addSize(4L);
@@ -121,7 +126,7 @@ class FirebirdBatchStatementManagerTest {
     
     @Test
     void assertUnregisterBatchStatement() {
-        manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID, Collections.emptyList(), 8L, false, false);
+        manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID, Collections.emptyList(), 8L, false, false, false);
         manager.unregisterBatchStatement(CONNECTION_ID, STATEMENT_ID);
         assertNull(manager.getBatchStatement(CONNECTION_ID, STATEMENT_ID));
     }
@@ -133,7 +138,7 @@ class FirebirdBatchStatementManagerTest {
     
     @Test
     void assertUnregisterConnection() {
-        manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID, Collections.emptyList(), 8L, false, false);
+        manager.registerBatchStatement(CONNECTION_ID, STATEMENT_ID, Collections.emptyList(), 8L, false, false, false);
         manager.unregisterConnection(CONNECTION_ID);
         assertNull(manager.getBatchStatement(CONNECTION_ID, STATEMENT_ID));
     }

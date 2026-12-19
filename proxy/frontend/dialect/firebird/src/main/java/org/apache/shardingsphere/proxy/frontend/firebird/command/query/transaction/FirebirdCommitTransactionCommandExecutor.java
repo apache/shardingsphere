@@ -52,7 +52,7 @@ public final class FirebirdCommitTransactionCommandExecutor implements CommandEx
             new ProxyBackendTransactionManager(connectionSession.getDatabaseConnectionManager()).commit();
         }
         FirebirdTransactionIdGenerator.getInstance().closeTransaction(connectionSession.getConnectionId(), transactionHandle);
-        for (int each : FirebirdBlobWriteCache.getInstance().removeWrites(connectionSession.getConnectionId(), transactionHandle)) {
+        for (int each : FirebirdBlobWriteCache.getInstance().removeTransaction(connectionSession.getConnectionId(), transactionHandle)) {
             FirebirdBlobHandleGenerator.getInstance().releaseBlobHandle(connectionSession.getConnectionId(), each);
         }
         return Collections.singleton(new FirebirdGenericResponsePacket());

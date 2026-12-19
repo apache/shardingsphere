@@ -17,11 +17,22 @@
 
 package org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.cache;
 
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.lang.ref.SoftReference;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Optional;
 
+/**
+ * Firebird BLOB data written by the client and buffered by the proxy.
+ */
 @RequiredArgsConstructor
 public final class FirebirdBlobWrite {
     
@@ -37,10 +48,21 @@ public final class FirebirdBlobWrite {
     @Getter
     private final boolean streamBlob;
     
-    private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+    private ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+    
+    private volatile byte[] content;
+    
+    private volatile SoftReference<byte[]> usedContent;
+    
+    private Path backingFile;
+    
+    private int size;
     
     @Getter
     private boolean closed;
+    
+    @Getter(AccessLevel.PACKAGE)
+    private volatile boolean released;
     
     /**
      * Append a BLOB data segment.
@@ -51,18 +73,90 @@ public final class FirebirdBlobWrite {
         buffer.write(segment, 0, segment.length);
     }
     
+    /**
+     * Get size of BLOB data.
+     *
+     * @return size of BLOB data in bytes
+     */
     public int getSize() {
-        return buffer.size();
-    }
-    
-    public byte[] getBytes() {
-        return buffer.toByteArray();
+        return closed ? size : buffer.size();
     }
     
     /**
-     * Mark this BLOB write as closed.
+     * Get BLOB data.
+     *
+     * @return shared BLOB data that callers must not modify, or empty after release
      */
+    @HighFrequencyInvocation
+    public Optional<byte[]> getBytes() {
+        if (released) {
+            return Optional.empty();
+        }
+        if (!closed) {
+            return Optional.of(buffer.toByteArray());
+        }
+        byte[] result = content;
+        if (null != result) {
+            return Optional.of(result);
+        }
+        result = usedContent.get();
+        return null == result ? readUsedContent() : Optional.of(result);
+    }
+    
+    @SneakyThrows(IOException.class)
+    private synchronized Optional<byte[]> readUsedContent() {
+        if (released) {
+            return Optional.empty();
+        }
+        byte[] result = usedContent.get();
+        if (null == result) {
+            result = Files.readAllBytes(backingFile);
+            usedContent = new SoftReference<>(result);
+        }
+        return Optional.of(result);
+    }
+    
+    /**
+     * Mark this BLOB write as closed and keep its data as one exact-size array.
+     */
+    @HighFrequencyInvocation
     public void markClosed() {
+        content = buffer.toByteArray();
+        size = content.length;
+        buffer = null;
         closed = true;
+    }
+    
+    @HighFrequencyInvocation
+    void markUsed() {
+        if (null != content) {
+            storeUsedContent();
+        }
+    }
+    
+    @SneakyThrows(IOException.class)
+    private synchronized void storeUsedContent() {
+        if (released || null == content) {
+            return;
+        }
+        if (null == backingFile) {
+            backingFile = Files.createTempFile("shardingsphere-firebird-blob-", ".tmp");
+        }
+        Files.write(backingFile, content);
+        usedContent = new SoftReference<>(content);
+        content = null;
+    }
+    
+    void markReleased() {
+        released = true;
+    }
+    
+    @HighFrequencyInvocation
+    synchronized void release() throws IOException {
+        if (null != backingFile) {
+            Files.deleteIfExists(backingFile);
+            backingFile = null;
+        }
+        markReleased();
     }
 }

@@ -18,7 +18,9 @@
 package org.apache.shardingsphere.database.connector.firebird.metadata.data;
 
 import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
@@ -29,6 +31,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
@@ -40,6 +43,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class FirebirdNonFixedLengthColumnSizeRegistry {
     
     private static final Map<String, Map<String, Integer>> COLUMN_SIZES = new ConcurrentHashMap<>();
+    
+    private static final Map<String, Map<String, NumericColumn>> NUMERIC_COLUMNS = new ConcurrentHashMap<>();
     
     private static final Map<String, Integer> SYSTEM_COLUMN_SIZES = loadSystemColumnSizes();
     
@@ -74,7 +79,7 @@ public final class FirebirdNonFixedLengthColumnSizeRegistry {
             }
             normalizedColumnSizes.put(toKey(entry.getKey()), entry.getValue());
         }
-        String tableKey = buildTableKey(schemaName, tableName);
+        String tableKey = buildTableKey(schemaName, trimToLogicTableName(tableName));
         if (normalizedColumnSizes.isEmpty()) {
             COLUMN_SIZES.remove(tableKey);
             return;
@@ -95,16 +100,49 @@ public final class FirebirdNonFixedLengthColumnSizeRegistry {
         if (null == tableName || null == columnName) {
             return OptionalInt.empty();
         }
-        Integer columnSize = COLUMN_SIZES.getOrDefault(buildTableKey(schemaName, tableName), Collections.emptyMap()).get(toKey(columnName));
+        Integer columnSize = COLUMN_SIZES.getOrDefault(buildTableKey(schemaName, trimToLogicTableName(tableName)), Collections.emptyMap()).get(toKey(columnName));
         if (null == columnSize) {
             columnSize = SYSTEM_COLUMN_SIZES.get(new StringBuilder(toKey(tableName)).append('.').append(toKey(columnName)).toString());
         }
         return null == columnSize ? OptionalInt.empty() : OptionalInt.of(columnSize);
     }
     
+    /**
+     * Refresh the exact numeric columns of a physical table.
+     *
+     * @param schemaName schema name
+     * @param tableName physical table name
+     * @param columns numeric columns
+     */
+    public static void refreshNumericColumns(final String schemaName, final String tableName, final Map<String, NumericColumn> columns) {
+        String tableKey = buildTableKey(schemaName, tableName);
+        if (columns.isEmpty()) {
+            NUMERIC_COLUMNS.remove(tableKey);
+            return;
+        }
+        Map<String, NumericColumn> normalized = new HashMap<>(columns.size(), 1F);
+        for (Entry<String, NumericColumn> entry : columns.entrySet()) {
+            normalized.put(toKey(entry.getKey()), entry.getValue());
+        }
+        NUMERIC_COLUMNS.put(tableKey, normalized);
+    }
+    
+    /**
+     * Find the exact numeric column metadata.
+     *
+     * @param schemaName schema name
+     * @param tableName physical table name
+     * @param columnName column name
+     * @return numeric column metadata
+     */
+    @HighFrequencyInvocation
+    public static Optional<NumericColumn> findNumericColumn(final String schemaName, final String tableName, final String columnName) {
+        return Optional.ofNullable(NUMERIC_COLUMNS.getOrDefault(buildTableKey(schemaName, tableName), Collections.emptyMap()).get(toKey(columnName)));
+    }
+    
     private static String buildTableKey(final String schemaName, final String tableName) {
         String schemaKey = null == schemaName ? "" : toKey(schemaName);
-        return new StringBuilder(schemaKey).append('.').append(toKey(trimToLogicTableName(tableName))).toString();
+        return new StringBuilder(schemaKey).append('.').append(toKey(tableName)).toString();
     }
     
     private static String trimToLogicTableName(final String tableName) {
@@ -117,5 +155,17 @@ public final class FirebirdNonFixedLengthColumnSizeRegistry {
     
     private static String toKey(final String value) {
         return value.toUpperCase(Locale.ENGLISH);
+    }
+    
+    /**
+     * Precision and scale of a Firebird exact numeric column.
+     */
+    @RequiredArgsConstructor
+    @Getter
+    public static final class NumericColumn {
+        
+        private final int precision;
+        
+        private final int scale;
     }
 }

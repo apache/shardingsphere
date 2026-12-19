@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.database.connector.firebird.metadata.data;
 
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry.NumericColumn;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ import org.mockito.internal.configuration.plugins.Plugins;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.stream.Stream;
 
@@ -102,6 +104,20 @@ class FirebirdNonFixedLengthColumnSizeRegistryTest {
         OptionalInt actual = FirebirdNonFixedLengthColumnSizeRegistry.findColumnSize("schema_a", "123", "size_col");
         assertTrue(actual.isPresent());
         assertThat(actual.getAsInt(), is(24));
+    }
+    
+    @Test
+    void assertRefreshNumericColumns() {
+        NumericColumn expected = new NumericColumn(4, 2);
+        try {
+            FirebirdNonFixedLengthColumnSizeRegistry.refreshNumericColumns("foo_db", "foo_tbl_1", Collections.singletonMap("foo_num", expected));
+            Optional<NumericColumn> actual = FirebirdNonFixedLengthColumnSizeRegistry.findNumericColumn("FOO_DB", "FOO_TBL_1", "FOO_NUM");
+            assertThat(actual, is(Optional.of(expected)));
+            assertFalse(FirebirdNonFixedLengthColumnSizeRegistry.findNumericColumn("foo_db", "foo_tbl_2", "foo_num").isPresent());
+        } finally {
+            FirebirdNonFixedLengthColumnSizeRegistry.refreshNumericColumns("foo_db", "foo_tbl_1", Collections.emptyMap());
+        }
+        assertFalse(FirebirdNonFixedLengthColumnSizeRegistry.findNumericColumn("foo_db", "foo_tbl_1", "foo_num").isPresent());
     }
     
     @ParameterizedTest(name = "{0}")

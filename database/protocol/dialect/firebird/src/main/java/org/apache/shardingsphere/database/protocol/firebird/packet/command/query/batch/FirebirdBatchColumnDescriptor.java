@@ -17,8 +17,10 @@
 
 package org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch;
 
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 
 /**
@@ -35,4 +37,16 @@ public final class FirebirdBatchColumnDescriptor {
     private final int scale;
     
     private final int offset;
+    
+    /**
+     * BLOB sub type: {@code 0} for binary data, {@code 1} for text. It is {@code 0} by default if the sub type is not set explicitly.
+     */
+    @Setter(AccessLevel.PACKAGE)
+    private int subType;
+    
+    /**
+     * Whether the field holds a BLOB ID that refers to the batch.
+     */
+    @Setter(AccessLevel.PACKAGE)
+    private boolean batchBlobId;
 }

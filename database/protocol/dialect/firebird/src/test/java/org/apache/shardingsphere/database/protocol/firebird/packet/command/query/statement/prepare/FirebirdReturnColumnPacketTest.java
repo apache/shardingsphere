@@ -25,6 +25,7 @@ import org.apache.shardingsphere.database.protocol.payload.PacketPayload;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.firebirdsql.gds.ISCConstants;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,6 +43,8 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.stream.Stream;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
@@ -53,6 +56,16 @@ class FirebirdReturnColumnPacketTest {
     
     @Mock
     private FirebirdPacketPayload payload;
+    
+    @Test
+    void assertGetColumnTypeWithJdbcType() {
+        assertThat(createPacket(Collections.emptyList(), Types.VARCHAR, null, false, null).getColumnType(), is(FirebirdBinaryColumnType.VARYING));
+    }
+    
+    @Test
+    void assertGetColumnTypeWithBlobColumn() {
+        assertThat(createPacket(Collections.emptyList(), Types.VARCHAR, null, true, null).getColumnType(), is(FirebirdBinaryColumnType.BLOB));
+    }
     
     @Test
     void assertWrite() {
@@ -87,6 +100,42 @@ class FirebirdReturnColumnPacketTest {
     }
     
     @ParameterizedTest(name = "{0}")
+    @MethodSource("numericStorageArguments")
+    void assertGetStorageType(final String scenario, final int dataType, final int precision, final FirebirdBinaryColumnType expected) {
+        FirebirdReturnColumnPacket packet = createPacket(Collections.emptyList(), dataType, precision, false, null);
+        assertThat(packet.getStorageType(), is(expected));
+    }
+    
+    private static Stream<Arguments> numericStorageArguments() {
+        return Stream.of(
+                Arguments.of("numeric_short", Types.NUMERIC, 4, FirebirdBinaryColumnType.SHORT),
+                Arguments.of("decimal_minimum", Types.DECIMAL, 4, FirebirdBinaryColumnType.LONG),
+                Arguments.of("numeric_long", Types.NUMERIC, 9, FirebirdBinaryColumnType.LONG),
+                Arguments.of("numeric_int64", Types.NUMERIC, 18, FirebirdBinaryColumnType.INT64),
+                Arguments.of("decimal_int128", Types.DECIMAL, 19, FirebirdBinaryColumnType.INT128));
+    }
+    
+    @Test
+    void assertWriteWithNumericBatchMetadata() {
+        ShardingSphereColumn column = new ShardingSphereColumn("foo_number", Types.NUMERIC, false, false, false, true, false, true);
+        Collection<FirebirdSQLInfoPacketType> items =
+                Arrays.asList(FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.SUB_TYPE, FirebirdSQLInfoPacketType.SCALE, FirebirdSQLInfoPacketType.LENGTH);
+        FirebirdReturnColumnPacket packet = new FirebirdReturnColumnPacket(items, 1, null, column, null, null, null, 4, false, null, 2);
+        packet.write((PacketPayload) payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.INT64.getValue() + 1);
+        verify(payload).writeInt4LE(1);
+        verify(payload).writeInt4LE(0);
+        verify(payload).writeInt4LE(Long.BYTES);
+    }
+    
+    @Test
+    void assertWriteWithUnknownTextLength() {
+        FirebirdReturnColumnPacket packet = createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.LENGTH), Types.VARCHAR, null, false, null);
+        packet.write((PacketPayload) payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getLength());
+    }
+    
+    @ParameterizedTest(name = "{0}")
     @MethodSource("assertWriteSubTypeArguments")
     void assertWriteSubType(final String name, final int dataType, final boolean blobColumn, final Integer blobSubType, final int expectedSubType) {
         createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.SUB_TYPE), dataType, null, blobColumn, blobSubType).write((PacketPayload) payload);
@@ -101,8 +150,8 @@ class FirebirdReturnColumnPacketTest {
         }
     }
     
-    private FirebirdReturnColumnPacket createPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int dataType, final Integer columnLength,
-                                                    final boolean blobColumn, final Integer blobSubType) {
+    private FirebirdReturnColumnPacket createPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int dataType, @Nullable final Integer columnLength, final boolean blobColumn,
+                                                    @Nullable final Integer blobSubType) {
         ShardingSphereColumn column = new ShardingSphereColumn("col", dataType, false, false, false, true, false, true);
         ShardingSphereTable table = new ShardingSphereTable("tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
         return new FirebirdReturnColumnPacket(requestedItems, 1, table, column, "t", "c", "o", columnLength, blobColumn, blobSubType);

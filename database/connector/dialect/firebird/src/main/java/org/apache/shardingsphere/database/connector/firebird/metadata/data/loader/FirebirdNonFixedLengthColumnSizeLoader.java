@@ -17,9 +17,12 @@
 
 package org.apache.shardingsphere.database.connector.firebird.metadata.data.loader;
 
+import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.metadata.data.loader.MetaDataLoaderConnection;
 import org.apache.shardingsphere.database.connector.core.metadata.data.loader.MetaDataLoaderMaterial;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry.NumericColumn;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -38,6 +41,9 @@ final class FirebirdNonFixedLengthColumnSizeLoader {
     
     private final MetaDataLoaderMaterial material;
     
+    @Getter(AccessLevel.PACKAGE)
+    private final Map<String, Map<String, NumericColumn>> numericColumns = new HashMap<>();
+    
     Map<String, Map<String, Integer>> load() throws SQLException {
         if (material.getActualTableNames().isEmpty()) {
             return Collections.emptyMap();
@@ -55,7 +61,12 @@ final class FirebirdNonFixedLengthColumnSizeLoader {
         Map<String, Integer> result = new HashMap<>();
         try (ResultSet resultSet = connection.getMetaData().getColumns(connection.getCatalog(), connection.getSchema(), formattedTableName, "%")) {
             while (resultSet.next()) {
-                if (!Objects.equals(formattedTableName, resultSet.getString("TABLE_NAME")) || !isNonFixedLengthType(resultSet.getInt("DATA_TYPE"))) {
+                if (!Objects.equals(formattedTableName, resultSet.getString("TABLE_NAME"))) {
+                    continue;
+                }
+                int dataType = resultSet.getInt("DATA_TYPE");
+                boolean numeric = Types.NUMERIC == dataType || Types.DECIMAL == dataType;
+                if (!numeric && !isNonFixedLengthType(dataType)) {
                     continue;
                 }
                 String columnName = resultSet.getString("COLUMN_NAME");
@@ -63,7 +74,12 @@ final class FirebirdNonFixedLengthColumnSizeLoader {
                     continue;
                 }
                 int columnSize = resultSet.getInt("COLUMN_SIZE");
-                if (!resultSet.wasNull() && columnSize > 0) {
+                if (resultSet.wasNull() || columnSize <= 0) {
+                    continue;
+                }
+                if (numeric) {
+                    numericColumns.computeIfAbsent(formattedTableName, key -> new HashMap<>()).put(columnName, new NumericColumn(columnSize, resultSet.getInt("DECIMAL_DIGITS")));
+                } else {
                     result.put(columnName.toUpperCase(Locale.ENGLISH), columnSize);
                 }
             }

@@ -84,7 +84,7 @@ public final class FirebirdOpenBlobCommandExecutor implements CommandExecutor {
         int transactionId = FirebirdTransactionIdGenerator.getInstance().resolveTransactionId(connectionSession.getConnectionId(), packet.getTransactionId());
         ShardingSpherePreconditions.checkState(FirebirdBlobWriteCache.getInstance().isClosedInTransaction(connectionSession.getConnectionId(), transactionId, blobId),
                 () -> new InvalidSegstrIdException(blobId));
-        return FirebirdBlobWriteCache.getInstance().getBlobData(connectionSession.getConnectionId(), blobId).get();
+        return FirebirdBlobWriteCache.getInstance().getBlobData(connectionSession.getConnectionId(), blobId).orElseThrow(() -> new InvalidSegstrIdException(blobId));
     }
     
     @HighFrequencyInvocation

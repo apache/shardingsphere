@@ -55,9 +55,11 @@ public final class FirebirdMetaDataLoader implements DialectMetaDataLoader {
     }
     
     private void loadNonFixedLengthColumnSizes(final MetaDataLoaderMaterial material) throws SQLException {
-        Map<String, Map<String, Integer>> nonFixedColumnSizes = new FirebirdNonFixedLengthColumnSizeLoader(material).load();
+        FirebirdNonFixedLengthColumnSizeLoader loader = new FirebirdNonFixedLengthColumnSizeLoader(material);
+        Map<String, Map<String, Integer>> nonFixedColumnSizes = loader.load();
         for (String each : material.getActualTableNames()) {
             FirebirdNonFixedLengthColumnSizeRegistry.refreshTable(material.getDefaultSchemaName(), each, nonFixedColumnSizes.getOrDefault(each, Collections.emptyMap()));
+            FirebirdNonFixedLengthColumnSizeRegistry.refreshNumericColumns(material.getDefaultSchemaName(), each, loader.getNumericColumns().getOrDefault(each, Collections.emptyMap()));
         }
     }
     

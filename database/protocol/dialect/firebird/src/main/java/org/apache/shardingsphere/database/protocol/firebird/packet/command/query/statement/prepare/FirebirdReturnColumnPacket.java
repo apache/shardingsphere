@@ -17,22 +17,27 @@
 
 package org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.prepare;
 
+import lombok.AllArgsConstructor;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.FirebirdPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoPacketType;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.firebirdsql.gds.ISCConstants;
 
 import java.sql.Types;
 import java.util.Collection;
+import java.util.Optional;
 
 /**
  * Firebird return column packet.
  */
+@AllArgsConstructor
 @RequiredArgsConstructor
 public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     
@@ -56,9 +61,63 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     
     private final Integer blobSubType;
     
+    @Getter
+    private int scale;
+    
+    /**
+     * Find column length.
+     *
+     * @return column length, or empty if the column has no known length
+     */
+    @HighFrequencyInvocation
+    public Optional<Integer> findColumnLength() {
+        return Optional.ofNullable(columnLength);
+    }
+    
+    /**
+     * Find BLOB sub type.
+     *
+     * @return BLOB sub type, or empty if the column is not a BLOB column with a known sub type
+     */
+    @HighFrequencyInvocation
+    public Optional<Integer> findBlobSubType() {
+        return Optional.ofNullable(blobSubType);
+    }
+    
+    /**
+     * Get column type.
+     *
+     * @return column type
+     */
+    @HighFrequencyInvocation
+    public FirebirdBinaryColumnType getColumnType() {
+        return blobColumn ? FirebirdBinaryColumnType.BLOB : FirebirdBinaryColumnType.valueOfJDBCType(column.getDataType());
+    }
+    
+    /**
+     * Get the storage type for batch BLOB conversion.
+     *
+     * @return storage type
+     */
+    @HighFrequencyInvocation
+    public FirebirdBinaryColumnType getStorageType() {
+        FirebirdBinaryColumnType result = getColumnType();
+        if (null == columnLength || FirebirdBinaryColumnType.NUMERIC != result && FirebirdBinaryColumnType.DECIMAL != result) {
+            return result;
+        }
+        if (columnLength < 5 && FirebirdBinaryColumnType.NUMERIC == result) {
+            return FirebirdBinaryColumnType.SHORT;
+        }
+        if (columnLength <= 9) {
+            return FirebirdBinaryColumnType.LONG;
+        }
+        return columnLength <= 18 ? FirebirdBinaryColumnType.INT64 : FirebirdBinaryColumnType.INT128;
+    }
+    
     @Override
+    @HighFrequencyInvocation
     protected void write(final FirebirdPacketPayload payload) {
-        FirebirdBinaryColumnType columnType = blobColumn ? FirebirdBinaryColumnType.BLOB : FirebirdBinaryColumnType.valueOfJDBCType(column.getDataType());
+        FirebirdBinaryColumnType columnType = getColumnType();
         for (FirebirdSQLInfoPacketType requestedItem : requestedItems) {
             switch (requestedItem) {
                 case SQLDA_SEQ:
@@ -74,12 +133,7 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
                     FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SCALE, 0, payload);
                     break;
                 case LENGTH:
-                    if (FirebirdBinaryColumnType.VARYING == columnType || FirebirdBinaryColumnType.LEGACY_VARYING == columnType || FirebirdBinaryColumnType.TEXT == columnType
-                            || FirebirdBinaryColumnType.LEGACY_TEXT == columnType) {
-                        FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.LENGTH, columnLength, payload);
-                    } else {
-                        FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.LENGTH, columnType.getLength(), payload);
-                    }
+                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.LENGTH, getLength(columnType), payload);
                     break;
                 case FIELD:
                     FirebirdPrepareStatementReturnPacket.writeString(FirebirdSQLInfoPacketType.FIELD, column.getName(), payload);
@@ -112,7 +166,22 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
         return isOctetsColumn() ? ISCConstants.CS_BINARY : columnType.getSubtype();
     }
     
-    private boolean isOctetsColumn() {
+    private int getLength(final FirebirdBinaryColumnType type) {
+        if (null == columnLength) {
+            return type.getLength();
+        }
+        return FirebirdBinaryColumnType.VARYING == type || FirebirdBinaryColumnType.LEGACY_VARYING == type || FirebirdBinaryColumnType.TEXT == type || FirebirdBinaryColumnType.LEGACY_TEXT == type
+                ? columnLength
+                : type.getLength();
+    }
+    
+    /**
+     * Check whether the JDBC column type uses the OCTETS character set.
+     *
+     * @return whether the column type is BINARY or VARBINARY
+     */
+    @HighFrequencyInvocation
+    public boolean isOctetsColumn() {
         return Types.BINARY == column.getDataType() || Types.VARBINARY == column.getDataType();
     }
 }
