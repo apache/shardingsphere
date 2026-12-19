@@ -19,11 +19,13 @@ package org.apache.shardingsphere.proxy.backend.firebird.handler.admin.executor.
 
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.charset.UnsupportedCharsetException;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class FirebirdCharacterSetsTest {
@@ -41,6 +43,18 @@ class FirebirdCharacterSetsTest {
     @Test
     void assertFindUTF8WithQuotes() {
         assertThat(FirebirdCharacterSets.findCharacterSet("'utf8'"), is(StandardCharsets.UTF_8));
+    }
+    
+    @Test
+    void assertFindSjis0208() {
+        Charset actualCharset = FirebirdCharacterSets.findCharacterSet("SJIS_0208");
+        assertThat(actualCharset, isA(FirebirdSjis0208Charset.class));
+        assertThat(actualCharset.name(), is("SJIS_0208"));
+        byte[] encodedBytes = new byte[]{(byte) 0x93, (byte) 0xFA, (byte) 0x96, (byte) 0x7B, (byte) 0x8C, (byte) 0xEA, (byte) 0x81, 0x5C, (byte) 0x81, 0x5F, (byte) 0x81, 0x60};
+        String expectedText = "日本語" + (char) 0x2015 + '\\' + (char) 0x301C;
+        String actualText = new String(encodedBytes, actualCharset);
+        assertThat(actualText, is(expectedText));
+        assertThat(actualText.getBytes(actualCharset), is(encodedBytes));
     }
     
     @Test
