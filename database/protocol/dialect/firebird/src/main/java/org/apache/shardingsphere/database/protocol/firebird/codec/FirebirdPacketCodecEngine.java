@@ -26,18 +26,18 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.database.protocol.codec.DatabasePacketCodecEngine;
 import org.apache.shardingsphere.database.protocol.constant.CommonConstants;
 import org.apache.shardingsphere.database.protocol.firebird.constant.FirebirdConstant;
-import org.apache.shardingsphere.database.protocol.firebird.err.FirebirdErrorPacketFactory;
+import org.apache.shardingsphere.database.protocol.firebird.packet.batches.create.FirebirdBatchCreateCommandPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.batches.messages.FirebirdBatchColumnDescriptor;
+import org.apache.shardingsphere.database.protocol.firebird.packet.batches.messages.FirebirdBatchMessageCommandPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.batches.messages.FirebirdParseBatchBlr;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacketFactory;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacketType;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchColumnDescriptor;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchCreateCommandPacket;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchMessageCommandPacket;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdParseBatchBlr;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.FirebirdAllocateStatementPacket;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.FirebirdFreeStatementPacket;
+import org.apache.shardingsphere.database.protocol.firebird.packet.commonresponses.generic.FirebirdErrorPacketFactory;
+import org.apache.shardingsphere.database.protocol.firebird.packet.statements.free.FirebirdFreeStatementPacket;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 
 import java.nio.charset.Charset;
 import java.util.HashMap;
@@ -70,10 +70,6 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
         try {
             if (pendingMessages.isEmpty()) {
                 pendingPacketType = FirebirdCommandPacketType.valueOf(in.getInt(in.readerIndex()));
-                if (FirebirdCommandPacketType.ALLOCATE_STATEMENT == pendingPacketType) {
-                    handleMultiPacket(context, in, out, FirebirdAllocateStatementPacket.getLength());
-                    return;
-                }
                 if (FirebirdCommandPacketType.FREE_STATEMENT == pendingPacketType) {
                     handleMultiPacket(context, in, out, FirebirdFreeStatementPacket.getLength());
                     return;
@@ -155,6 +151,9 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
     
     private int findPacketLength(final ChannelHandlerContext context, final ByteBuf buffer, final FirebirdCommandPacketType commandType, final Charset charset) {
         int readableBytes = buffer.readableBytes();
+        if (isAuthenticationMessage(commandType)) {
+            return readableBytes;
+        }
         ByteBuf slice = buffer.retainedSlice();
         try {
             FirebirdPacketPayload payload = new FirebirdPacketPayload(slice, charset);
@@ -166,15 +165,17 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
             if (expectedLength < 0) {
                 return -1;
             }
-            if (0 == expectedLength) {
-                return readableBytes;
-            }
+            ShardingSpherePreconditions.checkState(0 != expectedLength, () -> new IllegalStateException(String.format("Expected length of command packet must be positive: %s", commandType)));
             return readableBytes >= expectedLength ? expectedLength : -1;
         } catch (final IndexOutOfBoundsException ex) {
             return -1;
         } finally {
             slice.release();
         }
+    }
+    
+    private static boolean isAuthenticationMessage(final FirebirdCommandPacketType commandType) {
+        return FirebirdCommandPacketType.CONT_AUTH == commandType;
     }
     
     private List<FirebirdBatchColumnDescriptor> getDeferredBatchFormat(final ByteBuf buffer, final FirebirdCommandPacketType commandType) {

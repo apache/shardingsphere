@@ -42,6 +42,10 @@ public enum FirebirdState implements SQLState {
     
     INVALID_TRANSACTION_HANDLE("08003"),
     
+    INVALID_DATABASE_HANDLE("08003"),
+    
+    OPEN_TRANSACTIONS("01002"),
+    
     BATCH_ALREADY_OPENED("08002"),
     
     BATCH_PARAMETERS_REQUIRED("07001"),
