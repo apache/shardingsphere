@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.infra.metadata.database.schema.model;
 
 import com.cedarsoftware.util.CaseInsensitiveMap;
+import com.google.common.collect.Iterables;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.ToString;
@@ -30,14 +31,17 @@ import org.apache.shardingsphere.infra.metadata.identifier.IdentifierIndex;
 import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -392,4 +396,56 @@ public final class ShardingSphereTable {
         return columns.stream()
                 .collect(Collectors.toMap(ShardingSphereColumn::getName, each -> each, (oldValue, currentValue) -> oldValue, () -> new LinkedHashMap<>(columns.size(), 1F)));
     }
+    
+    /**
+     * Compare table definitions, preserving the order of table and index columns.
+     *
+     * @param previous previous table
+     * @return whether the table structure is unchanged
+     */
+    public boolean hasSameStructure(final ShardingSphereTable previous) {
+        return name.equals(previous.name) && type == previous.type && hasSameColumns(previous) && hasSameIndexes(previous) && hasSameConstraints(previous);
+    }
+    
+    private boolean hasSameColumns(final ShardingSphereTable previous) {
+        if (getAllColumns().size() != previous.getAllColumns().size()) {
+            return false;
+        }
+        Iterator<ShardingSphereColumn> previousColumns = previous.getAllColumns().iterator();
+        for (ShardingSphereColumn each : getAllColumns()) {
+            if (!hasSameColumn(each, previousColumns.next())) {
+                return false;
+            }
+        }
+        return true;
+    }
+    
+    private boolean hasSameColumn(final ShardingSphereColumn column, final ShardingSphereColumn previous) {
+        if (!column.getName().equals(previous.getName()) || column.getDataType() != previous.getDataType()
+                || column.isPrimaryKey() != previous.isPrimaryKey() || column.isGenerated() != previous.isGenerated()) {
+            return false;
+        }
+        return column.isCaseSensitive() == previous.isCaseSensitive() && column.isVisible() == previous.isVisible()
+                && column.isUnsigned() == previous.isUnsigned() && column.isNullable() == previous.isNullable();
+    }
+    
+    private boolean hasSameIndexes(final ShardingSphereTable previous) {
+        return getAllIndexes().size() == previous.getAllIndexes().size()
+                && getAllIndexes().stream().allMatch(each -> hasSameIndex(each, previous.indexIdentifierIndex.getExactValues().get(each.getName())));
+    }
+    
+    private boolean hasSameIndex(final ShardingSphereIndex index, @Nullable final ShardingSphereIndex previous) {
+        return null != previous && index.isUnique() == previous.isUnique()
+                && Iterables.elementsEqual(index.getColumns(), previous.getColumns());
+    }
+    
+    private boolean hasSameConstraints(final ShardingSphereTable previous) {
+        return getAllConstraints().size() == previous.getAllConstraints().size()
+                && getAllConstraints().stream().allMatch(each -> hasSameConstraint(each, previous.constraintIdentifierIndex.getExactValues().get(each.getName())));
+    }
+    
+    private boolean hasSameConstraint(final ShardingSphereConstraint constraint, @Nullable final ShardingSphereConstraint previous) {
+        return null != previous && Objects.equals(constraint.getReferencedTableName(), previous.getReferencedTableName());
+    }
+    
 }

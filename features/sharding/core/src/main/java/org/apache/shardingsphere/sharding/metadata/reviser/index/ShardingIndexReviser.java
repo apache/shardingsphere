@@ -46,6 +46,9 @@ public final class ShardingIndexReviser implements IndexReviser<ShardingRule> {
         if (shardingTable.getActualDataNodes().isEmpty()) {
             return Optional.empty();
         }
+        if (originalMetaData.isDefaultPrimaryKey()) {
+            return Optional.of(originalMetaData);
+        }
         String logicIndexName = IndexMetaDataUtils.findGeneratedLogicIndexName(originalMetaData.getName(), tableName,
                 findCandidateLogicIndexNames(originalMetaData, originalTableMetaDataList, indexNameRecoveryCandidateTables)).orElse(originalMetaData.getName());
         IndexMetaData result = new IndexMetaData(

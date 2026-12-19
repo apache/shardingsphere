@@ -71,7 +71,7 @@ public final class PostgreSQLMetaDataLoader implements DialectMetaDataLoader {
     private static final String BASIC_INDEX_META_DATA_SQL = "SELECT tablename, indexname, schemaname FROM pg_indexes WHERE schemaname IN (%s)";
     
     private static final String ADVANCE_INDEX_META_DATA_SQL =
-            "SELECT idx.relname as index_name, insp.nspname as index_schema, tbl.relname as table_name, att.attname AS column_name, pgi.indisunique as is_unique"
+            "SELECT idx.relname as index_name, insp.nspname as index_schema, tbl.relname as table_name, att.attname AS column_name, pgi.indisunique as is_unique, pgi.indisprimary as is_primary"
                     + " FROM pg_index pgi JOIN pg_class idx ON idx.oid = pgi.indexrelid JOIN pg_namespace insp ON insp.oid = idx.relnamespace JOIN pg_class tbl ON tbl.oid = pgi.indrelid"
                     + " JOIN pg_namespace tnsp ON tnsp.oid = tbl.relnamespace JOIN generate_subscripts(pgi.indkey, 1) AS index_position(position) ON TRUE"
                     + " JOIN pg_attribute att ON att.attrelid = tbl.oid AND att.attnum = pgi.indkey[index_position.position] WHERE tnsp.nspname IN (%s)"
@@ -136,6 +136,7 @@ public final class PostgreSQLMetaDataLoader implements DialectMetaDataLoader {
                 Optional<IndexMetaData> indexMetaData = indexMetaDataList.stream().filter(each -> each.getName().equals(indexName)).findFirst();
                 if (indexMetaData.isPresent()) {
                     indexMetaData.get().setUnique(isUnique);
+                    indexMetaData.get().setDefaultPrimaryKey(resultSet.getBoolean("is_primary") && (tableName + "_pkey").equals(indexName));
                     indexMetaData.get().getColumns().add(columnName);
                 }
             }

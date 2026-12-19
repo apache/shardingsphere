@@ -102,6 +102,15 @@ public final class ShardingSphereSchema {
     }
     
     /**
+     * Get the immutable table snapshot keyed by physical name.
+     *
+     * @return tables by actual name
+     */
+    public Map<String, ShardingSphereTable> getTablesByActualName() {
+        return tableIndex.getExactValues();
+    }
+    
+    /**
      * Find table.
      *
      * @param tableName table name

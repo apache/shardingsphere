@@ -156,6 +156,16 @@ public final class ShardingSphereDatabase {
     }
     
     /**
+     * Get a schema by the stored name already resolved by the caller.
+     *
+     * @param schemaName actual schema name
+     * @return matching schema or {@code null} if absent
+     */
+    public ShardingSphereSchema getSchemaByActualName(final String schemaName) {
+        return schemaIndex.getExactValues().get(schemaName);
+    }
+    
+    /**
      * Add schema.
      *
      * @param schema schema
