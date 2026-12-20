@@ -24,14 +24,20 @@ import org.apache.shardingsphere.infra.exception.external.sql.type.wrapper.SQLWr
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.postgresql.jdbc.PgArray;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.nio.ByteBuffer;
 import java.sql.Array;
 import java.sql.SQLException;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Binary protocol value for int8 array for PostgreSQL.
  */
 public final class PostgreSQLInt8ArrayBinaryProtocolValue implements PostgreSQLBinaryProtocolValue {
+    
+    private static final int EMPTY_ARRAY_HEADER_LENGTH = 12;
     
     private static final int ARRAY_HEADER_LENGTH = 20;
     
@@ -50,12 +56,18 @@ public final class PostgreSQLInt8ArrayBinaryProtocolValue implements PostgreSQLB
         Object target = unwrapArray(value);
         if (target instanceof long[]) {
             long[] elements = (long[]) target;
+            if (0 == elements.length) {
+                return EMPTY_ARRAY_HEADER_LENGTH;
+            }
             extractLowerBound(value, elements.length, "PostgreSQLInt8ArrayBinaryProtocolValue.getColumnLength()");
             return ARRAY_HEADER_LENGTH + elements.length * (ELEMENT_LENGTH_HEADER_SIZE + ELEMENT_LENGTH);
         }
         if (target instanceof Object[]) {
             Object[] elements = (Object[]) target;
             checkElements(elements, "PostgreSQLInt8ArrayBinaryProtocolValue.getColumnLength()");
+            if (0 == elements.length) {
+                return EMPTY_ARRAY_HEADER_LENGTH;
+            }
             extractLowerBound(value, elements.length, "PostgreSQLInt8ArrayBinaryProtocolValue.getColumnLength()");
             int result = ARRAY_HEADER_LENGTH;
             for (Object each : elements) {
@@ -105,22 +117,64 @@ public final class PostgreSQLInt8ArrayBinaryProtocolValue implements PostgreSQLB
         String bounds = arrayText.substring(1, closeBracketIndex);
         int colonIndex = bounds.indexOf(':');
         ShardingSpherePreconditions.checkState(colonIndex > 0 && colonIndex < bounds.length() - 1, () -> new UnsupportedSQLOperationException(unsupportedMessage));
-        int lowerBound;
+        int result;
         int upperBound;
         try {
-            lowerBound = Integer.parseInt(bounds.substring(0, colonIndex));
+            result = Integer.parseInt(bounds.substring(0, colonIndex));
             upperBound = Integer.parseInt(bounds.substring(colonIndex + 1));
         } catch (final NumberFormatException ex) {
             throw new UnsupportedSQLOperationException(unsupportedMessage);
         }
-        ShardingSpherePreconditions.checkState(elementsLength > 0 && (long) upperBound - lowerBound + 1 == elementsLength, () -> new UnsupportedSQLOperationException(unsupportedMessage));
-        return lowerBound;
+        ShardingSpherePreconditions.checkState((long) upperBound - result + 1 == elementsLength, () -> new UnsupportedSQLOperationException(unsupportedMessage));
+        return result;
     }
     
     private void checkElements(final Object[] elements, final String unsupportedMessage) {
+        ShardingSpherePreconditions.checkState(!elements.getClass().getComponentType().isArray(), () -> new UnsupportedSQLOperationException(unsupportedMessage));
         for (Object each : elements) {
-            ShardingSpherePreconditions.checkState(null == each || each instanceof Number, () -> new UnsupportedSQLOperationException(unsupportedMessage));
+            if (null != each) {
+                convertToExactLong(each, unsupportedMessage);
+            }
         }
+    }
+    
+    private long convertToExactLong(final Object element, final String unsupportedMessage) {
+        if (isExactIntegerType(element)) {
+            return ((Number) element).longValue();
+        }
+        if (element instanceof BigInteger) {
+            BigInteger bigInt = (BigInteger) element;
+            ShardingSpherePreconditions.checkState(bigInt.bitLength() <= 63, () -> new UnsupportedSQLOperationException(unsupportedMessage));
+            return bigInt.longValue();
+        }
+        if (element instanceof BigDecimal) {
+            return convertBigDecimalToExactLong((BigDecimal) element, unsupportedMessage);
+        }
+        if (element instanceof Float || element instanceof Double) {
+            return convertFloatingPointToExactLong(((Number) element).doubleValue(), unsupportedMessage);
+        }
+        throw new UnsupportedSQLOperationException(unsupportedMessage);
+    }
+    
+    private boolean isExactIntegerType(final Object element) {
+        return element instanceof Byte || element instanceof Short || element instanceof Integer || element instanceof Long || element instanceof AtomicInteger || element instanceof AtomicLong;
+    }
+    
+    private long convertBigDecimalToExactLong(final BigDecimal value, final String unsupportedMessage) {
+        try {
+            return value.longValueExact();
+        } catch (final ArithmeticException ex) {
+            throw new UnsupportedSQLOperationException(unsupportedMessage);
+        }
+    }
+    
+    private long convertFloatingPointToExactLong(final double value, final String unsupportedMessage) {
+        ShardingSpherePreconditions.checkState(isExactLongDouble(value), () -> new UnsupportedSQLOperationException(unsupportedMessage));
+        return (long) value;
+    }
+    
+    private boolean isExactLongDouble(final double value) {
+        return Double.isFinite(value) && value >= -0x1.0p63 && value < 0x1.0p63 && Math.rint(value) == value;
     }
     
     @Override
@@ -135,6 +189,10 @@ public final class PostgreSQLInt8ArrayBinaryProtocolValue implements PostgreSQLB
         Object target = unwrapArray(value);
         if (target instanceof long[]) {
             long[] elements = (long[]) target;
+            if (0 == elements.length) {
+                writeEmptyHeader(payload);
+                return;
+            }
             int lowerBound = extractLowerBound(value, elements.length, "PostgreSQLInt8ArrayBinaryProtocolValue.write()");
             writeHeader(payload, false, elements.length, lowerBound);
             for (long each : elements) {
@@ -146,6 +204,10 @@ public final class PostgreSQLInt8ArrayBinaryProtocolValue implements PostgreSQLB
         if (target instanceof Object[]) {
             Object[] elements = (Object[]) target;
             checkElements(elements, "PostgreSQLInt8ArrayBinaryProtocolValue.write()");
+            if (0 == elements.length) {
+                writeEmptyHeader(payload);
+                return;
+            }
             int lowerBound = extractLowerBound(value, elements.length, "PostgreSQLInt8ArrayBinaryProtocolValue.write()");
             writeHeader(payload, hasNullElement(elements), elements.length, lowerBound);
             for (Object each : elements) {
@@ -154,11 +216,17 @@ public final class PostgreSQLInt8ArrayBinaryProtocolValue implements PostgreSQLB
                     continue;
                 }
                 payload.writeInt4(ELEMENT_LENGTH);
-                payload.writeInt8(((Number) each).longValue());
+                payload.writeInt8(convertToExactLong(each, "PostgreSQLInt8ArrayBinaryProtocolValue.write()"));
             }
             return;
         }
         throw new UnsupportedSQLOperationException("PostgreSQLInt8ArrayBinaryProtocolValue.write()");
+    }
+    
+    private void writeEmptyHeader(final PostgreSQLPacketPayload payload) {
+        payload.writeInt4(0);
+        payload.writeInt4(0);
+        payload.writeInt4(PostgreSQLBinaryColumnType.INT8.getValue());
     }
     
     private void writeHeader(final PostgreSQLPacketPayload payload, final boolean hasNull, final int length, final int lowerBound) {
