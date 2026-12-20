@@ -54,12 +54,14 @@ public final class SQLBindEngine {
      * @return SQL statement context
      */
     public SQLStatementContext bind(final SQLStatement sqlStatement) {
-        SQLStatement boundSQLStatement = isNeedBind() ? bindSQLStatement(sqlStatement) : sqlStatement;
-        return SQLStatementContextFactory.newInstance(metaData, boundSQLStatement, currentDatabaseName);
+        if (!isNeedBind()) {
+            return SQLStatementContextFactory.newInstance(metaData, sqlStatement, currentDatabaseName);
+        }
+        SQLStatementBinderContext binderContext = new SQLStatementBinderContext(metaData, currentDatabaseName, hintValueContext, sqlStatement);
+        return SQLStatementBinderContext.bindWithTables(() -> SQLStatementContextFactory.newInstance(metaData, bindSQLStatement(sqlStatement, binderContext), currentDatabaseName));
     }
     
-    private SQLStatement bindSQLStatement(final SQLStatement sqlStatement) {
-        SQLStatementBinderContext binderContext = new SQLStatementBinderContext(metaData, currentDatabaseName, hintValueContext, sqlStatement);
+    private SQLStatement bindSQLStatement(final SQLStatement sqlStatement, final SQLStatementBinderContext binderContext) {
         Optional<DialectSQLBindEngine> dialectSQLBindEngine = DatabaseTypedSPILoader.findService(DialectSQLBindEngine.class, sqlStatement.getDatabaseType());
         if (dialectSQLBindEngine.isPresent()) {
             Optional<SQLStatement> boundSQLStatement = dialectSQLBindEngine.get().bind(sqlStatement, binderContext);

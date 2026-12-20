@@ -38,6 +38,7 @@ import org.apache.shardingsphere.infra.binder.context.statement.type.dml.InsertS
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
+import org.apache.shardingsphere.infra.exception.kernel.metadata.StaleStatementMetadataException;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMode;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
@@ -108,7 +109,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -161,6 +164,7 @@ class PostgreSQLComDescribeExecutorTest {
         Collection<DatabasePacket> actual = executor.execute();
         assertThat(actual.size(), is(1));
         assertThat(actual.iterator().next(), is(expected));
+        verify(connectionSession, never()).getServerPreparedStatementRegistry();
     }
     
     @Test
@@ -185,6 +189,21 @@ class PostgreSQLComDescribeExecutorTest {
         parameterDescription.write(mockPayload);
         verify(mockPayload).writeInt2(0);
         assertThat(actualIterator.next(), is(PostgreSQLNoDataPacket.getInstance()));
+    }
+    
+    @Test
+    void assertDescribePreparedStatementWithStaleCachedRowDescription() {
+        when(packet.getType()).thenReturn('S');
+        when(packet.getName()).thenReturn("S_stale");
+        SQLStatementContext sqlStatementContext = mock(SelectStatementContext.class);
+        doThrow(StaleStatementMetadataException.class).when(sqlStatementContext).checkMetadata();
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement("SELECT * FROM t_order", sqlStatementContext, new HintValueContext(), Collections.emptyList(),
+                Collections.emptyList());
+        preparedStatement.setRowDescription(mock(PostgreSQLRowDescriptionPacket.class));
+        ServerPreparedStatementRegistry registry = new ServerPreparedStatementRegistry();
+        registry.addPreparedStatement("S_stale", preparedStatement);
+        when(connectionSession.getServerPreparedStatementRegistry()).thenReturn(registry);
+        assertThrows(StaleStatementMetadataException.class, executor::execute);
     }
     
     @Test

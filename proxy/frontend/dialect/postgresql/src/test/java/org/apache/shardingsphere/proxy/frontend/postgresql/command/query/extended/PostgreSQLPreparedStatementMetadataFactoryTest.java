@@ -27,6 +27,7 @@ import org.apache.shardingsphere.infra.connection.kernel.KernelProcessor;
 import org.apache.shardingsphere.infra.exception.external.sql.ShardingSphereSQLException;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.exception.kernel.metadata.PreparedStatementMetadataResolutionException;
+import org.apache.shardingsphere.infra.exception.kernel.metadata.StaleStatementMetadataException;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionContext;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionUnit;
 import org.apache.shardingsphere.infra.executor.sql.context.SQLUnit;
@@ -102,6 +103,17 @@ class PostgreSQLPreparedStatementMetadataFactoryTest {
     void assertLoad() throws SQLException {
         PreparedStatement expected = prepareJDBCBackendConnection(null);
         assertThat(PostgreSQLPreparedStatementMetadataFactory.load(connectionSession, createPreparedStatement(true), PARAMETERS), is(expected));
+    }
+    
+    @Test
+    void assertLoadWithStaleMetadata() throws SQLException {
+        PreparedStatement expected = prepareJDBCBackendConnection(null);
+        PostgreSQLServerPreparedStatement preparedStatement = createPreparedStatement(true);
+        ProxyDatabaseConnectionManager databaseConnectionManager = connectionSession.getDatabaseConnectionManager();
+        assertThat(PostgreSQLPreparedStatementMetadataFactory.load(connectionSession, preparedStatement, PARAMETERS), is(expected));
+        doThrow(StaleStatementMetadataException.class).when(preparedStatement.getSqlStatementContext()).checkMetadata();
+        assertThrows(StaleStatementMetadataException.class, () -> PostgreSQLPreparedStatementMetadataFactory.load(connectionSession, preparedStatement, PARAMETERS));
+        verify(databaseConnectionManager).getConnections(any(), nullable(String.class), anyInt(), anyInt(), any());
     }
     
     @Test
