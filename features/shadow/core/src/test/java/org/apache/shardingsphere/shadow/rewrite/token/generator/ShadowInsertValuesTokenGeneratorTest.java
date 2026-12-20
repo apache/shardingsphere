@@ -24,15 +24,20 @@ import org.apache.shardingsphere.infra.route.context.RouteMapper;
 import org.apache.shardingsphere.infra.route.context.RouteUnit;
 import org.apache.shardingsphere.shadow.rewrite.token.pojo.ShadowInsertValuesToken;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.assignment.InsertValuesSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonTableExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.WithSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DMLStatement;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
@@ -78,6 +83,17 @@ class ShadowInsertValuesTokenGeneratorTest {
         ShadowInsertValuesTokenGenerator generator = new ShadowInsertValuesTokenGenerator(routeContext, sql);
         ShadowInsertValuesToken actual = (ShadowInsertValuesToken) generator.generateSQLToken(sqlStatementContext);
         assertThat(actual.toString(routeUnit), is("(E'line\\nbreak', 'O''Reilly')"));
+    }
+    
+    @Test
+    void assertNotGenerateSQLTokenWithDataModifyingWith() {
+        InsertStatementContext sqlStatementContext = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
+        when(sqlStatementContext.getInsertValueContexts()).thenReturn(Collections.singletonList(mock(InsertValueContext.class)));
+        CommonTableExpressionSegment commonTableExpression = mock(CommonTableExpressionSegment.class);
+        when(commonTableExpression.getDataModification()).thenReturn(mock(DMLStatement.class));
+        when(sqlStatementContext.getSqlStatement().getWith()).thenReturn(Optional.of(new WithSegment(0, 0, Collections.singletonList(commonTableExpression), false)));
+        ShadowInsertValuesTokenGenerator generator = new ShadowInsertValuesTokenGenerator(new RouteContext(), "");
+        assertFalse(generator.isGenerateSQLToken(sqlStatementContext));
     }
     
     private InsertValueContext createInsertValueContext(final Object orderId, final String cipher) {

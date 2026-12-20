@@ -29,6 +29,7 @@ import org.apache.shardingsphere.infra.rewrite.sql.token.common.pojo.generic.Ins
 import org.apache.shardingsphere.infra.route.context.RouteContext;
 import org.apache.shardingsphere.infra.route.context.RouteUnit;
 import org.apache.shardingsphere.shadow.rewrite.token.pojo.ShadowInsertValuesToken;
+import org.apache.shardingsphere.shadow.route.ShadowInsertStatementUtils;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.assignment.InsertValuesSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 
@@ -52,7 +53,8 @@ public final class ShadowInsertValuesTokenGenerator implements OptionalSQLTokenG
     
     @Override
     public boolean isGenerateSQLToken(final SQLStatementContext sqlStatementContext) {
-        return sqlStatementContext instanceof InsertStatementContext && !((InsertStatementContext) sqlStatementContext).getInsertValueContexts().isEmpty();
+        return sqlStatementContext instanceof InsertStatementContext && !((InsertStatementContext) sqlStatementContext).getInsertValueContexts().isEmpty()
+                && !ShadowInsertStatementUtils.hasDataModifyingWith(((InsertStatementContext) sqlStatementContext).getSqlStatement());
     }
     
     @Override

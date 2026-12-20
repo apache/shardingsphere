@@ -22,6 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import javax.sql.DataSource;
+import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -99,7 +100,9 @@ class ShadowStatementTest extends AbstractShadowDriverTest {
     
     @Test
     void assertInsertMixedBatchCase() throws SQLException {
-        try (Statement statement = getShadowDataSource().getConnection().createStatement()) {
+        try (
+                Connection connection = getShadowDataSource().getConnection();
+                Statement statement = connection.createStatement()) {
             assertThat(statement.executeUpdate(MIXED_BATCH_INSERT_SQL), is(3));
         }
         assertInsertedIds("shadow_jdbc_1", 1);
@@ -109,7 +112,9 @@ class ShadowStatementTest extends AbstractShadowDriverTest {
     @Test
     void assertInsertMixedBatchUpdateCountCase() throws SQLException {
         int actual;
-        try (Statement statement = getShadowDataSource().getConnection().createStatement()) {
+        try (
+                Connection connection = getShadowDataSource().getConnection();
+                Statement statement = connection.createStatement()) {
             assertFalse(statement.execute(MIXED_BATCH_INSERT_SQL));
             actual = statement.getUpdateCount();
         }
@@ -120,7 +125,9 @@ class ShadowStatementTest extends AbstractShadowDriverTest {
     
     @Test
     void assertInsertMixedBatchWhenSQLRewriteSkippedCase() throws SQLException {
-        try (Statement statement = getShadowDataSource().getConnection().createStatement()) {
+        try (
+                Connection connection = getShadowDataSource().getConnection();
+                Statement statement = connection.createStatement()) {
             assertThat(statement.executeUpdate(MIXED_BATCH_INSERT_WITH_SKIP_REWRITE_SQL), is(3));
         }
         assertInsertedIds("shadow_jdbc_1");

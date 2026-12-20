@@ -25,11 +25,17 @@ import org.apache.shardingsphere.infra.binder.context.statement.type.dml.InsertS
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.UpdateStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
+import org.apache.shardingsphere.infra.connection.kernel.KernelProcessor;
 import org.apache.shardingsphere.infra.executor.kernel.ExecutorEngine;
+import org.apache.shardingsphere.infra.executor.kernel.model.ExecutionGroup;
+import org.apache.shardingsphere.infra.executor.kernel.model.ExecutionGroupContext;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionContext;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionUnit;
+import org.apache.shardingsphere.infra.executor.sql.context.SQLUnit;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMode;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.SQLExecutorExceptionHandler;
+import org.apache.shardingsphere.infra.executor.sql.execute.engine.driver.jdbc.JDBCExecutionUnit;
+import org.apache.shardingsphere.infra.executor.sql.execute.engine.driver.jdbc.JDBCExecutor;
 import org.apache.shardingsphere.infra.executor.sql.prepare.driver.jdbc.StatementOption;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
@@ -37,7 +43,9 @@ import org.apache.shardingsphere.infra.metadata.database.resource.unit.StorageUn
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
+import org.apache.shardingsphere.infra.route.context.RouteContext;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
+import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.proxy.backend.connector.ProxyDatabaseConnectionManager;
@@ -70,12 +78,14 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -117,7 +127,7 @@ class PostgreSQLBatchedStatementsExecutorTest {
         when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any(ConnectionMode.class))).thenReturn(Collections.singletonList(connection));
         PreparedStatement preparedStatement = mock(PreparedStatement.class);
         when(preparedStatement.getConnection()).thenReturn(connection);
-        when(preparedStatement.executeBatch()).thenReturn(new int[]{1, 1, 1});
+        when(preparedStatement.executeBatch()).thenReturn(new int[]{1, 2, 2});
         when(backendStatement.createStorageResource(any(ExecutionUnit.class), eq(connection), anyInt(), any(ConnectionMode.class), any(StatementOption.class), nullable(DatabaseType.class)))
                 .thenReturn(preparedStatement);
         ContextManager contextManager = mockContextManager(databaseType);
@@ -129,8 +139,7 @@ class PostgreSQLBatchedStatementsExecutorTest {
         initBackendExecutorContext(contextManager);
         PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(connectionSession, postgresqlPreparedStatement, parameterSets);
         prepareExecutionUnitParameters(actual, parameterSets);
-        int actualUpdated = actual.executeBatch();
-        assertThat(actualUpdated, is(3));
+        assertThat(actual.executeBatch(), is(new int[]{1, 2, 2}));
         InOrder inOrder = inOrder(preparedStatement);
         for (List<Object> each : parameterSets) {
             inOrder.verify(preparedStatement).setObject(1, each.get(0));
@@ -158,7 +167,7 @@ class PostgreSQLBatchedStatementsExecutorTest {
                 Arrays.asList(2, new PostgreSQLTypeUnspecifiedSQLParameter("bar")), Arrays.asList(3, new PostgreSQLTypeUnspecifiedSQLParameter("baz")));
         PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(mockConnectionSession(), postgresqlPreparedStatement, parameterSets);
         prepareExecutionUnitParameters(actual, parameterSets);
-        assertThat(actual.executeBatch(), is(3));
+        assertThat(actual.executeBatch(), is(new int[]{1, 1, 1}));
     }
     
     private void assertBackendExecutorContextReinitialized(final ExecutorEngine previousExecutorEngine) {
@@ -188,8 +197,7 @@ class PostgreSQLBatchedStatementsExecutorTest {
         prepareExecutionUnitParameters(actual, parameterSets);
         try {
             SQLExecutorExceptionHandler.setExceptionThrown(false);
-            int actualUpdated = actual.executeBatch();
-            assertThat(actualUpdated, is(0));
+            assertThat(actual.executeBatch(), is(new int[]{0}));
         } finally {
             SQLExecutorExceptionHandler.setExceptionThrown(true);
         }
@@ -232,6 +240,67 @@ class PostgreSQLBatchedStatementsExecutorTest {
             verify(transactionManager).rollback();
             verify(transactionManager, never()).commit();
         }
+    }
+    
+    @Test
+    void assertExecuteBatchPreservesBindOrderAcrossPhysicalSQLShapes() throws SQLException {
+        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
+        when(connection.getMetaData().getURL()).thenReturn("jdbc:postgresql://127.0.0.1/db");
+        when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any(ConnectionMode.class))).thenReturn(Collections.singletonList(connection));
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        when(preparedStatement.getConnection()).thenReturn(connection);
+        when(backendStatement.createStorageResource(any(ExecutionUnit.class), eq(connection), anyInt(), any(ConnectionMode.class), any(StatementOption.class), nullable(DatabaseType.class)))
+                .thenReturn(preparedStatement);
+        ContextManager contextManager = mockContextManager(databaseType);
+        initBackendExecutorContext(contextManager);
+        ConnectionSession connectionSession = mockConnectionSession();
+        PostgreSQLServerPreparedStatement postgresqlPreparedStatement = new PostgreSQLServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)", mockInsertStatementContext(),
+                new HintValueContext(), Arrays.asList(PostgreSQLBinaryColumnType.INT4, PostgreSQLBinaryColumnType.VARCHAR), Arrays.asList(0, 1));
+        List<List<Object>> parameterSets = Arrays.asList(Arrays.asList(1, "foo"), Arrays.asList(2, "bar"), Arrays.asList(3, "baz"));
+        List<ExecutionContext> executionContexts = createInterleavedExecutionContexts();
+        List<List<String>> executedSQLs = new ArrayList<>(3);
+        AtomicInteger kernelInvocation = new AtomicInteger();
+        try (
+                MockedConstruction<KernelProcessor> mockedKernelProcessors = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> {
+                            when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class)))
+                                    .thenAnswer(invocation -> executionContexts.get(kernelInvocation.getAndIncrement()));
+                        });
+                MockedConstruction<JDBCExecutor> mockedJdbcExecutors = mockConstruction(JDBCExecutor.class,
+                        (mock, context) -> when(mock.execute(any(ExecutionGroupContext.class), any())).thenAnswer(invocation -> {
+                            executedSQLs.add(collectSQLs(invocation.getArgument(0)));
+                            return Collections.singletonList(new int[]{1});
+                        }))) {
+            PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(connectionSession, postgresqlPreparedStatement, parameterSets);
+            assertThat(actual.executeBatch(), is(new int[]{1, 1, 1}));
+        }
+        assertThat(executedSQLs, is(Arrays.asList(
+                Collections.singletonList("INSERT INTO t (id, col) VALUES (?, ?)"),
+                Collections.singletonList("INSERT INTO t (id, col) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET col = ?"),
+                Collections.singletonList("INSERT INTO t (id, col) VALUES (?, ?)"))));
+    }
+    
+    private List<ExecutionContext> createInterleavedExecutionContexts() {
+        List<ExecutionContext> result = new ArrayList<>(3);
+        result.add(createExecutionContext("INSERT INTO t (id, col) VALUES (?, ?)", Arrays.asList(1, "foo")));
+        result.add(createExecutionContext("INSERT INTO t (id, col) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET col = ?", Arrays.asList(2, "bar")));
+        result.add(createExecutionContext("INSERT INTO t (id, col) VALUES (?, ?)", Arrays.asList(3, "baz")));
+        return result;
+    }
+    
+    private ExecutionContext createExecutionContext(final String sql, final List<Object> parameters) {
+        ExecutionUnit executionUnit = new ExecutionUnit("ds_0", new SQLUnit(sql, parameters));
+        return new ExecutionContext(mock(QueryContext.class), Collections.singletonList(executionUnit), new RouteContext());
+    }
+    
+    private List<String> collectSQLs(final ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext) {
+        List<String> result = new ArrayList<>(1);
+        for (ExecutionGroup<JDBCExecutionUnit> eachGroup : executionGroupContext.getInputGroups()) {
+            for (JDBCExecutionUnit each : eachGroup.getInputs()) {
+                result.add(each.getExecutionUnit().getSqlUnit().getSql());
+            }
+        }
+        return result;
     }
     
     @SuppressWarnings("unchecked")

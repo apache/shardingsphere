@@ -939,6 +939,39 @@ class StandardDatabaseProxyConnectorTest {
         }
     }
     
+    @Test
+    void assertExecuteWithSkippedShadowInsertRowReturnsFirstSuccessfulProductionKey() throws SQLException {
+        SQLStatementContext sqlStatementContext = createSQLStatementContext(InsertStatement.builder().databaseType(databaseType).ignore(true).build());
+        ShardingSphereDatabase database = mockDatabase();
+        when(database.getProtocolType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(sqlStatementContext, database));
+        ProxySQLExecutor proxySQLExecutor = mock(ProxySQLExecutor.class, RETURNS_DEEP_STUBS);
+        setField(engine, "proxySQLExecutor", proxySQLExecutor);
+        ExecutionContext executionContext = mock(ExecutionContext.class, RETURNS_DEEP_STUBS);
+        when(executionContext.getExecutionUnits()).thenReturn(Arrays.asList(mock(ExecutionUnit.class), mock(ExecutionUnit.class)));
+        when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
+        RouteContext routeContext = new RouteContext();
+        RouteUnit productionRouteUnit = new RouteUnit(new RouteMapper("foo_logic_ds", "z_prod_ds"), Collections.emptyList());
+        RouteUnit shadowRouteUnit = new RouteUnit(new RouteMapper("foo_logic_ds", "a_shadow_ds"), Collections.emptyList());
+        routeContext.getRouteUnits().add(productionRouteUnit);
+        routeContext.getRouteUnits().add(shadowRouteUnit);
+        routeContext.getRouteUnitInsertValueIndexes().put(productionRouteUnit, Collections.singletonList(1));
+        routeContext.getRouteUnitInsertValueIndexes().put(shadowRouteUnit, Arrays.asList(0, 2));
+        when(executionContext.getRouteContext()).thenReturn(routeContext);
+        when(proxySQLExecutor.execute(executionContext)).thenReturn(Arrays.asList(new UpdateResult(1, 99L), new UpdateResult(1, 1000L)));
+        try (
+                MockedConstruction<KernelProcessor> mockedKernelProcessor = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));
+                MockedConstruction<DatabaseTypeRegistry> mockedDatabaseTypeRegistry = mockConstruction(DatabaseTypeRegistry.class,
+                        (mock, context) -> when(mock.getDialectDatabaseMetaData()).thenReturn(mock(DialectDatabaseMetaData.class)));
+                MockedStatic<ShardingSphereServiceLoader> serviceLoader = mockStatic(ShardingSphereServiceLoader.class)) {
+            serviceLoader.when(() -> ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class)).thenReturn(Collections.emptyList());
+            UpdateResponseHeader actual = (UpdateResponseHeader) engine.execute();
+            assertThat(actual.getLastInsertId(), is(1000L));
+            assertThat(actual.getUpdateCount(), is(2L));
+        }
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("implicitCommitSkippedCases")
     void assertExecuteWithoutImplicitCommit(final String scenario, final SQLStatement sqlStatement, final String transactionType, final boolean inTransaction,

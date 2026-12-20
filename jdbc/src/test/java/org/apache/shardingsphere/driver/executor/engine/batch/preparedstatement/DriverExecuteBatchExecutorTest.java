@@ -45,13 +45,17 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedConstruction;
 
+import java.sql.BatchUpdateException;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -65,6 +69,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -216,6 +221,86 @@ class DriverExecuteBatchExecutorTest {
             verify(connection).rollback();
             verify(connection, never()).commit();
         }
+    }
+    
+    @Test
+    void assertExecuteBatchCapturesGeneratedKeysBeforePhysicalStatementReuse() throws SQLException {
+        when(queryContext.getSqlStatementContext().getSqlStatement()).thenReturn(mock(UpdateStatement.class));
+        Collection<ExecutionContext> executionContexts = createExecutionContextsWithRepeatedSQLShape();
+        Collection<BatchExecutionUnit> batchExecutionUnits = Collections.singletonList(
+                new BatchExecutionUnit(new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO foo_table VALUES (?)", Collections.emptyList()))));
+        Statement statement = mock(Statement.class);
+        AtomicInteger generatedKey = new AtomicInteger();
+        List<Integer> capturedGeneratedKeys = new ArrayList<>(3);
+        when(statementOption.isReturnGeneratedKeys()).thenReturn(true);
+        try (
+                MockedConstruction<KernelProcessor> ignored = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> when(mock.generateExecutionContext(any(), any(), any())).thenReturn(executionContexts.stream().skip(context.getCount() - 1).findFirst().get()));
+                MockedConstruction<DriverExecutionPrepareEngine> prepareEngines = mockConstruction(DriverExecutionPrepareEngine.class,
+                        (mock, context) -> doReturn(mock(ExecutionGroupContext.class)).when(mock).prepare(any(), any(), any(), any()));
+                MockedConstruction<BatchPreparedStatementExecutor> batchExecutors = mockConstruction(BatchPreparedStatementExecutor.class, (mock, context) -> {
+                    when(mock.getBatchExecutionUnits()).thenReturn(batchExecutionUnits);
+                    when(mock.getStatements()).thenReturn(Collections.singletonList(statement));
+                    when(mock.getParameterSet(any())).thenReturn(Collections.emptyList());
+                    when(mock.executeBatch(any(), any())).thenAnswer(invocation -> {
+                        generatedKey.incrementAndGet();
+                        return new int[]{1};
+                    });
+                })) {
+            DriverExecuteBatchExecutor executor = new DriverExecuteBatchExecutor(connection, metaData, statementOption, mock(StatementManager.class), database);
+            for (int i = 0; i < executionContexts.size(); i++) {
+                executor.addBatch(queryContext, database);
+            }
+            assertThat(executor.executeBatch(database, queryContext.getSqlStatementContext(), Collections.emptyList(), statementOption,
+                    (statements, params) -> {
+                    }, (statementItem, params) -> {
+                    }, () -> capturedGeneratedKeys.add(generatedKey.get())), is(new int[]{1, 1, 1}));
+            assertThat(capturedGeneratedKeys, is(Arrays.asList(1, 2, 3)));
+        }
+    }
+    
+    @Test
+    void assertExecuteBatchPrependsCompletedCountsToBatchUpdateException() throws SQLException {
+        when(queryContext.getSqlStatementContext().getSqlStatement()).thenReturn(mock(UpdateStatement.class));
+        Collection<ExecutionContext> executionContexts = createExecutionContextsWithRepeatedSQLShape();
+        Collection<BatchExecutionUnit> batchExecutionUnits = Collections.singletonList(
+                new BatchExecutionUnit(new ExecutionUnit("foo_ds", new SQLUnit("INSERT INTO foo_table VALUES (?)", Collections.emptyList()))));
+        try (
+                MockedConstruction<KernelProcessor> ignored = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> when(mock.generateExecutionContext(any(), any(), any())).thenReturn(executionContexts.stream().skip(context.getCount() - 1).findFirst().get()));
+                MockedConstruction<DriverExecutionPrepareEngine> prepareEngines = mockConstruction(DriverExecutionPrepareEngine.class,
+                        (mock, context) -> doReturn(mock(ExecutionGroupContext.class)).when(mock).prepare(any(), any(), any(), any()));
+                MockedConstruction<BatchPreparedStatementExecutor> batchExecutors = mockConstruction(BatchPreparedStatementExecutor.class, (mock, context) -> {
+                    when(mock.getBatchExecutionUnits()).thenReturn(batchExecutionUnits);
+                    when(mock.getStatements()).thenReturn(Collections.emptyList());
+                    when(mock.executeBatch(any(), any())).thenReturn(new int[]{1}, new int[]{2})
+                            .thenThrow(new BatchUpdateException("foo", "state", 0, new int[]{Statement.EXECUTE_FAILED}));
+                })) {
+            DriverExecuteBatchExecutor executor = new DriverExecuteBatchExecutor(connection, metaData, statementOption, mock(StatementManager.class), database);
+            for (int i = 0; i < executionContexts.size(); i++) {
+                executor.addBatch(queryContext, database);
+            }
+            BatchUpdateException actual =
+                    assertThrows(BatchUpdateException.class, () -> executor.executeBatch(database, queryContext.getSqlStatementContext(), Collections.emptyList(), statementOption,
+                            (statements, params) -> {
+                            }, (statement, params) -> {
+                            }, () -> {
+                            }));
+            assertThat(actual.getUpdateCounts(), is(new int[]{1, 2, Statement.EXECUTE_FAILED}));
+            verify(batchExecutors.constructed().get(0), times(3)).executeBatch(any(), any());
+        }
+    }
+    
+    private Collection<ExecutionContext> createExecutionContextsWithRepeatedSQLShape() {
+        ExecutionContext first = createSingleSQLExecutionContext("foo_ds", "INSERT INTO foo_table VALUES (1)");
+        ExecutionContext second = createSingleSQLExecutionContext("foo_ds", "INSERT INTO foo_table VALUES (2)");
+        ExecutionContext third = createSingleSQLExecutionContext("foo_ds", "INSERT INTO foo_table VALUES (1)");
+        return Arrays.asList(first, second, third);
+    }
+    
+    private ExecutionContext createSingleSQLExecutionContext(final String dataSourceName, final String sql) {
+        ExecutionUnit executionUnit = new ExecutionUnit(dataSourceName, new SQLUnit(sql, Collections.emptyList()));
+        return new ExecutionContext(queryContext, Collections.singletonList(executionUnit), new RouteContext());
     }
     
     private static Stream<Arguments> getAllowedBatches() {

@@ -396,10 +396,7 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
             return executeBatchExecutor.executeBatch(usedDatabase, sqlStatementContext, generatedValues, statementOption,
                     (StatementAddCallback<PreparedStatement>) (statements, parameterSets) -> this.statements.addAll(statements),
                     this::replaySetParameter,
-                    () -> {
-                        currentBatchGeneratedKeysResultSet = getGeneratedKeys();
-                        statements.clear();
-                    });
+                    this::generateBatchGeneratedKeys);
             // CHECKSTYLE:OFF
         } catch (final RuntimeException ex) {
             // CHECKSTYLE:ON
@@ -430,6 +427,21 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
                 currentBatchGeneratedKeysResultSet = null;
             }
         }
+    }
+    
+    private void generateBatchGeneratedKeys() throws SQLException {
+        closeCurrentBatchGeneratedKeysResultSet();
+        Optional<GeneratedKeyContext> generatedKey = findGeneratedKey();
+        String columnName = generatedKey.map(GeneratedKeyContext::getColumnName).orElse(null);
+        String generatedKeysColumnName = getGeneratedKeysColumnName(columnName);
+        for (PreparedStatement each : statements) {
+            ResultSet resultSet = each.getGeneratedKeys();
+            while (resultSet.next()) {
+                generatedValues.add(GeneratedValueUtils.getGeneratedValue(resultSet, generatedKeysColumnName, columnName));
+            }
+        }
+        currentBatchGeneratedKeysResultSet = new GeneratedKeysResultSet(generatedKeysColumnName, generatedValues.iterator(), this);
+        statements.clear();
     }
     
     @SuppressWarnings("MagicConstant")

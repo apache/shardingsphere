@@ -321,8 +321,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         boolean insertValueSplit = !routeContext.getRouteUnitInsertValueIndexes().isEmpty();
         UpdateResponseHeader result;
         if ("MySQL".equals(protocolType.getTrunkDatabaseType().orElse(protocolType).getType()) && insertValueSplit) {
-            result = new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement(), updateResults,
-                    getSplitLastInsertId(updateResults, autoIncrementGeneratedValues, routeContext));
+            result = new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement(), updateResults, getSplitLastInsertId(updateResults, autoIncrementGeneratedValues, routeContext));
         } else {
             Collection<Comparable<?>> generatedValues = "MySQL".equals(protocolType.getTrunkDatabaseType().orElse(protocolType).getType())
                     ? Collections.singletonList(getLastInsertId(updateResults, autoIncrementGeneratedValues))
@@ -336,20 +335,41 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     }
     
     private long getSplitLastInsertId(final Collection<UpdateResult> updateResults, final Collection<Comparable<?>> generatedValues, final RouteContext routeContext) {
-        List<UpdateResult> orderedUpdateResults = new ArrayList<>(updateResults);
         List<RouteUnit> orderedRouteUnits = getOrderedRouteUnits(routeContext);
-        for (int rowIndex = 0; rowIndex < getInsertValueCount(routeContext); rowIndex++) {
-            for (int routeIndex = 0; routeIndex < orderedRouteUnits.size(); routeIndex++) {
-                Collection<Integer> insertValueIndexes = routeContext.getRouteUnitInsertValueIndexes().get(orderedRouteUnits.get(routeIndex));
-                if (null != insertValueIndexes && insertValueIndexes.contains(rowIndex) && routeIndex < orderedUpdateResults.size()) {
-                    Number value = orderedUpdateResults.get(routeIndex).getLastInsertIdValue();
-                    if (compareLastInsertIds(value, 0L) > 0) {
-                        return getLastInsertIdValue(value);
-                    }
-                }
+        Number[] generatedKeysByRow = getFirstGeneratedKeysByRow(orderedRouteUnits, new ArrayList<>(updateResults), routeContext);
+        for (Number each : generatedKeysByRow) {
+            if (null != each) {
+                return getLastInsertIdValue(each);
             }
         }
         return getLastInsertId(updateResults, generatedValues);
+    }
+    
+    private Number[] getFirstGeneratedKeysByRow(final List<RouteUnit> orderedRouteUnits, final List<UpdateResult> updateResults, final RouteContext routeContext) {
+        Number[] result = new Number[getInsertValueCount(routeContext)];
+        for (int routeIndex = 0; routeIndex < orderedRouteUnits.size() && routeIndex < updateResults.size(); routeIndex++) {
+            Collection<Integer> insertValueIndexes = routeContext.getRouteUnitInsertValueIndexes().get(orderedRouteUnits.get(routeIndex));
+            if (null == insertValueIndexes || insertValueIndexes.isEmpty()) {
+                continue;
+            }
+            UpdateResult updateResult = updateResults.get(routeIndex);
+            if (updateResult.getUpdateCount() != insertValueIndexes.size()) {
+                continue;
+            }
+            Number lastInsertId = updateResult.getLastInsertIdValue();
+            if (compareLastInsertIds(lastInsertId, 0L) > 0) {
+                result[getMinIndex(insertValueIndexes)] = lastInsertId;
+            }
+        }
+        return result;
+    }
+    
+    private int getMinIndex(final Collection<Integer> indexes) {
+        int result = Integer.MAX_VALUE;
+        for (int each : indexes) {
+            result = Math.min(result, each);
+        }
+        return result;
     }
     
     private List<RouteUnit> getOrderedRouteUnits(final RouteContext routeContext) {

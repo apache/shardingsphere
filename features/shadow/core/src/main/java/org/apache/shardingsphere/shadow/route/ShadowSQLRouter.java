@@ -76,7 +76,8 @@ public final class ShadowSQLRouter implements DecorateSQLRouter<ShadowRule> {
         }
         InsertStatementContext insertStatementContext = (InsertStatementContext) queryContext.getSqlStatementContext();
         if (queryContext.getHintValueContext().isSkipSQLRewrite() || insertStatementContext.getSqlStatement().getReturning().isPresent()
-                || insertStatementContext.getSqlStatement().getOutput().isPresent()) {
+                || insertStatementContext.getSqlStatement().getOutput().isPresent() || insertStatementContext.getSqlStatement().isIgnore()
+                || ShadowInsertStatementUtils.hasDataModifyingWith(insertStatementContext.getSqlStatement())) {
             return false;
         }
         Collection<String> tableNames = insertStatementContext.getTablesContext().getTableNames();

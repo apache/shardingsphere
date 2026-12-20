@@ -39,7 +39,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -71,9 +70,9 @@ class ShadowInsertValueRouteDeciderTest {
         InsertStatementContext sqlStatementContext = mockInsertStatementContext(Arrays.asList("order_id", "user_id"), 1);
         Collection<Boolean> actual = new ShadowInsertValueRouteDecider(rule, sqlStatementContext).decide();
         assertThat(actual, is(Collections.singletonList(false)));
-        verify(rule, times(1)).getColumnShadowAlgorithms(ShadowOperationType.INSERT, "t_order", "user_id");
-        verify(firstAlgorithm, times(1)).isShadow(any());
-        verify(secondAlgorithm, times(1)).isShadow(any());
+        verify(rule).getColumnShadowAlgorithms(ShadowOperationType.INSERT, "t_order", "user_id");
+        verify(firstAlgorithm).isShadow(any());
+        verify(secondAlgorithm).isShadow(any());
     }
     
     @Test

@@ -62,8 +62,13 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
 
 /**
  * MySQL multi-statements proxy backend handler.
@@ -120,36 +125,139 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
     
     private ResponseHeader executeMultiStatements(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine) throws SQLException {
         Collection<ExecutionContext> executionContexts = createExecutionContexts();
-        Collection<SQLStatementContext> sqlStatementContexts = new ArrayList<>(executionContexts.size());
-        Collection<Boolean> insertValueSplits = new ArrayList<>(executionContexts.size());
+        List<SQLStatementContext> sqlStatementContexts = new ArrayList<>(executionContexts.size());
+        List<Boolean> insertValueSplits = new ArrayList<>(executionContexts.size());
+        List<Boolean> implicitCommitTransactions = new ArrayList<>(executionContexts.size());
         for (ExecutionContext each : executionContexts) {
             sqlStatementContexts.add(each.getSqlStatementContext());
             insertValueSplits.add(!each.getRouteContext().getRouteUnitInsertValueIndexes().isEmpty());
+            implicitCommitTransactions.add(ProxyBackendTransactionManager.isNeedImplicitCommitTransaction(
+                    connectionSession, each.getSqlStatementContext().getSqlStatement(), each.getExecutionUnits().size() > 1));
         }
-        return isNeedImplicitCommitTransaction(executionContexts)
-                ? ProxyBackendTransactionManager.executeWithImplicitCommitTransaction(connectionSession.getDatabaseConnectionManager(),
-                        metaDataContexts.getMetaData().getDatabase(connectionSession.getUsedDatabaseName()),
-                        () -> doExecuteMultiStatements(prepareEngine, executionContexts, sqlStatementContexts, insertValueSplits))
+        return isIndividualExecutionRequired(executionContexts, implicitCommitTransactions)
+                ? executeStatementsIndividually(prepareEngine, executionContexts, sqlStatementContexts, insertValueSplits, implicitCommitTransactions)
                 : doExecuteMultiStatements(prepareEngine, executionContexts, sqlStatementContexts, insertValueSplits);
     }
     
-    private boolean isNeedImplicitCommitTransaction(final Collection<ExecutionContext> executionContexts) {
+    private boolean isIndividualExecutionRequired(final Collection<ExecutionContext> executionContexts, final List<Boolean> implicitCommitTransactions) {
+        if (implicitCommitTransactions.contains(Boolean.TRUE)) {
+            return true;
+        }
+        if (executionContexts.size() <= 1) {
+            return false;
+        }
+        return hasInterleavedSQLShape(executionContexts) || hasMultipleSQLUnitsPerDataSource(executionContexts);
+    }
+    
+    private boolean hasInterleavedSQLShape(final Collection<ExecutionContext> executionContexts) {
+        Map<String, Set<List<String>>> seenSignaturesByDataSource = new HashMap<>();
+        Map<String, List<String>> lastSignatureByDataSource = new HashMap<>();
         for (ExecutionContext each : executionContexts) {
-            if (ProxyBackendTransactionManager.isNeedImplicitCommitTransaction(connectionSession, each.getSqlStatementContext().getSqlStatement(), each.getExecutionUnits().size() > 1)) {
+            if (hasInterleavedSQLShape(createSQLSignatures(each), seenSignaturesByDataSource, lastSignatureByDataSource)) {
                 return true;
             }
         }
         return false;
     }
     
+    private boolean hasInterleavedSQLShape(final Map<String, List<String>> currentSignatures, final Map<String, Set<List<String>>> seenSignaturesByDataSource,
+                                           final Map<String, List<String>> lastSignatureByDataSource) {
+        for (Entry<String, List<String>> entry : currentSignatures.entrySet()) {
+            if (isInterleavedSQLShape(entry.getKey(), entry.getValue(), seenSignaturesByDataSource, lastSignatureByDataSource)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    private Map<String, List<String>> createSQLSignatures(final ExecutionContext executionContext) {
+        Map<String, List<String>> result = new HashMap<>();
+        for (ExecutionUnit each : executionContext.getExecutionUnits()) {
+            result.computeIfAbsent(each.getDataSourceName(), unused -> new ArrayList<>()).add(each.getSqlUnit().getSql());
+        }
+        return result;
+    }
+    
+    private boolean isInterleavedSQLShape(final String dataSourceName, final List<String> currentSignature, final Map<String, Set<List<String>>> seenSignaturesByDataSource,
+                                          final Map<String, List<String>> lastSignatureByDataSource) {
+        Set<List<String>> seenSignatures = seenSignaturesByDataSource.computeIfAbsent(dataSourceName, unused -> new LinkedHashSet<>());
+        List<String> lastSignature = lastSignatureByDataSource.get(dataSourceName);
+        if (null != lastSignature && !lastSignature.equals(currentSignature) && seenSignatures.contains(currentSignature)) {
+            return true;
+        }
+        seenSignatures.add(currentSignature);
+        lastSignatureByDataSource.put(dataSourceName, currentSignature);
+        return false;
+    }
+    
+    private boolean hasMultipleSQLUnitsPerDataSource(final Collection<ExecutionContext> executionContexts) {
+        for (ExecutionContext each : executionContexts) {
+            if (hasMultipleSQLUnitsPerDataSource(each)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    private boolean hasMultipleSQLUnitsPerDataSource(final ExecutionContext executionContext) {
+        Map<String, Integer> unitCountsByDataSource = new HashMap<>();
+        for (ExecutionUnit each : executionContext.getExecutionUnits()) {
+            if (unitCountsByDataSource.merge(each.getDataSourceName(), 1, Integer::sum) > 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    private ResponseHeader executeStatementsIndividually(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine, final Collection<ExecutionContext> executionContexts,
+                                                         final List<SQLStatementContext> sqlStatementContexts, final List<Boolean> insertValueSplits,
+                                                         final List<Boolean> implicitCommitTransactions) throws SQLException {
+        List<Integer> updateCounts = new ArrayList<>(executionContexts.size());
+        int index = 0;
+        for (ExecutionContext each : executionContexts) {
+            updateCounts.add(executeStatement(prepareEngine, each, sqlStatementContexts.get(index), insertValueSplits.get(index), implicitCommitTransactions.get(index)));
+            index++;
+        }
+        return new MultiStatementsUpdateResponseHeader(buildUpdateResponseHeaders(updateCounts));
+    }
+    
+    private int executeStatement(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine, final ExecutionContext executionContext,
+                                 final SQLStatementContext sqlStatementContext, final boolean insertValueSplit, final boolean implicitCommitTransaction) throws SQLException {
+        return implicitCommitTransaction
+                ? ProxyBackendTransactionManager.executeWithImplicitCommitTransaction(connectionSession.getDatabaseConnectionManager(),
+                        metaDataContexts.getMetaData().getDatabase(connectionSession.getUsedDatabaseName()),
+                        () -> doExecuteStatement(prepareEngine, executionContext, sqlStatementContext, insertValueSplit))
+                : doExecuteStatement(prepareEngine, executionContext, sqlStatementContext, insertValueSplit);
+    }
+    
+    private int doExecuteStatement(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine, final ExecutionContext executionContext,
+                                   final SQLStatementContext sqlStatementContext, final boolean insertValueSplit) throws SQLException {
+        batchExecutor.clear();
+        batchExecutor.addBatchForExecutionUnits(executionContext.getExecutionUnits());
+        ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext = prepareEngine.prepare(connectionSession.getUsedDatabaseName(), executionContext, createExecutionUnits(),
+                new ExecutionGroupReportContext(connectionSession.getProcessId(), connectionSession.getUsedDatabaseName(), connectionSession.getConnectionContext().getGrantee()));
+        batchExecutor.init(executionGroupContext);
+        executeAddBatch(executionGroupContext);
+        int[] updateCounts = batchExecutor.executeBatch(Collections.singletonList(sqlStatementContext), Collections.singletonList(insertValueSplit));
+        return 0 == updateCounts.length ? 0 : updateCounts[0];
+    }
+    
     private ResponseHeader doExecuteMultiStatements(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine, final Collection<ExecutionContext> executionContexts,
-                                                    final Collection<SQLStatementContext> sqlStatementContexts, final Collection<Boolean> insertValueSplits) throws SQLException {
+                                                    final List<SQLStatementContext> sqlStatementContexts, final List<Boolean> insertValueSplits) throws SQLException {
+        for (ExecutionContext each : executionContexts) {
+            batchExecutor.addBatchForExecutionUnits(each.getExecutionUnits());
+        }
         ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext =
                 prepareEngine.prepare(connectionSession.getUsedDatabaseName(), executionContexts.iterator().next(), createExecutionUnits(),
                         new ExecutionGroupReportContext(connectionSession.getProcessId(), connectionSession.getUsedDatabaseName(), connectionSession.getConnectionContext().getGrantee()));
         batchExecutor.init(executionGroupContext);
         executeAddBatch(executionGroupContext);
-        return new MultiStatementsUpdateResponseHeader(buildUpdateResponseHeaders(batchExecutor.executeBatch(sqlStatementContexts, insertValueSplits)));
+        int[] updateCounts = batchExecutor.executeBatch(sqlStatementContexts, insertValueSplits);
+        List<Integer> result = new ArrayList<>(updateCounts.length);
+        for (int each : updateCounts) {
+            result.add(each);
+        }
+        return new MultiStatementsUpdateResponseHeader(buildUpdateResponseHeaders(result));
     }
     
     private List<ExecutionUnit> createExecutionUnits() {
@@ -164,9 +272,7 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
     private Collection<ExecutionContext> createExecutionContexts() {
         Collection<ExecutionContext> result = new LinkedList<>();
         for (QueryContext each : multiSQLQueryContexts) {
-            ExecutionContext executionContext = createExecutionContext(each);
-            batchExecutor.addBatchForExecutionUnits(executionContext.getExecutionUnits());
-            result.add(executionContext);
+            result.add(createExecutionContext(each));
         }
         return result;
     }
@@ -187,7 +293,7 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
         }
     }
     
-    private Collection<UpdateResponseHeader> buildUpdateResponseHeaders(final int[] updateCounts) {
+    private Collection<UpdateResponseHeader> buildUpdateResponseHeaders(final Collection<Integer> updateCounts) {
         Collection<UpdateResponseHeader> result = new LinkedList<>();
         for (int each : updateCounts) {
             result.add(new UpdateResponseHeader(sqlStatementSample, Collections.singletonList(new UpdateResult(each, 0L))));

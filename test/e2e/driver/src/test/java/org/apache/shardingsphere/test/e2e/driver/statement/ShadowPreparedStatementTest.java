@@ -104,7 +104,9 @@ class ShadowPreparedStatementTest extends AbstractShadowDriverTest {
     
     @Test
     void assertInsertMixedBatchCase() throws SQLException {
-        try (PreparedStatement preparedStatement = getShadowDataSource().getConnection().prepareStatement(MIXED_BATCH_INSERT_SQL)) {
+        try (
+                Connection connection = getShadowDataSource().getConnection();
+                PreparedStatement preparedStatement = connection.prepareStatement(MIXED_BATCH_INSERT_SQL)) {
             setInsertParameters(preparedStatement, 1, 2, 3);
             assertThat(preparedStatement.executeUpdate(), is(3));
         }
@@ -115,7 +117,9 @@ class ShadowPreparedStatementTest extends AbstractShadowDriverTest {
     @Test
     void assertInsertMixedBatchUpdateCountCase() throws SQLException {
         int actual;
-        try (PreparedStatement preparedStatement = getShadowDataSource().getConnection().prepareStatement(MIXED_BATCH_INSERT_SQL)) {
+        try (
+                Connection connection = getShadowDataSource().getConnection();
+                PreparedStatement preparedStatement = connection.prepareStatement(MIXED_BATCH_INSERT_SQL)) {
             setInsertParameters(preparedStatement, 1, 2, 3);
             assertFalse(preparedStatement.execute());
             actual = preparedStatement.getUpdateCount();
@@ -127,7 +131,9 @@ class ShadowPreparedStatementTest extends AbstractShadowDriverTest {
     
     @Test
     void assertInsertMixedBatchWhenSQLRewriteSkippedCase() throws SQLException {
-        try (PreparedStatement preparedStatement = getShadowDataSource().getConnection().prepareStatement(MIXED_BATCH_INSERT_WITH_SKIP_REWRITE_SQL)) {
+        try (
+                Connection connection = getShadowDataSource().getConnection();
+                PreparedStatement preparedStatement = connection.prepareStatement(MIXED_BATCH_INSERT_WITH_SKIP_REWRITE_SQL)) {
             setInsertParameters(preparedStatement, 1, 2, 3);
             assertThat(preparedStatement.executeUpdate(), is(3));
         }
@@ -138,7 +144,9 @@ class ShadowPreparedStatementTest extends AbstractShadowDriverTest {
     @Test
     void assertInsertMixedBatchWithExecuteBatchCase() throws SQLException {
         int[] actual;
-        try (PreparedStatement preparedStatement = getShadowDataSource().getConnection().prepareStatement(TWO_ROWS_BATCH_INSERT_SQL)) {
+        try (
+                Connection connection = getShadowDataSource().getConnection();
+                PreparedStatement preparedStatement = connection.prepareStatement(TWO_ROWS_BATCH_INSERT_SQL)) {
             setInsertParameters(preparedStatement, 1, 2);
             preparedStatement.addBatch();
             setInsertParameters(preparedStatement, 3, 4);
@@ -154,7 +162,9 @@ class ShadowPreparedStatementTest extends AbstractShadowDriverTest {
     
     @Test
     void assertInsertBatchPreservesOrderAcrossSplitShapesCase() throws SQLException {
-        try (PreparedStatement preparedStatement = getShadowDataSource().getConnection().prepareStatement(BATCH_UPSERT_SQL)) {
+        try (
+                Connection connection = getShadowDataSource().getConnection();
+                PreparedStatement preparedStatement = connection.prepareStatement(BATCH_UPSERT_SQL)) {
             setBatchUpsertParameters(preparedStatement, 1, "one", 2, "one", "one");
             preparedStatement.addBatch();
             setBatchUpsertParameters(preparedStatement, 2, "two", 3, "two", "two");

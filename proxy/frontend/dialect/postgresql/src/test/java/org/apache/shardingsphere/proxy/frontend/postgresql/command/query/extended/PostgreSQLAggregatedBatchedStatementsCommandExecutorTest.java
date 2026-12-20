@@ -57,9 +57,11 @@ import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExt
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.internal.configuration.plugins.Plugins;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.lang.reflect.Field;
 import java.sql.Connection;
 import java.sql.ParameterMetaData;
 import java.sql.PreparedStatement;
@@ -100,7 +102,7 @@ class PostgreSQLAggregatedBatchedStatementsCommandExecutorTest {
     private final ShardingSphereSQLParserEngine parserEngine = new ShardingSphereSQLParserEngine(databaseType, new CacheOption(2000, 65535L), new CacheOption(128, 1024L));
     
     @Test
-    void assertExecute() throws SQLException {
+    void assertExecute() throws SQLException, ReflectiveOperationException {
         ConnectionSession connectionSession = mockConnectionSession();
         List<PostgreSQLCommandPacket> packets = createPackets();
         PostgreSQLAggregatedBatchedStatementsCommandExecutor executor = new PostgreSQLAggregatedBatchedStatementsCommandExecutor(connectionSession, packets);
@@ -108,10 +110,12 @@ class PostgreSQLAggregatedBatchedStatementsCommandExecutorTest {
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
         List<DatabasePacket> actualPackets = new ArrayList<>(executor.execute());
         assertThat(actualPackets.size(), is(BATCH_SIZE * 3));
+        Field rowCountField = PostgreSQLCommandCompletePacket.class.getDeclaredField("rowCount");
         for (int i = 0; i < BATCH_SIZE; i++) {
             assertThat(actualPackets.get(i * 3), is(PostgreSQLBindCompletePacket.getInstance()));
             assertThat(actualPackets.get(i * 3 + 1), is(PostgreSQLNoDataPacket.getInstance()));
             assertThat(actualPackets.get(i * 3 + 2), isA(PostgreSQLCommandCompletePacket.class));
+            assertThat(Plugins.getMemberAccessor().get(rowCountField, actualPackets.get(i * 3 + 2)), is((long) i + 1));
             verify((PostgreSQLComBindPacket) packets.get(i * 3)).readParameters(Collections.singletonList(PostgreSQLBinaryColumnType.INT4));
         }
     }
@@ -138,6 +142,7 @@ class PostgreSQLAggregatedBatchedStatementsCommandExecutorTest {
         when(parameterMetaData.getParameterType(1)).thenReturn(Types.INTEGER);
         when(parameterMetaData.getParameterTypeName(1)).thenReturn("int4");
         PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        when(preparedStatement.executeBatch()).thenReturn(new int[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10});
         when(preparedStatement.getParameterMetaData()).thenReturn(parameterMetaData);
         when(preparedStatement.getConnection()).thenReturn(connection);
         when(connection.prepareStatement(anyString())).thenReturn(preparedStatement);

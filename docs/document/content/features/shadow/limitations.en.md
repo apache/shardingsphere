@@ -37,5 +37,5 @@ SQL support list
 ## Batch INSERT
 
 Multi-row INSERT values are routed per value when the column shadow algorithms match only part of them and the target table is not sharded, so matching values go to the shadow data source and the remaining values go to the production data source.
-When the route contains table sharding, another rule owns the route units, the INSERT contains a RETURNING or OUTPUT clause, or SKIP_SQL_REWRITE is enabled, the statement keeps the statement-level behavior and the shadow mapping of the whole statement decides the data source.
+When the route contains table sharding, another rule owns the route units, the INSERT is an INSERT IGNORE, contains a data-modifying WITH clause or RETURNING or OUTPUT clause, or SKIP_SQL_REWRITE is enabled, the statement keeps the statement-level behavior and the shadow mapping of the whole statement decides the data source.
 The split statement runs on both data sources, so atomicity relies on the transaction rule configured for the database.

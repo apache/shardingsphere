@@ -36,7 +36,10 @@ import org.apache.shardingsphere.shadow.spi.ShadowOperationType;
 import org.apache.shardingsphere.shadow.spi.column.ColumnShadowAlgorithm;
 import org.apache.shardingsphere.shadow.spi.column.PreciseColumnShadowValue;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.ReturningSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonTableExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OutputSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.WithSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DMLStatement;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
 import org.junit.jupiter.api.BeforeEach;
@@ -159,6 +162,32 @@ class ShadowSQLRouterTest {
         InsertStatementContext insertStatementContext = mockInsertStatementContext(1, 0, 1);
         when(insertStatementContext.getSqlStatement().getReturning()).thenReturn(Optional.empty());
         when(insertStatementContext.getSqlStatement().getOutput()).thenReturn(Optional.of(mock(OutputSegment.class)));
+        QueryContext queryContext = mockInsertQueryContext(insertStatementContext, false);
+        mockShadowRuleForInsert(createMatchValueAlgorithm(1));
+        RouteContext routeContext = createInsertRouteContext();
+        sqlRouter.decorateRouteContext(routeContext, queryContext, mock(ShardingSphereDatabase.class), rule, Collections.singleton("foo_tbl"), new ConfigurationProperties(new Properties()));
+        assertThat(routeContext.getRouteUnits().size(), is(1));
+        assertTrue(routeContext.getRouteUnitInsertValueIndexes().isEmpty());
+    }
+    
+    @Test
+    void assertDecorateRouteContextForInsertValuesWithIgnore() {
+        InsertStatementContext insertStatementContext = mockInsertStatementContext(1, 0, 1);
+        when(insertStatementContext.getSqlStatement().isIgnore()).thenReturn(true);
+        QueryContext queryContext = mockInsertQueryContext(insertStatementContext, false);
+        mockShadowRuleForInsert(createMatchValueAlgorithm(1));
+        RouteContext routeContext = createInsertRouteContext();
+        sqlRouter.decorateRouteContext(routeContext, queryContext, mock(ShardingSphereDatabase.class), rule, Collections.singleton("foo_tbl"), new ConfigurationProperties(new Properties()));
+        assertThat(routeContext.getRouteUnits().size(), is(1));
+        assertTrue(routeContext.getRouteUnitInsertValueIndexes().isEmpty());
+    }
+    
+    @Test
+    void assertDecorateRouteContextForInsertValuesWithDataModifyingWith() {
+        InsertStatementContext insertStatementContext = mockInsertStatementContext(1, 0, 1);
+        CommonTableExpressionSegment commonTableExpression = mock(CommonTableExpressionSegment.class);
+        when(commonTableExpression.getDataModification()).thenReturn(mock(DMLStatement.class));
+        when(insertStatementContext.getSqlStatement().getWith()).thenReturn(Optional.of(new WithSegment(0, 0, Collections.singletonList(commonTableExpression), false)));
         QueryContext queryContext = mockInsertQueryContext(insertStatementContext, false);
         mockShadowRuleForInsert(createMatchValueAlgorithm(1));
         RouteContext routeContext = createInsertRouteContext();
