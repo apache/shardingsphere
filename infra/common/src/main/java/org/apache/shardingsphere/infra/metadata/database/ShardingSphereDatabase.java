@@ -31,6 +31,7 @@ import org.apache.shardingsphere.infra.exception.kernel.metadata.resource.storag
 import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
+import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContextFactory;
 import org.apache.shardingsphere.infra.metadata.identifier.IdentifierIndex;
@@ -40,6 +41,7 @@ import org.apache.shardingsphere.infra.rule.attribute.datasource.DataSourceMappe
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
+import javax.annotation.Nullable;
 import javax.sql.DataSource;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -172,6 +174,10 @@ public final class ShardingSphereDatabase {
      */
     public void addSchema(final ShardingSphereSchema schema) {
         refreshSchemaIdentifierContext(schema);
+        ShardingSphereSchema previousSchema = getSchemaByActualName(schema.getName());
+        if (null != previousSchema) {
+            previousSchema.onReplaced(schema);
+        }
         schemaIndex.put(schema.getName(), schema);
     }
     
@@ -181,10 +187,14 @@ public final class ShardingSphereDatabase {
      * @param schemaName schema name
      */
     public void dropSchema(final String schemaName) {
-        ShardingSphereSchema schema = getSchema(schemaName);
+        ShardingSphereSchema schema = getSchemaByActualName(schemaName);
+        if (null == schema) {
+            schema = getSchema(schemaName);
+        }
         if (null == schema) {
             return;
         }
+        schema.onReplaced(null);
         schemaIndex.remove(schema.getName());
     }
     
@@ -243,17 +253,44 @@ public final class ShardingSphereDatabase {
      * Reload rules.
      */
     public synchronized void reloadRules() {
-        Collection<ShardingSphereRule> toBeReloadedRules = ruleMetaData.getRules().stream()
+        RuleMetaData reloaded = createReloadedRuleMetaData(ruleMetaData);
+        ruleMetaData = reloaded == ruleMetaData ? new RuleMetaData(reloaded.getRules()) : reloaded;
+    }
+    
+    /**
+     * Build reloaded rules without publishing them before metadata validation succeeds.
+     *
+     * @param original rules captured at the start of the refresh
+     * @return reloaded rule metadata
+     */
+    public RuleMetaData createReloadedRuleMetaData(final RuleMetaData original) {
+        Collection<ShardingSphereRule> currentRules = original.getRules();
+        Collection<ShardingSphereRule> toBeReloadedRules = currentRules.stream()
                 .filter(each -> each.getAttributes().findAttribute(MutableDataNodeRuleAttribute.class).isPresent()).collect(Collectors.toList());
-        RuleConfiguration ruleConfig = toBeReloadedRules.stream().map(ShardingSphereRule::getConfiguration).findFirst().orElse(null);
-        Collection<ShardingSphereRule> rules = new LinkedList<>(ruleMetaData.getRules());
-        toBeReloadedRules.stream().findFirst().ifPresent(optional -> {
-            rules.removeAll(toBeReloadedRules);
-            Map<String, DataSource> dataSources = resourceMetaData.getStorageUnits().entrySet().stream()
-                    .collect(Collectors.toMap(Entry::getKey, entry -> entry.getValue().getDataSource(), (oldValue, currentValue) -> oldValue, LinkedHashMap::new));
-            rules.add(optional.getAttributes().getAttribute(MutableDataNodeRuleAttribute.class).reloadRule(ruleConfig, name, dataSources, rules));
-        });
-        ruleMetaData = new RuleMetaData(rules);
+        if (toBeReloadedRules.isEmpty()) {
+            return original;
+        }
+        ShardingSphereRule rule = toBeReloadedRules.iterator().next();
+        Collection<ShardingSphereRule> rules = new LinkedList<>(currentRules);
+        rules.removeAll(toBeReloadedRules);
+        Map<String, DataSource> dataSources = resourceMetaData.getStorageUnits().entrySet().stream()
+                .collect(Collectors.toMap(Entry::getKey, entry -> entry.getValue().getDataSource(), (oldValue, currentValue) -> oldValue, LinkedHashMap::new));
+        rules.add(rule.getAttributes().getAttribute(MutableDataNodeRuleAttribute.class).reloadRule(rule.getConfiguration(), name, dataSources, rules));
+        return new RuleMetaData(rules);
+    }
+    
+    /**
+     * Publish validated rules, reloading from the latest rules if they changed during validation.
+     *
+     * @param original rules captured before validation
+     * @param reloaded validated rules
+     */
+    public synchronized void publishReloadedRules(final RuleMetaData original, final RuleMetaData reloaded) {
+        if (ruleMetaData.getRules().equals(original.getRules())) {
+            ruleMetaData = reloaded;
+        } else {
+            reloadRules();
+        }
     }
     
     /**
@@ -332,5 +369,29 @@ public final class ShardingSphereDatabase {
      */
     public Optional<ShardingSphereSchema> findDefaultSchema() {
         return findSchema(new IdentifierValue(getDefaultSchemaIdentifier()));
+    }
+    
+    /**
+     * Copy a database containing retired tables without reloading identifier policies.
+     *
+     * @return this database if no table was invalidated, otherwise a database with fresh table bindings
+     */
+    public ShardingSphereDatabase copyIfBindingsInvalidated() {
+        if (getAllSchemas().stream().flatMap(each -> each.getAllTables().stream()).noneMatch(ShardingSphereTable::isBindingInvalidated)) {
+            return this;
+        }
+        Collection<ShardingSphereSchema> schemas = getAllSchemas().stream().map(each -> each.copy(each.getName())).collect(Collectors.toList());
+        return new ShardingSphereDatabase(name, protocolType, resourceMetaData, ruleMetaData, schemas, identifierContext);
+    }
+    
+    /**
+     * Match schemas by stored name when this database is replaced or removed.
+     *
+     * @param replacement new database, or null on removal
+     */
+    public void onReplaced(@Nullable final ShardingSphereDatabase replacement) {
+        if (this != replacement) {
+            getAllSchemas().forEach(each -> each.onReplaced(null == replacement ? null : replacement.getSchemaByActualName(each.getName())));
+        }
     }
 }

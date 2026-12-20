@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.mode.metadata.manager.database;
 
 import lombok.RequiredArgsConstructor;
+import lombok.Synchronized;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.database.DatabaseTypeEngine;
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
@@ -49,7 +50,8 @@ public final class DatabaseMetaDataManager {
      *
      * @param databaseName to be added database name
      */
-    public synchronized void addDatabase(final String databaseName) {
+    @Synchronized("metaDataContexts")
+    public void addDatabase(final String databaseName) {
         if (metaDataContexts.getMetaData().containsDatabase(databaseName)) {
             return;
         }
@@ -63,7 +65,8 @@ public final class DatabaseMetaDataManager {
      *
      * @param databaseName to be dropped database name
      */
-    public synchronized void dropDatabase(final String databaseName) {
+    @Synchronized("metaDataContexts")
+    public void dropDatabase(final String databaseName) {
         if (!metaDataContexts.getMetaData().containsDatabase(databaseName)) {
             return;
         }
@@ -76,14 +79,15 @@ public final class DatabaseMetaDataManager {
      * @param databaseName to be added database name
      * @param schemaName to be added schema name
      */
-    public synchronized void addSchema(final String databaseName, final String schemaName) {
+    @Synchronized("metaDataContexts")
+    public void addSchema(final String databaseName, final String schemaName) {
         ShardingSphereMetaData metaData = metaDataContexts.getMetaData();
         ShardingSphereDatabase database = metaData.getDatabase(databaseName);
-        if (database.containsSchema(schemaName)) {
+        if (null != database.getSchemaByActualName(schemaName)) {
             return;
         }
         database.addSchema(new ShardingSphereSchema(schemaName, database.getProtocolType()));
-        metaData.getGlobalRuleMetaData().getRules().forEach(each -> ((GlobalRule) each).refresh(metaData.getAllDatabases(), GlobalRuleChangedType.SCHEMA_CHANGED));
+        refreshGlobalRules(metaData);
     }
     
     /**
@@ -92,18 +96,19 @@ public final class DatabaseMetaDataManager {
      * @param databaseName to be dropped database name
      * @param schemaName to be dropped schema name
      */
-    public synchronized void dropSchema(final String databaseName, final String schemaName) {
+    @Synchronized("metaDataContexts")
+    public void dropSchema(final String databaseName, final String schemaName) {
         ShardingSphereMetaData metaData = metaDataContexts.getMetaData();
         ShardingSphereDatabase database = metaData.getDatabase(databaseName);
-        if (null == database || !database.containsSchema(schemaName)) {
+        ShardingSphereSchema schema = null == database ? null : database.getSchemaByActualName(schemaName);
+        if (null == schema) {
             return;
         }
-        ShardingSphereSchema schema = database.getSchema(schemaName);
         database.dropSchema(schemaName);
         if (schema.getAllTables().stream().anyMatch(each -> TableRefreshUtils.isSingleTable(each.getName(), database))) {
             database.reloadRules();
         }
-        metaData.getGlobalRuleMetaData().getRules().forEach(each -> ((GlobalRule) each).refresh(metaData.getAllDatabases(), GlobalRuleChangedType.SCHEMA_CHANGED));
+        refreshGlobalRules(metaData);
     }
     
     /**
@@ -113,16 +118,15 @@ public final class DatabaseMetaDataManager {
      * @param schemaName schema name
      * @param renamedSchemaName renamed schema name
      */
-    public synchronized void renameSchema(final String databaseName, final String schemaName, final String renamedSchemaName) {
+    @Synchronized("metaDataContexts")
+    public void renameSchema(final String databaseName, final String schemaName, final String renamedSchemaName) {
         ShardingSphereMetaData metaData = metaDataContexts.getMetaData();
         ShardingSphereDatabase database = metaData.getDatabase(databaseName);
-        ShardingSphereSchema schema = database.getSchema(schemaName);
-        // TODO @haoran
-        ShardingSphereSchema renamedSchema = new ShardingSphereSchema(renamedSchemaName, database.getProtocolType(), schema.getAllTables(), schema.getAllViews());
-        database.addSchema(renamedSchema);
+        ShardingSphereSchema schema = database.getSchemaByActualName(schemaName);
+        database.addSchema(schema.copy(renamedSchemaName));
         database.dropSchema(schemaName);
         database.reloadRules();
-        metaData.getGlobalRuleMetaData().getRules().forEach(each -> ((GlobalRule) each).refresh(metaData.getAllDatabases(), GlobalRuleChangedType.SCHEMA_CHANGED));
+        refreshGlobalRules(metaData);
     }
     
     /**
@@ -132,7 +136,8 @@ public final class DatabaseMetaDataManager {
      * @param schemaName schema name
      * @param toBeAlteredTable to be altered table
      */
-    public synchronized void alterTable(final String databaseName, final String schemaName, final ShardingSphereTable toBeAlteredTable) {
+    @Synchronized("metaDataContexts")
+    public void alterTable(final String databaseName, final String schemaName, final ShardingSphereTable toBeAlteredTable) {
         alterTableOrView(databaseName, schemaName, toBeAlteredTable.getName(), schema -> schema.putTable(toBeAlteredTable));
     }
     
@@ -143,21 +148,23 @@ public final class DatabaseMetaDataManager {
      * @param schemaName schema name
      * @param toBeAlteredView to be altered view
      */
-    public synchronized void alterView(final String databaseName, final String schemaName, final ShardingSphereView toBeAlteredView) {
+    @Synchronized("metaDataContexts")
+    public void alterView(final String databaseName, final String schemaName, final ShardingSphereView toBeAlteredView) {
         alterTableOrView(databaseName, schemaName, toBeAlteredView.getName(), schema -> schema.putView(toBeAlteredView));
     }
     
     private void alterTableOrView(final String databaseName, final String schemaName, final String tableOrViewName, final Consumer<ShardingSphereSchema> alterAction) {
         ShardingSphereMetaData metaData = metaDataContexts.getMetaData();
-        if (!metaData.getDatabase(databaseName).containsSchema(schemaName)) {
+        ShardingSphereDatabase database = metaData.getDatabase(databaseName);
+        ShardingSphereSchema schema = database.getSchemaByActualName(schemaName);
+        if (null == schema) {
             return;
         }
-        ShardingSphereDatabase database = metaDataContexts.getMetaData().getDatabase(databaseName);
-        alterAction.accept(database.getSchema(schemaName));
+        alterAction.accept(schema);
         if (TableRefreshUtils.isSingleTable(tableOrViewName, database)) {
             database.reloadRules();
         }
-        metaData.getGlobalRuleMetaData().getRules().forEach(each -> ((GlobalRule) each).refresh(metaData.getAllDatabases(), GlobalRuleChangedType.SCHEMA_CHANGED));
+        refreshGlobalRules(metaData);
     }
     
     /**
@@ -167,7 +174,8 @@ public final class DatabaseMetaDataManager {
      * @param schemaName schema name
      * @param toBeDroppedTableName to be dropped table name
      */
-    public synchronized void dropTable(final String databaseName, final String schemaName, final String toBeDroppedTableName) {
+    @Synchronized("metaDataContexts")
+    public void dropTable(final String databaseName, final String schemaName, final String toBeDroppedTableName) {
         dropTableOrView(databaseName, schemaName, toBeDroppedTableName, true);
     }
     
@@ -178,22 +186,27 @@ public final class DatabaseMetaDataManager {
      * @param schemaName schema name
      * @param toBeDroppedViewName to be dropped view name
      */
-    public synchronized void dropView(final String databaseName, final String schemaName, final String toBeDroppedViewName) {
+    @Synchronized("metaDataContexts")
+    public void dropView(final String databaseName, final String schemaName, final String toBeDroppedViewName) {
         dropTableOrView(databaseName, schemaName, toBeDroppedViewName, false);
     }
     
     private void dropTableOrView(final String databaseName, final String schemaName, final String toBeDroppedTableOrViewName, final boolean isTable) {
         ShardingSphereDatabase database = metaDataContexts.getMetaData().getDatabase(databaseName);
-        if (null == database || !database.containsSchema(schemaName)) {
+        ShardingSphereSchema schema = null == database ? null : database.getSchemaByActualName(schemaName);
+        if (null == schema) {
             return;
         }
         if (isTable) {
-            database.getSchema(schemaName).removeTable(toBeDroppedTableOrViewName);
+            schema.removeTable(toBeDroppedTableOrViewName);
         } else {
-            database.getSchema(schemaName).removeView(toBeDroppedTableOrViewName);
+            schema.removeView(toBeDroppedTableOrViewName);
         }
         database.removeDataNode(schemaName, toBeDroppedTableOrViewName);
-        metaDataContexts.getMetaData().getGlobalRuleMetaData().getRules()
-                .forEach(each -> ((GlobalRule) each).refresh(metaDataContexts.getMetaData().getAllDatabases(), GlobalRuleChangedType.SCHEMA_CHANGED));
+        refreshGlobalRules(metaDataContexts.getMetaData());
+    }
+    
+    private void refreshGlobalRules(final ShardingSphereMetaData metaData) {
+        metaData.getGlobalRuleMetaData().getRules().forEach(each -> ((GlobalRule) each).refresh(metaData.getAllDatabases(), GlobalRuleChangedType.SCHEMA_CHANGED));
     }
 }

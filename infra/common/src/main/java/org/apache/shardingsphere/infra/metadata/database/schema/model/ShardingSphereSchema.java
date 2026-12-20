@@ -26,6 +26,7 @@ import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierCon
 import org.apache.shardingsphere.infra.metadata.identifier.IdentifierIndex;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -86,10 +87,9 @@ public final class ShardingSphereSchema {
     public ShardingSphereSchema(final String name, final DatabaseType protocolType, final Collection<ShardingSphereTable> tables, final Collection<ShardingSphereView> views) {
         this(name, protocolType);
         Map<String, ShardingSphereTable> tableMap = createTableMap(tables);
-        Map<String, ShardingSphereView> viewMap = createViewMap(views);
         tableMap.values().forEach(this::refreshTableIdentifierContext);
         tableIndex.rebuild(tableMap);
-        viewIndex.rebuild(viewMap);
+        replaceViews(views);
     }
     
     /**
@@ -174,10 +174,25 @@ public final class ShardingSphereSchema {
      */
     public void putTable(final ShardingSphereTable table) {
         refreshTableIdentifierContext(table);
+        ShardingSphereTable previousTable = getTablesByActualName().get(table.getName());
+        if (null != previousTable) {
+            previousTable.onReplaced(table);
+        }
         tableIndex.put(table.getName(), table);
         if (null != logicalTableIndex) {
             logicalTableIndex.put(table.getName(), table);
         }
+    }
+    
+    /**
+     * Resolve a removal by actual name before falling back to identifier lookup.
+     *
+     * @param tableName table name
+     * @return matching table or {@code null} if absent
+     */
+    public ShardingSphereTable getTableForRemoval(final String tableName) {
+        ShardingSphereTable table = getTablesByActualName().get(tableName);
+        return null == table ? getTable(tableName) : table;
     }
     
     /**
@@ -186,18 +201,14 @@ public final class ShardingSphereSchema {
      * @param tableName table name
      */
     public void removeTable(final String tableName) {
-        if (null != tableIndex.remove(tableName)) {
-            if (null != logicalTableIndex) {
-                logicalTableIndex.remove(tableName);
-            }
+        ShardingSphereTable table = getTableForRemoval(tableName);
+        if (null == table) {
             return;
         }
-        Optional<ShardingSphereTable> table = findTable(new IdentifierValue(tableName, QuoteCharacter.NONE));
-        if (table.isPresent()) {
-            tableIndex.remove(table.get().getName());
-            if (null != logicalTableIndex) {
-                logicalTableIndex.remove(table.get().getName());
-            }
+        table.onReplaced(null);
+        tableIndex.remove(table.getName());
+        if (null != logicalTableIndex) {
+            logicalTableIndex.remove(table.getName());
         }
     }
     
@@ -303,6 +314,15 @@ public final class ShardingSphereSchema {
         }
         Collection<ShardingSphereView> views = new LinkedList<>(viewIndex.getAll());
         viewIndex = new IdentifierIndex<>(identifierContext, IdentifierScope.VIEW);
+        replaceViews(views);
+    }
+    
+    /**
+     * Replace all view definitions in a single index publication.
+     *
+     * @param views latest views, excluding dropped definitions
+     */
+    public void replaceViews(final Collection<ShardingSphereView> views) {
         viewIndex.rebuild(createViewMap(views));
     }
     
@@ -385,5 +405,29 @@ public final class ShardingSphereSchema {
             return null;
         }
         return new IdentifierIndex<>(context, IdentifierScope.LOGICAL_TABLE);
+    }
+    
+    /**
+     * Match tables by stored name when this schema is replaced or removed.
+     *
+     * @param replacement new schema, or null on removal
+     */
+    public void onReplaced(@Nullable final ShardingSphereSchema replacement) {
+        if (this != replacement) {
+            Map<String, ShardingSphereTable> current = null == replacement ? Collections.emptyMap() : replacement.getTablesByActualName();
+            getAllTables().forEach(each -> each.onReplaced(current.get(each.getName())));
+        }
+    }
+    
+    /**
+     * Copy the schema with independent table bindings.
+     *
+     * @param schemaName name for the new schema
+     * @return copied schema
+     */
+    public ShardingSphereSchema copy(final String schemaName) {
+        Collection<ShardingSphereTable> tables = getAllTables().stream()
+                .map(each -> new ShardingSphereTable(each.getName(), each.getAllColumns(), each.getAllIndexes(), each.getAllConstraints(), each.getType())).collect(Collectors.toList());
+        return new ShardingSphereSchema(schemaName, protocolType, tables, getAllViews());
     }
 }

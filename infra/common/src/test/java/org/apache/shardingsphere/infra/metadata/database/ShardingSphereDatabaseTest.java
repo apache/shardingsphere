@@ -177,6 +177,9 @@ class ShardingSphereDatabaseTest {
         ShardingSphereDatabase database = new ShardingSphereDatabase(
                 "foo_db", databaseType, new ResourceMetaData(Collections.singletonMap("ds", new MockedDataSource())), ruleMetaData, Collections.emptyList(),
                 new ConfigurationProperties(new Properties()));
+        RuleMetaData actualPreview = database.createReloadedRuleMetaData(ruleMetaData);
+        assertTrue(actualPreview.getRules().contains(reloadedRule));
+        assertThat(database.getRuleMetaData(), sameInstance(ruleMetaData));
         database.reloadRules();
         assertThat(database.getRuleMetaData(), not(sameInstance(ruleMetaData)));
         assertTrue(ruleMetaData.getRules().contains(mutableRule));
@@ -185,6 +188,20 @@ class ShardingSphereDatabaseTest {
         assertFalse(actualRules.contains(mutableRule));
         assertTrue(actualRules.contains(immutableRule));
         assertTrue(actualRules.contains(reloadedRule));
+    }
+    
+    @Test
+    void assertPublishReloadedRulesPreservesConcurrentChange() {
+        ShardingSphereRule first = createRule(mock(RuleConfiguration.class), new RuleAttributes());
+        ShardingSphereRule second = createRule(mock(RuleConfiguration.class), new RuleAttributes());
+        RuleMetaData original = new RuleMetaData(Collections.singleton(first));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap()),
+                new RuleMetaData(original.getRules()), Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        RuleMetaData reloaded = database.createReloadedRuleMetaData(original);
+        assertThat(reloaded, sameInstance(original));
+        database.getRuleMetaData().getRules().add(second);
+        database.publishReloadedRules(original, reloaded);
+        assertThat(database.getRuleMetaData().getRules(), is(Arrays.asList(first, second)));
     }
     
     @Test
@@ -237,7 +254,11 @@ class ShardingSphereDatabaseTest {
         ShardingSphereDatabase database = new ShardingSphereDatabase(
                 "foo_db", databaseType, new ResourceMetaData(Collections.singletonMap("ds", new MockedDataSource())), ruleMetaData, Collections.emptyList(),
                 new ConfigurationProperties(new Properties()));
+        assertTrue(ruleMetaData.getAttributes(DataSourceMapperRuleAttribute.class).isEmpty());
+        DataSourceMapperRuleAttribute updated = mock(DataSourceMapperRuleAttribute.class);
+        when(rule.getAttributes()).thenReturn(new RuleAttributes(updated));
         database.reloadRules();
+        assertThat(database.getRuleMetaData().getAttributes(DataSourceMapperRuleAttribute.class), is(Collections.singletonList(updated)));
         Collection<ShardingSphereRule> actualRules = database.getRuleMetaData().getRules();
         assertThat(actualRules.size(), is(2));
         assertTrue(actualRules.contains(rule));
@@ -519,6 +540,38 @@ class ShardingSphereDatabaseTest {
         return new ResourceMetaData(Collections.emptyMap(), storageUnits);
     }
     
+    @Test
+    void assertDropSchemaAfterEquivalentReplacement() {
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("Foo_Schema", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereDatabase database = createDatabase(postgreSQLDatabaseType, schema);
+        database.addSchema(new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType));
+        database.addSchema(schema.copy("Foo_Schema"));
+        assertFalse(table.isBindingInvalidated());
+        database.dropSchema("Foo_Schema");
+        assertTrue(table.isBindingInvalidated());
+        assertTrue(database.containsSchema("foo_schema"));
+    }
+    
+    @Test
+    void assertCopyIfBindingsInvalidatedWithoutLoadingIdentifierPolicies() throws SQLException {
+        DataSource dataSource = mock(DataSource.class);
+        StorageUnit storageUnit = mock(StorageUnit.class);
+        when(storageUnit.getStorageType()).thenReturn(mySQLDatabaseType);
+        when(storageUnit.getDataSource()).thenReturn(dataSource);
+        ResourceMetaData resourceMetaData = new ResourceMetaData(Collections.emptyMap(), Collections.singletonMap("foo_ds", storageUnit));
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", mySQLDatabaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", mySQLDatabaseType, resourceMetaData,
+                new RuleMetaData(Collections.emptyList()), Collections.singleton(schema), new ConfigurationProperties(new Properties()));
+        database.onReplaced(null);
+        ShardingSphereDatabase actual = database.copyIfBindingsInvalidated();
+        assertTrue(table.isBindingInvalidated());
+        assertThat(schema.getTable("foo_tbl"), sameInstance(table));
+        assertFalse(actual.getSchema("foo_schema").getTable("foo_tbl").isBindingInvalidated());
+        verify(dataSource).getConnection();
+    }
+    
     private static final class FixtureDataSource implements DataSource {
         
         @Override
@@ -564,4 +617,5 @@ class ShardingSphereDatabaseTest {
             return false;
         }
     }
+    
 }

@@ -23,9 +23,13 @@ import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
+import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
+import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
+import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.apache.shardingsphere.infra.metadata.statistics.ShardingSphereStatistics;
 import org.apache.shardingsphere.infra.metadata.statistics.builder.ShardingSphereStatisticsFactory;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.mode.metadata.manager.database.DatabaseMetaDataManager;
 import org.apache.shardingsphere.mode.metadata.persist.MetaDataPersistFacade;
 import org.apache.shardingsphere.mode.metadata.persist.statistics.StatisticsPersistService;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
@@ -33,12 +37,26 @@ import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockS
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import java.sql.Types;
 import java.util.Collections;
 import java.util.Properties;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.sameInstance;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -91,5 +109,114 @@ class MetaDataContextsTest {
                 new ConfigurationProperties(new Properties()));
         return new ShardingSphereMetaData(
                 Collections.singleton(database), new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()));
+    }
+    
+    private ShardingSphereMetaData createBindingMetaData(final ShardingSphereTable table) {
+        DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
+                Collections.singleton(new ShardingSphereSchema("foo_schema", databaseType, Collections.singleton(table), Collections.emptyList())),
+                new ConfigurationProperties(new Properties()));
+        return new ShardingSphereMetaData(Collections.singleton(database),
+                new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()));
+    }
+    
+    @Test
+    void assertConcurrentPublicationDuringStatisticsLoading() {
+        ShardingSphereTable previous = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        MetaDataContexts contexts = new MetaDataContexts(createBindingMetaData(previous), new ShardingSphereStatistics());
+        MetaDataContexts replacement = new MetaDataContexts(createMetaData("bar_db"), new ShardingSphereStatistics());
+        MetaDataPersistFacade facade = mock(MetaDataPersistFacade.class, RETURNS_DEEP_STUBS);
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try {
+            when(facade.getStatisticsService().load(any())).thenAnswer(invocation -> {
+                CompletableFuture.runAsync(() -> contexts.update(replacement), executor).get(5L, TimeUnit.SECONDS);
+                return new ShardingSphereStatistics();
+            });
+            contexts.update(contexts.getMetaData(), facade);
+            assertTrue(previous.isBindingInvalidated());
+            assertThat(contexts.getMetaData(), sameInstance(replacement.getMetaData()));
+            assertThat(contexts.getStatistics(), sameInstance(replacement.getStatistics()));
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+    
+    @Test
+    void assertUpdateWithPreviouslyPublishedSnapshot() {
+        ShardingSphereTable previousTable = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereMetaData previousMetaData = createBindingMetaData(previousTable);
+        MetaDataContexts previousContexts = new MetaDataContexts(previousMetaData, new ShardingSphereStatistics());
+        MetaDataContexts metaDataContexts = new MetaDataContexts(previousMetaData, new ShardingSphereStatistics());
+        ShardingSphereTable changedTable = new ShardingSphereTable("foo_tbl",
+                Collections.singleton(new ShardingSphereColumn("foo_col", Types.INTEGER, false, false, false, true, false, true)), Collections.emptyList(), Collections.emptyList());
+        metaDataContexts.update(new MetaDataContexts(createBindingMetaData(changedTable), new ShardingSphereStatistics()));
+        ShardingSphereTable equivalentTable = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        metaDataContexts.update(new MetaDataContexts(createBindingMetaData(equivalentTable), new ShardingSphereStatistics()));
+        metaDataContexts.update(previousContexts);
+        assertTrue(previousTable.isBindingInvalidated());
+        assertThat(previousMetaData.getDatabase("foo_db").getSchema("foo_schema").getTable("foo_tbl"), sameInstance(previousTable));
+        ShardingSphereTable actualTable = metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema").getTable("foo_tbl");
+        assertFalse(actualTable.isBindingInvalidated());
+        metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema").removeTable("foo_tbl");
+        assertTrue(actualTable.isBindingInvalidated());
+        assertTrue(equivalentTable.isBindingInvalidated());
+        assertTrue(previousTable.isBindingInvalidated());
+    }
+    
+    @Test
+    void assertUpdateWithConcurrentPersistPublication() throws Exception {
+        assertConcurrentChange((contexts, table) -> {
+            ShardingSphereMetaData changed = createBindingMetaData(table);
+            MetaDataPersistFacade persistFacade = mock(MetaDataPersistFacade.class, RETURNS_DEEP_STUBS);
+            when(persistFacade.getStatisticsService().load(changed)).thenReturn(new ShardingSphereStatistics());
+            contexts.update(changed, persistFacade);
+        });
+    }
+    
+    @Test
+    void assertUpdateWithConcurrentTableChange() throws Exception {
+        assertConcurrentChange((contexts, table) -> new DatabaseMetaDataManager(contexts, mock(MetaDataPersistFacade.class)).alterTable("foo_db", "foo_schema", table));
+    }
+    
+    private void assertConcurrentChange(final BiConsumer<MetaDataContexts, ShardingSphereTable> change) throws Exception {
+        ShardingSphereTable previousTable = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        MetaDataContexts metaDataContexts = new MetaDataContexts(createBindingMetaData(previousTable), new ShardingSphereStatistics());
+        ShardingSphereTable equivalentTable = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereMetaData equivalentMetaData = spy(createBindingMetaData(equivalentTable));
+        CountDownLatch inherited = new CountDownLatch(1);
+        CountDownLatch publish = new CountDownLatch(1);
+        pauseAfterInheritance(equivalentMetaData, inherited, publish);
+        ShardingSphereTable changedTable = new ShardingSphereTable("foo_tbl",
+                Collections.singleton(new ShardingSphereColumn("foo_col", Types.INTEGER, false, false, false, true, false, true)), Collections.emptyList(), Collections.emptyList());
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            CompletableFuture<Void> firstUpdate = CompletableFuture.runAsync(() -> metaDataContexts.update(new MetaDataContexts(equivalentMetaData, new ShardingSphereStatistics())), executor);
+            assertTrue(inherited.await(5L, TimeUnit.SECONDS));
+            CountDownLatch secondUpdateFinished = new CountDownLatch(1);
+            CompletableFuture<Void> secondUpdate = CompletableFuture.runAsync(() -> {
+                change.accept(metaDataContexts, changedTable);
+                secondUpdateFinished.countDown();
+            }, executor);
+            assertFalse(secondUpdateFinished.await(1L, TimeUnit.SECONDS));
+            publish.countDown();
+            firstUpdate.get(5L, TimeUnit.SECONDS);
+            secondUpdate.get(5L, TimeUnit.SECONDS);
+            assertTrue(previousTable.isBindingInvalidated());
+            assertThat(metaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema").getTable("foo_tbl"), sameInstance(changedTable));
+            assertFalse(changedTable.isBindingInvalidated());
+        } finally {
+            publish.countDown();
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(5L, TimeUnit.SECONDS));
+        }
+    }
+    
+    private void pauseAfterInheritance(final ShardingSphereMetaData metaData, final CountDownLatch inherited, final CountDownLatch publish) {
+        doAnswer(invocation -> {
+            invocation.callRealMethod();
+            inherited.countDown();
+            assertTrue(publish.await(5L, TimeUnit.SECONDS));
+            return null;
+        }).when(metaData).inheritBindings(any(ShardingSphereMetaData.class));
     }
 }

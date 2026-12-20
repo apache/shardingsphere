@@ -25,6 +25,7 @@ import lombok.ToString;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.TableType;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContextFactory;
 import org.apache.shardingsphere.infra.metadata.identifier.IdentifierIndex;
@@ -43,6 +44,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 /**
@@ -72,6 +74,10 @@ public final class ShardingSphereTable {
     private IdentifierIndex<ShardingSphereConstraint> constraintIdentifierIndex;
     
     private final TableType type;
+    
+    @Getter(AccessLevel.NONE)
+    @ToString.Exclude
+    private AtomicBoolean bindingsInvalidated = new AtomicBoolean();
     
     /**
      * Construct table with the temporary default identifier context.
@@ -395,6 +401,27 @@ public final class ShardingSphereTable {
     private Map<String, ShardingSphereColumn> createColumnMap(final Collection<ShardingSphereColumn> columns) {
         return columns.stream()
                 .collect(Collectors.toMap(ShardingSphereColumn::getName, each -> each, (oldValue, currentValue) -> oldValue, () -> new LinkedHashMap<>(columns.size(), 1F)));
+    }
+    
+    /**
+     * Determine whether bindings using this table have been invalidated.
+     *
+     * @return whether a structural change or removal invalidated the bindings
+     */
+    @HighFrequencyInvocation
+    public boolean isBindingInvalidated() {
+        return bindingsInvalidated.get();
+    }
+    
+    void onReplaced(@Nullable final ShardingSphereTable replacement) {
+        if (this == replacement) {
+            return;
+        }
+        if (null == replacement || !hasSameStructure(replacement)) {
+            bindingsInvalidated.set(true);
+        } else if (!isBindingInvalidated() && !replacement.isBindingInvalidated()) {
+            replacement.bindingsInvalidated = bindingsInvalidated;
+        }
     }
     
     /**

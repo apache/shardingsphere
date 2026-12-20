@@ -50,6 +50,7 @@ import org.apache.shardingsphere.mode.spi.repository.PersistRepository;
 import javax.sql.DataSource;
 import java.sql.SQLException;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -94,14 +95,7 @@ public final class MetaDataContextsFactory {
     public MetaDataContexts createBySwitchResource(final String databaseName, final SwitchingResource switchingResource,
                                                    final MetaDataContexts originalMetaDataContexts) {
         ShardingSphereDatabase changedDatabase = createChangedDatabase(databaseName, switchingResource, null, originalMetaDataContexts);
-        ConfigurationProperties props = originalMetaDataContexts.getMetaData().getProps();
-        ShardingSphereMetaData clonedMetaData = cloneMetaData(originalMetaDataContexts.getMetaData(), changedDatabase);
-        RuleMetaData changedGlobalMetaData = new RuleMetaData(
-                GlobalRulesBuilder.buildRules(originalMetaDataContexts.getMetaData().getGlobalRuleMetaData().getConfigurations(), clonedMetaData.getAllDatabases(), props));
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(
-                clonedMetaData.getAllDatabases(), originalMetaDataContexts.getMetaData().getGlobalResourceMetaData(),
-                changedGlobalMetaData, props, originalMetaDataContexts.getMetaData().getProtocolType());
-        return new MetaDataContexts(metaData, ShardingSphereStatisticsFactory.create(metaData, persistFacade.getStatisticsService().load(metaData)));
+        return createMetaDataContexts(originalMetaDataContexts.getMetaData(), changedDatabase);
     }
     
     /**
@@ -115,22 +109,36 @@ public final class MetaDataContextsFactory {
     public MetaDataContexts createByAlterRule(final String databaseName, final Collection<RuleConfiguration> ruleConfigs,
                                               final MetaDataContexts originalMetaDataContexts) {
         ShardingSphereDatabase changedDatabase = createChangedDatabase(databaseName, null, ruleConfigs, originalMetaDataContexts);
-        ShardingSphereMetaData clonedMetaData = cloneMetaData(originalMetaDataContexts.getMetaData(), changedDatabase);
-        ConfigurationProperties props = originalMetaDataContexts.getMetaData().getProps();
-        RuleMetaData changedGlobalMetaData = new RuleMetaData(
-                GlobalRulesBuilder.buildRules(originalMetaDataContexts.getMetaData().getGlobalRuleMetaData().getConfigurations(), clonedMetaData.getAllDatabases(), props));
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(
-                clonedMetaData.getAllDatabases(), originalMetaDataContexts.getMetaData().getGlobalResourceMetaData(),
-                changedGlobalMetaData, props, originalMetaDataContexts.getMetaData().getProtocolType());
-        return new MetaDataContexts(metaData, ShardingSphereStatisticsFactory.create(metaData, persistFacade.getStatisticsService().load(metaData)));
+        return createMetaDataContexts(originalMetaDataContexts.getMetaData(), changedDatabase);
     }
     
-    private ShardingSphereMetaData cloneMetaData(final ShardingSphereMetaData originalMetaData, final ShardingSphereDatabase changedDatabase) {
-        ShardingSphereMetaData result = new ShardingSphereMetaData(
-                originalMetaData.getAllDatabases(), originalMetaData.getGlobalResourceMetaData(),
-                originalMetaData.getGlobalRuleMetaData(), originalMetaData.getProps(), originalMetaData.getProtocolType());
-        result.putDatabase(changedDatabase);
-        return result;
+    /**
+     * Rebuild a database using persisted configuration and validated physical tables.
+     *
+     * @param databaseName database name
+     * @param switchingResource switching resource
+     * @param original current contexts
+     * @return unpublished contexts
+     * @throws SQLException if loading metadata fails
+     */
+    public MetaDataContexts createByReload(final String databaseName, final SwitchingResource switchingResource, final MetaDataContexts original) throws SQLException {
+        ShardingSphereDatabase changed = createChangedDatabaseByRebuild(databaseName, switchingResource, persistFacade.getDatabaseRuleService().load(databaseName), original);
+        ConfigurationProperties props = new ConfigurationProperties(persistFacade.getPropsService().load());
+        return createMetaDataContexts(original.getMetaData(), changed, persistFacade.getGlobalRuleService().load(), props);
+    }
+    
+    private MetaDataContexts createMetaDataContexts(final ShardingSphereMetaData original, final ShardingSphereDatabase changed) {
+        return createMetaDataContexts(original, changed, original.getGlobalRuleMetaData().getConfigurations(), original.getProps());
+    }
+    
+    private MetaDataContexts createMetaDataContexts(final ShardingSphereMetaData original, final ShardingSphereDatabase changed, final Collection<RuleConfiguration> globalRuleConfigs,
+                                                    final ConfigurationProperties props) {
+        Collection<ShardingSphereDatabase> databases = original.getAllDatabases().stream().filter(each -> !each.getName().equals(changed.getName())).collect(Collectors.toList());
+        databases.add(changed);
+        RuleMetaData globalRules = new RuleMetaData(Collections.emptyList());
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(databases, original.getGlobalResourceMetaData(), globalRules, props, original.getProtocolType());
+        globalRules.getRules().addAll(GlobalRulesBuilder.buildRules(globalRuleConfigs, metaData.getAllDatabases(), props));
+        return new MetaDataContexts(metaData, ShardingSphereStatisticsFactory.create(metaData, persistFacade.getStatisticsService().load(metaData)));
     }
     
     private ShardingSphereDatabase createChangedDatabase(final String databaseName, final SwitchingResource switchingResource, final Collection<RuleConfiguration> ruleConfigs,
@@ -172,7 +180,7 @@ public final class MetaDataContextsFactory {
                                                                   final MetaDataContexts originalMetaDataContext) throws SQLException {
         ConfigurationProperties props = originalMetaDataContext.getMetaData().getProps();
         DatabaseType protocolType = DatabaseTypeEngine.getProtocolType(databaseConfig, props);
-        return ShardingSphereDatabaseFactory.createWithRevisionCandidateSchemas(databaseName, protocolType, databaseConfig, props, instanceContext,
+        return ShardingSphereDatabaseFactory.createForRefresh(databaseName, protocolType, databaseConfig, props, instanceContext,
                 originalMetaDataContext.getMetaData().getDatabase(databaseName).getAllSchemas());
     }
     
