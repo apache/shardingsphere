@@ -62,6 +62,12 @@ class ShardingSphereDriverTest {
     }
     
     @Test
+    void assertConnectWithoutConfigurationSourcePrefix() {
+        SQLException actual = assertThrows(SQLException.class, () -> DriverManager.getConnection("jdbc:shardingsphere:encrypt.yaml?x=a:b"));
+        assertThat(actual.getMessage(), is("Configuration source prefix is required in JDBC URL. For a classpath resource, use jdbc:shardingsphere:classpath:encrypt.yaml."));
+    }
+    
+    @Test
     void assertDriverWorks() throws SQLException {
         try (
                 Connection connection = DriverManager.getConnection("jdbc:shardingsphere:classpath:config/driver/driver-fixture-h2-mysql.yaml");
