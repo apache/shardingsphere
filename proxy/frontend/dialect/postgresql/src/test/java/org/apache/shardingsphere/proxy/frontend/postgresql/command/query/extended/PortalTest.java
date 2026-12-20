@@ -17,10 +17,13 @@
 
 package org.apache.shardingsphere.proxy.frontend.postgresql.command.query.extended;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.exception.core.exception.data.InvalidParameterValueException;
 import org.apache.shardingsphere.database.protocol.binary.BinaryCell;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.database.protocol.payload.PacketPayload;
 import org.apache.shardingsphere.database.protocol.postgresql.constant.PostgreSQLValueFormat;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.PostgreSQLPacket;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.PostgreSQLColumnDescription;
@@ -32,6 +35,7 @@ import org.apache.shardingsphere.database.protocol.postgresql.packet.command.que
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.execute.PostgreSQLPortalSuspendedPacket;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.generic.PostgreSQLCommandCompletePacket;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.handshake.PostgreSQLParameterStatusPacket;
+import org.apache.shardingsphere.database.protocol.postgresql.payload.PostgreSQLPacketPayload;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.CommonSQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.InsertStatementContext;
@@ -72,6 +76,7 @@ import org.mockito.internal.configuration.plugins.Plugins;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.util.ArrayList;
@@ -313,6 +318,38 @@ class PortalTest {
         BinaryCell varcharBinaryCell = (BinaryCell) actualData.get(2);
         assertThat(varcharBinaryCell.getColumnType(), is(PostgreSQLBinaryColumnType.VARCHAR));
         assertThat(varcharBinaryCell.getData(), is("foo"));
+    }
+    
+    @Test
+    void assertExecuteWithBinaryFormatAndInt4ArrayCell() throws SQLException {
+        QueryResponseHeader responseHeader = mock(QueryResponseHeader.class);
+        QueryHeader int4ArrayHeader = new QueryHeader("schema", "table", "int4_arr", "int4_arr", Types.ARRAY, "_int4", 0, 0, false, false, false, false);
+        when(responseHeader.getQueryHeaders()).thenReturn(Collections.singletonList(int4ArrayHeader));
+        when(proxyBackendHandler.execute()).thenReturn(responseHeader);
+        when(proxyBackendHandler.next()).thenReturn(true, false);
+        when(proxyBackendHandler.getRowData()).thenReturn(new QueryResponseRow(Collections.singletonList(new QueryResponseCell(Types.ARRAY, new int[]{11, -12}, "_int4"))));
+        SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
+        when(sqlStatementContext.getSqlStatement()).thenReturn(SelectStatement.builder().databaseType(databaseType).build());
+        when(sqlStatementContext.getTablesContext().getDatabaseName()).thenReturn(Optional.empty());
+        List<DatabasePacket> actualPackets = createPortal(sqlStatementContext, Collections.singletonList(PostgreSQLValueFormat.BINARY)).execute(0);
+        assertThat(actualPackets.size(), is(2));
+        PostgreSQLDataRowPacket dataRowPacket = (PostgreSQLDataRowPacket) actualPackets.get(0);
+        BinaryCell actualCell = (BinaryCell) dataRowPacket.getData().iterator().next();
+        assertThat(actualCell.getColumnType(), is(PostgreSQLBinaryColumnType.INT4_ARRAY));
+        ByteBuf byteBuf = Unpooled.buffer();
+        dataRowPacket.write((PacketPayload) new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8));
+        assertThat(byteBuf.readShort(), is((short) 1));
+        assertThat(byteBuf.readInt(), is(36));
+        assertThat(byteBuf.readInt(), is(1));
+        assertThat(byteBuf.readInt(), is(0));
+        assertThat(byteBuf.readInt(), is(PostgreSQLBinaryColumnType.INT4.getValue()));
+        assertThat(byteBuf.readInt(), is(2));
+        assertThat(byteBuf.readInt(), is(1));
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readInt(), is(11));
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readInt(), is(-12));
+        assertThat(byteBuf.readableBytes(), is(0));
     }
     
     @Test
