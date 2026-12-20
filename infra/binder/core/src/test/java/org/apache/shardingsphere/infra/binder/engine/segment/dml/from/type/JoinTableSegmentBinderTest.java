@@ -20,6 +20,7 @@ package org.apache.shardingsphere.infra.binder.engine.segment.dml.from.type;
 import com.cedarsoftware.util.CaseInsensitiveMap.CaseInsensitiveString;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
+import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.TableSegmentBinderContext;
 import org.apache.shardingsphere.infra.binder.engine.statement.SQLStatementBinderContext;
@@ -179,15 +180,34 @@ class JoinTableSegmentBinderTest {
         assertTrue(tableBinderContexts.containsKey(CaseInsensitiveString.of("i")));
     }
     
+    private void assertJoinTableProjectionSegmentsWithUsing(final Collection<ProjectionSegment> joinTableProjectionSegments) {
+        List<ProjectionSegment> actual = new ArrayList<>(joinTableProjectionSegments);
+        assertThat(actual.size(), is(5));
+        assertThat(actual.get(0), isA(ColumnProjectionSegment.class));
+        assertThat(((ColumnProjectionSegment) actual.get(0)).getColumn().getColumnBoundInfo().getOriginalColumn().getValue(), is("status"));
+        assertThat(((ColumnProjectionSegment) actual.get(0)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order_item"));
+        assertThat(((ColumnProjectionSegment) actual.get(1)).getColumn().getColumnBoundInfo().getOriginalColumn().getValue(), is("order_id"));
+        assertThat(((ColumnProjectionSegment) actual.get(1)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order_item"));
+        assertThat(((ColumnProjectionSegment) actual.get(2)).getColumn().getColumnBoundInfo().getOriginalColumn().getValue(), is("user_id"));
+        assertThat(((ColumnProjectionSegment) actual.get(2)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
+        assertThat(((ColumnProjectionSegment) actual.get(3)).getColumn().getColumnBoundInfo().getOriginalColumn().getValue(), is("item_id"));
+        assertThat(((ColumnProjectionSegment) actual.get(3)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order_item"));
+        assertThat(((ColumnProjectionSegment) actual.get(4)).getColumn().getColumnBoundInfo().getOriginalColumn().getValue(), is("user_id"));
+        assertThat(((ColumnProjectionSegment) actual.get(4)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order_item"));
+    }
+    
     @Test
     void assertBindWithJoinUsingAlias() {
         JoinTableSegment joinTableSegment = createJoinUsingTableSegment();
-        AliasSegment usingAlias = new AliasSegment(0, 0, new IdentifierValue("j"));
-        joinTableSegment.setUsingAlias(usingAlias);
+        joinTableSegment.setUsingAlias(new AliasSegment(57, 58, new IdentifierValue("j", QuoteCharacter.QUOTE)));
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
-        JoinTableSegment actual = JoinTableSegmentBinder.bind(joinTableSegment, new SQLStatementBinderContext(
-                createMetaData(), "foo_db", new HintValueContext(), SelectStatement.builder().databaseType(databaseType).build()), tableBinderContexts, LinkedHashMultimap.create());
-        assertThat(actual.getUsingAliasSegment().get(), is(usingAlias));
+        SQLStatementBinderContext binderContext = new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(), SelectStatement.builder().databaseType(databaseType).build());
+        JoinTableSegment actual = JoinTableSegmentBinder.bind(joinTableSegment, binderContext, tableBinderContexts, LinkedHashMultimap.create());
+        AliasSegment actualUsingAlias = actual.getUsingAliasSegment().get();
+        assertThat(actualUsingAlias.getStartIndex(), is(57));
+        assertThat(actualUsingAlias.getStopIndex(), is(58));
+        assertThat(actualUsingAlias.getIdentifier().getValue(), is("j"));
+        assertThat(actualUsingAlias.getIdentifier().getQuoteCharacter(), is(QuoteCharacter.QUOTE));
         assertTrue(tableBinderContexts.containsKey(CaseInsensitiveString.of("j")));
         Collection<ProjectionSegment> actualProjections = tableBinderContexts.get(CaseInsensitiveString.of("j")).iterator().next().getProjectionSegments();
         assertThat(actualProjections.stream().map(ProjectionSegment::getColumnLabel).collect(Collectors.toList()), is(Arrays.asList("status", "order_id")));
@@ -198,8 +218,8 @@ class JoinTableSegmentBinderTest {
     @Test
     void assertBindWithJoinUsingWithoutAlias() {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
-        JoinTableSegment actual = JoinTableSegmentBinder.bind(createJoinUsingTableSegment(), new SQLStatementBinderContext(
-                createMetaData(), "foo_db", new HintValueContext(), SelectStatement.builder().databaseType(databaseType).build()), tableBinderContexts, LinkedHashMultimap.create());
+        SQLStatementBinderContext binderContext = new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(), SelectStatement.builder().databaseType(databaseType).build());
+        JoinTableSegment actual = JoinTableSegmentBinder.bind(createJoinUsingTableSegment(), binderContext, tableBinderContexts, LinkedHashMultimap.create());
         assertFalse(actual.getUsingAliasSegment().isPresent());
         assertThat(tableBinderContexts.keySet().size(), is(2));
     }
@@ -215,22 +235,6 @@ class JoinTableSegmentBinderTest {
         result.setJoinType(JoinType.RIGHT.name());
         result.setUsing(Arrays.asList(new ColumnSegment(0, 0, new IdentifierValue("status")), new ColumnSegment(0, 0, new IdentifierValue("order_id"))));
         return result;
-    }
-    
-    private void assertJoinTableProjectionSegmentsWithUsing(final Collection<ProjectionSegment> joinTableProjectionSegments) {
-        List<ProjectionSegment> actual = new ArrayList<>(joinTableProjectionSegments);
-        assertThat(actual.size(), is(5));
-        assertThat(actual.get(0), isA(ColumnProjectionSegment.class));
-        assertThat(((ColumnProjectionSegment) actual.get(0)).getColumn().getColumnBoundInfo().getOriginalColumn().getValue(), is("status"));
-        assertThat(((ColumnProjectionSegment) actual.get(0)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order_item"));
-        assertThat(((ColumnProjectionSegment) actual.get(1)).getColumn().getColumnBoundInfo().getOriginalColumn().getValue(), is("order_id"));
-        assertThat(((ColumnProjectionSegment) actual.get(1)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order_item"));
-        assertThat(((ColumnProjectionSegment) actual.get(2)).getColumn().getColumnBoundInfo().getOriginalColumn().getValue(), is("user_id"));
-        assertThat(((ColumnProjectionSegment) actual.get(2)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
-        assertThat(((ColumnProjectionSegment) actual.get(3)).getColumn().getColumnBoundInfo().getOriginalColumn().getValue(), is("item_id"));
-        assertThat(((ColumnProjectionSegment) actual.get(3)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order_item"));
-        assertThat(((ColumnProjectionSegment) actual.get(4)).getColumn().getColumnBoundInfo().getOriginalColumn().getValue(), is("user_id"));
-        assertThat(((ColumnProjectionSegment) actual.get(4)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order_item"));
     }
     
     @Test
