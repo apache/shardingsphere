@@ -36,6 +36,7 @@ import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSp
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.AggregationType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.CombineType;
+import org.apache.shardingsphere.sql.parser.statement.core.enums.JoinType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.OrderDirection;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.TableSourceType;
 import org.apache.shardingsphere.sql.parser.statement.core.extractor.ExpressionExtractor;
@@ -74,6 +75,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SubqueryTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableNameSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DeleteStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
@@ -628,6 +630,65 @@ class SelectStatementBinderTest {
         joinTableSegment.setUsing(Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("user_id"))));
         joinTableSegment.setUsingAlias(new AliasSegment(0, 0, new IdentifierValue("j")));
         return SelectStatement.builder().databaseType(databaseType).projections(projections).from(joinTableSegment).build();
+    }
+    
+    @Test
+    void assertBindWithQuotedJoinUsingAliasAfterSameNameTable() {
+        JoinTableSegment usingAliasJoin = createJoinUsingAliasTableSegment(new IdentifierValue("T_USER", QuoteCharacter.QUOTE));
+        ColumnSegment actual = bindOwnerColumn("t_user", createCommaJoinTableSegment(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user"))), usingAliasJoin));
+        assertThat(actual.getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
+    }
+    
+    @Test
+    void assertBindWithQuotedJoinUsingAliasBeforeSameNameTable() {
+        JoinTableSegment usingAliasJoin = createJoinUsingAliasTableSegment(new IdentifierValue("T_USER", QuoteCharacter.QUOTE));
+        ColumnSegment actual = bindOwnerColumn("t_user", createCommaJoinTableSegment(usingAliasJoin, new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))));
+        assertThat(actual.getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
+    }
+    
+    @Test
+    void assertBindWithJoinUsingAliasHiddenByJoinAlias() {
+        JoinTableSegment usingAliasJoin = createJoinUsingAliasTableSegment(new IdentifierValue("u"));
+        usingAliasJoin.setAlias(new AliasSegment(0, 0, new IdentifierValue("j")));
+        ColumnSegment actual = bindOwnerColumn("u", createCommaJoinTableSegment(createAliasedSimpleTableSegment("t_user", "u"), usingAliasJoin));
+        assertThat(actual.getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
+    }
+    
+    @Test
+    void assertBindWithNestedJoinUsingAliasHiddenByEnclosingJoinAlias() {
+        JoinTableSegment enclosingJoin = new JoinTableSegment();
+        enclosingJoin.setLeft(createJoinUsingAliasTableSegment(new IdentifierValue("u")));
+        enclosingJoin.setRight(createAliasedSimpleTableSegment("t_order", "o3"));
+        enclosingJoin.setJoinType(JoinType.CROSS.name());
+        enclosingJoin.setAlias(new AliasSegment(0, 0, new IdentifierValue("j")));
+        ColumnSegment actual = bindOwnerColumn("u", createCommaJoinTableSegment(enclosingJoin, createAliasedSimpleTableSegment("t_user", "u")));
+        assertThat(actual.getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
+    }
+    
+    private JoinTableSegment createJoinUsingAliasTableSegment(final IdentifierValue usingAlias) {
+        JoinTableSegment result = new JoinTableSegment();
+        result.setLeft(createAliasedSimpleTableSegment("t_order", "o1"));
+        result.setRight(createAliasedSimpleTableSegment("t_order", "o2"));
+        result.setJoinType(JoinType.INNER.name());
+        result.setUsing(Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("user_id"))));
+        result.setUsingAlias(new AliasSegment(0, 0, usingAlias));
+        return result;
+    }
+    
+    private ColumnSegment bindOwnerColumn(final String owner, final JoinTableSegment from) {
+        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
+        projections.getProjections().add(new ColumnProjectionSegment(createOwnerColumnSegment(owner, "user_id")));
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(projections).from(from).build();
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
+        return ((ColumnProjectionSegment) actual.getProjections().getProjections().iterator().next()).getColumn();
+    }
+    
+    private JoinTableSegment createCommaJoinTableSegment(final TableSegment left, final TableSegment right) {
+        JoinTableSegment result = new JoinTableSegment();
+        result.setLeft(left);
+        result.setRight(right);
+        result.setJoinType(JoinType.COMMA.name());
+        return result;
     }
     
     @Test
