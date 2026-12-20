@@ -39,6 +39,7 @@ import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.UpdateStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
+import org.apache.shardingsphere.infra.exception.kernel.metadata.StaleStatementMetadataException;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.update.UpdateResult;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
@@ -105,8 +106,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
@@ -230,6 +234,20 @@ class FirebirdExecuteStatementCommandExecutorTest {
         assertThat(preparedStatement.getAffectedRows(), is(7L));
         assertNull(FirebirdFetchStatementCache.getInstance().getFetchBackendHandler(CONNECTION_ID, STATEMENT_ID));
         verify(connectionSession).beginPreparedStatementCache(FirebirdStatementResourceCleaner.createPreparedStatementCacheKey(2));
+        verify(connectionSession).finishPreparedStatementCache();
+    }
+    
+    @Test
+    void assertRejectStaleMetadataBeforeConsumingBlobParameter() {
+        doThrow(StaleStatementMetadataException.class).when(updateContext).checkMetadata();
+        byte[] expectedBytes = new byte[]{3, 4};
+        long blobId = createClosedBlob(transactionId, expectedBytes);
+        mockParameter(FirebirdBinaryColumnType.BLOB, blobId);
+        executor = new FirebirdExecuteStatementCommandExecutor(packet, connectionSession);
+        assertThrows(StaleStatementMetadataException.class, executor::execute);
+        verify(packet, never()).getParameterValues();
+        assertThat(FirebirdBlobWriteCache.getInstance().getBlobData(CONNECTION_ID, blobId).get(), is(expectedBytes));
+        verifyNoInteractions(proxyBackendHandler);
         verify(connectionSession).finishPreparedStatementCache();
     }
     

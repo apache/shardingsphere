@@ -25,6 +25,7 @@ import org.apache.shardingsphere.infra.binder.context.statement.type.dml.InsertS
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.UpdateStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
+import org.apache.shardingsphere.infra.exception.kernel.metadata.StaleStatementMetadataException;
 import org.apache.shardingsphere.infra.executor.kernel.ExecutorEngine;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionContext;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionUnit;
@@ -84,8 +85,10 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
@@ -130,6 +133,21 @@ class PostgreSQLBatchedStatementsExecutorTest {
             inOrder.verify(preparedStatement).setObject(2, each.get(1).toString());
             inOrder.verify(preparedStatement).addBatch();
         }
+    }
+    
+    @Test
+    void assertRejectStaleBatchBeforeAutoCommitOrRebinding() {
+        initBackendExecutorContext(mockContextManager(databaseType));
+        InsertStatementContext sqlStatementContext = mockInsertStatementContext();
+        PostgreSQLServerPreparedStatement statement = new PostgreSQLServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)", sqlStatementContext, new HintValueContext(),
+                Arrays.asList(PostgreSQLBinaryColumnType.INT4, PostgreSQLBinaryColumnType.VARCHAR), Arrays.asList(0, 1));
+        List<List<Object>> params = Collections.singletonList(Arrays.asList(1, "foo"));
+        ConnectionSession session = mockConnectionSession();
+        PostgreSQLBatchedStatementsExecutor executor = new PostgreSQLBatchedStatementsExecutor(session, statement, params);
+        doThrow(StaleStatementMetadataException.class).when(sqlStatementContext).checkMetadata();
+        assertThrows(StaleStatementMetadataException.class, executor::executeBatch);
+        assertThrows(StaleStatementMetadataException.class, () -> new PostgreSQLBatchedStatementsExecutor(session, statement, params));
+        verifyNoInteractions(databaseConnectionManager, backendStatement);
     }
     
     @Test

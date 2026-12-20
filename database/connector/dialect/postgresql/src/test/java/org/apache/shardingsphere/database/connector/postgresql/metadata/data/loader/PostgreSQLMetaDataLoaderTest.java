@@ -78,7 +78,7 @@ class PostgreSQLMetaDataLoaderTest {
     private static final String BASIC_INDEX_META_DATA_SQL = "SELECT tablename, indexname, schemaname FROM pg_indexes WHERE schemaname IN ('public')";
     
     private static final String ADVANCE_INDEX_META_DATA_SQL =
-            "SELECT idx.relname as index_name, insp.nspname as index_schema, tbl.relname as table_name, att.attname AS column_name, pgi.indisunique as is_unique"
+            "SELECT idx.relname as index_name, insp.nspname as index_schema, tbl.relname as table_name, att.attname AS column_name, pgi.indisunique as is_unique, pgi.indisprimary as is_primary"
                     + " FROM pg_index pgi JOIN pg_class idx ON idx.oid = pgi.indexrelid JOIN pg_namespace insp ON insp.oid = idx.relnamespace JOIN pg_class tbl ON tbl.oid = pgi.indrelid"
                     + " JOIN pg_namespace tnsp ON tnsp.oid = tbl.relnamespace JOIN generate_subscripts(pgi.indkey, 1) AS index_position(position) ON TRUE"
                     + " JOIN pg_attribute att ON att.attrelid = tbl.oid AND att.attnum = pgi.indkey[index_position.position] WHERE tnsp.nspname IN ('public')"
@@ -184,7 +184,7 @@ class PostgreSQLMetaDataLoaderTest {
         ResultSet result = mock(ResultSet.class);
         when(result.next()).thenReturn(true, false);
         when(result.getString("tablename")).thenReturn("tbl");
-        when(result.getString("indexname")).thenReturn("id");
+        when(result.getString("indexname")).thenReturn("tbl_pkey");
         when(result.getString("schemaname")).thenReturn("public");
         return result;
     }
@@ -194,9 +194,10 @@ class PostgreSQLMetaDataLoaderTest {
         when(result.next()).thenReturn(true, true, true, true, false);
         when(result.getString("table_name")).thenReturn("tbl", "tbl", "tbl", "tbl");
         when(result.getString("column_name")).thenReturn("id", "id", "name", "id");
-        when(result.getString("index_name")).thenReturn("missing_index", "not_matched", "id", "id");
+        when(result.getString("index_name")).thenReturn("missing_index", "not_matched", "tbl_pkey", "tbl_pkey");
         when(result.getString("index_schema")).thenReturn("ignored_schema", "public", "public", "public");
         when(result.getBoolean("is_unique")).thenReturn(false, true, true, true);
+        when(result.getBoolean("is_primary")).thenReturn(true);
         return result;
     }
     
@@ -235,7 +236,7 @@ class PostgreSQLMetaDataLoaderTest {
         assertColumnMetaData(columnsIterator.next(), new ColumnMetaData("name", Types.VARCHAR, false, false, true, true, false, true));
         assertThat(actualTableMetaData.getIndexes().size(), is(1));
         Iterator<IndexMetaData> indexesIterator = actualTableMetaData.getIndexes().iterator();
-        IndexMetaData indexMetaData = new IndexMetaData("id", Arrays.asList("name", "id"));
+        IndexMetaData indexMetaData = new IndexMetaData("tbl_pkey", Arrays.asList("name", "id"));
         indexMetaData.setUnique(true);
         assertIndexMetaData(indexesIterator.next(), indexMetaData);
         assertThat(actualTableMetaData.getConstraints().size(), is(1));
@@ -258,6 +259,7 @@ class PostgreSQLMetaDataLoaderTest {
         assertThat(actual.getName(), is(expected.getName()));
         assertThat(actual.getColumns(), is(expected.getColumns()));
         assertThat(actual.isUnique(), is(expected.isUnique()));
+        assertTrue(actual.isDefaultPrimaryKey());
     }
     
     private void assertConstraintMetaData(final ConstraintMetaData actual, final ConstraintMetaData expected) {

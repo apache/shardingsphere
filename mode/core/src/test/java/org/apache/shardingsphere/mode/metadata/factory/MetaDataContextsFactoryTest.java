@@ -63,16 +63,22 @@ import org.mockito.quality.Strictness;
 
 import javax.sql.DataSource;
 import java.sql.SQLException;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedList;
 import java.util.Map;
 import java.util.Properties;
+import java.util.function.BiConsumer;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -110,7 +116,7 @@ class MetaDataContextsFactoryTest {
         when(ShardingSphereDatabaseFactory.create(anyString(), any(DatabaseType.class), any(DatabaseConfiguration.class),
                 any(ConfigurationProperties.class), any(ComputeNodeInstanceContext.class), anyCollection()))
                 .thenAnswer(invocation -> createDatabaseFromConfiguration(invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2), invocation.getArgument(5)));
-        when(ShardingSphereDatabaseFactory.createWithRevisionCandidateSchemas(anyString(), any(DatabaseType.class), any(DatabaseConfiguration.class),
+        when(ShardingSphereDatabaseFactory.createForRefresh(anyString(), any(DatabaseType.class), any(DatabaseConfiguration.class),
                 any(ConfigurationProperties.class), any(ComputeNodeInstanceContext.class), anyCollection()))
                 .thenAnswer(invocation -> createDatabaseFromConfiguration(invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2), invocation.getArgument(5)));
         when(GlobalRulesBuilder.buildRules(anyCollection(), anyCollection(), any(ConfigurationProperties.class))).thenReturn(Collections.singleton(new MockedRule()));
@@ -202,6 +208,56 @@ class MetaDataContextsFactoryTest {
         ResourceMetaData actualResourceMetaData = actual.getMetaData().getDatabase("foo_db").getResourceMetaData();
         assertTrue(actualResourceMetaData.getDataSources().containsKey(new StorageNode("foo_ds")));
         assertTrue(actualResourceMetaData.getStorageUnits().containsKey("foo_ds"));
+    }
+    
+    @Test
+    void assertCreateBySwitchResourceWithCandidateFailure() {
+        SwitchingResource switchingResource = new SwitchingResource(Collections.emptyMap(), Collections.emptyMap(), Collections.emptyList(), createDataSourcePoolPropertiesMap("foo_ds"));
+        assertCandidateFailure((factory, contexts) -> factory.createBySwitchResource("foo_db", switchingResource, contexts));
+    }
+    
+    @Test
+    void assertCreateByAlterRuleWithCandidateFailure() {
+        assertCandidateFailure((factory, contexts) -> factory.createByAlterRule("foo_db", Collections.singleton(new MockedRuleConfiguration("alter_rule")), contexts));
+    }
+    
+    private void assertCandidateFailure(final BiConsumer<MetaDataContextsFactory, MetaDataContexts> createCandidate) {
+        ShardingSphereSchema currentSchema = createSchemaWithTable("foo_schema", "foo_tbl");
+        ShardingSphereTable currentTable = currentSchema.getTable("foo_tbl");
+        ShardingSphereDatabase database = new ShardingSphereDatabase(
+                "foo_db", databaseType, createResourceMetaDataWithSingleUnit(), new RuleMetaData(Collections.emptyList()), Collections.singleton(currentSchema),
+                new ConfigurationProperties(new Properties()));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(
+                Collections.singleton(database), new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
+                new ConfigurationProperties(new Properties()));
+        MetaDataContexts originalMetaDataContexts = new MetaDataContexts(metaData, new ShardingSphereStatistics());
+        MetaDataContextsFactory factory = new MetaDataContextsFactory(metaDataPersistFacade, mock());
+        IllegalStateException expectedException = new IllegalStateException("global rule failure");
+        when(GlobalRulesBuilder.buildRules(anyCollection(), anyCollection(), any(ConfigurationProperties.class))).thenThrow(expectedException);
+        IllegalStateException actual = assertThrows(IllegalStateException.class, () -> createCandidate.accept(factory, originalMetaDataContexts));
+        assertThat(actual, sameInstance(expectedException));
+        assertFalse(currentTable.isBindingInvalidated());
+        assertThat(originalMetaDataContexts.getMetaData().getDatabase("foo_db").getSchema("foo_schema").getTable("foo_tbl"), sameInstance(currentTable));
+    }
+    
+    @Test
+    void assertCreateByReloadPreservesUnrelatedDatabaseAndRuleOrder() throws SQLException {
+        ConfigurationProperties props = new ConfigurationProperties(new Properties());
+        RuleMetaData rules = new RuleMetaData(Collections.emptyList());
+        ShardingSphereDatabase current = new ShardingSphereDatabase("a", databaseType, createResourceMetaDataWithSingleUnit(), rules, Collections.emptyList(), props);
+        ShardingSphereDatabase other = new ShardingSphereDatabase("b", databaseType, createResourceMetaDataWithSingleUnit(), rules, Collections.emptyList(), props);
+        ShardingSphereMetaData original = new ShardingSphereMetaData(Arrays.asList(current, other), new ResourceMetaData(Collections.emptyMap()), rules, props, databaseType);
+        Collection<ShardingSphereDatabase> databases = new LinkedList<>();
+        when(metaDataPersistFacade.getPropsService().load()).thenReturn(new Properties());
+        when(GlobalRulesBuilder.buildRules(anyCollection(), anyCollection(), any(ConfigurationProperties.class))).thenAnswer(invocation -> {
+            databases.addAll(invocation.getArgument(1));
+            return Collections.emptyList();
+        });
+        MetaDataContexts actual = new MetaDataContextsFactory(metaDataPersistFacade, mock()).createByReload("a", null, new MetaDataContexts(original, new ShardingSphereStatistics()));
+        assertThat(original.getDatabase("a"), sameInstance(current));
+        assertThat(actual.getMetaData().getDatabase("a"), not(sameInstance(current)));
+        assertThat(actual.getMetaData().getDatabase("b"), sameInstance(other));
+        assertThat(databases.iterator().next(), sameInstance(actual.getMetaData().getAllDatabases().iterator().next()));
     }
     
     @Test

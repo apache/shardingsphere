@@ -21,6 +21,7 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.InsertStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.connection.kernel.KernelProcessor;
+import org.apache.shardingsphere.infra.exception.kernel.metadata.StaleStatementMetadataException;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionContext;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionUnit;
 import org.apache.shardingsphere.infra.executor.sql.context.SQLUnit;
@@ -76,18 +77,21 @@ import java.util.Properties;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
@@ -130,6 +134,21 @@ class FirebirdBatchedStatementsExecutorTest {
         }
         inOrder.verify(preparedStatement).executeBatch();
         inOrder.verify(preparedStatement).close();
+    }
+    
+    @Test
+    void assertRejectStaleBatchBeforeAutoCommitOrRebinding() {
+        ContextManager contextManager = mockContextManager();
+        when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
+        InsertStatementContext sqlStatementContext = mockInsertStatementContext();
+        FirebirdServerPreparedStatement statement = new FirebirdServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)", sqlStatementContext, new HintValueContext());
+        List<List<Object>> params = Collections.singletonList(Arrays.asList(1, "foo"));
+        ConnectionSession session = mockConnectionSession();
+        FirebirdBatchedStatementsExecutor executor = new FirebirdBatchedStatementsExecutor(session, statement, params, false);
+        doThrow(StaleStatementMetadataException.class).when(sqlStatementContext).checkMetadata();
+        assertThrows(StaleStatementMetadataException.class, executor::executeBatch);
+        assertThrows(StaleStatementMetadataException.class, () -> new FirebirdBatchedStatementsExecutor(session, statement, params, false));
+        verifyNoInteractions(databaseConnectionManager, backendStatement);
     }
     
     @Test

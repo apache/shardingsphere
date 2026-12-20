@@ -45,6 +45,7 @@ import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -66,8 +67,8 @@ class OpenGaussMetaDataLoaderTest {
     private static final String BASIC_INDEX_META_DATA_SQL = "SELECT tablename, indexname, schemaname FROM pg_indexes WHERE schemaname IN ('public')";
     
     private static final String ADVANCE_INDEX_META_DATA_SQL =
-            "SELECT idx.relname as index_name, insp.nspname as index_schema, tbl.relname as table_name, att.attname AS column_name, pgi.indisunique as is_unique"
-                    + " FROM (SELECT indexrelid, indrelid, indisunique, indkey, generate_subscripts(indkey, 1) AS position FROM pg_index) pgi"
+            "SELECT idx.relname as index_name, insp.nspname as index_schema, tbl.relname as table_name, att.attname AS column_name, pgi.indisunique as is_unique, pgi.indisprimary as is_primary"
+                    + " FROM (SELECT indexrelid, indrelid, indisunique, indisprimary, indkey, generate_subscripts(indkey, 1) AS position FROM pg_index) pgi"
                     + " JOIN pg_class idx ON idx.oid = pgi.indexrelid JOIN pg_namespace insp ON insp.oid = idx.relnamespace JOIN pg_class tbl ON tbl.oid = pgi.indrelid"
                     + " JOIN pg_namespace tnsp ON tnsp.oid = tbl.relnamespace"
                     + " JOIN pg_attribute att ON att.attrelid = tbl.oid AND att.attnum = pgi.indkey[pgi.position] WHERE tnsp.nspname IN ('public')"
@@ -141,7 +142,7 @@ class OpenGaussMetaDataLoaderTest {
         ResultSet result = mock(ResultSet.class);
         when(result.next()).thenReturn(true, false);
         when(result.getString("tablename")).thenReturn("tbl");
-        when(result.getString("indexname")).thenReturn("id");
+        when(result.getString("indexname")).thenReturn("tbl_pkey");
         when(result.getString("schemaname")).thenReturn("public");
         return result;
     }
@@ -151,9 +152,10 @@ class OpenGaussMetaDataLoaderTest {
         when(result.next()).thenReturn(true, true, false);
         when(result.getString("table_name")).thenReturn("tbl", "tbl");
         when(result.getString("column_name")).thenReturn("name", "id");
-        when(result.getString("index_name")).thenReturn("id", "id");
+        when(result.getString("index_name")).thenReturn("tbl_pkey", "tbl_pkey");
         when(result.getString("index_schema")).thenReturn("public", "public");
         when(result.getBoolean("is_unique")).thenReturn(true, true);
+        when(result.getBoolean("is_primary")).thenReturn(true);
         return result;
     }
     
@@ -162,9 +164,10 @@ class OpenGaussMetaDataLoaderTest {
         when(result.next()).thenReturn(true, true, true, true, false);
         when(result.getString("table_name")).thenReturn("tbl", "tbl", "tbl", "tbl");
         when(result.getString("column_name")).thenReturn("id", "id", "name", "id");
-        when(result.getString("index_name")).thenReturn("missing_index", "not_matched", "id", "id");
+        when(result.getString("index_name")).thenReturn("missing_index", "not_matched", "tbl_pkey", "tbl_pkey");
         when(result.getString("index_schema")).thenReturn("ignored_schema", "public", "public", "public");
         when(result.getBoolean("is_unique")).thenReturn(false, true, true, true);
+        when(result.getBoolean("is_primary")).thenReturn(true);
         return result;
     }
     
@@ -186,7 +189,7 @@ class OpenGaussMetaDataLoaderTest {
         assertColumnMetaData(columnsIterator.next(), new ColumnMetaData("name", Types.VARCHAR, false, false, expectedNameColumnCaseSensitive, true, false, true));
         assertThat(actualTableMetaData.getIndexes().size(), is(1));
         Iterator<IndexMetaData> indexesIterator = actualTableMetaData.getIndexes().iterator();
-        IndexMetaData indexMetaData = new IndexMetaData("id", Arrays.asList("name", "id"));
+        IndexMetaData indexMetaData = new IndexMetaData("tbl_pkey", Arrays.asList("name", "id"));
         indexMetaData.setUnique(true);
         assertIndexMetaData(indexesIterator.next(), indexMetaData);
     }
@@ -206,6 +209,7 @@ class OpenGaussMetaDataLoaderTest {
         assertThat(actual.getName(), is(expected.getName()));
         assertThat(actual.getColumns(), is(expected.getColumns()));
         assertThat(actual.isUnique(), is(expected.isUnique()));
+        assertTrue(actual.isDefaultPrimaryKey());
     }
     
     private static Stream<Arguments> loadArguments() {

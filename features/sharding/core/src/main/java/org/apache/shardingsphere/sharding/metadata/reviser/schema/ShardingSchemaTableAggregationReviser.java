@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.sharding.metadata.reviser.schema;
 
 import lombok.RequiredArgsConstructor;
+import org.apache.shardingsphere.database.connector.core.metadata.data.model.IndexMetaData;
 import org.apache.shardingsphere.database.connector.core.metadata.data.model.TableMetaData;
 import org.apache.shardingsphere.database.connector.core.metadata.data.revise.SchemaTableMetaDataAggregator;
 import org.apache.shardingsphere.infra.metadata.database.schema.reviser.schema.SchemaTableAggregationReviser;
@@ -27,6 +28,8 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Sharding schema table aggregation reviser.
@@ -40,7 +43,36 @@ public final class ShardingSchemaTableAggregationReviser implements SchemaTableA
     
     @Override
     public void add(final TableMetaData metaData) {
-        tableMetaDataMap.computeIfAbsent(metaData.getName(), key -> new LinkedList<>()).add(metaData);
+        tableMetaDataMap.computeIfAbsent(metaData.getName(), key -> new LinkedList<>()).add(reviseDefaultPrimaryKey(metaData));
+    }
+    
+    private TableMetaData reviseDefaultPrimaryKey(final TableMetaData table) {
+        if (table.getIndexes().stream().noneMatch(IndexMetaData::isDefaultPrimaryKey)) {
+            return table;
+        }
+        String name = getDefaultPrimaryKeyName(table);
+        Collection<IndexMetaData> indexes = table.getIndexes().stream().map(each -> {
+            if (!each.isDefaultPrimaryKey()) {
+                return each;
+            }
+            IndexMetaData result = new IndexMetaData(name, each.getColumns());
+            result.setUnique(each.isUnique());
+            return result;
+        }).collect(Collectors.toList());
+        TableMetaData result = new TableMetaData(table.getName(), table.getColumns(), indexes, table.getConstraints(), table.getType());
+        result.setStorageUnitName(table.getStorageUnitName());
+        return result;
+    }
+    
+    private String getDefaultPrimaryKeyName(final TableMetaData table) {
+        Set<String> names = table.getIndexes().stream().filter(each -> !each.isDefaultPrimaryKey()).map(IndexMetaData::getName).collect(Collectors.toSet());
+        String baseName = table.getName() + "_pkey";
+        String result = baseName;
+        int suffix = 0;
+        while (names.contains(result)) {
+            result = baseName + ++suffix;
+        }
+        return result;
     }
     
     @Override
