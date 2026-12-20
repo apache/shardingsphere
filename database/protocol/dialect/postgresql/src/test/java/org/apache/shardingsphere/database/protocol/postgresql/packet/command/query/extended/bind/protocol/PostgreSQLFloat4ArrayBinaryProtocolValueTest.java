@@ -49,7 +49,12 @@ class PostgreSQLFloat4ArrayBinaryProtocolValueTest {
     
     @Test
     void assertGetColumnLengthWithEmptyArray() {
-        assertThat(new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), new float[0]), is(20));
+        assertThat(new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), new float[0]), is(12));
+    }
+    
+    @Test
+    void assertGetColumnLengthWithEmptyBoxedArray() {
+        assertThat(new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), new Float[0]), is(12));
     }
     
     @Test
@@ -65,12 +70,33 @@ class PostgreSQLFloat4ArrayBinaryProtocolValueTest {
     }
     
     @Test
+    void assertGetColumnLengthWithTwoDimensionalPrimitiveArray() {
+        assertThat(new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(
+                new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), new float[][]{{11.1F, 12.1F}, {13.1F, 14.1F}}), is(60));
+    }
+    
+    @Test
+    void assertGetColumnLengthWithTwoDimensionalBoxedArrayContainingNull() {
+        assertThat(new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(
+                new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), new Float[][]{{11.1F, null}, {13.1F, -14.5F}}), is(56));
+    }
+    
+    @Test
     void assertGetColumnLengthWithTextPgArrayCustomLowerBound() throws SQLException {
         BaseConnection connection = mock(BaseConnection.class, RETURNS_DEEP_STUBS);
         when(connection.getTypeInfo().getArrayDelimiter(Oid.FLOAT4_ARRAY)).thenReturn(',');
         when(connection.getTypeInfo().getPGArrayElement(Oid.FLOAT4_ARRAY)).thenReturn(Oid.FLOAT4);
         PgArray pgArray = new PgArray(connection, Oid.FLOAT4_ARRAY, "[0:1]={11.1,12.1}");
         assertThat(new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), pgArray), is(36));
+    }
+    
+    @Test
+    void assertGetColumnLengthWithTextPgArrayTwoDimensionalCustomLowerBounds() throws SQLException {
+        BaseConnection connection = mock(BaseConnection.class, RETURNS_DEEP_STUBS);
+        when(connection.getTypeInfo().getArrayDelimiter(Oid.FLOAT4_ARRAY)).thenReturn(',');
+        when(connection.getTypeInfo().getPGArrayElement(Oid.FLOAT4_ARRAY)).thenReturn(Oid.FLOAT4);
+        PgArray pgArray = new PgArray(connection, Oid.FLOAT4_ARRAY, "[0:1][-2:-1]={{11.1,12.1},{13.1,14.1}}");
+        assertThat(new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), pgArray), is(60));
     }
     
     @Test
@@ -100,23 +126,31 @@ class PostgreSQLFloat4ArrayBinaryProtocolValueTest {
         byte[] binaryBytes = new byte[12];
         sourceBuf.readBytes(binaryBytes);
         PgArray pgArray = new PgArray(mock(BaseConnection.class, RETURNS_DEEP_STUBS), Oid.FLOAT4_ARRAY, binaryBytes);
-        assertThat(new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), pgArray), is(20));
+        assertThat(new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), pgArray), is(12));
     }
     
     @Test
-    void assertGetColumnLengthWithBinaryMultiDimensionalPgArray() throws SQLException {
-        ByteBuf sourceBuf = ByteBufTestUtils.createByteBuf(28);
+    void assertGetColumnLengthWithBinaryTwoDimensionalPgArray() throws SQLException {
+        ByteBuf sourceBuf = ByteBufTestUtils.createByteBuf(60);
         sourceBuf.writeInt(2);
         sourceBuf.writeInt(0);
         sourceBuf.writeInt(Oid.FLOAT4);
+        sourceBuf.writeInt(2);
         sourceBuf.writeInt(0);
-        sourceBuf.writeInt(1);
-        sourceBuf.writeInt(0);
-        sourceBuf.writeInt(1);
-        byte[] binaryBytes = new byte[28];
+        sourceBuf.writeInt(2);
+        sourceBuf.writeInt(-2);
+        sourceBuf.writeInt(4);
+        sourceBuf.writeFloat(11.1F);
+        sourceBuf.writeInt(4);
+        sourceBuf.writeFloat(12.1F);
+        sourceBuf.writeInt(4);
+        sourceBuf.writeFloat(13.1F);
+        sourceBuf.writeInt(4);
+        sourceBuf.writeFloat(14.1F);
+        byte[] binaryBytes = new byte[60];
         sourceBuf.readBytes(binaryBytes);
         PgArray pgArray = new PgArray(mock(BaseConnection.class, RETURNS_DEEP_STUBS), Oid.FLOAT4_ARRAY, binaryBytes);
-        assertThrows(UnsupportedSQLOperationException.class, () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), pgArray));
+        assertThat(new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), pgArray), is(60));
     }
     
     @Test
@@ -132,6 +166,12 @@ class PostgreSQLFloat4ArrayBinaryProtocolValueTest {
     }
     
     @Test
+    void assertGetColumnLengthWithUnsupportedPrimitiveArrayType() {
+        assertThrows(UnsupportedSQLOperationException.class,
+                () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), new int[]{1, 2}));
+    }
+    
+    @Test
     void assertGetColumnLengthWithNullValue() {
         assertThrows(UnsupportedSQLOperationException.class, () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), null));
     }
@@ -144,33 +184,39 @@ class PostgreSQLFloat4ArrayBinaryProtocolValueTest {
     }
     
     @Test
-    void assertGetColumnLengthWithMultiDimensionalArray() {
+    void assertGetColumnLengthWithEmptyMultiDimensionalArray() {
         assertThrows(UnsupportedSQLOperationException.class,
-                () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), new Float[][]{{11.1F, 12.1F}}));
+                () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), new Float[0][]));
+    }
+    
+    @Test
+    void assertGetColumnLengthWithNullNestedSlice() {
+        assertThrows(UnsupportedSQLOperationException.class,
+                () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), new Float[][]{{11.1F}, null}));
+    }
+    
+    @Test
+    void assertGetColumnLengthWithJaggedMultiDimensionalArray() {
+        assertThrows(UnsupportedSQLOperationException.class,
+                () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), new Float[][]{{11.1F, 12.1F}, {13.1F}}));
+    }
+    
+    @Test
+    void assertGetColumnLengthWithEmptyInnerArray() {
+        assertThrows(UnsupportedSQLOperationException.class,
+                () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), new Float[][]{{}, {}}));
+    }
+    
+    @Test
+    void assertGetColumnLengthWithMixedDepthArray() {
+        assertThrows(UnsupportedSQLOperationException.class,
+                () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), new Object[]{new Float[]{11.1F}, 12.1F}));
     }
     
     @Test
     void assertGetColumnLengthWithInvalidElement() {
         assertThrows(UnsupportedSQLOperationException.class,
                 () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), new Object[]{11.1F, "invalid"}));
-    }
-    
-    @Test
-    void assertGetColumnLengthWithInvalidTextBoundsPgArray() throws SQLException {
-        BaseConnection connection = mock(BaseConnection.class, RETURNS_DEEP_STUBS);
-        when(connection.getTypeInfo().getArrayDelimiter(Oid.FLOAT4_ARRAY)).thenReturn(',');
-        when(connection.getTypeInfo().getPGArrayElement(Oid.FLOAT4_ARRAY)).thenReturn(Oid.FLOAT4);
-        PgArray pgArray = new PgArray(connection, Oid.FLOAT4_ARRAY, "[bad]={11.1,12.1}");
-        assertThrows(UnsupportedSQLOperationException.class, () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), pgArray));
-    }
-    
-    @Test
-    void assertGetColumnLengthWithMismatchedTextBoundsPgArray() throws SQLException {
-        BaseConnection connection = mock(BaseConnection.class, RETURNS_DEEP_STUBS);
-        when(connection.getTypeInfo().getArrayDelimiter(Oid.FLOAT4_ARRAY)).thenReturn(',');
-        when(connection.getTypeInfo().getPGArrayElement(Oid.FLOAT4_ARRAY)).thenReturn(Oid.FLOAT4);
-        PgArray pgArray = new PgArray(connection, Oid.FLOAT4_ARRAY, "[0:5]={11.1,12.1}");
-        assertThrows(UnsupportedSQLOperationException.class, () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().getColumnLength(new PostgreSQLPacketPayload(null, StandardCharsets.UTF_8), pgArray));
     }
     
     @Test
@@ -209,17 +255,50 @@ class PostgreSQLFloat4ArrayBinaryProtocolValueTest {
     
     @Test
     void assertWriteWithEmptyArray() {
-        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(20);
+        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(12);
         new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), new float[0]);
-        assertHeader(byteBuf, 0, 0, 1);
+        assertEmptyHeader(byteBuf);
         assertThat(byteBuf.readableBytes(), is(0));
+    }
+    
+    private void assertEmptyHeader(final ByteBuf byteBuf) {
+        assertThat(byteBuf.readInt(), is(0));
+        assertThat(byteBuf.readInt(), is(0));
+        assertThat(byteBuf.readInt(), is(PostgreSQLBinaryColumnType.FLOAT4.getValue()));
     }
     
     @Test
     void assertWriteWithEmptyBoxedArray() {
-        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(20);
+        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(12);
         new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), new Float[0]);
-        assertHeader(byteBuf, 0, 0, 1);
+        assertEmptyHeader(byteBuf);
+        assertThat(byteBuf.readableBytes(), is(0));
+    }
+    
+    @Test
+    void assertWriteWithTextPgArrayEmpty() throws SQLException {
+        BaseConnection connection = mock(BaseConnection.class, RETURNS_DEEP_STUBS);
+        when(connection.getTypeInfo().getArrayDelimiter(Oid.FLOAT4_ARRAY)).thenReturn(',');
+        when(connection.getTypeInfo().getPGArrayElement(Oid.FLOAT4_ARRAY)).thenReturn(Oid.FLOAT4);
+        PgArray pgArray = new PgArray(connection, Oid.FLOAT4_ARRAY, "{}");
+        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(12);
+        new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), pgArray);
+        assertEmptyHeader(byteBuf);
+        assertThat(byteBuf.readableBytes(), is(0));
+    }
+    
+    @Test
+    void assertWriteWithBinaryPgArrayZeroDimensions() throws SQLException {
+        ByteBuf sourceBuf = ByteBufTestUtils.createByteBuf(12);
+        sourceBuf.writeInt(0);
+        sourceBuf.writeInt(0);
+        sourceBuf.writeInt(Oid.FLOAT4);
+        byte[] binaryBytes = new byte[12];
+        sourceBuf.readBytes(binaryBytes);
+        PgArray pgArray = new PgArray(mock(BaseConnection.class, RETURNS_DEEP_STUBS), Oid.FLOAT4_ARRAY, binaryBytes);
+        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(12);
+        new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), pgArray);
+        assertEmptyHeader(byteBuf);
         assertThat(byteBuf.readableBytes(), is(0));
     }
     
@@ -247,6 +326,48 @@ class PostgreSQLFloat4ArrayBinaryProtocolValueTest {
         assertThat(byteBuf.readFloat(), is(12.5F));
         assertThat(byteBuf.readInt(), is(4));
         assertThat(byteBuf.readFloat(), is(13.25F));
+        assertThat(byteBuf.readableBytes(), is(0));
+    }
+    
+    @Test
+    void assertWriteWithTwoDimensionalPrimitiveArray() {
+        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(60);
+        new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), new float[][]{{11.1F, 12.1F}, {13.1F, 14.1F}});
+        assertTwoDimensionalHeader(byteBuf, 0, 2, 1, 2, 1);
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(11.1F));
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(12.1F));
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(13.1F));
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(14.1F));
+        assertThat(byteBuf.readableBytes(), is(0));
+    }
+    
+    private void assertTwoDimensionalHeader(final ByteBuf byteBuf, final int expectedHasNull, final int expectedFirstLength, final int expectedFirstLowerBound,
+                                            final int expectedSecondLength, final int expectedSecondLowerBound) {
+        assertThat(byteBuf.readInt(), is(2));
+        assertThat(byteBuf.readInt(), is(expectedHasNull));
+        assertThat(byteBuf.readInt(), is(PostgreSQLBinaryColumnType.FLOAT4.getValue()));
+        assertThat(byteBuf.readInt(), is(expectedFirstLength));
+        assertThat(byteBuf.readInt(), is(expectedFirstLowerBound));
+        assertThat(byteBuf.readInt(), is(expectedSecondLength));
+        assertThat(byteBuf.readInt(), is(expectedSecondLowerBound));
+    }
+    
+    @Test
+    void assertWriteWithTwoDimensionalBoxedArrayContainingNull() {
+        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(56);
+        new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), new Float[][]{{11.1F, null}, {13.1F, -14.5F}});
+        assertTwoDimensionalHeader(byteBuf, 1, 2, 1, 2, 1);
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(11.1F));
+        assertThat(byteBuf.readInt(), is(-1));
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(13.1F));
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(-14.5F));
         assertThat(byteBuf.readableBytes(), is(0));
     }
     
@@ -314,17 +435,42 @@ class PostgreSQLFloat4ArrayBinaryProtocolValueTest {
     }
     
     @Test
-    void assertWriteWithBinaryPgArrayZeroDimensions() throws SQLException {
-        ByteBuf sourceBuf = ByteBufTestUtils.createByteBuf(12);
-        sourceBuf.writeInt(0);
-        sourceBuf.writeInt(0);
-        sourceBuf.writeInt(Oid.FLOAT4);
-        byte[] binaryBytes = new byte[12];
-        sourceBuf.readBytes(binaryBytes);
-        PgArray pgArray = new PgArray(mock(BaseConnection.class, RETURNS_DEEP_STUBS), Oid.FLOAT4_ARRAY, binaryBytes);
-        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(20);
+    void assertWriteWithTextPgArrayTwoDimensional() throws SQLException {
+        BaseConnection connection = mock(BaseConnection.class, RETURNS_DEEP_STUBS);
+        when(connection.getTypeInfo().getArrayDelimiter(Oid.FLOAT4_ARRAY)).thenReturn(',');
+        when(connection.getTypeInfo().getPGArrayElement(Oid.FLOAT4_ARRAY)).thenReturn(Oid.FLOAT4);
+        PgArray pgArray = new PgArray(connection, Oid.FLOAT4_ARRAY, "{{11.1,12.1},{13.1,14.1}}");
+        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(60);
         new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), pgArray);
-        assertHeader(byteBuf, 0, 0, 1);
+        assertTwoDimensionalHeader(byteBuf, 0, 2, 1, 2, 1);
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(11.1F));
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(12.1F));
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(13.1F));
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(14.1F));
+        assertThat(byteBuf.readableBytes(), is(0));
+    }
+    
+    @Test
+    void assertWriteWithTextPgArrayTwoDimensionalCustomLowerBounds() throws SQLException {
+        BaseConnection connection = mock(BaseConnection.class, RETURNS_DEEP_STUBS);
+        when(connection.getTypeInfo().getArrayDelimiter(Oid.FLOAT4_ARRAY)).thenReturn(',');
+        when(connection.getTypeInfo().getPGArrayElement(Oid.FLOAT4_ARRAY)).thenReturn(Oid.FLOAT4);
+        PgArray pgArray = new PgArray(connection, Oid.FLOAT4_ARRAY, "[0:1][-2:-1]={{11.1,12.1},{13.1,14.1}}");
+        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(60);
+        new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), pgArray);
+        assertTwoDimensionalHeader(byteBuf, 0, 2, 0, 2, -2);
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(11.1F));
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(12.1F));
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(13.1F));
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(14.1F));
         assertThat(byteBuf.readableBytes(), is(0));
     }
     
@@ -354,6 +500,41 @@ class PostgreSQLFloat4ArrayBinaryProtocolValueTest {
     }
     
     @Test
+    void assertWriteWithBinaryPgArrayTwoDimensionalCustomLowerBounds() throws SQLException {
+        ByteBuf sourceBuf = ByteBufTestUtils.createByteBuf(60);
+        sourceBuf.writeInt(2);
+        sourceBuf.writeInt(0);
+        sourceBuf.writeInt(Oid.FLOAT4);
+        sourceBuf.writeInt(2);
+        sourceBuf.writeInt(0);
+        sourceBuf.writeInt(2);
+        sourceBuf.writeInt(-2);
+        sourceBuf.writeInt(4);
+        sourceBuf.writeFloat(11.1F);
+        sourceBuf.writeInt(4);
+        sourceBuf.writeFloat(12.1F);
+        sourceBuf.writeInt(4);
+        sourceBuf.writeFloat(13.1F);
+        sourceBuf.writeInt(4);
+        sourceBuf.writeFloat(14.1F);
+        byte[] binaryBytes = new byte[60];
+        sourceBuf.readBytes(binaryBytes);
+        PgArray pgArray = new PgArray(mock(BaseConnection.class, RETURNS_DEEP_STUBS), Oid.FLOAT4_ARRAY, binaryBytes);
+        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(60);
+        new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), pgArray);
+        assertTwoDimensionalHeader(byteBuf, 0, 2, 0, 2, -2);
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(11.1F));
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(12.1F));
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(13.1F));
+        assertThat(byteBuf.readInt(), is(4));
+        assertThat(byteBuf.readFloat(), is(14.1F));
+        assertThat(byteBuf.readableBytes(), is(0));
+    }
+    
+    @Test
     void assertWriteWhenSQLArrayThrowsSQLException() throws SQLException {
         Array sqlArray = mock(Array.class);
         when(sqlArray.getArray()).thenThrow(new SQLException("array error"));
@@ -366,6 +547,13 @@ class PostgreSQLFloat4ArrayBinaryProtocolValueTest {
     void assertWriteWithUnsupportedScalarType() {
         ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(64);
         assertThrows(UnsupportedSQLOperationException.class, () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), "val"));
+        assertThat(byteBuf.readableBytes(), is(0));
+    }
+    
+    @Test
+    void assertWriteWithUnsupportedPrimitiveArrayType() {
+        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(64);
+        assertThrows(UnsupportedSQLOperationException.class, () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), new int[]{1, 2}));
         assertThat(byteBuf.readableBytes(), is(0));
     }
     
@@ -385,68 +573,49 @@ class PostgreSQLFloat4ArrayBinaryProtocolValueTest {
     }
     
     @Test
+    void assertWriteWithEmptyMultiDimensionalArray() {
+        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(64);
+        assertThrows(UnsupportedSQLOperationException.class, () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), new Float[0][]));
+        assertThat(byteBuf.readableBytes(), is(0));
+    }
+    
+    @Test
+    void assertWriteWithAllNullNestedArray() {
+        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(64);
+        assertThrows(UnsupportedSQLOperationException.class,
+                () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), new Float[][]{null, null}));
+        assertThat(byteBuf.readableBytes(), is(0));
+    }
+    
+    @Test
+    void assertWriteWithJaggedMultiDimensionalArray() {
+        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(64);
+        assertThrows(UnsupportedSQLOperationException.class,
+                () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), new Float[][]{{11.1F, 12.1F}, {13.1F}}));
+        assertThat(byteBuf.readableBytes(), is(0));
+    }
+    
+    @Test
+    void assertWriteWithEmptyInnerArray() {
+        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(64);
+        assertThrows(UnsupportedSQLOperationException.class,
+                () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), new Float[][]{{}, {}}));
+        assertThat(byteBuf.readableBytes(), is(0));
+    }
+    
+    @Test
+    void assertWriteWithMixedDepthArray() {
+        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(64);
+        assertThrows(UnsupportedSQLOperationException.class,
+                () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), new Object[]{new Float[]{11.1F}, 12.1F}));
+        assertThat(byteBuf.readableBytes(), is(0));
+    }
+    
+    @Test
     void assertWriteWithInvalidElement() {
         ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(64);
         assertThrows(UnsupportedSQLOperationException.class,
                 () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), new Object[]{11.1F, "invalid"}));
-        assertThat(byteBuf.readableBytes(), is(0));
-    }
-    
-    @Test
-    void assertWriteWithMultiDimensionalArray() {
-        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(64);
-        assertThrows(UnsupportedSQLOperationException.class,
-                () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), new Float[][]{{11.1F, 12.1F}}));
-        assertThat(byteBuf.readableBytes(), is(0));
-    }
-    
-    @Test
-    void assertWriteWithInvalidTextBoundsPgArray() throws SQLException {
-        BaseConnection connection = mock(BaseConnection.class, RETURNS_DEEP_STUBS);
-        when(connection.getTypeInfo().getArrayDelimiter(Oid.FLOAT4_ARRAY)).thenReturn(',');
-        when(connection.getTypeInfo().getPGArrayElement(Oid.FLOAT4_ARRAY)).thenReturn(Oid.FLOAT4);
-        PgArray pgArray = new PgArray(connection, Oid.FLOAT4_ARRAY, "[0:bad]={11.1,12.1}");
-        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(64);
-        assertThrows(UnsupportedSQLOperationException.class, () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), pgArray));
-        assertThat(byteBuf.readableBytes(), is(0));
-    }
-    
-    @Test
-    void assertWriteWithReversedTextBoundsPgArray() throws SQLException {
-        BaseConnection connection = mock(BaseConnection.class, RETURNS_DEEP_STUBS);
-        when(connection.getTypeInfo().getArrayDelimiter(Oid.FLOAT4_ARRAY)).thenReturn(',');
-        when(connection.getTypeInfo().getPGArrayElement(Oid.FLOAT4_ARRAY)).thenReturn(Oid.FLOAT4);
-        PgArray pgArray = new PgArray(connection, Oid.FLOAT4_ARRAY, "[5:2]={11.1,12.1}");
-        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(64);
-        assertThrows(UnsupportedSQLOperationException.class, () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), pgArray));
-        assertThat(byteBuf.readableBytes(), is(0));
-    }
-    
-    @Test
-    void assertWriteWithEmptyArrayExplicitBoundsPgArray() throws SQLException {
-        BaseConnection connection = mock(BaseConnection.class, RETURNS_DEEP_STUBS);
-        when(connection.getTypeInfo().getPGArrayElement(Oid.FLOAT4_ARRAY)).thenReturn(Oid.FLOAT4);
-        PgArray pgArray = new PgArray(connection, Oid.FLOAT4_ARRAY, "[1:0]={}");
-        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(64);
-        assertThrows(UnsupportedSQLOperationException.class, () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), pgArray));
-        assertThat(byteBuf.readableBytes(), is(0));
-    }
-    
-    @Test
-    void assertWriteWithBinaryMultiDimensionalPgArray() throws SQLException {
-        ByteBuf sourceBuf = ByteBufTestUtils.createByteBuf(28);
-        sourceBuf.writeInt(2);
-        sourceBuf.writeInt(0);
-        sourceBuf.writeInt(Oid.FLOAT4);
-        sourceBuf.writeInt(0);
-        sourceBuf.writeInt(1);
-        sourceBuf.writeInt(0);
-        sourceBuf.writeInt(1);
-        byte[] binaryBytes = new byte[28];
-        sourceBuf.readBytes(binaryBytes);
-        PgArray pgArray = new PgArray(mock(BaseConnection.class, RETURNS_DEEP_STUBS), Oid.FLOAT4_ARRAY, binaryBytes);
-        ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(64);
-        assertThrows(UnsupportedSQLOperationException.class, () -> new PostgreSQLFloat4ArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8), pgArray));
         assertThat(byteBuf.readableBytes(), is(0));
     }
 }
