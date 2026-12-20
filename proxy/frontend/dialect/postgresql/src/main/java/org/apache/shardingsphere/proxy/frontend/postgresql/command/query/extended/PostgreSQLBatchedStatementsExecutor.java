@@ -159,7 +159,21 @@ public final class PostgreSQLBatchedStatementsExecutor {
      * @return inserted rows
      * @throws SQLException SQL exception
      */
-    public int[] executeBatch() throws SQLException {
+    public int executeBatch() throws SQLException {
+        int result = 0;
+        for (int each : executeBatchWithCounts()) {
+            result += each;
+        }
+        return result;
+    }
+    
+    /**
+     * Execute batch and return update count for each bound execution.
+     *
+     * @return update counts ordered by bind
+     * @throws SQLException SQL exception
+     */
+    public int[] executeBatchWithCounts() throws SQLException {
         connectionSession.getDatabaseConnectionManager().handleAutoCommit();
         ShardingSphereDatabase database = metaDataContexts.getMetaData().getDatabase(connectionSession.getUsedDatabaseName());
         return ProxyBackendTransactionManager.isNeedImplicitCommitTransaction(connectionSession, preparedStatement.getSqlStatementContext().getSqlStatement(), multiExecutionUnits)

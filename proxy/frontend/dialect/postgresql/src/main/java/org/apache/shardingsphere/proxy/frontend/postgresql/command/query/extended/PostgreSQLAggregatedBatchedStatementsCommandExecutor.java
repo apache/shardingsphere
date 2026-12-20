@@ -56,7 +56,7 @@ public final class PostgreSQLAggregatedBatchedStatementsCommandExecutor implemen
         PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(connectionSession, preparedStatement, sampleParameters);
         PostgreSQLBatchedStatementsExecutor executor = new PostgreSQLBatchedStatementsExecutor(connectionSession, preparedStatement, parameterSets);
         Collection<DatabasePacket> result = new ArrayList<>(packets.size());
-        int[] updateCounts = executor.executeBatch();
+        int[] updateCounts = executor.executeBatchWithCounts();
         int executeIndex = 0;
         for (PostgreSQLCommandPacket each : packets) {
             if (each instanceof PostgreSQLComBindPacket) {

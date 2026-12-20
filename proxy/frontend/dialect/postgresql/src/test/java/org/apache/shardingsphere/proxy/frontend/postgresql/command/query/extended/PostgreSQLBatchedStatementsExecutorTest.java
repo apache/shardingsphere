@@ -121,7 +121,7 @@ class PostgreSQLBatchedStatementsExecutorTest {
     private JDBCBackendStatement backendStatement;
     
     @Test
-    void assertExecuteBatch() throws SQLException {
+    void assertExecuteBatchWithCounts() throws SQLException {
         Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
         when(connection.getMetaData().getURL()).thenReturn("jdbc:postgresql://127.0.0.1/db");
         when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any(ConnectionMode.class))).thenReturn(Collections.singletonList(connection));
@@ -139,7 +139,7 @@ class PostgreSQLBatchedStatementsExecutorTest {
         initBackendExecutorContext(contextManager);
         PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(connectionSession, postgresqlPreparedStatement, parameterSets);
         prepareExecutionUnitParameters(actual, parameterSets);
-        assertThat(actual.executeBatch(), is(new int[]{1, 2, 2}));
+        assertThat(actual.executeBatchWithCounts(), is(new int[]{1, 2, 2}));
         InOrder inOrder = inOrder(preparedStatement);
         for (List<Object> each : parameterSets) {
             inOrder.verify(preparedStatement).setObject(1, each.get(0));
@@ -167,7 +167,7 @@ class PostgreSQLBatchedStatementsExecutorTest {
                 Arrays.asList(2, new PostgreSQLTypeUnspecifiedSQLParameter("bar")), Arrays.asList(3, new PostgreSQLTypeUnspecifiedSQLParameter("baz")));
         PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(mockConnectionSession(), postgresqlPreparedStatement, parameterSets);
         prepareExecutionUnitParameters(actual, parameterSets);
-        assertThat(actual.executeBatch(), is(new int[]{1, 1, 1}));
+        assertThat(actual.executeBatch(), is(3));
     }
     
     private void assertBackendExecutorContextReinitialized(final ExecutorEngine previousExecutorEngine) {
@@ -197,7 +197,8 @@ class PostgreSQLBatchedStatementsExecutorTest {
         prepareExecutionUnitParameters(actual, parameterSets);
         try {
             SQLExecutorExceptionHandler.setExceptionThrown(false);
-            assertThat(actual.executeBatch(), is(new int[]{0}));
+            int actualUpdated = actual.executeBatch();
+            assertThat(actualUpdated, is(0));
         } finally {
             SQLExecutorExceptionHandler.setExceptionThrown(true);
         }
@@ -272,7 +273,7 @@ class PostgreSQLBatchedStatementsExecutorTest {
                             return Collections.singletonList(new int[]{1});
                         }))) {
             PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(connectionSession, postgresqlPreparedStatement, parameterSets);
-            assertThat(actual.executeBatch(), is(new int[]{1, 1, 1}));
+            assertThat(actual.executeBatchWithCounts(), is(new int[]{1, 1, 1}));
         }
         assertThat(executedSQLs, is(Arrays.asList(
                 Collections.singletonList("INSERT INTO t (id, col) VALUES (?, ?)"),
