@@ -19,7 +19,7 @@ parser grammar DMLStatement;
 
 import BaseRule;
 
-options {tokenVocab = ModeLexer;}
+options {tokenVocab = DollarQuotedStringLexer;}
 
 insert
     : withClause? INSERT INTO insertTarget insertRest optOnDuplicateKey? returningClause?

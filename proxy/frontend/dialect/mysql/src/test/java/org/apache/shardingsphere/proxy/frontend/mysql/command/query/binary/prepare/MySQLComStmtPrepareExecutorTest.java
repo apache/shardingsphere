@@ -569,10 +569,15 @@ class MySQLComStmtPrepareExecutorTest {
         int connectionId = 2;
         when(connectionSession.getConnectionId()).thenReturn(connectionId);
         when(connectionSession.getCurrentDatabaseName()).thenReturn("foo_db");
-        MySQLStatementIdGenerator.getInstance().registerConnection(connectionId);
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        assertThrows(TooManyPlaceholdersException.class, () -> new MySQLComStmtPrepareExecutor(packet, connectionSession).execute());
+        MySQLStatementIdGenerator.getInstance().registerConnection(connectionId);
+        try {
+            assertThrows(TooManyPlaceholdersException.class, () -> new MySQLComStmtPrepareExecutor(packet, connectionSession).execute());
+            assertNull(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1));
+        } finally {
+            MySQLStatementIdGenerator.getInstance().unregisterConnection(connectionId);
+        }
     }
     
     private String createTooManyPlaceholdersSQL() {

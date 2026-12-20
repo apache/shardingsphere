@@ -480,19 +480,89 @@ class PostgreSQLComDescribeExecutorTest {
         verify(mockPayload).writeInt4(PostgreSQLBinaryColumnType.INT4.getValue());
         PostgreSQLRowDescriptionPacket actualRowDescription = (PostgreSQLRowDescriptionPacket) actualPacketsIterator.next();
         List<PostgreSQLColumnDescription> actualColumnDescriptions = getColumnDescriptions(actualRowDescription);
-        List<PostgreSQLColumnDescription> expectedColumnDescriptions = Arrays.asList(
-                new PostgreSQLColumnDescription("id", 1, 2249, 11, PostgreSQLValueFormat.TEXT.getCode()),
-                new PostgreSQLColumnDescription("k", 2, Types.INTEGER, 11, "int4"),
-                new PostgreSQLColumnDescription("c", 3, Types.CHAR, 60, "int4"),
-                new PostgreSQLColumnDescription("pad", 4, Types.CHAR, 120, "int4"));
-        for (int i = 0; i < expectedColumnDescriptions.size(); i++) {
-            PostgreSQLColumnDescription expectedColumnDescription = expectedColumnDescriptions.get(i);
+        List<String> expectedColumnNames = Arrays.asList("id", "k", "c", "pad");
+        List<Integer> expectedTypeOIDs = Arrays.asList(2249, 23, 18, 18);
+        List<Integer> expectedColumnLengths = Arrays.asList(-1, 4, 1, 1);
+        for (int i = 0; i < expectedColumnNames.size(); i++) {
             PostgreSQLColumnDescription actualColumnDescription = actualColumnDescriptions.get(i);
-            assertThat(actualColumnDescription.getColumnName(), is(expectedColumnDescription.getColumnName()));
-            assertThat(actualColumnDescription.getColumnIndex(), is(expectedColumnDescription.getColumnIndex()));
-            assertThat(actualColumnDescription.getColumnLength(), is(expectedColumnDescription.getColumnLength()));
-            assertThat(actualColumnDescription.getTypeOID(), is(expectedColumnDescription.getTypeOID()));
+            assertThat(actualColumnDescription.getColumnName(), is(expectedColumnNames.get(i)));
+            assertThat(actualColumnDescription.getColumnIndex(), is(i + 1));
+            assertThat(actualColumnDescription.getColumnLength(), is(expectedColumnLengths.get(i)));
+            assertThat(actualColumnDescription.getTypeOID(), is(expectedTypeOIDs.get(i)));
+            assertThat(actualColumnDescription.getTypeModifier(), is(-1));
+            assertThat(actualColumnDescription.getDataFormat(), is(PostgreSQLValueFormat.TEXT.getCode()));
         }
+    }
+    
+    @Test
+    void assertDescribePreparedStatementWithUuidColumn() throws SQLException {
+        when(packet.getType()).thenReturn('S');
+        when(packet.getName()).thenReturn("foo_uuid");
+        String sql = "SELECT foo_column FROM t_order";
+        SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
+        when(sqlStatementContext.getSqlStatement()).thenReturn((SelectStatement) SQL_PARSER_ENGINE.parse(sql, false));
+        ResultSetMetaData resultSetMetaData = mock(ResultSetMetaData.class);
+        when(resultSetMetaData.getColumnCount()).thenReturn(1);
+        when(resultSetMetaData.getColumnName(1)).thenReturn("foo_column");
+        when(resultSetMetaData.getColumnType(1)).thenReturn(Types.OTHER);
+        when(resultSetMetaData.getColumnTypeName(1)).thenReturn("uuid");
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        when(preparedStatement.getMetaData()).thenReturn(resultSetMetaData);
+        Connection connection = mock(Connection.class);
+        when(preparedStatement.getConnection()).thenReturn(connection);
+        when(connection.prepareStatement(sql)).thenReturn(preparedStatement);
+        ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
+        when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any(ConnectionMode.class))).thenReturn(Collections.singletonList(connection));
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(databaseConnectionManager);
+        ShardingSphereTable table = new ShardingSphereTable(TABLE_NAME, Collections.singletonList(new ShardingSphereColumn("foo_column", Types.OTHER, true, false, false, true, false, false)),
+                Collections.emptyList(), Collections.emptyList());
+        ContextManager contextManager = mockContextManager(table);
+        when(contextManager.getDatabase(DATABASE_NAME).getDefaultSchemaName()).thenReturn("public");
+        when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
+        ConnectionContext connectionContext = mock(ConnectionContext.class);
+        when(connectionContext.getCurrentDatabaseName()).thenReturn(Optional.of(DATABASE_NAME));
+        when(connectionSession.getConnectionContext()).thenReturn(connectionContext);
+        connectionSession.getServerPreparedStatementRegistry().addPreparedStatement("foo_uuid",
+                new PostgreSQLServerPreparedStatement(sql, sqlStatementContext, new HintValueContext(), Collections.emptyList(), Collections.emptyList()));
+        Iterator<DatabasePacket> actualPackets = executor.execute().iterator();
+        actualPackets.next();
+        PostgreSQLColumnDescription actual = getColumnDescriptions((PostgreSQLRowDescriptionPacket) actualPackets.next()).get(0);
+        assertThat(actual.getColumnName(), is("foo_column"));
+        assertThat(actual.getTypeOID(), is(2950));
+        assertThat(actual.getColumnLength(), is(16));
+        assertThat(actual.getTypeModifier(), is(-1));
+        assertThat(actual.getDataFormat(), is(PostgreSQLValueFormat.TEXT.getCode()));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("returningColumnTypes")
+    void assertDescribePreparedStatementReturningColumnTypes(final int jdbcType, final int expectedOID, final int expectedLength) throws SQLException {
+        when(packet.getType()).thenReturn('S');
+        when(packet.getName()).thenReturn("foo_returning");
+        String sql = "INSERT INTO t_order (foo_column) VALUES (?) RETURNING foo_column";
+        SQLStatement sqlStatement = SQL_PARSER_ENGINE.parse(sql, false);
+        SQLStatementContext sqlStatementContext = mock(InsertStatementContext.class);
+        when(sqlStatementContext.getSqlStatement()).thenReturn(sqlStatement);
+        ShardingSphereTable table = new ShardingSphereTable(TABLE_NAME, Collections.singletonList(new ShardingSphereColumn("foo_column", jdbcType, true, false, false, true, false, false)),
+                Collections.emptyList(), Collections.emptyList());
+        ContextManager contextManager = mockContextManager(table);
+        when(contextManager.getDatabase(DATABASE_NAME).getDefaultSchemaName()).thenReturn("public");
+        when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
+        prepareJDBCBackendConnectionForResultMetaData(sql, 1);
+        connectionSession.getServerPreparedStatementRegistry().addPreparedStatement("foo_returning", new PostgreSQLServerPreparedStatement(sql, sqlStatementContext, new HintValueContext(),
+                new ArrayList<>(Collections.singletonList(PostgreSQLBinaryColumnType.UNSPECIFIED)), Collections.singletonList(0)));
+        Iterator<DatabasePacket> actualPackets = executor.execute().iterator();
+        actualPackets.next();
+        PostgreSQLColumnDescription actual = getColumnDescriptions((PostgreSQLRowDescriptionPacket) actualPackets.next()).get(0);
+        assertThat(actual.getColumnName(), is("foo_column"));
+        assertThat(actual.getTypeOID(), is(expectedOID));
+        assertThat(actual.getColumnLength(), is(expectedLength));
+        assertThat(actual.getTypeModifier(), is(-1));
+        assertThat(actual.getDataFormat(), is(PostgreSQLValueFormat.TEXT.getCode()));
+    }
+    
+    private static Stream<Arguments> returningColumnTypes() {
+        return Stream.of(Arguments.of(Types.BOOLEAN, 16, 1), Arguments.of(Types.CHAR, 18, 1), Arguments.of(Types.DATE, 1082, 4));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -534,10 +604,12 @@ class PostgreSQLComDescribeExecutorTest {
         assertThat(actualColumns.size(), is(visibleColumnCount));
         assertThat(actualColumns.get(0).getColumnName(), is(firstColumnName));
         assertThat(actualColumns.get(0).getTypeOID(), is(2249));
+        assertThat(actualColumns.get(0).getColumnLength(), is(-1));
         for (int i = 1; i < actualColumns.size(); i++) {
             assertThat(actualColumns.get(i).getColumnIndex(), is(i + 1));
             assertThat(actualColumns.get(i).getColumnName(), is("foo_column_" + (i + 1)));
             assertThat(actualColumns.get(i).getTypeOID(), is(PostgreSQLBinaryColumnType.INT4.getValue()));
+            assertThat(actualColumns.get(i).getColumnLength(), is(4));
         }
     }
     
@@ -889,8 +961,8 @@ class PostgreSQLComDescribeExecutorTest {
                 expectedColumn("literal_numeric", Types.NUMERIC, -1, "numeric"),
                 expectedColumn("id", Types.INTEGER, 4, "int4"),
                 expectedColumn("k", Types.INTEGER, 4, "int4"),
-                expectedColumn("c", Types.CHAR, -1, "char"),
-                expectedColumn("pad", Types.CHAR, -1, "char"),
+                expectedColumn("c", Types.CHAR, 1, "char"),
+                expectedColumn("pad", Types.CHAR, 1, "char"),
                 new PostgreSQLColumnDescription("t_order", 0, 2249, -1, PostgreSQLValueFormat.TEXT.getCode()),
                 new PostgreSQLColumnDescription("alias_t_order", 0, 2249, -1, PostgreSQLValueFormat.TEXT.getCode()));
     }

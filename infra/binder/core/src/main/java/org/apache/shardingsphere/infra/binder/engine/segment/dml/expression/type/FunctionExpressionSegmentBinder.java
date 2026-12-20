@@ -72,6 +72,7 @@ public final class FunctionExpressionSegmentBinder {
         segment.getWindow().ifPresent(optional -> result.setWindow(WindowItemSegmentBinder.bind(optional, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts)));
         segment.getFilter().ifPresent(filter -> result.setFilter(ExpressionSegmentBinder.bind(filter, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts)));
         result.setIgnoreNulls(segment.isIgnoreNulls());
+        result.setVersionDependent(segment.isVersionDependent());
         return result;
     }
 }

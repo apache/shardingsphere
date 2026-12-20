@@ -149,6 +149,18 @@ class FirebirdOpenBlobCommandExecutorTest {
     }
     
     @Test
+    void assertExecuteWithBlobOfOtherTransaction() {
+        FirebirdGenericResponsePacket createdResponse = createBlobWithSegment(new byte[]{1, 2, 3}, false);
+        FirebirdCloseBlobCommandPacket closePacket = mock(FirebirdCloseBlobCommandPacket.class);
+        when(closePacket.getBlobHandle()).thenReturn(createdResponse.getHandle());
+        new FirebirdCloseBlobCommandExecutor(closePacket, connectionSession).execute();
+        when(packet.getTransactionId()).thenReturn(FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID));
+        when(packet.getBlobId()).thenReturn(createdResponse.getId());
+        FirebirdOpenBlobCommandExecutor executor = new FirebirdOpenBlobCommandExecutor(packet, connectionSession);
+        assertThrows(InvalidSegstrIdException.class, executor::execute);
+    }
+    
+    @Test
     void assertExecuteWithResultBlobId() {
         when(packet.getBlobId()).thenReturn(registerBlobContent(new byte[]{1, 2}));
         FirebirdGenericResponsePacket actual = (FirebirdGenericResponsePacket) new FirebirdOpenBlobCommandExecutor(packet, connectionSession).execute().iterator().next();

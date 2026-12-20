@@ -19,12 +19,16 @@ package org.apache.shardingsphere.sql.parser.statement.core.extractor;
 
 import org.apache.shardingsphere.sql.parser.statement.core.enums.ParameterMarkerType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BetweenExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.CollateExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.InExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.IntervalExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.IntervalUnit;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ListExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.NotExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.RowExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.TypeCastExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.UnaryOperationExpression;
@@ -277,6 +281,11 @@ class ExpressionExtractorTest {
         innerRow.getItems().addAll(Arrays.asList(firstDollar, secondDollar));
         RowExpression row = new RowExpression(0, 20, "ROW(?, ROW($2, $1))");
         row.getItems().addAll(Arrays.asList(question, innerRow));
+        ParameterMarkerExpressionSegment intervalValue = new ParameterMarkerExpressionSegment(9, 9, 0);
+        ParameterMarkerExpressionSegment betweenLeft = new ParameterMarkerExpressionSegment(0, 0, 0);
+        ParameterMarkerExpressionSegment betweenFrom = new ParameterMarkerExpressionSegment(10, 10, 1);
+        ParameterMarkerExpressionSegment betweenTo = new ParameterMarkerExpressionSegment(16, 16, 2);
+        ParameterMarkerExpressionSegment notValue = new ParameterMarkerExpressionSegment(4, 4, 0);
         return Stream.of(
                 Arguments.of("Direct type cast", Collections.singleton(new TypeCastExpression(0, 0, "$2::varchar", direct, "varchar")), Collections.singletonList(direct)),
                 Arguments.of("Empty common expression", Collections.singleton(new CommonExpressionSegment(0, 0, "legacy", Collections.emptyList())), Collections.emptyList()),
@@ -285,7 +294,12 @@ class ExpressionExtractorTest {
                 Arguments.of("Nested row marker order", Collections.singleton(row), Arrays.asList(question, firstDollar, secondDollar)),
                 Arguments.of("Unary marker", Collections.singleton(new UnaryOperationExpression(0, 3, firstDollar, "~", "~$2")), Collections.singletonList(firstDollar)),
                 Arguments.of("Collate expression marker", Collections.singleton(new CollateExpression(0, 20, new LiteralExpressionSegment(18, 20, "C"), dollarCast)),
-                        Collections.singletonList(firstDollar)));
+                        Collections.singletonList(firstDollar)),
+                Arguments.of("Interval value marker", Collections.singleton(new IntervalExpression(0, 13, intervalValue, IntervalUnit.DAY, "INTERVAL ? DAY")),
+                        Collections.singletonList(intervalValue)),
+                Arguments.of("Between markers order", Collections.singleton(new BetweenExpression(0, 16, betweenLeft, betweenFrom, betweenTo, false)),
+                        Arrays.asList(betweenLeft, betweenFrom, betweenTo)),
+                Arguments.of("Not marker", Collections.singleton(new NotExpression(0, 4, notValue, false)), Collections.singletonList(notValue)));
     }
     
     @Test

@@ -109,4 +109,16 @@ class GeneratedKeyContextEngineTest {
         assertThat(generatedValuesIterator.next(), is("value"));
         assertTrue(new GeneratedKeyContextEngine(insertStatement, schema).createGenerateKeyContext(Collections.emptyMap(), Collections.emptyList(), Collections.singletonList(1)).isPresent());
     }
+    
+    @Test
+    void assertCreateGenerateKeyContextWhenParameterValueNotComparable() {
+        InsertStatement insertStatement = InsertStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_tbl"))))
+                .insertColumns(new InsertColumnsSegment(0, 0, Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("id")))))
+                .values(Collections.singletonList(new InsertValuesSegment(0, 0, Collections.singletonList(new ParameterMarkerExpressionSegment(1, 2, 0))))).build();
+        InsertValueContext insertValueContext = new InsertValueContext(insertStatement.getValues().iterator().next().getValues(), Collections.emptyList(), 0);
+        Optional<GeneratedKeyContext> actual = new GeneratedKeyContextEngine(insertStatement, schema)
+                .createGenerateKeyContext(Collections.singletonMap("id", 0), Collections.singletonList(insertValueContext), Collections.singletonList(new byte[]{0x05, 0x01}));
+        assertTrue(actual.isPresent());
+        assertTrue(actual.get().getGeneratedValues().isEmpty());
+    }
 }

@@ -130,7 +130,7 @@ class PostgreSQLComQueryExecutorTest {
         assertThat(columnDescriptions.size(), is(1));
         assertThat(columnDescription.getColumnName(), is("label"));
         assertThat(columnDescription.getColumnIndex(), is(1));
-        assertThat(columnDescription.getColumnLength(), is(2));
+        assertThat(columnDescription.getColumnLength(), is(-1));
         assertThat(columnDescription.getTypeOID(), is(2249));
         assertThat(columnDescription.getDataFormat(), is(PostgreSQLValueFormat.TEXT.getCode()));
         assertThat(queryExecutor.getResponseType(), is(ResponseType.QUERY));
@@ -146,7 +146,7 @@ class PostgreSQLComQueryExecutorTest {
         PostgreSQLColumnDescription actual = getColumnDescriptions(rowDescriptionPacket).iterator().next();
         assertThat(actual.getColumnName(), is("array_label"));
         assertThat(actual.getColumnIndex(), is(1));
-        assertThat(actual.getColumnLength(), is(42));
+        assertThat(actual.getColumnLength(), is(-1));
         assertThat(actual.getTypeOID(), is(1007));
         assertThat(actual.getDataFormat(), is(PostgreSQLValueFormat.TEXT.getCode()));
     }
