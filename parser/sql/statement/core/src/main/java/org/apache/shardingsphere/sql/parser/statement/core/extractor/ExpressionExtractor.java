@@ -215,6 +215,12 @@ public final class ExpressionExtractor {
             if (each instanceof SubqueryExpressionSegment) {
                 extractParameterMarkerExpressions(segments, ((SubqueryExpressionSegment) each).getSubquery());
             }
+            if (each instanceof ExistsSubqueryExpression) {
+                extractParameterMarkerExpressions(segments, Collections.singleton(((ExistsSubqueryExpression) each).getSubquery()));
+            }
+            if (each instanceof QuantifySubqueryExpression) {
+                extractParameterMarkerExpressions(segments, Collections.singleton(((QuantifySubqueryExpression) each).getSubquery()));
+            }
             if (each instanceof SubquerySegment) {
                 extractParameterMarkerExpressions(segments, (SubquerySegment) each);
             }

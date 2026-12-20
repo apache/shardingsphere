@@ -22,6 +22,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.Co
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BetweenExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.CollateExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExistsSubqueryExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.InExpression;
@@ -29,6 +30,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.Inte
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.IntervalUnit;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ListExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.NotExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.QuantifySubqueryExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.RowExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.TypeCastExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.UnaryOperationExpression;
@@ -322,7 +324,29 @@ class ExpressionExtractorTest {
         assertThat(actual.size(), is(1));
         assertThat(actual.get(0), is(expected));
     }
-    
+
+    @Test
+    void assertGetParameterMarkerExpressionsFromExistsSubqueryExpression() {
+        ParameterMarkerExpressionSegment expected = new ParameterMarkerExpressionSegment(0, 0, 0, ParameterMarkerType.QUESTION);
+        SelectStatement selectStatement = SelectStatement.builder().projections(new ProjectionsSegment(0, 0)).build();
+        selectStatement.addParameterMarkers(Collections.singletonList(expected));
+        ExistsSubqueryExpression expression = new ExistsSubqueryExpression(0, 20, new SubquerySegment(0, 0, selectStatement, "(SELECT 1)"));
+        List<ParameterMarkerExpressionSegment> actual = ExpressionExtractor.getParameterMarkerExpressions(Collections.singleton(expression));
+        assertThat(actual.size(), is(1));
+        assertThat(actual.get(0), is(expected));
+    }
+
+    @Test
+    void assertGetParameterMarkerExpressionsFromQuantifySubqueryExpression() {
+        ParameterMarkerExpressionSegment expected = new ParameterMarkerExpressionSegment(0, 0, 0, ParameterMarkerType.QUESTION);
+        SelectStatement selectStatement = SelectStatement.builder().projections(new ProjectionsSegment(0, 0)).build();
+        selectStatement.addParameterMarkers(Collections.singletonList(expected));
+        QuantifySubqueryExpression expression = new QuantifySubqueryExpression(0, 20, new SubquerySegment(0, 0, selectStatement, "(SELECT 1)"), "ANY");
+        List<ParameterMarkerExpressionSegment> actual = ExpressionExtractor.getParameterMarkerExpressions(Collections.singleton(expression));
+        assertThat(actual.size(), is(1));
+        assertThat(actual.get(0), is(expected));
+    }
+
     @Test
     void assertExtractJoinConditions() {
         Collection<BinaryOperationExpression> actual = new LinkedList<>();
