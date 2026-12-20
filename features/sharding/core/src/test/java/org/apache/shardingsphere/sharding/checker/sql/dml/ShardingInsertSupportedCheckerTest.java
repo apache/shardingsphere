@@ -26,6 +26,7 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sharding.exception.syntax.DMLWithMultipleShardingTablesException;
 import org.apache.shardingsphere.sharding.exception.syntax.InsertSelectTableViolationException;
 import org.apache.shardingsphere.sharding.exception.syntax.MissingGenerateKeyColumnWithInsertSelectException;
+import org.apache.shardingsphere.sharding.exception.syntax.UnsupportedShardingOperationException;
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.assignment.ColumnAssignmentSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
@@ -75,6 +76,23 @@ class ShardingInsertSupportedCheckerTest {
         Collection<String> tableNames = sqlStatementContext.getTablesContext().getTableNames();
         when(rule.containsShardingTable(tableNames)).thenReturn(true);
         assertThrows(DMLWithMultipleShardingTablesException.class, () -> new ShardingInsertSupportedChecker().check(rule, database, mock(), sqlStatementContext));
+    }
+    
+    @Test
+    void assertCheckWhenUpdateOrInsertWithShardingTable() {
+        InsertStatement insertStatement = createInsertStatement();
+        when(insertStatement.isUpdateOrInsert()).thenReturn(true);
+        InsertStatementContext sqlStatementContext = createInsertStatementContext(insertStatement);
+        when(rule.isShardingTable("user")).thenReturn(true);
+        assertThrows(UnsupportedShardingOperationException.class, () -> new ShardingInsertSupportedChecker().check(rule, database, mock(), sqlStatementContext));
+    }
+    
+    @Test
+    void assertCheckWhenUpdateOrInsertWithoutShardingTable() {
+        InsertStatement insertStatement = createInsertStatement();
+        when(insertStatement.isUpdateOrInsert()).thenReturn(true);
+        InsertStatementContext sqlStatementContext = createInsertStatementContext(insertStatement);
+        assertDoesNotThrow(() -> new ShardingInsertSupportedChecker().check(rule, database, mock(), sqlStatementContext));
     }
     
     private InsertStatementContext createInsertStatementContext(final InsertStatement insertStatement) {

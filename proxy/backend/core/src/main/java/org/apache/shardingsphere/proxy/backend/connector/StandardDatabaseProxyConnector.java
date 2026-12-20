@@ -66,6 +66,7 @@ import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.callback.
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.callback.ProxyJDBCExecutorCallbackFactory;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.statement.JDBCBackendStatement;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyBackendTransactionManager;
+import org.apache.shardingsphere.proxy.backend.connector.records.ExecutionRecordCounts;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseCell;
 import org.apache.shardingsphere.proxy.backend.response.data.QueryResponseRow;
@@ -98,6 +99,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -124,9 +126,13 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     
     private final Collection<ResultSet> cachedResultSets = Collections.newSetFromMap(new ConcurrentHashMap<>());
     
+    private final Map<UpdateResult, ExecutionRecordCounts> updateResultRecordCounts = new ConcurrentHashMap<>();
+    
     private List<QueryHeader> queryHeaders;
     
     private MergedResult mergedResult;
+    
+    private ExecutionRecordCounts executionRecordCounts;
     
     public StandardDatabaseProxyConnector(final JDBCDriverType driverType, final QueryContext queryContext, final ProxyDatabaseConnectionManager databaseConnectionManager) {
         this.driverType = driverType;
@@ -180,6 +186,16 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     @Override
     public void add(final ResultSet resultSet) {
         cachedResultSets.add(resultSet);
+    }
+    
+    @Override
+    public void add(final UpdateResult updateResult, final ExecutionRecordCounts recordCounts) {
+        updateResultRecordCounts.put(updateResult, recordCounts);
+    }
+    
+    @Override
+    public Optional<ExecutionRecordCounts> getExecutionRecordCounts() {
+        return Optional.ofNullable(executionRecordCounts);
     }
     
     @Override
@@ -352,10 +368,29 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
                 ? Collections.singletonList(getLastInsertId(updateResults, autoIncrementGeneratedValues))
                 : autoIncrementGeneratedValues;
         UpdateResponseHeader result = new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement(), updateResults, generatedValues);
-        if (isNeedAccumulate()) {
+        boolean needAccumulate = isNeedAccumulate();
+        if (needAccumulate) {
             result.mergeUpdateCount();
         }
+        executionRecordCounts = createExecutionRecordCounts(updateResults, needAccumulate);
         return result;
+    }
+    
+    private ExecutionRecordCounts createExecutionRecordCounts(final Collection<UpdateResult> updateResults, final boolean needAccumulate) {
+        if (updateResultRecordCounts.isEmpty()) {
+            return null;
+        }
+        if (!needAccumulate) {
+            return updateResultRecordCounts.get(updateResults.iterator().next());
+        }
+        long inserted = 0L;
+        long updated = 0L;
+        for (UpdateResult each : updateResults) {
+            ExecutionRecordCounts recordCounts = updateResultRecordCounts.get(each);
+            inserted += recordCounts.getInserted();
+            updated += recordCounts.getUpdated();
+        }
+        return new ExecutionRecordCounts(inserted, updated);
     }
     
     private long getLastInsertId(final Collection<UpdateResult> updateResults, final Collection<Comparable<?>> generatedValues) {
