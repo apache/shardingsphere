@@ -138,4 +138,12 @@ class VolumeBasedRangeShardingAlgorithmTest {
         shardingAlgorithm.init(PropertiesBuilder.build(new Property("range-lower", "10"), new Property("range-upper", "45"), new Property("sharding-volume", "10")));
         assertThat(shardingAlgorithm.getAutoTablesAmount(), is(6));
     }
+    
+    @Test
+    void assertGetAutoTablesAmountNearLongMaxValue() {
+        VolumeBasedRangeShardingAlgorithm shardingAlgorithm = new VolumeBasedRangeShardingAlgorithm();
+        shardingAlgorithm.init(PropertiesBuilder.build(
+                new Property("range-lower", "9223372036854775788"), new Property("range-upper", "9223372036854775803"), new Property("sharding-volume", "10")));
+        assertThat(shardingAlgorithm.getAutoTablesAmount(), is(4));
+    }
 }
