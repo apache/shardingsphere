@@ -58,11 +58,7 @@ public final class SQLBindEngine {
             return SQLStatementContextFactory.newInstance(metaData, sqlStatement, currentDatabaseName);
         }
         SQLStatementBinderContext binderContext = new SQLStatementBinderContext(metaData, currentDatabaseName, hintValueContext, sqlStatement);
-        SQLStatement boundSQLStatement = bindSQLStatement(sqlStatement, binderContext);
-        SQLStatementContext result = SQLStatementContextFactory.newInstance(metaData, boundSQLStatement, currentDatabaseName);
-        result.getTablesContext().getBoundTables().addAll(binderContext.getBoundTables());
-        result.getTablesContext().checkMetadata();
-        return result;
+        return SQLStatementBinderContext.bindWithTables(() -> SQLStatementContextFactory.newInstance(metaData, bindSQLStatement(sqlStatement, binderContext), currentDatabaseName));
     }
     
     private SQLStatement bindSQLStatement(final SQLStatement sqlStatement, final SQLStatementBinderContext binderContext) {

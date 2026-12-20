@@ -348,6 +348,25 @@ class GenericSchemaBuilderTest {
     }
     
     @Test
+    void assertBuildForRefreshInfersSchemasOnlyFromSelectedPhysicalTables() throws SQLException {
+        DataNode explicit = new DataNode("foo_ds", "public", "foo_tbl_0");
+        DataNode implicit = new DataNode("foo_ds", "*", "foo_tbl_1");
+        DataNode otherUnit = new DataNode("bar_ds", "*", "foo_tbl_2");
+        Collection<DataNode> nodes = Arrays.asList(otherUnit, explicit, implicit);
+        GenericSchemaBuilderMaterial material = createInventoryMaterial(POSTGRESQL_DATABASE_TYPE, "public", nodes, false);
+        DataNodeRuleAttribute dataNodes = material.getRules().iterator().next().getAttributes().getAttribute(DataNodeRuleAttribute.class);
+        when(dataNodes.getDataNodesByTableName("foo_tbl")).thenReturn(nodes);
+        when(dataNodes.isDataNodeTableNameLoadedFromStorage()).thenReturn(false);
+        Map<String, SchemaMetaData> schemas = new LinkedHashMap<>();
+        schemas.put("public", createInventorySchema("public", explicit, implicit, otherUnit));
+        schemas.put("other", createInventorySchema("other", implicit));
+        when(MetaDataLoader.load(any())).thenReturn(schemas);
+        Map<String, ShardingSphereSchema> actual = GenericSchemaBuilder.buildForRefresh(Collections.singleton("foo_tbl"), POSTGRESQL_DATABASE_TYPE, material);
+        assertThat(actual.get("public").getAllTables().size(), is(3));
+        assertFalse(actual.get("other").containsTable("foo_tbl_1"));
+    }
+    
+    @Test
     void assertBuildForRefreshWithNormalizedPhysicalNamesAndWildcardSchema() throws SQLException {
         DataNode firstTable = new DataNode("foo_ds", "*", "FOO_TBL_0");
         DataNode secondTable = new DataNode("bar_ds", "*", "FOO_TBL_1");
@@ -504,7 +523,7 @@ class GenericSchemaBuilderTest {
     }
     
     @Test
-    void assertBuildForRefreshDoesNotConnectToUnrelatedStorageUnit() throws SQLException {
+    void assertBuildForRefreshOnlyResolvesDefaultSchemaForExactMatches() throws SQLException {
         DataNode table = new DataNode("foo_ds", "foo_db", "foo_tbl");
         GenericSchemaBuilderMaterial refreshMaterial = createInventoryMaterial(MYSQL_DATABASE_TYPE, "foo_db", Collections.singleton(table), false);
         when(refreshMaterial.getRules().iterator().next().getAttributes().getAttribute(DataNodeRuleAttribute.class).isDataNodeTableNameLoadedFromStorage()).thenReturn(false);
@@ -518,6 +537,7 @@ class GenericSchemaBuilderTest {
         Map<String, ShardingSphereSchema> actual = GenericSchemaBuilder.buildForRefresh(Collections.singleton("foo_tbl"), MYSQL_DATABASE_TYPE, refreshMaterial);
         assertSchemaTable(actual, "foo_db", "foo_tbl");
         verify(unrelatedDataSource, never()).getConnection();
+        verify(refreshMaterial.getStorageUnits().get("foo_ds").getDataSource()).getConnection();
     }
     
     private GenericSchemaBuilderMaterial createInventoryMaterial(final DatabaseType storageType, final String defaultSchemaName, final Collection<DataNode> inventory,

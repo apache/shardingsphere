@@ -19,7 +19,6 @@ package org.apache.shardingsphere.infra.binder.context.segment.select.projection
 
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
-import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.DerivedColumn;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.Projection;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.impl.AggregationDistinctProjection;
@@ -44,10 +43,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.Iden
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
-import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * Projection engine.
@@ -57,44 +53,9 @@ public final class ProjectionEngine {
     
     private final DatabaseType databaseType;
     
-    private final Set<String> reservedColumnLabels = new HashSet<>();
-    
     private int aggregationAverageDerivedColumnCount;
     
     private int aggregationDistinctDerivedColumnCount;
-    
-    @HighFrequencyInvocation
-    Collection<Projection> createProjections(final Collection<ProjectionSegment> projectionSegments) {
-        if (containsAggregationDerivedAliases(projectionSegments)) {
-            for (ProjectionSegment each : projectionSegments) {
-                reserveColumnLabels(each);
-            }
-        }
-        Collection<Projection> result = new ArrayList<>(projectionSegments.size());
-        for (ProjectionSegment each : projectionSegments) {
-            createProjection(each).ifPresent(result::add);
-        }
-        return result;
-    }
-    
-    private boolean containsAggregationDerivedAliases(final Collection<ProjectionSegment> projectionSegments) {
-        for (ProjectionSegment each : projectionSegments) {
-            if (each instanceof AggregationDistinctProjectionSegment || each instanceof AggregationProjectionSegment && AggregationType.AVG == ((AggregationProjectionSegment) each).getType()) {
-                return true;
-            }
-        }
-        return false;
-    }
-    
-    private void reserveColumnLabels(final ProjectionSegment projectionSegment) {
-        if (projectionSegment instanceof ShorthandProjectionSegment) {
-            for (ProjectionSegment each : ((ShorthandProjectionSegment) projectionSegment).getActualProjectionSegments()) {
-                reserveColumnLabels(each);
-            }
-            return;
-        }
-        reservedColumnLabels.add(projectionSegment.getColumnLabel().toUpperCase(Locale.ROOT));
-    }
     
     /**
      * Create projection.
@@ -159,7 +120,8 @@ public final class ProjectionEngine {
         if (projectionSegment.getWindow().isPresent()) {
             return createExpressionProjection(projectionSegment);
         }
-        IdentifierValue alias = projectionSegment.getAlias().orElseGet(() -> new IdentifierValue(getAggregationDistinctDerivedAlias()));
+        IdentifierValue alias =
+                projectionSegment.getAlias().orElseGet(() -> new IdentifierValue(DerivedColumn.AGGREGATION_DISTINCT_DERIVED.getDerivedColumnAlias(aggregationDistinctDerivedColumnCount++)));
         AggregationDistinctProjection result = new AggregationDistinctProjection(
                 projectionSegment.getStartIndex(), projectionSegment.getStopIndex(), projectionSegment.getType(), projectionSegment, alias,
                 projectionSegment.getDistinctInnerExpression(), databaseType, projectionSegment.getSeparator().orElse(null));
@@ -189,16 +151,7 @@ public final class ProjectionEngine {
         return new ExpressionProjection(expressionSegment, projectionSegment.getAlias().orElse(null), databaseType);
     }
     
-    private String getAggregationDistinctDerivedAlias() {
-        String result;
-        do {
-            result = DerivedColumn.AGGREGATION_DISTINCT_DERIVED.getDerivedColumnAlias(aggregationDistinctDerivedColumnCount++);
-        } while (reservedColumnLabels.contains(result));
-        return result;
-    }
-    
     private void appendAverageDistinctDerivedProjection(final AggregationDistinctProjection averageDistinctProjection) {
-        skipReservedAverageDerivedAliases();
         String distinctInnerExpression = averageDistinctProjection.getDistinctInnerExpression();
         String countAlias = DerivedColumn.AVG_COUNT_ALIAS.getDerivedColumnAlias(aggregationAverageDerivedColumnCount);
         String innerExpression = averageDistinctProjection.getExpression().substring(averageDistinctProjection.getExpression().indexOf(Paren.PARENTHESES.getLeftParen()));
@@ -214,15 +167,7 @@ public final class ProjectionEngine {
         aggregationAverageDerivedColumnCount++;
     }
     
-    private void skipReservedAverageDerivedAliases() {
-        while (reservedColumnLabels.contains(DerivedColumn.AVG_COUNT_ALIAS.getDerivedColumnAlias(aggregationAverageDerivedColumnCount))
-                || reservedColumnLabels.contains(DerivedColumn.AVG_SUM_ALIAS.getDerivedColumnAlias(aggregationAverageDerivedColumnCount))) {
-            aggregationAverageDerivedColumnCount++;
-        }
-    }
-    
     private void appendAverageDerivedProjection(final AggregationProjection averageProjection) {
-        skipReservedAverageDerivedAliases();
         String countAlias = DerivedColumn.AVG_COUNT_ALIAS.getDerivedColumnAlias(aggregationAverageDerivedColumnCount);
         String innerExpression = averageProjection.getExpression().substring(averageProjection.getExpression().indexOf(Paren.PARENTHESES.getLeftParen()));
         AggregationProjectionSegment countExpression = new AggregationProjectionSegment(0, 0, AggregationType.COUNT, AggregationType.COUNT.name() + innerExpression);

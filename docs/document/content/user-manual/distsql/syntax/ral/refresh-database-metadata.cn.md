@@ -34,7 +34,7 @@ databaseName ::=
   可选的 `FORCE` 关键字不改变这一行为。
 
 - 各节点应用表结构变更或删除后，基于该表旧结构 prepare 的语句需要重新 prepare，否则新执行会报错并提示 `Table metadata changed; prepare the statement again.`。
-  ShardingSphere-JDBC 和 MySQL 协议暴露错误码 `10025`、SQLState `HY000`；PostgreSQL 和 openGauss 通过既有协议映射返回 SQLState `58000`。
+  ShardingSphere-JDBC 和 MySQL 协议暴露错误码 `10025`、SQLState `HY000`。PostgreSQL 和 openGauss 通过既有协议映射返回 SQLState `58000`。
   结构未变或不相关表的旧绑定仍可使用，已经创建的结果集仍可读取。
 
 ### 示例

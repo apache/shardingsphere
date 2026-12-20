@@ -52,7 +52,7 @@ quotedIdentifier ::=
   `FROM STORAGE UNIT` 用于选择刷新目标，不会将一致性校验限制在该存储单元。
 
 - 节点应用表结构变更或删除后，基于旧结构 prepare 的语句会报错并提示 `Table metadata changed; prepare the statement again.`，需要重新 prepare。
-  ShardingSphere-JDBC 和 MySQL 协议暴露错误码 `10025`、SQLState `HY000`；PostgreSQL 和 openGauss 通过既有协议映射返回 SQLState `58000`。
+  ShardingSphere-JDBC 和 MySQL 协议暴露错误码 `10025`、SQLState `HY000`。PostgreSQL 和 openGauss 通过既有协议映射返回 SQLState `58000`。
   结构未变或不相关表的旧绑定仍可使用，已经创建的结果集仍可读取。
   集群模式下，各节点应用元数据变更后分别生效。
 

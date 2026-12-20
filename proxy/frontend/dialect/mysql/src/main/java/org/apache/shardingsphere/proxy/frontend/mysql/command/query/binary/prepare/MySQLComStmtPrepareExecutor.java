@@ -88,7 +88,7 @@ public final class MySQLComStmtPrepareExecutor implements CommandExecutor {
         int statementId = MySQLStatementIdGenerator.getInstance().nextStatementId(connectionSession.getConnectionId());
         MySQLServerPreparedStatement serverPreparedStatement = new MySQLServerPreparedStatement(packet.getSQL(), sqlStatementContext, packet.getHintValueContext());
         Collection<DatabasePacket> result = createPackets(sqlStatementContext, statementId, serverPreparedStatement);
-        sqlStatementContext.getTablesContext().checkMetadata();
+        sqlStatementContext.checkMetadata();
         connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(statementId, serverPreparedStatement);
         return result;
     }

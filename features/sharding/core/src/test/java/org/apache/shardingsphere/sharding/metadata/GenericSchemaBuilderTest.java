@@ -118,7 +118,8 @@ class GenericSchemaBuilderTest {
     }
     
     @ParameterizedTest(name = "{0}, unrelated table = {1}")
-    @CsvSource({"'foo_ds.public.foo_tbl_0,foo_ds.public.foo_tbl_1',foo_tbl_0", "'foo_ds.public.foo_tbl_0,foo_ds.foo_tbl_1',foo_tbl_0", "'foo_ds.foo_tbl_0,foo_ds.public.foo_tbl_1',foo_tbl_1"})
+    @CsvSource({"'foo_ds.public.foo_tbl_0,foo_ds.public.foo_tbl_1',foo_tbl_0", "'foo_ds.public.foo_tbl_0,foo_ds.foo_tbl_1',foo_tbl_0",
+            "'foo_ds.foo_tbl_0,foo_ds.public.foo_tbl_1',foo_tbl_1", "'foo_ds.foo_tbl_0,foo_ds.public.foo_tbl_1',foo_tbl_0", "'foo_ds.public.foo_tbl_0,foo_ds.foo_tbl_1',foo_tbl_1"})
     void assertBuildAndRefreshIgnoreUnconfiguredSchemaWithMatchingPhysicalName(final String actualDataNodes, final String unrelatedTable) throws SQLException {
         GenericSchemaBuilderMaterial material = createMaterial(actualDataNodes, "public");
         Map<String, SchemaMetaData> schemas = new LinkedHashMap<>(2, 1F);

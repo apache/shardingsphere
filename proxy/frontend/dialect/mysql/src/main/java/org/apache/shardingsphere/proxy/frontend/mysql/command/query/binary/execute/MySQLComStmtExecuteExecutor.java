@@ -94,7 +94,7 @@ public final class MySQLComStmtExecuteExecutor implements QueryCommandExecutor {
             }
         }
         SQLStatementContext sqlStatementContext = preparedStatement.getSqlStatementContext();
-        sqlStatementContext.getTablesContext().checkMetadata();
+        sqlStatementContext.checkMetadata();
         if (sqlStatementContext instanceof ParameterAware) {
             ((ParameterAware) sqlStatementContext).bindParameters(params);
         }

@@ -182,9 +182,9 @@ public final class ShardingSphereMetaData implements AutoCloseable {
      * @param database database
      */
     public void putDatabase(final ShardingSphereDatabase database) {
-        ShardingSphereDatabase previousDatabase = databaseIndex.getByActualName(database.getName());
+        ShardingSphereDatabase previousDatabase = databaseIndex.getExactValues().get(database.getName());
         if (null != previousDatabase) {
-            database.inheritBindings(previousDatabase);
+            previousDatabase.onReplaced(database);
         }
         databaseIndex.put(database.getName(), database);
     }
@@ -199,7 +199,7 @@ public final class ShardingSphereMetaData implements AutoCloseable {
         if (null == database) {
             return;
         }
-        database.invalidateBindings();
+        database.onReplaced(null);
         databaseIndex.remove(database.getName());
         cleanResources(database);
     }
@@ -260,18 +260,10 @@ public final class ShardingSphereMetaData implements AutoCloseable {
      * @param previous previous metadata
      */
     public void inheritBindings(final ShardingSphereMetaData previous) {
-        if (this == previous) {
-            return;
+        if (this != previous) {
+            Map<String, ShardingSphereDatabase> current = databaseIndex.getExactValues();
+            previous.getAllDatabases().forEach(each -> each.onReplaced(current.get(each.getName())));
         }
-        Map<String, ShardingSphereDatabase> databases = getAllDatabases().stream().collect(Collectors.toMap(ShardingSphereDatabase::getName, each -> each));
-        previous.getAllDatabases().forEach(each -> {
-            ShardingSphereDatabase database = databases.get(each.getName());
-            if (null == database) {
-                each.invalidateBindings();
-            } else {
-                database.inheritBindings(each);
-            }
-        });
     }
     
 }

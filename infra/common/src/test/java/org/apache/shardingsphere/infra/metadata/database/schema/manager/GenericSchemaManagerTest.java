@@ -25,6 +25,7 @@ import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
+import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereConstraint;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereIndex;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
@@ -118,6 +119,61 @@ class GenericSchemaManagerTest {
         ShardingSphereTable reloadTable = new ShardingSphereTable("foo_tbl", columns, Collections.singleton(composite), Collections.emptyList());
         Collection<ShardingSphereTable> actual = GenericSchemaManager.getToBeAddedTables(createSchema("foo_schema", reloadTable), createSchema("foo_schema", currentTable));
         assertThat(actual, is(Collections.singletonList(reloadTable)));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("changedTableStructures")
+    void assertGetToBeAddedTablesWithChangedStructure(final String name, final ShardingSphereTable table) {
+        Collection<ShardingSphereTable> actual = GenericSchemaManager.getToBeAddedTables(createSchema("foo_schema", table), createSchema("foo_schema", createOriginalTable()));
+        assertThat(actual, is(Collections.singletonList(table)));
+    }
+    
+    private static ShardingSphereTable createOriginalTable() {
+        return new ShardingSphereTable("foo_tbl", Arrays.asList(
+                new ShardingSphereColumn("foo_col", Types.INTEGER, false, false, false, true, false, true),
+                new ShardingSphereColumn("bar_col", Types.VARCHAR, false, false, false, true, false, true)),
+                Collections.singleton(new ShardingSphereIndex("foo_idx", Arrays.asList("foo_col", "bar_col"), false)),
+                Collections.singleton(new ShardingSphereConstraint("foo_fk", "foo_parent")));
+    }
+    
+    private static Stream<Arguments> changedTableStructures() {
+        ShardingSphereColumn fooColumn = new ShardingSphereColumn("foo_col", Types.INTEGER, false, false, false, true, false, true);
+        ShardingSphereColumn barColumn = new ShardingSphereColumn("bar_col", Types.VARCHAR, false, false, false, true, false, true);
+        Collection<ShardingSphereColumn> columns = Arrays.asList(fooColumn, barColumn);
+        Collection<ShardingSphereIndex> indexes = Collections.singleton(new ShardingSphereIndex("foo_idx", Arrays.asList("foo_col", "bar_col"), false));
+        Collection<ShardingSphereConstraint> constraints = Collections.singleton(new ShardingSphereConstraint("foo_fk", "foo_parent"));
+        return Stream.of(
+                Arguments.of("column order", new ShardingSphereTable("foo_tbl", Arrays.asList(barColumn, fooColumn), indexes, constraints)),
+                Arguments.of("column added", new ShardingSphereTable("foo_tbl", Arrays.asList(fooColumn, barColumn,
+                        new ShardingSphereColumn("baz_col", Types.BIGINT, false, false, false, true, false, true)), indexes, constraints)),
+                Arguments.of("column removed", new ShardingSphereTable("foo_tbl", Collections.singleton(fooColumn), indexes, constraints)),
+                Arguments.of("column renamed", new ShardingSphereTable("foo_tbl", Arrays.asList(
+                        new ShardingSphereColumn("baz_col", Types.INTEGER, false, false, false, true, false, true), barColumn), indexes, constraints)),
+                Arguments.of("column type", new ShardingSphereTable("foo_tbl", Arrays.asList(
+                        new ShardingSphereColumn("foo_col", Types.BIGINT, false, false, false, true, false, true), barColumn), indexes, constraints)),
+                Arguments.of("primary key", new ShardingSphereTable("foo_tbl", Arrays.asList(
+                        new ShardingSphereColumn("foo_col", Types.INTEGER, true, false, false, true, false, true), barColumn), indexes, constraints)),
+                Arguments.of("generated column", new ShardingSphereTable("foo_tbl", Arrays.asList(
+                        new ShardingSphereColumn("foo_col", Types.INTEGER, false, true, false, true, false, true), barColumn), indexes, constraints)),
+                Arguments.of("case sensitivity", new ShardingSphereTable("foo_tbl", Arrays.asList(fooColumn,
+                        new ShardingSphereColumn("bar_col", Types.VARCHAR, false, false, true, true, false, true)), indexes, constraints)),
+                Arguments.of("column visibility", new ShardingSphereTable("foo_tbl", Arrays.asList(
+                        new ShardingSphereColumn("foo_col", Types.INTEGER, false, false, false, false, false, true), barColumn), indexes, constraints)),
+                Arguments.of("unsigned column", new ShardingSphereTable("foo_tbl", Arrays.asList(
+                        new ShardingSphereColumn("foo_col", Types.INTEGER, false, false, false, true, true, true), barColumn), indexes, constraints)),
+                Arguments.of("column nullability", new ShardingSphereTable("foo_tbl", Arrays.asList(
+                        new ShardingSphereColumn("foo_col", Types.INTEGER, false, false, false, true, false, false), barColumn), indexes, constraints)),
+                Arguments.of("index removed", new ShardingSphereTable("foo_tbl", columns, Collections.emptyList(), constraints)),
+                Arguments.of("index renamed", new ShardingSphereTable("foo_tbl", columns,
+                        Collections.singleton(new ShardingSphereIndex("bar_idx", Arrays.asList("foo_col", "bar_col"), false)), constraints)),
+                Arguments.of("index order", new ShardingSphereTable("foo_tbl", columns,
+                        Collections.singleton(new ShardingSphereIndex("foo_idx", Arrays.asList("bar_col", "foo_col"), false)), constraints)),
+                Arguments.of("unique index", new ShardingSphereTable("foo_tbl", columns,
+                        Collections.singleton(new ShardingSphereIndex("foo_idx", Arrays.asList("foo_col", "bar_col"), true)), constraints)),
+                Arguments.of("constraint removed", new ShardingSphereTable("foo_tbl", columns, indexes, Collections.emptyList())),
+                Arguments.of("constraint renamed", new ShardingSphereTable("foo_tbl", columns, indexes, Collections.singleton(new ShardingSphereConstraint("bar_fk", "foo_parent")))),
+                Arguments.of("referenced table", new ShardingSphereTable("foo_tbl", columns, indexes, Collections.singleton(new ShardingSphereConstraint("foo_fk", "bar_parent")))),
+                Arguments.of("table type", new ShardingSphereTable("foo_tbl", columns, indexes, constraints, TableType.VIEW)));
     }
     
     @Test

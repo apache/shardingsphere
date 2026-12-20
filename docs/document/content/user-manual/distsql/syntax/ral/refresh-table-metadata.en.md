@@ -50,10 +50,10 @@ quotedIdentifier ::=
 
 - Explicit refresh validates all physical tables associated with each selected logical table, including tables in other storage units or schemas, regardless of `check-table-metadata-enabled`.
   Inconsistent structures or partially missing physical tables cause the refresh to fail before new metadata is published.
-  `FROM STORAGE UNIT` selects the refresh targets; it does not limit consistency validation to that storage unit.
+  `FROM STORAGE UNIT` selects the refresh targets. It does not limit consistency validation to that storage unit.
 
 - After a node applies a table structure change or removal, statements prepared against the previous structure fail with `Table metadata changed; prepare the statement again.` and must be prepared again.
-  ShardingSphere-JDBC and the MySQL protocol expose error `10025` (`HY000`); PostgreSQL and openGauss use SQLState `58000` through the existing protocol mapping.
+  ShardingSphere-JDBC and the MySQL protocol expose error `10025` (`HY000`). PostgreSQL and openGauss use SQLState `58000` through the existing protocol mapping.
   Unchanged or unrelated tables keep their existing bindings, and result sets already created remain readable.
   In cluster mode, this takes effect on each node when it applies the metadata change.
 

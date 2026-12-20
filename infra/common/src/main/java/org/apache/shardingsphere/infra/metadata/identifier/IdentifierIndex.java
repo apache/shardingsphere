@@ -87,13 +87,12 @@ public final class IdentifierIndex<T> {
     }
     
     /**
-     * Get metadata object by actual name without applying identifier case rules.
+     * Get the immutable snapshot keyed by stored names without applying identifier case rules.
      *
-     * @param name actual name
-     * @return matched metadata object or {@code null} if absent
+     * @return metadata by actual name
      */
-    public T getByActualName(final String name) {
-        return snapshot.getExactValues().get(name);
+    public Map<String, T> getExactValues() {
+        return snapshot.getExactValues();
     }
     
     /**

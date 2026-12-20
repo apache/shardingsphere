@@ -499,7 +499,7 @@ public final class SimpleTableSegmentBinder {
         Collection<ProjectionSegment> projectionSegments = new LinkedList<>();
         QuoteCharacter quoteCharacter = new DatabaseTypeRegistry(binderContext.getSqlStatement().getDatabaseType()).getDialectDatabaseMetaData().getQuoteCharacter();
         ShardingSphereTable table = schema.getTable(tableName);
-        binderContext.getBoundTables().add(table);
+        SQLStatementBinderContext.addBoundTable(table);
         for (ShardingSphereColumn each : table.getAllColumns()) {
             ColumnProjectionSegment columnProjectionSegment = new ColumnProjectionSegment(createColumnSegment(segment, databaseName, schemaName, each, quoteCharacter, tableName));
             columnProjectionSegment.setVisible(each.isVisible());

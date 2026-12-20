@@ -52,7 +52,7 @@ public final class PostgreSQLComBindExecutor implements CommandExecutor {
     @HighFrequencyInvocation
     public Collection<DatabasePacket> execute() throws SQLException {
         PostgreSQLServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(packet.getStatementId());
-        preparedStatement.getSqlStatementContext().getTablesContext().checkMetadata();
+        preparedStatement.getSqlStatementContext().checkMetadata();
         List<Object> parameters = preparedStatement.adjustParametersOrder(packet.readParameters(preparedStatement.getParameterTypes()));
         PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(connectionSession, preparedStatement, parameters);
         ProxyDatabaseConnectionManager databaseConnectionManager = connectionSession.getDatabaseConnectionManager();
@@ -61,17 +61,13 @@ public final class PostgreSQLComBindExecutor implements CommandExecutor {
         try {
             portal.bind();
         } catch (final StaleStatementMetadataException ex) {
-            closeStalePortal(portal, ex);
+            try {
+                portalContext.close(portal.getName());
+            } catch (final SQLException closeFailure) {
+                ex.addSuppressed(closeFailure);
+            }
             throw ex;
         }
         return Collections.singleton(PostgreSQLBindCompletePacket.getInstance());
-    }
-    
-    private void closeStalePortal(final Portal portal, final StaleStatementMetadataException cause) {
-        try {
-            portalContext.close(portal.getName());
-        } catch (final SQLException ex) {
-            cause.addSuppressed(ex);
-        }
     }
 }

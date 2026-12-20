@@ -153,9 +153,13 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
         ShardingSpherePreconditions.checkNotNull(currentDatabase,
                 () -> SQLExceptionTransformEngine.toSQLException(new UnknownDatabaseException(connection.getCurrentDatabaseName()), metaData.getProtocolType()));
         SQLStatement sqlStatement = metaData.getGlobalRuleMetaData().getSingleRule(SQLParserRule.class).getSQLParserEngine(currentDatabase.getProtocolType()).parse(sql, true);
-        sqlStatementContext = sqlStatement instanceof DistSQLStatement
-                ? new CommonSQLStatementContext(sqlStatement)
-                : new SQLBindEngine(metaData, connection.getCurrentDatabaseName(), hintValueContext).bind(sqlStatement);
+        try {
+            sqlStatementContext = sqlStatement instanceof DistSQLStatement
+                    ? new CommonSQLStatementContext(sqlStatement)
+                    : new SQLBindEngine(metaData, connection.getCurrentDatabaseName(), hintValueContext).bind(sqlStatement);
+        } catch (final StaleStatementMetadataException ex) {
+            throw ex.toSQLException();
+        }
         String usedDatabaseName = sqlStatementContext.getTablesContext().getDatabaseName().orElse(connection.getCurrentDatabaseName());
         connection.getDatabaseConnectionManager().getConnectionContext().setCurrentDatabaseName(connection.getCurrentDatabaseName());
         usedDatabase = metaData.getDatabase(usedDatabaseName);
@@ -186,8 +190,7 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
     @Override
     public ResultSet executeQuery() throws SQLException {
         try {
-            sqlStatementContext.getTablesContext().checkMetadata();
-            if (statementsCacheable && !statements.isEmpty()) {
+            if (checkAndReuseStatements()) {
                 resetParameters();
                 return statements.iterator().next().executeQuery();
             }
@@ -223,6 +226,11 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
         this.parameterSets.addAll(parameterSets);
     }
     
+    private boolean checkAndReuseStatements() {
+        sqlStatementContext.checkMetadata();
+        return statementsCacheable && !statements.isEmpty();
+    }
+    
     private void resetParameters() throws SQLException {
         replaySetParameter(statements, Collections.singletonList(getParameters()));
     }
@@ -230,8 +238,7 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
     @Override
     public int executeUpdate() throws SQLException {
         try {
-            sqlStatementContext.getTablesContext().checkMetadata();
-            if (statementsCacheable && !statements.isEmpty()) {
+            if (checkAndReuseStatements()) {
                 resetParameters();
                 return statements.iterator().next().executeUpdate();
             }
@@ -261,8 +268,7 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
     @Override
     public boolean execute() throws SQLException {
         try {
-            sqlStatementContext.getTablesContext().checkMetadata();
-            if (statementsCacheable && !statements.isEmpty()) {
+            if (checkAndReuseStatements()) {
                 resetParameters();
                 return statements.iterator().next().execute();
             }
@@ -308,7 +314,6 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
     }
     
     private QueryContext createQueryContext() {
-        sqlStatementContext.getTablesContext().checkMetadata();
         List<Object> params = new ArrayList<>(getParameters());
         if (sqlStatementContext instanceof ParameterAware) {
             ((ParameterAware) sqlStatementContext).bindParameters(params);
@@ -381,6 +386,7 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
     @Override
     public void addBatch() throws SQLException {
         try {
+            sqlStatementContext.checkMetadata();
             if (!hasBatchGeneratedValues) {
                 generatedValues.clear();
                 hasBatchGeneratedValues = true;
@@ -399,7 +405,7 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
     public int[] executeBatch() throws SQLException {
         setLocalUpdateCount(-1);
         try {
-            sqlStatementContext.getTablesContext().checkMetadata();
+            sqlStatementContext.checkMetadata();
             if (!hasBatchGeneratedValues) {
                 generatedValues.clear();
             }

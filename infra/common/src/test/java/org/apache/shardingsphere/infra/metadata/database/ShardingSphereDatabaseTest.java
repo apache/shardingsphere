@@ -177,7 +177,7 @@ class ShardingSphereDatabaseTest {
         ShardingSphereDatabase database = new ShardingSphereDatabase(
                 "foo_db", databaseType, new ResourceMetaData(Collections.singletonMap("ds", new MockedDataSource())), ruleMetaData, Collections.emptyList(),
                 new ConfigurationProperties(new Properties()));
-        RuleMetaData actualPreview = database.createReloadedRuleMetaData();
+        RuleMetaData actualPreview = database.createReloadedRuleMetaData(ruleMetaData);
         assertTrue(actualPreview.getRules().contains(reloadedRule));
         assertThat(database.getRuleMetaData(), sameInstance(ruleMetaData));
         database.reloadRules();
@@ -188,6 +188,20 @@ class ShardingSphereDatabaseTest {
         assertFalse(actualRules.contains(mutableRule));
         assertTrue(actualRules.contains(immutableRule));
         assertTrue(actualRules.contains(reloadedRule));
+    }
+    
+    @Test
+    void assertPublishReloadedRulesPreservesConcurrentChange() {
+        ShardingSphereRule first = createRule(mock(RuleConfiguration.class), new RuleAttributes());
+        ShardingSphereRule second = createRule(mock(RuleConfiguration.class), new RuleAttributes());
+        RuleMetaData original = new RuleMetaData(Collections.singleton(first));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap()),
+                new RuleMetaData(original.getRules()), Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        RuleMetaData reloaded = database.createReloadedRuleMetaData(original);
+        assertThat(reloaded, sameInstance(original));
+        database.getRuleMetaData().getRules().add(second);
+        database.publishReloadedRules(original, reloaded);
+        assertThat(database.getRuleMetaData().getRules(), is(Arrays.asList(first, second)));
     }
     
     @Test
@@ -240,7 +254,11 @@ class ShardingSphereDatabaseTest {
         ShardingSphereDatabase database = new ShardingSphereDatabase(
                 "foo_db", databaseType, new ResourceMetaData(Collections.singletonMap("ds", new MockedDataSource())), ruleMetaData, Collections.emptyList(),
                 new ConfigurationProperties(new Properties()));
+        assertTrue(ruleMetaData.getAttributes(DataSourceMapperRuleAttribute.class).isEmpty());
+        DataSourceMapperRuleAttribute updated = mock(DataSourceMapperRuleAttribute.class);
+        when(rule.getAttributes()).thenReturn(new RuleAttributes(updated));
         database.reloadRules();
+        assertThat(database.getRuleMetaData().getAttributes(DataSourceMapperRuleAttribute.class), is(Collections.singletonList(updated)));
         Collection<ShardingSphereRule> actualRules = database.getRuleMetaData().getRules();
         assertThat(actualRules.size(), is(2));
         assertTrue(actualRules.contains(rule));
@@ -523,62 +541,16 @@ class ShardingSphereDatabaseTest {
     }
     
     @Test
-    void assertAddSchemaWithUnchangedTable() {
-        ShardingSphereTable previousTable = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema previousSchema = new ShardingSphereSchema("foo_schema", databaseType, Collections.singleton(previousTable), Collections.emptyList());
-        ShardingSphereDatabase database = createBindingDatabase(previousSchema);
-        ShardingSphereTable equivalentTable = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        database.addSchema(new ShardingSphereSchema("foo_schema", databaseType, Collections.singleton(equivalentTable), Collections.emptyList()));
-        assertFalse(previousTable.isBindingInvalidated());
-        database.getSchema("foo_schema").removeTable("foo_tbl");
-        assertTrue(previousTable.isBindingInvalidated());
-    }
-    
-    private ShardingSphereDatabase createBindingDatabase(final ShardingSphereSchema... schemas) {
-        return new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap()),
-                new RuleMetaData(Collections.emptyList()), Arrays.asList(schemas), new ConfigurationProperties(new Properties()));
-    }
-    
-    @Test
-    void assertAddSchemaWithCaseDistinctNames() {
+    void assertDropSchemaAfterEquivalentReplacement() {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("Foo_Schema", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList());
         ShardingSphereDatabase database = createDatabase(postgreSQLDatabaseType, schema);
-        ShardingSphereSchema mixedCaseSchema = new ShardingSphereSchema("Foo_Schema", postgreSQLDatabaseType);
-        database.addSchema(mixedCaseSchema);
-        assertThat(database.getAllSchemas().size(), is(2));
-        assertThat(database.getSchemaByActualName("Foo_Schema"), is(mixedCaseSchema));
-        assertThat(database.getSchema("Foo_Schema"), is(schema));
+        database.addSchema(new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType));
+        database.addSchema(schema.copy("Foo_Schema"));
         assertFalse(table.isBindingInvalidated());
-    }
-    
-    @Test
-    void assertDropSchemaWithBindings() {
-        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereTable unrelatedTable = new ShardingSphereTable("bar_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereDatabase database = createBindingDatabase(
-                new ShardingSphereSchema("foo_schema", databaseType, Collections.singleton(table), Collections.emptyList()),
-                new ShardingSphereSchema("bar_schema", databaseType, Collections.singleton(unrelatedTable), Collections.emptyList()));
-        database.dropSchema("FOO_SCHEMA");
+        database.dropSchema("Foo_Schema");
         assertTrue(table.isBindingInvalidated());
-        assertFalse(unrelatedTable.isBindingInvalidated());
-    }
-    
-    @Test
-    void assertInheritBindingsWithRemovedSchema() {
-        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereDatabase previousDatabase = createBindingDatabase(new ShardingSphereSchema("foo_schema", databaseType, Collections.singleton(table), Collections.emptyList()));
-        ShardingSphereDatabase database = createBindingDatabase();
-        database.inheritBindings(previousDatabase);
-        assertTrue(table.isBindingInvalidated());
-    }
-    
-    @Test
-    void assertInheritBindingsWithSameDatabase() {
-        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereDatabase database = createBindingDatabase(new ShardingSphereSchema("foo_schema", databaseType, Collections.singleton(table), Collections.emptyList()));
-        database.inheritBindings(database);
-        assertFalse(table.isBindingInvalidated());
+        assertTrue(database.containsSchema("foo_schema"));
     }
     
     @Test
@@ -592,7 +564,7 @@ class ShardingSphereDatabaseTest {
         ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", mySQLDatabaseType, Collections.singleton(table), Collections.emptyList());
         ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", mySQLDatabaseType, resourceMetaData,
                 new RuleMetaData(Collections.emptyList()), Collections.singleton(schema), new ConfigurationProperties(new Properties()));
-        database.invalidateBindings();
+        database.onReplaced(null);
         ShardingSphereDatabase actual = database.copyIfBindingsInvalidated();
         assertTrue(table.isBindingInvalidated());
         assertThat(schema.getTable("foo_tbl"), sameInstance(table));

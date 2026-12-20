@@ -17,7 +17,11 @@
 
 package org.apache.shardingsphere.infra.binder.context.statement;
 
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.segment.table.TablesContext;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
+import org.apache.shardingsphere.infra.exception.kernel.metadata.StaleStatementMetadataException;
+import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 
 /**
@@ -38,4 +42,14 @@ public interface SQLStatementContext {
      * @return tables context
      */
     TablesContext getTablesContext();
+    
+    /**
+     * Reject a statement whose bound table has changed since preparation.
+     */
+    @HighFrequencyInvocation
+    default void checkMetadata() {
+        for (ShardingSphereTable each : getTablesContext().getBoundTables()) {
+            ShardingSpherePreconditions.checkState(!each.isBindingInvalidated(), StaleStatementMetadataException::new);
+        }
+    }
 }

@@ -277,23 +277,15 @@ class ShardingSphereMetaDataTest {
     }
     
     @Test
-    void assertPutDatabaseWithCaseDistinctNames() {
+    void assertDropDatabaseOnlyInvalidatesMatchingBindings() {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereTable unrelated = new ShardingSphereTable("bar_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         ShardingSphereMetaData metaData = createMetaData(postgreSQLDatabaseType, createBindingDatabase("foo_db", table));
-        metaData.putDatabase(createBindingDatabase("Foo_Db", new ShardingSphereTable("bar_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList())));
-        assertThat(metaData.getAllDatabases().size(), is(2));
+        metaData.putDatabase(createBindingDatabase("Foo_Db", unrelated));
         assertFalse(table.isBindingInvalidated());
-    }
-    
-    @Test
-    void assertDropDatabaseWithBindings() {
-        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereTable unrelatedTable = new ShardingSphereTable("bar_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Arrays.asList(createBindingDatabase("foo_db", table), createBindingDatabase("bar_db", unrelatedTable)),
-                new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()));
-        metaData.dropDatabase("FOO_DB");
+        metaData.dropDatabase("foo_db");
         assertTrue(table.isBindingInvalidated());
-        assertFalse(unrelatedTable.isBindingInvalidated());
+        assertFalse(unrelated.isBindingInvalidated());
     }
     
     @Test
@@ -306,29 +298,17 @@ class ShardingSphereMetaDataTest {
     }
     
     @Test
-    void assertInheritBindingsWithSameMetaData() {
-        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereMetaData metaData = createMetaData(postgreSQLDatabaseType, createBindingDatabase("foo_db", table));
-        metaData.inheritBindings(metaData);
-        assertFalse(table.isBindingInvalidated());
+    void assertCopyOnlyInvalidatedDatabase() {
+        ShardingSphereTable stale = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereMetaData snapshot = createMetaData(postgreSQLDatabaseType, createBindingDatabase("foo_db", stale));
+        snapshot.getDatabase("foo_db").onReplaced(null);
+        ShardingSphereTable valid = new ShardingSphereTable("bar_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereDatabase other = createBindingDatabase("bar_db", valid);
+        snapshot.putDatabase(other);
+        ShardingSphereMetaData copy = snapshot.copyIfBindingsInvalidated();
+        assertThat(copy.getDatabase("bar_db"), sameInstance(other));
+        assertFalse(valid.isBindingInvalidated());
+        assertTrue(stale.isBindingInvalidated());
+        assertFalse(copy.getDatabase("foo_db").getSchema("foo_schema").getTable("foo_tbl").isBindingInvalidated());
     }
-    
-    @Test
-    void assertCopyIfBindingsInvalidatedPreservesUnchangedDatabases() {
-        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereDatabase database = createBindingDatabase("foo_db", table);
-        ShardingSphereTable unrelatedTable = new ShardingSphereTable("bar_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereDatabase unrelatedDatabase = createBindingDatabase("bar_db", unrelatedTable);
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Arrays.asList(database, unrelatedDatabase),
-                new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()), postgreSQLDatabaseType);
-        assertThat(metaData.copyIfBindingsInvalidated(), sameInstance(metaData));
-        database.invalidateBindings();
-        ShardingSphereMetaData actual = metaData.copyIfBindingsInvalidated();
-        assertThat(actual.getDatabase("bar_db"), sameInstance(unrelatedDatabase));
-        assertThat(database.getSchema("foo_schema").getTable("foo_tbl"), sameInstance(table));
-        assertTrue(table.isBindingInvalidated());
-        assertFalse(actual.getDatabase("foo_db").getSchema("foo_schema").getTable("foo_tbl").isBindingInvalidated());
-        assertFalse(unrelatedTable.isBindingInvalidated());
-    }
-    
 }

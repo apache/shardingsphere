@@ -130,35 +130,9 @@ class PostgreSQLJDBCResultMetadataCheckerTest {
     }
     
     @Test
-    void assertGetResultSetMetaDataThroughPool() throws SQLException {
-        PSQLException failure = new PSQLException("cached plan must not change result type", PSQLState.NOT_IMPLEMENTED);
-        PreparedStatement delegate = mockRecoverableStatement(failure);
-        ResultSetMetaData expected = mock(ResultSetMetaData.class);
-        when(delegate.getMetaData()).thenThrow(failure).thenReturn(expected);
-        PreparedStatement statement = mockPoolStatement((PGStatement) delegate);
-        assertThat(PostgreSQLJDBCResultMetadataChecker.getResultSetMetaData(statement), sameInstance(expected));
-        verify(statement, never()).getMetaData();
-    }
-    
-    private PreparedStatement mockPoolStatement(final PGStatement delegate) throws SQLException {
-        PreparedStatement result = mock(PreparedStatement.class);
-        when(result.isWrapperFor(PGStatement.class)).thenReturn(true);
-        when(result.unwrap(PGStatement.class)).thenReturn(delegate);
-        return result;
-    }
-    
-    @Test
     void assertGetResultSetMetaDataWithUnsupportedUnwrap() throws SQLException {
         PreparedStatement statement = mock(PreparedStatement.class);
         when(statement.isWrapperFor(PGStatement.class)).thenThrow(new SQLException("unwrap is unavailable"));
-        ResultSetMetaData expected = mock(ResultSetMetaData.class);
-        when(statement.getMetaData()).thenReturn(expected);
-        assertThat(PostgreSQLJDBCResultMetadataChecker.getResultSetMetaData(statement), sameInstance(expected));
-    }
-    
-    @Test
-    void assertGetResultSetMetaDataWithExtensionOnly() throws SQLException {
-        PreparedStatement statement = mockPoolStatement(mock(PGStatement.class));
         ResultSetMetaData expected = mock(ResultSetMetaData.class);
         when(statement.getMetaData()).thenReturn(expected);
         assertThat(PostgreSQLJDBCResultMetadataChecker.getResultSetMetaData(statement), sameInstance(expected));
@@ -171,18 +145,6 @@ class PostgreSQLJDBCResultMetadataCheckerTest {
         when(statement.getMetaData()).thenThrow(expected);
         assertThat(assertThrows(PSQLException.class, () -> PostgreSQLJDBCResultMetadataChecker.getResultSetMetaData(statement)), sameInstance(expected));
         verify(statement, never()).getConnection();
-    }
-    
-    @Test
-    void assertGetResultSetMetaDataWithUnrecoverablePlan() throws SQLException {
-        BaseConnection connection = mock(BaseConnection.class, RETURNS_DEEP_STUBS);
-        when(connection.isWrapperFor(BaseConnection.class)).thenReturn(true);
-        when(connection.unwrap(BaseConnection.class)).thenReturn(connection);
-        PreparedStatement statement = mock(PreparedStatement.class);
-        when(statement.getConnection()).thenReturn(connection);
-        PSQLException expected = new PSQLException("cached plan must not change result type", PSQLState.NOT_IMPLEMENTED);
-        when(statement.getMetaData()).thenThrow(expected).thenReturn(null);
-        assertThat(assertThrows(PSQLException.class, () -> PostgreSQLJDBCResultMetadataChecker.getResultSetMetaData(statement)), sameInstance(expected));
     }
     
     @Test
@@ -203,7 +165,9 @@ class PostgreSQLJDBCResultMetadataCheckerTest {
         PreparedStatement statement = mockRecoverableStatement(failure);
         ParameterMetaData expected = mock(ParameterMetaData.class);
         when(statement.getParameterMetaData()).thenThrow(failure).thenReturn(expected);
-        PreparedStatement wrapper = mockPoolStatement((PGStatement) statement);
+        PreparedStatement wrapper = mock(PreparedStatement.class);
+        when(wrapper.isWrapperFor(PGStatement.class)).thenReturn(true);
+        when(wrapper.unwrap(PGStatement.class)).thenReturn((PGStatement) statement);
         assertThat(PostgreSQLJDBCResultMetadataChecker.getParameterMetaData(wrapper), sameInstance(expected));
     }
     

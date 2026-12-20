@@ -115,12 +115,12 @@ class IdentifierIndexTest {
     }
     
     @Test
-    void assertGetByActualNameWithNormalizedLookup() {
+    void assertGetExactValuesWithNormalizedLookup() {
         IdentifierIndex<String> index = new IdentifierIndex<>(new DatabaseIdentifierContext(new IdentifierCasePolicySet(createPostgreSQLRule())), IdentifierScope.TABLE);
         index.put("Foo", "value_1");
         index.put("foo", "value_2");
-        assertThat(index.getByActualName("Foo"), is("value_1"));
-        assertNull(index.getByActualName("FOO"));
+        assertThat(index.getExactValues().get("Foo"), is("value_1"));
+        assertNull(index.getExactValues().get("FOO"));
     }
     
     @Test

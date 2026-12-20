@@ -91,12 +91,12 @@ public final class Portal {
     public Portal(final String name, final PostgreSQLServerPreparedStatement preparedStatement, final List<Object> params, final List<PostgreSQLValueFormat> resultFormats,
                   final ProxyDatabaseConnectionManager databaseConnectionManager) throws SQLException {
         this.name = name;
-        sqlStatement = preparedStatement.getSqlStatementContext().getSqlStatement();
+        sqlStatementContext = preparedStatement.getSqlStatementContext();
+        sqlStatementContext.checkMetadata();
+        sqlStatement = sqlStatementContext.getSqlStatement();
         this.resultFormats = resultFormats;
         this.databaseConnectionManager = databaseConnectionManager;
         String databaseName = databaseConnectionManager.getConnectionSession().getCurrentDatabaseName();
-        sqlStatementContext = preparedStatement.getSqlStatementContext();
-        sqlStatementContext.getTablesContext().checkMetadata();
         if (sqlStatementContext instanceof ParameterAware) {
             ((ParameterAware) sqlStatementContext).bindParameters(params);
         }
@@ -112,7 +112,7 @@ public final class Portal {
      * @throws SQLException SQL exception
      */
     public void bind() throws SQLException {
-        sqlStatementContext.getTablesContext().checkMetadata();
+        sqlStatementContext.checkMetadata();
         responseHeader = proxyBackendHandler.execute();
     }
     

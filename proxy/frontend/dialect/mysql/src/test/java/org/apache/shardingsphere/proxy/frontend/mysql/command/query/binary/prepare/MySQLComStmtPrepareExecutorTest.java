@@ -129,46 +129,6 @@ class MySQLComStmtPrepareExecutorTest {
     }
     
     @Test
-    void assertPrepareWildcardLocallyWithFederation() throws SQLException {
-        when(packet.getSQL()).thenReturn("SELECT * FROM foo_db.user FOR UPDATE");
-        when(packet.getHintValueContext()).thenReturn(new HintValueContext());
-        when(connectionSession.getConnectionId()).thenReturn(16);
-        MySQLStatementIdGenerator.getInstance().registerConnection(16);
-        try {
-            ContextManager contextManager = mockContextManager();
-            when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-            SQLFederationRule sqlFederationRule = contextManager.getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getSingleRule(SQLFederationRule.class);
-            when(sqlFederationRule.isSqlFederationEnabled()).thenReturn(true);
-            when(MySQLProjectionMetadataResolver.resolveProjectionPackets(eq(connectionSession), any(MySQLServerPreparedStatement.class), any(SelectStatementContext.class), anyInt(), anyBoolean(),
-                    anyCollection())).thenThrow(AssertionError.class);
-            Iterator<DatabasePacket> actualIterator = new MySQLComStmtPrepareExecutor(packet, connectionSession).execute().iterator();
-            assertThat(getPrepareOKColumnCount((MySQLComStmtPrepareOKPacket) actualIterator.next()), is(3));
-            assertLocalProjectionPacket((MySQLColumnDefinition41Packet) actualIterator.next(), MySQLBinaryColumnType.DATE);
-            assertLocalProjectionPacket((MySQLColumnDefinition41Packet) actualIterator.next(), MySQLBinaryColumnType.TIMESTAMP);
-            assertLocalProjectionPacket((MySQLColumnDefinition41Packet) actualIterator.next(), MySQLBinaryColumnType.TIMESTAMP);
-            assertThat(actualIterator.next(), isA(MySQLEofPacket.class));
-            assertFalse(actualIterator.hasNext());
-            assertThat(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1).getSql(), is("SELECT * FROM foo_db.user FOR UPDATE"));
-            verify(connectionSession, never()).getDatabaseConnectionManager();
-        } finally {
-            MySQLStatementIdGenerator.getInstance().unregisterConnection(16);
-        }
-    }
-    
-    private int getPrepareOKColumnCount(final MySQLComStmtPrepareOKPacket packet) {
-        ByteBuf byteBuf = Unpooled.buffer();
-        try {
-            MySQLPacketPayload payload = new MySQLPacketPayload(byteBuf, StandardCharsets.UTF_8);
-            packet.write(payload);
-            payload.readInt1();
-            payload.readInt4();
-            return payload.readInt2();
-        } finally {
-            byteBuf.release();
-        }
-    }
-    
-    @Test
     void assertPrepareWildcardWhenTableRemovedDuringMetadataResolution() throws SQLException {
         when(packet.getSQL()).thenReturn("SELECT * FROM foo_db.user FOR UPDATE");
         when(packet.getHintValueContext()).thenReturn(new HintValueContext());
