@@ -188,7 +188,7 @@ class GlobalClockTransactionHookTest {
         when(globalClockProvider.getCurrentTimestamp()).thenThrow(IllegalStateException.class);
         when(DatabaseTypedSPILoader.findService(GlobalClockTransactionExecutor.class, databaseType)).thenReturn(Optional.of(globalClockTransactionExecutor));
         assertThrows(IllegalStateException.class, () -> transactionHook.beforeCommit(rule, databaseType, Collections.emptyList(), transactionContext));
-        verify(globalClockProvider).unlock();
+        verify(globalClockProvider, never()).unlock();
     }
     
     @Test
@@ -200,7 +200,7 @@ class GlobalClockTransactionHookTest {
         when(DatabaseTypedSPILoader.findService(GlobalClockTransactionExecutor.class, databaseType)).thenReturn(Optional.of(globalClockTransactionExecutor));
         doThrow(SQLException.class).when(globalClockTransactionExecutor).sendCommitTimestamp(Collections.emptyList(), 10L);
         assertThrows(SQLException.class, () -> transactionHook.beforeCommit(rule, databaseType, Collections.emptyList(), transactionContext));
-        verify(globalClockProvider).unlock();
+        verify(globalClockProvider, never()).unlock();
     }
     
     @Test

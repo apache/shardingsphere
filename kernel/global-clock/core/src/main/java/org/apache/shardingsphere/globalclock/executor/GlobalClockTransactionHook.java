@@ -90,15 +90,7 @@ public final class GlobalClockTransactionHook implements TransactionHook<GlobalC
         Optional<GlobalClockProvider> globalClockProvider = rule.getGlobalClockProvider();
         Preconditions.checkState(globalClockProvider.isPresent());
         ShardingSpherePreconditions.checkState(globalClockProvider.get().tryLock(COMMIT_LOCK_TIMEOUT_MILLIS), () -> new GlobalClockCommitLockTimeoutException(COMMIT_LOCK_TIMEOUT_MILLIS));
-        boolean isCommitTimestampSent = false;
-        try {
-            globalClockTransactionExecutor.get().sendCommitTimestamp(connections, globalClockProvider.get().getCurrentTimestamp());
-            isCommitTimestampSent = true;
-        } finally {
-            if (!isCommitTimestampSent) {
-                globalClockProvider.get().unlock();
-            }
-        }
+        globalClockTransactionExecutor.get().sendCommitTimestamp(connections, globalClockProvider.get().getCurrentTimestamp());
     }
     
     @HighFrequencyInvocation

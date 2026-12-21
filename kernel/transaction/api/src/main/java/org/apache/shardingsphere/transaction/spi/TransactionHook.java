@@ -80,7 +80,7 @@ public interface TransactionHook<T extends ShardingSphereRule> extends OrderedSP
     
     /**
      * Process before committing the transaction.
-     * If any hook throws an exception, the transaction is rolled back and {@code afterRollback} is called instead of {@code afterCommit}.
+     * If any hook throws an exception, the transaction is rolled back and {@code afterRollback} of every hook is called instead of {@code afterCommit}.
      *
      * @param rule rule
      * @param databaseType database type
