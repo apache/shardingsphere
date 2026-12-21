@@ -19,7 +19,6 @@ package org.apache.shardingsphere.database.protocol.firebird.packet.command.quer
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
-import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.firebirdsql.gds.BlrConstants;
 import org.junit.jupiter.api.Test;
@@ -111,14 +110,6 @@ class FirebirdParseBatchBlrTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("blobFieldArguments")
-    void assertParseRejectsBlob(final String name, final byte[] fieldBlr) {
-        ByteBuf blr = createBlr(BlrConstants.blr_version5, fieldBlr, 2);
-        DatabaseProtocolException actual = assertThrows(DatabaseProtocolException.class, () -> FirebirdParseBatchBlr.parse(blr, blr.readableBytes()));
-        assertThat(actual.getMessage(), is("BLOB fields are not supported in Firebird batch operations"));
-    }
-    
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("blobFieldArguments")
     void assertParseForFramingAcceptsBlobStructurally(final String name, final byte[] fieldBlr, final int expectedScale) {
         ByteBuf blr = createBlr(BlrConstants.blr_version5, fieldBlr, 2);
         FirebirdParseBatchBlr actual = FirebirdParseBatchBlr.parseForFraming(blr, blr.readableBytes());
@@ -135,6 +126,8 @@ class FirebirdParseBatchBlrTest {
                 Arguments.of("short", BlrConstants.blr_version5, field(BlrConstants.blr_short, -1), FirebirdBinaryColumnType.SHORT, 2, -1, 4, 4),
                 Arguments.of("long", BlrConstants.blr_version5, field(BlrConstants.blr_long, -2), FirebirdBinaryColumnType.LONG, 4, -2, 6, 4),
                 Arguments.of("int64", BlrConstants.blr_version5, field(BlrConstants.blr_int64, -3), FirebirdBinaryColumnType.INT64, 8, -3, 10, 8),
+                Arguments.of("blob2", BlrConstants.blr_version5, field(BlrConstants.blr_blob2, 0, 0, 0, 0), FirebirdBinaryColumnType.BLOB, 8, 0, 10, 8),
+                Arguments.of("quad", BlrConstants.blr_version5, field(BlrConstants.blr_quad, 0), FirebirdBinaryColumnType.BLOB, 8, 0, 10, 8),
                 Arguments.of("int128", BlrConstants.blr_version5, field(BlrConstants.blr_int128, -4), FirebirdBinaryColumnType.INT128, 16, -4, 18, 16),
                 Arguments.of("float", BlrConstants.blr_version5, field(BlrConstants.blr_float), FirebirdBinaryColumnType.FLOAT, 4, 0, 6, 4),
                 Arguments.of("date", BlrConstants.blr_version5, field(BlrConstants.blr_sql_date), FirebirdBinaryColumnType.DATE, 4, 0, 6, 4),
@@ -147,8 +140,9 @@ class FirebirdParseBatchBlrTest {
     
     private static Stream<Arguments> blobFieldArguments() {
         return Stream.of(
-                Arguments.of("blob2", new byte[]{(byte) BlrConstants.blr_blob2, 0, 0, 0, 0, (byte) BlrConstants.blr_short, 0}, 0),
-                Arguments.of("quad", new byte[]{(byte) BlrConstants.blr_quad, -3, (byte) BlrConstants.blr_short, 0}, -3));
+                Arguments.of("blob2", field(BlrConstants.blr_blob2, 0, 0, 0, 0), 0),
+                Arguments.of("quad", field(BlrConstants.blr_quad, 0), 0),
+                Arguments.of("scaled_quad", field(BlrConstants.blr_quad, -3), -3));
     }
     
     private static Stream<Arguments> invalidTerminatorArguments() {

@@ -27,7 +27,6 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchParameterVersionException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchStatementTypeException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidStatementHandleException;
-import org.apache.shardingsphere.database.protocol.firebird.err.FirebirdErrorPacketFactory;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchCreateCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchRegistry;
@@ -42,6 +41,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.In
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
 import org.firebirdsql.gds.BlrConstants;
+import org.firebirdsql.jaybird.fb.constants.BatchItems;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -57,7 +57,6 @@ import java.util.Collection;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -257,20 +256,32 @@ class FirebirdBatchCreateCommandExecutorTest {
     
     @Test
     void assertExecuteWhenBatchBlrContainsBlob() {
+        mockBlobBatch(Unpooled.EMPTY_BUFFER);
+        new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute();
+        FirebirdBatchStatement actual = FirebirdBatchRegistry.getInstance().getBatchStatement(CONNECTION_ID, STATEMENT_ID);
+        assertThat(actual.getColumnDescriptors().get(0).getType(), is(FirebirdBinaryColumnType.BLOB));
+    }
+    
+    private void mockBlobBatch(final ByteBuf batchParamsBuffer) {
         mockPreparedStatement();
         when(packet.getBatchBlr()).thenReturn(createBlobBatchBlr());
-        DatabaseProtocolException actual = assertThrows(DatabaseProtocolException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
-        assertThat(actual.getMessage(), is("BLOB fields are not supported in Firebird batch operations"));
-        assertNull(FirebirdBatchRegistry.getInstance().getBatchStatement(CONNECTION_ID, STATEMENT_ID));
+        when(packet.getBatchMessageLength()).thenReturn(10L);
+        when(packet.getBatchParametersBuffer()).thenReturn(batchParamsBuffer);
     }
     
     @Test
-    void assertBlobBatchCreateProducesFirebirdErrorResponseWithoutClosingChannel() {
-        mockPreparedStatement();
-        when(packet.getBatchBlr()).thenReturn(createBlobBatchBlr());
-        DatabaseProtocolException cause = assertThrows(DatabaseProtocolException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
-        FirebirdGenericResponsePacket errorPacket = (FirebirdGenericResponsePacket) FirebirdErrorPacketFactory.newInstance(cause);
-        assertThat(errorPacket.getErrorMessage(), containsString("BLOB fields are not supported in Firebird batch operations"));
+    void assertExecuteWithBlobNoneAndRecordCounts() {
+        mockBlobBatch(createBatchParametersBuffer(TAG_BLOB_POLICY, BLOB_NONE).writeByte(TAG_RECORD_COUNTS).writeIntLE(4).writeIntLE(1));
+        new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute();
+        assertTrue(FirebirdBatchRegistry.getInstance().getBatchStatement(CONNECTION_ID, STATEMENT_ID).isRecordCounts());
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(ints = {BatchItems.BLOB_ID_ENGINE, BatchItems.BLOB_ID_USER, BatchItems.BLOB_STREAM})
+    void assertExecuteWithUnsupportedBlobPolicy(final int policy) {
+        mockBlobBatch(createBatchParametersBuffer(TAG_BLOB_POLICY, policy));
+        DatabaseProtocolException actual = assertThrows(DatabaseProtocolException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
+        assertThat(actual.getMessage(), is("BLOB policy is not supported in Firebird batch operations"));
         assertNull(FirebirdBatchRegistry.getInstance().getBatchStatement(CONNECTION_ID, STATEMENT_ID));
     }
     
@@ -305,13 +316,6 @@ class FirebirdBatchCreateCommandExecutorTest {
     void assertParseBatchParametersWithDisabledMultiError() {
         FirebirdBatchCreateCommandExecutor.BatchParameters actual = FirebirdBatchCreateCommandExecutor.BatchParameters.parse(createBatchParametersBuffer(TAG_MULTIERROR, 0));
         assertFalse(actual.isMultiError());
-    }
-    
-    @Test
-    void assertParseBatchParametersWithBlobPolicy() {
-        DatabaseProtocolException actual = assertThrows(DatabaseProtocolException.class,
-                () -> FirebirdBatchCreateCommandExecutor.BatchParameters.parse(createBatchParametersBuffer(TAG_BLOB_POLICY, BLOB_NONE)));
-        assertThat(actual.getMessage(), is("BLOB policy is not supported in Firebird batch operations"));
     }
     
     @Test

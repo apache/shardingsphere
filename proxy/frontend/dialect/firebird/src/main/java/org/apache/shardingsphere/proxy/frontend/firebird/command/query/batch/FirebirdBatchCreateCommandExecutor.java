@@ -37,6 +37,7 @@ import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdServerPreparedStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
+import org.firebirdsql.jaybird.fb.constants.BatchItems;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -132,8 +133,8 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
                 } else if (TAG_BUFFER_BYTES_SIZE == tag) {
                     bufferSize = getBufferSize(readIntegerValue(reader, tag, valueLength));
                 } else if (TAG_BLOB_POLICY == tag) {
-                    // TODO Support BLOB policy after implementing the Firebird batch BLOB subprotocol.
-                    throw new DatabaseProtocolException("BLOB policy is not supported in Firebird batch operations");
+                    int blobPolicy = readIntegerValue(reader, tag, valueLength);
+                    ShardingSpherePreconditions.checkState(BatchItems.BLOB_NONE == blobPolicy, () -> new DatabaseProtocolException("BLOB policy is not supported in Firebird batch operations"));
                 } else {
                     reader.skipBytes(valueLength);
                 }
