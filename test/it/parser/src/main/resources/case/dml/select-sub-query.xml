@@ -944,6 +944,31 @@
         </from>
     </select>
     
+    <select sql-case-id="select_sub_query_with_top_and_column_alias">
+        <projections start-index="7" stop-index="41">
+            <column-projection name="AccountID" start-index="7" stop-index="41" start-delimiter="[" end-delimiter="]" alias="AccountID">
+                <owner name="Limit1" start-index="7" stop-index="14" start-delimiter="[" end-delimiter="]"/>
+            </column-projection>
+        </projections>
+        <from>
+            <subquery-table alias="Limit1" start-index="48" stop-index="117">
+                <subquery>
+                    <select>
+                        <projections start-index="56" stop-index="89">
+                            <top-projection start-index="56" stop-index="62">
+                                <top-value value="1" start-index="61" stop-index="61"/>
+                            </top-projection>
+                            <column-projection name="AccountID" start-index="64" stop-index="89" start-delimiter="[" end-delimiter="]" alias="AccountID"/>
+                        </projections>
+                        <from>
+                            <simple-table name="Account" start-index="96" stop-index="104" start-delimiter="[" end-delimiter="]"/>
+                        </from>
+                    </select>
+                </subquery>
+            </subquery-table>
+        </from>
+    </select>
+    
     <select sql-case-id="select_sub_query_with_rownumber">
         <projections start-index="7" stop-index="7">
             <shorthand-projection start-index="7" stop-index="7" />
