@@ -408,6 +408,46 @@ class ProxyDatabaseConnectionManagerTest {
     }
     
     @Test
+    void assertGetCachedConnectionsAndFailedToReplayDirtySessionVariablesWithTableLocked() throws SQLException {
+        connectionSession.getRequiredSessionVariableRecorder().setVariable("key", "value");
+        when(connectionSession.getProtocolType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
+        TransactionStatus transactionStatus = new TransactionStatus();
+        transactionStatus.setTableLocked(true);
+        transactionStatus.setTableLockedDataSourceNames(Collections.singleton("ds1"));
+        when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
+        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
+        when(connection.getMetaData().getDatabaseProductName()).thenReturn("PostgreSQL");
+        SQLException expectedException = new SQLException("");
+        when(connection.createStatement().execute("SET key=value")).thenThrow(expectedException);
+        databaseConnectionManager.getCachedConnections().put("foo_db.ds1", connection);
+        databaseConnectionManager.markSessionVariablesDirty();
+        assertThat(assertThrows(SQLException.class,
+                () -> databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.CONNECTION_STRICTLY)), is(expectedException));
+        verify(connection.createStatement()).execute("UNLOCK TABLES");
+        verify(connection).close();
+        assertThat(databaseConnectionManager.getConnectionSize(), is(0));
+    }
+    
+    @Test
+    void assertGetCachedConnectionsAndFailedToUnlockDroppedConnections() throws SQLException {
+        connectionSession.getRequiredSessionVariableRecorder().setVariable("key", "value");
+        when(connectionSession.getProtocolType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
+        TransactionStatus transactionStatus = new TransactionStatus();
+        transactionStatus.setTableLocked(true);
+        transactionStatus.setTableLockedDataSourceNames(Collections.singleton("ds1"));
+        when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
+        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
+        when(connection.getMetaData().getDatabaseProductName()).thenReturn("PostgreSQL");
+        when(connection.createStatement().execute("SET key=value")).thenThrow(new SQLException(""));
+        when(connection.createStatement().execute("UNLOCK TABLES")).thenThrow(new SQLException(""));
+        databaseConnectionManager.getCachedConnections().put("foo_db.ds1", connection);
+        databaseConnectionManager.markSessionVariablesDirty();
+        assertThrows(SQLException.class, () -> databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.CONNECTION_STRICTLY));
+        verify(connection).abort(any());
+        assertThat(databaseConnectionManager.getConnectionSize(), is(0));
+    }
+    
+    @Test
     void assertGetConnectionsWithEmptyConnectionAndSessionVariables() throws SQLException {
         connectionSession.getRequiredSessionVariableRecorder().setVariable("key", "value");
         when(backendDataSource.getConnections(anyString(), anyString(), eq(1), any(), any())).thenReturn(Collections.emptyList());

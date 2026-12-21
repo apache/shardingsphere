@@ -202,6 +202,14 @@ class ProxyBackendHandlerFactoryTest {
     }
     
     @Test
+    void assertNewInstanceWithUnlockTableWhenTableNotLocked() throws SQLException {
+        String sql = "UNLOCK TABLES";
+        SQLStatement sqlStatement = ProxySQLComQueryParser.parse(sql, databaseType, connectionSession);
+        ProxyBackendHandler actual = ProxyBackendHandlerFactory.newInstance(databaseType, sql, sqlStatement, connectionSession, new HintValueContext());
+        assertThat(actual, isA(DatabaseUnlockBackendHandler.class));
+    }
+    
+    @Test
     void assertNewInstanceWithUnlockInstanceWhenTableLocked() throws SQLException {
         when(connectionSession.getTransactionStatus().isTableLocked()).thenReturn(true);
         String sql = "UNLOCK INSTANCE";

@@ -19,6 +19,7 @@ package org.apache.shardingsphere.sharding.route.engine.type;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
@@ -84,10 +85,14 @@ public final class ShardingRouteEngineFactory {
         if (sqlStatement instanceof DCLStatement) {
             return getDCLRouteEngine(database, sqlStatementContext, logicTableNames);
         }
-        if (sqlStatement instanceof LockStatement) {
+        if (sqlStatement instanceof LockStatement && isMySQLFamilyDatabase(sqlStatement.getDatabaseType())) {
             return new ShardingTableBroadcastRouteEngine(database, sqlStatement, logicTableNames);
         }
         return getDQLRouteEngine(rule, sqlStatementContext, queryContext, shardingConditions, logicTableNames, props);
+    }
+    
+    private static boolean isMySQLFamilyDatabase(final DatabaseType databaseType) {
+        return "MySQL".equalsIgnoreCase(databaseType.getTrunkDatabaseType().orElse(databaseType).getType());
     }
     
     private static ShardingRouteEngine getDDLRouteEngine(final ShardingSphereDatabase database, final SQLStatement sqlStatement, final Collection<String> logicTableNames) {

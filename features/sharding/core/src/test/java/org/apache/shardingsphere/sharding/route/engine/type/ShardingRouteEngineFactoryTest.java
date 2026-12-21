@@ -169,11 +169,20 @@ class ShardingRouteEngineFactoryTest {
     
     @Test
     void assertNewInstanceForLockStatement() {
-        SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(
-                new LockStatement(databaseType, Collections.singletonList(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("tbl")))), Collections.emptyList()));
+        SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(new LockStatement(TypedSPILoader.getService(DatabaseType.class, "MySQL"),
+                Collections.singletonList(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("tbl")))), Collections.emptyList()));
         QueryContext queryContext = new QueryContext(sqlStatementContext, "", Collections.emptyList(), new HintValueContext(), mockConnectionContext(), mock(ShardingSphereMetaData.class));
         ShardingRouteEngine actual = ShardingRouteEngineFactory.newInstance(shardingRule, database, queryContext, shardingConditions, Collections.singletonList("tbl"), props);
         assertThat(actual, isA(ShardingTableBroadcastRouteEngine.class));
+    }
+    
+    @Test
+    void assertNewInstanceForLockStatementWithNonMySQLDatabase() {
+        SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(new LockStatement(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"),
+                Collections.singletonList(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("tbl")))), Collections.emptyList()));
+        QueryContext queryContext = new QueryContext(sqlStatementContext, "", Collections.emptyList(), new HintValueContext(), mockConnectionContext(), mock(ShardingSphereMetaData.class));
+        ShardingRouteEngine actual = ShardingRouteEngineFactory.newInstance(shardingRule, database, queryContext, shardingConditions, Collections.singletonList("tbl"), props);
+        assertThat(actual, isA(ShardingComplexRouteEngine.class));
     }
     
     @Test

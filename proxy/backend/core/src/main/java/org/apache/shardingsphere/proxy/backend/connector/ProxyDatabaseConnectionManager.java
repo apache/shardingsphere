@@ -169,9 +169,31 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
             synchronized (cachedConnections) {
                 cachedConnections.values().removeAll(replayConnections);
             }
+            releaseDroppedConnections(replayConnections);
             throw ex;
         } finally {
             pendingReplayConnections.removeAll(replayConnections);
+        }
+    }
+    
+    private void releaseDroppedConnections(final Collection<Connection> connections) {
+        if (!connectionSession.getTransactionStatus().isTableLocked()) {
+            for (Connection each : connections) {
+                closeConnection(each);
+            }
+            return;
+        }
+        Collection<SQLException> exceptions = new LinkedList<>();
+        Collection<Connection> failedConnections = new LinkedList<>();
+        for (Connection each : connections) {
+            executeUnlockTables(each, exceptions, failedConnections);
+        }
+        for (Connection each : connections) {
+            if (failedConnections.contains(each)) {
+                abortConnection(each);
+            } else {
+                closeConnection(each);
+            }
         }
     }
     
@@ -188,7 +210,12 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
     private List<Connection> createNewConnections(final String databaseName, final String dataSourceName, final int connectionSize, final ConnectionMode connectionMode) throws SQLException {
         List<Connection> result = ProxyContext.getInstance().getBackendDataSource()
                 .getConnections(databaseName.toLowerCase(), dataSourceName, connectionSize, connectionMode, this::replayTransactionOptions);
-        setSessionVariablesIfNecessary(result);
+        try {
+            setSessionVariablesIfNecessary(result);
+        } catch (final SQLException ex) {
+            releaseConnection(result, ex);
+            throw ex;
+        }
         if (connectionSession.getConnectionContext().getTransactionContext().isTransactionStarted()) {
             for (Connection each : result) {
                 processConnectionPostProcessors(each);
@@ -201,20 +228,15 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
         if (connectionSession.getRequiredSessionVariableRecorder().isEmpty() || connections.isEmpty()) {
             return;
         }
-        try {
-            Optional<String> databaseType = getReplayDatabaseType(connections.iterator().next().getMetaData().getDatabaseProductName());
-            if (!databaseType.isPresent()) {
-                return;
-            }
-            List<String> setSQLs = connectionSession.getRequiredSessionVariableRecorder().toSetSQLs(databaseType.get());
-            if (setSQLs.isEmpty()) {
-                return;
-            }
-            executeSetSessionVariables(connections, setSQLs);
-        } catch (final SQLException ex) {
-            releaseConnection(connections, ex);
-            throw ex;
+        Optional<String> databaseType = getReplayDatabaseType(connections.iterator().next().getMetaData().getDatabaseProductName());
+        if (!databaseType.isPresent()) {
+            return;
         }
+        List<String> setSQLs = connectionSession.getRequiredSessionVariableRecorder().toSetSQLs(databaseType.get());
+        if (setSQLs.isEmpty()) {
+            return;
+        }
+        executeSetSessionVariables(connections, setSQLs);
     }
     
     private Optional<String> getReplayDatabaseType(final String databaseType) {

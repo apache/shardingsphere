@@ -39,8 +39,10 @@ public final class DatabaseUnlockBackendHandler implements DatabaseProxyBackendH
     
     @Override
     public ResponseHeader execute() throws SQLException {
-        commitActiveTransaction();
-        connectionSession.getDatabaseConnectionManager().releaseTableLocksOrThrow();
+        if (connectionSession.getTransactionStatus().isTableLocked()) {
+            commitActiveTransaction();
+            connectionSession.getDatabaseConnectionManager().releaseTableLocksOrThrow();
+        }
         return new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement());
     }
     

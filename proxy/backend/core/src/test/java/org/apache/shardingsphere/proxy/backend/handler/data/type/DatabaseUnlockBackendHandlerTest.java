@@ -45,6 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -73,7 +74,21 @@ class DatabaseUnlockBackendHandlerTest {
     }
     
     @Test
+    void assertExecuteWithoutTableLocks() throws SQLException {
+        SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class);
+        when(sqlStatementContext.getSqlStatement()).thenReturn(mock(SQLStatement.class));
+        when(queryContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
+        try (MockedConstruction<ProxyBackendTransactionManager> mocked = mockConstruction(ProxyBackendTransactionManager.class)) {
+            ResponseHeader actual = databaseUnlockBackendHandler.execute();
+            assertThat(actual, isA(UpdateResponseHeader.class));
+            assertTrue(mocked.constructed().isEmpty());
+            verify(connectionManager, never()).releaseTableLocksOrThrow();
+        }
+    }
+    
+    @Test
     void assertExecute() throws SQLException {
+        transactionStatus.setTableLocked(true);
         SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(mock(SQLStatement.class));
         when(queryContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
@@ -87,6 +102,7 @@ class DatabaseUnlockBackendHandlerTest {
     
     @Test
     void assertExecuteInTransaction() throws SQLException {
+        transactionStatus.setTableLocked(true);
         transactionStatus.setInTransaction(true);
         SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(mock(SQLStatement.class));
@@ -99,7 +115,24 @@ class DatabaseUnlockBackendHandlerTest {
     }
     
     @Test
+    void assertExecuteInTransactionWithoutTableLocks() throws SQLException {
+        transactionStatus.setInTransaction(true);
+        SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class);
+        when(sqlStatementContext.getSqlStatement()).thenReturn(mock(SQLStatement.class));
+        when(queryContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
+        try (MockedConstruction<ProxyBackendTransactionManager> mocked = mockConstruction(ProxyBackendTransactionManager.class)) {
+            databaseUnlockBackendHandler.execute();
+            assertTrue(mocked.constructed().isEmpty());
+            verify(connectionManager, never()).releaseTableLocksOrThrow();
+        }
+    }
+    
+    @Test
     void assertExecuteWithException() throws SQLException {
+        transactionStatus.setTableLocked(true);
+        SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class);
+        when(sqlStatementContext.getSqlStatement()).thenReturn(mock(SQLStatement.class));
+        when(queryContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
         SQLException expected = new SQLException("");
         doThrow(expected).when(connectionManager).releaseTableLocksOrThrow();
         SQLException actual = assertThrows(SQLException.class, () -> databaseUnlockBackendHandler.execute());

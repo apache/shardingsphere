@@ -43,18 +43,4 @@
         <input sql="UNLOCK TABLES" />
         <output sql="UNLOCK TABLES" />
     </rewrite-assertion>
-    <rewrite-assertion id="lock_single_data_node_sharding_table_for_postgresql" db-types="PostgreSQL">
-        <input sql="LOCK TABLE t_order" />
-        <output sql="LOCK TABLE t_order_0" />
-    </rewrite-assertion>
-    <rewrite-assertion id="lock_multi_data_node_sharding_table_for_postgresql" db-types="PostgreSQL">
-        <input sql="LOCK TABLE t_account" />
-        <output sql="LOCK TABLE t_account_0" />
-        <output sql="LOCK TABLE t_account_1" />
-    </rewrite-assertion>
-    <rewrite-assertion id="lock_multi_data_node_and_single_data_node_table_for_postgresql" db-types="PostgreSQL">
-        <input sql="LOCK TABLE t_account, t_order" />
-        <output sql="LOCK TABLE t_account_0, t_order_0" />
-        <output sql="LOCK TABLE t_account_1, t_order_0" />
-    </rewrite-assertion>
 </rewrite-assertions>

@@ -17,11 +17,11 @@ Unsupported SQL:
 
 Distributed table locks:
 
-- `LOCK TABLES` and `UNLOCK TABLES` are supported on MySQL-compatible storage units in ShardingSphere-Proxy, and ShardingSphere-JDBC does not support them because it can not keep the backend connections that hold the locks.
+- `LOCK TABLES` and `UNLOCK TABLES` are supported on MySQL and MariaDB storage units in ShardingSphere-Proxy, while other storage units such as Doris are rejected because they have no table lock semantics; ShardingSphere-JDBC does not support them because it can not keep the backend connections that hold the locks.
 - The Proxy locks every data node of the locked sharding tables and keeps the backend connections of the locked data sources until `UNLOCK TABLES`, `START TRANSACTION` or the session ends, and statements that access tables are only executed on these connections.
-- While tables are locked, statements without tables still work, while statements routed to data sources that are not locked are rejected.
-- The locked session follows MySQL transaction semantics: `LOCK TABLES` commits the active transaction, an explicit `START TRANSACTION` releases the locks, and a session that holds the locks can not start XA/BASE transactions implicitly.
-- PostgreSQL `LOCK TABLE` keeps its transaction-scoped behavior and is rejected when the current routing can not cover every data node of the locked tables.
+- While tables are locked, statements without tables still work, while statements routed to data sources that are not locked are rejected; only tables of the current logic database can be locked, and cross-database references are rejected.
+- The locked session follows MySQL transaction semantics: `LOCK TABLES` commits the active transaction, an explicit `START TRANSACTION` releases the locks, and a session that holds the locks can not start XA/BASE transactions implicitly; `UNLOCK TABLES` without table locks succeeds directly without committing a transaction.
+- PostgreSQL `LOCK TABLE` is out of the scope of this feature.
 
 Other：
 
