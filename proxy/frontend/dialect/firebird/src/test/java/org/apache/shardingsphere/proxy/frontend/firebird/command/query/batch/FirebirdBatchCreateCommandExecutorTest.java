@@ -111,6 +111,7 @@ class FirebirdBatchCreateCommandExecutorTest {
     @MethodSource("batchStatementArguments")
     void assertExecute(final String name, final SQLStatement sqlStatement) {
         mockPreparedStatement();
+        when(sqlStatement.getParameterCount()).thenReturn(1);
         when(preparedStatement.getSqlStatementContext().getSqlStatement()).thenReturn(sqlStatement);
         when(packet.getBatchBlr()).thenReturn(createBatchBlr());
         when(packet.getBatchMessageLength()).thenReturn(6L);
@@ -141,7 +142,7 @@ class FirebirdBatchCreateCommandExecutorTest {
     
     @Test
     void assertExecuteWithRecordCounts() {
-        mockPreparedStatement();
+        mockParameterizedPreparedStatement();
         when(packet.getBatchBlr()).thenReturn(createBatchBlr());
         when(packet.getBatchMessageLength()).thenReturn(6L);
         when(packet.getBatchParametersBuffer()).thenReturn(createBatchParametersBuffer(TAG_RECORD_COUNTS, 1));
@@ -149,9 +150,14 @@ class FirebirdBatchCreateCommandExecutorTest {
         assertTrue(FirebirdBatchRegistry.getInstance().getBatchStatement(CONNECTION_ID, STATEMENT_ID).isRecordCounts());
     }
     
+    private void mockParameterizedPreparedStatement() {
+        mockPreparedStatement();
+        when(preparedStatement.getSqlStatementContext().getSqlStatement().getParameterCount()).thenReturn(1);
+    }
+    
     @Test
     void assertExecuteWithMultiError() {
-        mockPreparedStatement();
+        mockParameterizedPreparedStatement();
         when(packet.getBatchBlr()).thenReturn(createBatchBlr());
         when(packet.getBatchMessageLength()).thenReturn(6L);
         when(packet.getBatchParametersBuffer()).thenReturn(createBatchParametersBuffer(TAG_MULTIERROR, 1));
@@ -240,16 +246,55 @@ class FirebirdBatchCreateCommandExecutorTest {
         assertThat(FirebirdBatchRegistry.getInstance().getMessageFormat(CONNECTION_ID, STATEMENT_ID).size(), is(1));
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("parameterlessBatchArguments")
+    void assertExecuteWithoutParameters(final String name, final SQLStatement sqlStatement, final ByteBuf batchBlr, final long messageLength, final String batchParamsHex) {
+        mockPreparedStatement();
+        when(preparedStatement.getSqlStatementContext().getSqlStatement()).thenReturn(sqlStatement);
+        when(packet.getBatchBlr()).thenReturn(batchBlr);
+        when(packet.getBatchMessageLength()).thenReturn(messageLength);
+        ByteBuf batchParamsBuffer = Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(batchParamsHex));
+        when(packet.getBatchParametersBuffer()).thenReturn(batchParamsBuffer);
+        assertThrows(BatchParametersRequiredException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
+        assertNull(FirebirdBatchRegistry.getInstance().getBatchStatement(CONNECTION_ID, STATEMENT_ID));
+        assertThat(FirebirdBatchRegistry.getInstance().getMessageFormat(CONNECTION_ID, STATEMENT_ID).size(), is(1));
+        assertThat(batchParamsBuffer.readerIndex(), is(0));
+    }
+    
+    @Test
+    void assertExecuteWithoutParametersAndInvalidParameterVersion() {
+        mockPreparedStatement();
+        when(preparedStatement.getSqlStatementContext().getSqlStatement()).thenReturn(mock(DeleteStatement.class));
+        when(packet.getBatchBlr()).thenReturn(createIntegerBatchBlr());
+        when(packet.getBatchMessageLength()).thenReturn(6L);
+        when(packet.getBatchParametersBuffer()).thenReturn(Unpooled.wrappedBuffer(new byte[]{2}));
+        assertThrows(InvalidBatchParameterVersionException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
+        assertNull(FirebirdBatchRegistry.getInstance().getBatchStatement(CONNECTION_ID, STATEMENT_ID));
+        assertThat(FirebirdBatchRegistry.getInstance().getMessageFormat(CONNECTION_ID, STATEMENT_ID).size(), is(1));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(longs = {0L, 5L, 7L})
+    void assertExecuteWithoutParametersAndInvalidMessageLength(final long messageLength) {
+        mockPreparedStatement();
+        when(preparedStatement.getSqlStatementContext().getSqlStatement()).thenReturn(mock(DeleteStatement.class));
+        when(packet.getBatchBlr()).thenReturn(createIntegerBatchBlr());
+        when(packet.getBatchMessageLength()).thenReturn(messageLength);
+        assertThrows(InvalidBatchMessageFormatException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
+        assertNull(FirebirdBatchRegistry.getInstance().getBatchStatement(CONNECTION_ID, STATEMENT_ID));
+        assertNull(FirebirdBatchRegistry.getInstance().getMessageFormat(CONNECTION_ID, STATEMENT_ID));
+    }
+    
     @Test
     void assertExecuteWhenBatchBlrHasNoFields() {
-        mockPreparedStatement();
+        mockParameterizedPreparedStatement();
         when(packet.getBatchBlr()).thenReturn(createEmptyBatchBlr());
         assertThrows(BatchParametersRequiredException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
     }
     
     @Test
     void assertExecuteWhenMessageLengthMismatched() {
-        mockPreparedStatement();
+        mockParameterizedPreparedStatement();
         when(packet.getBatchBlr()).thenReturn(createBatchBlr());
         when(packet.getBatchMessageLength()).thenReturn(5L);
         assertThrows(InvalidBatchMessageFormatException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
@@ -257,7 +302,7 @@ class FirebirdBatchCreateCommandExecutorTest {
     
     @Test
     void assertExecuteWhenBatchBlrContainsBlob() {
-        mockPreparedStatement();
+        mockParameterizedPreparedStatement();
         when(packet.getBatchBlr()).thenReturn(createBlobBatchBlr());
         DatabaseProtocolException actual = assertThrows(DatabaseProtocolException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
         assertThat(actual.getMessage(), is("BLOB fields are not supported in Firebird batch operations"));
@@ -266,7 +311,7 @@ class FirebirdBatchCreateCommandExecutorTest {
     
     @Test
     void assertBlobBatchCreateProducesFirebirdErrorResponseWithoutClosingChannel() {
-        mockPreparedStatement();
+        mockParameterizedPreparedStatement();
         when(packet.getBatchBlr()).thenReturn(createBlobBatchBlr());
         DatabaseProtocolException cause = assertThrows(DatabaseProtocolException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
         FirebirdGenericResponsePacket errorPacket = (FirebirdGenericResponsePacket) FirebirdErrorPacketFactory.newInstance(cause);
@@ -391,5 +436,15 @@ class FirebirdBatchCreateCommandExecutorTest {
                 Arguments.of("short_wire_integer", createIntegerBatchBlr(), 6L, "01020100000001"),
                 Arguments.of("unknown_tag", createIntegerBatchBlr(), 6L, "01630100000001"),
                 Arguments.of("deferred_integer_option", createIntegerBatchBlr(), 6L, "0101050000000100000000"));
+    }
+    
+    private static Stream<Arguments> parameterlessBatchArguments() {
+        return Stream.of(
+                Arguments.of("delete_record_counts", mock(DeleteStatement.class), createIntegerBatchBlr(), 6L, "01020400000001000000"),
+                Arguments.of("insert_blob_metadata", mock(InsertStatement.class), createBlobBatchBlr(), 10L, "01"),
+                Arguments.of("update_blob_policy", mock(UpdateStatement.class), createIntegerBatchBlr(), 6L, "01040400000000000000"),
+                Arguments.of("delete_short_wire_integer", mock(DeleteStatement.class), createIntegerBatchBlr(), 6L, "01020100000001"),
+                Arguments.of("insert_unknown_tag", mock(InsertStatement.class), createIntegerBatchBlr(), 6L, "01630100000001"),
+                Arguments.of("update_deferred_integer_option", mock(UpdateStatement.class), createIntegerBatchBlr(), 6L, "0101050000000100000000"));
     }
 }
