@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.sharding.algorithm.sharding.mod;
 
 import org.apache.shardingsphere.infra.algorithm.core.exception.AlgorithmInitializationException;
+import org.apache.shardingsphere.infra.datanode.DataNodeInfo;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.sharding.algorithm.sharding.ShardingAutoTableAlgorithmUtils;
 import org.apache.shardingsphere.sharding.api.sharding.ShardingAutoTableAlgorithm;
@@ -28,9 +29,13 @@ import org.apache.shardingsphere.sharding.exception.data.NullShardingValueExcept
 import org.apache.shardingsphere.sharding.exception.data.ShardingValueOffsetException;
 
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.Optional;
 import java.util.Properties;
+import java.util.regex.Pattern;
 
 /**
  * Modulo sharding algorithm.
@@ -44,6 +49,8 @@ public final class ModShardingAlgorithm implements StandardShardingAlgorithm<Com
     private static final String STOP_OFFSET_INDEX_KEY = "stop-offset";
     
     private static final String ZERO_PADDING_KEY = "zero-padding";
+    
+    private static final Pattern INTEGER_PATTERN = Pattern.compile("-?\\d+");
     
     private int shardingCount;
     
@@ -118,13 +125,62 @@ public final class ModShardingAlgorithm implements StandardShardingAlgorithm<Com
     }
     
     private Collection<String> getAvailableTargetNames(final Collection<String> availableTargetNames, final RangeShardingValue<Comparable<?>> shardingValue) {
+        return 0 == startOffset && 0 == stopOffset ? getAvailableTargetNamesWithoutOffset(availableTargetNames, shardingValue) : getAvailableTargetNamesWithOffset(availableTargetNames, shardingValue);
+    }
+    
+    private Collection<String> getAvailableTargetNamesWithoutOffset(final Collection<String> availableTargetNames, final RangeShardingValue<Comparable<?>> shardingValue) {
         Collection<String> result = new LinkedHashSet<>(availableTargetNames.size(), 1F);
         BigInteger lower = new BigInteger(shardingValue.getValueRange().lowerEndpoint().toString());
         BigInteger upper = new BigInteger(shardingValue.getValueRange().upperEndpoint().toString());
         BigInteger shardingCountBigInter = new BigInteger(String.valueOf(shardingCount));
         for (BigInteger i = lower; i.compareTo(upper) <= 0; i = i.add(BigInteger.ONE)) {
-            String shardingResultSuffix = getShardingResultSuffix(String.valueOf(cutShardingValue(i).mod(shardingCountBigInter)));
+            String shardingResultSuffix = getShardingResultSuffix(String.valueOf(i.mod(shardingCountBigInter)));
             ShardingAutoTableAlgorithmUtils.findMatchedTargetName(availableTargetNames, shardingResultSuffix, shardingValue.getDataNodeInfo()).ifPresent(result::add);
+        }
+        return result;
+    }
+    
+    private Collection<String> getAvailableTargetNamesWithOffset(final Collection<String> availableTargetNames, final RangeShardingValue<Comparable<?>> shardingValue) {
+        Comparable<?> lowerEndpoint = shardingValue.getValueRange().lowerEndpoint();
+        Comparable<?> upperEndpoint = shardingValue.getValueRange().upperEndpoint();
+        if (isIntegralNumber(lowerEndpoint) && isIntegralNumber(upperEndpoint)) {
+            return getMatchedTargetNames(availableTargetNames, getEnumeratedShardingValues(getBigInteger(lowerEndpoint), getBigInteger(upperEndpoint)), shardingValue.getDataNodeInfo());
+        }
+        return lowerEndpoint.toString().equals(upperEndpoint.toString())
+                ? getMatchedTargetNames(availableTargetNames, Collections.singleton(lowerEndpoint.toString()), shardingValue.getDataNodeInfo())
+                : availableTargetNames;
+    }
+    
+    private boolean isIntegralNumber(final Comparable<?> value) {
+        return value instanceof Number && getBigInteger(value).toString().equals(value.toString());
+    }
+    
+    private Collection<String> getMatchedTargetNames(final Collection<String> availableTargetNames, final Collection<String> shardingValues, final DataNodeInfo dataNodeInfo) {
+        Collection<String> result = new LinkedHashSet<>(availableTargetNames.size(), 1F);
+        BigInteger shardingCountBigInteger = BigInteger.valueOf(shardingCount);
+        for (String each : shardingValues) {
+            Optional<BigInteger> cutShardingValue = findCutShardingValue(each);
+            if (!cutShardingValue.isPresent()) {
+                return availableTargetNames;
+            }
+            String shardingResultSuffix = getShardingResultSuffix(cutShardingValue.get().mod(shardingCountBigInteger).toString());
+            ShardingAutoTableAlgorithmUtils.findMatchedTargetName(availableTargetNames, shardingResultSuffix, dataNodeInfo).ifPresent(result::add);
+        }
+        return result;
+    }
+    
+    private Optional<BigInteger> findCutShardingValue(final String shardingValue) {
+        if (shardingValue.length() - stopOffset <= startOffset) {
+            return Optional.empty();
+        }
+        String cutShardingValue = shardingValue.substring(startOffset, shardingValue.length() - stopOffset);
+        return INTEGER_PATTERN.matcher(cutShardingValue).matches() ? Optional.of(new BigInteger(cutShardingValue)) : Optional.empty();
+    }
+    
+    private Collection<String> getEnumeratedShardingValues(final BigInteger lower, final BigInteger upper) {
+        Collection<String> result = new ArrayList<>(upper.subtract(lower).intValue() + 1);
+        for (BigInteger each = lower; each.compareTo(upper) <= 0; each = each.add(BigInteger.ONE)) {
+            result.add(each.toString());
         }
         return result;
     }
