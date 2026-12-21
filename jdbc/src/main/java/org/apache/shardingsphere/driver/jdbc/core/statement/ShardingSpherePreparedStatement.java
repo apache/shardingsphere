@@ -360,12 +360,16 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
         String columnName = generatedKey.map(GeneratedKeyContext::getColumnName).orElse(null);
         String generatedKeysColumnName = getGeneratedKeysColumnName(columnName);
         for (PreparedStatement each : statements) {
-            ResultSet resultSet = each.getGeneratedKeys();
-            while (resultSet.next()) {
-                generatedValues.add(GeneratedValueUtils.getGeneratedValue(resultSet, generatedKeysColumnName, columnName));
-            }
+            appendGeneratedValues(each, generatedKeysColumnName, columnName);
         }
         return new GeneratedKeysResultSet(generatedKeysColumnName, generatedValues.iterator(), this);
+    }
+    
+    private void appendGeneratedValues(final PreparedStatement statement, final String generatedKeysColumnName, final String columnName) throws SQLException {
+        ResultSet resultSet = statement.getGeneratedKeys();
+        while (resultSet.next()) {
+            generatedValues.add(GeneratedValueUtils.getGeneratedValue(resultSet, generatedKeysColumnName, columnName));
+        }
     }
     
     private String getGeneratedKeysColumnName(final String columnName) {
@@ -435,10 +439,7 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
         String columnName = generatedKey.map(GeneratedKeyContext::getColumnName).orElse(null);
         String generatedKeysColumnName = getGeneratedKeysColumnName(columnName);
         for (PreparedStatement each : statements) {
-            ResultSet resultSet = each.getGeneratedKeys();
-            while (resultSet.next()) {
-                generatedValues.add(GeneratedValueUtils.getGeneratedValue(resultSet, generatedKeysColumnName, columnName));
-            }
+            appendGeneratedValues(each, generatedKeysColumnName, columnName);
         }
         currentBatchGeneratedKeysResultSet = new GeneratedKeysResultSet(generatedKeysColumnName, generatedValues.iterator(), this);
         statements.clear();

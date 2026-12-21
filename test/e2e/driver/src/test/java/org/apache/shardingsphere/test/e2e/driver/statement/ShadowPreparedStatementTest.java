@@ -182,6 +182,35 @@ class ShadowPreparedStatementTest extends AbstractShadowDriverTest {
         }
     }
     
+    @Test
+    void assertInsertBatchPreservesOrderAcrossNonRepeatingSplitShapesCase() throws SQLException {
+        try (
+                Connection connection = getShadowDataSource().getConnection();
+                PreparedStatement preparedStatement = connection.prepareStatement(BATCH_UPSERT_SQL)) {
+            setBatchUpsertParameters(preparedStatement, 1, "one", 2, "one", "one");
+            preparedStatement.addBatch();
+            setBatchUpsertParameters(preparedStatement, 2, "two", 3, "two", "two");
+            preparedStatement.addBatch();
+            setBatchUpsertParameters(preparedStatement, 2, "three", 3, "three", "three");
+            preparedStatement.addBatch();
+            assertThat(preparedStatement.executeBatch().length, is(3));
+        }
+        try (
+                Connection connection = getActualDataSources().get("shadow_jdbc_0").getConnection();
+                Statement statement = connection.createStatement();
+                ResultSet resultSet = statement.executeQuery("SELECT plain_pwd FROM t_encrypt WHERE id = 2")) {
+            assertTrue(resultSet.next());
+            assertThat(resultSet.getString(1), is("three"));
+        }
+        try (
+                Connection connection = getActualDataSources().get("shadow_jdbc_1").getConnection();
+                Statement statement = connection.createStatement();
+                ResultSet resultSet = statement.executeQuery("SELECT plain_pwd FROM t_encrypt WHERE id = 1")) {
+            assertTrue(resultSet.next());
+            assertThat(resultSet.getString(1), is("one"));
+        }
+    }
+    
     private void setBatchUpsertParameters(final PreparedStatement preparedStatement, final int firstId, final String firstPlain,
                                           final int secondId, final String secondPlain, final String updatedPlain) throws SQLException {
         preparedStatement.setObject(1, firstId);

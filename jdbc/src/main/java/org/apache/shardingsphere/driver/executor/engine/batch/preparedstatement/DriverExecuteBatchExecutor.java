@@ -47,14 +47,11 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.Set;
+import java.util.Objects;
 
 /**
  * Driver execute batch executor.
@@ -142,19 +139,31 @@ public final class DriverExecuteBatchExecutor {
         for (int i = 0; i < insertValueSplits.size(); i++) {
             sqlStatementContexts.add(sqlStatementContext);
         }
-        return new DriverTransactionalExecutor(connection).execute(database, sqlStatementContext.getSqlStatement(), batchPreparedStatementExecutor.getBatchExecutionUnits().size() > 1,
+        return new DriverTransactionalExecutor(connection).execute(database, sqlStatementContext.getSqlStatement(), isMultiExecutionUnits(),
                 () -> doExecuteBatch(database, statementOption, generatedValues, addCallback, replayCallback, generatedKeyCallback, sqlStatementContexts));
+    }
+    
+    private boolean isMultiExecutionUnits() {
+        if (canUseGroupedExecution()) {
+            return batchPreparedStatementExecutor.getBatchExecutionUnits().size() > 1;
+        }
+        return batchExecutionContexts.size() > 1 || batchExecutionContexts.stream().anyMatch(each -> each.getExecutionUnits().size() > 1);
     }
     
     private int[] doExecuteBatch(final ShardingSphereDatabase database, final StatementOption statementOption, final Collection<Comparable<?>> generatedValues,
                                  final StatementAddCallback addCallback, final PreparedStatementParametersReplayCallback replayCallback,
                                  final GeneratedKeyCallback generatedKeyCallback, final Collection<SQLStatementContext> sqlStatementContexts) throws SQLException {
-        if (hasInterleavedSQLShape()) {
+        if (!canUseGroupedExecution()) {
             return doExecuteBatchEntries(database, sqlStatementContexts.iterator().next(), statementOption, generatedValues, addCallback, replayCallback, generatedKeyCallback);
         }
         // TODO add raw SQL executor
         initBatchPreparedStatementExecutor(database, batchPreparedStatementExecutor, executionContext, replayCallback);
-        int[] result = batchPreparedStatementExecutor.executeBatch(sqlStatementContexts, insertValueSplits);
+        int[] result;
+        try {
+            result = batchPreparedStatementExecutor.executeBatch(sqlStatementContexts, insertValueSplits);
+        } catch (final BatchUpdateException ex) {
+            throw createGroupedBatchUpdateException(ex, batchExecutionContexts.size());
+        }
         if (statementOption.isReturnGeneratedKeys() && generatedValues.isEmpty()) {
             addCallback.add(batchPreparedStatementExecutor.getStatements(), Collections.emptyList());
             generatedKeyCallback.generateKeys();
@@ -162,45 +171,22 @@ public final class DriverExecuteBatchExecutor {
         return result;
     }
     
-    private boolean hasInterleavedSQLShape() {
-        Map<String, Set<List<String>>> seenSignaturesByDataSource = new HashMap<>();
-        Map<String, List<String>> lastSignatureByDataSource = new HashMap<>();
+    private boolean canUseGroupedExecution() {
+        String dataSourceName = null;
+        String sql = null;
         for (ExecutionContext each : batchExecutionContexts) {
-            if (hasInterleavedSQLShape(createSQLSignatures(each), seenSignaturesByDataSource, lastSignatureByDataSource)) {
-                return true;
+            if (1 != each.getExecutionUnits().size()) {
+                return false;
+            }
+            ExecutionUnit executionUnit = each.getExecutionUnits().iterator().next();
+            if (null == dataSourceName) {
+                dataSourceName = executionUnit.getDataSourceName();
+                sql = executionUnit.getSqlUnit().getSql();
+            } else if (!Objects.equals(dataSourceName, executionUnit.getDataSourceName()) || !Objects.equals(sql, executionUnit.getSqlUnit().getSql())) {
+                return false;
             }
         }
-        return false;
-    }
-    
-    private boolean hasInterleavedSQLShape(final Map<String, List<String>> currentSignatures, final Map<String, Set<List<String>>> seenSignaturesByDataSource,
-                                           final Map<String, List<String>> lastSignatureByDataSource) {
-        for (Entry<String, List<String>> entry : currentSignatures.entrySet()) {
-            if (isInterleavedSQLShape(entry.getKey(), entry.getValue(), seenSignaturesByDataSource, lastSignatureByDataSource)) {
-                return true;
-            }
-        }
-        return false;
-    }
-    
-    private Map<String, List<String>> createSQLSignatures(final ExecutionContext executionContext) {
-        Map<String, List<String>> result = new HashMap<>();
-        for (ExecutionUnit each : executionContext.getExecutionUnits()) {
-            result.computeIfAbsent(each.getDataSourceName(), unused -> new ArrayList<>()).add(each.getSqlUnit().getSql());
-        }
-        return result;
-    }
-    
-    private boolean isInterleavedSQLShape(final String dataSourceName, final List<String> currentSignature, final Map<String, Set<List<String>>> seenSignaturesByDataSource,
-                                          final Map<String, List<String>> lastSignatureByDataSource) {
-        Set<List<String>> seenSignatures = seenSignaturesByDataSource.computeIfAbsent(dataSourceName, unused -> new LinkedHashSet<>());
-        List<String> lastSignature = lastSignatureByDataSource.get(dataSourceName);
-        if (null != lastSignature && !lastSignature.equals(currentSignature) && seenSignatures.contains(currentSignature)) {
-            return true;
-        }
-        seenSignatures.add(currentSignature);
-        lastSignatureByDataSource.put(dataSourceName, currentSignature);
-        return false;
+        return true;
     }
     
     private int[] doExecuteBatchEntries(final ShardingSphereDatabase database, final SQLStatementContext sqlStatementContext, final StatementOption statementOption,
@@ -212,7 +198,7 @@ public final class DriverExecuteBatchExecutor {
             try {
                 result[i] = executeBatchEntry(database, sqlStatementContext, replayCallback, i);
             } catch (final BatchUpdateException ex) {
-                throw createLogicalBatchUpdateException(ex, result, i);
+                throw createStoppedBatchUpdateException(ex, result, i);
             }
             if (captureGeneratedKeys) {
                 generateBatchGeneratedKeys(addCallback, generatedKeyCallback);
@@ -236,15 +222,13 @@ public final class DriverExecuteBatchExecutor {
         generatedKeyCallback.generateKeys();
     }
     
-    private BatchUpdateException createLogicalBatchUpdateException(final BatchUpdateException ex, final int[] completedResults, final int failedIndex) {
+    private BatchUpdateException createStoppedBatchUpdateException(final BatchUpdateException ex, final int[] completedResults, final int completedCount) {
+        return new BatchUpdateException(ex.getMessage(), ex.getSQLState(), ex.getErrorCode(), Arrays.copyOf(completedResults, completedCount), ex);
+    }
+    
+    private BatchUpdateException createGroupedBatchUpdateException(final BatchUpdateException ex, final int logicalEntryCount) {
         int[] physicalCounts = null == ex.getUpdateCounts() ? new int[0] : ex.getUpdateCounts();
-        int[] logicalCounts = new int[failedIndex + Math.max(1, physicalCounts.length)];
-        System.arraycopy(completedResults, 0, logicalCounts, 0, failedIndex);
-        if (0 == physicalCounts.length) {
-            logicalCounts[failedIndex] = Statement.EXECUTE_FAILED;
-        } else {
-            System.arraycopy(physicalCounts, 0, logicalCounts, failedIndex, physicalCounts.length);
-        }
+        int[] logicalCounts = physicalCounts.length > logicalEntryCount ? Arrays.copyOf(physicalCounts, logicalEntryCount) : physicalCounts;
         return new BatchUpdateException(ex.getMessage(), ex.getSQLState(), ex.getErrorCode(), logicalCounts, ex);
     }
     
@@ -263,10 +247,16 @@ public final class DriverExecuteBatchExecutor {
     
     private void setBatchParameters(final PreparedStatementParametersReplayCallback replayCallback) throws SQLException {
         for (Statement each : batchPreparedStatementExecutor.getStatements()) {
-            for (List<Object> eachParams : batchPreparedStatementExecutor.getParameterSet(each)) {
-                replayCallback.replay((PreparedStatement) each, eachParams);
-                ((PreparedStatement) each).addBatch();
-            }
+            replayBatchParameters((PreparedStatement) each, batchPreparedStatementExecutor.getParameterSet(each), replayCallback);
+        }
+    }
+    
+    private void replayBatchParameters(final PreparedStatement statement, final List<List<Object>> parameterSets,
+                                       final PreparedStatementParametersReplayCallback replayCallback) throws SQLException {
+        statement.clearBatch();
+        for (List<Object> each : parameterSets) {
+            replayCallback.replay(statement, each);
+            statement.addBatch();
         }
     }
     

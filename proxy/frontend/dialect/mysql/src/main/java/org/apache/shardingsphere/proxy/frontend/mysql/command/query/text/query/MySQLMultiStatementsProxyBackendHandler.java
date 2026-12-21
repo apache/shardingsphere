@@ -62,13 +62,9 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.Set;
+import java.util.Objects;
 
 /**
  * MySQL multi-statements proxy backend handler.
@@ -143,70 +139,25 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
         if (implicitCommitTransactions.contains(Boolean.TRUE)) {
             return true;
         }
-        if (executionContexts.size() <= 1) {
-            return false;
-        }
-        return hasInterleavedSQLShape(executionContexts) || hasMultipleSQLUnitsPerDataSource(executionContexts);
+        return !canUseGroupedExecution(executionContexts);
     }
     
-    private boolean hasInterleavedSQLShape(final Collection<ExecutionContext> executionContexts) {
-        Map<String, Set<List<String>>> seenSignaturesByDataSource = new HashMap<>();
-        Map<String, List<String>> lastSignatureByDataSource = new HashMap<>();
+    private boolean canUseGroupedExecution(final Collection<ExecutionContext> executionContexts) {
+        String dataSourceName = null;
+        String sql = null;
         for (ExecutionContext each : executionContexts) {
-            if (hasInterleavedSQLShape(createSQLSignatures(each), seenSignaturesByDataSource, lastSignatureByDataSource)) {
-                return true;
+            if (1 != each.getExecutionUnits().size()) {
+                return false;
+            }
+            ExecutionUnit executionUnit = each.getExecutionUnits().iterator().next();
+            if (null == dataSourceName) {
+                dataSourceName = executionUnit.getDataSourceName();
+                sql = executionUnit.getSqlUnit().getSql();
+            } else if (!Objects.equals(dataSourceName, executionUnit.getDataSourceName()) || !Objects.equals(sql, executionUnit.getSqlUnit().getSql())) {
+                return false;
             }
         }
-        return false;
-    }
-    
-    private boolean hasInterleavedSQLShape(final Map<String, List<String>> currentSignatures, final Map<String, Set<List<String>>> seenSignaturesByDataSource,
-                                           final Map<String, List<String>> lastSignatureByDataSource) {
-        for (Entry<String, List<String>> entry : currentSignatures.entrySet()) {
-            if (isInterleavedSQLShape(entry.getKey(), entry.getValue(), seenSignaturesByDataSource, lastSignatureByDataSource)) {
-                return true;
-            }
-        }
-        return false;
-    }
-    
-    private Map<String, List<String>> createSQLSignatures(final ExecutionContext executionContext) {
-        Map<String, List<String>> result = new HashMap<>();
-        for (ExecutionUnit each : executionContext.getExecutionUnits()) {
-            result.computeIfAbsent(each.getDataSourceName(), unused -> new ArrayList<>()).add(each.getSqlUnit().getSql());
-        }
-        return result;
-    }
-    
-    private boolean isInterleavedSQLShape(final String dataSourceName, final List<String> currentSignature, final Map<String, Set<List<String>>> seenSignaturesByDataSource,
-                                          final Map<String, List<String>> lastSignatureByDataSource) {
-        Set<List<String>> seenSignatures = seenSignaturesByDataSource.computeIfAbsent(dataSourceName, unused -> new LinkedHashSet<>());
-        List<String> lastSignature = lastSignatureByDataSource.get(dataSourceName);
-        if (null != lastSignature && !lastSignature.equals(currentSignature) && seenSignatures.contains(currentSignature)) {
-            return true;
-        }
-        seenSignatures.add(currentSignature);
-        lastSignatureByDataSource.put(dataSourceName, currentSignature);
-        return false;
-    }
-    
-    private boolean hasMultipleSQLUnitsPerDataSource(final Collection<ExecutionContext> executionContexts) {
-        for (ExecutionContext each : executionContexts) {
-            if (hasMultipleSQLUnitsPerDataSource(each)) {
-                return true;
-            }
-        }
-        return false;
-    }
-    
-    private boolean hasMultipleSQLUnitsPerDataSource(final ExecutionContext executionContext) {
-        Map<String, Integer> unitCountsByDataSource = new HashMap<>();
-        for (ExecutionUnit each : executionContext.getExecutionUnits()) {
-            if (unitCountsByDataSource.merge(each.getDataSourceName(), 1, Integer::sum) > 1) {
-                return true;
-            }
-        }
-        return false;
+        return true;
     }
     
     private ResponseHeader executeStatementsIndividually(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine, final Collection<ExecutionContext> executionContexts,
@@ -285,11 +236,19 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
     
     private void executeAddBatch(final ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext) throws SQLException {
         for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
-            for (JDBCExecutionUnit unit : each.getInputs()) {
-                for (int i = 0; i < batchExecutor.getAddBatchCount(unit); i++) {
-                    unit.getStorageResource().addBatch(unit.getExecutionUnit().getSqlUnit().getSql());
-                }
-            }
+            executeAddBatch(each);
+        }
+    }
+    
+    private void executeAddBatch(final ExecutionGroup<JDBCExecutionUnit> executionGroup) throws SQLException {
+        for (JDBCExecutionUnit each : executionGroup.getInputs()) {
+            replayAddBatch(each);
+        }
+    }
+    
+    private void replayAddBatch(final JDBCExecutionUnit executionUnit) throws SQLException {
+        for (int i = 0; i < batchExecutor.getAddBatchCount(executionUnit); i++) {
+            executionUnit.getStorageResource().addBatch(executionUnit.getExecutionUnit().getSqlUnit().getSql());
         }
     }
     

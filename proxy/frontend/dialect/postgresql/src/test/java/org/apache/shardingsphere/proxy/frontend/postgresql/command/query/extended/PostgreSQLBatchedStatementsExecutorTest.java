@@ -17,7 +17,6 @@
 
 package org.apache.shardingsphere.proxy.frontend.postgresql.command.query.extended;
 
-import lombok.SneakyThrows;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.PostgreSQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.bind.PostgreSQLTypeUnspecifiedSQLParameter;
@@ -77,12 +76,12 @@ import org.mockito.quality.Strictness;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -90,7 +89,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -127,7 +125,8 @@ class PostgreSQLBatchedStatementsExecutorTest {
         when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any(ConnectionMode.class))).thenReturn(Collections.singletonList(connection));
         PreparedStatement preparedStatement = mock(PreparedStatement.class);
         when(preparedStatement.getConnection()).thenReturn(connection);
-        when(preparedStatement.executeBatch()).thenReturn(new int[]{1, 2, 2});
+        when(preparedStatement.executeUpdate()).thenReturn(1, 2, 2);
+        when(preparedStatement.executeBatch()).thenReturn(new int[]{Statement.SUCCESS_NO_INFO, Statement.SUCCESS_NO_INFO, Statement.SUCCESS_NO_INFO});
         when(backendStatement.createStorageResource(any(ExecutionUnit.class), eq(connection), anyInt(), any(ConnectionMode.class), any(StatementOption.class), nullable(DatabaseType.class)))
                 .thenReturn(preparedStatement);
         ContextManager contextManager = mockContextManager(databaseType);
@@ -137,15 +136,28 @@ class PostgreSQLBatchedStatementsExecutorTest {
         List<List<Object>> parameterSets = Arrays.asList(Arrays.asList(1, new PostgreSQLTypeUnspecifiedSQLParameter("foo")),
                 Arrays.asList(2, new PostgreSQLTypeUnspecifiedSQLParameter("bar")), Arrays.asList(3, new PostgreSQLTypeUnspecifiedSQLParameter("baz")));
         initBackendExecutorContext(contextManager);
-        PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(connectionSession, postgresqlPreparedStatement, parameterSets);
-        prepareExecutionUnitParameters(actual, parameterSets);
-        assertThat(actual.executeBatchWithCounts(), is(new int[]{1, 2, 2}));
+        List<ExecutionContext> executionContexts = Arrays.asList(
+                createExecutionContext("INSERT INTO t (id, col) VALUES (?, ?)", Arrays.asList(1, "foo")),
+                createExecutionContext("INSERT INTO t (id, col) VALUES (?, ?)", Arrays.asList(2, "bar")),
+                createExecutionContext("INSERT INTO t (id, col) VALUES (?, ?)", Arrays.asList(3, "baz")));
+        AtomicInteger kernelInvocation = new AtomicInteger();
+        try (
+                MockedConstruction<KernelProcessor> mockedKernelProcessors = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> {
+                            when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class)))
+                                    .thenAnswer(invocation -> executionContexts.get(kernelInvocation.getAndIncrement()));
+                        })) {
+            PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(connectionSession, postgresqlPreparedStatement, parameterSets);
+            assertThat(actual.executeBatchWithCounts(), is(new int[]{1, 2, 2}));
+        }
         InOrder inOrder = inOrder(preparedStatement);
         for (List<Object> each : parameterSets) {
             inOrder.verify(preparedStatement).setObject(1, each.get(0));
             inOrder.verify(preparedStatement).setObject(2, each.get(1).toString());
-            inOrder.verify(preparedStatement).addBatch();
+            inOrder.verify(preparedStatement).executeUpdate();
+            inOrder.verify(preparedStatement).close();
         }
+        verify(preparedStatement, never()).executeBatch();
     }
     
     @Test
@@ -155,7 +167,7 @@ class PostgreSQLBatchedStatementsExecutorTest {
         when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any(ConnectionMode.class))).thenReturn(Collections.singletonList(connection));
         PreparedStatement preparedStatement = mock(PreparedStatement.class);
         when(preparedStatement.getConnection()).thenReturn(connection);
-        when(preparedStatement.executeBatch()).thenReturn(new int[]{1, 1, 1});
+        when(preparedStatement.executeUpdate()).thenReturn(1);
         when(backendStatement.createStorageResource(any(ExecutionUnit.class), eq(connection), anyInt(), any(ConnectionMode.class), any(StatementOption.class), nullable(DatabaseType.class)))
                 .thenReturn(preparedStatement);
         ContextManager contextManager = mockContextManager(databaseType);
@@ -166,7 +178,6 @@ class PostgreSQLBatchedStatementsExecutorTest {
         List<List<Object>> parameterSets = Arrays.asList(Arrays.asList(1, new PostgreSQLTypeUnspecifiedSQLParameter("foo")),
                 Arrays.asList(2, new PostgreSQLTypeUnspecifiedSQLParameter("bar")), Arrays.asList(3, new PostgreSQLTypeUnspecifiedSQLParameter("baz")));
         PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(mockConnectionSession(), postgresqlPreparedStatement, parameterSets);
-        prepareExecutionUnitParameters(actual, parameterSets);
         assertThat(actual.executeBatch(), is(3));
     }
     
@@ -184,7 +195,7 @@ class PostgreSQLBatchedStatementsExecutorTest {
         when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any(ConnectionMode.class))).thenReturn(Collections.singletonList(connection));
         PreparedStatement preparedStatement = mock(PreparedStatement.class);
         when(preparedStatement.getConnection()).thenReturn(connection);
-        when(preparedStatement.executeBatch()).thenThrow(new SQLException("fail"));
+        when(preparedStatement.executeUpdate()).thenThrow(new SQLException("fail"));
         when(backendStatement.createStorageResource(any(ExecutionUnit.class), eq(connection), anyInt(), any(ConnectionMode.class), any(StatementOption.class), nullable(DatabaseType.class)))
                 .thenReturn(preparedStatement);
         ContextManager contextManager = mockContextManager(mysqlDatabaseType);
@@ -194,7 +205,6 @@ class PostgreSQLBatchedStatementsExecutorTest {
         List<List<Object>> parameterSets = Collections.singletonList(Arrays.asList(10, "foo"));
         initBackendExecutorContext(contextManager);
         PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(connectionSession, postgresqlPreparedStatement, parameterSets);
-        prepareExecutionUnitParameters(actual, parameterSets);
         try {
             SQLExecutorExceptionHandler.setExceptionThrown(false);
             int actualUpdated = actual.executeBatch();
@@ -205,8 +215,7 @@ class PostgreSQLBatchedStatementsExecutorTest {
         InOrder inOrder = inOrder(preparedStatement);
         inOrder.verify(preparedStatement).setObject(1, 10);
         inOrder.verify(preparedStatement).setObject(2, "foo");
-        inOrder.verify(preparedStatement).addBatch();
-        inOrder.verify(preparedStatement).executeBatch();
+        inOrder.verify(preparedStatement).executeUpdate();
         inOrder.verify(preparedStatement).close();
     }
     
@@ -217,7 +226,7 @@ class PostgreSQLBatchedStatementsExecutorTest {
         when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any(ConnectionMode.class))).thenReturn(Collections.singletonList(connection));
         PreparedStatement preparedStatement = mock(PreparedStatement.class);
         when(preparedStatement.getConnection()).thenReturn(connection);
-        when(preparedStatement.executeBatch()).thenThrow(new SQLException("fail"));
+        when(preparedStatement.executeUpdate()).thenThrow(new SQLException("fail"));
         when(backendStatement.createStorageResource(any(ExecutionUnit.class), eq(connection), anyInt(), any(ConnectionMode.class), any(StatementOption.class), nullable(DatabaseType.class)))
                 .thenReturn(preparedStatement);
         ContextManager contextManager = mockContextManager(mysqlDatabaseType);
@@ -233,7 +242,6 @@ class PostgreSQLBatchedStatementsExecutorTest {
         initBackendExecutorContext(contextManager);
         PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(connectionSession, postgresqlPreparedStatement, parameterSets);
         Plugins.getMemberAccessor().set(PostgreSQLBatchedStatementsExecutor.class.getDeclaredField("multiExecutionUnits"), actual, true);
-        prepareExecutionUnitParameters(actual, parameterSets);
         try (MockedConstruction<ProxyBackendTransactionManager> transactionManagers = mockConstruction(ProxyBackendTransactionManager.class)) {
             assertThrows(SQLException.class, actual::executeBatch);
             ProxyBackendTransactionManager transactionManager = transactionManagers.constructed().get(0);
@@ -270,7 +278,7 @@ class PostgreSQLBatchedStatementsExecutorTest {
                 MockedConstruction<JDBCExecutor> mockedJdbcExecutors = mockConstruction(JDBCExecutor.class,
                         (mock, context) -> when(mock.execute(any(ExecutionGroupContext.class), any())).thenAnswer(invocation -> {
                             executedSQLs.add(collectSQLs(invocation.getArgument(0)));
-                            return Collections.singletonList(new int[]{1});
+                            return Collections.singletonList(1);
                         }))) {
             PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(connectionSession, postgresqlPreparedStatement, parameterSets);
             assertThat(actual.executeBatchWithCounts(), is(new int[]{1, 1, 1}));
@@ -279,6 +287,45 @@ class PostgreSQLBatchedStatementsExecutorTest {
                 Collections.singletonList("INSERT INTO t (id, col) VALUES (?, ?)"),
                 Collections.singletonList("INSERT INTO t (id, col) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET col = ?"),
                 Collections.singletonList("INSERT INTO t (id, col) VALUES (?, ?)"))));
+    }
+    
+    @Test
+    void assertExecuteBatchPreservesDependentWriteOrderAcrossDifferentSQLShapesWithMultipleConnections() throws SQLException {
+        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
+        when(connection.getMetaData().getURL()).thenReturn("jdbc:postgresql://127.0.0.1/db");
+        when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any(ConnectionMode.class))).thenReturn(Collections.singletonList(connection));
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        when(preparedStatement.getConnection()).thenReturn(connection);
+        when(backendStatement.createStorageResource(any(ExecutionUnit.class), eq(connection), anyInt(), any(ConnectionMode.class), any(StatementOption.class), nullable(DatabaseType.class)))
+                .thenReturn(preparedStatement);
+        initBackendExecutorContext(mockContextManager(databaseType, 2));
+        ConnectionSession connectionSession = mockConnectionSession();
+        PostgreSQLServerPreparedStatement postgresqlPreparedStatement = new PostgreSQLServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)", mockInsertStatementContext(),
+                new HintValueContext(), Arrays.asList(PostgreSQLBinaryColumnType.INT4, PostgreSQLBinaryColumnType.VARCHAR), Arrays.asList(0, 1));
+        List<List<Object>> parameterSets = Arrays.asList(Arrays.asList(1, "foo"), Arrays.asList(2, "bar"), Arrays.asList(1, "baz"));
+        List<ExecutionContext> executionContexts = createInterleavedExecutionContexts();
+        executionContexts.set(2, createExecutionContext("INSERT INTO t (id, col) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET col = ?", Arrays.asList(1, "baz")));
+        List<List<String>> executedSQLs = new ArrayList<>(3);
+        AtomicInteger kernelInvocation = new AtomicInteger();
+        try (
+                MockedConstruction<KernelProcessor> mockedKernelProcessors = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> {
+                            when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class)))
+                                    .thenAnswer(invocation -> executionContexts.get(kernelInvocation.getAndIncrement()));
+                        });
+                MockedConstruction<JDBCExecutor> mockedJdbcExecutors = mockConstruction(JDBCExecutor.class,
+                        (mock, context) -> when(mock.execute(any(ExecutionGroupContext.class), any())).thenAnswer(invocation -> {
+                            executedSQLs.add(collectSQLs(invocation.getArgument(0)));
+                            return Collections.singletonList(1);
+                        }))) {
+            PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(connectionSession, postgresqlPreparedStatement, parameterSets);
+            assertThat(actual.executeBatchWithCounts(), is(new int[]{1, 1, 1}));
+        }
+        String otherSQL = "INSERT INTO t (id, col) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET col = ?";
+        assertThat(executedSQLs, is(Arrays.asList(
+                Collections.singletonList("INSERT INTO t (id, col) VALUES (?, ?)"),
+                Collections.singletonList(otherSQL),
+                Collections.singletonList(otherSQL))));
     }
     
     private List<ExecutionContext> createInterleavedExecutionContexts() {
@@ -313,17 +360,14 @@ class PostgreSQLBatchedStatementsExecutorTest {
         PostgreSQLServerPreparedStatement postgresqlPreparedStatement = new PostgreSQLServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)", mockInsertStatementContext(),
                 new HintValueContext(), Arrays.asList(PostgreSQLBinaryColumnType.INT4, PostgreSQLBinaryColumnType.VARCHAR), Arrays.asList(0, 1));
         PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(connectionSession, postgresqlPreparedStatement, Collections.emptyList());
-        Map<ExecutionUnit, List<List<Object>>> executionUnitParams = (Map<ExecutionUnit, List<List<Object>>>) Plugins.getMemberAccessor()
-                .get(PostgreSQLBatchedStatementsExecutor.class.getDeclaredField("executionUnitParams"), actual);
-        ExecutionContext anyExecutionContext = (ExecutionContext) Plugins.getMemberAccessor()
-                .get(PostgreSQLBatchedStatementsExecutor.class.getDeclaredField("anyExecutionContext"), actual);
-        assertTrue(executionUnitParams.isEmpty());
-        assertNull(anyExecutionContext);
+        List<ExecutionContext> batchExecutionContexts = (List<ExecutionContext>) Plugins.getMemberAccessor()
+                .get(PostgreSQLBatchedStatementsExecutor.class.getDeclaredField("batchExecutionContexts"), actual);
+        assertTrue(batchExecutionContexts.isEmpty());
     }
     
     @SuppressWarnings("unchecked")
     @Test
-    void assertPrepareForRestOfParametersWithoutParameterAware() throws ReflectiveOperationException {
+    void assertResolveParameterSetsWithoutParameterAware() throws ReflectiveOperationException {
         ContextManager contextManager = mockContextManager(databaseType);
         initBackendExecutorContext(contextManager);
         ConnectionSession connectionSession = mockConnectionSession();
@@ -331,10 +375,9 @@ class PostgreSQLBatchedStatementsExecutorTest {
                 new HintValueContext(), Arrays.asList(PostgreSQLBinaryColumnType.INT4, PostgreSQLBinaryColumnType.VARCHAR), Arrays.asList(0, 1));
         List<List<Object>> parameterSets = Arrays.asList(Arrays.asList(1, "foo"), Arrays.asList(2, "bar"));
         PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(connectionSession, postgresqlPreparedStatement, parameterSets);
-        Map<ExecutionUnit, List<List<Object>>> executionUnitParams = (Map<ExecutionUnit, List<List<Object>>>) Plugins.getMemberAccessor()
-                .get(PostgreSQLBatchedStatementsExecutor.class.getDeclaredField("executionUnitParams"), actual);
-        int actualParamGroups = executionUnitParams.values().stream().mapToInt(List::size).sum();
-        assertThat(actualParamGroups, is(2));
+        List<ExecutionContext> batchExecutionContexts = (List<ExecutionContext>) Plugins.getMemberAccessor()
+                .get(PostgreSQLBatchedStatementsExecutor.class.getDeclaredField("batchExecutionContexts"), actual);
+        assertThat(batchExecutionContexts.size(), is(2));
     }
     
     private void initBackendExecutorContext(final ContextManager contextManager) {
@@ -359,9 +402,13 @@ class PostgreSQLBatchedStatementsExecutorTest {
     }
     
     private ContextManager mockContextManager(final DatabaseType storageType) {
+        return mockContextManager(storageType, 1);
+    }
+    
+    private ContextManager mockContextManager(final DatabaseType storageType, final int maxConnectionsSizePerQuery) {
         ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
         when(result.getMetaDataContexts().getMetaData().getProps().getValue(ConfigurationPropertyKey.KERNEL_EXECUTOR_SIZE)).thenReturn(1);
-        when(result.getMetaDataContexts().getMetaData().getProps().getValue(ConfigurationPropertyKey.MAX_CONNECTIONS_SIZE_PER_QUERY)).thenReturn(1);
+        when(result.getMetaDataContexts().getMetaData().getProps().getValue(ConfigurationPropertyKey.MAX_CONNECTIONS_SIZE_PER_QUERY)).thenReturn(maxConnectionsSizePerQuery);
         when(result.getMetaDataContexts().getMetaData().getProps().getValue(ConfigurationPropertyKey.SQL_SHOW)).thenReturn(false);
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
         StorageUnit storageUnit = mock(StorageUnit.class, RETURNS_DEEP_STUBS);
@@ -406,10 +453,4 @@ class PostgreSQLBatchedStatementsExecutorTest {
         return result;
     }
     
-    @SuppressWarnings("unchecked")
-    @SneakyThrows(ReflectiveOperationException.class)
-    private void prepareExecutionUnitParameters(final PostgreSQLBatchedStatementsExecutor target, final List<List<Object>> parameterSets) {
-        ((Map<ExecutionUnit, List<List<Object>>>) Plugins.getMemberAccessor().get(PostgreSQLBatchedStatementsExecutor.class.getDeclaredField("executionUnitParams"), target))
-                .replaceAll((key, value) -> parameterSets);
-    }
 }

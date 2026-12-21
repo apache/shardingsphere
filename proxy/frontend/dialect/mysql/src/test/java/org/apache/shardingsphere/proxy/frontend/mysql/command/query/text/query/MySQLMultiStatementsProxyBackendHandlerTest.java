@@ -345,6 +345,41 @@ class MySQLMultiStatementsProxyBackendHandlerTest {
     
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
+    void assertExecuteWithNonRepeatingProductionShapesAndMultipleConnectionsPreservesOrder() throws SQLException {
+        String firstSQL = "INSERT INTO t (id, v) VALUES (2, 1) ON DUPLICATE KEY UPDATE v = 2";
+        String secondSQL = "INSERT INTO t (id, v) VALUES (2, 1) ON DUPLICATE KEY UPDATE v = 3";
+        String sql = firstSQL + ";" + secondSQL + ";" + secondSQL;
+        ConnectionSession connectionSession = mockConnectionSession();
+        UpdateStatement expectedStatement = mock(UpdateStatement.class);
+        ContextManager contextManager = mockContextManager(true, 2);
+        initBackendExecutorContext(contextManager);
+        List<String> statementSQLs = Arrays.asList(firstSQL, secondSQL, secondSQL);
+        List<List<String>> executedSQLs = new ArrayList<>(3);
+        try (
+                MockedConstruction<KernelProcessor> mockedKernelProcessors = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> {
+                            int index = context.getCount() - 1;
+                            when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class)))
+                                    .thenAnswer(invocation -> new ExecutionContext(invocation.getArgument(0),
+                                            Collections.singletonList(new ExecutionUnit("foo_ds", new SQLUnit(statementSQLs.get(index), Collections.emptyList()))), new RouteContext()));
+                        });
+                MockedConstruction<JDBCExecutor> mockedJdbcExecutors = mockConstruction(JDBCExecutor.class,
+                        (mock, context) -> when(mock.execute(any(ExecutionGroupContext.class), any())).thenAnswer(invocation -> {
+                            executedSQLs.add(collectSQLs(invocation.getArgument(0)));
+                            return Collections.singletonList(new int[]{1});
+                        }))) {
+            ResponseHeader actual = new MySQLMultiStatementsProxyBackendHandler(connectionSession, expectedStatement, sql).execute();
+            assertThat(actual, isA(MultiStatementsUpdateResponseHeader.class));
+            Iterator<UpdateResponseHeader> iterator = ((MultiStatementsUpdateResponseHeader) actual).getUpdateResponseHeaders().iterator();
+            assertThat(iterator.next().getUpdateCount(), is(1L));
+            assertThat(iterator.next().getUpdateCount(), is(1L));
+            assertThat(iterator.next().getUpdateCount(), is(1L));
+            assertThat(executedSQLs, is(Arrays.asList(Collections.singletonList(firstSQL), Collections.singletonList(secondSQL), Collections.singletonList(secondSQL))));
+        }
+    }
+    
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
     void assertExecuteWithAutocommitCommitsOnlySuccessfulStatementFragments() throws SQLException {
         String sql = "INSERT INTO t (id, v) VALUES (5, 1) ON DUPLICATE KEY UPDATE v = 2;"
                 + "INSERT INTO t (id, v) VALUES (2, 1) ON DUPLICATE KEY UPDATE v = 2;"
@@ -507,8 +542,7 @@ class MySQLMultiStatementsProxyBackendHandlerTest {
         return result;
     }
     
-    private Collection<ExecutionUnit> createSplitExecutionUnits(final String productionValue, final int productionUpdatedValue,
-                                                                final String shadowValue, final int shadowUpdatedValue) {
+    private Collection<ExecutionUnit> createSplitExecutionUnits(final String productionValue, final int productionUpdatedValue, final String shadowValue, final int shadowUpdatedValue) {
         return Arrays.asList(
                 new ExecutionUnit("foo_ds", new SQLUnit(String.format("INSERT INTO t (id, v) VALUES %s ON DUPLICATE KEY UPDATE v = %d", productionValue, productionUpdatedValue),
                         Collections.emptyList())),
@@ -615,6 +649,10 @@ class MySQLMultiStatementsProxyBackendHandlerTest {
     }
     
     private ContextManager mockContextManager(final boolean containsShadowDataSource) {
+        return mockContextManager(containsShadowDataSource, 1);
+    }
+    
+    private ContextManager mockContextManager(final boolean containsShadowDataSource, final int maxConnectionsSizePerQuery) {
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
         ResourceMetaData resourceMetaData = mock(ResourceMetaData.class, RETURNS_DEEP_STUBS);
         when(database.getResourceMetaData()).thenReturn(resourceMetaData);
@@ -639,7 +677,7 @@ class MySQLMultiStatementsProxyBackendHandlerTest {
         when(result.getMetaDataContexts().getMetaData().getGlobalRuleMetaData()).thenReturn(globalRuleMetaData);
         when(result.getMetaDataContexts().getMetaData().getProps().<Integer>getValue(ConfigurationPropertyKey.KERNEL_EXECUTOR_SIZE)).thenReturn(1);
         when(result.getMetaDataContexts().getMetaData().getProps().<Boolean>getValue(ConfigurationPropertyKey.SQL_SHOW)).thenReturn(false);
-        when(result.getMetaDataContexts().getMetaData().getProps().<Integer>getValue(ConfigurationPropertyKey.MAX_CONNECTIONS_SIZE_PER_QUERY)).thenReturn(1);
+        when(result.getMetaDataContexts().getMetaData().getProps().<Integer>getValue(ConfigurationPropertyKey.MAX_CONNECTIONS_SIZE_PER_QUERY)).thenReturn(maxConnectionsSizePerQuery);
         ShardingSphereSchema schema = mock(ShardingSphereSchema.class, RETURNS_DEEP_STUBS);
         ShardingSphereTable table = new ShardingSphereTable("t", Arrays.asList(new ShardingSphereColumn("id", Types.BIGINT, true, false, false, false, true, false),
                 new ShardingSphereColumn("v", Types.INTEGER, false, false, false, false, true, false)), Collections.emptyList(), Collections.emptyList());

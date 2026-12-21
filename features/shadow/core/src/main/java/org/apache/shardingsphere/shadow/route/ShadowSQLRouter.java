@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.shadow.route;
 
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.apache.shardingsphere.infra.binder.context.segment.insert.keygen.GeneratedKeyRowResolver;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.InsertStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
@@ -77,7 +78,8 @@ public final class ShadowSQLRouter implements DecorateSQLRouter<ShadowRule> {
         InsertStatementContext insertStatementContext = (InsertStatementContext) queryContext.getSqlStatementContext();
         if (queryContext.getHintValueContext().isSkipSQLRewrite() || insertStatementContext.getSqlStatement().getReturning().isPresent()
                 || insertStatementContext.getSqlStatement().getOutput().isPresent() || insertStatementContext.getSqlStatement().isIgnore()
-                || ShadowInsertStatementUtils.hasDataModifyingWith(insertStatementContext.getSqlStatement())) {
+                || ShadowInsertStatementUtils.hasDataModifyingWith(insertStatementContext.getSqlStatement())
+                || !GeneratedKeyRowResolver.resolveAutoIncrementRowIndexes(insertStatementContext).isPresent()) {
             return false;
         }
         Collection<String> tableNames = insertStatementContext.getTablesContext().getTableNames();

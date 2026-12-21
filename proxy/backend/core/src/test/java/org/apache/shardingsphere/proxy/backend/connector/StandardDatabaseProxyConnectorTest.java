@@ -26,6 +26,7 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetMetaData;
 import org.apache.shardingsphere.infra.binder.context.segment.insert.keygen.GeneratedKeyContext;
+import org.apache.shardingsphere.infra.binder.context.segment.insert.values.InsertValueContext;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.Projection;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.ProjectionsContext;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
@@ -88,6 +89,7 @@ import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResp
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
 import org.apache.shardingsphere.sql.parser.engine.api.CacheOption;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.cursor.CursorNameSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableNameSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
@@ -125,6 +127,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -907,16 +910,9 @@ class StandardDatabaseProxyConnectorTest {
     }
     
     @Test
-    void assertExecuteWithShadowInsertSplitReturnsFirstLogicalGeneratedKey() throws SQLException {
-        SQLStatementContext sqlStatementContext = createSQLStatementContext(InsertStatement.builder().databaseType(databaseType).build());
-        ShardingSphereDatabase database = mockDatabase();
-        when(database.getProtocolType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
-        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(sqlStatementContext, database));
-        ProxySQLExecutor proxySQLExecutor = mock(ProxySQLExecutor.class, RETURNS_DEEP_STUBS);
-        setField(engine, "proxySQLExecutor", proxySQLExecutor);
-        ExecutionContext executionContext = mock(ExecutionContext.class, RETURNS_DEEP_STUBS);
-        when(executionContext.getExecutionUnits()).thenReturn(Arrays.asList(mock(ExecutionUnit.class), mock(ExecutionUnit.class)));
-        when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
+    void assertExecuteWithShadowRowBeforeProductionRow() throws SQLException {
+        InsertStatement insertStatement = InsertStatement.builder().databaseType(databaseType).build();
+        InsertStatementContext sqlStatementContext = mockSplitInsertStatementContext(insertStatement, Arrays.asList(null, null), Arrays.asList(0, 0));
         RouteContext routeContext = new RouteContext();
         RouteUnit productionRouteUnit = new RouteUnit(new RouteMapper("foo_logic_ds", "z_prod_ds"), Collections.emptyList());
         RouteUnit shadowRouteUnit = new RouteUnit(new RouteMapper("foo_logic_ds", "a_shadow_ds"), Collections.emptyList());
@@ -924,32 +920,15 @@ class StandardDatabaseProxyConnectorTest {
         routeContext.getRouteUnits().add(shadowRouteUnit);
         routeContext.getRouteUnitInsertValueIndexes().put(productionRouteUnit, Collections.singletonList(1));
         routeContext.getRouteUnitInsertValueIndexes().put(shadowRouteUnit, Collections.singletonList(0));
-        when(executionContext.getRouteContext()).thenReturn(routeContext);
-        when(proxySQLExecutor.execute(executionContext)).thenReturn(Arrays.asList(new UpdateResult(1, 1000L), new UpdateResult(1, 1L)));
-        try (
-                MockedConstruction<KernelProcessor> mockedKernelProcessor = mockConstruction(KernelProcessor.class,
-                        (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));
-                MockedConstruction<DatabaseTypeRegistry> mockedDatabaseTypeRegistry = mockConstruction(DatabaseTypeRegistry.class,
-                        (mock, context) -> when(mock.getDialectDatabaseMetaData()).thenReturn(mock(DialectDatabaseMetaData.class)));
-                MockedStatic<ShardingSphereServiceLoader> serviceLoader = mockStatic(ShardingSphereServiceLoader.class)) {
-            serviceLoader.when(() -> ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class)).thenReturn(Collections.emptyList());
-            UpdateResponseHeader actual = (UpdateResponseHeader) engine.execute();
-            assertThat(actual.getLastInsertId(), is(1000L));
-            assertThat(actual.getUpdateCount(), is(2L));
-        }
+        UpdateResponseHeader actual = executeSplitInsert(sqlStatementContext, routeContext, Arrays.<ExecuteResult>asList(new UpdateResult(1, 1000L), new UpdateResult(1, 1L)));
+        assertThat(actual.getLastInsertId(), is(1000L));
+        assertThat(actual.getUpdateCount(), is(2L));
     }
     
     @Test
-    void assertExecuteWithSkippedShadowInsertRowReturnsFirstSuccessfulProductionKey() throws SQLException {
-        SQLStatementContext sqlStatementContext = createSQLStatementContext(InsertStatement.builder().databaseType(databaseType).ignore(true).build());
-        ShardingSphereDatabase database = mockDatabase();
-        when(database.getProtocolType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
-        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(sqlStatementContext, database));
-        ProxySQLExecutor proxySQLExecutor = mock(ProxySQLExecutor.class, RETURNS_DEEP_STUBS);
-        setField(engine, "proxySQLExecutor", proxySQLExecutor);
-        ExecutionContext executionContext = mock(ExecutionContext.class, RETURNS_DEEP_STUBS);
-        when(executionContext.getExecutionUnits()).thenReturn(Arrays.asList(mock(ExecutionUnit.class), mock(ExecutionUnit.class)));
-        when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
+    void assertExecuteWithInsertIgnoreSkippedShadowRow() throws SQLException {
+        InsertStatement insertStatement = InsertStatement.builder().databaseType(databaseType).ignore(true).build();
+        InsertStatementContext sqlStatementContext = mockSplitInsertStatementContext(insertStatement, Arrays.asList(null, null, null), Arrays.asList(0, 0, 0));
         RouteContext routeContext = new RouteContext();
         RouteUnit productionRouteUnit = new RouteUnit(new RouteMapper("foo_logic_ds", "z_prod_ds"), Collections.emptyList());
         RouteUnit shadowRouteUnit = new RouteUnit(new RouteMapper("foo_logic_ds", "a_shadow_ds"), Collections.emptyList());
@@ -957,19 +936,25 @@ class StandardDatabaseProxyConnectorTest {
         routeContext.getRouteUnits().add(shadowRouteUnit);
         routeContext.getRouteUnitInsertValueIndexes().put(productionRouteUnit, Collections.singletonList(1));
         routeContext.getRouteUnitInsertValueIndexes().put(shadowRouteUnit, Arrays.asList(0, 2));
-        when(executionContext.getRouteContext()).thenReturn(routeContext);
-        when(proxySQLExecutor.execute(executionContext)).thenReturn(Arrays.asList(new UpdateResult(1, 99L), new UpdateResult(1, 1000L)));
-        try (
-                MockedConstruction<KernelProcessor> mockedKernelProcessor = mockConstruction(KernelProcessor.class,
-                        (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));
-                MockedConstruction<DatabaseTypeRegistry> mockedDatabaseTypeRegistry = mockConstruction(DatabaseTypeRegistry.class,
-                        (mock, context) -> when(mock.getDialectDatabaseMetaData()).thenReturn(mock(DialectDatabaseMetaData.class)));
-                MockedStatic<ShardingSphereServiceLoader> serviceLoader = mockStatic(ShardingSphereServiceLoader.class)) {
-            serviceLoader.when(() -> ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class)).thenReturn(Collections.emptyList());
-            UpdateResponseHeader actual = (UpdateResponseHeader) engine.execute();
-            assertThat(actual.getLastInsertId(), is(1000L));
-            assertThat(actual.getUpdateCount(), is(2L));
-        }
+        UpdateResponseHeader actual = executeSplitInsert(sqlStatementContext, routeContext, Arrays.<ExecuteResult>asList(new UpdateResult(1, 99L), new UpdateResult(1, 1000L)));
+        assertThat(actual.getLastInsertId(), is(1000L));
+        assertThat(actual.getUpdateCount(), is(2L));
+    }
+    
+    @Test
+    void assertExecuteWithExplicitAutoIncrementValueInProductionFragment() throws SQLException {
+        InsertStatement insertStatement = InsertStatement.builder().databaseType(databaseType).build();
+        InsertStatementContext sqlStatementContext = mockSplitInsertStatementContext(insertStatement, Arrays.asList(5, null, null), Arrays.asList(0, 1, 0));
+        RouteContext routeContext = new RouteContext();
+        RouteUnit productionRouteUnit = new RouteUnit(new RouteMapper("foo_logic_ds", "z_prod_ds"), Collections.emptyList());
+        RouteUnit shadowRouteUnit = new RouteUnit(new RouteMapper("foo_logic_ds", "a_shadow_ds"), Collections.emptyList());
+        routeContext.getRouteUnits().add(productionRouteUnit);
+        routeContext.getRouteUnits().add(shadowRouteUnit);
+        routeContext.getRouteUnitInsertValueIndexes().put(productionRouteUnit, Arrays.asList(0, 2));
+        routeContext.getRouteUnitInsertValueIndexes().put(shadowRouteUnit, Collections.singletonList(1));
+        UpdateResponseHeader actual = executeSplitInsert(sqlStatementContext, routeContext, Arrays.<ExecuteResult>asList(new UpdateResult(1, 1L), new UpdateResult(2, 2L)));
+        assertThat(actual.getLastInsertId(), is(1L));
+        assertThat(actual.getUpdateCount(), is(3L));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -1256,6 +1241,48 @@ class StandardDatabaseProxyConnectorTest {
             assertThat(mockedDatabaseTypeRegistry.constructed().size(), is(1));
             assertThat(mockedPushDownMetaDataRefreshEngine.constructed().size(), is(1));
         }
+    }
+    
+    private UpdateResponseHeader executeSplitInsert(final InsertStatementContext sqlStatementContext, final RouteContext routeContext,
+                                                    final List<ExecuteResult> updateResults) throws SQLException {
+        ShardingSphereDatabase database = mockDatabase();
+        when(database.getProtocolType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
+        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(sqlStatementContext, database));
+        ProxySQLExecutor proxySQLExecutor = mock(ProxySQLExecutor.class, RETURNS_DEEP_STUBS);
+        setField(engine, "proxySQLExecutor", proxySQLExecutor);
+        ExecutionContext executionContext = mock(ExecutionContext.class, RETURNS_DEEP_STUBS);
+        when(executionContext.getExecutionUnits()).thenReturn(Arrays.asList(mock(ExecutionUnit.class), mock(ExecutionUnit.class)));
+        when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
+        when(executionContext.getRouteContext()).thenReturn(routeContext);
+        when(proxySQLExecutor.execute(executionContext)).thenReturn(updateResults);
+        try (
+                MockedConstruction<KernelProcessor> mockedKernelProcessor = mockConstruction(KernelProcessor.class,
+                        (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));
+                MockedConstruction<DatabaseTypeRegistry> mockedDatabaseTypeRegistry = mockConstruction(DatabaseTypeRegistry.class,
+                        (mock, context) -> when(mock.getDialectDatabaseMetaData()).thenReturn(mock(DialectDatabaseMetaData.class)));
+                MockedStatic<ShardingSphereServiceLoader> serviceLoader = mockStatic(ShardingSphereServiceLoader.class)) {
+            serviceLoader.when(() -> ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class)).thenReturn(Collections.emptyList());
+            return (UpdateResponseHeader) engine.execute();
+        }
+    }
+    
+    private InsertStatementContext mockSplitInsertStatementContext(final InsertStatement insertStatement, final List<Object> ids, final List<Object> shadowFlags) {
+        InsertStatementContext result = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
+        when(result.getSqlStatement()).thenReturn(insertStatement);
+        when(result.getTablesContext().getDatabaseNames()).thenReturn(Collections.emptyList());
+        when(result.getTablesContext().getSchemaNames()).thenReturn(Collections.emptyList());
+        when(result.getTablesContext().getTableNames()).thenReturn(Collections.singletonList("t"));
+        when(result.getColumnNames()).thenReturn(Arrays.asList("id", "shadow_flag"));
+        when(result.getGeneratedKeyContext()).thenReturn(Optional.of(new GeneratedKeyContext("id", false)));
+        List<InsertValueContext> insertValueContexts = new ArrayList<>(ids.size());
+        for (int i = 0; i < ids.size(); i++) {
+            InsertValueContext insertValueContext = mock(InsertValueContext.class);
+            when(insertValueContext.getValueExpressions()).thenReturn(Arrays.asList(
+                    new LiteralExpressionSegment(0, 0, ids.get(i)), new LiteralExpressionSegment(0, 0, shadowFlags.get(i))));
+            insertValueContexts.add(insertValueContext);
+        }
+        when(result.getInsertValueContexts()).thenReturn(insertValueContexts);
+        return result;
     }
     
     private SQLStatementContext createSQLStatementContext(final SQLStatement sqlStatement) {

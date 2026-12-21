@@ -26,6 +26,7 @@ import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResult
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetUtils;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.segment.insert.keygen.GeneratedKeyContext;
+import org.apache.shardingsphere.infra.binder.context.segment.insert.keygen.GeneratedKeyRowResolver;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.ddl.CursorHeldSQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.ddl.CursorStatementContext;
@@ -97,6 +98,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -319,11 +321,16 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         
         DatabaseType protocolType = database.getProtocolType();
         boolean insertValueSplit = !routeContext.getRouteUnitInsertValueIndexes().isEmpty();
+        boolean isMySQL = "MySQL".equals(protocolType.getTrunkDatabaseType().orElse(protocolType).getType());
         UpdateResponseHeader result;
-        if ("MySQL".equals(protocolType.getTrunkDatabaseType().orElse(protocolType).getType()) && insertValueSplit) {
-            result = new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement(), updateResults, getSplitLastInsertId(updateResults, autoIncrementGeneratedValues, routeContext));
+        if (isMySQL && insertValueSplit) {
+            Set<Integer> autoIncrementRowIndexes = queryContext.getSqlStatementContext() instanceof InsertStatementContext
+                    ? GeneratedKeyRowResolver.resolveAutoIncrementRowIndexes((InsertStatementContext) queryContext.getSqlStatementContext()).orElse(Collections.emptySet())
+                    : Collections.emptySet();
+            result = new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement(), updateResults,
+                    getSplitLastInsertId(updateResults, autoIncrementGeneratedValues, routeContext, autoIncrementRowIndexes));
         } else {
-            Collection<Comparable<?>> generatedValues = "MySQL".equals(protocolType.getTrunkDatabaseType().orElse(protocolType).getType())
+            Collection<Comparable<?>> generatedValues = isMySQL
                     ? Collections.singletonList(getLastInsertId(updateResults, autoIncrementGeneratedValues))
                     : autoIncrementGeneratedValues;
             result = new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement(), updateResults, generatedValues);
@@ -334,9 +341,14 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         return result;
     }
     
-    private long getSplitLastInsertId(final Collection<UpdateResult> updateResults, final Collection<Comparable<?>> generatedValues, final RouteContext routeContext) {
+    private long getSplitLastInsertId(final Collection<UpdateResult> updateResults, final Collection<Comparable<?>> generatedValues, final RouteContext routeContext,
+                                      final Set<Integer> autoIncrementRowIndexes) {
         List<RouteUnit> orderedRouteUnits = getOrderedRouteUnits(routeContext);
-        Number[] generatedKeysByRow = getFirstGeneratedKeysByRow(orderedRouteUnits, new ArrayList<>(updateResults), routeContext);
+        List<UpdateResult> orderedUpdateResults = new ArrayList<>(updateResults);
+        if (orderedRouteUnits.size() != orderedUpdateResults.size()) {
+            return getLastInsertId(updateResults, generatedValues);
+        }
+        Number[] generatedKeysByRow = getFirstGeneratedKeysByRow(orderedRouteUnits, orderedUpdateResults, routeContext, autoIncrementRowIndexes);
         for (Number each : generatedKeysByRow) {
             if (null != each) {
                 return getLastInsertIdValue(each);
@@ -345,7 +357,8 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         return getLastInsertId(updateResults, generatedValues);
     }
     
-    private Number[] getFirstGeneratedKeysByRow(final List<RouteUnit> orderedRouteUnits, final List<UpdateResult> updateResults, final RouteContext routeContext) {
+    private Number[] getFirstGeneratedKeysByRow(final List<RouteUnit> orderedRouteUnits, final List<UpdateResult> updateResults, final RouteContext routeContext,
+                                                final Set<Integer> autoIncrementRowIndexes) {
         Number[] result = new Number[getInsertValueCount(routeContext)];
         for (int routeIndex = 0; routeIndex < orderedRouteUnits.size() && routeIndex < updateResults.size(); routeIndex++) {
             Collection<Integer> insertValueIndexes = routeContext.getRouteUnitInsertValueIndexes().get(orderedRouteUnits.get(routeIndex));
@@ -358,18 +371,23 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
             }
             Number lastInsertId = updateResult.getLastInsertIdValue();
             if (compareLastInsertIds(lastInsertId, 0L) > 0) {
-                result[getMinIndex(insertValueIndexes)] = lastInsertId;
+                int generatedKeyRowIndex = getFirstGeneratedKeyRowIndex(insertValueIndexes, autoIncrementRowIndexes);
+                if (generatedKeyRowIndex >= 0) {
+                    result[generatedKeyRowIndex] = lastInsertId;
+                }
             }
         }
         return result;
     }
     
-    private int getMinIndex(final Collection<Integer> indexes) {
+    private int getFirstGeneratedKeyRowIndex(final Collection<Integer> insertValueIndexes, final Set<Integer> autoIncrementRowIndexes) {
         int result = Integer.MAX_VALUE;
-        for (int each : indexes) {
-            result = Math.min(result, each);
+        for (int each : insertValueIndexes) {
+            if (autoIncrementRowIndexes.contains(each)) {
+                result = Math.min(result, each);
+            }
         }
-        return result;
+        return Integer.MAX_VALUE == result ? -1 : result;
     }
     
     private List<RouteUnit> getOrderedRouteUnits(final RouteContext routeContext) {
@@ -389,9 +407,15 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     private int getInsertValueCount(final RouteContext routeContext) {
         int result = 0;
         for (Collection<Integer> each : routeContext.getRouteUnitInsertValueIndexes().values()) {
-            for (int index : each) {
-                result = Math.max(result, index + 1);
-            }
+            result = Math.max(result, getMaxInsertValueIndex(each) + 1);
+        }
+        return result;
+    }
+    
+    private int getMaxInsertValueIndex(final Collection<Integer> indexes) {
+        int result = -1;
+        for (int each : indexes) {
+            result = Math.max(result, each);
         }
         return result;
     }

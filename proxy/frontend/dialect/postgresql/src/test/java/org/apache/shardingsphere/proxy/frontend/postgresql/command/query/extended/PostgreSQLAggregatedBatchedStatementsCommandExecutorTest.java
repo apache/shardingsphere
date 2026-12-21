@@ -142,7 +142,8 @@ class PostgreSQLAggregatedBatchedStatementsCommandExecutorTest {
         when(parameterMetaData.getParameterType(1)).thenReturn(Types.INTEGER);
         when(parameterMetaData.getParameterTypeName(1)).thenReturn("int4");
         PreparedStatement preparedStatement = mock(PreparedStatement.class);
-        when(preparedStatement.executeBatch()).thenReturn(new int[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10});
+        when(preparedStatement.executeUpdate()).thenReturn(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        when(preparedStatement.executeBatch()).thenThrow(new AssertionError("executeBatch should not be used"));
         when(preparedStatement.getParameterMetaData()).thenReturn(parameterMetaData);
         when(preparedStatement.getConnection()).thenReturn(connection);
         when(connection.prepareStatement(anyString())).thenReturn(preparedStatement);
