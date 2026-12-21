@@ -18,13 +18,11 @@
 package org.apache.shardingsphere.encrypt.rule.column.item;
 
 import org.apache.shardingsphere.encrypt.spi.EncryptAlgorithm;
-import org.apache.shardingsphere.encrypt.spi.EncryptAlgorithmMetaData;
 import org.apache.shardingsphere.infra.algorithm.core.config.AlgorithmConfiguration;
 import org.apache.shardingsphere.infra.algorithm.core.context.AlgorithmSQLContext;
 import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 import org.junit.jupiter.api.Test;
 
-import java.util.Optional;
 import java.util.Properties;
 
 import static org.apache.shardingsphere.test.infra.framework.matcher.ShardingSphereArgumentVerifyMatchers.deepEq;
@@ -57,8 +55,6 @@ class AssistedQueryColumnItemTest {
     
     private EncryptAlgorithm mockEncryptAlgorithm() {
         EncryptAlgorithm result = mock(EncryptAlgorithm.class);
-        when(result.getMetaData()).thenReturn(new EncryptAlgorithmMetaData(true, true, false, String.class));
-        when(result.getEncoder()).thenReturn(Optional.empty());
         when(result.toConfiguration()).thenReturn(new AlgorithmConfiguration("FIXTURE", new Properties()));
         return result;
     }

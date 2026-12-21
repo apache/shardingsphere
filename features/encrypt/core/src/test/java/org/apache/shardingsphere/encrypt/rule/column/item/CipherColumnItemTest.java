@@ -36,7 +36,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -75,8 +74,7 @@ class CipherColumnItemTest {
     @Test
     void assertEncryptSingleNationalCharacterStringValue() {
         EncryptAlgorithm encryptAlgorithm = mockEncryptAlgorithm();
-        when(encryptAlgorithm.encrypt(eq("foo_value"), deepEq(new AlgorithmSQLContext("foo_db", "foo_schema", "foo_tbl", "foo_col"))))
-                .thenReturn("encrypted_foo_value");
+        when(encryptAlgorithm.encrypt(eq("foo_value"), deepEq(new AlgorithmSQLContext("foo_db", "foo_schema", "foo_tbl", "foo_col")))).thenReturn("encrypted_foo_value");
         CipherColumnItem cipherColumnItem = new CipherColumnItem("foo_col", encryptAlgorithm);
         assertThat(cipherColumnItem.encrypt("foo_db", "foo_schema", "foo_tbl", "foo_col", new NationalCharacterString("foo_value")), is("encrypted_foo_value"));
     }
@@ -84,12 +82,11 @@ class CipherColumnItemTest {
     @Test
     void assertEncryptMultipleNationalCharacterStringValues() {
         EncryptAlgorithm encryptAlgorithm = mockEncryptAlgorithm();
-        when(encryptAlgorithm.encrypt(eq("foo_value"), deepEq(new AlgorithmSQLContext("foo_db", "foo_schema", "foo_tbl", "foo_col"))))
-                .thenReturn("encrypted_foo_value");
+        when(encryptAlgorithm.encrypt(eq("foo_value"), deepEq(new AlgorithmSQLContext("foo_db", "foo_schema", "foo_tbl", "foo_col")))).thenReturn("encrypted_foo_value");
         CipherColumnItem cipherColumnItem = new CipherColumnItem("foo_col", encryptAlgorithm);
         assertThat(cipherColumnItem.encrypt("foo_db", "foo_schema", "foo_tbl", "foo_col", Arrays.asList(new NationalCharacterString(null), new NationalCharacterString("foo_value"))),
                 is(Arrays.asList(null, "encrypted_foo_value")));
-        verify(encryptAlgorithm, times(1)).encrypt(any(), any());
+        verify(encryptAlgorithm).encrypt(any(), any());
     }
     
     @Test

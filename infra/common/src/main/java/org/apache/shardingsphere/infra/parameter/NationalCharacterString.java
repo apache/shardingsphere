@@ -28,7 +28,7 @@ import java.util.Objects;
  * String parameter that must be bound through JDBC national character setter.
  */
 @RequiredArgsConstructor
-public final class NationalCharacterString implements Comparable<Object> {
+public final class NationalCharacterString {
     
     /**
      * String value, or {@code null} for SQL NULL.
@@ -61,11 +61,6 @@ public final class NationalCharacterString implements Comparable<Object> {
     @HighFrequencyInvocation
     public static Object unwrap(final Object value) {
         return value instanceof NationalCharacterString ? ((NationalCharacterString) value).value : value;
-    }
-    
-    @Override
-    public int compareTo(final Object other) {
-        return value.compareTo(String.valueOf(other));
     }
     
     @Override

@@ -28,10 +28,10 @@ import org.apache.shardingsphere.sharding.api.config.strategy.audit.ShardingAudi
 import org.apache.shardingsphere.sharding.constant.ShardingOrder;
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Sharding SQL auditor.
@@ -45,20 +45,27 @@ public final class ShardingSQLAuditor implements SQLAuditor<ShardingRule> {
         if (auditStrategies.isEmpty()) {
             return;
         }
-        List<Object> params = queryContext.getParameters().stream().map(NationalCharacterString::unwrap).collect(Collectors.toList());
         Collection<String> disableAuditNames = new CaseInsensitiveSet<>(queryContext.getHintValueContext().getDisableAuditNames());
+        List<Object> params = null;
         for (ShardingAuditStrategyConfiguration each : auditStrategies) {
-            audit(queryContext, database, rule, each, params, disableAuditNames);
+            for (String eachAuditorName : each.getAuditorNames()) {
+                if (each.isAllowHintDisable() && disableAuditNames.contains(eachAuditorName)) {
+                    continue;
+                }
+                if (null == params) {
+                    params = getLogicalParameters(queryContext.getParameters());
+                }
+                rule.getAuditors().get(eachAuditorName).check(queryContext.getSqlStatementContext(), params, queryContext.getMetaData().getGlobalRuleMetaData(), database);
+            }
         }
     }
     
-    private void audit(final QueryContext queryContext, final ShardingSphereDatabase database, final ShardingRule rule,
-                       final ShardingAuditStrategyConfiguration auditStrategy, final List<Object> params, final Collection<String> disableAuditNames) {
-        for (String each : auditStrategy.getAuditorNames()) {
-            if (!auditStrategy.isAllowHintDisable() || !disableAuditNames.contains(each)) {
-                rule.getAuditors().get(each).check(queryContext.getSqlStatementContext(), params, queryContext.getMetaData().getGlobalRuleMetaData(), database);
-            }
+    private List<Object> getLogicalParameters(final List<Object> parameters) {
+        List<Object> result = new ArrayList<>(parameters.size());
+        for (Object each : parameters) {
+            result.add(NationalCharacterString.unwrap(each));
         }
+        return result;
     }
     
     private Collection<ShardingAuditStrategyConfiguration> getShardingAuditStrategies(final SQLStatementContext sqlStatementContext, final ShardingRule rule) {
