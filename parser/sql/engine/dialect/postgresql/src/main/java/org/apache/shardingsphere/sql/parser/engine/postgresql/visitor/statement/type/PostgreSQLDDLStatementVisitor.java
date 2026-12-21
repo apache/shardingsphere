@@ -435,13 +435,6 @@ public final class PostgreSQLDDLStatementVisitor extends PostgreSQLStatementVisi
                 .columnDefinitions(columnDefinitions)
                 .constraintDefinitions(constraintDefinitions)
                 .build();
-        if (null != selectStatement) {
-            result.addParameterMarkers(selectStatement.getParameterMarkers());
-        }
-        if (result.getExecuteStatement().isPresent()) {
-            result.addParameterMarkers(result.getExecuteStatement().get().getParameterMarkers());
-        }
-        appendExpressionColumns(ctx, result.getColumnReferences());
         result.setSessionTemporary(null != ctx.createTableSpecification().TEMP() || null != ctx.createTableSpecification().TEMPORARY());
         result.setUnlogged(null != ctx.createTableSpecification().UNLOGGED());
         if (null != ctx.qualifiedName()) {
@@ -450,6 +443,13 @@ public final class PostgreSQLDDLStatementVisitor extends PostgreSQLStatementVisi
         if (null != ctx.inheritClause() && null != ctx.inheritClause().tableNames()) {
             result.getParentTables().addAll(((CollectionValue<SimpleTableSegment>) visit(ctx.inheritClause().tableNames())).getValue());
         }
+        if (null != selectStatement) {
+            result.addParameterMarkers(selectStatement.getParameterMarkers());
+        }
+        if (result.getExecuteStatement().isPresent()) {
+            result.addParameterMarkers(result.getExecuteStatement().get().getParameterMarkers());
+        }
+        appendExpressionColumns(ctx, result.getColumnReferences());
         return result;
     }
     

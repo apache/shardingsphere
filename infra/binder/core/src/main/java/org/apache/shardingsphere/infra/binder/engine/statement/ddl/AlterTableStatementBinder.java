@@ -65,9 +65,9 @@ public final class AlterTableStatementBinder implements SQLStatementBinder<Alter
                 .addPartitionsSegments(sqlStatement.getAddPartitionsSegments()).modifyPartitionDefinitions(sqlStatement.getModifyPartitionDefinitions())
                 .exchangePartitionDefinitions(sqlStatement.getExchangePartitionDefinitions())
                 .build();
-        SQLStatementCopyUtils.copyAttributes(sqlStatement, result);
         result.setPartitionMembershipChange(sqlStatement.isPartitionMembershipChange());
         result.setSetUnlogged(sqlStatement.isSetUnlogged());
+        SQLStatementCopyUtils.copyAttributes(sqlStatement, result);
         return result;
     }
 }

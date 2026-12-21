@@ -151,9 +151,9 @@ public final class CreateTableStatementBinder implements SQLStatementBinder<Crea
                 .columns(sqlStatement.getColumns())
                 .rollups(sqlStatement.getRollups())
                 .build();
-        SQLStatementCopyUtils.copyAttributes(sqlStatement, result);
         result.setSessionTemporary(sqlStatement.isSessionTemporary());
         result.setUnlogged(sqlStatement.isUnlogged());
+        SQLStatementCopyUtils.copyAttributes(sqlStatement, result);
         return result;
     }
 }

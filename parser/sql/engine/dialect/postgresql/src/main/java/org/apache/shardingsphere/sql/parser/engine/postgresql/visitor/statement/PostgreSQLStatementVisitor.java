@@ -1490,13 +1490,13 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     public ASTNode visitSetTarget(final SetTargetContext ctx) {
         List<IdentifierValue> fieldAttributes = getSetTargetFieldAttributes(ctx.optIndirection());
         ColumnSegment result = new ColumnSegment(ctx.colId().start.getStartIndex(), ctx.stop.getStopIndex(), createIdentifierValue(ctx.colId().getText()));
-        if (!fieldAttributes.isEmpty()) {
-            result.setNestedObjectAttributes(fieldAttributes);
-        }
         if (null != ctx.optIndirection().indirectionEl()) {
             Collection<ExpressionSegment> subscripts = new LinkedList<>();
             collectAssignmentSubscripts(ctx.optIndirection(), subscripts);
             result.setAssignmentSubscripts(subscripts);
+        }
+        if (!fieldAttributes.isEmpty()) {
+            result.setNestedObjectAttributes(fieldAttributes);
         }
         return result;
     }
