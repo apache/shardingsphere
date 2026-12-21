@@ -17,7 +17,9 @@
 
 package org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction;
 
+import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.session.connection.transaction.TransactionConnectionContext;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
@@ -43,6 +45,7 @@ import java.util.Map.Entry;
  * Proxy backend transaction manager.
  */
 @SuppressWarnings({"rawtypes", "unchecked"})
+@Slf4j
 public final class ProxyBackendTransactionManager {
     
     private final ProxyDatabaseConnectionManager connection;
@@ -105,43 +108,91 @@ public final class ProxyBackendTransactionManager {
      *
      * @throws SQLException SQL exception
      */
+    @HighFrequencyInvocation
     public void commit() throws SQLException {
         if (!connection.getConnectionSession().getTransactionStatus().isInTransaction()) {
             return;
         }
         DatabaseType databaseType = ProxyContext.getInstance().getContextManager().getDatabaseType();
-        boolean isNeedLock = isNeedLockWhenCommit();
-        if (isNeedLock) {
-            // FIXME if timeout when lock required, TSO not assigned, but commit will continue, solution is use redis lock in impl to instead of reg center's lock. #35041
-            ProxyContext.getInstance().getContextManager().getExclusiveOperatorEngine().operate(new TransactionCommitOperation(), 200L, () -> commit(databaseType));
-        } else {
-            commit(databaseType);
-        }
-    }
-    
-    private void commit(final DatabaseType databaseType) throws SQLException {
         try {
-            // FIXME if timeout when lock required, TSO not assigned, but commit will continue, solution is use redis lock in impl to instead of reg center's lock. #35041
-            for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
-                entry.getValue().beforeCommit(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
-            }
-            if (TransactionType.LOCAL == TransactionUtils.getTransactionType(transactionContext) || null == distributedTransactionManager) {
-                localTransactionManager.commit();
-            } else {
-                distributedTransactionManager.commit(transactionContext.isExceptionOccur());
-            }
+            callBeforeCommitHooks(databaseType);
+            commitStorage(databaseType);
         } finally {
             clear();
         }
     }
     
-    private boolean isNeedLockWhenCommit() {
+    private void callBeforeCommitHooks(final DatabaseType databaseType) throws SQLException {
+        try {
+            for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
+                entry.getValue().beforeCommit(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
+            }
+            // CHECKSTYLE:OFF
+        } catch (final Exception ex) {
+            // CHECKSTYLE:ON
+            rollbackStorage(ex);
+            callAfterRollbackHooks(databaseType, ex);
+            throw ex;
+        }
+    }
+    
+    private void rollbackStorage(final Exception cause) {
+        try {
+            if (TransactionType.LOCAL == TransactionUtils.getTransactionType(transactionContext) || null == distributedTransactionManager) {
+                localTransactionManager.rollback();
+            } else {
+                distributedTransactionManager.rollback();
+            }
+            // CHECKSTYLE:OFF
+        } catch (final Exception ex) {
+            // CHECKSTYLE:ON
+            cause.addSuppressed(ex);
+        }
+    }
+    
+    private void callAfterRollbackHooks(final DatabaseType databaseType, final Exception cause) {
         for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
-            if (entry.getValue().isNeedLockWhenCommit(entry.getKey())) {
-                return true;
+            try {
+                entry.getValue().afterRollback(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
+                // CHECKSTYLE:OFF
+            } catch (final Exception ex) {
+                // CHECKSTYLE:ON
+                cause.addSuppressed(ex);
             }
         }
-        return false;
+    }
+    
+    private void commitStorage(final DatabaseType databaseType) throws SQLException {
+        boolean rollbackOnly = transactionContext.isExceptionOccur();
+        try {
+            if (TransactionType.LOCAL == TransactionUtils.getTransactionType(transactionContext) || null == distributedTransactionManager) {
+                localTransactionManager.commit();
+            } else {
+                distributedTransactionManager.commit(rollbackOnly);
+            }
+            // CHECKSTYLE:OFF
+        } catch (final Exception ex) {
+            // CHECKSTYLE:ON
+            callAfterRollbackHooks(databaseType, ex);
+            throw ex;
+        }
+        callAfterCompletionHooks(databaseType, !rollbackOnly);
+    }
+    
+    private void callAfterCompletionHooks(final DatabaseType databaseType, final boolean committed) {
+        for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
+            try {
+                if (committed) {
+                    entry.getValue().afterCommit(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
+                } else {
+                    entry.getValue().afterRollback(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
+                }
+                // CHECKSTYLE:OFF
+            } catch (final Exception ex) {
+                // CHECKSTYLE:ON
+                log.warn("Transaction hook failed after the transaction was completed.", ex);
+            }
+        }
     }
     
     private void clear() {

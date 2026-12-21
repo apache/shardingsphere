@@ -18,24 +18,62 @@
 package org.apache.shardingsphere.globalclock.type.tso.provider.local;
 
 import org.apache.shardingsphere.globalclock.type.tso.provider.TSOProvider;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Local TSO provider.
+ * The timestamp is kept in the memory of one compute node, so this provider is for Standalone mode only.
  */
 public final class LocalTSOProvider implements TSOProvider {
     
     private final AtomicLong localClock = new AtomicLong();
     
+    private final ReentrantLock lock = new ReentrantLock();
+    
+    private boolean advancePending;
+    
+    @HighFrequencyInvocation
     @Override
     public long getCurrentTimestamp() {
         return localClock.get();
     }
     
+    @HighFrequencyInvocation
     @Override
     public long getNextTimestamp() {
-        return localClock.incrementAndGet();
+        long result = localClock.incrementAndGet();
+        advancePending = false;
+        return result;
+    }
+    
+    @HighFrequencyInvocation
+    @Override
+    public boolean tryLock(final long timeoutMillis) {
+        try {
+            if (!lock.tryLock(timeoutMillis, TimeUnit.MILLISECONDS)) {
+                return false;
+            }
+            if (advancePending) {
+                localClock.incrementAndGet();
+            }
+            advancePending = true;
+            return true;
+        } catch (final InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+    
+    @HighFrequencyInvocation
+    @Override
+    public void unlock() {
+        if (lock.isHeldByCurrentThread()) {
+            lock.unlock();
+        }
     }
     
     @Override
