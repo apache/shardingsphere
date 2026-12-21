@@ -128,7 +128,7 @@ public final class ProxyBackendTransactionManager {
                 entry.getValue().beforeCommit(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
             }
             // CHECKSTYLE:OFF
-        } catch (final SQLException | RuntimeException ex) {
+        } catch (final Exception ex) {
             // CHECKSTYLE:ON
             rollbackStorage(ex);
             callAfterRollbackHooks(databaseType, ex);
@@ -144,7 +144,7 @@ public final class ProxyBackendTransactionManager {
                 distributedTransactionManager.rollback();
             }
             // CHECKSTYLE:OFF
-        } catch (final SQLException | RuntimeException ex) {
+        } catch (final Exception ex) {
             // CHECKSTYLE:ON
             cause.addSuppressed(ex);
         }
@@ -155,7 +155,7 @@ public final class ProxyBackendTransactionManager {
             try {
                 entry.getValue().afterRollback(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
                 // CHECKSTYLE:OFF
-            } catch (final RuntimeException ex) {
+            } catch (final Exception ex) {
                 // CHECKSTYLE:ON
                 cause.addSuppressed(ex);
             }
@@ -163,29 +163,34 @@ public final class ProxyBackendTransactionManager {
     }
     
     private void commitStorage(final DatabaseType databaseType) throws SQLException {
+        boolean rollbackOnly = transactionContext.isExceptionOccur();
         try {
             if (TransactionType.LOCAL == TransactionUtils.getTransactionType(transactionContext) || null == distributedTransactionManager) {
                 localTransactionManager.commit();
             } else {
-                distributedTransactionManager.commit(transactionContext.isExceptionOccur());
+                distributedTransactionManager.commit(rollbackOnly);
             }
             // CHECKSTYLE:OFF
-        } catch (final SQLException | RuntimeException ex) {
+        } catch (final Exception ex) {
             // CHECKSTYLE:ON
             callAfterRollbackHooks(databaseType, ex);
             throw ex;
         }
-        callAfterCommitHooks(databaseType);
+        callAfterCompletionHooks(databaseType, !rollbackOnly);
     }
     
-    private void callAfterCommitHooks(final DatabaseType databaseType) {
+    private void callAfterCompletionHooks(final DatabaseType databaseType, final boolean committed) {
         for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
             try {
-                entry.getValue().afterCommit(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
+                if (committed) {
+                    entry.getValue().afterCommit(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
+                } else {
+                    entry.getValue().afterRollback(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
+                }
                 // CHECKSTYLE:OFF
-            } catch (final RuntimeException ex) {
+            } catch (final Exception ex) {
                 // CHECKSTYLE:ON
-                log.warn("Transaction hook failed after the transaction was committed.", ex);
+                log.warn("Transaction hook failed after the transaction was completed.", ex);
             }
         }
     }

@@ -36,6 +36,7 @@ public final class LocalTSOProvider implements TSOProvider {
     
     private boolean advancePending;
     
+    @HighFrequencyInvocation
     @Override
     public long getCurrentTimestamp() {
         return localClock.get();

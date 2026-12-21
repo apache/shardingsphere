@@ -120,6 +120,7 @@ public final class GlobalClockTransactionHook implements TransactionHook<GlobalC
     public void beforeRollback(final GlobalClockRule rule, final DatabaseType databaseType, final Collection<Connection> connections, final TransactionConnectionContext transactionContext) {
     }
     
+    @HighFrequencyInvocation
     @Override
     public void afterRollback(final GlobalClockRule rule, final DatabaseType databaseType, final Collection<Connection> connections, final TransactionConnectionContext transactionContext) {
         if (rule.getConfiguration().isEnabled()) {

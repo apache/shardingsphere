@@ -160,6 +160,7 @@ public final class RedisTSOProvider implements TSOProvider {
         }
     }
     
+    @HighFrequencyInvocation
     @Override
     public long getCurrentTimestamp() {
         if (localLock.isHeldByCurrentThread()) {
