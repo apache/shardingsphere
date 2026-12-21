@@ -23,6 +23,8 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegist
 import org.apache.shardingsphere.database.exception.core.SQLExceptionTransformEngine;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.UnknownDatabaseException;
 import org.apache.shardingsphere.distsql.statement.type.rul.sql.ParseStatement;
+import org.apache.shardingsphere.driver.executor.callback.add.StatementAddCallback;
+import org.apache.shardingsphere.driver.executor.callback.keygen.GeneratedKeyCallback;
 import org.apache.shardingsphere.driver.executor.engine.batch.preparedstatement.DriverExecuteBatchExecutor;
 import org.apache.shardingsphere.driver.executor.engine.facade.DriverExecutorFacade;
 import org.apache.shardingsphere.driver.jdbc.core.connection.ShardingSphereConnection;
@@ -220,6 +222,43 @@ class ShardingSpherePreparedStatementTest {
         ((Collection<Comparable<?>>) Plugins.getMemberAccessor().get(ShardingSpherePreparedStatement.class.getDeclaredField("generatedValues"), preparedStatement)).add(1L);
         preparedStatement.executeBatch();
         assertFalse(preparedStatement.getGeneratedKeys().next());
+    }
+    
+    @Test
+    @SuppressWarnings("unchecked")
+    void assertExecuteBatchAccumulatesGeneratedKeysAcrossStatements() throws SQLException, ReflectiveOperationException {
+        ShardingSpherePreparedStatement preparedStatement = createPreparedStatement(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
+        setInsertStatementContext(preparedStatement);
+        DriverExecuteBatchExecutor batchExecutor = mock(DriverExecuteBatchExecutor.class);
+        Plugins.getMemberAccessor().set(ShardingSpherePreparedStatement.class.getDeclaredField("executeBatchExecutor"), preparedStatement, batchExecutor);
+        when(batchExecutor.executeBatch(any(), any(), any(), any(), any(), any(), any())).thenAnswer(invocation -> {
+            StatementAddCallback<PreparedStatement> addCallback = invocation.getArgument(4);
+            GeneratedKeyCallback generatedKeyCallback = invocation.getArgument(6);
+            PreparedStatement first = mockGeneratedKeysStatement(11L);
+            addCallback.add(Collections.singletonList(first), Collections.emptyList());
+            generatedKeyCallback.generateKeys();
+            PreparedStatement second = mockGeneratedKeysStatement(22L);
+            addCallback.add(Collections.singletonList(second), Collections.emptyList());
+            generatedKeyCallback.generateKeys();
+            return new int[]{1, 1};
+        });
+        assertThat(preparedStatement.executeBatch(), is(new int[]{1, 1}));
+        try (ResultSet actual = preparedStatement.getGeneratedKeys()) {
+            assertTrue(actual.next());
+            assertThat(actual.getLong(1), is(11L));
+            assertTrue(actual.next());
+            assertThat(actual.getLong(1), is(22L));
+            assertFalse(actual.next());
+        }
+    }
+    
+    private PreparedStatement mockGeneratedKeysStatement(final long generatedKey) throws SQLException {
+        PreparedStatement result = mock(PreparedStatement.class);
+        ResultSet generatedKeys = mock(ResultSet.class);
+        when(generatedKeys.next()).thenReturn(true, false);
+        when(generatedKeys.getObject("GENERATED_KEY")).thenReturn(generatedKey);
+        when(result.getGeneratedKeys()).thenReturn(generatedKeys);
+        return result;
     }
     
     @Test

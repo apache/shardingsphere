@@ -80,6 +80,8 @@ public final class DriverJDBCPushDownExecuteExecutor {
      */
     private DatabaseType storageType;
     
+    private boolean insertValueSplit;
+    
     /**
      * Execute.
      *
@@ -96,6 +98,7 @@ public final class DriverJDBCPushDownExecuteExecutor {
     @HighFrequencyInvocation
     public boolean execute(final ShardingSphereDatabase database, final ExecutionContext executionContext, final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine,
                            final StatementExecuteCallback executeCallback, final StatementAddCallback addCallback, final StatementReplayCallback replayCallback) throws SQLException {
+        insertValueSplit = !executionContext.getRouteContext().getRouteUnitInsertValueIndexes().isEmpty();
         storageType = executionContext.getExecutionUnits().isEmpty()
                 ? null
                 : database.getResourceMetaData().getStorageUnits().get(executionContext.getExecutionUnits().iterator().next().getDataSourceName()).getStorageType();
@@ -150,6 +153,15 @@ public final class DriverJDBCPushDownExecuteExecutor {
     private boolean isCurrentTransactionCommitRequired(final SQLStatement sqlStatement) {
         return !connection.getAutoCommit() && sqlStatement instanceof DDLStatement
                 && DDLCommitPolicy.COMMIT_CURRENT_TRANSACTION == new DatabaseTypeRegistry(sqlStatement.getDatabaseType()).getDialectDatabaseMetaData().getTransactionOption().getDDLCommitPolicy();
+    }
+    
+    /**
+     * Judge whether the last execution splits one INSERT statement into multiple route units.
+     *
+     * @return is insert value split or not
+     */
+    public boolean isInsertValueSplit() {
+        return insertValueSplit;
     }
     
     /**

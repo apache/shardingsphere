@@ -25,7 +25,6 @@ import org.apache.shardingsphere.infra.binder.engine.SQLBindEngine;
 import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
 import org.apache.shardingsphere.infra.connection.kernel.KernelProcessor;
 import org.apache.shardingsphere.infra.executor.audit.SQLAuditEngine;
-import org.apache.shardingsphere.infra.executor.kernel.model.ExecutionGroup;
 import org.apache.shardingsphere.infra.executor.kernel.model.ExecutionGroupContext;
 import org.apache.shardingsphere.infra.executor.kernel.model.ExecutionGroupReportContext;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionContext;
@@ -45,6 +44,7 @@ import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.mode.metadata.MetaDataContexts;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.statement.JDBCBackendStatement;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyBackendTransactionManager;
 import org.apache.shardingsphere.proxy.backend.context.BackendExecutorContext;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
@@ -54,14 +54,12 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Iterator;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.ListIterator;
-import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -79,11 +77,9 @@ public final class PostgreSQLBatchedStatementsExecutor {
     
     private final PostgreSQLServerPreparedStatement preparedStatement;
     
-    private final Map<ExecutionUnit, List<List<Object>>> executionUnitParams = new HashMap<>();
+    private final List<ExecutionContext> batchExecutionContexts = new ArrayList<>();
     
-    private final ExecutionContext anyExecutionContext;
-    
-    private ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext;
+    private boolean multiExecutionUnits;
     
     public PostgreSQLBatchedStatementsExecutor(final ConnectionSession connectionSession, final PostgreSQLServerPreparedStatement preparedStatement, final List<List<Object>> parameterSets) {
         jdbcExecutor = new JDBCExecutor(BackendExecutorContext.getInstance().getExecutorEngine(), connectionSession.getConnectionContext());
@@ -92,17 +88,19 @@ public final class PostgreSQLBatchedStatementsExecutor {
         this.preparedStatement = preparedStatement;
         Iterator<List<Object>> parameterSetsIterator = parameterSets.iterator();
         SQLStatementContext sqlStatementContext = null;
-        ExecutionContext executionContext = null;
-        if (parameterSetsIterator.hasNext()) {
-            List<Object> firstGroupOfParam = parameterSetsIterator.next();
-            sqlStatementContext = createSQLStatementContext(firstGroupOfParam, preparedStatement.getHintValueContext());
-            executionContext = createExecutionContext(createQueryContext(sqlStatementContext, firstGroupOfParam, preparedStatement.getHintValueContext()));
-            for (ExecutionUnit each : executionContext.getExecutionUnits()) {
-                executionUnitParams.computeIfAbsent(each, unused -> new LinkedList<>()).add(each.getSqlUnit().getParameters());
+        int bindIndex = 0;
+        while (parameterSetsIterator.hasNext()) {
+            List<Object> eachGroupOfParam = parameterSetsIterator.next();
+            if (0 == bindIndex) {
+                sqlStatementContext = createSQLStatementContext(eachGroupOfParam, preparedStatement.getHintValueContext());
+            } else if (sqlStatementContext instanceof ParameterAware) {
+                ((ParameterAware) sqlStatementContext).bindParameters(eachGroupOfParam);
             }
+            ExecutionContext eachExecutionContext = createExecutionContext(createQueryContext(sqlStatementContext, eachGroupOfParam, preparedStatement.getHintValueContext()));
+            batchExecutionContexts.add(eachExecutionContext);
+            multiExecutionUnits = multiExecutionUnits || eachExecutionContext.getExecutionUnits().size() > 1;
+            bindIndex++;
         }
-        anyExecutionContext = executionContext;
-        prepareForRestOfParametersSet(parameterSetsIterator, sqlStatementContext, preparedStatement.getHintValueContext());
     }
     
     private SQLStatementContext createSQLStatementContext(final List<Object> params, final HintValueContext hintValueContext) {
@@ -112,19 +110,6 @@ public final class PostgreSQLBatchedStatementsExecutor {
             ((ParameterAware) result).bindParameters(params);
         }
         return result;
-    }
-    
-    private void prepareForRestOfParametersSet(final Iterator<List<Object>> paramSetsIterator, final SQLStatementContext sqlStatementContext, final HintValueContext hintValueContext) {
-        while (paramSetsIterator.hasNext()) {
-            List<Object> eachGroupOfParam = paramSetsIterator.next();
-            if (sqlStatementContext instanceof ParameterAware) {
-                ((ParameterAware) sqlStatementContext).bindParameters(eachGroupOfParam);
-            }
-            ExecutionContext eachExecutionContext = createExecutionContext(createQueryContext(sqlStatementContext, eachGroupOfParam, hintValueContext));
-            for (ExecutionUnit each : eachExecutionContext.getExecutionUnits()) {
-                executionUnitParams.computeIfAbsent(each, unused -> new LinkedList<>()).add(each.getSqlUnit().getParameters());
-            }
-        }
     }
     
     private QueryContext createQueryContext(final SQLStatementContext sqlStatementContext, final List<Object> params, final HintValueContext hintValueContext) {
@@ -144,76 +129,107 @@ public final class PostgreSQLBatchedStatementsExecutor {
      * @throws SQLException SQL exception
      */
     public int executeBatch() throws SQLException {
-        connectionSession.getDatabaseConnectionManager().handleAutoCommit();
-        addBatchedParametersToPreparedStatements();
-        return executeBatchedPreparedStatements();
-    }
-    
-    private void addBatchedParametersToPreparedStatements() throws SQLException {
-        Collection<ShardingSphereRule> rules = metaDataContexts.getMetaData().getDatabase(connectionSession.getUsedDatabaseName()).getRuleMetaData().getRules();
-        int maxConnectionsSizePerQuery = metaDataContexts.getMetaData().getProps().<Integer>getValue(ConfigurationPropertyKey.MAX_CONNECTIONS_SIZE_PER_QUERY);
-        DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine = new DriverExecutionPrepareEngine<>(JDBCDriverType.PREPARED_STATEMENT, maxConnectionsSizePerQuery,
-                connectionSession.getDatabaseConnectionManager(), (JDBCBackendStatement) connectionSession.getStatementManager(), new StatementOption(false), rules, metaDataContexts.getMetaData());
-        executionGroupContext = prepareEngine.prepare(connectionSession.getUsedDatabaseName(), anyExecutionContext, executionUnitParams.keySet(),
-                new ExecutionGroupReportContext(connectionSession.getProcessId(), connectionSession.getUsedDatabaseName(), connectionSession.getConnectionContext().getGrantee()));
-        for (ExecutionGroup<JDBCExecutionUnit> eachGroup : executionGroupContext.getInputGroups()) {
-            for (JDBCExecutionUnit each : eachGroup.getInputs()) {
-                prepareJDBCExecutionUnit(each);
-            }
-        }
-    }
-    
-    private void prepareJDBCExecutionUnit(final JDBCExecutionUnit jdbcExecutionUnit) throws SQLException {
-        PreparedStatement preparedStatement = (PreparedStatement) jdbcExecutionUnit.getStorageResource();
-        for (List<Object> eachGroupParam : executionUnitParams.getOrDefault(jdbcExecutionUnit.getExecutionUnit(), Collections.emptyList())) {
-            ListIterator<Object> params = eachGroupParam.listIterator();
-            while (params.hasNext()) {
-                int paramIndex = params.nextIndex() + 1;
-                Object value = params.next();
-                if (value instanceof PostgreSQLTypeUnspecifiedSQLParameter) {
-                    value = value.toString();
-                }
-                preparedStatement.setObject(paramIndex, value);
-            }
-            preparedStatement.addBatch();
-        }
-    }
-    
-    private int executeBatchedPreparedStatements() throws SQLException {
-        boolean isExceptionThrown = SQLExecutorExceptionHandler.isExceptionThrown();
-        ShardingSphereDatabase database = metaDataContexts.getMetaData().getDatabase(connectionSession.getUsedDatabaseName());
-        DatabaseType protocolType = database.getProtocolType();
-        JDBCExecutorCallback<int[]> callback =
-                new BatchedStatementsJDBCExecutorCallback(protocolType, database.getResourceMetaData(), preparedStatement.getSqlStatementContext().getSqlStatement(), isExceptionThrown);
-        List<int[]> executeResults = jdbcExecutor.execute(executionGroupContext, callback);
         int result = 0;
-        for (int[] eachResult : executeResults) {
-            for (int each : eachResult) {
+        for (int each : executeBatchWithCounts()) {
+            result += each;
+        }
+        return result;
+    }
+    
+    /**
+     * Execute batch and return update count for each bound execution.
+     *
+     * @return update counts ordered by bind
+     * @throws SQLException SQL exception
+     */
+    public int[] executeBatchWithCounts() throws SQLException {
+        connectionSession.getDatabaseConnectionManager().handleAutoCommit();
+        ShardingSphereDatabase database = metaDataContexts.getMetaData().getDatabase(connectionSession.getUsedDatabaseName());
+        return ProxyBackendTransactionManager.isNeedImplicitCommitTransaction(connectionSession, preparedStatement.getSqlStatementContext().getSqlStatement(), multiExecutionUnits)
+                ? ProxyBackendTransactionManager.executeWithImplicitCommitTransaction(connectionSession.getDatabaseConnectionManager(), database, this::doExecuteBatch)
+                : doExecuteBatch();
+    }
+    
+    private int[] doExecuteBatch() throws SQLException {
+        int[] result = new int[batchExecutionContexts.size()];
+        DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine = createPrepareEngine();
+        for (int bindIndex = 0; bindIndex < batchExecutionContexts.size(); bindIndex++) {
+            result[bindIndex] = executeBind(prepareEngine, batchExecutionContexts.get(bindIndex));
+        }
+        return result;
+    }
+    
+    private int executeBind(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine, final ExecutionContext executionContext) throws SQLException {
+        int result = 0;
+        for (ExecutionUnit each : executionContext.getExecutionUnits()) {
+            result += executeExecutionUnit(prepareEngine, executionContext, each);
+        }
+        return result;
+    }
+    
+    private int executeExecutionUnit(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine,
+                                     final ExecutionContext executionContext, final ExecutionUnit executionUnit) throws SQLException {
+        ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext = prepareEngine.prepare(connectionSession.getUsedDatabaseName(), executionContext,
+                Collections.singletonList(executionUnit),
+                new ExecutionGroupReportContext(connectionSession.getProcessId(), connectionSession.getUsedDatabaseName(), connectionSession.getConnectionContext().getGrantee()));
+        PreparedStatement preparedStatement = getPreparedStatement(executionGroupContext);
+        setParameters(preparedStatement, executionUnit.getSqlUnit().getParameters());
+        int result = 0;
+        for (Integer each : jdbcExecutor.execute(executionGroupContext, createUpdateCallback())) {
+            if (null != each) {
                 result += each;
             }
         }
         return result;
     }
     
-    private static final class BatchedStatementsJDBCExecutorCallback extends JDBCExecutorCallback<int[]> {
+    private PreparedStatement getPreparedStatement(final ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext) {
+        return (PreparedStatement) executionGroupContext.getInputGroups().iterator().next().getInputs().iterator().next().getStorageResource();
+    }
+    
+    private void setParameters(final PreparedStatement preparedStatement, final List<Object> parameters) throws SQLException {
+        ListIterator<Object> params = parameters.listIterator();
+        while (params.hasNext()) {
+            int paramIndex = params.nextIndex() + 1;
+            Object value = params.next();
+            if (value instanceof PostgreSQLTypeUnspecifiedSQLParameter) {
+                value = value.toString();
+            }
+            preparedStatement.setObject(paramIndex, value);
+        }
+    }
+    
+    private DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> createPrepareEngine() {
+        Collection<ShardingSphereRule> rules = metaDataContexts.getMetaData().getDatabase(connectionSession.getUsedDatabaseName()).getRuleMetaData().getRules();
+        int maxConnectionsSizePerQuery = metaDataContexts.getMetaData().getProps().<Integer>getValue(ConfigurationPropertyKey.MAX_CONNECTIONS_SIZE_PER_QUERY);
+        return new DriverExecutionPrepareEngine<>(JDBCDriverType.PREPARED_STATEMENT, maxConnectionsSizePerQuery,
+                connectionSession.getDatabaseConnectionManager(), (JDBCBackendStatement) connectionSession.getStatementManager(), new StatementOption(false), rules, metaDataContexts.getMetaData());
+    }
+    
+    private UpdateCountJDBCExecutorCallback createUpdateCallback() {
+        boolean isExceptionThrown = SQLExecutorExceptionHandler.isExceptionThrown();
+        ShardingSphereDatabase database = metaDataContexts.getMetaData().getDatabase(connectionSession.getUsedDatabaseName());
+        DatabaseType protocolType = database.getProtocolType();
+        return new UpdateCountJDBCExecutorCallback(protocolType, database.getResourceMetaData(), preparedStatement.getSqlStatementContext().getSqlStatement(), isExceptionThrown);
+    }
+    
+    private static final class UpdateCountJDBCExecutorCallback extends JDBCExecutorCallback<Integer> {
         
-        private BatchedStatementsJDBCExecutorCallback(final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final SQLStatement sqlStatement,
-                                                      final boolean isExceptionThrown) {
+        private UpdateCountJDBCExecutorCallback(final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final SQLStatement sqlStatement, final boolean isExceptionThrown) {
             super(protocolType, resourceMetaData, sqlStatement, isExceptionThrown);
         }
         
         @Override
-        protected int[] executeSQL(final String sql, final Statement statement, final ConnectionMode connectionMode, final DatabaseType storageType) throws SQLException {
+        protected Integer executeSQL(final String sql, final Statement statement, final ConnectionMode connectionMode, final DatabaseType storageType) throws SQLException {
             try {
-                return statement.executeBatch();
+                return ((PreparedStatement) statement).executeUpdate();
             } finally {
                 statement.close();
             }
         }
         
-        @SuppressWarnings("OptionalContainsCollection")
         @Override
-        protected Optional<int[]> getSaneResult(final SQLStatement sqlStatement, final SQLException ex) {
+        protected Optional<Integer> getSaneResult(final SQLStatement sqlStatement, final SQLException ex) {
             return Optional.empty();
         }
     }

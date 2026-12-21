@@ -20,6 +20,7 @@ package org.apache.shardingsphere.driver.executor.engine.batch.preparedstatement
 import org.apache.shardingsphere.driver.executor.callback.add.StatementAddCallback;
 import org.apache.shardingsphere.driver.executor.callback.keygen.GeneratedKeyCallback;
 import org.apache.shardingsphere.driver.executor.callback.replay.PreparedStatementParametersReplayCallback;
+import org.apache.shardingsphere.driver.executor.engine.transaction.DriverTransactionalExecutor;
 import org.apache.shardingsphere.driver.jdbc.core.connection.ShardingSphereConnection;
 import org.apache.shardingsphere.driver.jdbc.core.statement.StatementManager;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
@@ -30,6 +31,7 @@ import org.apache.shardingsphere.infra.executor.checker.PushDownSQLExecutionChec
 import org.apache.shardingsphere.infra.executor.kernel.model.ExecutionGroupReportContext;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionContext;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionUnit;
+import org.apache.shardingsphere.infra.executor.sql.context.SQLUnit;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.driver.jdbc.JDBCExecutionUnit;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.driver.jdbc.JDBCExecutor;
 import org.apache.shardingsphere.infra.executor.sql.prepare.driver.DriverExecutionPrepareEngine;
@@ -39,14 +41,17 @@ import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 
+import java.sql.BatchUpdateException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Driver execute batch executor.
@@ -62,6 +67,10 @@ public final class DriverExecuteBatchExecutor {
     private final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine;
     
     private ExecutionContext executionContext;
+    
+    private final List<ExecutionContext> batchExecutionContexts = new ArrayList<>();
+    
+    private final List<Boolean> insertValueSplits = new ArrayList<>();
     
     public DriverExecuteBatchExecutor(final ShardingSphereConnection connection, final ShardingSphereMetaData metaData, final StatementOption statementOption, final StatementManager statementManager,
                                       final ShardingSphereDatabase usedDatabase) {
@@ -87,7 +96,18 @@ public final class DriverExecuteBatchExecutor {
      */
     public void addBatch(final QueryContext queryContext, final ShardingSphereDatabase database) {
         executionContext = createExecutionContext(queryContext, database);
+        batchExecutionContexts.add(copyExecutionContext(executionContext));
+        insertValueSplits.add(!executionContext.getRouteContext().getRouteUnitInsertValueIndexes().isEmpty());
         batchPreparedStatementExecutor.addBatchForExecutionUnits(executionContext.getExecutionUnits());
+    }
+    
+    private ExecutionContext copyExecutionContext(final ExecutionContext executionContext) {
+        Collection<ExecutionUnit> executionUnits = new ArrayList<>(executionContext.getExecutionUnits().size());
+        for (ExecutionUnit each : executionContext.getExecutionUnits()) {
+            executionUnits.add(new ExecutionUnit(each.getDataSourceName(),
+                    new SQLUnit(each.getSqlUnit().getSql(), new ArrayList<>(each.getSqlUnit().getParameters()), each.getSqlUnit().getTableRouteMappers())));
+        }
+        return new ExecutionContext(executionContext.getQueryContext(), executionUnits, executionContext.getRouteContext());
     }
     
     private ExecutionContext createExecutionContext(final QueryContext queryContext, final ShardingSphereDatabase database) {
@@ -112,17 +132,104 @@ public final class DriverExecuteBatchExecutor {
     public int[] executeBatch(final ShardingSphereDatabase database, final SQLStatementContext sqlStatementContext, final Collection<Comparable<?>> generatedValues,
                               final StatementOption statementOption, final StatementAddCallback addCallback, final PreparedStatementParametersReplayCallback replayCallback,
                               final GeneratedKeyCallback generatedKeyCallback) throws SQLException {
-        if (null == executionContext) {
+        if (null == executionContext || insertValueSplits.isEmpty()) {
             return new int[0];
+        }
+        Collection<SQLStatementContext> sqlStatementContexts = new ArrayList<>(insertValueSplits.size());
+        for (int i = 0; i < insertValueSplits.size(); i++) {
+            sqlStatementContexts.add(sqlStatementContext);
+        }
+        return new DriverTransactionalExecutor(connection).execute(database, sqlStatementContext.getSqlStatement(), isMultiExecutionUnits(),
+                () -> doExecuteBatch(database, statementOption, generatedValues, addCallback, replayCallback, generatedKeyCallback, sqlStatementContexts));
+    }
+    
+    private boolean isMultiExecutionUnits() {
+        if (canUseGroupedExecution()) {
+            return batchPreparedStatementExecutor.getBatchExecutionUnits().size() > 1;
+        }
+        return batchExecutionContexts.size() > 1 || batchExecutionContexts.stream().anyMatch(each -> each.getExecutionUnits().size() > 1);
+    }
+    
+    private int[] doExecuteBatch(final ShardingSphereDatabase database, final StatementOption statementOption, final Collection<Comparable<?>> generatedValues,
+                                 final StatementAddCallback addCallback, final PreparedStatementParametersReplayCallback replayCallback,
+                                 final GeneratedKeyCallback generatedKeyCallback, final Collection<SQLStatementContext> sqlStatementContexts) throws SQLException {
+        if (!canUseGroupedExecution()) {
+            return doExecuteBatchEntries(database, sqlStatementContexts.iterator().next(), statementOption, generatedValues, addCallback, replayCallback, generatedKeyCallback);
         }
         // TODO add raw SQL executor
         initBatchPreparedStatementExecutor(database, batchPreparedStatementExecutor, executionContext, replayCallback);
-        int[] result = batchPreparedStatementExecutor.executeBatch(sqlStatementContext);
+        int[] result;
+        try {
+            result = batchPreparedStatementExecutor.executeBatch(sqlStatementContexts, insertValueSplits);
+        } catch (final BatchUpdateException ex) {
+            throw createGroupedBatchUpdateException(ex, batchExecutionContexts.size());
+        }
         if (statementOption.isReturnGeneratedKeys() && generatedValues.isEmpty()) {
             addCallback.add(batchPreparedStatementExecutor.getStatements(), Collections.emptyList());
             generatedKeyCallback.generateKeys();
         }
         return result;
+    }
+    
+    private boolean canUseGroupedExecution() {
+        String dataSourceName = null;
+        String sql = null;
+        for (ExecutionContext each : batchExecutionContexts) {
+            if (1 != each.getExecutionUnits().size()) {
+                return false;
+            }
+            ExecutionUnit executionUnit = each.getExecutionUnits().iterator().next();
+            if (null == dataSourceName) {
+                dataSourceName = executionUnit.getDataSourceName();
+                sql = executionUnit.getSqlUnit().getSql();
+            } else if (!Objects.equals(dataSourceName, executionUnit.getDataSourceName()) || !Objects.equals(sql, executionUnit.getSqlUnit().getSql())) {
+                return false;
+            }
+        }
+        return true;
+    }
+    
+    private int[] doExecuteBatchEntries(final ShardingSphereDatabase database, final SQLStatementContext sqlStatementContext, final StatementOption statementOption,
+                                        final Collection<Comparable<?>> generatedValues, final StatementAddCallback addCallback,
+                                        final PreparedStatementParametersReplayCallback replayCallback, final GeneratedKeyCallback generatedKeyCallback) throws SQLException {
+        int[] result = new int[batchExecutionContexts.size()];
+        boolean captureGeneratedKeys = statementOption.isReturnGeneratedKeys() && generatedValues.isEmpty();
+        for (int i = 0; i < batchExecutionContexts.size(); i++) {
+            try {
+                result[i] = executeBatchEntry(database, sqlStatementContext, replayCallback, i);
+            } catch (final BatchUpdateException ex) {
+                throw createStoppedBatchUpdateException(ex, result, i);
+            }
+            if (captureGeneratedKeys) {
+                generateBatchGeneratedKeys(addCallback, generatedKeyCallback);
+            }
+        }
+        return result;
+    }
+    
+    private int executeBatchEntry(final ShardingSphereDatabase database, final SQLStatementContext sqlStatementContext,
+                                  final PreparedStatementParametersReplayCallback replayCallback, final int batchIndex) throws SQLException {
+        ExecutionContext executionContext = batchExecutionContexts.get(batchIndex);
+        batchPreparedStatementExecutor.clear();
+        batchPreparedStatementExecutor.addBatchForExecutionUnits(executionContext.getExecutionUnits());
+        initBatchPreparedStatementExecutor(database, batchPreparedStatementExecutor, executionContext, replayCallback);
+        int[] eachResult = batchPreparedStatementExecutor.executeBatch(Collections.singletonList(sqlStatementContext), Collections.singletonList(insertValueSplits.get(batchIndex)));
+        return 0 == eachResult.length ? 0 : eachResult[0];
+    }
+    
+    private void generateBatchGeneratedKeys(final StatementAddCallback addCallback, final GeneratedKeyCallback generatedKeyCallback) throws SQLException {
+        addCallback.add(batchPreparedStatementExecutor.getStatements(), Collections.emptyList());
+        generatedKeyCallback.generateKeys();
+    }
+    
+    private BatchUpdateException createStoppedBatchUpdateException(final BatchUpdateException ex, final int[] completedResults, final int completedCount) {
+        return new BatchUpdateException(ex.getMessage(), ex.getSQLState(), ex.getErrorCode(), Arrays.copyOf(completedResults, completedCount), ex);
+    }
+    
+    private BatchUpdateException createGroupedBatchUpdateException(final BatchUpdateException ex, final int logicalEntryCount) {
+        int[] physicalCounts = null == ex.getUpdateCounts() ? new int[0] : ex.getUpdateCounts();
+        int[] logicalCounts = physicalCounts.length > logicalEntryCount ? Arrays.copyOf(physicalCounts, logicalEntryCount) : physicalCounts;
+        return new BatchUpdateException(ex.getMessage(), ex.getSQLState(), ex.getErrorCode(), logicalCounts, ex);
     }
     
     private void initBatchPreparedStatementExecutor(final ShardingSphereDatabase database, final BatchPreparedStatementExecutor batchExecutor,
@@ -140,10 +247,16 @@ public final class DriverExecuteBatchExecutor {
     
     private void setBatchParameters(final PreparedStatementParametersReplayCallback replayCallback) throws SQLException {
         for (Statement each : batchPreparedStatementExecutor.getStatements()) {
-            for (List<Object> eachParams : batchPreparedStatementExecutor.getParameterSet(each)) {
-                replayCallback.replay((PreparedStatement) each, eachParams);
-                ((PreparedStatement) each).addBatch();
-            }
+            replayBatchParameters((PreparedStatement) each, batchPreparedStatementExecutor.getParameterSet(each), replayCallback);
+        }
+    }
+    
+    private void replayBatchParameters(final PreparedStatement statement, final List<List<Object>> parameterSets,
+                                       final PreparedStatementParametersReplayCallback replayCallback) throws SQLException {
+        statement.clearBatch();
+        for (List<Object> each : parameterSets) {
+            replayCallback.replay(statement, each);
+            statement.addBatch();
         }
     }
     
@@ -152,5 +265,7 @@ public final class DriverExecuteBatchExecutor {
      */
     public void clear() {
         batchPreparedStatementExecutor.clear();
+        batchExecutionContexts.clear();
+        insertValueSplits.clear();
     }
 }

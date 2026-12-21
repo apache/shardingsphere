@@ -19,6 +19,7 @@ databaseName: logic_db
 
 props:
   sql-show: true
+  max-connections-size-per-query: 2
 
 rules:
 - !SINGLE

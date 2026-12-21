@@ -56,8 +56,8 @@ public final class PostgreSQLAggregatedBatchedStatementsCommandExecutor implemen
         PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(connectionSession, preparedStatement, sampleParameters);
         PostgreSQLBatchedStatementsExecutor executor = new PostgreSQLBatchedStatementsExecutor(connectionSession, preparedStatement, parameterSets);
         Collection<DatabasePacket> result = new ArrayList<>(packets.size());
-        int totalInserted = executor.executeBatch();
-        int executePacketCount = executePacketCount();
+        int[] updateCounts = executor.executeBatchWithCounts();
+        int executeIndex = 0;
         for (PostgreSQLCommandPacket each : packets) {
             if (each instanceof PostgreSQLComBindPacket) {
                 result.add(PostgreSQLBindCompletePacket.getInstance());
@@ -67,7 +67,8 @@ public final class PostgreSQLAggregatedBatchedStatementsCommandExecutor implemen
             }
             if (each instanceof PostgreSQLComExecutePacket) {
                 String tag = PostgreSQLCommand.valueOf(preparedStatement.getSqlStatementContext().getSqlStatement().getClass()).orElse(PostgreSQLCommand.INSERT).getTag();
-                result.add(new PostgreSQLCommandCompletePacket(tag, 0 == executePacketCount ? 1 : totalInserted / executePacketCount));
+                result.add(new PostgreSQLCommandCompletePacket(tag, executeIndex < updateCounts.length ? updateCounts[executeIndex] : 0));
+                executeIndex++;
             }
         }
         return result;
@@ -88,13 +89,4 @@ public final class PostgreSQLAggregatedBatchedStatementsCommandExecutor implemen
         return result;
     }
     
-    private int executePacketCount() {
-        int result = 0;
-        for (PostgreSQLCommandPacket each : packets) {
-            if (each instanceof PostgreSQLComExecutePacket) {
-                result++;
-            }
-        }
-        return result;
-    }
 }
