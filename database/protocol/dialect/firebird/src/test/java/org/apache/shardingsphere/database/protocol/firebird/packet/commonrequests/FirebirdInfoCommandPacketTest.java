@@ -108,8 +108,6 @@ class FirebirdInfoCommandPacketTest {
     
     @Test
     void assertNewInstanceWithUnsupportedCommandType() {
-        when(payload.readInt4()).thenReturn(1, 2);
-        when(payload.readBuffer()).thenReturn(byteBuf);
         assertThrows(IllegalArgumentException.class, () -> new FirebirdInfoCommandPacket(FirebirdCommandPacketType.VOID, payload));
     }
 }

@@ -195,7 +195,7 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
     }
     
     private static boolean isOneWayCommand(final FirebirdCommandPacketType commandType) {
-        return FirebirdCommandPacketType.CANCEL == commandType || FirebirdCommandPacketType.DUMMY == commandType;
+        return FirebirdCommandPacketType.CANCEL == commandType || FirebirdCommandPacketType.DUMMY == commandType || FirebirdCommandPacketType.ABORT_AUX_CONNECTION == commandType;
     }
     
     private void resetState() {

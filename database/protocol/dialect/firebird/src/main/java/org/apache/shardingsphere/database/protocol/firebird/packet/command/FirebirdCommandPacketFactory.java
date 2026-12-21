@@ -232,6 +232,7 @@ public final class FirebirdCommandPacketFactory {
     
     private static int getUnsupportedCommandLengthFromPayload(final FirebirdCommandPacketType commandPacketType, final FirebirdPacketPayload payload) {
         switch (commandPacketType) {
+            case COMPILE:
             case BATCH_SET_BPB:
                 return 8 + payload.getBufferLength(8);
             case SET_CURSOR:

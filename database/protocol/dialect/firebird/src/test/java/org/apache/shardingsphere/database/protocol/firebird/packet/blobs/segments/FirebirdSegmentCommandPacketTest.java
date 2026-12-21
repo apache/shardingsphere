@@ -43,7 +43,6 @@ class FirebirdSegmentCommandPacketTest {
     void assertGetSegmentPacket() {
         when(payload.readBlobHandle()).thenReturn(11);
         when(payload.readInt4()).thenReturn(3);
-        when(payload.readBuffer()).thenReturn(Unpooled.EMPTY_BUFFER);
         FirebirdSegmentCommandPacket actual = new FirebirdSegmentCommandPacket(FirebirdCommandPacketType.GET_SEGMENT, payload);
         assertThat(actual.getBlobHandle(), is(11));
         assertThat(actual.getSegmentLength(), is(3));

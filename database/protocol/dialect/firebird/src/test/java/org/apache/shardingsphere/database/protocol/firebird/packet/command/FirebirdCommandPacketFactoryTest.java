@@ -99,7 +99,7 @@ class FirebirdCommandPacketFactoryTest {
             if (FirebirdCommandPacketType.PUT_SLICE == commandPacketType) {
                 putSlicePacket.when(() -> FirebirdPutSliceCommandPacket.getLength(payload)).thenReturn(expectedLength);
             }
-            if (FirebirdCommandPacketType.BATCH_SET_BPB == commandPacketType) {
+            if (FirebirdCommandPacketType.COMPILE == commandPacketType || FirebirdCommandPacketType.BATCH_SET_BPB == commandPacketType) {
                 when(payload.getBufferLength(8)).thenReturn(12);
             }
             assertThat(FirebirdCommandPacketFactory.getExpectedLength(commandPacketType, payload, FirebirdProtocolVersion.PROTOCOL_VERSION13, 1), is(expectedLength));
@@ -189,6 +189,7 @@ class FirebirdCommandPacketFactoryTest {
                 Arguments.of("receive", FirebirdCommandPacketType.RECEIVE, 24),
                 Arguments.of("start", FirebirdCommandPacketType.START, 24),
                 Arguments.of("start_and_receive", FirebirdCommandPacketType.START_AND_RECEIVE, 24),
+                Arguments.of("compile", FirebirdCommandPacketType.COMPILE, 20),
                 Arguments.of("transaction", FirebirdCommandPacketType.TRANSACTION, 8),
                 Arguments.of("create_blob", FirebirdCommandPacketType.CREATE_BLOB, 16),
                 Arguments.of("create_blob2", FirebirdCommandPacketType.CREATE_BLOB2, 16),
