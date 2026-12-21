@@ -56,6 +56,14 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     
     private final Integer blobSubType;
     
+    private final int scale;
+    
+    public FirebirdReturnColumnPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int index, final ShardingSphereTable table,
+                                      final ShardingSphereColumn column, final String tableAlias, final String columnAlias, final String owner,
+                                      final Integer columnLength, final boolean blobColumn, final Integer blobSubType) {
+        this(requestedItems, index, table, column, tableAlias, columnAlias, owner, columnLength, blobColumn, blobSubType, 0);
+    }
+    
     @Override
     protected void write(final FirebirdPacketPayload payload) {
         FirebirdBinaryColumnType columnType = blobColumn ? FirebirdBinaryColumnType.BLOB : FirebirdBinaryColumnType.valueOfJDBCType(column.getDataType());
@@ -71,12 +79,12 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
                     FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SUB_TYPE, getSubType(columnType), payload);
                     break;
                 case SCALE:
-                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SCALE, 0, payload);
+                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SCALE, scale, payload);
                     break;
                 case LENGTH:
                     if (FirebirdBinaryColumnType.VARYING == columnType || FirebirdBinaryColumnType.LEGACY_VARYING == columnType || FirebirdBinaryColumnType.TEXT == columnType
                             || FirebirdBinaryColumnType.LEGACY_TEXT == columnType) {
-                        FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.LENGTH, columnLength, payload);
+                        FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.LENGTH, null == columnLength ? columnType.getLength() : columnLength, payload);
                     } else {
                         FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.LENGTH, columnType.getLength(), payload);
                     }
