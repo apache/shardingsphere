@@ -35,13 +35,19 @@ final class FirebirdSjis0208Charset extends Charset {
     
     private static final String CANONICAL_NAME = "SJIS_0208";
     
+    private static final char YEN_SIGN = 0x00A5;
+    
     private static final char EM_DASH = 0x2014;
     
     private static final char HORIZONTAL_BAR = 0x2015;
     
+    private static final char OVERLINE = 0x203E;
+    
     private static final char FULLWIDTH_REVERSE_SOLIDUS = 0xFF3C;
     
     private static final char REVERSE_SOLIDUS = '\\';
+    
+    private static final char TILDE = '~';
     
     private static final byte LEAD_BYTE = (byte) 0x81;
     
@@ -89,7 +95,11 @@ final class FirebirdSjis0208Charset extends Charset {
             CoderResult result = delegate.decode(in, out, false);
             for (int i = startPosition; i < out.position(); i++) {
                 char decoded = out.get(i);
-                if (EM_DASH == decoded) {
+                if (REVERSE_SOLIDUS == decoded) {
+                    out.put(i, YEN_SIGN);
+                } else if (TILDE == decoded) {
+                    out.put(i, OVERLINE);
+                } else if (EM_DASH == decoded) {
                     out.put(i, HORIZONTAL_BAR);
                 } else if (FULLWIDTH_REVERSE_SOLIDUS == decoded) {
                     out.put(i, REVERSE_SOLIDUS);
@@ -119,52 +129,70 @@ final class FirebirdSjis0208Charset extends Charset {
         protected CoderResult encodeLoop(final CharBuffer in, final ByteBuffer out) {
             int originalLimit = in.limit();
             while (in.hasRemaining()) {
-                char current = in.get(in.position());
-                if (HORIZONTAL_BAR == current || REVERSE_SOLIDUS == current) {
-                    if (out.remaining() < 2) {
-                        return CoderResult.OVERFLOW;
-                    }
-                    out.put(LEAD_BYTE);
-                    out.put(HORIZONTAL_BAR == current ? HORIZONTAL_BAR_TRAIL_BYTE : REVERSE_SOLIDUS_TRAIL_BYTE);
-                    in.position(in.position() + 1);
-                } else if (EM_DASH == current || FULLWIDTH_REVERSE_SOLIDUS == current) {
-                    return CoderResult.unmappableForLength(1);
-                } else {
-                    int segmentLimit = findNextOverrideIndex(in, originalLimit);
-                    CoderResult result = encodeDelegateSegment(in, out, segmentLimit, originalLimit);
-                    if (!result.isUnderflow() || in.position() < segmentLimit) {
-                        return result;
-                    }
+                int position = in.position();
+                char current = in.get(position);
+                CoderResult result = current < 0x80 ? encodeAscii(current, in, out, position) : encodeNonAscii(current, in, out, position, originalLimit);
+                if (null != result) {
+                    return result;
                 }
             }
             return CoderResult.UNDERFLOW;
         }
         
-        private int findNextOverrideIndex(final CharBuffer in, final int limit) {
-            for (int i = in.position() + 1; i < limit; i++) {
-                if (isOverrideChar(in.get(i))) {
-                    return i;
+        private CoderResult encodeAscii(final char current, final CharBuffer in, final ByteBuffer out, final int position) {
+            if (REVERSE_SOLIDUS == current) {
+                if (out.remaining() < 2) {
+                    return CoderResult.OVERFLOW;
                 }
+                out.put(LEAD_BYTE);
+                out.put(REVERSE_SOLIDUS_TRAIL_BYTE);
+            } else {
+                if (!out.hasRemaining()) {
+                    return CoderResult.OVERFLOW;
+                }
+                out.put((byte) current);
             }
-            return limit;
+            in.position(position + 1);
+            return null;
         }
         
-        private boolean isOverrideChar(final char ch) {
-            return HORIZONTAL_BAR == ch || REVERSE_SOLIDUS == ch || EM_DASH == ch || FULLWIDTH_REVERSE_SOLIDUS == ch;
+        private CoderResult encodeNonAscii(final char current, final CharBuffer in, final ByteBuffer out, final int position, final int originalLimit) {
+            if (HORIZONTAL_BAR == current) {
+                if (out.remaining() < 2) {
+                    return CoderResult.OVERFLOW;
+                }
+                out.put(LEAD_BYTE);
+                out.put(HORIZONTAL_BAR_TRAIL_BYTE);
+                in.position(position + 1);
+                return null;
+            }
+            if (EM_DASH == current || FULLWIDTH_REVERSE_SOLIDUS == current) {
+                return CoderResult.unmappableForLength(1);
+            }
+            if (Character.isSurrogate(current)) {
+                return encodeSurrogate(current, in, position, originalLimit);
+            }
+            CoderResult result = encodeDelegateChar(in, out, position, originalLimit);
+            return result.isUnderflow() ? null : result;
         }
         
-        private CoderResult encodeDelegateSegment(final CharBuffer in, final ByteBuffer out, final int segmentLimit, final int originalLimit) {
-            in.limit(segmentLimit);
-            CoderResult result;
+        private CoderResult encodeSurrogate(final char current, final CharBuffer in, final int position, final int originalLimit) {
+            if (!Character.isHighSurrogate(current)) {
+                return CoderResult.malformedForLength(1);
+            }
+            if (position + 1 >= originalLimit) {
+                return CoderResult.UNDERFLOW;
+            }
+            return Character.isLowSurrogate(in.get(position + 1)) ? CoderResult.unmappableForLength(2) : CoderResult.malformedForLength(1);
+        }
+        
+        private CoderResult encodeDelegateChar(final CharBuffer in, final ByteBuffer out, final int position, final int originalLimit) {
+            in.limit(position + 1);
             try {
-                result = delegate.encode(in, out, false);
+                return delegate.encode(in, out, false);
             } finally {
                 in.limit(originalLimit);
             }
-            if (!result.isUnderflow()) {
-                return result;
-            }
-            return in.position() < segmentLimit && segmentLimit < originalLimit ? CoderResult.malformedForLength(1) : CoderResult.UNDERFLOW;
         }
         
         @HighFrequencyInvocation
