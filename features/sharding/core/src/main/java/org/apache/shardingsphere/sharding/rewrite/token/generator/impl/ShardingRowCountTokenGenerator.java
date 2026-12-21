@@ -26,6 +26,8 @@ import org.apache.shardingsphere.infra.rewrite.sql.token.common.generator.Option
 import org.apache.shardingsphere.sharding.rewrite.token.generator.IgnoreForSingleRoute;
 import org.apache.shardingsphere.sharding.rewrite.token.pojo.RowCountToken;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.NumberLiteralPaginationValueSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.PaginationValueSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ExpressionLimitValueSegment;
 
 /**
  * Sharding row count token generator.
@@ -37,7 +39,11 @@ public final class ShardingRowCountTokenGenerator implements OptionalSQLTokenGen
     public boolean isGenerateSQLToken(final SQLStatementContext sqlStatementContext) {
         return sqlStatementContext instanceof SelectStatementContext
                 && ((SelectStatementContext) sqlStatementContext).getPaginationContext().getRowCountSegment().isPresent()
-                && ((SelectStatementContext) sqlStatementContext).getPaginationContext().getRowCountSegment().get() instanceof NumberLiteralPaginationValueSegment;
+                && isRewritable(((SelectStatementContext) sqlStatementContext).getPaginationContext().getRowCountSegment().get());
+    }
+    
+    private boolean isRewritable(final PaginationValueSegment paginationValueSegment) {
+        return paginationValueSegment instanceof NumberLiteralPaginationValueSegment || paginationValueSegment instanceof ExpressionLimitValueSegment;
     }
     
     @Override

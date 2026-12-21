@@ -19,9 +19,12 @@ package org.apache.shardingsphere.infra.binder.context.segment.select.pagination
 
 import lombok.Getter;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
+import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.CaseWhenExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.UnaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.ExpressionPaginationValueSegment;
@@ -31,6 +34,8 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.paginatio
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.LimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.rownum.ExpressionRowNumberValueSegment;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
 import java.util.List;
@@ -88,36 +93,92 @@ public final class PaginationContext {
     }
     
     private Long getValueFromExpression(final ExpressionSegment expressionSegment, final List<Object> params) {
+        BigDecimal result = evaluate(expressionSegment, params);
+        return null == result ? null : result.setScale(0, RoundingMode.HALF_UP).longValue();
+    }
+    
+    private BigDecimal evaluate(final ExpressionSegment expressionSegment, final List<Object> params) {
+        if (expressionSegment instanceof LiteralExpressionSegment) {
+            return toBigDecimal(((LiteralExpressionSegment) expressionSegment).getLiterals());
+        }
+        if (expressionSegment instanceof ParameterMarkerExpressionSegment) {
+            return toBigDecimal(getParameter((ParameterMarkerExpressionSegment) expressionSegment, params));
+        }
+        if (expressionSegment instanceof UnaryOperationExpression) {
+            return evaluateUnaryOperationExpression((UnaryOperationExpression) expressionSegment, params);
+        }
         if (expressionSegment instanceof BinaryOperationExpression) {
-            return getValueFromBinaryOperationExpression((BinaryOperationExpression) expressionSegment, params);
+            return evaluateBinaryOperationExpression((BinaryOperationExpression) expressionSegment, params);
         }
         if (expressionSegment instanceof CaseWhenExpression) {
-            return getValueFromCaseWhenExpression((CaseWhenExpression) expressionSegment, params);
+            return evaluateCaseWhenExpression((CaseWhenExpression) expressionSegment, params);
         }
         return null;
     }
     
-    private Long getValueFromBinaryOperationExpression(final BinaryOperationExpression binaryOperationExpression, final List<Object> params) {
-        Long left = getValueFromExpression(binaryOperationExpression.getLeft(), params);
-        Long right = getValueFromExpression(binaryOperationExpression.getRight(), params);
-        if (null == left || null == right) {
+    private Object getParameter(final ParameterMarkerExpressionSegment parameterMarker, final List<Object> params) {
+        return null == params || params.size() <= parameterMarker.getParameterMarkerIndex() ? null : params.get(parameterMarker.getParameterMarkerIndex());
+    }
+    
+    private BigDecimal toBigDecimal(final Object value) {
+        if (null == value || value instanceof Boolean) {
             return null;
         }
-        switch (binaryOperationExpression.getOperator()) {
+        if (value instanceof BigDecimal) {
+            return (BigDecimal) value;
+        }
+        String text = value instanceof byte[] ? new String((byte[]) value, StandardCharsets.UTF_8) : value.toString();
+        try {
+            return new BigDecimal(text.trim());
+        } catch (final NumberFormatException ignored) {
+            return null;
+        }
+    }
+    
+    private BigDecimal evaluateUnaryOperationExpression(final UnaryOperationExpression unaryOperationExpression, final List<Object> params) {
+        BigDecimal value = evaluate(unaryOperationExpression.getExpression(), params);
+        if (null == value) {
+            return null;
+        }
+        switch (unaryOperationExpression.getOperator()) {
             case "+":
-                return left + right;
+                return value;
             case "-":
-                return left - right;
-            case "*":
-                return left * right;
-            case "/":
-                return 0L == right ? null : left / right;
+                return value.negate();
             default:
                 return null;
         }
     }
     
-    private Long getValueFromCaseWhenExpression(final CaseWhenExpression caseWhenExpression, final List<Object> params) {
+    private BigDecimal evaluateBinaryOperationExpression(final BinaryOperationExpression binaryOperationExpression, final List<Object> params) {
+        BigDecimal left = evaluate(binaryOperationExpression.getLeft(), params);
+        BigDecimal right = evaluate(binaryOperationExpression.getRight(), params);
+        if (null == left || null == right) {
+            return null;
+        }
+        switch (binaryOperationExpression.getOperator()) {
+            case "+":
+                return left.add(right);
+            case "-":
+                return left.subtract(right);
+            case "*":
+                return left.multiply(right);
+            case "/":
+                return divide(left, right);
+            default:
+                return null;
+        }
+    }
+    
+    private BigDecimal divide(final BigDecimal dividend, final BigDecimal divisor) {
+        if (0 == divisor.signum()) {
+            return null;
+        }
+        int scale = Math.max(dividend.scale(), 0) + Math.max(divisor.scale(), 0);
+        return dividend.divide(divisor, scale, RoundingMode.DOWN);
+    }
+    
+    private BigDecimal evaluateCaseWhenExpression(final CaseWhenExpression caseWhenExpression, final List<Object> params) {
         if (null != caseWhenExpression.getCaseExpr()) {
             return null;
         }
@@ -126,11 +187,11 @@ public final class PaginationContext {
         while (whenIterator.hasNext() && thenIterator.hasNext()) {
             Boolean whenValue = getBooleanValueFromExpression(whenIterator.next(), params);
             if (Boolean.TRUE.equals(whenValue)) {
-                return getValueFromExpression(thenIterator.next(), params);
+                return evaluate(thenIterator.next(), params);
             }
             thenIterator.next();
         }
-        return null == caseWhenExpression.getElseExpr() ? null : getValueFromExpression(caseWhenExpression.getElseExpr(), params);
+        return null == caseWhenExpression.getElseExpr() ? null : evaluate(caseWhenExpression.getElseExpr(), params);
     }
     
     private Boolean getBooleanValueFromExpression(final ExpressionSegment expressionSegment, final List<Object> params) {
@@ -142,10 +203,20 @@ public final class PaginationContext {
             return null == literals ? null : Boolean.parseBoolean(literals.toString());
         }
         if (expressionSegment instanceof ParameterMarkerExpressionSegment) {
-            Object obj = null == params || params.isEmpty() ? null : params.get(((ParameterMarkerExpressionSegment) expressionSegment).getParameterMarkerIndex());
+            Object obj = getParameter((ParameterMarkerExpressionSegment) expressionSegment, params);
             return null == obj ? null : Boolean.parseBoolean(obj.toString());
         }
         return null;
+    }
+    
+    private long getEvaluatedValue(final Long value, final PaginationValueSegment paginationValueSegment) {
+        checkEvaluated(value, paginationValueSegment);
+        return value;
+    }
+    
+    private void checkEvaluated(final Long value, final PaginationValueSegment paginationValueSegment) {
+        ShardingSpherePreconditions.checkState(null != value || !(paginationValueSegment instanceof ExpressionPaginationValueSegment), () -> new UnsupportedSQLOperationException(
+                String.format("pagination expression `%s` can not be evaluated", ((ExpressionPaginationValueSegment) paginationValueSegment).getExpression().getText())));
     }
     
     /**
@@ -175,7 +246,8 @@ public final class PaginationContext {
         if (null == offsetSegment) {
             return 0L;
         }
-        return offsetSegment.isBoundOpened() ? actualOffset - 1 : actualOffset;
+        long result = getEvaluatedValue(actualOffset, offsetSegment);
+        return offsetSegment.isBoundOpened() ? result - 1L : result;
     }
     
     /**
@@ -187,7 +259,8 @@ public final class PaginationContext {
         if (null == rowCountSegment) {
             return Optional.empty();
         }
-        return Optional.of(rowCountSegment.isBoundOpened() ? actualRowCount + 1L : actualRowCount);
+        long result = getEvaluatedValue(actualRowCount, rowCountSegment);
+        return Optional.of(rowCountSegment.isBoundOpened() ? result + 1L : result);
     }
     
     /**
@@ -218,6 +291,7 @@ public final class PaginationContext {
      * @return revised offset
      */
     public long getRevisedOffset() {
+        checkEvaluated(actualOffset, offsetSegment);
         return 0L;
     }
     
@@ -231,7 +305,8 @@ public final class PaginationContext {
         if (isMaxRowCount(selectStatementContext)) {
             return Integer.MAX_VALUE;
         }
-        return rowCountSegment instanceof LimitValueSegment ? actualOffset + actualRowCount : actualRowCount;
+        long rowCount = getEvaluatedValue(actualRowCount, rowCountSegment);
+        return rowCountSegment instanceof LimitValueSegment ? getEvaluatedValue(actualOffset, offsetSegment) + rowCount : rowCount;
     }
     
     private boolean isMaxRowCount(final SelectStatementContext selectStatementContext) {

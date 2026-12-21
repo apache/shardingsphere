@@ -22,12 +22,22 @@ import org.apache.shardingsphere.infra.binder.context.statement.type.dml.InsertS
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.rewrite.parameter.builder.impl.StandardParameterBuilder;
 import org.apache.shardingsphere.infra.route.context.RouteContext;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ExpressionLimitValueSegment;
 import org.junit.jupiter.api.Test;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -83,6 +93,19 @@ class ShardingPaginationParameterRewriterTest {
         new ShardingPaginationParameterRewriter(null).rewrite(standardParamBuilder, selectStatementContext, null);
         assertTrue(addOffsetParametersFlag);
         assertTrue(addRowCountParameterFlag);
+    }
+    
+    @Test
+    void assertRewriteWithExpressionLimitValueSegments() {
+        ExpressionSegment offsetExpression = new BinaryOperationExpression(0, 0, new ParameterMarkerExpressionSegment(0, 0, 0), new LiteralExpressionSegment(0, 0, 1), "+", "?+1");
+        ExpressionSegment rowCountExpression = new BinaryOperationExpression(0, 0, new ParameterMarkerExpressionSegment(0, 0, 1), new LiteralExpressionSegment(0, 0, 2), "*", "?*2");
+        List<Object> params = Arrays.asList(1, 2, 7);
+        PaginationContext pagination = new PaginationContext(new ExpressionLimitValueSegment(0, 0, offsetExpression), new ExpressionLimitValueSegment(0, 0, rowCountExpression), params);
+        SelectStatementContext selectStatementContext = mock(SelectStatementContext.class);
+        when(selectStatementContext.getPaginationContext()).thenReturn(pagination);
+        StandardParameterBuilder paramBuilder = new StandardParameterBuilder(params);
+        new ShardingPaginationParameterRewriter(null).rewrite(paramBuilder, selectStatementContext, params);
+        assertThat(paramBuilder.getParameters(), is(Collections.<Object>singletonList(7)));
     }
     
     private Void mockAddReplacedParameters(final InvocationOnMock invocation) {

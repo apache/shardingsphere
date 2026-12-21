@@ -21,20 +21,29 @@ import org.apache.shardingsphere.database.connector.core.metadata.database.enums
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
+import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.OrderDirection;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.UnaryOperationExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionsSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.GroupBySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.OrderBySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.IndexOrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.PaginationValueSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ExpressionLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.NumberLiteralLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ParameterMarkerLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
@@ -43,7 +52,9 @@ import java.util.Properties;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
@@ -123,6 +134,74 @@ class PaginationContextTest {
     @Test
     void assertGetActualRowCountWithNullRowCountSegment() {
         assertNull(new PaginationContext(getOffsetSegment(), null, getParameters()).getActualRowCount().orElse(null));
+    }
+    
+    @Test
+    void assertGetActualValuesWithLiteralExpressionLimitValueSegment() {
+        PaginationContext paginationContext = new PaginationContext(new ExpressionLimitValueSegment(0, 0, new LiteralExpressionSegment(0, 0, 1)),
+                new ExpressionLimitValueSegment(0, 0, new BinaryOperationExpression(0, 0, new LiteralExpressionSegment(0, 0, 1), new LiteralExpressionSegment(0, 0, 1), "+", "1+1")),
+                Collections.emptyList());
+        assertThat(paginationContext.getActualOffset(), is(1L));
+        assertThat(paginationContext.getActualRowCount().orElse(null), is(2L));
+    }
+    
+    @Test
+    void assertGetActualValuesWithParameterMarkerExpressionLimitValueSegment() {
+        ExpressionSegment offsetExpression = new UnaryOperationExpression(0, 0, new ParameterMarkerExpressionSegment(0, 0, 1), "-", "-?");
+        ExpressionSegment rowCountExpression = new BinaryOperationExpression(0, 0, new ParameterMarkerExpressionSegment(0, 0, 2), new LiteralExpressionSegment(0, 0, 1), "+", "?+1");
+        PaginationContext paginationContext = new PaginationContext(
+                new ExpressionLimitValueSegment(0, 0, offsetExpression), new ExpressionLimitValueSegment(0, 0, rowCountExpression), Arrays.asList("foo", -3, "4".getBytes(StandardCharsets.UTF_8)));
+        assertThat(paginationContext.getActualOffset(), is(3L));
+        assertThat(paginationContext.getActualRowCount().orElse(null), is(5L));
+        assertFalse(paginationContext.getOffsetParameterIndex().isPresent());
+        assertFalse(paginationContext.getRowCountParameterIndex().isPresent());
+    }
+    
+    @Test
+    void assertGetActualRowCountWithMixedOperatorExpression() {
+        ExpressionSegment multiplication = new BinaryOperationExpression(0, 0, new LiteralExpressionSegment(0, 0, 2), new LiteralExpressionSegment(0, 0, 3), "*", "2*3");
+        ExpressionSegment expression = new BinaryOperationExpression(0, 0, new LiteralExpressionSegment(0, 0, 1), multiplication, "+", "1+2*3");
+        assertThat(new PaginationContext(null, new ExpressionLimitValueSegment(0, 0, expression), Collections.emptyList()).getActualRowCount().orElse(null), is(7L));
+    }
+    
+    @Test
+    void assertGetActualRowCountWithDecimalExpression() {
+        ExpressionSegment expression = new BinaryOperationExpression(0, 0, new LiteralExpressionSegment(0, 0, new BigDecimal("1.5")), new LiteralExpressionSegment(0, 0, 2), "*", "1.5*2");
+        assertThat(new PaginationContext(null, new ExpressionLimitValueSegment(0, 0, expression), Collections.emptyList()).getActualRowCount().orElse(null), is(3L));
+    }
+    
+    @Test
+    void assertGetActualRowCountWithDecimalParameterExpression() {
+        ExpressionSegment expression = new BinaryOperationExpression(0, 0, new ParameterMarkerExpressionSegment(0, 0, 0), new LiteralExpressionSegment(0, 0, 2), "*", "?*2");
+        assertThat(new PaginationContext(null, new ExpressionLimitValueSegment(0, 0, expression), Collections.singletonList(1.5D)).getActualRowCount().orElse(null), is(3L));
+    }
+    
+    @Test
+    void assertGetActualRowCountWithIntegerDivisionExpression() {
+        ExpressionSegment expression = new BinaryOperationExpression(0, 0, new LiteralExpressionSegment(0, 0, 7), new LiteralExpressionSegment(0, 0, 2), "/", "7/2");
+        assertThat(new PaginationContext(null, new ExpressionLimitValueSegment(0, 0, expression), Collections.emptyList()).getActualRowCount().orElse(null), is(3L));
+    }
+    
+    @Test
+    void assertGetActualRowCountWithDecimalDivisionExpression() {
+        ExpressionSegment expression = new BinaryOperationExpression(0, 0, new LiteralExpressionSegment(0, 0, new BigDecimal("7.0")), new LiteralExpressionSegment(0, 0, 2), "/", "7.0/2");
+        assertThat(new PaginationContext(null, new ExpressionLimitValueSegment(0, 0, expression), Collections.emptyList()).getActualRowCount().orElse(null), is(4L));
+    }
+    
+    @Test
+    void assertGetActualRowCountWithUnevaluableExpression() {
+        FunctionSegment expression = new FunctionSegment(0, 0, "ABS", "ABS(2)");
+        expression.getParameters().add(new LiteralExpressionSegment(0, 0, 2));
+        PaginationContext paginationContext = new PaginationContext(null, new ExpressionLimitValueSegment(0, 0, expression), Collections.emptyList());
+        assertThrows(UnsupportedSQLOperationException.class, paginationContext::getActualRowCount);
+    }
+    
+    @Test
+    void assertGetActualOffsetWithUnevaluableExpression() {
+        ExpressionSegment expression = new BinaryOperationExpression(0, 0, new LiteralExpressionSegment(0, 0, 1), new LiteralExpressionSegment(0, 0, 0), "/", "1/0");
+        PaginationContext paginationContext = new PaginationContext(new ExpressionLimitValueSegment(0, 0, expression), null, Collections.emptyList());
+        assertThrows(UnsupportedSQLOperationException.class, paginationContext::getActualOffset);
+        assertThrows(UnsupportedSQLOperationException.class, paginationContext::getRevisedOffset);
     }
     
     private PaginationValueSegment getOffsetSegmentWithNumberLiteralPaginationValueSegment() {
