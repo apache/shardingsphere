@@ -65,6 +65,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Answers;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockedConstruction;
 import org.mockito.internal.configuration.plugins.Plugins;
@@ -93,12 +94,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.never;
@@ -229,14 +232,38 @@ class ProxyDatabaseConnectionManagerTest {
     void assertGetConnectionWithReplayTransactionOptions() throws SQLException {
         when(connectionSession.isReadOnly()).thenReturn(true);
         when(connectionSession.getIsolationLevel()).thenReturn(Optional.of(TransactionIsolationLevel.READ_UNCOMMITTED));
-        Connection connection = mock(Connection.class);
-        when(backendDataSource.getConnections(anyString(), anyString(), eq(1), any(), any())).thenAnswer(invocation -> {
-            invocation.getArgument(4, TransactionOptionReplayCallback.class).replay(connection);
-            return Collections.singletonList(connection);
-        });
+        Connection connection = mockConnectionWithReplayTransactionOptions();
         databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.MEMORY_STRICTLY);
+        InOrder inOrder = inOrder(connection);
+        inOrder.verify(connection).setTransactionIsolation(Connection.TRANSACTION_READ_UNCOMMITTED);
+        inOrder.verify(connection).setReadOnly(true);
+    }
+    
+    @Test
+    void assertGetConnectionWithReplayReadOnlyOptionOnly() throws SQLException {
+        when(connectionSession.isReadOnly()).thenReturn(true);
+        Connection connection = mockConnectionWithReplayTransactionOptions();
+        databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.MEMORY_STRICTLY);
+        verify(connection, never()).setTransactionIsolation(anyInt());
         verify(connection).setReadOnly(true);
-        verify(connection).setTransactionIsolation(anyInt());
+    }
+    
+    @Test
+    void assertGetConnectionWithReplayIsolationLevelOptionOnly() throws SQLException {
+        when(connectionSession.getIsolationLevel()).thenReturn(Optional.of(TransactionIsolationLevel.REPEATABLE_READ));
+        Connection connection = mockConnectionWithReplayTransactionOptions();
+        databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.MEMORY_STRICTLY);
+        verify(connection).setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
+        verify(connection, never()).setReadOnly(anyBoolean());
+    }
+    
+    private Connection mockConnectionWithReplayTransactionOptions() throws SQLException {
+        Connection result = mock(Connection.class);
+        when(backendDataSource.getConnections(anyString(), anyString(), eq(1), any(), any())).thenAnswer(invocation -> {
+            invocation.getArgument(4, TransactionOptionReplayCallback.class).replay(result);
+            return Collections.singletonList(result);
+        });
+        return result;
     }
     
     @SneakyThrows(ReflectiveOperationException.class)
