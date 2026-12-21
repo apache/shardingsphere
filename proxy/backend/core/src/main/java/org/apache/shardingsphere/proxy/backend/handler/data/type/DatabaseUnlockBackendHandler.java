@@ -26,7 +26,6 @@ import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResp
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 
 import java.sql.SQLException;
-import java.util.Collection;
 
 /**
  * Database unlock backend handler.
@@ -41,10 +40,7 @@ public final class DatabaseUnlockBackendHandler implements DatabaseProxyBackendH
     @Override
     public ResponseHeader execute() throws SQLException {
         commitActiveTransaction();
-        Collection<SQLException> exceptions = connectionSession.getDatabaseConnectionManager().releaseTableLocks();
-        if (!exceptions.isEmpty()) {
-            throw exceptions.iterator().next();
-        }
+        connectionSession.getDatabaseConnectionManager().releaseTableLocksOrThrow();
         return new UpdateResponseHeader(queryContext.getSqlStatementContext().getSqlStatement());
     }
     

@@ -68,6 +68,25 @@ class BeginTransactionProxyBackendHandlerTest {
     }
     
     @Test
+    void assertBeginReleasesTableLocks() throws SQLException {
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false, "public");
+        TransactionStatus transactionStatus = new TransactionStatus();
+        transactionStatus.setTableLocked(true);
+        ConnectionSession connectionSession = mock(ConnectionSession.class);
+        ProxyDatabaseConnectionManager connectionManager = mock(ProxyDatabaseConnectionManager.class);
+        when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(connectionManager);
+        try (
+                MockedStatic<DatabaseTypedSPILoader> mockedStatic = mockStatic(DatabaseTypedSPILoader.class);
+                MockedConstruction<ProxyBackendTransactionManager> mockedConstruction = mockConstruction(ProxyBackendTransactionManager.class)) {
+            mockedStatic.when(() -> DatabaseTypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType)).thenReturn(dialectDatabaseMetaData);
+            new BeginTransactionProxyBackendHandler(mock(TCLStatement.class), connectionSession).execute();
+            verify(connectionManager).releaseTableLocksOrThrow();
+            verify(mockedConstruction.constructed().get(0)).begin();
+        }
+    }
+    
+    @Test
     void assertBeginWithNestedTransactionCommit() throws SQLException {
         final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true, "public");
         TransactionStatus transactionStatus = new TransactionStatus();

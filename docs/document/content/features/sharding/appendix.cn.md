@@ -15,6 +15,14 @@ weight = 3
 - REPLACE INTO tbl_name (col1, col2, …) SELECT * FROM tbl_name WHERE col3 = ?（SELECT 子句不支持 * 和内置分布式主键生成器）
 - SELECT MAX(tbl_name.col1) FROM tbl_name（查询列是函数表达式时，查询列前不能使用表名，可以使用表别名）
 
+分布式表锁：
+
+- `LOCK TABLES` 与 `UNLOCK TABLES` 在 ShardingSphere-Proxy 中对 MySQL 兼容存储单元生效，ShardingSphere-JDBC 不支持该语句，因为 JDBC 无法固定持有表锁的后端连接。
+- Proxy 会锁定分片表的所有数据节点，并在 `UNLOCK TABLES`、`START TRANSACTION` 或会话结束前保留已锁数据源的后端连接，访问表的语句只在上述连接上执行。
+- 表锁生效期间，不访问表的语句仍可执行，而路由到未加锁数据源的语句会被拒绝。
+- 加锁会话遵循 MySQL 事务语义：`LOCK TABLES` 会提交当前事务，显式 `START TRANSACTION` 会释放表锁，且持有表锁的会话无法隐式开启 XA/BASE 事务。
+- PostgreSQL `LOCK TABLE` 保持事务范围语义，当当前路由无法覆盖被锁表的所有数据节点时会被拒绝。
+
 其他：
 
 - 分片规则中配置的真实表、分片列和分布式序列需要和数据库中的列保持大小写一致。

@@ -21,6 +21,7 @@ import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.session.connection.transaction.TransactionConnectionContext;
 import org.apache.shardingsphere.proxy.backend.connector.DatabaseProxyConnector;
+import org.apache.shardingsphere.proxy.backend.connector.ProxyDatabaseConnectionManager;
 import org.apache.shardingsphere.proxy.backend.response.header.ResponseHeader;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.transaction.api.TransactionType;
@@ -35,6 +36,8 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class XABeginProxyBackendHandlerTest {
@@ -42,6 +45,8 @@ class XABeginProxyBackendHandlerTest {
     @Test
     void assertExecuteStartsTransaction() throws SQLException {
         ConnectionSession connectionSession = mock(ConnectionSession.class, RETURNS_DEEP_STUBS);
+        ProxyDatabaseConnectionManager connectionManager = mock(ProxyDatabaseConnectionManager.class);
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(connectionManager);
         TransactionConnectionContext transactionContext = new TransactionConnectionContext();
         when(connectionSession.getConnectionContext().getTransactionContext()).thenReturn(transactionContext);
         DatabaseProxyConnector databaseProxyConnector = mock(DatabaseProxyConnector.class);
@@ -54,5 +59,25 @@ class XABeginProxyBackendHandlerTest {
         assertThat(new XABeginProxyBackendHandler(metaData, connectionSession, databaseProxyConnector).execute(), is(expected));
         assertTrue(transactionContext.isTransactionStarted());
         assertThat(transactionContext.getTransactionType().orElse(""), is(TransactionType.XA.name()));
+        verify(connectionManager, never()).releaseTableLocksOrThrow();
+    }
+    
+    @Test
+    void assertExecuteReleasesTableLocks() throws SQLException {
+        ConnectionSession connectionSession = mock(ConnectionSession.class, RETURNS_DEEP_STUBS);
+        when(connectionSession.getTransactionStatus().isTableLocked()).thenReturn(true);
+        ProxyDatabaseConnectionManager connectionManager = mock(ProxyDatabaseConnectionManager.class);
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(connectionManager);
+        TransactionConnectionContext transactionContext = new TransactionConnectionContext();
+        when(connectionSession.getConnectionContext().getTransactionContext()).thenReturn(transactionContext);
+        DatabaseProxyConnector databaseProxyConnector = mock(DatabaseProxyConnector.class);
+        ResponseHeader expected = mock(ResponseHeader.class);
+        when(databaseProxyConnector.execute()).thenReturn(expected);
+        TransactionRule transactionRule = mock(TransactionRule.class, RETURNS_DEEP_STUBS);
+        when(transactionRule.getDefaultType()).thenReturn(TransactionType.XA);
+        ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class);
+        when(metaData.getGlobalRuleMetaData()).thenReturn(new RuleMetaData(Collections.singleton(transactionRule)));
+        assertThat(new XABeginProxyBackendHandler(metaData, connectionSession, databaseProxyConnector).execute(), is(expected));
+        verify(connectionManager).releaseTableLocksOrThrow();
     }
 }

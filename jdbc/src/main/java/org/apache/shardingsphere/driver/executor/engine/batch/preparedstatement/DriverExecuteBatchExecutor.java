@@ -20,6 +20,7 @@ package org.apache.shardingsphere.driver.executor.engine.batch.preparedstatement
 import org.apache.shardingsphere.driver.executor.callback.add.StatementAddCallback;
 import org.apache.shardingsphere.driver.executor.callback.keygen.GeneratedKeyCallback;
 import org.apache.shardingsphere.driver.executor.callback.replay.PreparedStatementParametersReplayCallback;
+import org.apache.shardingsphere.driver.executor.engine.facade.LockTableStatementChecker;
 import org.apache.shardingsphere.driver.jdbc.core.connection.ShardingSphereConnection;
 import org.apache.shardingsphere.driver.jdbc.core.statement.StatementManager;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
@@ -92,6 +93,7 @@ public final class DriverExecuteBatchExecutor {
     
     private ExecutionContext createExecutionContext(final QueryContext queryContext, final ShardingSphereDatabase database) {
         SQLAuditEngine.audit(queryContext, database);
+        LockTableStatementChecker.check(queryContext.getSqlStatementContext().getSqlStatement());
         return new KernelProcessor().generateExecutionContext(queryContext, metaData.getGlobalRuleMetaData(), metaData.getProps());
     }
     

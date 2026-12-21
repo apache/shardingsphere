@@ -189,7 +189,8 @@ public final class ProxyBackendHandlerFactory {
         if (sqlStatement instanceof LockStatement && isMySQLFrontend(databaseType) && !((LockStatement) sqlStatement).getTables().isEmpty()) {
             return new DatabaseLockBackendHandler(queryContext, connectionSession);
         }
-        if (sqlStatement instanceof UnlockStatement && isMySQLFrontend(databaseType) && connectionSession.getTransactionStatus().isTableLocked()) {
+        if (sqlStatement instanceof UnlockStatement && !((UnlockStatement) sqlStatement).isInstanceLock() && isMySQLFrontend(databaseType)
+                && connectionSession.getTransactionStatus().isTableLocked()) {
             return new DatabaseUnlockBackendHandler(queryContext, connectionSession);
         }
         return DatabaseProxyBackendHandlerFactory.newInstance(queryContext, connectionSession, preferPreparedStatement);

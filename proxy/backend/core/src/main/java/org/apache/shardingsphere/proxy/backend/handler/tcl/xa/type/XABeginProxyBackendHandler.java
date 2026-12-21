@@ -49,10 +49,17 @@ public final class XABeginProxyBackendHandler implements ProxyBackendHandler {
     @Override
     public ResponseHeader execute() throws SQLException {
         ShardingSpherePreconditions.checkState(!connectionSession.getTransactionStatus().isInTransaction(), XATransactionNestedBeginException::new);
+        releaseTableLocks();
         ResponseHeader result = databaseProxyConnector.execute();
         TransactionRule transactionRule = metaData.getGlobalRuleMetaData().getSingleRule(TransactionRule.class);
         ShardingSphereTransactionManagerEngine engine = transactionRule.getResource();
         connectionSession.getConnectionContext().getTransactionContext().beginTransaction(transactionRule.getDefaultType().name(), engine.getTransactionManager(transactionRule.getDefaultType()));
         return result;
+    }
+    
+    private void releaseTableLocks() throws SQLException {
+        if (connectionSession.getTransactionStatus().isTableLocked()) {
+            connectionSession.getDatabaseConnectionManager().releaseTableLocksOrThrow();
+        }
     }
 }

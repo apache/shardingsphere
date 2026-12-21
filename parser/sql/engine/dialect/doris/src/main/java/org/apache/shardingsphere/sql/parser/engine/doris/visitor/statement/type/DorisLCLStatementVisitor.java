@@ -49,11 +49,14 @@ public final class DorisLCLStatementVisitor extends DorisStatementVisitor implem
         if (null != ctx.tableLock()) {
             for (TableLockContext each : ctx.tableLock()) {
                 SimpleTableSegment table = (SimpleTableSegment) visit(each.tableName());
-                if (null != each.alias()) {
+                String lockType = getLockType(each.lockOption());
+                if (isLowPriorityModifier(each)) {
+                    lockType = String.format("LOW_PRIORITY %s", lockType);
+                } else if (null != each.alias()) {
                     table.setAlias((AliasSegment) visit(each.alias()));
                 }
                 tables.add(table);
-                tableLockTypes.add(getLockType(each.lockOption()));
+                tableLockTypes.add(lockType);
             }
         }
         return new LockStatement(getDatabaseType(), tables, tableLockTypes);
@@ -63,11 +66,15 @@ public final class DorisLCLStatementVisitor extends DorisStatementVisitor implem
         if (null != ctx.READ()) {
             return null == ctx.LOCAL() ? "READ" : "READ LOCAL";
         }
-        return "WRITE";
+        return null == ctx.LOW_PRIORITY() ? "WRITE" : "LOW_PRIORITY WRITE";
+    }
+    
+    private boolean isLowPriorityModifier(final TableLockContext ctx) {
+        return null != ctx.alias() && null == ctx.AS() && "LOW_PRIORITY".equalsIgnoreCase(ctx.alias().getText());
     }
     
     @Override
     public ASTNode visitUnlock(final UnlockContext ctx) {
-        return new UnlockStatement(getDatabaseType());
+        return new UnlockStatement(getDatabaseType(), null != ctx.INSTANCE());
     }
 }

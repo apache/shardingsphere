@@ -17,14 +17,19 @@
 
 package org.apache.shardingsphere.sql.parser.statement.core.statement.type.lcl;
 
+import lombok.Getter;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 
 /**
- * Unlock statement.
+ * Unlock statement whose instance lock flag distinguishes {@code UNLOCK TABLES} from {@code UNLOCK INSTANCE}.
  */
+@Getter
 public final class UnlockStatement extends LCLStatement {
     
-    public UnlockStatement(final DatabaseType databaseType) {
+    private final boolean instanceLock;
+    
+    public UnlockStatement(final DatabaseType databaseType, final boolean instanceLock) {
         super(databaseType);
+        this.instanceLock = instanceLock;
     }
 }

@@ -37,7 +37,10 @@ import java.util.Collection;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
+import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -73,6 +76,20 @@ class MySQLComResetConnectionExecutorTest {
         when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
         when(connectionSession.getServerPreparedStatementRegistry()).thenReturn(new ServerPreparedStatementRegistry());
         new MySQLComResetConnectionExecutor(connectionSession).execute();
-        verify(databaseConnectionManager).releaseTableLocks();
+        verify(databaseConnectionManager).releaseTableLocksOrThrow();
+    }
+    
+    @Test
+    void assertExecuteWithTableLockReleaseFailure() throws SQLException {
+        ConnectionSession connectionSession = mock(ConnectionSession.class);
+        ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
+        TransactionStatus transactionStatus = new TransactionStatus();
+        transactionStatus.setTableLocked(true);
+        SQLException expected = new SQLException("");
+        doThrow(expected).when(databaseConnectionManager).releaseTableLocksOrThrow();
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(databaseConnectionManager);
+        when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
+        SQLException actual = assertThrows(SQLException.class, () -> new MySQLComResetConnectionExecutor(connectionSession).execute());
+        assertThat(actual, sameInstance(expected));
     }
 }

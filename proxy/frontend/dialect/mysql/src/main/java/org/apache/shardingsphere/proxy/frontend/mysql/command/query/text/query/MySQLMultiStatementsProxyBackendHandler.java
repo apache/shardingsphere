@@ -109,12 +109,24 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
     
     @Override
     public ResponseHeader execute() throws SQLException {
+        refreshUnlockedDataSourceAllowed();
         Collection<ShardingSphereRule> rules = metaDataContexts.getMetaData().getDatabase(connectionSession.getUsedDatabaseName()).getRuleMetaData().getRules();
         int maxConnectionsSizePerQuery = metaDataContexts.getMetaData().getProps().<Integer>getValue(ConfigurationPropertyKey.MAX_CONNECTIONS_SIZE_PER_QUERY);
         DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine =
                 new DriverExecutionPrepareEngine<>(JDBCDriverType.STATEMENT, maxConnectionsSizePerQuery, connectionSession.getDatabaseConnectionManager(),
                         (JDBCBackendStatement) connectionSession.getStatementManager(), new StatementOption(false), rules, metaDataContexts.getMetaData());
         return executeMultiStatements(prepareEngine);
+    }
+    
+    private void refreshUnlockedDataSourceAllowed() {
+        boolean allowed = connectionSession.getTransactionStatus().isTableLocked();
+        for (QueryContext each : multiSQLQueryContexts) {
+            if (!each.getSqlStatementContext().getTablesContext().getSimpleTables().isEmpty()) {
+                allowed = false;
+                break;
+            }
+        }
+        connectionSession.getDatabaseConnectionManager().setUnlockedDataSourceAllowed(allowed);
     }
     
     private ResponseHeader executeMultiStatements(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine) throws SQLException {

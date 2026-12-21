@@ -136,6 +136,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         database = queryContext.getUsedDatabase();
         SQLStatementContext sqlStatementContext = queryContext.getSqlStatementContext();
         checkBackendReady(sqlStatementContext);
+        refreshUnlockedDataSourceAllowed(sqlStatementContext);
         containsDerivedProjections = sqlStatementContext instanceof SelectStatementContext && ((SelectStatementContext) sqlStatementContext).containsDerivedProjections();
         if (sqlStatementContext.getSqlStatement().getAttributes().findAttribute(CursorSQLStatementAttribute.class).isPresent()) {
             prepareCursorStatementContext(sqlStatementContext);
@@ -147,6 +148,11 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         boolean isSystemSchema = SystemSchemaUtils.containsSystemSchema(sqlStatementContext.getSqlStatement().getDatabaseType(), sqlStatementContext.getTablesContext().getSchemaNames(), database);
         ShardingSpherePreconditions.checkState(isSystemSchema || database.containsDataSource(), () -> new EmptyStorageUnitException(database.getName()));
         ShardingSpherePreconditions.checkState(isSystemSchema || database.isComplete(), () -> new EmptyRuleException(database.getName()));
+    }
+    
+    private void refreshUnlockedDataSourceAllowed(final SQLStatementContext sqlStatementContext) {
+        databaseConnectionManager.setUnlockedDataSourceAllowed(databaseConnectionManager.getConnectionSession().getTransactionStatus().isTableLocked()
+                && sqlStatementContext.getTablesContext().getSimpleTables().isEmpty());
     }
     
     private void prepareCursorStatementContext(final SQLStatementContext sqlStatementContext) {

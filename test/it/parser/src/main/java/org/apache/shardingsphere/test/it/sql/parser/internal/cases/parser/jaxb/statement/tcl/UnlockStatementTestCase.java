@@ -17,10 +17,17 @@
 
 package org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.statement.tcl;
 
+import lombok.Getter;
 import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.SQLParserTestCase;
+
+import javax.xml.bind.annotation.XmlAttribute;
 
 /**
  * Unlock statement test case.
  */
+@Getter
 public final class UnlockStatementTestCase extends SQLParserTestCase {
+    
+    @XmlAttribute(name = "instance")
+    private boolean instance;
 }

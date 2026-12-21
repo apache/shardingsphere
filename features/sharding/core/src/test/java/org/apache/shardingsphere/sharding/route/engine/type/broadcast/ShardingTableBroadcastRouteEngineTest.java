@@ -20,6 +20,7 @@ package org.apache.shardingsphere.sharding.route.engine.type.broadcast;
 import com.google.common.collect.ImmutableMap;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
+import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.instance.ComputeNodeInstanceContext;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
@@ -35,13 +36,17 @@ import org.apache.shardingsphere.sharding.api.config.rule.ShardingTableRuleConfi
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.index.IndexNameSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.index.IndexSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableNameSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.SQLStatementAttributes;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.index.DropIndexStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.lcl.LockStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDataSource;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
@@ -49,6 +54,7 @@ import java.util.Properties;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
@@ -115,6 +121,55 @@ class ShardingTableBroadcastRouteEngineTest {
         ShardingTableBroadcastRouteEngine shardingTableBroadcastRouteEngine = new ShardingTableBroadcastRouteEngine(database, sqlStatement, Collections.emptyList());
         RouteContext routeContext = shardingTableBroadcastRouteEngine.route(createShardingRule());
         assertRouteUnitWithoutTables(routeContext);
+    }
+    
+    @Test
+    void assertRouteForLockStatementWithCoveredDataNodes() {
+        DatabaseType postgresqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+        LockStatement sqlStatement = new LockStatement(postgresqlDatabaseType, Collections.singletonList(createTableSegment("t_order")), Collections.emptyList());
+        ShardingTableBroadcastRouteEngine shardingTableBroadcastRouteEngine =
+                new ShardingTableBroadcastRouteEngine(mock(ShardingSphereDatabase.class), sqlStatement, Collections.singletonList("t_order"));
+        RouteContext actualRouteContext = shardingTableBroadcastRouteEngine.route(createShardingRule());
+        assertThat(actualRouteContext.getRouteUnits().size(), is(4));
+    }
+    
+    @Test
+    void assertRouteForLockStatementWithUncoveredDataNodes() {
+        DatabaseType postgresqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+        LockStatement sqlStatement = new LockStatement(postgresqlDatabaseType, Arrays.asList(createTableSegment("t_order"), createTableSegment("t_user")), Collections.emptyList());
+        ShardingTableBroadcastRouteEngine shardingTableBroadcastRouteEngine = new ShardingTableBroadcastRouteEngine(mock(ShardingSphereDatabase.class),
+                sqlStatement, Arrays.asList("t_order", "t_user"));
+        assertThrows(UnsupportedSQLOperationException.class, () -> shardingTableBroadcastRouteEngine.route(createShardingRuleWithMultipleTables()));
+    }
+    
+    @Test
+    void assertRouteForLockStatementWithUncoveredDataNodesForMySQL() {
+        DatabaseType mysqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
+        LockStatement sqlStatement = new LockStatement(mysqlDatabaseType, Arrays.asList(createTableSegment("t_order"), createTableSegment("t_user")), Collections.emptyList());
+        ShardingTableBroadcastRouteEngine shardingTableBroadcastRouteEngine = new ShardingTableBroadcastRouteEngine(mock(ShardingSphereDatabase.class),
+                sqlStatement, Arrays.asList("t_order", "t_user"));
+        RouteContext actualRouteContext = shardingTableBroadcastRouteEngine.route(createShardingRuleWithMultipleTables());
+        assertThat(actualRouteContext.getRouteUnits().size(), is(2));
+    }
+    
+    @Test
+    void assertRouteForLockStatementWithMixedShardingAndNonShardingTables() {
+        DatabaseType postgresqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+        LockStatement sqlStatement = new LockStatement(postgresqlDatabaseType, Arrays.asList(createTableSegment("t_order"), createTableSegment("t_config")), Collections.emptyList());
+        ShardingTableBroadcastRouteEngine shardingTableBroadcastRouteEngine = new ShardingTableBroadcastRouteEngine(mock(ShardingSphereDatabase.class),
+                sqlStatement, Collections.singletonList("t_order"));
+        assertThrows(UnsupportedSQLOperationException.class, () -> shardingTableBroadcastRouteEngine.route(createShardingRule()));
+    }
+    
+    private SimpleTableSegment createTableSegment(final String tableName) {
+        return new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue(tableName)));
+    }
+    
+    private ShardingRule createShardingRuleWithMultipleTables() {
+        ShardingRuleConfiguration ruleConfig = new ShardingRuleConfiguration();
+        ruleConfig.getTables().add(new ShardingTableRuleConfiguration("t_order", "ds${0..1}.t_order_${0..1}"));
+        ruleConfig.getTables().add(new ShardingTableRuleConfiguration("t_user", "ds0.t_user_0"));
+        return new ShardingRule(ruleConfig, ImmutableMap.of("ds_0", new MockedDataSource(), "ds_1", new MockedDataSource()), mock(ComputeNodeInstanceContext.class), Collections.emptyList());
     }
     
     private ShardingRule createShardingRule() {

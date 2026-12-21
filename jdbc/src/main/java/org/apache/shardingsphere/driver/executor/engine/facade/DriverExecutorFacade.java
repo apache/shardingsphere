@@ -104,6 +104,7 @@ public final class DriverExecutorFacade implements AutoCloseable {
                                   final Map<String, Integer> columnLabelAndIndexMap,
                                   final StatementAddCallback addCallback, final StatementReplayCallback replayCallback) throws SQLException {
         SQLAuditEngine.audit(queryContext, database);
+        LockTableStatementChecker.check(queryContext.getSqlStatementContext().getSqlStatement());
         return queryExecutor.executeQuery(
                 database, queryContext, createDriverExecutionPrepareEngine(database, metaData, jdbcDriverType), statement, columnLabelAndIndexMap, addCallback, replayCallback);
     }
@@ -124,6 +125,7 @@ public final class DriverExecutorFacade implements AutoCloseable {
     public int executeUpdate(final ShardingSphereDatabase database, final ShardingSphereMetaData metaData, final QueryContext queryContext,
                              final StatementExecuteUpdateCallback executeUpdateCallback, final StatementAddCallback addCallback, final StatementReplayCallback replayCallback) throws SQLException {
         SQLAuditEngine.audit(queryContext, database);
+        LockTableStatementChecker.check(queryContext.getSqlStatementContext().getSqlStatement());
         return updateExecutor.executeUpdate(database, queryContext, createDriverExecutionPrepareEngine(database, metaData, jdbcDriverType), executeUpdateCallback, addCallback, replayCallback);
     }
     
@@ -143,6 +145,7 @@ public final class DriverExecutorFacade implements AutoCloseable {
     public boolean execute(final ShardingSphereDatabase database, final ShardingSphereMetaData metaData, final QueryContext queryContext,
                            final StatementExecuteCallback executeCallback, final StatementAddCallback addCallback, final StatementReplayCallback replayCallback) throws SQLException {
         SQLAuditEngine.audit(queryContext, database);
+        LockTableStatementChecker.check(queryContext.getSqlStatementContext().getSqlStatement());
         return executeExecutor.execute(database, queryContext, createDriverExecutionPrepareEngine(database, metaData, jdbcDriverType), executeCallback, addCallback, replayCallback);
     }
     

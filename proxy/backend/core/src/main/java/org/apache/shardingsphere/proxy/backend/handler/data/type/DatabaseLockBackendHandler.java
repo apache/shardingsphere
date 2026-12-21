@@ -19,9 +19,11 @@ package org.apache.shardingsphere.proxy.backend.handler.data.type;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.infra.datanode.DataNode;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
+import org.apache.shardingsphere.infra.exception.kernel.metadata.resource.storageunit.EmptyStorageUnitException;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMode;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.route.context.RouteContext;
@@ -30,6 +32,7 @@ import org.apache.shardingsphere.infra.route.context.RouteUnit;
 import org.apache.shardingsphere.infra.route.engine.SQLRouteEngine;
 import org.apache.shardingsphere.infra.rule.attribute.datanode.DataNodeRuleAttribute;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyBackendTransactionManager;
 import org.apache.shardingsphere.proxy.backend.handler.data.DatabaseProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.response.header.ResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResponseHeader;
@@ -37,6 +40,8 @@ import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.lcl.LockStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
+import org.apache.shardingsphere.transaction.api.TransactionType;
+import org.apache.shardingsphere.transaction.rule.TransactionRule;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -49,6 +54,7 @@ import java.util.LinkedList;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.TreeMap;
 
 /**
  * Database lock backend handler whose routing locks every physical table of one data source with a single statement,
@@ -63,11 +69,45 @@ public final class DatabaseLockBackendHandler implements DatabaseProxyBackendHan
     
     @Override
     public ResponseHeader execute() throws SQLException {
-        ShardingSpherePreconditions.checkState(!connectionSession.getTransactionStatus().isInTransaction(),
-                () -> new UnsupportedSQLOperationException("LOCK TABLES is not supported within a transaction"));
+        checkStorageUnitExists();
         LockStatement lockStatement = (LockStatement) queryContext.getSqlStatementContext().getSqlStatement();
-        connectionSession.getDatabaseConnectionManager().releaseTableLocks();
-        Map<String, String> lockSQLs = createLockTableSQLs(lockStatement);
+        commitActiveTransaction();
+        connectionSession.getDatabaseConnectionManager().releaseTableLocksOrThrow();
+        closeIdleConnections();
+        beginTransactionIfNecessary();
+        lockTables(createLockTableSQLs(lockStatement));
+        return new UpdateResponseHeader(lockStatement);
+    }
+    
+    private void checkStorageUnitExists() {
+        ShardingSphereDatabase database = queryContext.getUsedDatabase();
+        ShardingSpherePreconditions.checkState(database.containsDataSource(), () -> new EmptyStorageUnitException(database.getName()));
+    }
+    
+    private void commitActiveTransaction() throws SQLException {
+        if (connectionSession.getTransactionStatus().isInTransaction()) {
+            new ProxyBackendTransactionManager(connectionSession.getDatabaseConnectionManager()).commit();
+        }
+    }
+    
+    private void closeIdleConnections() throws SQLException {
+        Collection<SQLException> exceptions = connectionSession.getDatabaseConnectionManager().closeConnections(false);
+        if (!exceptions.isEmpty()) {
+            throw exceptions.iterator().next();
+        }
+    }
+    
+    private void beginTransactionIfNecessary() {
+        if (connectionSession.isAutoCommit()) {
+            return;
+        }
+        TransactionRule transactionRule = queryContext.getMetaData().getGlobalRuleMetaData().getSingleRule(TransactionRule.class);
+        ShardingSpherePreconditions.checkState(TransactionType.LOCAL == transactionRule.getDefaultType(),
+                () -> new UnsupportedSQLOperationException("LOCK TABLES is not supported with XA or BASE transactions"));
+        connectionSession.getDatabaseConnectionManager().handleAutoCommit();
+    }
+    
+    private void lockTables(final Map<String, String> lockSQLs) throws SQLException {
         connectionSession.getTransactionStatus().setTableLockedDataSourceNames(new LinkedHashSet<>(lockSQLs.keySet()));
         try {
             for (Entry<String, String> entry : lockSQLs.entrySet()) {
@@ -78,28 +118,51 @@ public final class DatabaseLockBackendHandler implements DatabaseProxyBackendHan
             throw ex;
         }
         connectionSession.getTransactionStatus().setTableLocked(true);
-        return new UpdateResponseHeader(lockStatement);
     }
     
-    private Map<String, String> createLockTableSQLs(final LockStatement lockStatement) {
-        Collection<LockTable> lockTables = getLockTables(lockStatement);
-        RouteContext routeContext = route();
-        Map<String, Map<String, Collection<String>>> routedActualTables = collectRoutedTables(routeContext, lockTables);
-        Map<String, String> dataSourceMappings = collectDataSourceMappings(routeContext);
-        Map<String, Collection<String>> dataSourceLockExpressions = new LinkedHashMap<>(1, 1F);
-        for (LockTable each : lockTables) {
-            Map<String, Collection<String>> dataSourceActualTables = resolveActualTables(each.getLogicName(), routedActualTables, dataSourceMappings);
-            for (Entry<String, Collection<String>> entry : dataSourceActualTables.entrySet()) {
-                for (String actualTable : entry.getValue()) {
-                    dataSourceLockExpressions.computeIfAbsent(entry.getKey(), key -> new LinkedHashSet<>()).add(createLockTableExpression(each, actualTable, entry.getValue().size()));
-                }
-            }
+    private void executeLock(final String dataSourceName, final String lockTableSQL) throws SQLException {
+        Collection<Connection> connections = connectionSession.getDatabaseConnectionManager()
+                .getConnections(connectionSession.getUsedDatabaseName(), dataSourceName, 0, 1, ConnectionMode.MEMORY_STRICTLY);
+        try (Statement statement = connections.iterator().next().createStatement()) {
+            statement.execute(lockTableSQL);
         }
-        Map<String, String> result = new LinkedHashMap<>(dataSourceLockExpressions.size(), 1F);
-        for (Entry<String, Collection<String>> entry : dataSourceLockExpressions.entrySet()) {
+    }
+    
+    /**
+     * Create one lock statement per data source, ordered by data source name so that concurrent sessions acquire locks across data sources in the same order.
+     *
+     * @param lockStatement lock statement
+     * @return lock statements keyed by data source name
+     */
+    private Map<String, String> createLockTableSQLs(final LockStatement lockStatement) {
+        Map<String, Collection<String>> lockExpressions = collectLockExpressions(getLockTables(lockStatement), route());
+        Map<String, String> result = new TreeMap<>();
+        for (Entry<String, Collection<String>> entry : lockExpressions.entrySet()) {
             result.put(entry.getKey(), String.format("LOCK TABLES %s", String.join(", ", entry.getValue())));
         }
         return result;
+    }
+    
+    private Map<String, Collection<String>> collectLockExpressions(final Collection<LockTable> lockTables, final RouteContext routeContext) {
+        Map<String, Map<String, Collection<String>>> routedActualTables = collectRoutedTables(routeContext, lockTables);
+        Map<String, String> dataSourceMappings = collectDataSourceMappings(routeContext);
+        Map<String, Collection<String>> result = new LinkedHashMap<>(1, 1F);
+        for (LockTable each : lockTables) {
+            appendLockExpressions(result, each, resolveActualTables(each.getLogicName(), routedActualTables, dataSourceMappings));
+        }
+        return result;
+    }
+    
+    private void appendLockExpressions(final Map<String, Collection<String>> lockExpressions, final LockTable lockTable, final Map<String, Collection<String>> dataSourceActualTables) {
+        for (Entry<String, Collection<String>> entry : dataSourceActualTables.entrySet()) {
+            appendLockExpressionsOfDataSource(lockExpressions.computeIfAbsent(entry.getKey(), key -> new LinkedHashSet<>()), lockTable, entry.getValue());
+        }
+    }
+    
+    private void appendLockExpressionsOfDataSource(final Collection<String> lockExpressions, final LockTable lockTable, final Collection<String> actualTables) {
+        for (String each : actualTables) {
+            lockExpressions.add(createLockTableExpression(lockTable, each, actualTables.size()));
+        }
     }
     
     private Collection<LockTable> getLockTables(final LockStatement lockStatement) {
@@ -115,26 +178,34 @@ public final class DatabaseLockBackendHandler implements DatabaseProxyBackendHan
     
     private RouteContext route() {
         ShardingSphereDatabase database = queryContext.getUsedDatabase();
-        return new SQLRouteEngine(database.getRuleMetaData().getRules(), queryContext.getMetaData().getProps())
-                .route(queryContext, queryContext.getMetaData().getGlobalRuleMetaData(), database);
+        return new SQLRouteEngine(database.getRuleMetaData().getRules(), queryContext.getMetaData().getProps()).route(queryContext, queryContext.getMetaData().getGlobalRuleMetaData(), database);
     }
     
     private Map<String, Map<String, Collection<String>>> collectRoutedTables(final RouteContext routeContext, final Collection<LockTable> lockTables) {
-        Collection<String> lockedTableNames = new LinkedHashSet<>(lockTables.size(), 1F);
-        for (LockTable each : lockTables) {
-            lockedTableNames.add(each.getLogicName());
-        }
+        Collection<String> lockedTableNames = getLockedTableNames(lockTables);
         Map<String, Map<String, Collection<String>>> result = new LinkedHashMap<>(lockTables.size(), 1F);
         for (RouteUnit each : routeContext.getRouteUnits()) {
-            for (RouteMapper tableMapper : each.getTableMappers()) {
-                String logicName = tableMapper.getLogicName().toLowerCase(Locale.ROOT);
-                if (lockedTableNames.contains(logicName)) {
-                    result.computeIfAbsent(logicName, key -> new LinkedHashMap<>(1, 1F))
-                            .computeIfAbsent(each.getDataSourceMapper().getActualName(), key -> new LinkedHashSet<>()).add(tableMapper.getActualName());
-                }
-            }
+            appendRoutedTables(result, each, lockedTableNames);
         }
         return result;
+    }
+    
+    private Collection<String> getLockedTableNames(final Collection<LockTable> lockTables) {
+        Collection<String> result = new LinkedHashSet<>(lockTables.size(), 1F);
+        for (LockTable each : lockTables) {
+            result.add(each.getLogicName().toLowerCase(Locale.ROOT));
+        }
+        return result;
+    }
+    
+    private void appendRoutedTables(final Map<String, Map<String, Collection<String>>> routedActualTables, final RouteUnit routeUnit, final Collection<String> lockedTableNames) {
+        for (RouteMapper each : routeUnit.getTableMappers()) {
+            String logicName = each.getLogicName().toLowerCase(Locale.ROOT);
+            if (lockedTableNames.contains(logicName)) {
+                routedActualTables.computeIfAbsent(logicName, key -> new LinkedHashMap<>(1, 1F))
+                        .computeIfAbsent(routeUnit.getDataSourceMapper().getActualName(), key -> new LinkedHashSet<>()).add(each.getActualName());
+            }
+        }
     }
     
     private Map<String, String> collectDataSourceMappings(final RouteContext routeContext) {
@@ -150,17 +221,22 @@ public final class DatabaseLockBackendHandler implements DatabaseProxyBackendHan
         for (DataNodeRuleAttribute each : queryContext.getUsedDatabase().getRuleMetaData().getAttributes(DataNodeRuleAttribute.class)) {
             Collection<DataNode> dataNodes = each.getDataNodesByTableName(logicName);
             if (!dataNodes.isEmpty()) {
-                Map<String, Collection<String>> result = new LinkedHashMap<>(1, 1F);
-                for (DataNode dataNode : dataNodes) {
-                    result.computeIfAbsent(getPhysicalDataSourceName(dataNode.getDataSourceName(), dataSourceMappings), key -> new LinkedHashSet<>()).add(dataNode.getTableName());
-                }
-                return result;
+                return resolveDataNodes(dataNodes, dataSourceMappings);
             }
         }
-        Map<String, Collection<String>> routed = routedActualTables.get(logicName);
-        if (null != routed) {
-            return routed;
+        Map<String, Collection<String>> routed = routedActualTables.get(logicName.toLowerCase(Locale.ROOT));
+        return null == routed ? resolveLogicalTablesOnAllStorageUnits(logicName) : routed;
+    }
+    
+    private Map<String, Collection<String>> resolveDataNodes(final Collection<DataNode> dataNodes, final Map<String, String> dataSourceMappings) {
+        Map<String, Collection<String>> result = new LinkedHashMap<>(1, 1F);
+        for (DataNode each : dataNodes) {
+            result.computeIfAbsent(getPhysicalDataSourceName(each.getDataSourceName(), dataSourceMappings), key -> new LinkedHashSet<>()).add(each.getTableName());
         }
+        return result;
+    }
+    
+    private Map<String, Collection<String>> resolveLogicalTablesOnAllStorageUnits(final String logicName) {
         Map<String, Collection<String>> result = new LinkedHashMap<>(1, 1F);
         for (String each : queryContext.getUsedDatabase().getResourceMetaData().getStorageUnits().keySet()) {
             result.computeIfAbsent(each, key -> new LinkedHashSet<>()).add(logicName);
@@ -177,22 +253,24 @@ public final class DatabaseLockBackendHandler implements DatabaseProxyBackendHan
     
     private String createLockTableExpression(final LockTable lockTable, final String actualTableName, final int actualTableCountInDataSource) {
         IdentifierValue tableIdentifier = lockTable.getTable().getTableName().getIdentifier();
-        String tableReference = tableIdentifier.getQuoteCharacter().wrap(actualTableName);
+        String tableReference = getQuotedName(tableIdentifier, actualTableName);
         if (!lockTable.getTable().getAlias().isPresent()) {
             return String.format("%s %s", tableReference, lockTable.getLockType());
         }
         ShardingSpherePreconditions.checkState(1 == actualTableCountInDataSource,
                 () -> new UnsupportedSQLOperationException(String.format("LOCK TABLES with alias is not supported for `%s` with multiple data nodes in one data source", tableIdentifier.getValue())));
         IdentifierValue alias = lockTable.getTable().getAlias().get();
-        return String.format("%s AS %s %s", tableReference, alias.getQuoteCharacter().wrap(alias.getValue()), lockTable.getLockType());
+        return String.format("%s AS %s %s", tableReference, getQuotedName(alias, alias.getValue()), lockTable.getLockType());
     }
     
-    private void executeLock(final String dataSourceName, final String lockTableSQL) throws SQLException {
-        Collection<Connection> connections = connectionSession.getDatabaseConnectionManager()
-                .getConnections(connectionSession.getUsedDatabaseName(), dataSourceName, 0, 1, ConnectionMode.MEMORY_STRICTLY);
-        try (Statement statement = connections.iterator().next().createStatement()) {
-            statement.execute(lockTableSQL);
+    private String getQuotedName(final IdentifierValue identifier, final String value) {
+        String result = value;
+        if (QuoteCharacter.BACK_QUOTE == identifier.getQuoteCharacter()) {
+            result = result.replace("`", "``");
+        } else if (QuoteCharacter.QUOTE == identifier.getQuoteCharacter()) {
+            result = result.replace("\"", "\"\"");
         }
+        return identifier.getQuoteCharacter().wrap(result);
     }
     
     @RequiredArgsConstructor
@@ -204,8 +282,7 @@ public final class DatabaseLockBackendHandler implements DatabaseProxyBackendHan
         private final String lockType;
         
         private String getLogicName() {
-            return table.getTableName().getIdentifier().getValue().toLowerCase(Locale.ROOT);
+            return table.getTableName().getIdentifier().getValue();
         }
     }
-    
 }
