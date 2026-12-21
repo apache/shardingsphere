@@ -93,6 +93,7 @@ public final class FirebirdGenericResponsePacket extends FirebirdPacket {
      * @param packet data packet to set
      * @return this instance with updated data
      */
+    @HighFrequencyInvocation
     public FirebirdGenericResponsePacket setData(final FirebirdPacket packet) {
         data = packet;
         dataBuffer = null;

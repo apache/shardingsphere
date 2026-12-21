@@ -59,6 +59,8 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
     
     private FirebirdCommandPacketType pendingPacketType;
     
+    private boolean closeListenerRegistered;
+    
     @Override
     public boolean isValidHeader(final int readableBytes) {
         return !pendingMessages.isEmpty() || readableBytes >= MESSAGE_TYPE_LENGTH;
@@ -109,7 +111,7 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
         Charset charset = context.channel().attr(CommonConstants.CHARSET_ATTRIBUTE_KEY).get();
         while (buffer.isReadable()) {
             if (buffer.readableBytes() < MESSAGE_TYPE_LENGTH) {
-                pendingMessages.add(buffer.readRetainedSlice(buffer.readableBytes()));
+                retainFragment(context, buffer);
                 return;
             }
             FirebirdCommandPacketType commandType = null == pendingPacketType ? FirebirdCommandPacketType.valueOf(buffer.getInt(buffer.readerIndex())) : pendingPacketType;
@@ -120,7 +122,7 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
             int packetLength = findPacketLength(context, buffer, commandType, charset);
             if (packetLength < 0) {
                 pendingPacketType = commandType;
-                pendingMessages.add(buffer.readRetainedSlice(buffer.readableBytes()));
+                retainFragment(context, buffer);
                 if (FirebirdCommandPacketType.BATCH_MSG != commandType) {
                     deferredBatchFormats.clear();
                 }
@@ -139,10 +141,18 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
         deferredBatchFormats.clear();
     }
     
+    private void retainFragment(final ChannelHandlerContext context, final ByteBuf buffer) {
+        pendingMessages.add(buffer.readRetainedSlice(buffer.readableBytes()));
+        if (!closeListenerRegistered) {
+            context.channel().closeFuture().addListener(future -> resetState());
+            closeListenerRegistered = true;
+        }
+    }
+    
     private int findPacketLength(final ChannelHandlerContext context, final ByteBuf buffer, final FirebirdCommandPacketType commandType, final Charset charset) {
         int readableBytes = buffer.readableBytes();
-        if (FirebirdCommandPacketType.FREE_STATEMENT == commandType) {
-            int length = FirebirdFreeStatementPacket.getLength();
+        if (FirebirdCommandPacketType.ALLOCATE_STATEMENT == commandType || FirebirdCommandPacketType.FREE_STATEMENT == commandType) {
+            int length = FirebirdCommandPacketType.ALLOCATE_STATEMENT == commandType ? 8 : FirebirdFreeStatementPacket.getLength();
             return readableBytes >= length ? length : -1;
         }
         if (isAuthenticationMessage(commandType)) {

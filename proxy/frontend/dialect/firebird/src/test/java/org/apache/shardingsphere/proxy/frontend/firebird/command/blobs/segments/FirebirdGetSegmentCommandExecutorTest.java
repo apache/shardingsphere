@@ -91,6 +91,27 @@ class FirebirdGetSegmentCommandExecutorTest {
         assertThat(getResponseSegment(actualGenericPacket), is(new byte[]{7, 8, 9}));
     }
     
+    private byte[] getResponseSegment(final FirebirdGenericResponsePacket responsePacket) {
+        ByteBuffer buffer = ByteBuffer.wrap(getResponseData(responsePacket)).order(ByteOrder.LITTLE_ENDIAN);
+        int length = Short.toUnsignedInt(buffer.getShort());
+        assertThat(buffer.remaining(), is(length));
+        byte[] result = new byte[length];
+        buffer.get(result);
+        return result;
+    }
+    
+    private byte[] getResponseData(final FirebirdGenericResponsePacket responsePacket) {
+        ByteBuf buffer = Unpooled.buffer();
+        try {
+            FirebirdPacketPayload payload = new FirebirdPacketPayload(buffer, StandardCharsets.UTF_8);
+            responsePacket.write(payload);
+            payload.skipReserved(2 * Integer.BYTES + Long.BYTES);
+            return ByteBufUtil.getBytes(payload.readBuffer());
+        } finally {
+            buffer.release();
+        }
+    }
+    
     @Test
     void assertExecuteWithUnknownBlobHandle() {
         when(packet.getBlobHandle()).thenReturn(99);
@@ -214,26 +235,5 @@ class FirebirdGetSegmentCommandExecutorTest {
     
     private static Stream<Arguments> lastSegmentStateCases() {
         return Stream.of(Arguments.of("buffer filled", 5, 0), Arguments.of("room for segment length only", 7, 0), Arguments.of("room for another segment", 8, 2));
-    }
-    
-    private byte[] getResponseSegment(final FirebirdGenericResponsePacket responsePacket) {
-        ByteBuffer buffer = ByteBuffer.wrap(getResponseData(responsePacket)).order(ByteOrder.LITTLE_ENDIAN);
-        int length = Short.toUnsignedInt(buffer.getShort());
-        assertThat(buffer.remaining(), is(length));
-        byte[] result = new byte[length];
-        buffer.get(result);
-        return result;
-    }
-    
-    private byte[] getResponseData(final FirebirdGenericResponsePacket responsePacket) {
-        ByteBuf buffer = Unpooled.buffer();
-        try {
-            FirebirdPacketPayload payload = new FirebirdPacketPayload(buffer, StandardCharsets.UTF_8);
-            responsePacket.write(payload);
-            payload.skipReserved(2 * Integer.BYTES + Long.BYTES);
-            return ByteBufUtil.getBytes(payload.readBuffer());
-        } finally {
-            buffer.release();
-        }
     }
 }

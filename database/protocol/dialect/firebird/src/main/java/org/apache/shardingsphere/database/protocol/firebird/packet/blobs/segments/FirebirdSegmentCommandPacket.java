@@ -89,7 +89,7 @@ public final class FirebirdSegmentCommandPacket extends FirebirdCommandPacket {
     }
     
     /**
-     * Get a segment without wrapping a single PUT_SEGMENT in a collection.
+     * Get a segment by index.
      *
      * @param index zero-based index less than the segment count
      * @return segment data

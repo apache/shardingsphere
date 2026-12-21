@@ -57,6 +57,7 @@ import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class FirebirdCommandPacketFactoryTest {
@@ -97,6 +98,9 @@ class FirebirdCommandPacketFactoryTest {
             }
             if (FirebirdCommandPacketType.PUT_SLICE == commandPacketType) {
                 putSlicePacket.when(() -> FirebirdPutSliceCommandPacket.getLength(payload)).thenReturn(expectedLength);
+            }
+            if (FirebirdCommandPacketType.BATCH_SET_BPB == commandPacketType) {
+                when(payload.getBufferLength(8)).thenReturn(12);
             }
             assertThat(FirebirdCommandPacketFactory.getExpectedLength(commandPacketType, payload, FirebirdProtocolVersion.PROTOCOL_VERSION13, 1), is(expectedLength));
         }
@@ -157,6 +161,8 @@ class FirebirdCommandPacketFactoryTest {
                 Arguments.of("batch_exec", FirebirdCommandPacketType.BATCH_EXEC, FirebirdBatchExecuteCommandPacket.class),
                 Arguments.of("batch_release", FirebirdCommandPacketType.BATCH_RLS, FirebirdSingleHandleCommandPacket.class),
                 Arguments.of("batch_cancel", FirebirdCommandPacketType.BATCH_CANCEL, FirebirdSingleHandleCommandPacket.class),
+                Arguments.of("batch_regblob", FirebirdCommandPacketType.BATCH_REGBLOB, FirebirdUnsupportedCommandPacket.class),
+                Arguments.of("batch_set_bpb", FirebirdCommandPacketType.BATCH_SET_BPB, FirebirdUnsupportedCommandPacket.class),
                 Arguments.of("batch_sync", FirebirdCommandPacketType.BATCH_SYNC, FirebirdBatchSyncCommandPacket.class),
                 Arguments.of("void_as_default", FirebirdCommandPacketType.VOID, FirebirdUnsupportedCommandPacket.class));
     }
@@ -214,6 +220,8 @@ class FirebirdCommandPacketFactoryTest {
                 Arguments.of("batch_exec", FirebirdCommandPacketType.BATCH_EXEC, 12),
                 Arguments.of("batch_release", FirebirdCommandPacketType.BATCH_RLS, 8),
                 Arguments.of("batch_cancel", FirebirdCommandPacketType.BATCH_CANCEL, 8),
+                Arguments.of("batch_regblob", FirebirdCommandPacketType.BATCH_REGBLOB, 24),
+                Arguments.of("batch_set_bpb", FirebirdCommandPacketType.BATCH_SET_BPB, 20),
                 Arguments.of("batch_sync", FirebirdCommandPacketType.BATCH_SYNC, 4));
     }
 }

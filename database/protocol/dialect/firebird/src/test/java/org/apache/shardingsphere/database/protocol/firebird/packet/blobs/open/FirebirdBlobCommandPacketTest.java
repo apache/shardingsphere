@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -130,10 +131,11 @@ class FirebirdBlobCommandPacketTest {
         assertThat(FirebirdBlobCommandPacket.getLength(FirebirdCommandPacketType.CREATE_BLOB, payload), is(16));
     }
     
-    @Test
-    void assertGetLengthWithBpb() {
-        when(payload.getBufferLength(4)).thenReturn(10);
-        assertThat(FirebirdBlobCommandPacket.getLength(FirebirdCommandPacketType.OPEN_BLOB2, payload), is(26));
+    @ParameterizedTest(name = "{0} with encoded BPB length {1}")
+    @CsvSource({"OPEN_BLOB2, 10, 26", "CREATE_BLOB2, 12, 28", "CREATE_BLOB2, 4, 20"})
+    void assertGetLengthWithBpb(final FirebirdCommandPacketType commandType, final int bpbLength, final int expectedLength) {
+        when(payload.getBufferLength(4)).thenReturn(bpbLength);
+        assertThat(FirebirdBlobCommandPacket.getLength(commandType, payload), is(expectedLength));
         verify(payload).getBufferLength(4);
     }
 }

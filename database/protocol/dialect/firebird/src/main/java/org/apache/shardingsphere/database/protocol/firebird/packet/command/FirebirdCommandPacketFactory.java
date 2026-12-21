@@ -223,7 +223,17 @@ public final class FirebirdCommandPacketFactory {
             case RECEIVE:
             case START:
             case START_AND_RECEIVE:
+            case BATCH_REGBLOB:
                 return 24;
+            default:
+                return getUnsupportedCommandLengthFromPayload(commandPacketType, payload);
+        }
+    }
+    
+    private static int getUnsupportedCommandLengthFromPayload(final FirebirdCommandPacketType commandPacketType, final FirebirdPacketPayload payload) {
+        switch (commandPacketType) {
+            case BATCH_SET_BPB:
+                return 8 + payload.getBufferLength(8);
             case SET_CURSOR:
                 return 12 + payload.getBufferLength(8);
             case FETCH_SCROLL:

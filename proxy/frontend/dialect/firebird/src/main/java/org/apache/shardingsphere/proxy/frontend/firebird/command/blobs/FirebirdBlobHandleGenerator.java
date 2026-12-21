@@ -20,6 +20,7 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.blobs;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.FirebirdLatestObjectRegistry;
 
@@ -92,6 +93,7 @@ public final class FirebirdBlobHandleGenerator {
      * @param blobHandle blob handle received from the client
      * @return resolved blob handle
      */
+    @HighFrequencyInvocation
     public int resolveBlobHandle(final int connectionId, final int blobHandle) {
         int result = blobHandle & 0xFFFF;
         if (INVALID_OBJECT_HANDLE != result) {

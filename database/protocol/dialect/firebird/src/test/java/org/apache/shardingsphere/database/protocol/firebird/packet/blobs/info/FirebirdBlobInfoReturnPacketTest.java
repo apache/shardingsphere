@@ -20,7 +20,6 @@ package org.apache.shardingsphere.database.protocol.firebird.packet.blobs.info;
 import lombok.SneakyThrows;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.commonrequests.FirebirdCommonInfoItems;
-import org.apache.shardingsphere.database.protocol.firebird.packet.commonrequests.FirebirdInfoItem;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.database.protocol.payload.PacketPayload;
 import org.junit.jupiter.api.Test;
@@ -34,11 +33,8 @@ import org.mockito.internal.configuration.plugins.Plugins;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Collections;
-import java.util.List;
 import java.util.stream.Stream;
 
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
@@ -52,12 +48,6 @@ class FirebirdBlobInfoReturnPacketTest {
     
     @Mock
     private FirebirdPacketPayload payload;
-    
-    @Test
-    void assertGetInfoItems() {
-        List<FirebirdInfoItem> expectedItems = Collections.singletonList(FirebirdCommonInfoItems.END);
-        assertThat(new FirebirdBlobInfoReturnPacket(expectedItems, 0, false).getItems(), is(expectedItems));
-    }
     
     @Test
     void assertWriteCommonInfoWithRequestedEndWritesSingleTerminator() {

@@ -83,6 +83,11 @@ public final class FirebirdPrepareStatementPacket extends FirebirdCommandPacket 
         return currentItemIdx < items.size();
     }
     
+    /**
+     * Get the current SQL info item.
+     *
+     * @return current item or {@code null} if the code is unknown
+     */
     public FirebirdSQLInfoItems getCurrentItem() {
         return items.get(currentItemIdx);
     }

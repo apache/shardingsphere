@@ -155,7 +155,7 @@ public enum FirebirdDatabaseInfoItems implements FirebirdInfoItem {
      * Value of.
      *
      * @param code database info item code
-     * @return Firebird database info item
+     * @return database info item or {@code null} if the code is unrecognized
      */
     public static FirebirdDatabaseInfoItems valueOf(final int code) {
         return FIREBIRD_DATABASE_INFO_TYPE_CACHE.get(code);

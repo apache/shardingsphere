@@ -130,6 +130,44 @@ class FirebirdPacketCodecEngineTest {
         assertThat(((ByteBuf) out.get(0)).readableBytes(), is(packetLength));
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("incompleteCommandTypes")
+    void assertDecodeReleasesIncompleteCommandOnClose(final FirebirdCommandPacketType commandType) {
+        EmbeddedChannel channel = new EmbeddedChannel(new PacketCodec(codecEngine));
+        ByteBuf input = Unpooled.buffer().writeInt(commandType.getValue());
+        try {
+            channel.attr(FirebirdConstant.CURRENT_CONNECTION).set(1);
+            assertFalse(channel.writeInbound(input));
+            assertTrue(channel.isActive());
+        } finally {
+            channel.finishAndReleaseAll();
+        }
+        assertThat(input.refCnt(), is(0));
+    }
+    
+    private static Stream<FirebirdCommandPacketType> incompleteCommandTypes() {
+        return Stream.of(FirebirdCommandPacketType.ALLOCATE_STATEMENT, FirebirdCommandPacketType.FREE_STATEMENT, FirebirdCommandPacketType.CANCEL, FirebirdCommandPacketType.DETACH);
+    }
+    
+    @Test
+    void assertDecodeFragmentedAllocateStatementWithPartialNextHeader() {
+        EmbeddedChannel channel = new EmbeddedChannel(new PacketCodec(codecEngine));
+        ByteBuf first = Unpooled.buffer().writeInt(FirebirdCommandPacketType.ALLOCATE_STATEMENT.getValue());
+        ByteBuf second = Unpooled.buffer().writeInt(1).writeByte(0);
+        try {
+            assertFalse(channel.writeInbound(first));
+            assertTrue(channel.writeInbound(second));
+            ByteBuf actual = (ByteBuf) channel.inboundMessages().element();
+            assertThat(actual.readableBytes(), is(8));
+            assertThat(actual.readInt(), is(FirebirdCommandPacketType.ALLOCATE_STATEMENT.getValue()));
+            assertThat(actual.readInt(), is(1));
+        } finally {
+            channel.finishAndReleaseAll();
+        }
+        assertThat(first.refCnt(), is(0));
+        assertThat(second.refCnt(), is(0));
+    }
+    
     @Test
     void assertDecodeWithIncompleteHeader() {
         ByteBuf pendingMessage = Unpooled.wrappedBuffer(new byte[]{1, 2});
@@ -579,6 +617,44 @@ class FirebirdPacketCodecEngineTest {
         firstFrame.release();
         secondFrame.release();
         message.release();
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unsupportedBatchCommandCases")
+    void assertDecodeUnsupportedBatchCommandBeforeSync(final String name, final FirebirdCommandPacketType commandType, final int[] body, final int lastFragmentLength) {
+        EmbeddedChannel channel = new EmbeddedChannel(new PacketCodec(codecEngine));
+        try {
+            channel.attr(FirebirdConstant.CURRENT_CONNECTION).set(BATCH_CONNECTION_ID);
+            channel.attr(FirebirdConstant.CONNECTION_PROTOCOL_VERSION).set(FirebirdProtocolVersion.PROTOCOL_VERSION17);
+            ByteBuf input = buildBatchCreate().writeInt(commandType.getValue()).writeInt(BATCH_STATEMENT_HANDLE);
+            for (int each : body) {
+                input.writeInt(each);
+            }
+            input.writeInt(FirebirdCommandPacketType.BATCH_SYNC.getValue());
+            if (lastFragmentLength > 0) {
+                channel.writeInbound(input.readRetainedSlice(input.readableBytes() - lastFragmentLength));
+            }
+            channel.writeInbound(input);
+            ByteBuf[] actual = channel.inboundMessages().toArray(new ByteBuf[0]);
+            assertThat(actual.length, is(3));
+            assertThat(actual[0].readInt(), is(FirebirdCommandPacketType.BATCH_CREATE.getValue()));
+            assertThat(actual[1].readInt(), is(commandType.getValue()));
+            assertThat(actual[2].readInt(), is(FirebirdCommandPacketType.BATCH_SYNC.getValue()));
+            assertNull(channel.readOutbound());
+            assertTrue(channel.isActive());
+        } finally {
+            channel.finishAndReleaseAll();
+        }
+    }
+    
+    private static Stream<Arguments> unsupportedBatchCommandCases() {
+        int[] bpb = {5, 0x01030201, 0};
+        int[] blobIds = {0, 1, 0, 2};
+        return Stream.of(
+                Arguments.of("coalesced batch BPB", FirebirdCommandPacketType.BATCH_SET_BPB, bpb, 0),
+                Arguments.of("split inside batch BPB", FirebirdCommandPacketType.BATCH_SET_BPB, bpb, 9),
+                Arguments.of("coalesced BLOB registration", FirebirdCommandPacketType.BATCH_REGBLOB, blobIds, 0),
+                Arguments.of("split inside BLOB ID", FirebirdCommandPacketType.BATCH_REGBLOB, blobIds, 7));
     }
     
     @Test

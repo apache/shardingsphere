@@ -73,7 +73,7 @@ public enum FirebirdSQLInfoItems implements FirebirdInfoItem {
      * Value of.
      *
      * @param code SQL info item code
-     * @return Firebird SQL info item
+     * @return SQL info item or {@code null} if the code is unrecognized
      */
     public static FirebirdSQLInfoItems valueOf(final int code) {
         return FIREBIRD_DATABASE_INFO_TYPE_CACHE.get(code);

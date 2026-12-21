@@ -50,7 +50,7 @@ public enum FirebirdBlobInfoItems implements FirebirdInfoItem {
      * Value of.
      *
      * @param code blob info item code
-     * @return Firebird blob info item
+     * @return BLOB info item or {@code null} if the code is unrecognized
      */
     public static FirebirdBlobInfoItems valueOf(final int code) {
         return FIREBIRD_BLOB_INFO_TYPE_CACHE.get(code);

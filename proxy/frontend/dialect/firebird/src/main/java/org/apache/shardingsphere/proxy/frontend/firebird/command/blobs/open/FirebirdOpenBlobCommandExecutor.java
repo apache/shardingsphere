@@ -69,21 +69,6 @@ public final class FirebirdOpenBlobCommandExecutor implements CommandExecutor {
         return Collections.singleton(new FirebirdGenericResponsePacket().setHandle(blobHandle).setId(blobId));
     }
     
-    /**
-     * Open a blob.
-     *
-     * <p>A zero BLOB id is the NULL BLOB quad, which Firebird opens as an empty BLOB instead of rejecting it,
-     * so it is registered with empty content rather than reported as an invalid BLOB id. A negative id refers to a
-     * result BLOB returned to the client, while a positive id refers to a BLOB the client created and closed, which
-     * Firebird allows to be opened again.</p>
-     *
-     * <p>Firebird stores the BLOB type with the BLOB and restores it when the BLOB is opened, so the type of a BLOB
-     * created by the client is taken from the blob parameter buffer of its create_blob2. A result BLOB is assembled by
-     * the proxy from backend column data without segment boundaries and carries no stored Firebird type, so it is a
-     * stream BLOB. The empty BLOB opened for the NULL quad is not a stream BLOB, matching Firebird.</p>
-     *
-     * @return response packets
-     */
     private Collection<DatabasePacket> openBlob() {
         long blobId = packet.getBlobId();
         byte[] blobContent = getBlobContent(blobId);
