@@ -23,7 +23,6 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.binder.context.segment.select.groupby.GroupByContext;
 import org.apache.shardingsphere.infra.binder.context.segment.select.orderby.OrderByContext;
 import org.apache.shardingsphere.infra.binder.context.segment.select.orderby.OrderByItem;
-import org.apache.shardingsphere.infra.binder.context.segment.select.projection.Projection;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.ProjectionsContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.OrderDirection;
@@ -43,7 +42,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.stream.Collectors;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -89,17 +87,6 @@ class ProjectionsContextEngineTest {
         ProjectionsContextEngine engine = new ProjectionsContextEngine(databaseType);
         ProjectionsContext actual = engine.createProjectionsContext(projectionsSegment, new GroupByContext(Collections.emptyList()), orderByContext);
         assertNotNull(actual);
-    }
-    
-    @Test
-    void assertCreateProjectionsContextWithDerivedOrderByAliasCollision() {
-        ColumnProjectionSegment projection = new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("order_by_derived_0")));
-        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
-        projections.getProjections().add(projection);
-        OrderByItem item = new OrderByItem(new ExpressionOrderByItemSegment(0, 0, "id + 1", OrderDirection.ASC, NullsOrderType.FIRST));
-        ProjectionsContext actual = new ProjectionsContextEngine(databaseType).createProjectionsContext(
-                projections, new GroupByContext(Collections.emptyList()), new OrderByContext(Collections.singletonList(item), false));
-        assertThat(actual.getProjections().stream().map(Projection::getColumnLabel).collect(Collectors.toList()), is(Arrays.asList("order_by_derived_0", "ORDER_BY_DERIVED_1")));
     }
     
     @Test

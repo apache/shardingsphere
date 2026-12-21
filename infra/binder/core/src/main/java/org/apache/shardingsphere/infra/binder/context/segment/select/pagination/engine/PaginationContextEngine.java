@@ -21,7 +21,6 @@ import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.option.pagination.DialectPaginationOption;
 import org.apache.shardingsphere.infra.binder.context.segment.select.pagination.PaginationContext;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.ProjectionsContext;
-import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.LimitSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.top.TopProjectionSegment;
@@ -29,7 +28,6 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
@@ -68,14 +66,6 @@ public final class PaginationContextEngine {
             }
         }
         if (!expressions.isEmpty() && option.isContainsRowNumber()) {
-            Collection<BinaryOperationExpression> pageBounds = "Oracle".equals(selectStatement.getDatabaseType().getType())
-                    ? OracleRowNumberPagination.findPageBounds(selectStatement)
-                    : Collections.emptyList();
-            if (!pageBounds.isEmpty()) {
-                return OracleRowNumberPagination.supportsParameters(pageBounds, params)
-                        ? new RowNumberPaginationContextEngine(option).createPaginationWithRowNumber(pageBounds, params)
-                        : new PaginationContext(null, null, params);
-            }
             return new RowNumberPaginationContextEngine(option).createPaginationContext(expressions, projectionsContext, params);
         }
         return new PaginationContext(null, null, params);

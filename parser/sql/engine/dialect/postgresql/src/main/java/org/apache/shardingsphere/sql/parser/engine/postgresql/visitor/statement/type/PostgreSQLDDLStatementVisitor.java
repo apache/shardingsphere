@@ -837,7 +837,7 @@ public final class PostgreSQLDDLStatementVisitor extends PostgreSQLStatementVisi
     public ASTNode visitTruncateTable(final TruncateTableContext ctx) {
         Collection<SimpleTableSegment> tables = new ArrayList<>(ctx.relationExprList().relationExpr().size());
         for (RelationExprContext each : ctx.relationExprList().relationExpr()) {
-            tables.add(getRelationTable(each));
+            tables.add(visitRelationExpr(each));
         }
         return new TruncateStatement(getDatabaseType(), tables, Collections.emptyList());
     }

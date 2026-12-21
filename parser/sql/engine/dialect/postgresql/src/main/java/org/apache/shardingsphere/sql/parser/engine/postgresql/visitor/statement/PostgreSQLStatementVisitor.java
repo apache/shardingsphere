@@ -1535,7 +1535,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     
     @Override
     public ASTNode visitRelationExprOptAlias(final RelationExprOptAliasContext ctx) {
-        SimpleTableSegment result = getRelationTable(ctx.relationExpr());
+        SimpleTableSegment result = visitRelationExpr(ctx.relationExpr());
         if (null != ctx.colId()) {
             result.setAlias(new AliasSegment(ctx.colId().start.getStartIndex(), ctx.stop.getStopIndex(), createIdentifierValue(ctx.colId().getText())));
         }
@@ -2142,13 +2142,8 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return result;
     }
     
-    /**
-     * Visit a table relation with its inheritance modifier.
-     *
-     * @param ctx relation expression context
-     * @return table relation
-     */
-    protected final SimpleTableSegment getRelationTable(final RelationExprContext ctx) {
+    @Override
+    public final SimpleTableSegment visitRelationExpr(final RelationExprContext ctx) {
         SimpleTableSegment result = (SimpleTableSegment) visit(ctx.qualifiedName());
         if (null != ctx.ONLY()) {
             result.setOnlyRange(Range.closed(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
@@ -2159,7 +2154,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     }
     
     private SimpleTableSegment getSimpleTableSegment(final TableReferenceContext ctx) {
-        SimpleTableSegment result = getRelationTable(ctx.relationExpr());
+        SimpleTableSegment result = visitRelationExpr(ctx.relationExpr());
         if (null != ctx.tablesampleClause()) {
             result.setTableSampleRange(Range.closed(ctx.tablesampleClause().start.getStartIndex(), ctx.tablesampleClause().stop.getStopIndex()));
         }

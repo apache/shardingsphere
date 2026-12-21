@@ -38,11 +38,7 @@ public final class AlterTableStatementBinder implements SQLStatementBinder<Alter
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
         SimpleTableSegment boundTable = SimpleTableSegmentBinder.bind(sqlStatement.getTable(), binderContext, tableBinderContexts);
         SimpleTableSegment boundRenameTable = sqlStatement.getRenameTable().map(optional -> SimpleTableSegmentBinder.bind(optional, binderContext, tableBinderContexts)).orElse(null);
-        AlterTableStatement result = copy(sqlStatement, boundTable, boundRenameTable);
-        for (SimpleTableSegment each : sqlStatement.getPartitionMembershipTables()) {
-            result.getPartitionMembershipTables().add(SimpleTableSegmentBinder.bind(each, binderContext, tableBinderContexts));
-        }
-        return result;
+        return copy(sqlStatement, boundTable, boundRenameTable);
     }
     
     private AlterTableStatement copy(final AlterTableStatement sqlStatement, final SimpleTableSegment boundTable, final SimpleTableSegment boundRenameTable) {
@@ -65,8 +61,6 @@ public final class AlterTableStatementBinder implements SQLStatementBinder<Alter
                 .addPartitionsSegments(sqlStatement.getAddPartitionsSegments()).modifyPartitionDefinitions(sqlStatement.getModifyPartitionDefinitions())
                 .exchangePartitionDefinitions(sqlStatement.getExchangePartitionDefinitions())
                 .build();
-        result.setPartitionMembershipChange(sqlStatement.isPartitionMembershipChange());
-        result.setSetUnlogged(sqlStatement.isSetUnlogged());
         SQLStatementCopyUtils.copyAttributes(sqlStatement, result);
         return result;
     }
