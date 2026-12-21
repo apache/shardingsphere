@@ -23,7 +23,7 @@ import lombok.Getter;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchHandleException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
-import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.execute.protocol.FirebirdBinaryProtocolValueFactory;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.FirebirdBlrRowMetadata;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
@@ -99,7 +99,7 @@ public final class FirebirdBatchMessageCommandPacket extends FirebirdCommandPack
         for (long each = 0; each < messageCount; each++) {
             int messageStartIndex = payload.getByteBuf().readerIndex();
             try {
-                parseSingleMessage(payload, columnDescriptors);
+                parseSingleMessage(payload, columnDescriptors, false);
                 // CHECKSTYLE:OFF
             } catch (final IndexOutOfBoundsException ex) {
                 // CHECKSTYLE:ON
@@ -120,12 +120,12 @@ public final class FirebirdBatchMessageCommandPacket extends FirebirdCommandPack
         FirebirdPacketPayload payload = new FirebirdPacketPayload(data.duplicate(), charset);
         List<List<Object>> result = new ArrayList<>((int) Math.min(messageCount, Integer.MAX_VALUE));
         for (long each = 0; each < messageCount; each++) {
-            result.add(parseSingleMessage(payload, columnDescriptors));
+            result.add(parseSingleMessage(payload, columnDescriptors, true));
         }
         return result;
     }
     
-    private static List<Object> parseSingleMessage(final FirebirdPacketPayload payload, final List<FirebirdBatchColumnDescriptor> columnDescriptors) {
+    private static List<Object> parseSingleMessage(final FirebirdPacketPayload payload, final List<FirebirdBatchColumnDescriptor> columnDescriptors, final boolean readParams) {
         int messageStartIndex = payload.getByteBuf().readerIndex();
         List<Integer> nullBits = readNullBits(payload, columnDescriptors.size());
         List<Object> result = new ArrayList<>(columnDescriptors.size());
@@ -134,7 +134,7 @@ public final class FirebirdBatchMessageCommandPacket extends FirebirdCommandPack
                 result.add(null);
                 continue;
             }
-            result.add(readValue(payload, columnDescriptors.get(i)));
+            result.add(readValue(payload, columnDescriptors.get(i), readParams));
         }
         payload.skipPadding(payload.getByteBuf().readerIndex() - messageStartIndex);
         return result;
@@ -151,7 +151,7 @@ public final class FirebirdBatchMessageCommandPacket extends FirebirdCommandPack
     }
     
     @HighFrequencyInvocation
-    private static Object readValue(final FirebirdPacketPayload payload, final FirebirdBatchColumnDescriptor descriptor) {
+    private static Object readValue(final FirebirdPacketPayload payload, final FirebirdBatchColumnDescriptor descriptor, final boolean readParams) {
         if (FirebirdBinaryColumnType.TEXT == descriptor.getType() || FirebirdBinaryColumnType.LEGACY_TEXT == descriptor.getType()) {
             ByteBuf value = payload.readBytes(descriptor.getLength());
             payload.skipPadding(descriptor.getLength());
@@ -160,7 +160,7 @@ public final class FirebirdBatchMessageCommandPacket extends FirebirdCommandPack
         if (FirebirdBinaryColumnType.VARYING == descriptor.getType() && isOctetsColumn(descriptor)) {
             return ByteBufUtil.getBytes(payload.readBuffer());
         }
-        return FirebirdBinaryProtocolValueFactory.getBinaryProtocolValue(descriptor.getType()).read(payload);
+        return FirebirdBlrRowMetadata.readParameterValue(payload, descriptor.getType(), readParams ? descriptor.getScale() : 0);
     }
     
     private static boolean isOctetsColumn(final FirebirdBatchColumnDescriptor descriptor) {

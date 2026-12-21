@@ -18,11 +18,13 @@
 package org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.prepare;
 
 import lombok.RequiredArgsConstructor;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdColumnScaleRegistry.FixedPoint;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.FirebirdPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoPacketType;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.firebirdsql.gds.ISCConstants;
@@ -35,6 +37,8 @@ import java.util.Collection;
  */
 @RequiredArgsConstructor
 public final class FirebirdReturnColumnPacket extends FirebirdPacket {
+    
+    private static final int MAX_INT64_PRECISION = 18;
     
     private final Collection<FirebirdSQLInfoPacketType> requestedItems;
     
@@ -52,33 +56,37 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     
     private final Integer columnLength;
     
+    private final FixedPoint fixedPoint;
+    
     private final boolean blobColumn;
     
     private final Integer blobSubType;
     
     @Override
+    @HighFrequencyInvocation
     protected void write(final FirebirdPacketPayload payload) {
         FirebirdBinaryColumnType columnType = blobColumn ? FirebirdBinaryColumnType.BLOB : FirebirdBinaryColumnType.valueOfJDBCType(column.getDataType());
+        FirebirdBinaryColumnType wireType = getWireType(columnType);
         for (FirebirdSQLInfoPacketType requestedItem : requestedItems) {
             switch (requestedItem) {
                 case SQLDA_SEQ:
                     FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SQLDA_SEQ, index, payload);
                     break;
                 case TYPE:
-                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.TYPE, columnType.getValue() + 1, payload);
+                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.TYPE, wireType.getValue() + 1, payload);
                     break;
                 case SUB_TYPE:
                     FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SUB_TYPE, getSubType(columnType), payload);
                     break;
                 case SCALE:
-                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SCALE, 0, payload);
+                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SCALE, -fixedPoint.getScale(), payload);
                     break;
                 case LENGTH:
                     if (FirebirdBinaryColumnType.VARYING == columnType || FirebirdBinaryColumnType.LEGACY_VARYING == columnType || FirebirdBinaryColumnType.TEXT == columnType
                             || FirebirdBinaryColumnType.LEGACY_TEXT == columnType) {
                         FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.LENGTH, columnLength, payload);
                     } else {
-                        FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.LENGTH, columnType.getLength(), payload);
+                        FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.LENGTH, wireType.getLength(), payload);
                     }
                     break;
                 case FIELD:
@@ -103,6 +111,10 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
                     throw new DatabaseProtocolException("Unknown statement info request type %d", requestedItem);
             }
         }
+    }
+    
+    private FirebirdBinaryColumnType getWireType(final FirebirdBinaryColumnType columnType) {
+        return fixedPoint.getScale() > 0 && fixedPoint.getPrecision() > MAX_INT64_PRECISION ? FirebirdBinaryColumnType.INT128 : columnType;
     }
     
     private int getSubType(final FirebirdBinaryColumnType columnType) {
