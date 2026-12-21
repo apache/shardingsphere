@@ -88,6 +88,7 @@ import org.mockito.MockedStatic;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
@@ -635,15 +636,84 @@ class SelectStatementBinderTest {
     @Test
     void assertBindWithQuotedJoinUsingAliasAfterSameNameTable() {
         JoinTableSegment usingAliasJoin = createJoinUsingAliasTableSegment(new IdentifierValue("T_USER", QuoteCharacter.QUOTE));
-        ColumnSegment actual = bindOwnerColumn("t_user", createCommaJoinTableSegment(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user"))), usingAliasJoin));
-        assertThat(actual.getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
+        List<ColumnSegment> actual = bindPostgreSQLOwnerColumns(createCommaJoinTableSegment(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user"))), usingAliasJoin));
+        assertThat(actual.get(0).getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
+        assertThat(actual.get(1).getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
     }
     
     @Test
     void assertBindWithQuotedJoinUsingAliasBeforeSameNameTable() {
         JoinTableSegment usingAliasJoin = createJoinUsingAliasTableSegment(new IdentifierValue("T_USER", QuoteCharacter.QUOTE));
-        ColumnSegment actual = bindOwnerColumn("t_user", createCommaJoinTableSegment(usingAliasJoin, new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))));
-        assertThat(actual.getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
+        List<ColumnSegment> actual = bindPostgreSQLOwnerColumns(createCommaJoinTableSegment(usingAliasJoin, new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))));
+        assertThat(actual.get(0).getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
+        assertThat(actual.get(1).getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
+    }
+    
+    private List<ColumnSegment> bindPostgreSQLOwnerColumns(final JoinTableSegment from) {
+        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
+        projections.getProjections().add(new ColumnProjectionSegment(createOwnerColumnSegment("t_user", "user_id")));
+        projections.getProjections().add(new ColumnProjectionSegment(createQuotedOwnerColumnSegment("T_USER", "user_id")));
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL")).projections(projections).from(from).build();
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
+        return actual.getProjections().getProjections().stream().map(each -> ((ColumnProjectionSegment) each).getColumn()).collect(Collectors.toList());
+    }
+    
+    private ColumnSegment createQuotedOwnerColumnSegment(final String owner, final String columnName) {
+        ColumnSegment result = new ColumnSegment(0, 0, new IdentifierValue(columnName));
+        result.setOwner(new OwnerSegment(0, 0, new IdentifierValue(owner, QuoteCharacter.QUOTE)));
+        return result;
+    }
+    
+    @Test
+    void assertBindShorthandWithQuotedJoinUsingAlias() {
+        ShorthandProjectionSegment tableShorthand = new ShorthandProjectionSegment(0, 0);
+        tableShorthand.setOwner(new OwnerSegment(0, 0, new IdentifierValue("t_user")));
+        ShorthandProjectionSegment usingAliasShorthand = new ShorthandProjectionSegment(0, 0);
+        usingAliasShorthand.setOwner(new OwnerSegment(0, 0, new IdentifierValue("T_USER", QuoteCharacter.QUOTE)));
+        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
+        projections.getProjections().add(tableShorthand);
+        projections.getProjections().add(usingAliasShorthand);
+        JoinTableSegment from = createCommaJoinTableSegment(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user"))),
+                createJoinUsingAliasTableSegment(new IdentifierValue("T_USER", QuoteCharacter.QUOTE)));
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL")).projections(projections).from(from).build();
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
+        List<ProjectionSegment> actualProjections = new ArrayList<>(actual.getProjections().getProjections());
+        Collection<ProjectionSegment> actualTableColumns = ((ShorthandProjectionSegment) actualProjections.get(0)).getActualProjectionSegments();
+        assertThat(actualTableColumns.stream().map(ProjectionSegment::getColumnLabel).collect(Collectors.toList()), is(Arrays.asList("user_id", "user_name", "email")));
+        Collection<ProjectionSegment> actualUsingAliasColumns = ((ShorthandProjectionSegment) actualProjections.get(1)).getActualProjectionSegments();
+        assertThat(actualUsingAliasColumns.size(), is(1));
+        ColumnSegment actualUsingAliasColumn = ((ColumnProjectionSegment) actualUsingAliasColumns.iterator().next()).getColumn();
+        assertThat(actualUsingAliasColumn.getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
+        assertThat(actualUsingAliasColumn.getColumnBoundInfo().getOriginalColumn().getValue(), is("user_id"));
+    }
+    
+    @Test
+    void assertBindWithJoinUsingAliasInEnclosingJoinCondition() {
+        JoinTableSegment enclosingJoin = new JoinTableSegment();
+        enclosingJoin.setLeft(createJoinUsingAliasTableSegment(new IdentifierValue("u")));
+        enclosingJoin.setRight(createAliasedSimpleTableSegment("t_user", "o3"));
+        enclosingJoin.setJoinType(JoinType.INNER.name());
+        enclosingJoin.setCondition(new BinaryOperationExpression(0, 0, createOwnerColumnSegment("u", "user_id"), createOwnerColumnSegment("o3", "user_id"), "=", "u.user_id = o3.user_id"));
+        enclosingJoin.setAlias(new AliasSegment(0, 0, new IdentifierValue("j")));
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).from(enclosingJoin).build();
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
+        ColumnSegment actualColumn = (ColumnSegment) ((BinaryOperationExpression) ((JoinTableSegment) actual.getFrom().get()).getCondition()).getLeft();
+        assertThat(actualColumn.getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
+    }
+    
+    @Test
+    void assertBindWithJoinUsingAliasHiddenFromCommaSiblingCondition() {
+        JoinTableSegment siblingJoin = new JoinTableSegment();
+        siblingJoin.setLeft(createAliasedSimpleTableSegment("t_user", "u"));
+        siblingJoin.setRight(createAliasedSimpleTableSegment("t_order", "o3"));
+        siblingJoin.setJoinType(JoinType.INNER.name());
+        siblingJoin.setCondition(new BinaryOperationExpression(0, 0, createOwnerColumnSegment("u", "user_id"), createOwnerColumnSegment("o3", "user_id"), "=", "u.user_id = o3.user_id"));
+        JoinTableSegment from = createCommaJoinTableSegment(createJoinUsingAliasTableSegment(new IdentifierValue("u")), siblingJoin);
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).from(from).build();
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
+        JoinTableSegment actualSiblingJoin = (JoinTableSegment) ((JoinTableSegment) actual.getFrom().get()).getRight();
+        ColumnSegment actualColumn = (ColumnSegment) ((BinaryOperationExpression) actualSiblingJoin.getCondition()).getLeft();
+        assertThat(actualColumn.getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
     }
     
     @Test
