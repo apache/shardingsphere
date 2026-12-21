@@ -22,10 +22,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.CreateDefinitionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.DataTypeSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedList;
 import java.util.Optional;
 
@@ -52,6 +54,12 @@ public final class ColumnDefinitionSegment implements CreateDefinitionSegment {
     private final boolean notNull;
     
     private final String text;
+    
+    @Setter
+    private Collection<ExpressionSegment> defaultValueExpressions = Collections.emptyList();
+    
+    @Setter
+    private boolean sequenceGenerated;
     
     private final Collection<SimpleTableSegment> referencedTables = new LinkedList<>();
     

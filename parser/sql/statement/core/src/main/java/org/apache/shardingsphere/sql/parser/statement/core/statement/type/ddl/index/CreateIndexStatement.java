@@ -19,6 +19,7 @@ package org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.i
 
 import lombok.Builder;
 import lombok.Getter;
+import lombok.Setter;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.index.IndexNameSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.index.IndexSegment;
@@ -68,6 +69,9 @@ public final class CreateIndexStatement extends DDLStatement {
     private final String comment;
     
     private final SQLStatementAttributes attributes;
+    
+    @Setter
+    private boolean unique;
     
     @Builder
     private CreateIndexStatement(final DatabaseType databaseType, final IndexSegment index, final SimpleTableSegment table, final boolean ifNotExists,

@@ -19,6 +19,7 @@ package org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.t
 
 import lombok.Builder;
 import lombok.Getter;
+import lombok.Setter;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.column.ColumnDefinitionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.constraint.ConstraintDefinitionSegment;
@@ -70,6 +71,14 @@ public final class CreateTableStatement extends DDLStatement {
     private final List<ColumnSegment> columns;
     
     private final Collection<ColumnSegment> columnReferences = new LinkedList<>();
+    
+    @Setter
+    private boolean sessionTemporary;
+    
+    @Setter
+    private boolean unlogged;
+    
+    private final Collection<SimpleTableSegment> parentTables = new LinkedList<>();
     
     private final Collection<RollupSegment> rollups;
     

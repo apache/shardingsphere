@@ -49,6 +49,8 @@ public final class LockSegmentBinder {
                                    final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
         LockSegment result = new LockSegment(segment.getStartIndex(), segment.getStopIndex());
         result.getTables().addAll(segment.getTables());
+        result.getRelationReferences().addAll(segment.getRelationReferences());
+        result.setReadOnly(segment.isReadOnly());
         result.getColumns().addAll(segment.getColumns().stream()
                 .map(each -> ColumnSegmentBinder.bind(each, SegmentType.LOCK, binderContext, tableBinderContexts, outerTableBinderContexts)).collect(Collectors.toList()));
         return result;

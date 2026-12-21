@@ -121,6 +121,14 @@ public final class AlterTableStatementAssert {
      */
     public static void assertIs(final SQLCaseAssertContext assertContext, final AlterTableStatement actual, final AlterTableStatementTestCase expected) {
         assertTable(assertContext, actual, expected);
+        if (null != expected.getPartitionMembershipChange()) {
+            assertThat(assertContext.getText("Partition membership flag assertion error: "), actual.isPartitionMembershipChange(), is(expected.getPartitionMembershipChange()));
+            assertThat(assertContext.getText("Partition membership tables size assertion error: "), actual.getPartitionMembershipTables().size(), is(expected.getPartitionMembershipTables().size()));
+            int count = 0;
+            for (SimpleTableSegment each : actual.getPartitionMembershipTables()) {
+                TableAssert.assertIs(assertContext, each, expected.getPartitionMembershipTables().get(count++));
+            }
+        }
         assertRenameTable(assertContext, actual, expected);
         assertReplaceTable(assertContext, actual, expected);
         assertSetSchemaDefinition(assertContext, actual, expected);

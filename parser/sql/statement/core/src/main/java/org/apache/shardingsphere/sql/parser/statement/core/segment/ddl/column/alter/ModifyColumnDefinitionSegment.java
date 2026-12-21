@@ -25,6 +25,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.column.Co
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.column.position.ColumnPositionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.index.IndexSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.property.PropertiesSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 
 import java.util.Optional;
 
@@ -41,6 +42,10 @@ public final class ModifyColumnDefinitionSegment implements AlterDefinitionSegme
     private final int stopIndex;
     
     private final ColumnDefinitionSegment columnDefinition;
+    
+    private boolean dropNotNull;
+    
+    private ExpressionSegment typeConversionExpression;
     
     private ColumnPositionSegment columnPosition;
     

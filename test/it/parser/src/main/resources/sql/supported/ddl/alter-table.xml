@@ -520,4 +520,6 @@
     <sql-case id="alter_table_modify_constraint_validation_pg" value="ALTER TABLE t ALTER CONSTRAINT nn NOT VALID" db-types="PostgreSQL" />
     <sql-case id="alter_table_modify_constraint_no_inherit_pg" value="ALTER TABLE t ALTER CONSTRAINT nn NO INHERIT" db-types="PostgreSQL" />
     <sql-case id="alter_table_modify_constraint_inherit_pg" value="ALTER TABLE t ALTER CONSTRAINT nn INHERIT" db-types="PostgreSQL" />
+    <sql-case id="alter_table_attach_partition_membership" value="ALTER TABLE t_order ATTACH PARTITION t_order_y2025 FOR VALUES FROM (1) TO (100)" db-types="PostgreSQL" />
+    <sql-case id="alter_table_detach_partition_membership" value="ALTER TABLE t_order DETACH PARTITION t_order_y2025" db-types="PostgreSQL" />
 </sql-cases>

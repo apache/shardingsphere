@@ -20,6 +20,7 @@ package org.apache.shardingsphere.infra.binder.engine.segment.dml.from.type;
 import com.cedarsoftware.util.CaseInsensitiveMap.CaseInsensitiveString;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
+import com.google.common.collect.Range;
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.DialectDatabaseMetaData;
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.option.sql.DialectSQLOption;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
@@ -178,11 +179,13 @@ class SimpleTableSegmentBinderTest {
     void assertBindTableSampleExpression() {
         SimpleTableSegment simpleTableSegment = new SimpleTableSegment(new TableNameSegment(0, 6, new IdentifierValue("t_order")));
         simpleTableSegment.setTableSampled(true);
+        simpleTableSegment.setTableSampleRange(Range.closed(8, 39));
         simpleTableSegment.setTableSampleExpression(new ColumnSegment(31, 38, new IdentifierValue("order_id")));
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
         SimpleTableSegment actual = SimpleTableSegmentBinder.bind(simpleTableSegment, new SQLStatementBinderContext(
                 createMetaData(), "foo_db", new HintValueContext(), SelectStatement.builder().databaseType(databaseType).build()), tableBinderContexts);
         assertTrue(actual.isTableSampled());
+        assertThat(actual.getTableSampleRange(), is(Range.closed(8, 39)));
         assertTrue(actual.getTableSampleExpression().isPresent());
         assertThat(actual.getTableSampleExpression().get(), isA(ColumnSegment.class));
         ColumnSegment actualExpression = (ColumnSegment) actual.getTableSampleExpression().get();

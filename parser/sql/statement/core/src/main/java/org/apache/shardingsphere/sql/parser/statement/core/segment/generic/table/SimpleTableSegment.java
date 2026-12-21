@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table;
 
+import com.google.common.collect.Range;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,15 @@ import java.util.Optional;
 public final class SimpleTableSegment implements TableSegment, OwnerAvailable {
     
     private final TableNameSegment tableName;
+    
+    @Setter
+    private Range<Integer> onlyRange;
+    
+    @Setter
+    private Integer explicitInheritanceStopIndex;
+    
+    @Setter
+    private Range<Integer> tableSampleRange;
     
     @Setter
     private OwnerSegment owner;

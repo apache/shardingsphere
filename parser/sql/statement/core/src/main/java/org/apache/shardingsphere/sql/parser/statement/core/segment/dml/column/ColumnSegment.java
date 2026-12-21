@@ -26,6 +26,8 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.Paren
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.ColumnSegmentBoundInfo;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -44,6 +46,8 @@ public final class ColumnSegment implements ExpressionSegment, OwnerAvailable {
     private final IdentifierValue identifier;
     
     private List<IdentifierValue> nestedObjectAttributes;
+    
+    private Collection<ExpressionSegment> assignmentSubscripts = Collections.emptyList();
     
     private OwnerSegment owner;
     

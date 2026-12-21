@@ -6628,4 +6628,21 @@
             </argument>
         </execute>
     </create-table>
+    <create-table sql-case-id="create_postgresql_temporary_table_with_inheritance" session-temporary="true">
+        <table name="foo_child" start-index="18" stop-index="26" />
+        <parent-table name="foo_parent" start-index="41" stop-index="54">
+            <owner name="app" start-index="41" stop-index="43" />
+        </parent-table>
+    </create-table>
+    <create-table sql-case-id="create_pg_family_temporary_table_as_select" session-temporary="true">
+        <table name="t_temp_copy" start-index="18" stop-index="28" />
+        <select>
+            <from>
+                <simple-table name="t_order" start-index="47" stop-index="53" />
+            </from>
+            <projections start-index="40" stop-index="40">
+                <shorthand-projection start-index="40" stop-index="40" />
+            </projections>
+        </select>
+    </create-table>
 </sql-parser-test-cases>

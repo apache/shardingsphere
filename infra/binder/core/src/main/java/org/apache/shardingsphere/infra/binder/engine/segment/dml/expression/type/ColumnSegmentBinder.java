@@ -156,6 +156,7 @@ public final class ColumnSegmentBinder {
     private static ColumnSegment copy(final ColumnSegment segment) {
         ColumnSegment result = new ColumnSegment(segment.getStartIndex(), segment.getStopIndex(), segment.getIdentifier());
         result.setNestedObjectAttributes(segment.getNestedObjectAttributes());
+        result.setAssignmentSubscripts(segment.getAssignmentSubscripts());
         result.setVariable(segment.isVariable());
         segment.getLeftParentheses().ifPresent(result::setLeftParentheses);
         segment.getRightParentheses().ifPresent(result::setRightParentheses);

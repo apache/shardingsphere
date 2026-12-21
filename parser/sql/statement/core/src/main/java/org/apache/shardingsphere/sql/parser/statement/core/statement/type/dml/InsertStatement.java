@@ -19,6 +19,7 @@ package org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml;
 
 import lombok.Builder;
 import lombok.Getter;
+import lombok.Setter;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.ErrorLoggingSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.ReturningSegment;
@@ -98,6 +99,9 @@ public final class InsertStatement extends DMLStatement {
     private final Collection<ColumnSegment> derivedInsertColumns;
     
     private final SQLStatementAttributes attributes;
+    
+    @Setter
+    private IdentityOverride identityOverride;
     
     @Builder
     private InsertStatement(final DatabaseType databaseType, final SimpleTableSegment table, final InsertColumnsSegment insertColumns,
@@ -293,5 +297,13 @@ public final class InsertStatement extends DMLStatement {
      */
     public Optional<FunctionSegment> getRowSetFunction() {
         return Optional.ofNullable(rowSetFunction);
+    }
+    
+    /**
+     * Identity value source for a PostgreSQL insert.
+     */
+    public enum IdentityOverride {
+        
+        USER, SYSTEM
     }
 }

@@ -113,6 +113,9 @@ public final class SimpleTableSegmentBinder {
         TableNameSegment tableNameSegment = new TableNameSegment(segment.getTableName().getStartIndex(), segment.getTableName().getStopIndex(), tableName);
         tableNameSegment.setTableBoundInfo(new TableSegmentBoundInfo(databaseName, schemaName.orElse(null)));
         SimpleTableSegment result = new SimpleTableSegment(tableNameSegment);
+        result.setOnlyRange(segment.getOnlyRange());
+        result.setExplicitInheritanceStopIndex(segment.getExplicitInheritanceStopIndex());
+        result.setTableSampleRange(segment.getTableSampleRange());
         segment.getOwner().ifPresent(result::setOwner);
         segment.getAliasSegment().ifPresent(result::setAlias);
         segment.getAt().ifPresent(result::setAt);
@@ -294,6 +297,9 @@ public final class SimpleTableSegmentBinder {
         TableNameSegment tableNameSegment = new TableNameSegment(segment.getTableName().getStartIndex(), segment.getTableName().getStopIndex(), originalTableName);
         tableNameSegment.setTableBoundInfo(new TableSegmentBoundInfo(databaseName, resolvedSchemaName));
         SimpleTableSegment result = new SimpleTableSegment(tableNameSegment);
+        result.setOnlyRange(segment.getOnlyRange());
+        result.setExplicitInheritanceStopIndex(segment.getExplicitInheritanceStopIndex());
+        result.setTableSampleRange(segment.getTableSampleRange());
         fromTableOwner.ifPresent(result::setOwner);
         result.setAlias(segment.getAliasSegment().orElseGet(() -> new AliasSegment(segment.getTableName().getStartIndex(), segment.getTableName().getStopIndex(), tableName)));
         segment.getAt().ifPresent(result::setAt);

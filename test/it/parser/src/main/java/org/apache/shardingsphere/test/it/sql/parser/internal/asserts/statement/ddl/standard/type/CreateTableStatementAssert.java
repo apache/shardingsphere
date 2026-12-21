@@ -70,6 +70,16 @@ public final class CreateTableStatementAssert {
             assertThat(assertContext.getText("Temporary table assertion error: "), actual.isTemporary(), is(expected.getTemporary()));
         }
         assertTable(assertContext, actual, expected);
+        if (null != expected.getSessionTemporary()) {
+            assertThat(assertContext.getText("Session temporary table assertion error: "), actual.isSessionTemporary(), is(expected.getSessionTemporary()));
+        }
+        if (!expected.getParentTables().isEmpty()) {
+            assertThat(assertContext.getText("Parent tables size assertion error: "), actual.getParentTables().size(), is(expected.getParentTables().size()));
+            int count = 0;
+            for (SimpleTableSegment each : actual.getParentTables()) {
+                TableAssert.assertIs(assertContext, each, expected.getParentTables().get(count++));
+            }
+        }
         assertColumnDefinitions(assertContext, actual, expected);
         assertConstraintDefinitions(assertContext, actual, expected);
         assertCreateTableAsSelectStatement(assertContext, actual, expected);

@@ -65,6 +65,12 @@ public final class AlterTableStatementTestCase extends SQLParserTestCase {
     @XmlElement(name = "table")
     private ExpectedSimpleTable table;
     
+    @XmlAttribute(name = "partition-membership-change")
+    private Boolean partitionMembershipChange;
+    
+    @XmlElement(name = "membership-table")
+    private final List<ExpectedSimpleTable> partitionMembershipTables = new LinkedList<>();
+    
     @XmlElement(name = "rename-table")
     private ExpectedSimpleTable renameTable;
     

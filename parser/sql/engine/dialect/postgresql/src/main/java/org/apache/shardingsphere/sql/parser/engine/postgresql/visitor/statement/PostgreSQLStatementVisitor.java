@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.sql.parser.engine.postgresql.visitor.statement;
 
+import com.google.common.collect.Range;
 import com.google.common.primitives.Ints;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -58,6 +59,7 @@ import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.Ex
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.ExprListContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.ExtractArgContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.ForLockingClauseContext;
+import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.ForLockingItemsContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.FromClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.FromListContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.FuncApplicationContext;
@@ -112,6 +114,7 @@ import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.Ow
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.ParameterMarkerContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.QualifiedNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.QualifiedNameListContext;
+import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.RelationExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.RelationExprOptAliasContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.ReturningClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.ReturningOptionContext;
@@ -132,6 +135,7 @@ import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.Se
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.SetTargetListContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.SignedIconstContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.SimpleSelectContext;
+import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.SliceBoundContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.SortClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.SortbyContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.TableFuncElementContext;
@@ -1278,6 +1282,9 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             result.returning((ReturningSegment) visit(ctx.returningClause()));
         }
         InsertStatement actual = result.build();
+        if (null != ctx.insertRest().overrideKind()) {
+            actual.setIdentityOverride(null == ctx.insertRest().overrideKind().USER() ? InsertStatement.IdentityOverride.SYSTEM : InsertStatement.IdentityOverride.USER);
+        }
         actual.addParameterMarkers(getParameterMarkerSegments());
         return actual;
     }
@@ -1481,13 +1488,31 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     
     @Override
     public ASTNode visitSetTarget(final SetTargetContext ctx) {
-        visitIndirectionExpressions(ctx.optIndirection());
         List<IdentifierValue> fieldAttributes = getSetTargetFieldAttributes(ctx.optIndirection());
         ColumnSegment result = new ColumnSegment(ctx.colId().start.getStartIndex(), ctx.stop.getStopIndex(), createIdentifierValue(ctx.colId().getText()));
+        if (null != ctx.optIndirection().indirectionEl()) {
+            Collection<ExpressionSegment> subscripts = new LinkedList<>();
+            collectAssignmentSubscripts(ctx.optIndirection(), subscripts);
+            result.setAssignmentSubscripts(subscripts);
+        }
         if (!fieldAttributes.isEmpty()) {
             result.setNestedObjectAttributes(fieldAttributes);
         }
         return result;
+    }
+    
+    private void collectAssignmentSubscripts(final OptIndirectionContext ctx, final Collection<ExpressionSegment> subscripts) {
+        if (null == ctx.indirectionEl()) {
+            return;
+        }
+        collectAssignmentSubscripts(ctx.optIndirection(), subscripts);
+        IndirectionElContext indirection = ctx.indirectionEl();
+        if (null != indirection.aExpr()) {
+            subscripts.add((ExpressionSegment) visit(indirection.aExpr()));
+        }
+        for (SliceBoundContext each : indirection.sliceBound()) {
+            subscripts.add((ExpressionSegment) visit(each.aExpr()));
+        }
     }
     
     private List<IdentifierValue> getSetTargetFieldAttributes(final OptIndirectionContext ctx) {
@@ -1510,7 +1535,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     
     @Override
     public ASTNode visitRelationExprOptAlias(final RelationExprOptAliasContext ctx) {
-        SimpleTableSegment result = (SimpleTableSegment) visit(ctx.relationExpr().qualifiedName());
+        SimpleTableSegment result = visitRelationExpr(ctx.relationExpr());
         if (null != ctx.colId()) {
             result.setAlias(new AliasSegment(ctx.colId().start.getStartIndex(), ctx.stop.getStopIndex(), createIdentifierValue(ctx.colId().getText())));
         }
@@ -1728,9 +1753,20 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), createIdentifierValue(ctx.identifier().getText()));
     }
     
+    @SuppressWarnings("unchecked")
     @Override
     public ASTNode visitForLockingClause(final ForLockingClauseContext ctx) {
-        return new LockSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex());
+        LockSegment result = new LockSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex());
+        result.setReadOnly(null == ctx.forLockingItems());
+        for (ForLockingItemsContext each = ctx.forLockingItems(); null != each; each = each.forLockingItems()) {
+            if (null == each.forLockingItem().lockedRelsList()) {
+                result.getRelationReferences().clear();
+                break;
+            }
+            CollectionValue<SimpleTableSegment> relations = (CollectionValue<SimpleTableSegment>) visit(each.forLockingItem().lockedRelsList().qualifiedNameList());
+            result.getRelationReferences().addAll(relations.getValue());
+        }
+        return result;
     }
     
     @Override
@@ -2106,8 +2142,22 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return result;
     }
     
+    @Override
+    public final SimpleTableSegment visitRelationExpr(final RelationExprContext ctx) {
+        SimpleTableSegment result = (SimpleTableSegment) visit(ctx.qualifiedName());
+        if (null != ctx.ONLY()) {
+            result.setOnlyRange(Range.closed(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
+        } else if (null != ctx.ASTERISK_()) {
+            result.setExplicitInheritanceStopIndex(ctx.ASTERISK_().getSymbol().getStopIndex());
+        }
+        return result;
+    }
+    
     private SimpleTableSegment getSimpleTableSegment(final TableReferenceContext ctx) {
-        SimpleTableSegment result = (SimpleTableSegment) visit(ctx.relationExpr().qualifiedName());
+        SimpleTableSegment result = visitRelationExpr(ctx.relationExpr());
+        if (null != ctx.tablesampleClause()) {
+            result.setTableSampleRange(Range.closed(ctx.tablesampleClause().start.getStartIndex(), ctx.tablesampleClause().stop.getStopIndex()));
+        }
         if (null != ctx.aliasClause()) {
             result.setAlias((AliasSegment) visit(ctx.aliasClause()));
         }

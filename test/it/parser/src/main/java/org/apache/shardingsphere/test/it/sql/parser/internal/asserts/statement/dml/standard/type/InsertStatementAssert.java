@@ -74,6 +74,9 @@ public final class InsertStatementAssert {
      */
     public static void assertIs(final SQLCaseAssertContext assertContext, final InsertStatement actual, final InsertStatementTestCase expected) {
         assertTable(assertContext, actual, expected);
+        if (null != expected.getIdentityOverride()) {
+            assertThat(assertContext.getText("Identity override assertion error: "), actual.getIdentityOverride(), is(expected.getIdentityOverride()));
+        }
         assertInsertColumnsClause(assertContext, actual, expected);
         assertDerivedInsertColumns(assertContext, actual, expected);
         assertInsertValuesClause(assertContext, actual, expected);

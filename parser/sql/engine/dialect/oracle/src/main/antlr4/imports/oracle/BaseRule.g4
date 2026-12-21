@@ -20,7 +20,7 @@ grammar BaseRule;
 import Symbol, Keyword, OracleKeyword, Literals;
 
 parameterMarker
-    : QUESTION_
+    : QUESTION_ | COLON_ (INTEGER_ | identifier)
     ;
 
 literals

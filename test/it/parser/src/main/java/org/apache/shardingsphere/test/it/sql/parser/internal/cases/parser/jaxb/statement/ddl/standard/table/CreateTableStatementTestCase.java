@@ -50,6 +50,12 @@ public final class CreateTableStatementTestCase extends SQLParserTestCase {
     @XmlElement
     private ExpectedSimpleTable table;
     
+    @XmlAttribute(name = "session-temporary")
+    private Boolean sessionTemporary;
+    
+    @XmlElement(name = "parent-table")
+    private final List<ExpectedSimpleTable> parentTables = new LinkedList<>();
+    
     @XmlElement(name = "column-definition")
     private final List<ExpectedColumnDefinition> columnDefinitions = new LinkedList<>();
     
