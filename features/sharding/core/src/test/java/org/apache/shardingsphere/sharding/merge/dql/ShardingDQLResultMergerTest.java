@@ -44,6 +44,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.enums.AggregationType
 import org.apache.shardingsphere.sql.parser.statement.core.enums.OrderDirection;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubquerySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.AggregationProjectionSegment;
@@ -56,6 +57,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.Gro
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.OrderBySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.ColumnOrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.IndexOrderByItemSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ExpressionLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.LimitSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.NumberLiteralLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.rownum.NumberLiteralRowNumberValueSegment;
@@ -215,6 +217,28 @@ class ShardingDQLResultMergerTest {
         assertTrue(actual.next());
         assertTrue(actual.next());
         assertFalse(actual.next());
+    }
+    
+    @Test
+    void assertMergeOrderByWithFirebirdExpressionFirstAndSkip() throws SQLException {
+        ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
+        projectionsSegment.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("col1"))));
+        SelectStatement selectStatement = withProjections(buildSelectStatement(firebirdDatabaseType), projectionsSegment);
+        selectStatement = withOrderBy(selectStatement, new OrderBySegment(0, 0, Collections.singletonList(new IndexOrderByItemSegment(0, 0, 1, OrderDirection.ASC, NullsOrderType.LAST))));
+        ExpressionSegment skipExpression = new BinaryOperationExpression(0, 0, new LiteralExpressionSegment(0, 0, 1), new LiteralExpressionSegment(0, 0, 1), "+", "1+1");
+        ExpressionSegment firstExpression = new BinaryOperationExpression(0, 0, new LiteralExpressionSegment(0, 0, 1), new LiteralExpressionSegment(0, 0, 1), "+", "1+1");
+        selectStatement = withLimit(selectStatement, new LimitSegment(0, 0, new ExpressionLimitValueSegment(0, 0, skipExpression), new ExpressionLimitValueSegment(0, 0, firstExpression)));
+        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        assertThat(selectStatementContext.getPaginationContext().getRevisedOffset(), is(0L));
+        assertThat(selectStatementContext.getPaginationContext().getRevisedRowCount(selectStatementContext), is(4L));
+        MergedResult actual = new ShardingDQLResultMerger(firebirdDatabaseType).merge(Arrays.asList(createSingleColumnQueryResult(Arrays.asList(1, 3, 5)),
+                createSingleColumnQueryResult(Arrays.asList(2, 4, 6))), selectStatementContext, createDialectDatabase(firebirdDatabaseType), mock(ConnectionContext.class));
+        List<Object> actualValues = new LinkedList<>();
+        while (actual.next()) {
+            actualValues.add(actual.getValue(1, Object.class));
+        }
+        assertThat(actualValues, is(Arrays.<Object>asList(3, 4)));
     }
     
     private List<QueryResult> createFourQueryResults() throws SQLException {

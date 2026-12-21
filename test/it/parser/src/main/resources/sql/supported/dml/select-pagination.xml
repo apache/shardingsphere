@@ -53,6 +53,9 @@
     <sql-case id="select_limit_with_params_doris" value="SELECT * FROM t_order LIMIT ?, ?" db-types="Doris,Hive,openGauss" />
     <sql-case id="select_pagination_with_first_and_expr_value" value="SELECT FIRST (1+1) 1 a FROM t_order" db-types="Firebird" />
     <sql-case id="select_pagination_with_skip_and_expr_value" value="SELECT SKIP (2+2) 1 a FROM t_order" db-types="Firebird" />
+    <sql-case id="select_pagination_with_first_and_mixed_operator_expr_value_firebird" value="SELECT FIRST (1+2*3) 1+2*3 a FROM t_order" db-types="Firebird" />
+    <sql-case id="select_pagination_with_first_and_unary_parameter_expr_firebird" value="SELECT FIRST (+?) user_id FROM t_order WHERE user_id = ?" db-types="Firebird" case-types="Placeholder" />
+    <sql-case id="select_pagination_with_skip_and_case_parameter_expr_firebird" value="SELECT SKIP (CASE WHEN ? &gt; 0 THEN ? ELSE 0 END) user_id FROM t_order WHERE user_id = ?" db-types="Firebird" case-types="Placeholder" />
 
     <sql-case id="select_fetch_implicit_only_postgresql_regression" value="SELECT id FROM foo ORDER BY id FETCH FIRST ROW ONLY" db-types="PostgreSQL" />
     <sql-case id="select_fetch_implicit_ties_postgresql_regression" value="SELECT id FROM foo ORDER BY id FETCH NEXT ROW WITH TIES" db-types="PostgreSQL" />

@@ -24,6 +24,7 @@ import org.apache.shardingsphere.infra.rewrite.parameter.builder.ParameterBuilde
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -42,6 +43,8 @@ public final class StandardParameterBuilder implements ParameterBuilder {
     private final Map<Integer, Collection<Object>> addedIndexAndParameters = new HashMap<>();
     
     private final Map<Integer, Object> replacedIndexAndParameters = new LinkedHashMap<>();
+    
+    private final Collection<Integer> removedIndexes = new HashSet<>();
     
     private int addedParameterCount;
     
@@ -70,16 +73,25 @@ public final class StandardParameterBuilder implements ParameterBuilder {
         replacedIndexAndParameters.put(index, param);
     }
     
+    /**
+     * Add removed parameter.
+     *
+     * @param index parameter index to be removed
+     */
+    public void addRemovedParameters(final int index) {
+        removedIndexes.add(index);
+    }
+    
     @Override
     public List<Object> getParameters() {
-        if (addedIndexAndParameters.isEmpty() && replacedIndexAndParameters.isEmpty()) {
+        if (addedIndexAndParameters.isEmpty() && replacedIndexAndParameters.isEmpty() && removedIndexes.isEmpty()) {
             return new ArrayList<>(originalParameters);
         }
         List<Object> replacedParams = getReplacedParameters();
         int maxParamIndex = getMaxParameterIndex();
         List<Object> result = new ArrayList<>(replacedParams.size() + addedParameterCount);
         for (int index = 0; index <= maxParamIndex; index++) {
-            if (replacedParams.size() > index) {
+            if (replacedParams.size() > index && !removedIndexes.contains(index)) {
                 result.add(replacedParams.get(index));
             }
             if (addedIndexAndParameters.containsKey(index)) {

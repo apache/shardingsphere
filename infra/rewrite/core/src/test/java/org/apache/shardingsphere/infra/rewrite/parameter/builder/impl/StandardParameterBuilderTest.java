@@ -33,4 +33,14 @@ class StandardParameterBuilderTest {
         paramBuilder.addAddedParameters(4, Collections.singleton(7));
         assertThat(paramBuilder.getParameters(), is(Arrays.<Object>asList(1, 2, 1, 5, 7)));
     }
+    
+    @Test
+    void assertGetParametersWithRemovedParameters() {
+        StandardParameterBuilder paramBuilder = new StandardParameterBuilder(Arrays.asList(1, 2, 1, 5));
+        paramBuilder.addReplacedParameters(3, 6);
+        paramBuilder.addRemovedParameters(0);
+        paramBuilder.addRemovedParameters(2);
+        paramBuilder.addAddedParameters(3, Collections.singleton(7));
+        assertThat(paramBuilder.getParameters(), is(Arrays.<Object>asList(2, 6, 7)));
+    }
 }

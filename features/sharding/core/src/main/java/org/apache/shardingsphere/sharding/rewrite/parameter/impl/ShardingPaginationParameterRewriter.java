@@ -26,7 +26,12 @@ import org.apache.shardingsphere.infra.rewrite.parameter.builder.impl.GroupedPar
 import org.apache.shardingsphere.infra.rewrite.parameter.builder.impl.StandardParameterBuilder;
 import org.apache.shardingsphere.infra.rewrite.parameter.rewriter.ParameterRewriter;
 import org.apache.shardingsphere.infra.route.context.RouteContext;
+import org.apache.shardingsphere.sql.parser.statement.core.extractor.ExpressionExtractor;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.PaginationValueSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ExpressionLimitValueSegment;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -47,6 +52,17 @@ public final class ShardingPaginationParameterRewriter implements ParameterRewri
         PaginationContext pagination = ((SelectStatementContext) sqlStatementContext).getPaginationContext();
         pagination.getOffsetParameterIndex().ifPresent(optional -> rewriteOffset(pagination, optional, paramBuilder));
         pagination.getRowCountParameterIndex().ifPresent(optional -> rewriteRowCount(pagination, optional, paramBuilder, sqlStatementContext));
+        pagination.getOffsetSegment().ifPresent(optional -> removeExpressionParameters(optional, paramBuilder));
+        pagination.getRowCountSegment().ifPresent(optional -> removeExpressionParameters(optional, paramBuilder));
+    }
+    
+    private void removeExpressionParameters(final PaginationValueSegment paginationValueSegment, final ParameterBuilder paramBuilder) {
+        if (!(paginationValueSegment instanceof ExpressionLimitValueSegment) || !(paramBuilder instanceof StandardParameterBuilder)) {
+            return;
+        }
+        for (ParameterMarkerExpressionSegment each : ExpressionExtractor.getParameterMarkerExpressions(Collections.singleton(((ExpressionLimitValueSegment) paginationValueSegment).getExpression()))) {
+            ((StandardParameterBuilder) paramBuilder).addRemovedParameters(each.getParameterMarkerIndex());
+        }
     }
     
     private void rewriteOffset(final PaginationContext pagination, final int offsetParamIndex, final ParameterBuilder paramBuilder) {

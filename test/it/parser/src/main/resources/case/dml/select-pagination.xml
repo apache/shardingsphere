@@ -2305,6 +2305,88 @@
         </from>
     </select>
 
+    <select sql-case-id="select_pagination_with_first_and_mixed_operator_expr_value_firebird">
+        <limit start-index="7" stop-index="19">
+            <row-count expression="1+2*3" start-index="13" stop-index="19" />
+        </limit>
+        <projections start-index="21" stop-index="27">
+            <expression-projection text="1+2*3" alias="a" start-index="21" stop-index="27">
+                <expr>
+                    <binary-operation-expression start-index="21" stop-index="25">
+                        <left>
+                            <literal-expression value="1" start-index="21" stop-index="21" />
+                        </left>
+                        <operator>+</operator>
+                        <right>
+                            <binary-operation-expression start-index="23" stop-index="25">
+                                <left>
+                                    <literal-expression value="2" start-index="23" stop-index="23" />
+                                </left>
+                                <operator>*</operator>
+                                <right>
+                                    <literal-expression value="3" start-index="25" stop-index="25" />
+                                </right>
+                            </binary-operation-expression>
+                        </right>
+                    </binary-operation-expression>
+                </expr>
+            </expression-projection>
+        </projections>
+        <from start-index="29" stop-index="40">
+            <simple-table name="t_order" start-index="34" stop-index="40" />
+        </from>
+    </select>
+
+    <select sql-case-id="select_pagination_with_first_and_unary_parameter_expr_firebird" parameters="2, 7">
+        <limit start-index="7" stop-index="16">
+            <row-count expression="+?" start-index="13" stop-index="16" />
+        </limit>
+        <projections start-index="18" stop-index="24">
+            <column-projection name="user_id" start-index="18" stop-index="24" />
+        </projections>
+        <from start-index="26" stop-index="37">
+            <simple-table name="t_order" start-index="31" stop-index="37" />
+        </from>
+        <where start-index="39" stop-index="55">
+            <expr>
+                <binary-operation-expression start-index="45" stop-index="55">
+                    <left>
+                        <column name="user_id" start-index="45" stop-index="51" />
+                    </left>
+                    <operator>=</operator>
+                    <right>
+                        <parameter-marker-expression parameter-index="1" start-index="55" stop-index="55" />
+                    </right>
+                </binary-operation-expression>
+            </expr>
+        </where>
+    </select>
+
+    <select sql-case-id="select_pagination_with_skip_and_case_parameter_expr_firebird" parameters="1, 2, 7">
+        <limit start-index="7" stop-index="46">
+            <offset expression="CASE WHEN ? &gt; 0 THEN ? ELSE 0 END" start-index="12" stop-index="46" />
+        </limit>
+        <projections start-index="48" stop-index="54">
+            <column-projection name="user_id" start-index="48" stop-index="54" />
+        </projections>
+        <from start-index="56" stop-index="67">
+            <simple-table name="t_order" start-index="61" stop-index="67" />
+        </from>
+        <where start-index="69" stop-index="85">
+            <expr>
+                <binary-operation-expression start-index="75" stop-index="85">
+                    <left>
+                        <column name="user_id" start-index="75" stop-index="81" />
+                    </left>
+                    <operator>=</operator>
+                    <right>
+                        <parameter-marker-expression parameter-index="2" start-index="85" stop-index="85" />
+                    </right>
+                </binary-operation-expression>
+            </expr>
+        </where>
+    </select>
+
     <select sql-case-id="select_fetch_implicit_only_postgresql_regression">
         <projections start-index="7" stop-index="8">
             <column-projection name="id" start-index="7" stop-index="8" />
