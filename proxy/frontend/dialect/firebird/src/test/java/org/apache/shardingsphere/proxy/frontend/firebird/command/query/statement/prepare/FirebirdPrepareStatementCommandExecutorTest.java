@@ -105,6 +105,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -545,8 +546,95 @@ class FirebirdPrepareStatementCommandExecutorTest {
                 "INSERT INTO foo_decimal VALUES (?, 0, ?)",
                 "INSERT INTO foo_decimal (d, N) VALUES (?, ?)",
                 "UPDATE foo_decimal SET D = ? WHERE N = ?",
+                "UPDATE foo_decimal SET N = 0, D = ? WHERE N = ?",
                 "UPDATE foo_decimal SET d = ? WHERE \"d\" = ?",
                 "SELECT D FROM foo_decimal WHERE D = ? AND N = ?");
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("bindParameterStatements")
+    void assertDescribeBindParametersInSQLOrder(final String sql) throws SQLException {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        mockStorageUnit(database);
+        ShardingSphereColumn id = new ShardingSphereColumn("ID", Types.BIGINT, false, false, true, true, false, true);
+        ShardingSphereColumn numeric = new ShardingSphereColumn("N", Types.NUMERIC, false, false, true, true, false, true);
+        database.findDefaultSchema().get().putTable(new ShardingSphereTable("foo_decimal", Arrays.asList(id, numeric), Collections.emptyList(), Collections.emptyList()));
+        when(FirebirdMetaDataLoader.loadFixedPointColumns(any(), eq("foo_decimal"))).thenReturn(Collections.singletonMap("N", FixedPoint.of(18, 2)));
+        mockFixedPointPacket(sql, FirebirdSQLInfoPacketType.SCALE);
+        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
+        FirebirdPrepareStatementReturnPacket actual = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+        FirebirdPacketPayload firstPayload = mock(FirebirdPacketPayload.class);
+        FirebirdPacketPayload numericPayload = mock(FirebirdPacketPayload.class);
+        assertThat(actual.getDescribeBind().size(), is(2));
+        actual.getDescribeBind().get(0).write(firstPayload);
+        actual.getDescribeBind().get(1).write(numericPayload);
+        verify(firstPayload).writeInt4LE(0);
+        verify(numericPayload).writeInt4LE(-2);
+    }
+    
+    private static Stream<String> bindParameterStatements() {
+        return Stream.of(
+                "SELECT S.ID FROM (SELECT ID, N FROM foo_decimal WHERE ID = ?) S WHERE S.N = ?",
+                "INSERT INTO foo_decimal (ID, N) VALUES (CAST(? AS BIGINT), ?)",
+                "INSERT INTO foo_decimal (ID, N) VALUES (? + 1, ?)",
+                "SELECT ID FROM foo_decimal WHERE ? IS NULL OR N = ?",
+                "SELECT ID FROM foo_decimal WHERE ID > 0 AND ID = ? AND N = ?");
+    }
+    
+    @Test
+    void assertDescribeBindLengthAfterExpressionMarker() throws SQLException {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        mockStorageUnit(database);
+        addFixedPointTable(database);
+        when(FirebirdMetaDataLoader.loadFixedPointColumns(any(), eq("foo_decimal"))).thenReturn(Collections.singletonMap("D", FixedPoint.of(20, 4)));
+        mockFixedPointPacket("INSERT INTO foo_decimal (N, D) VALUES (? + 1, ?)", FirebirdSQLInfoPacketType.LENGTH);
+        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
+        FirebirdPrepareStatementReturnPacket actual = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+        FirebirdPacketPayload firstPayload = mock(FirebirdPacketPayload.class);
+        FirebirdPacketPayload decimalPayload = mock(FirebirdPacketPayload.class);
+        actual.getDescribeBind().get(0).write(firstPayload);
+        actual.getDescribeBind().get(1).write(decimalPayload);
+        verify(firstPayload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getLength());
+        verify(decimalPayload).writeInt4LE(FirebirdBinaryColumnType.INT128.getLength());
+    }
+    
+    @Test
+    void assertDescribeBindOrdinalsWithoutConnection() throws SQLException {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        addFixedPointTable(database);
+        mockFixedPointPacket("INSERT INTO foo_decimal (D, N) VALUES (?, ?)", FirebirdSQLInfoPacketType.SQLDA_SEQ);
+        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
+        FirebirdPrepareStatementReturnPacket actual = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+        assertThat(actual.getDescribeBind().size(), is(2));
+        FirebirdPacketPayload firstPayload = mock(FirebirdPacketPayload.class);
+        FirebirdPacketPayload secondPayload = mock(FirebirdPacketPayload.class);
+        actual.getDescribeBind().get(0).write(firstPayload);
+        actual.getDescribeBind().get(1).write(secondPayload);
+        verify(firstPayload).writeInt4LE(1);
+        verify(secondPayload).writeInt4LE(2);
+        verify(connectionSession, never()).getDatabaseConnectionManager();
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("fixedPointBindItems")
+    void assertDescribeWideFixedPointBindItem(final FirebirdSQLInfoPacketType item, final int expected) throws SQLException {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        mockStorageUnit(database);
+        addFixedPointTable(database);
+        when(FirebirdMetaDataLoader.loadFixedPointColumns(any(), eq("foo_decimal"))).thenReturn(Collections.singletonMap("D", FixedPoint.of(20, 4)));
+        mockFixedPointPacket("SELECT D FROM foo_decimal WHERE D = ?", item);
+        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
+        FirebirdPrepareStatementReturnPacket actual = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        actual.getDescribeBind().get(0).write(payload);
+        verify(payload).writeInt4LE(expected);
+    }
+    
+    private static Stream<Arguments> fixedPointBindItems() {
+        return Stream.of(
+                Arguments.of(FirebirdSQLInfoPacketType.SCALE, -4),
+                Arguments.of(FirebirdSQLInfoPacketType.TYPE, FirebirdBinaryColumnType.INT128.getValue() + 1),
+                Arguments.of(FirebirdSQLInfoPacketType.LENGTH, FirebirdBinaryColumnType.INT128.getLength()));
     }
     
     @Test
@@ -557,7 +645,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
                 .thenReturn(ImmutableMap.of("D", FixedPoint.of(18, 4), "N", FixedPoint.of(4, 3)));
         ShardingSphereColumn decimal = new ShardingSphereColumn("D", Types.DECIMAL, false, false, true, true, false, true);
         database.findDefaultSchema().get().putTable(new ShardingSphereTable("foo_decimal", Collections.singleton(decimal), Collections.emptyList(), Collections.emptyList()));
-        mockFixedPointPacket("INSERT INTO foo_decimal (D) VALUES (?)");
+        mockFixedPointPacket("INSERT INTO foo_decimal (D) VALUES (?)", FirebirdSQLInfoPacketType.SCALE);
         FirebirdPrepareStatementCommandExecutor initial = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
         FirebirdPrepareStatementReturnPacket actualInitial = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) initial.execute().iterator().next()).getData();
         FirebirdPacketPayload originalPayload = mock(FirebirdPacketPayload.class);
@@ -627,19 +715,23 @@ class FirebirdPrepareStatementCommandExecutorTest {
     }
     
     private void mockFixedPointRequest(final ShardingSphereDatabase database, final String sql) {
+        addFixedPointTable(database);
+        mockFixedPointPacket(sql, FirebirdSQLInfoPacketType.SCALE);
+    }
+    
+    private void addFixedPointTable(final ShardingSphereDatabase database) {
         ShardingSphereColumn decimal = new ShardingSphereColumn("D", Types.DECIMAL, false, false, true, true, false, true);
         ShardingSphereColumn numeric = new ShardingSphereColumn("N", Types.NUMERIC, false, false, true, true, false, true);
         ShardingSphereColumn quoted = new ShardingSphereColumn("d", Types.NUMERIC, false, false, true, true, false, true);
         ShardingSphereTable table = new ShardingSphereTable("foo_decimal", Arrays.asList(decimal, numeric, quoted), Collections.emptyList(), Collections.emptyList());
         database.findDefaultSchema().get().putTable(table);
-        mockFixedPointPacket(sql);
     }
     
-    private void mockFixedPointPacket(final String sql) {
+    private void mockFixedPointPacket(final String sql, final FirebirdSQLInfoPacketType item) {
         when(packet.getSQL()).thenReturn(sql);
         when(packet.nextItem()).thenReturn(true, true, true, true, true, false);
-        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.SCALE, FirebirdSQLInfoPacketType.SCALE,
-                FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, item, item, FirebirdSQLInfoPacketType.DESCRIBE_END,
+                FirebirdSQLInfoPacketType.DESCRIBE_END);
     }
     
     @Test

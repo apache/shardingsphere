@@ -56,8 +56,10 @@ class FirebirdColumnScaleRegistryTest {
     void assertLoadColumnsInSameTable() throws Exception {
         Callable<Map<String, FixedPoint>> loader = mock(Callable.class);
         FixedPoint column = FixedPoint.of(20, 2);
-        when(loader.call()).thenReturn(Collections.singletonMap("D", column));
+        Map<String, FixedPoint> columns = Collections.singletonMap("D", column);
+        when(loader.call()).thenReturn(columns);
         Map<String, FixedPoint> actual = registry.loadColumns(table, loader);
+        assertThat(actual, sameInstance(columns));
         assertThat(actual.get("D"), sameInstance(column));
         assertThat(registry.loadColumns(table, loader), sameInstance(actual));
         verify(loader).call();

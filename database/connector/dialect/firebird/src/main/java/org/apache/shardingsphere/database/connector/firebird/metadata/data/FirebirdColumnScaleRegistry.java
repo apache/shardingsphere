@@ -20,7 +20,6 @@ package org.apache.shardingsphere.database.connector.firebird.metadata.data;
 import com.google.common.base.Throwables;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
-import com.google.common.collect.ImmutableMap;
 import com.google.common.util.concurrent.UncheckedExecutionException;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -53,7 +52,7 @@ public final class FirebirdColumnScaleRegistry<T> {
     }
     
     /**
-     * Load columns once the caller has a connection so a pool wait cannot block its owner.
+     * Load columns after the caller acquires a connection.
      *
      * @param table table metadata snapshot
      * @param loader column metadata loader
@@ -63,7 +62,7 @@ public final class FirebirdColumnScaleRegistry<T> {
     @HighFrequencyInvocation
     public Map<String, FixedPoint> loadColumns(final T table, final Callable<Map<String, FixedPoint>> loader) throws SQLException {
         try {
-            return columns.get(table, () -> ImmutableMap.copyOf(loader.call()));
+            return columns.get(table, loader);
         } catch (final ExecutionException | UncheckedExecutionException ex) {
             Throwable cause = ex.getCause();
             Throwables.throwIfUnchecked(cause);
