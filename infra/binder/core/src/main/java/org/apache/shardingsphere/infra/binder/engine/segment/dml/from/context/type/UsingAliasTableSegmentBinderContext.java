@@ -19,10 +19,12 @@ package org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.t
 
 import com.cedarsoftware.util.CaseInsensitiveMap;
 import lombok.Getter;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicy;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.TableSegmentBinderContext;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.TableSourceType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.AliasSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
 import java.util.Collection;
 import java.util.Map;
@@ -47,6 +49,18 @@ public final class UsingAliasTableSegmentBinderContext implements TableSegmentBi
             columnLabelProjectionSegments.put(each.getColumnLabel(), each);
         }
         this.usingAlias = usingAlias;
+    }
+    
+    /**
+     * Judge whether using alias is referenced by owner.
+     *
+     * @param owner owner identifier
+     * @param identifierCasePolicy identifier case policy
+     * @return whether using alias is referenced by owner
+     */
+    public boolean isReferencedBy(final IdentifierValue owner, final IdentifierCasePolicy identifierCasePolicy) {
+        IdentifierValue alias = usingAlias.getIdentifier();
+        return identifierCasePolicy.matches(identifierCasePolicy.normalizeForDefinition(alias.getValue(), alias.getQuoteCharacter()), owner.getValue(), owner.getQuoteCharacter());
     }
     
     @Override

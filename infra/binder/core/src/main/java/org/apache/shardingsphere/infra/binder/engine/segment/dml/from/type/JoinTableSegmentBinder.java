@@ -40,7 +40,6 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.Co
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ColumnProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
-import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.AliasSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.CollectionTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.FunctionTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.JoinTableSegment;
@@ -54,6 +53,7 @@ import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Join table segment binder.
@@ -74,71 +74,69 @@ public final class JoinTableSegmentBinder {
                                         final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                         final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
         JoinTableSegment result = new JoinTableSegment();
-        result.setStartIndex(segment.getStartIndex());
-        result.setStopIndex(segment.getStopIndex());
-        segment.getAliasSegment().ifPresent(result::setAlias);
-        result.setNatural(segment.isNatural());
-        result.setJoinType(segment.getJoinType());
-        result.setLeft(TableSegmentBinder.bind(segment.getLeft(), binderContext, tableBinderContexts, outerTableBinderContexts));
-        result.setRight(TableSegmentBinder.bind(segment.getRight(), binderContext, tableBinderContexts, outerTableBinderContexts));
-        hideNestedUsingAliases(result, tableBinderContexts);
-        result.setLeftQueryPartitionListSegments(bindQueryPartitionListSegments(segment.getLeftQueryPartitionListSegments(), binderContext, tableBinderContexts, outerTableBinderContexts));
-        result.setRightQueryPartitionListSegments(bindQueryPartitionListSegments(segment.getRightQueryPartitionListSegments(), binderContext, tableBinderContexts, outerTableBinderContexts));
-        result.setCondition(ExpressionSegmentBinder.bind(segment.getCondition(), SegmentType.JOIN_ON, binderContext, tableBinderContexts, outerTableBinderContexts));
-        result.setUsing(bindUsingColumns(segment.getUsing(), tableBinderContexts));
-        result.getUsing().forEach(each -> binderContext.getUsingColumnNames().add(each.getIdentifier().getValue()));
+        for (UsingAliasTableSegmentBinderContext each : bind(segment, result, binderContext, tableBinderContexts, outerTableBinderContexts)) {
+            tableBinderContexts.put(CaseInsensitiveString.of(each.getUsingAlias().getIdentifier().getValue()), each);
+        }
+        return result;
+    }
+    
+    private static Collection<UsingAliasTableSegmentBinderContext> bind(final JoinTableSegment segment, final JoinTableSegment boundSegment, final SQLStatementBinderContext binderContext,
+                                                                        final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+                                                                        final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
+        boundSegment.setStartIndex(segment.getStartIndex());
+        boundSegment.setStopIndex(segment.getStopIndex());
+        segment.getAliasSegment().ifPresent(boundSegment::setAlias);
+        boundSegment.setNatural(segment.isNatural());
+        boundSegment.setJoinType(segment.getJoinType());
+        Collection<UsingAliasTableSegmentBinderContext> inputUsingAliasContexts = merge(
+                bindInputTable(segment.getLeft(), boundSegment::setLeft, binderContext, tableBinderContexts, outerTableBinderContexts),
+                bindInputTable(segment.getRight(), boundSegment::setRight, binderContext, tableBinderContexts, outerTableBinderContexts));
+        boundSegment.setLeftQueryPartitionListSegments(bindQueryPartitionListSegments(segment.getLeftQueryPartitionListSegments(), binderContext, tableBinderContexts, outerTableBinderContexts));
+        boundSegment.setRightQueryPartitionListSegments(bindQueryPartitionListSegments(segment.getRightQueryPartitionListSegments(), binderContext, tableBinderContexts, outerTableBinderContexts));
+        boundSegment.setCondition(bindCondition(segment.getCondition(), inputUsingAliasContexts, binderContext, tableBinderContexts, outerTableBinderContexts));
+        boundSegment.setUsing(bindUsingColumns(segment.getUsing(), tableBinderContexts));
+        boundSegment.getUsing().forEach(each -> binderContext.getUsingColumnNames().add(each.getIdentifier().getValue()));
         Map<String, ProjectionSegment> usingColumnsByNaturalJoin;
-        if (result.isNatural()) {
-            usingColumnsByNaturalJoin = getUsingColumnsByNaturalJoin(result, tableBinderContexts);
+        if (boundSegment.isNatural()) {
+            usingColumnsByNaturalJoin = getUsingColumnsByNaturalJoin(boundSegment, tableBinderContexts);
             Collection<ColumnSegment> derivedUsingColumns = getDerivedUsingColumns(usingColumnsByNaturalJoin);
-            result.setDerivedUsing(bindUsingColumns(derivedUsingColumns, tableBinderContexts));
-            result.getDerivedUsing().forEach(each -> binderContext.getUsingColumnNames().add(each.getIdentifier().getValue()));
+            boundSegment.setDerivedUsing(bindUsingColumns(derivedUsingColumns, tableBinderContexts));
+            boundSegment.getDerivedUsing().forEach(each -> binderContext.getUsingColumnNames().add(each.getIdentifier().getValue()));
         } else {
             usingColumnsByNaturalJoin = Collections.emptyMap();
         }
-        result.getDerivedJoinTableProjectionSegments()
-                .addAll(getDerivedJoinTableProjectionSegments(result, binderContext.getSqlStatement().getDatabaseType(), usingColumnsByNaturalJoin, tableBinderContexts));
-        segment.getUsingAliasSegment().ifPresent(optional -> bindUsingAlias(optional, result, tableBinderContexts));
-        binderContext.getJoinTableProjectionSegments().addAll(result.getDerivedJoinTableProjectionSegments());
+        boundSegment.getDerivedJoinTableProjectionSegments()
+                .addAll(getDerivedJoinTableProjectionSegments(boundSegment, binderContext.getSqlStatement().getDatabaseType(), usingColumnsByNaturalJoin, tableBinderContexts));
+        binderContext.getJoinTableProjectionSegments().addAll(boundSegment.getDerivedJoinTableProjectionSegments());
+        segment.getUsingAliasSegment().ifPresent(boundSegment::setUsingAlias);
+        return getVisibleUsingAliasContexts(boundSegment, inputUsingAliasContexts);
+    }
+    
+    private static Collection<UsingAliasTableSegmentBinderContext> bindInputTable(final TableSegment inputTable, final Consumer<TableSegment> boundInputTableSetter,
+                                                                                  final SQLStatementBinderContext binderContext,
+                                                                                  final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+                                                                                  final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
+        if (!(inputTable instanceof JoinTableSegment)) {
+            boundInputTableSetter.accept(TableSegmentBinder.bind(inputTable, binderContext, tableBinderContexts, outerTableBinderContexts));
+            return Collections.emptyList();
+        }
+        JoinTableSegment boundInputTable = new JoinTableSegment();
+        boundInputTableSetter.accept(boundInputTable);
+        return bind((JoinTableSegment) inputTable, boundInputTable, binderContext, tableBinderContexts, outerTableBinderContexts);
+    }
+    
+    private static Collection<UsingAliasTableSegmentBinderContext> merge(final Collection<UsingAliasTableSegmentBinderContext> leftUsingAliasContexts,
+                                                                         final Collection<UsingAliasTableSegmentBinderContext> rightUsingAliasContexts) {
+        if (leftUsingAliasContexts.isEmpty()) {
+            return rightUsingAliasContexts;
+        }
+        if (rightUsingAliasContexts.isEmpty()) {
+            return leftUsingAliasContexts;
+        }
+        Collection<UsingAliasTableSegmentBinderContext> result = new ArrayList<>(leftUsingAliasContexts.size() + rightUsingAliasContexts.size());
+        result.addAll(leftUsingAliasContexts);
+        result.addAll(rightUsingAliasContexts);
         return result;
-    }
-    
-    private static void hideNestedUsingAliases(final JoinTableSegment segment, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
-        if (segment.getAliasSegment().isPresent()) {
-            removeUsingAliases(getVisibleUsingAliasJoins(segment.getLeft()), tableBinderContexts, false);
-            removeUsingAliases(getVisibleUsingAliasJoins(segment.getRight()), tableBinderContexts, false);
-        } else {
-            removeUsingAliases(getVisibleUsingAliasJoins(segment.getLeft()), tableBinderContexts, true);
-        }
-    }
-    
-    private static Collection<JoinTableSegment> getVisibleUsingAliasJoins(final TableSegment tableSegment) {
-        Collection<JoinTableSegment> result = new LinkedList<>();
-        collectVisibleUsingAliasJoins(tableSegment, result);
-        return result;
-    }
-    
-    private static void collectVisibleUsingAliasJoins(final TableSegment tableSegment, final Collection<JoinTableSegment> result) {
-        if (!(tableSegment instanceof JoinTableSegment) || tableSegment.getAliasSegment().isPresent()) {
-            return;
-        }
-        JoinTableSegment joinTableSegment = (JoinTableSegment) tableSegment;
-        if (joinTableSegment.getUsingAliasSegment().isPresent()) {
-            result.add(joinTableSegment);
-        }
-        collectVisibleUsingAliasJoins(joinTableSegment.getLeft(), result);
-        collectVisibleUsingAliasJoins(joinTableSegment.getRight(), result);
-    }
-    
-    private static void removeUsingAliases(final Collection<JoinTableSegment> usingAliasJoins, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
-                                           final boolean onlyConflicted) {
-        for (JoinTableSegment each : usingAliasJoins) {
-            AliasSegment usingAlias = each.getUsingAliasSegment().get();
-            Collection<TableSegmentBinderContext> contexts = tableBinderContexts.get(CaseInsensitiveString.of(usingAlias.getIdentifier().getValue()));
-            if (!onlyConflicted || contexts.size() > 1) {
-                contexts.removeIf(context -> context instanceof UsingAliasTableSegmentBinderContext && usingAlias == ((UsingAliasTableSegmentBinderContext) context).getUsingAlias());
-            }
-        }
     }
     
     private static Collection<ExpressionSegment> bindQueryPartitionListSegments(final Collection<ExpressionSegment> segments, final SQLStatementBinderContext binderContext,
@@ -147,6 +145,19 @@ public final class JoinTableSegmentBinder {
         Collection<ExpressionSegment> result = new LinkedList<>();
         for (ExpressionSegment each : segments) {
             result.add(ExpressionSegmentBinder.bind(each, SegmentType.JOIN_ON, binderContext, tableBinderContexts, outerTableBinderContexts));
+        }
+        return result;
+    }
+    
+    private static ExpressionSegment bindCondition(final ExpressionSegment condition, final Collection<UsingAliasTableSegmentBinderContext> inputUsingAliasContexts,
+                                                   final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+                                                   final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
+        for (UsingAliasTableSegmentBinderContext each : inputUsingAliasContexts) {
+            tableBinderContexts.put(CaseInsensitiveString.of(each.getUsingAlias().getIdentifier().getValue()), each);
+        }
+        ExpressionSegment result = ExpressionSegmentBinder.bind(condition, SegmentType.JOIN_ON, binderContext, tableBinderContexts, outerTableBinderContexts);
+        for (UsingAliasTableSegmentBinderContext each : inputUsingAliasContexts) {
+            tableBinderContexts.remove(CaseInsensitiveString.of(each.getUsingAlias().getIdentifier().getValue()), each);
         }
         return result;
     }
@@ -282,12 +293,16 @@ public final class JoinTableSegmentBinder {
         return result;
     }
     
-    private static void bindUsingAlias(final AliasSegment usingAlias, final JoinTableSegment boundSegment, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
-        boundSegment.setUsingAlias(usingAlias);
-        CaseInsensitiveString usingAliasName = CaseInsensitiveString.of(usingAlias.getIdentifier().getValue());
-        if (!boundSegment.getAliasSegment().isPresent() && !tableBinderContexts.containsKey(usingAliasName)) {
-            tableBinderContexts.put(usingAliasName, new UsingAliasTableSegmentBinderContext(getUsingProjectionSegments(boundSegment), usingAlias));
+    private static Collection<UsingAliasTableSegmentBinderContext> getVisibleUsingAliasContexts(final JoinTableSegment boundSegment,
+                                                                                                final Collection<UsingAliasTableSegmentBinderContext> inputUsingAliasContexts) {
+        if (boundSegment.getAliasSegment().isPresent()) {
+            return Collections.emptyList();
         }
+        if (!boundSegment.getUsingAliasSegment().isPresent()) {
+            return inputUsingAliasContexts;
+        }
+        UsingAliasTableSegmentBinderContext usingAliasContext = new UsingAliasTableSegmentBinderContext(getUsingProjectionSegments(boundSegment), boundSegment.getUsingAliasSegment().get());
+        return merge(inputUsingAliasContexts, Collections.singletonList(usingAliasContext));
     }
     
     private static Collection<ProjectionSegment> getUsingProjectionSegments(final JoinTableSegment boundSegment) {
