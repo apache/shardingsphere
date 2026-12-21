@@ -22,6 +22,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -46,14 +47,30 @@ public final class FirebirdParameterBuffer {
     /**
      * Parse parameter buffer from the given {@link ByteBuf}.
      *
+     * <p>When the type resolver returns {@code null}, the item is treated as an unknown length-prefixed entry and skipped.</p>
+     *
      * @param buffer byte buffer containing parameter data
      */
     public void parseBuffer(final ByteBuf buffer) {
         version = buffer.readUnsignedByte();
         while (buffer.isReadable()) {
             FirebirdParameterBufferType type = valueOf.apply((int) buffer.readUnsignedByte());
+            if (null == type) {
+                skipUnknownValue(buffer);
+                continue;
+            }
             parameterBuffer.put(type, parseValue(buffer, type));
         }
+    }
+    
+    private void skipUnknownValue(final ByteBuf parameterBuffer) {
+        boolean traditionalStyle = isTraditionalType.apply(version);
+        int lengthFieldSize = traditionalStyle ? Byte.BYTES : Integer.BYTES;
+        ShardingSpherePreconditions.checkState(parameterBuffer.readableBytes() >= lengthFieldSize, () -> new DatabaseProtocolException("Truncated parameter buffer item length"));
+        long length = traditionalStyle ? parameterBuffer.readUnsignedByte() : parameterBuffer.readUnsignedIntLE();
+        ShardingSpherePreconditions.checkState(parameterBuffer.readableBytes() >= length,
+                () -> new DatabaseProtocolException("Parameter buffer item declares %d bytes, but only %d bytes remain", length, parameterBuffer.readableBytes()));
+        parameterBuffer.skipBytes((int) length);
     }
     
     private Object parseValue(final ByteBuf parameterBuffer, final FirebirdParameterBufferType type) {

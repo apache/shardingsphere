@@ -27,12 +27,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
@@ -130,6 +132,66 @@ class FirebirdParameterBufferTest {
         buffer.writeByte(4);
         FirebirdParameterBuffer parameterBuffer = new FirebirdParameterBuffer(createValueOf(), version -> version == 1);
         assertThrows(DatabaseProtocolException.class, () -> parameterBuffer.parseBuffer(buffer));
+    }
+    
+    @Test
+    void assertParseTraditionalBufferSkipsUnknownItems() {
+        when(stringType.getFormat()).thenReturn(FirebirdValueFormat.STRING);
+        byte[] unknownPayload = new byte[131];
+        Arrays.fill(unknownPayload, (byte) 0xFF);
+        ByteBuf buffer = Unpooled.buffer();
+        buffer.writeByte(1);
+        buffer.writeByte(98);
+        buffer.writeByte(0);
+        buffer.writeByte(99);
+        buffer.writeByte(unknownPayload.length);
+        buffer.writeBytes(unknownPayload);
+        buffer.writeByte(3);
+        String expectedString = "foo_value";
+        buffer.writeByte(expectedString.length());
+        buffer.writeCharSequence(expectedString, StandardCharsets.UTF_8);
+        FirebirdParameterBuffer parameterBuffer = new FirebirdParameterBuffer(createValueOf(), version -> 1 == version);
+        parameterBuffer.parseBuffer(buffer);
+        assertThat(parameterBuffer.getVersion(), is(1));
+        assertThat(parameterBuffer.getValue(stringType), is(expectedString));
+        assertFalse(buffer.isReadable());
+    }
+    
+    @Test
+    void assertParseExtendedBufferSkipsUnknownItem() {
+        when(stringType.getFormat()).thenReturn(FirebirdValueFormat.STRING);
+        byte[] unknownPayload = new byte[261];
+        Arrays.fill(unknownPayload, (byte) 0xFF);
+        ByteBuf buffer = Unpooled.buffer();
+        buffer.writeByte(2);
+        buffer.writeByte(99);
+        buffer.writeIntLE(unknownPayload.length);
+        buffer.writeBytes(unknownPayload);
+        buffer.writeByte(3);
+        String expectedString = "bar_value";
+        buffer.writeIntLE(expectedString.length());
+        buffer.writeCharSequence(expectedString, StandardCharsets.UTF_8);
+        FirebirdParameterBuffer parameterBuffer = new FirebirdParameterBuffer(createValueOf(), version -> 1 == version);
+        parameterBuffer.parseBuffer(buffer);
+        assertThat(parameterBuffer.getVersion(), is(2));
+        assertThat(parameterBuffer.getValue(stringType), is(expectedString));
+        assertFalse(buffer.isReadable());
+    }
+    
+    @Test
+    void assertParseTruncatedUnknownItemLength() {
+        FirebirdParameterBuffer traditionalBuffer = new FirebirdParameterBuffer(createValueOf(), version -> 1 == version);
+        assertThrows(DatabaseProtocolException.class, () -> traditionalBuffer.parseBuffer(Unpooled.wrappedBuffer(new byte[]{1, 99})));
+        FirebirdParameterBuffer extendedBuffer = new FirebirdParameterBuffer(createValueOf(), version -> 1 == version);
+        assertThrows(DatabaseProtocolException.class, () -> extendedBuffer.parseBuffer(Unpooled.wrappedBuffer(new byte[]{2, 99, 4, 0})));
+    }
+    
+    @Test
+    void assertParseTruncatedUnknownItemValue() {
+        FirebirdParameterBuffer traditionalBuffer = new FirebirdParameterBuffer(createValueOf(), version -> 1 == version);
+        assertThrows(DatabaseProtocolException.class, () -> traditionalBuffer.parseBuffer(Unpooled.wrappedBuffer(new byte[]{1, 99, 4, 1, 2})));
+        FirebirdParameterBuffer extendedBuffer = new FirebirdParameterBuffer(createValueOf(), version -> 1 == version);
+        assertThrows(DatabaseProtocolException.class, () -> extendedBuffer.parseBuffer(Unpooled.wrappedBuffer(new byte[]{2, 99, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF})));
     }
     
     private Function<Integer, FirebirdParameterBufferType> createValueOf() {
