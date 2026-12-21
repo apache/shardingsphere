@@ -40,6 +40,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.statements.fr
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.prepare.FirebirdPrepareStatementPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.transactions.start.FirebirdStartTransactionPacket;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 /**
  * Command packet factory for Firebird.
@@ -56,6 +57,7 @@ public final class FirebirdCommandPacketFactory {
      * @param connectionId connection ID
      * @return created instance
      */
+    @HighFrequencyInvocation
     public static FirebirdCommandPacket newInstance(final FirebirdCommandPacketType commandPacketType, final FirebirdPacketPayload payload, final FirebirdProtocolVersion protocolVersion,
                                                     final int connectionId) {
         switch (commandPacketType) {
@@ -130,26 +132,17 @@ public final class FirebirdCommandPacketFactory {
      * @return expected length of packet, or -1 if the packet is incomplete
      * @throws UnsupportedCommandException if the command packet type cannot be framed
      */
+    @HighFrequencyInvocation
     public static int getExpectedLength(final FirebirdCommandPacketType commandPacketType, final FirebirdPacketPayload payload, final FirebirdProtocolVersion protocolVersion, final int connectionId) {
         switch (commandPacketType) {
             case CONNECT:
                 return FirebirdConnectPacket.getLength(payload);
             case ATTACH:
                 return FirebirdAttachPacket.getLength(payload);
+            case DUMMY:
             case DISCONNECT:
             case PING:
                 return FirebirdEmptyCommandPacket.getLength();
-            case ABORT_AUX_CONNECTION:
-                return 4;
-            case CANCEL_EVENTS:
-                return 12;
-            case CONNECT_REQUEST:
-            case AUX_CONNECT:
-                return 16;
-            case RECEIVE:
-            case START:
-            case START_AND_RECEIVE:
-                return 24;
             case COMMIT:
             case PREPARE:
             case ROLLBACK:
@@ -176,6 +169,8 @@ public final class FirebirdCommandPacketFactory {
             case INFO_BATCH:
             case INFO_CURSOR:
                 return FirebirdInfoCommandPacket.getLength(commandPacketType, payload);
+            case RECONNECT:
+            case PREPARE2:
             case TRANSACTION:
                 return FirebirdStartTransactionPacket.getLength(payload);
             case CREATE_BLOB:
@@ -193,6 +188,7 @@ public final class FirebirdCommandPacketFactory {
                 return FirebirdGetSliceCommandPacket.getLength(payload);
             case PUT_SLICE:
                 return FirebirdPutSliceCommandPacket.getLength(payload);
+            case EXEC_IMMEDIATE:
             case PREPARE_STATEMENT:
                 return FirebirdPrepareStatementPacket.getLength(payload);
             case EXECUTE:
@@ -210,6 +206,28 @@ public final class FirebirdCommandPacketFactory {
                 return FirebirdBatchExecuteCommandPacket.getLength();
             case BATCH_SYNC:
                 return FirebirdBatchSyncCommandPacket.getLength();
+            default:
+                return getUnsupportedCommandLength(commandPacketType, payload);
+        }
+    }
+    
+    private static int getUnsupportedCommandLength(final FirebirdCommandPacketType commandPacketType, final FirebirdPacketPayload payload) {
+        switch (commandPacketType) {
+            case ABORT_AUX_CONNECTION:
+                return 4;
+            case CANCEL_EVENTS:
+                return 12;
+            case CONNECT_REQUEST:
+            case AUX_CONNECT:
+                return 16;
+            case RECEIVE:
+            case START:
+            case START_AND_RECEIVE:
+                return 24;
+            case SET_CURSOR:
+                return 12 + payload.getBufferLength(8);
+            case FETCH_SCROLL:
+                return FirebirdFetchStatementPacket.getLength(payload) + 8;
             default:
                 throw UnsupportedCommandException.forCommandPacketLength(commandPacketType.getValue());
         }

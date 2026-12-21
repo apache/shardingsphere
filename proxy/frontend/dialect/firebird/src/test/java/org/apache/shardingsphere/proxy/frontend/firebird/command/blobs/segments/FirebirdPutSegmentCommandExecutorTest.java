@@ -34,9 +34,7 @@ import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -77,7 +75,8 @@ class FirebirdPutSegmentCommandExecutorTest {
         byte[] segment = new byte[]{1, 2};
         FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, 1, false);
         when(packet.getBlobHandle()).thenReturn(blobHandle);
-        when(packet.getSegments()).thenReturn(Collections.singletonList(segment));
+        when(packet.getSegmentCount()).thenReturn(1);
+        when(packet.getSegment(0)).thenReturn(segment);
         FirebirdPutSegmentCommandExecutor executor = new FirebirdPutSegmentCommandExecutor(packet, connectionSession);
         Collection<DatabasePacket> actual = executor.execute();
         assertThat(actual.size(), is(1));
@@ -85,7 +84,7 @@ class FirebirdPutSegmentCommandExecutorTest {
         assertThat(response, isA(FirebirdGenericResponsePacket.class));
         assertThat(((FirebirdGenericResponsePacket) response).getHandle(), is(0));
         assertThat(((FirebirdGenericResponsePacket) response).getId(), is(blobId));
-        assertThat(FirebirdBlobWriteCache.getInstance().getBlobData(CONNECTION_ID, blobId).orElse(new byte[0]).length, is(segment.length));
+        assertThat(FirebirdBlobWriteCache.getInstance().getBlobData(CONNECTION_ID, blobId).orElse(new byte[0]), is(segment));
     }
     
     @Test
@@ -94,14 +93,16 @@ class FirebirdPutSegmentCommandExecutorTest {
         long blobId = 12L;
         FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, 1, false);
         when(packet.getBlobHandle()).thenReturn(blobHandle);
-        when(packet.getSegments()).thenReturn(Arrays.asList(new byte[]{1, 2}, new byte[]{3, 4, 5}));
+        when(packet.getSegmentCount()).thenReturn(2);
+        when(packet.getSegment(0)).thenReturn(new byte[]{1, 2});
+        when(packet.getSegment(1)).thenReturn(new byte[]{3, 4, 5});
         FirebirdPutSegmentCommandExecutor executor = new FirebirdPutSegmentCommandExecutor(packet, connectionSession);
         Collection<DatabasePacket> actual = executor.execute();
         assertThat(actual.size(), is(1));
         DatabasePacket response = actual.iterator().next();
         assertThat(response, isA(FirebirdGenericResponsePacket.class));
         assertThat(((FirebirdGenericResponsePacket) response).getId(), is(blobId));
-        assertThat(FirebirdBlobWriteCache.getInstance().getBlobData(CONNECTION_ID, blobId).orElse(new byte[0]).length, is(5));
+        assertThat(FirebirdBlobWriteCache.getInstance().getBlobData(CONNECTION_ID, blobId).orElse(new byte[0]), is(new byte[]{1, 2, 3, 4, 5}));
     }
     
     @Test
@@ -111,12 +112,13 @@ class FirebirdPutSegmentCommandExecutorTest {
         byte[] segment = new byte[]{1, 2, 3};
         FirebirdBlobWriteCache.getInstance().registerBlob(CONNECTION_ID, blobHandle, blobId, 1, false);
         when(packet.getBlobHandle()).thenReturn(0xFFFF);
-        when(packet.getSegments()).thenReturn(Collections.singletonList(segment));
+        when(packet.getSegmentCount()).thenReturn(1);
+        when(packet.getSegment(0)).thenReturn(segment);
         FirebirdPutSegmentCommandExecutor executor = new FirebirdPutSegmentCommandExecutor(packet, connectionSession);
         Collection<DatabasePacket> actual = executor.execute();
         assertThat(actual.size(), is(1));
         assertThat(((FirebirdGenericResponsePacket) actual.iterator().next()).getId(), is(blobId));
-        assertThat(FirebirdBlobWriteCache.getInstance().getBlobData(CONNECTION_ID, blobId).orElse(new byte[0]).length, is(segment.length));
+        assertThat(FirebirdBlobWriteCache.getInstance().getBlobData(CONNECTION_ID, blobId).orElse(new byte[0]), is(segment));
     }
     
     @Test

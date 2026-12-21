@@ -55,6 +55,7 @@ public final class FirebirdInfoCommandExecutor implements CommandExecutor {
     private final FirebirdCommandPacketType commandPacketType;
     
     @Override
+    @HighFrequencyInvocation
     public Collection<DatabasePacket> execute() {
         if (FirebirdCommandPacketType.INFO_BLOB == commandPacketType) {
             return getBlobInfo();
@@ -77,7 +78,6 @@ public final class FirebirdInfoCommandExecutor implements CommandExecutor {
         return totalSize.isPresent() ? totalSize.getAsInt() : FirebirdBlobWriteCache.getInstance().getBlobSizeByHandle(connectionId, blobHandle).orElse(0);
     }
     
-    @HighFrequencyInvocation
     private boolean isStreamBlob(final int connectionId, final int blobHandle) {
         return FirebirdBlobReadCache.getInstance().isStreamBlob(connectionId, blobHandle).orElse(false);
     }

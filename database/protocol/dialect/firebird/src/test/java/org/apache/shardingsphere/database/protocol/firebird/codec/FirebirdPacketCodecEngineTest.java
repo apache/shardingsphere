@@ -169,6 +169,66 @@ class FirebirdPacketCodecEngineTest {
         assertTrue(getPendingMessages().isEmpty());
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unsupportedCommandArguments")
+    void assertDecodeUnsupportedCommandBetweenRequests(final String name, final FirebirdCommandPacketType commandType, final int[] body, final int splitIndex, final int expectedLength) {
+        EmbeddedChannel channel = new EmbeddedChannel(new PacketCodec(codecEngine));
+        try {
+            channel.attr(FirebirdConstant.CURRENT_CONNECTION).set(1);
+            ByteBuf input = Unpooled.buffer().writeInt(FirebirdCommandPacketType.FREE_STATEMENT.getValue()).writeInt(1).writeInt(1);
+            input.writeInt(commandType.getValue());
+            for (int each : body) {
+                input.writeInt(each);
+            }
+            input.writeInt(FirebirdCommandPacketType.PING.getValue());
+            channel.writeInbound(input.readRetainedSlice(splitIndex));
+            channel.writeInbound(input);
+            ByteBuf[] actual = channel.inboundMessages().toArray(new ByteBuf[0]);
+            assertThat(actual.length, is(3));
+            assertThat(actual[0].readInt(), is(FirebirdCommandPacketType.FREE_STATEMENT.getValue()));
+            assertThat(actual[1].readableBytes(), is(expectedLength));
+            assertThat(actual[1].readInt(), is(commandType.getValue()));
+            assertThat(actual[2].readInt(), is(FirebirdCommandPacketType.PING.getValue()));
+            assertNull(channel.readOutbound());
+            assertTrue(channel.isActive());
+        } finally {
+            channel.finishAndReleaseAll();
+        }
+    }
+    
+    private static Stream<Arguments> unsupportedCommandArguments() {
+        int[] cursor = {2, 2, 0x43000000, 0};
+        return Stream.of(
+                Arguments.of("fragmented free statement", FirebirdCommandPacketType.SET_CURSOR, cursor, 8, 20),
+                Arguments.of("cursor before name length", FirebirdCommandPacketType.SET_CURSOR, cursor, 20, 20),
+                Arguments.of("partial cursor name", FirebirdCommandPacketType.SET_CURSOR, cursor, 25, 20),
+                Arguments.of("partial cursor type", FirebirdCommandPacketType.SET_CURSOR, cursor, 30, 20),
+                Arguments.of("coalesced cursor", FirebirdCommandPacketType.SET_CURSOR, cursor, 36, 20),
+                Arguments.of("execute immediate", FirebirdCommandPacketType.EXEC_IMMEDIATE, new int[]{1, 0, 3, 3, 0x53514C00, 0, 0}, 33, 32),
+                Arguments.of("scroll fetch", FirebirdCommandPacketType.FETCH_SCROLL, new int[]{2, 0, 0, 1, 0, 1}, 37, 28),
+                Arguments.of("reconnect", FirebirdCommandPacketType.RECONNECT, new int[]{0, 4, 1}, 25, 16),
+                Arguments.of("prepare transaction", FirebirdCommandPacketType.PREPARE2, new int[]{1, 4, 1}, 25, 16));
+    }
+    
+    @Test
+    void assertDecodeDummyKeepsConnectionOpen() {
+        EmbeddedChannel channel = new EmbeddedChannel(new PacketCodec(codecEngine));
+        try {
+            channel.attr(FirebirdConstant.CURRENT_CONNECTION).set(1);
+            assertFalse(channel.writeInbound(Unpooled.buffer().writeInt(FirebirdCommandPacketType.DUMMY.getValue())));
+            channel.writeInbound(
+                    Unpooled.buffer().writeInt(FirebirdCommandPacketType.PING.getValue()).writeInt(FirebirdCommandPacketType.DUMMY.getValue()).writeInt(FirebirdCommandPacketType.PING.getValue()));
+            ByteBuf[] actual = channel.inboundMessages().toArray(new ByteBuf[0]);
+            assertThat(actual.length, is(2));
+            assertThat(actual[0].readInt(), is(FirebirdCommandPacketType.PING.getValue()));
+            assertThat(actual[1].readInt(), is(FirebirdCommandPacketType.PING.getValue()));
+            assertNull(channel.readOutbound());
+            assertTrue(channel.isActive());
+        } finally {
+            channel.finishAndReleaseAll();
+        }
+    }
+    
     @Test
     void assertDecodeFragmentedCancelBeforePing() {
         EmbeddedChannel channel = new EmbeddedChannel(new PacketCodec(codecEngine));

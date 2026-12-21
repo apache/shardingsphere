@@ -21,6 +21,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnsupportedCommandException;
 import org.apache.shardingsphere.database.protocol.packet.command.CommandPacketType;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 
 import java.util.HashMap;
@@ -199,6 +200,7 @@ public enum FirebirdCommandPacketType implements CommandPacketType {
      * @param value integer value
      * @return command packet type enum
      */
+    @HighFrequencyInvocation
     public static FirebirdCommandPacketType valueOf(final int value) {
         FirebirdCommandPacketType result = FIREBIRD_COMMAND_PACKET_TYPE_CACHE.get(value);
         ShardingSpherePreconditions.checkNotNull(result, () -> UnsupportedCommandException.forCommandPacketType(value));

@@ -25,6 +25,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.Fireb
 import org.apache.shardingsphere.database.protocol.firebird.packet.databases.FirebirdDatabaseInfoItems;
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.info.FirebirdSQLInfoItems;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,6 +47,7 @@ public final class FirebirdInfoCommandPacket extends FirebirdCommandPacket {
     
     private final int bufferLength;
     
+    @HighFrequencyInvocation
     public FirebirdInfoCommandPacket(final FirebirdCommandPacketType commandPacketType, final FirebirdPacketPayload payload) {
         payload.skipReserved(4);
         infoObject = payload.readInt4();
@@ -71,7 +73,7 @@ public final class FirebirdInfoCommandPacket extends FirebirdCommandPacket {
             case INFO_SQL:
                 return FirebirdSQLInfoItems::valueOf;
             default:
-                throw new IllegalArgumentException("Unsupported Firebird info command type: " + commandPacketType.name());
+                throw new IllegalArgumentException(String.format("Unsupported Firebird info command type: %s", commandPacketType.name()));
         }
     }
     
@@ -86,6 +88,7 @@ public final class FirebirdInfoCommandPacket extends FirebirdCommandPacket {
      * @param payload Firebird packet payload
      * @return Length of packet
      */
+    @HighFrequencyInvocation
     public static int getLength(final FirebirdCommandPacketType commandPacketType, final FirebirdPacketPayload payload) {
         int length = 12;
         length += payload.getBufferLength(length);

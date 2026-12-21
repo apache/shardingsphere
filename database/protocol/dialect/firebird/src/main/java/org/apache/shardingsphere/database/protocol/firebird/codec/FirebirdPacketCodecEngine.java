@@ -68,13 +68,6 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
     @HighFrequencyInvocation
     public void decode(final ChannelHandlerContext context, final ByteBuf in, final List<Object> out) {
         try {
-            if (pendingMessages.isEmpty()) {
-                pendingPacketType = FirebirdCommandPacketType.valueOf(in.getInt(in.readerIndex()));
-                if (FirebirdCommandPacketType.FREE_STATEMENT == pendingPacketType) {
-                    handleMultiPacket(context, in, out, FirebirdFreeStatementPacket.getLength());
-                    return;
-                }
-            }
             addToBuffer(context, in, out);
             // CHECKSTYLE:OFF
         } catch (final RuntimeException ex) {
@@ -87,13 +80,6 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
             resetState();
             in.skipBytes(in.readableBytes());
             context.channel().writeAndFlush(FirebirdErrorPacketFactory.newInstance(ex)).addListener(ChannelFutureListener.CLOSE);
-        }
-    }
-    
-    private void handleMultiPacket(final ChannelHandlerContext context, final ByteBuf in, final List<Object> out, final int firstPacketLength) {
-        out.add(in.readRetainedSlice(firstPacketLength));
-        if (in.readableBytes() > MESSAGE_TYPE_LENGTH) {
-            decode(context, in, out);
         }
     }
     
@@ -144,7 +130,7 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
                 rememberBatchFormat(buffer, packetLength, charset);
             }
             pendingPacketType = null;
-            if (FirebirdCommandPacketType.CANCEL == commandType) {
+            if (isOneWayCommand(commandType)) {
                 buffer.skipBytes(packetLength);
                 continue;
             }
@@ -155,6 +141,10 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
     
     private int findPacketLength(final ChannelHandlerContext context, final ByteBuf buffer, final FirebirdCommandPacketType commandType, final Charset charset) {
         int readableBytes = buffer.readableBytes();
+        if (FirebirdCommandPacketType.FREE_STATEMENT == commandType) {
+            int length = FirebirdFreeStatementPacket.getLength();
+            return readableBytes >= length ? length : -1;
+        }
         if (isAuthenticationMessage(commandType)) {
             return readableBytes;
         }
@@ -192,6 +182,10 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
         FirebirdBatchCreateCommandPacket packet = new FirebirdBatchCreateCommandPacket(new FirebirdPacketPayload(buffer.slice(buffer.readerIndex(), packetLength), charset));
         ByteBuf batchBlr = packet.getBatchBlr();
         deferredBatchFormats.put(packet.getStatementHandle(), FirebirdParseBatchBlr.parseForFraming(batchBlr, batchBlr.readableBytes()).getFields());
+    }
+    
+    private static boolean isOneWayCommand(final FirebirdCommandPacketType commandType) {
+        return FirebirdCommandPacketType.CANCEL == commandType || FirebirdCommandPacketType.DUMMY == commandType;
     }
     
     private void resetState() {

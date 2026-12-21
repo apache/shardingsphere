@@ -104,6 +104,7 @@ public final class FirebirdBlobReadCache {
      * @param prefixLength number of bytes reserved before the segment data
      * @return optional segment data with the reserved prefix
      */
+    @HighFrequencyInvocation
     public Optional<BlobSegment> readSegment(final int connectionId, final int blobHandle, final int maximumLength, final int prefixLength) {
         BlobReadCursor cursor = getCursorMap(connectionId).get(blobHandle);
         if (null == cursor || 0 == cursor.getRemainingSize()) {

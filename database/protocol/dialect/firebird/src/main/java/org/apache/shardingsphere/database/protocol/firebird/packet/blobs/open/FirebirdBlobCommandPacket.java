@@ -74,6 +74,7 @@ public final class FirebirdBlobCommandPacket extends FirebirdCommandPacket {
      * @param payload Firebird packet payload
      * @return length of packet
      */
+    @HighFrequencyInvocation
     public static int getLength(final FirebirdCommandPacketType commandType, final FirebirdPacketPayload payload) {
         int length = 4;
         if (FirebirdCommandPacketType.CREATE_BLOB2 == commandType || FirebirdCommandPacketType.OPEN_BLOB2 == commandType) {

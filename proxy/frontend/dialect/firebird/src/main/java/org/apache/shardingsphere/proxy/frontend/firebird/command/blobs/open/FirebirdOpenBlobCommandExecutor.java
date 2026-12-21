@@ -51,6 +51,7 @@ public final class FirebirdOpenBlobCommandExecutor implements CommandExecutor {
     private final FirebirdCommandPacketType commandPacketType;
     
     @Override
+    @HighFrequencyInvocation
     public Collection<DatabasePacket> execute() {
         ShardingSpherePreconditions.checkState(FirebirdTransactionIdGenerator.getInstance().isTransactionActive(connectionSession.getConnectionId(), packet.getTransactionId()),
                 () -> new InvalidTransactionHandleException(packet.getTransactionId()));
@@ -111,7 +112,6 @@ public final class FirebirdOpenBlobCommandExecutor implements CommandExecutor {
         return FirebirdBlobWriteCache.getInstance().getBlobData(connectionSession.getConnectionId(), blobId).get();
     }
     
-    @HighFrequencyInvocation
     private boolean isStreamBlob(final long blobId) {
         if (0L == blobId) {
             return false;

@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.protocol.firebird.packet.blobs.segments.FirebirdSegmentCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.commonresponses.generic.FirebirdGenericResponsePacket;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.blobs.FirebirdBlobHandleGenerator;
@@ -40,13 +41,16 @@ public final class FirebirdPutSegmentCommandExecutor implements CommandExecutor 
     private final ConnectionSession connectionSession;
     
     @Override
+    @HighFrequencyInvocation
     public Collection<DatabasePacket> execute() {
-        int blobHandle = FirebirdBlobHandleGenerator.getInstance().resolveBlobHandle(connectionSession.getConnectionId(), packet.getBlobHandle());
-        FirebirdBlobWriteHandleValidator.validate(connectionSession.getConnectionId(), blobHandle);
-        for (byte[] each : packet.getSegments()) {
-            FirebirdBlobWriteCache.getInstance().appendSegment(connectionSession.getConnectionId(), blobHandle, each);
+        int connectionId = connectionSession.getConnectionId();
+        int blobHandle = FirebirdBlobHandleGenerator.getInstance().resolveBlobHandle(connectionId, packet.getBlobHandle());
+        FirebirdBlobWriteHandleValidator.validate(connectionId, blobHandle);
+        FirebirdBlobWriteCache cache = FirebirdBlobWriteCache.getInstance();
+        for (int i = 0; i < packet.getSegmentCount(); i++) {
+            cache.appendSegment(connectionId, blobHandle, packet.getSegment(i));
         }
-        long blobId = FirebirdBlobWriteCache.getInstance().getBlobId(connectionSession.getConnectionId(), blobHandle).orElse(0L);
+        long blobId = cache.getBlobId(connectionId, blobHandle).orElse(0L);
         return Collections.singleton(new FirebirdGenericResponsePacket().setWriteZeroStatementId(true).setId(blobId));
     }
 }

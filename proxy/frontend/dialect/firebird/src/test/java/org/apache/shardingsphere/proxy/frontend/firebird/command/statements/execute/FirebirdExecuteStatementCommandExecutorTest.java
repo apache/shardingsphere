@@ -341,11 +341,12 @@ class FirebirdExecuteStatementCommandExecutorTest {
     private FirebirdGenericResponsePacket createOpenBlob(final int blobTransactionId, final byte[] content) {
         FirebirdBlobCommandPacket createPacket = mock(FirebirdBlobCommandPacket.class);
         when(createPacket.getTransactionId()).thenReturn(blobTransactionId);
-        FirebirdGenericResponsePacket result = (FirebirdGenericResponsePacket) new FirebirdOpenBlobCommandExecutor(createPacket, connectionSession, FirebirdCommandPacketType.CREATE_BLOB)
-                .execute().iterator().next();
+        FirebirdGenericResponsePacket result = (FirebirdGenericResponsePacket) new FirebirdOpenBlobCommandExecutor(createPacket, connectionSession, FirebirdCommandPacketType.CREATE_BLOB).execute()
+                .iterator().next();
         FirebirdSegmentCommandPacket putPacket = mock(FirebirdSegmentCommandPacket.class);
         when(putPacket.getBlobHandle()).thenReturn(result.getHandle());
-        when(putPacket.getSegments()).thenReturn(Collections.singletonList(content));
+        when(putPacket.getSegmentCount()).thenReturn(1);
+        when(putPacket.getSegment(0)).thenReturn(content);
         new FirebirdPutSegmentCommandExecutor(putPacket, connectionSession).execute();
         return result;
     }

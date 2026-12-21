@@ -24,23 +24,26 @@ import org.apache.shardingsphere.database.exception.core.exception.protocol.Data
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacketType;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 
-import java.util.Collection;
+import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedList;
+import java.util.List;
 
 /**
  * Firebird segment command packet.
  */
-@Getter
+@HighFrequencyInvocation
 public final class FirebirdSegmentCommandPacket extends FirebirdCommandPacket {
     
+    @Getter
     private final int blobHandle;
     
+    @Getter
     private final int segmentLength;
     
-    private final Collection<byte[]> segments;
+    private final Object segments;
     
     public FirebirdSegmentCommandPacket(final FirebirdCommandPacketType commandPacketType, final FirebirdPacketPayload payload) {
         payload.skipReserved(4);
@@ -49,18 +52,21 @@ public final class FirebirdSegmentCommandPacket extends FirebirdCommandPacket {
         segments = parseSegments(payload.readBuffer(), commandPacketType);
     }
     
-    private Collection<byte[]> parseSegments(final ByteBuf buffer, final FirebirdCommandPacketType commandPacketType) {
+    private Object parseSegments(final ByteBuf buffer, final FirebirdCommandPacketType commandPacketType) {
         if (FirebirdCommandPacketType.GET_SEGMENT == commandPacketType) {
             return Collections.emptyList();
         }
         if (FirebirdCommandPacketType.PUT_SEGMENT == commandPacketType) {
-            return Collections.singletonList(ByteBufUtil.getBytes(buffer));
+            return ByteBufUtil.getBytes(buffer);
         }
         return readBatchSegments(buffer);
     }
     
-    private Collection<byte[]> readBatchSegments(final ByteBuf buffer) {
-        Collection<byte[]> result = new LinkedList<>();
+    private List<byte[]> readBatchSegments(final ByteBuf buffer) {
+        if (!buffer.isReadable()) {
+            return Collections.emptyList();
+        }
+        List<byte[]> result = new ArrayList<>(4);
         while (buffer.isReadable()) {
             ShardingSpherePreconditions.checkState(buffer.readableBytes() >= Short.BYTES, () -> new DatabaseProtocolException("Truncated batch BLOB segment length"));
             int segmentLength = buffer.readUnsignedShortLE();
@@ -71,6 +77,25 @@ public final class FirebirdSegmentCommandPacket extends FirebirdCommandPacket {
             result.add(segmentData);
         }
         return result;
+    }
+    
+    /**
+     * Get the number of segments to write.
+     *
+     * @return segment count
+     */
+    public int getSegmentCount() {
+        return segments instanceof byte[] ? 1 : ((List<?>) segments).size();
+    }
+    
+    /**
+     * Get a segment without wrapping a single PUT_SEGMENT in a collection.
+     *
+     * @param index zero-based index less than the segment count
+     * @return segment data
+     */
+    public byte[] getSegment(final int index) {
+        return segments instanceof byte[] ? (byte[]) segments : (byte[]) ((List<?>) segments).get(index);
     }
     
     @Override

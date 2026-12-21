@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.database.protocol.firebird.packet.command;
 
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 /**
  * Firebird single handle command packet.
@@ -28,6 +29,7 @@ public final class FirebirdSingleHandleCommandPacket extends FirebirdCommandPack
     
     private final int objectHandle;
     
+    @HighFrequencyInvocation
     public FirebirdSingleHandleCommandPacket(final FirebirdPacketPayload payload) {
         payload.skipReserved(4);
         objectHandle = payload.readInt4();

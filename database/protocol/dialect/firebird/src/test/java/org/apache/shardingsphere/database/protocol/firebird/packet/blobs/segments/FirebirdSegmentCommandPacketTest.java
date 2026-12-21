@@ -26,13 +26,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Collection;
-import java.util.Iterator;
-
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -51,7 +47,7 @@ class FirebirdSegmentCommandPacketTest {
         FirebirdSegmentCommandPacket actual = new FirebirdSegmentCommandPacket(FirebirdCommandPacketType.GET_SEGMENT, payload);
         assertThat(actual.getBlobHandle(), is(11));
         assertThat(actual.getSegmentLength(), is(3));
-        assertTrue(actual.getSegments().isEmpty());
+        assertThat(actual.getSegmentCount(), is(0));
         verify(payload).skipReserved(4);
         verify(payload).readBlobHandle();
         verify(payload).readInt4();
@@ -68,8 +64,8 @@ class FirebirdSegmentCommandPacketTest {
         FirebirdSegmentCommandPacket actual = new FirebirdSegmentCommandPacket(FirebirdCommandPacketType.PUT_SEGMENT, payload);
         assertThat(actual.getBlobHandle(), is(15));
         assertThat(actual.getSegmentLength(), is(3));
-        assertThat(actual.getSegments().size(), is(1));
-        assertThat(actual.getSegments().iterator().next(), is(new byte[]{5, 6, 7}));
+        assertThat(actual.getSegmentCount(), is(1));
+        assertThat(actual.getSegment(0), is(new byte[]{5, 6, 7}));
         verify(payload).skipReserved(4);
         verify(payload).readBlobHandle();
         verify(payload).readInt4();
@@ -86,10 +82,9 @@ class FirebirdSegmentCommandPacketTest {
         FirebirdSegmentCommandPacket actual = new FirebirdSegmentCommandPacket(FirebirdCommandPacketType.BATCH_SEGMENTS, payload);
         assertThat(actual.getBlobHandle(), is(11));
         assertThat(actual.getSegmentLength(), is(9));
-        assertThat(actual.getSegments().size(), is(2));
-        Iterator<byte[]> iterator = actual.getSegments().iterator();
-        assertThat(iterator.next(), is(new byte[]{1, 2}));
-        assertThat(iterator.next(), is(new byte[]{3, 4, 5}));
+        assertThat(actual.getSegmentCount(), is(2));
+        assertThat(actual.getSegment(0), is(new byte[]{1, 2}));
+        assertThat(actual.getSegment(1), is(new byte[]{3, 4, 5}));
         verify(payload).skipReserved(4);
         verify(payload).readBlobHandle();
         verify(payload).readInt4();
@@ -126,7 +121,7 @@ class FirebirdSegmentCommandPacketTest {
         when(payload.readBlobHandle()).thenReturn(11);
         when(payload.readInt4()).thenReturn(0);
         when(payload.readBuffer()).thenReturn(Unpooled.EMPTY_BUFFER);
-        assertTrue(new FirebirdSegmentCommandPacket(FirebirdCommandPacketType.BATCH_SEGMENTS, payload).getSegments().isEmpty());
+        assertThat(new FirebirdSegmentCommandPacket(FirebirdCommandPacketType.BATCH_SEGMENTS, payload).getSegmentCount(), is(0));
     }
     
     @Test
@@ -134,8 +129,8 @@ class FirebirdSegmentCommandPacketTest {
         when(payload.readBlobHandle()).thenReturn(11);
         when(payload.readInt4()).thenReturn(2);
         when(payload.readBuffer()).thenReturn(Unpooled.wrappedBuffer(new byte[]{0, 0}));
-        Collection<byte[]> actual = new FirebirdSegmentCommandPacket(FirebirdCommandPacketType.BATCH_SEGMENTS, payload).getSegments();
-        assertThat(actual.size(), is(1));
-        assertThat(actual.iterator().next(), is(new byte[0]));
+        FirebirdSegmentCommandPacket actual = new FirebirdSegmentCommandPacket(FirebirdCommandPacketType.BATCH_SEGMENTS, payload);
+        assertThat(actual.getSegmentCount(), is(1));
+        assertThat(actual.getSegment(0), is(new byte[0]));
     }
 }

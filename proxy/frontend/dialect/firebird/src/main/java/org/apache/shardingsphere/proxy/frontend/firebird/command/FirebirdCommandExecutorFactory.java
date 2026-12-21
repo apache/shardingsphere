@@ -38,6 +38,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.statements.fr
 import org.apache.shardingsphere.database.protocol.firebird.packet.statements.prepare.FirebirdPrepareStatementPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.transactions.start.FirebirdStartTransactionPacket;
 import org.apache.shardingsphere.database.protocol.packet.command.CommandPacket;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.arrays.FirebirdUnsupportedSliceCommandExecutor;
@@ -79,6 +80,7 @@ public final class FirebirdCommandExecutorFactory {
      * @param connectionSession connection session
      * @return created instance
      */
+    @HighFrequencyInvocation
     public static CommandExecutor newInstance(final FirebirdCommandPacketType commandPacketType, final CommandPacket commandPacket, final ConnectionSession connectionSession) {
         if (Boolean.TRUE.equals(connectionSession.getAttributeMap().attr(FirebirdConstant.DATABASE_DETACHED).get())) {
             return () -> Collections.singleton(new FirebirdGenericResponsePacket().setErrorStatusVector(new FirebirdSQLException(FirebirdVendorError.INVALID_DATABASE_HANDLE)));

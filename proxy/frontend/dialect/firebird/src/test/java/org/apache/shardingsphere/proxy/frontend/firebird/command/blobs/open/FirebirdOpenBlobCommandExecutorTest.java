@@ -49,7 +49,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.Optional;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -184,15 +183,15 @@ class FirebirdOpenBlobCommandExecutorTest {
     @Test
     void assertExecuteWithResultBlobId() {
         when(packet.getBlobId()).thenReturn(registerBlobContent(new byte[]{1, 2}));
-        FirebirdGenericResponsePacket actual = (FirebirdGenericResponsePacket) new FirebirdOpenBlobCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.OPEN_BLOB2)
-                .execute().iterator().next();
+        FirebirdGenericResponsePacket actual = (FirebirdGenericResponsePacket) new FirebirdOpenBlobCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.OPEN_BLOB2).execute().iterator()
+                .next();
         assertThat(FirebirdBlobReadCache.getInstance().isStreamBlob(CONNECTION_ID, actual.getHandle()), is(Optional.of(true)));
     }
     
     @Test
     void assertExecuteWithZeroBlobIdOpensSegmentedBlob() {
-        FirebirdGenericResponsePacket actual = (FirebirdGenericResponsePacket) new FirebirdOpenBlobCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.OPEN_BLOB)
-                .execute().iterator().next();
+        FirebirdGenericResponsePacket actual = (FirebirdGenericResponsePacket) new FirebirdOpenBlobCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.OPEN_BLOB).execute().iterator()
+                .next();
         assertThat(FirebirdBlobReadCache.getInstance().isStreamBlob(CONNECTION_ID, actual.getHandle()), is(Optional.of(false)));
     }
     
@@ -203,8 +202,8 @@ class FirebirdOpenBlobCommandExecutorTest {
         when(closePacket.getObjectHandle()).thenReturn(createdResponse.getHandle());
         new FirebirdEndBlobCommandExecutor(closePacket, connectionSession, FirebirdCommandPacketType.CLOSE_BLOB).execute();
         when(packet.getBlobId()).thenReturn(createdResponse.getId());
-        FirebirdGenericResponsePacket actual = (FirebirdGenericResponsePacket) new FirebirdOpenBlobCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.OPEN_BLOB2)
-                .execute().iterator().next();
+        FirebirdGenericResponsePacket actual = (FirebirdGenericResponsePacket) new FirebirdOpenBlobCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.OPEN_BLOB2).execute().iterator()
+                .next();
         assertThat(FirebirdBlobReadCache.getInstance().isStreamBlob(CONNECTION_ID, actual.getHandle()), is(Optional.of(true)));
     }
     
@@ -302,11 +301,12 @@ class FirebirdOpenBlobCommandExecutorTest {
         FirebirdBlobCommandPacket createPacket = mock(FirebirdBlobCommandPacket.class);
         when(createPacket.isStreamBlob()).thenReturn(streamBlob);
         when(createPacket.getTransactionId()).thenReturn(transactionId);
-        FirebirdGenericResponsePacket result = (FirebirdGenericResponsePacket) new FirebirdOpenBlobCommandExecutor(createPacket, connectionSession, FirebirdCommandPacketType.CREATE_BLOB)
-                .execute().iterator().next();
+        FirebirdGenericResponsePacket result = (FirebirdGenericResponsePacket) new FirebirdOpenBlobCommandExecutor(createPacket, connectionSession, FirebirdCommandPacketType.CREATE_BLOB).execute()
+                .iterator().next();
         FirebirdSegmentCommandPacket putPacket = mock(FirebirdSegmentCommandPacket.class);
         when(putPacket.getBlobHandle()).thenReturn(result.getHandle());
-        when(putPacket.getSegments()).thenReturn(Collections.singletonList(segment));
+        when(putPacket.getSegmentCount()).thenReturn(1);
+        when(putPacket.getSegment(0)).thenReturn(segment);
         new FirebirdPutSegmentCommandExecutor(putPacket, connectionSession).execute();
         return result;
     }

@@ -99,6 +99,11 @@ class FirebirdInfoCommandExecutorTest {
         when(packet.getInfoObject()).thenReturn(BLOB_HANDLE);
     }
     
+    private int getBlobLength(final Collection<DatabasePacket> actual) {
+        FirebirdGenericResponsePacket actualResponsePacket = (FirebirdGenericResponsePacket) actual.iterator().next();
+        return ((FirebirdBlobInfoReturnPacket) actualResponsePacket.getData()).getBlobLength();
+    }
+    
     @Test
     void assertExecuteWithPartiallyReadBlob() {
         mockBlobInfo();
@@ -167,11 +172,6 @@ class FirebirdInfoCommandExecutorTest {
         assertThat(returnPacket.getRecordsInfo().getInsertCount(), is(expectedInsertCount));
         assertThat(returnPacket.getRecordsInfo().getUpdateCount(), is(expectedUpdateCount));
         assertThat(returnPacket.getRecordsInfo().getDeleteCount(), is(expectedDeleteCount));
-    }
-    
-    private int getBlobLength(final Collection<DatabasePacket> actual) {
-        FirebirdGenericResponsePacket actualResponsePacket = (FirebirdGenericResponsePacket) actual.iterator().next();
-        return ((FirebirdBlobInfoReturnPacket) actualResponsePacket.getData()).getBlobLength();
     }
     
     private static Stream<Arguments> sqlStatementProvider() {

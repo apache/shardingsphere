@@ -22,6 +22,7 @@ import lombok.Getter;
 import org.apache.shardingsphere.database.protocol.firebird.packet.FirebirdPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacketType;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 import java.sql.SQLException;
 
@@ -104,6 +105,7 @@ public final class FirebirdGenericResponsePacket extends FirebirdPacket {
      * @param buffer response data without its length or padding
      * @return this instance with updated data
      */
+    @HighFrequencyInvocation
     public FirebirdGenericResponsePacket setDataBuffer(final byte[] buffer) {
         dataBuffer = buffer;
         data = null;
@@ -151,6 +153,7 @@ public final class FirebirdGenericResponsePacket extends FirebirdPacket {
     }
     
     @Override
+    @HighFrequencyInvocation
     protected void write(final FirebirdPacketPayload payload) {
         payload.writeInt4(FirebirdCommandPacketType.RESPONSE.getValue());
         // TODO Replace temporary handle zeroing with proper statement handle management (e.g. statement cache).
