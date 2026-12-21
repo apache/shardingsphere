@@ -5,6 +5,7 @@
 1. DistSQL: Add DistSQL to manage sharding key generate strategies - [#38572](https://github.com/apache/shardingsphere/pull/38572)
 1. DistSQL: Add DistSQL to manage sharding key generators - [#38576](https://github.com/apache/shardingsphere/pull/38576)
 1. SHARDING: Adjustment sharding api to support column-level auto-increment and global auto-increment for key generate strategy -[#38294](https://github.com/apache/shardingsphere/pull/38294)
+1. Global Clock: Add `tryLock` and `unlock` to the `GlobalClockProvider` SPI and remove `TransactionHook#isNeedLockWhenCommit` - [#40552](https://github.com/apache/shardingsphere/pull/40552)
 
 ### New Features
 
