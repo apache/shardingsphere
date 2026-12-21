@@ -144,6 +144,10 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
                 rememberBatchFormat(buffer, packetLength, charset);
             }
             pendingPacketType = null;
+            if (FirebirdCommandPacketType.CANCEL == commandType) {
+                buffer.skipBytes(packetLength);
+                continue;
+            }
             out.add(buffer.readRetainedSlice(packetLength));
         }
         deferredBatchFormats.clear();

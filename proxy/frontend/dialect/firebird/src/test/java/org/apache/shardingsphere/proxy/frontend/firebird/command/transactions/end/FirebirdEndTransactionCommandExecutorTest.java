@@ -115,8 +115,7 @@ class FirebirdEndTransactionCommandExecutorTest {
         when(packet.getObjectHandle()).thenReturn(1);
         try (MockedConstruction<ProxyBackendTransactionManager> mocked = mockConstruction(ProxyBackendTransactionManager.class)) {
             new FirebirdEndTransactionCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.COMMIT).execute();
-            assertThrows(InvalidTransactionHandleException.class,
-                    () -> new FirebirdEndTransactionCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.COMMIT).execute());
+            assertThrows(InvalidTransactionHandleException.class, () -> new FirebirdEndTransactionCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.COMMIT).execute());
         }
     }
     
@@ -126,8 +125,7 @@ class FirebirdEndTransactionCommandExecutorTest {
         try (MockedConstruction<ProxyBackendTransactionManager> mocked = mockConstruction(ProxyBackendTransactionManager.class)) {
             new FirebirdEndTransactionCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.COMMIT).execute();
             FirebirdTransactionIdGenerator.getInstance().nextTransactionId(CONNECTION_ID);
-            assertThrows(InvalidTransactionHandleException.class,
-                    () -> new FirebirdEndTransactionCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.COMMIT).execute());
+            assertThrows(InvalidTransactionHandleException.class, () -> new FirebirdEndTransactionCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.COMMIT).execute());
             when(packet.getObjectHandle()).thenReturn(2);
             Collection<DatabasePacket> actual = new FirebirdEndTransactionCommandExecutor(packet, connectionSession, FirebirdCommandPacketType.COMMIT).execute();
             assertThat(actual.iterator().next(), isA(FirebirdGenericResponsePacket.class));

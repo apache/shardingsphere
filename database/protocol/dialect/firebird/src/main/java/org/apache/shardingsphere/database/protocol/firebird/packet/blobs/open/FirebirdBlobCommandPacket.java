@@ -34,38 +34,31 @@ public final class FirebirdBlobCommandPacket extends FirebirdCommandPacket {
     
     private static final int BLOB_TYPE_STREAM = 1;
     
-    private final FirebirdParameterBuffer bpb = FirebirdBlobParameterBufferType.createBuffer();
+    private static final byte[] EMPTY_BLOB_PARAMETER_BUFFER = new byte[0];
     
     private final byte[] blobParameterBuffer;
+    
+    private final boolean streamBlob;
     
     private final int transactionId;
     
     private final long blobId;
     
+    @HighFrequencyInvocation
     public FirebirdBlobCommandPacket(final FirebirdCommandPacketType commandType, final FirebirdPacketPayload payload) {
         payload.skipReserved(4);
-        if (FirebirdCommandPacketType.CREATE_BLOB2 == commandType || FirebirdCommandPacketType.OPEN_BLOB2 == commandType) {
-            ByteBuf buffer = payload.readBuffer();
-            blobParameterBuffer = ByteBufUtil.getBytes(buffer);
-            if (FirebirdCommandPacketType.CREATE_BLOB2 == commandType && buffer.isReadable()) {
-                bpb.parseBuffer(buffer);
-            }
-        } else {
-            blobParameterBuffer = new byte[0];
-        }
+        blobParameterBuffer = FirebirdCommandPacketType.OPEN_BLOB2 == commandType ? ByteBufUtil.getBytes(payload.readBuffer()) : EMPTY_BLOB_PARAMETER_BUFFER;
+        streamBlob = FirebirdCommandPacketType.CREATE_BLOB2 == commandType && readStreamBlob(payload.readBuffer());
         transactionId = payload.readInt4();
         blobId = payload.readInt8();
     }
     
-    /**
-     * Is stream blob.
-     *
-     * <p>A BLOB without a blob parameter buffer, with an empty one, or with one that omits the type item, is a segmented BLOB.</p>
-     *
-     * @return stream blob or not
-     */
-    @HighFrequencyInvocation
-    public boolean isStreamBlob() {
+    private boolean readStreamBlob(final ByteBuf buffer) {
+        if (!buffer.isReadable()) {
+            return false;
+        }
+        FirebirdParameterBuffer bpb = FirebirdBlobParameterBufferType.createBuffer();
+        bpb.parseBuffer(buffer);
         Integer blobType = bpb.getValue(FirebirdBlobParameterBufferType.TYPE);
         return null != blobType && BLOB_TYPE_STREAM == blobType;
     }

@@ -42,6 +42,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.statements.ro
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.firebirdsql.gds.BlrConstants;
+import org.firebirdsql.gds.ISCConstants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -166,6 +167,20 @@ class FirebirdPacketCodecEngineTest {
         assertThat(((ByteBuf) out.get(1)).getInt(0), is(FirebirdCommandPacketType.COMMIT.getValue()));
         assertNull(getPendingPacketType());
         assertTrue(getPendingMessages().isEmpty());
+    }
+    
+    @Test
+    void assertDecodeFragmentedCancelBeforePing() {
+        EmbeddedChannel channel = new EmbeddedChannel(new PacketCodec(codecEngine));
+        try {
+            channel.attr(FirebirdConstant.CURRENT_CONNECTION).set(1);
+            assertFalse(channel.writeInbound(Unpooled.buffer(Integer.BYTES).writeInt(FirebirdCommandPacketType.CANCEL.getValue())));
+            assertFalse(channel.writeInbound(Unpooled.buffer(Integer.BYTES).writeInt(ISCConstants.fb_cancel_raise)));
+            assertNull(channel.readOutbound());
+            assertTrue(channel.writeInbound(Unpooled.buffer(Integer.BYTES).writeInt(FirebirdCommandPacketType.PING.getValue())));
+        } finally {
+            channel.finishAndReleaseAll();
+        }
     }
     
     @Test

@@ -80,8 +80,7 @@ class FirebirdBlobInfoReturnPacketTest {
     
     @Test
     void assertWriteCommonInfoWithUnsupportedType() {
-        assertThrows(DatabaseProtocolException.class,
-                () -> new FirebirdBlobInfoReturnPacket(Collections.singletonList(FirebirdCommonInfoItems.TRUNCATED), 0, false).write((PacketPayload) payload));
+        assertThrows(DatabaseProtocolException.class, () -> new FirebirdBlobInfoReturnPacket(Collections.singletonList(FirebirdCommonInfoItems.TRUNCATED), 0, false).write((PacketPayload) payload));
     }
     
     @Test

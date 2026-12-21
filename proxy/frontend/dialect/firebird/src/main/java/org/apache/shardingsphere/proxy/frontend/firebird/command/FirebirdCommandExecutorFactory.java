@@ -125,7 +125,7 @@ public final class FirebirdCommandExecutorFactory {
             case FREE_STATEMENT:
                 return new FirebirdEndStatementCommandExecutor((FirebirdFreeStatementPacket) commandPacket, connectionSession);
             case PING:
-                return new FirebirdPingConnectionCommandExecutor();
+                return new FirebirdPingConnectionCommandExecutor(connectionSession);
             case BATCH_CREATE:
                 return new FirebirdBatchCreateCommandExecutor((FirebirdBatchCreateCommandPacket) commandPacket, connectionSession);
             case BATCH_MSG:

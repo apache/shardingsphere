@@ -40,9 +40,9 @@ class FirebirdSingleHandleCommandPacketTest {
     @Test
     void assertReadObjectHandle() {
         when(payload.readInt4()).thenReturn(123);
-        FirebirdSingleHandleCommandPacket packet = new FirebirdSingleHandleCommandPacket(payload);
+        FirebirdSingleHandleCommandPacket actual = new FirebirdSingleHandleCommandPacket(payload);
         verify(payload).skipReserved(4);
-        assertThat(packet.getObjectHandle(), is(123));
+        assertThat(actual.getObjectHandle(), is(123));
     }
     
     @Test

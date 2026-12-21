@@ -107,16 +107,22 @@ class FirebirdEndDatabaseCommandExecutorTest {
     }
     
     @Test
-    void assertExecuteWithBackendCloseFailure() throws Exception {
+    void assertExecuteRetryAfterBackendCloseFailure() throws Exception {
         ConnectionSession connectionSession = mock(ConnectionSession.class, RETURNS_DEEP_STUBS);
         DefaultAttributeMap attributes = new DefaultAttributeMap();
         when(connectionSession.getAttributeMap()).thenReturn(attributes);
         when(connectionSession.getConnectionId()).thenReturn(1);
         SQLException closeError = new SQLException("invalid database handle (no active connection)", "08003", ISCConstants.isc_bad_db_handle);
         ProxyDatabaseConnectionManager databaseConnectionManager = connectionSession.getDatabaseConnectionManager();
-        doThrow(new BackendConnectionException(Collections.singleton(closeError))).when(databaseConnectionManager).closeExecutionResources();
+        doThrow(new BackendConnectionException(Collections.singleton(closeError))).doNothing().when(databaseConnectionManager).closeExecutionResources();
         FirebirdGenericResponsePacket actual = (FirebirdGenericResponsePacket) new FirebirdEndDatabaseCommandExecutor(connectionSession).execute().iterator().next();
         assertThat(actual.getErrorCode(), is(ISCConstants.isc_bad_db_handle));
+        assertNull(attributes.attr(FirebirdConstant.DATABASE_DETACHED).get());
+        verify(FirebirdConnectionResourceManager.getInstance(), never()).releaseAttachmentResources(1);
+        verify(connectionSession.getServerPreparedStatementRegistry(), never()).clear();
+        verify(connectionSession.getConnectionContext(), never()).close();
+        FirebirdGenericResponsePacket actualRetry = (FirebirdGenericResponsePacket) new FirebirdEndDatabaseCommandExecutor(connectionSession).execute().iterator().next();
+        assertThat(actualRetry.getErrorCode(), is(-1));
         assertTrue(attributes.attr(FirebirdConstant.DATABASE_DETACHED).get());
         verify(FirebirdConnectionResourceManager.getInstance()).releaseAttachmentResources(1);
     }

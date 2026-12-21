@@ -48,15 +48,15 @@ class FirebirdSegmentCommandPacketTest {
         when(payload.readBlobHandle()).thenReturn(11);
         when(payload.readInt4()).thenReturn(3);
         when(payload.readBuffer()).thenReturn(Unpooled.EMPTY_BUFFER);
-        FirebirdSegmentCommandPacket packet = new FirebirdSegmentCommandPacket(FirebirdCommandPacketType.GET_SEGMENT, payload);
-        assertThat(packet.getBlobHandle(), is(11));
-        assertThat(packet.getSegmentLength(), is(3));
-        assertTrue(packet.getSegments().isEmpty());
+        FirebirdSegmentCommandPacket actual = new FirebirdSegmentCommandPacket(FirebirdCommandPacketType.GET_SEGMENT, payload);
+        assertThat(actual.getBlobHandle(), is(11));
+        assertThat(actual.getSegmentLength(), is(3));
+        assertTrue(actual.getSegments().isEmpty());
         verify(payload).skipReserved(4);
         verify(payload).readBlobHandle();
         verify(payload).readInt4();
         verify(payload).readBuffer();
-        packet.write(payload);
+        actual.write(payload);
         verifyNoMoreInteractions(payload);
     }
     
@@ -65,16 +65,16 @@ class FirebirdSegmentCommandPacketTest {
         when(payload.readBlobHandle()).thenReturn(15);
         when(payload.readInt4()).thenReturn(3);
         when(payload.readBuffer()).thenReturn(Unpooled.wrappedBuffer(new byte[]{5, 6, 7}));
-        FirebirdSegmentCommandPacket packet = new FirebirdSegmentCommandPacket(FirebirdCommandPacketType.PUT_SEGMENT, payload);
-        assertThat(packet.getBlobHandle(), is(15));
-        assertThat(packet.getSegmentLength(), is(3));
-        assertThat(packet.getSegments().size(), is(1));
-        assertThat(packet.getSegments().iterator().next(), is(new byte[]{5, 6, 7}));
+        FirebirdSegmentCommandPacket actual = new FirebirdSegmentCommandPacket(FirebirdCommandPacketType.PUT_SEGMENT, payload);
+        assertThat(actual.getBlobHandle(), is(15));
+        assertThat(actual.getSegmentLength(), is(3));
+        assertThat(actual.getSegments().size(), is(1));
+        assertThat(actual.getSegments().iterator().next(), is(new byte[]{5, 6, 7}));
         verify(payload).skipReserved(4);
         verify(payload).readBlobHandle();
         verify(payload).readInt4();
         verify(payload).readBuffer();
-        packet.write(payload);
+        actual.write(payload);
         verifyNoMoreInteractions(payload);
     }
     
@@ -83,18 +83,18 @@ class FirebirdSegmentCommandPacketTest {
         when(payload.readBlobHandle()).thenReturn(11);
         when(payload.readInt4()).thenReturn(9);
         when(payload.readBuffer()).thenReturn(Unpooled.wrappedBuffer(new byte[]{2, 0, 1, 2, 3, 0, 3, 4, 5}));
-        FirebirdSegmentCommandPacket packet = new FirebirdSegmentCommandPacket(FirebirdCommandPacketType.BATCH_SEGMENTS, payload);
-        assertThat(packet.getBlobHandle(), is(11));
-        assertThat(packet.getSegmentLength(), is(9));
-        assertThat(packet.getSegments().size(), is(2));
-        Iterator<byte[]> iterator = packet.getSegments().iterator();
+        FirebirdSegmentCommandPacket actual = new FirebirdSegmentCommandPacket(FirebirdCommandPacketType.BATCH_SEGMENTS, payload);
+        assertThat(actual.getBlobHandle(), is(11));
+        assertThat(actual.getSegmentLength(), is(9));
+        assertThat(actual.getSegments().size(), is(2));
+        Iterator<byte[]> iterator = actual.getSegments().iterator();
         assertThat(iterator.next(), is(new byte[]{1, 2}));
         assertThat(iterator.next(), is(new byte[]{3, 4, 5}));
         verify(payload).skipReserved(4);
         verify(payload).readBlobHandle();
         verify(payload).readInt4();
         verify(payload).readBuffer();
-        packet.write(payload);
+        actual.write(payload);
         verifyNoMoreInteractions(payload);
     }
     

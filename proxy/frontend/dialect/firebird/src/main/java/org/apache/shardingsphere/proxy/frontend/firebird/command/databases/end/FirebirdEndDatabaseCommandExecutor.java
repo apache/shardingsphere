@@ -47,16 +47,15 @@ public final class FirebirdEndDatabaseCommandExecutor implements CommandExecutor
         if (FirebirdTransactionIdGenerator.getInstance().hasActiveTransaction(connectionId) || connectionSession.getTransactionStatus().isInTransaction()) {
             return Collections.singleton(new FirebirdGenericResponsePacket().setErrorStatusVector(new FirebirdSQLException(FirebirdVendorError.OPEN_TRANSACTIONS, 1)));
         }
-        connectionSession.getAttributeMap().attr(FirebirdConstant.DATABASE_DETACHED).set(true);
         try {
             connectionSession.getDatabaseConnectionManager().closeExecutionResources();
         } catch (final BackendConnectionException ex) {
             return Collections.singleton(FirebirdErrorPacketFactory.newInstance(ex.getExceptions().iterator().next()));
-        } finally {
-            FirebirdConnectionResourceManager.getInstance().releaseAttachmentResources(connectionId);
-            connectionSession.getServerPreparedStatementRegistry().clear();
-            connectionSession.getConnectionContext().close();
         }
+        connectionSession.getAttributeMap().attr(FirebirdConstant.DATABASE_DETACHED).set(true);
+        FirebirdConnectionResourceManager.getInstance().releaseAttachmentResources(connectionId);
+        connectionSession.getServerPreparedStatementRegistry().clear();
+        connectionSession.getConnectionContext().close();
         return Collections.singleton(new FirebirdGenericResponsePacket());
     }
 }

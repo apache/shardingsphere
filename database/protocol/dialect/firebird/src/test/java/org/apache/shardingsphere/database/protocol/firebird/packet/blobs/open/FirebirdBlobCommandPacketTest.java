@@ -49,14 +49,14 @@ class FirebirdBlobCommandPacketTest {
     void assertCreateBlobPacketWithoutBpb() {
         when(payload.readInt4()).thenReturn(42);
         when(payload.readInt8()).thenReturn(0x0102030405060708L);
-        FirebirdBlobCommandPacket packet = new FirebirdBlobCommandPacket(FirebirdCommandPacketType.CREATE_BLOB, payload);
+        FirebirdBlobCommandPacket actual = new FirebirdBlobCommandPacket(FirebirdCommandPacketType.CREATE_BLOB, payload);
         verify(payload).skipReserved(4);
         verify(payload, never()).readBuffer();
-        assertThat(packet.getTransactionId(), is(42));
-        assertThat(packet.getBlobId(), is(0x0102030405060708L));
-        assertThat(packet.getBlobParameterBuffer().length, is(0));
-        assertFalse(packet.isStreamBlob());
-        packet.write(payload);
+        assertThat(actual.getTransactionId(), is(42));
+        assertThat(actual.getBlobId(), is(0x0102030405060708L));
+        assertThat(actual.getBlobParameterBuffer().length, is(0));
+        assertFalse(actual.isStreamBlob());
+        actual.write(payload);
         verify(payload).readInt4();
         verify(payload).readInt8();
         verifyNoMoreInteractions(payload);
@@ -66,12 +66,12 @@ class FirebirdBlobCommandPacketTest {
     void assertOpenBlobPacketWithoutBpb() {
         when(payload.readInt4()).thenReturn(5);
         when(payload.readInt8()).thenReturn(7L);
-        FirebirdBlobCommandPacket packet = new FirebirdBlobCommandPacket(FirebirdCommandPacketType.OPEN_BLOB, payload);
+        FirebirdBlobCommandPacket actual = new FirebirdBlobCommandPacket(FirebirdCommandPacketType.OPEN_BLOB, payload);
         verify(payload).skipReserved(4);
         verify(payload, never()).readBuffer();
-        assertThat(packet.getTransactionId(), is(5));
-        assertThat(packet.getBlobId(), is(7L));
-        assertThat(packet.getBlobParameterBuffer().length, is(0));
+        assertThat(actual.getTransactionId(), is(5));
+        assertThat(actual.getBlobId(), is(7L));
+        assertThat(actual.getBlobParameterBuffer().length, is(0));
     }
     
     @Test
@@ -79,13 +79,13 @@ class FirebirdBlobCommandPacketTest {
         when(payload.readBuffer()).thenReturn(Unpooled.wrappedBuffer(new byte[]{1, 3, 4, 1, 0, 0, 0}));
         when(payload.readInt4()).thenReturn(7);
         when(payload.readInt8()).thenReturn(11L);
-        FirebirdBlobCommandPacket packet = new FirebirdBlobCommandPacket(FirebirdCommandPacketType.CREATE_BLOB2, payload);
+        FirebirdBlobCommandPacket actual = new FirebirdBlobCommandPacket(FirebirdCommandPacketType.CREATE_BLOB2, payload);
         verify(payload).skipReserved(4);
         verify(payload).readBuffer();
-        assertThat(packet.getBlobParameterBuffer(), is(new byte[]{1, 3, 4, 1, 0, 0, 0}));
-        assertThat(packet.getTransactionId(), is(7));
-        assertThat(packet.getBlobId(), is(11L));
-        assertTrue(packet.isStreamBlob());
+        assertThat(actual.getBlobParameterBuffer().length, is(0));
+        assertThat(actual.getTransactionId(), is(7));
+        assertThat(actual.getBlobId(), is(11L));
+        assertTrue(actual.isStreamBlob());
     }
     
     @Test
@@ -93,23 +93,23 @@ class FirebirdBlobCommandPacketTest {
         when(payload.readBuffer()).thenReturn(Unpooled.wrappedBuffer(new byte[]{4, 5, 6}));
         when(payload.readInt4()).thenReturn(9);
         when(payload.readInt8()).thenReturn(12L);
-        FirebirdBlobCommandPacket packet = new FirebirdBlobCommandPacket(FirebirdCommandPacketType.OPEN_BLOB2, payload);
+        FirebirdBlobCommandPacket actual = new FirebirdBlobCommandPacket(FirebirdCommandPacketType.OPEN_BLOB2, payload);
         verify(payload).skipReserved(4);
         verify(payload).readBuffer();
-        assertThat(packet.getBlobParameterBuffer(), is(new byte[]{4, 5, 6}));
-        assertThat(packet.getTransactionId(), is(9));
-        assertThat(packet.getBlobId(), is(12L));
+        assertThat(actual.getBlobParameterBuffer(), is(new byte[]{4, 5, 6}));
+        assertThat(actual.getTransactionId(), is(9));
+        assertThat(actual.getBlobId(), is(12L));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("blobParameterBufferCases")
     void assertIsStreamBlob(final String name, final byte[] blobParameterBuffer, final boolean expectedStreamBlob) {
         when(payload.readBuffer()).thenReturn(Unpooled.wrappedBuffer(blobParameterBuffer));
-        FirebirdBlobCommandPacket packet = new FirebirdBlobCommandPacket(FirebirdCommandPacketType.CREATE_BLOB2, payload);
+        boolean actual = new FirebirdBlobCommandPacket(FirebirdCommandPacketType.CREATE_BLOB2, payload).isStreamBlob();
         if (expectedStreamBlob) {
-            assertTrue(packet.isStreamBlob());
+            assertTrue(actual);
         } else {
-            assertFalse(packet.isStreamBlob());
+            assertFalse(actual);
         }
     }
     

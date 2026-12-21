@@ -52,6 +52,7 @@ import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExt
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
 import org.apache.shardingsphere.transaction.api.TransactionType;
 import org.apache.shardingsphere.transaction.rule.TransactionRule;
+import org.firebirdsql.gds.ISCConstants;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.internal.configuration.plugins.Plugins;
@@ -68,7 +69,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -126,9 +126,9 @@ class FirebirdDisconnectHandlerTest {
     }
     
     @Test
-    void assertChannelReadWithPingDetachAndDisconnect() throws Exception {
-        ContextManager contextManager = mock(ContextManager.class, RETURNS_DEEP_STUBS);
-        when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
+    void assertChannelReadWithCancelPingDetachAndDisconnect() throws Exception {
+        ContextManager contextManager = ProxyContext.getInstance().getContextManager();
+        when(contextManager.getMetaDataContexts().getMetaData().containsDatabase("foo_db")).thenReturn(true);
         TransactionRule transactionRule = mock(TransactionRule.class);
         when(transactionRule.getDefaultType()).thenReturn(TransactionType.LOCAL);
         when(contextManager.getMetaDataContexts().getMetaData().getGlobalRuleMetaData()).thenReturn(new RuleMetaData(Collections.singletonList(transactionRule)));
@@ -163,8 +163,8 @@ class FirebirdDisconnectHandlerTest {
             connectionSession.getDatabaseConnectionManager().add(fetchHandler);
             connectionSession.getDatabaseConnectionManager().markResourceInUse(fetchHandler);
             FirebirdFetchStatementCache.getInstance().registerStatement(connectionSession.getConnectionId(), 1, fetchHandler);
-            channel.writeInbound(Unpooled.buffer(16).writeInt(FirebirdCommandPacketType.PING.getValue()).writeInt(FirebirdCommandPacketType.DETACH.getValue()).writeInt(1)
-                    .writeInt(FirebirdCommandPacketType.DISCONNECT.getValue()));
+            channel.writeInbound(Unpooled.buffer(24).writeInt(FirebirdCommandPacketType.CANCEL.getValue()).writeInt(ISCConstants.fb_cancel_raise).writeInt(FirebirdCommandPacketType.PING.getValue())
+                    .writeInt(FirebirdCommandPacketType.DETACH.getValue()).writeInt(1).writeInt(FirebirdCommandPacketType.DISCONNECT.getValue()));
             assertThat(pendingTasks.size(), is(1));
             pendingTasks.remove().run();
             assertSuccessfulResponse(channel);
