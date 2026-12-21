@@ -324,7 +324,7 @@ class ExpressionExtractorTest {
         assertThat(actual.size(), is(1));
         assertThat(actual.get(0), is(expected));
     }
-
+    
     @Test
     void assertGetParameterMarkerExpressionsFromExistsSubqueryExpression() {
         ParameterMarkerExpressionSegment expected = new ParameterMarkerExpressionSegment(0, 0, 0, ParameterMarkerType.QUESTION);
@@ -335,7 +335,7 @@ class ExpressionExtractorTest {
         assertThat(actual.size(), is(1));
         assertThat(actual.get(0), is(expected));
     }
-
+    
     @Test
     void assertGetParameterMarkerExpressionsFromQuantifySubqueryExpression() {
         ParameterMarkerExpressionSegment expected = new ParameterMarkerExpressionSegment(0, 0, 0, ParameterMarkerType.QUESTION);
@@ -346,7 +346,7 @@ class ExpressionExtractorTest {
         assertThat(actual.size(), is(1));
         assertThat(actual.get(0), is(expected));
     }
-
+    
     @Test
     void assertExtractJoinConditions() {
         Collection<BinaryOperationExpression> actual = new LinkedList<>();
