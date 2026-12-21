@@ -80,6 +80,7 @@ public interface TransactionHook<T extends ShardingSphereRule> extends OrderedSP
     
     /**
      * Process before committing the transaction.
+     * If any hook throws an exception, the transaction is rolled back and {@code afterRollback} is called instead of {@code afterCommit}.
      *
      * @param rule rule
      * @param databaseType database type
@@ -91,6 +92,7 @@ public interface TransactionHook<T extends ShardingSphereRule> extends OrderedSP
     
     /**
      * Process after committing the transaction.
+     * It is called only after the storage commit succeeds, and an exception thrown here does not change the commit result.
      *
      * @param rule rule
      * @param databaseType database type
@@ -111,6 +113,7 @@ public interface TransactionHook<T extends ShardingSphereRule> extends OrderedSP
     
     /**
      * Process after rolling back the transaction.
+     * It is also called when {@code beforeCommit} or the storage commit fails.
      *
      * @param rule rule
      * @param databaseType database type

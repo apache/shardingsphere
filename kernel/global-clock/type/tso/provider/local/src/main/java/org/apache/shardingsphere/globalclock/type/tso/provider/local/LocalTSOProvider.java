@@ -26,6 +26,7 @@ import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Local TSO provider.
+ * The timestamp is kept in the memory of one compute node, so this provider is for Standalone mode only.
  */
 public final class LocalTSOProvider implements TSOProvider {
     
@@ -33,21 +34,33 @@ public final class LocalTSOProvider implements TSOProvider {
     
     private final ReentrantLock lock = new ReentrantLock();
     
+    private boolean advancePending;
+    
     @Override
     public long getCurrentTimestamp() {
         return localClock.get();
     }
     
+    @HighFrequencyInvocation
     @Override
     public long getNextTimestamp() {
-        return localClock.incrementAndGet();
+        long result = localClock.incrementAndGet();
+        advancePending = false;
+        return result;
     }
     
     @HighFrequencyInvocation
     @Override
     public boolean tryLock(final long timeoutMillis) {
         try {
-            return lock.tryLock(timeoutMillis, TimeUnit.MILLISECONDS);
+            if (!lock.tryLock(timeoutMillis, TimeUnit.MILLISECONDS)) {
+                return false;
+            }
+            if (advancePending) {
+                localClock.incrementAndGet();
+            }
+            advancePending = true;
+            return true;
         } catch (final InterruptedException ex) {
             Thread.currentThread().interrupt();
             return false;
@@ -57,7 +70,9 @@ public final class LocalTSOProvider implements TSOProvider {
     @HighFrequencyInvocation
     @Override
     public void unlock() {
-        lock.unlock();
+        if (lock.isHeldByCurrentThread()) {
+            lock.unlock();
+        }
     }
     
     @Override

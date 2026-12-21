@@ -233,7 +233,16 @@ class GlobalClockTransactionHookTest {
     }
     
     @Test
-    void assertAfterRollback() {
-        assertDoesNotThrow(() -> transactionHook.afterRollback(rule, databaseType, Collections.emptyList(), transactionContext));
+    void assertAfterRollbackWhenDisabledGlobalClockRule() {
+        transactionHook.afterRollback(rule, databaseType, Collections.emptyList(), transactionContext);
+        verify(globalClockProvider, never()).unlock();
+    }
+    
+    @Test
+    void assertAfterRollbackWhenGlobalClockProviderPresent() {
+        when(rule.getConfiguration().isEnabled()).thenReturn(true);
+        when(rule.getGlobalClockProvider()).thenReturn(Optional.of(globalClockProvider));
+        transactionHook.afterRollback(rule, databaseType, Collections.emptyList(), transactionContext);
+        verify(globalClockProvider).unlock();
     }
 }

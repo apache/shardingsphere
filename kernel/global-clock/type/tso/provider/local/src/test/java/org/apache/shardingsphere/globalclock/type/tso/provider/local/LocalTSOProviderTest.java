@@ -28,6 +28,7 @@ import java.util.concurrent.ExecutionException;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -53,6 +54,23 @@ class LocalTSOProviderTest {
     }
     
     @Test
+    void assertTryLockAfterTimestampAdvanced() {
+        assertTrue(tsoProvider.tryLock(0L));
+        assertThat(tsoProvider.getNextTimestamp(), is(1L));
+        tsoProvider.unlock();
+        assertTrue(tsoProvider.tryLock(0L));
+        assertThat(tsoProvider.getCurrentTimestamp(), is(1L));
+    }
+    
+    @Test
+    void assertTryLockAfterTimestampAdvanceMissed() {
+        assertTrue(tsoProvider.tryLock(0L));
+        tsoProvider.unlock();
+        assertTrue(tsoProvider.tryLock(0L));
+        assertThat(tsoProvider.getCurrentTimestamp(), is(1L));
+    }
+    
+    @Test
     void assertTryLockWhenLockedByAnotherThread() throws ExecutionException, InterruptedException {
         assertTrue(CompletableFuture.supplyAsync(() -> tsoProvider.tryLock(0L)).get());
         assertFalse(tsoProvider.tryLock(0L));
@@ -70,6 +88,11 @@ class LocalTSOProviderTest {
         tsoProvider.tryLock(0L);
         tsoProvider.unlock();
         assertTrue(CompletableFuture.supplyAsync(() -> tsoProvider.tryLock(0L)).get());
+    }
+    
+    @Test
+    void assertUnlockWithoutLock() {
+        assertDoesNotThrow(tsoProvider::unlock);
     }
     
     @Test

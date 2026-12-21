@@ -48,10 +48,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -76,10 +78,10 @@ class RedisTSOProviderTest {
     }
     
     @Test
-    void assertGetNextTimestamp() {
-        when(jedis.eval(contains("incr"), eq(Arrays.asList("csn", "csn_advance_pending", LOCK_KEY)), anyList())).thenReturn(101L);
+    void assertGetCurrentTimestamp() {
+        when(jedis.get("csn")).thenReturn("100");
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
-            assertThat(createProvider().getNextTimestamp(), is(101L));
+            assertThat(createProvider().getCurrentTimestamp(), is(100L));
         }
     }
     
@@ -97,6 +99,38 @@ class RedisTSOProviderTest {
     }
     
     @Test
+    void assertGetCurrentTimestampWhileLocked() {
+        when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenReturn(1L);
+        when(jedis.eval(contains("return nil"), eq(Arrays.asList(LOCK_KEY, "csn")), anyList())).thenReturn(100L);
+        try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
+            GlobalClockProvider provider = createProvider();
+            assertTrue(provider.tryLock(1000L));
+            assertThat(provider.getCurrentTimestamp(), is(100L));
+            provider.unlock();
+        }
+        verify(jedis).get("csn");
+    }
+    
+    @Test
+    void assertGetCurrentTimestampWhenLockLost() {
+        when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenReturn(1L);
+        try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
+            GlobalClockProvider provider = createProvider();
+            assertTrue(provider.tryLock(1000L));
+            assertThrows(IllegalStateException.class, provider::getCurrentTimestamp);
+            provider.unlock();
+        }
+    }
+    
+    @Test
+    void assertGetNextTimestamp() {
+        when(jedis.eval(contains("incr"), eq(Arrays.asList("csn", "csn_advance_pending", LOCK_KEY)), anyList())).thenReturn(101L);
+        try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
+            assertThat(createProvider().getNextTimestamp(), is(101L));
+        }
+    }
+    
+    @Test
     void assertTryLock() {
         when(jedis.eval(contains("'NX'"), anyList(), anyList())).thenReturn(1L);
         try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
@@ -105,6 +139,23 @@ class RedisTSOProviderTest {
             provider.unlock();
         }
         verify(jedis).eval(contains("'NX'"), eq(ACQUIRE_KEYS), anyList());
+    }
+    
+    @Test
+    void assertTryLockWithLockPool() {
+        Jedis lockJedis = mock(Jedis.class);
+        when(lockJedis.eval(contains("'NX'"), anyList(), anyList())).thenReturn(1L);
+        when(lockJedis.eval(contains("incr"), eq(Arrays.asList("csn", "csn_advance_pending", LOCK_KEY)), anyList())).thenReturn(101L);
+        try (
+                MockedConstruction<JedisPool> ignored = mockConstruction(JedisPool.class,
+                        (mock, context) -> when(mock.getResource()).thenReturn(1 == context.getCount() ? jedis : lockJedis))) {
+            GlobalClockProvider provider = createProvider();
+            assertTrue(provider.tryLock(1000L));
+            assertThat(provider.getNextTimestamp(), is(101L));
+            provider.unlock();
+        }
+        verify(jedis, never()).eval(anyString(), anyList(), anyList());
+        verify(lockJedis).eval(contains("del"), eq(Collections.singletonList(LOCK_KEY)), anyList());
     }
     
     @Test
@@ -143,6 +194,14 @@ class RedisTSOProviderTest {
         ArgumentCaptor<List<String>> lockArgs = ArgumentCaptor.forClass(List.class);
         verify(jedis, times(2)).eval(contains("'NX'"), eq(ACQUIRE_KEYS), lockArgs.capture());
         verify(jedis, times(2)).eval(contains("del"), eq(Collections.singletonList(LOCK_KEY)), eq(Collections.singletonList(lockArgs.getAllValues().get(0).get(0))));
+    }
+    
+    @Test
+    void assertUnlockWithoutLock() {
+        try (MockedConstruction<JedisPool> ignored = mockJedisPool()) {
+            assertDoesNotThrow(createProvider()::unlock);
+        }
+        verify(jedis, never()).eval(anyString(), anyList(), anyList());
     }
     
     @Test

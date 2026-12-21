@@ -47,7 +47,7 @@ public interface GlobalClockProvider extends TypedSPI {
     boolean tryLock(long timeoutMillis);
     
     /**
-     * Release the lock for committing transaction held by current thread.
+     * Release the lock for committing transaction if current thread holds it, otherwise do nothing.
      */
     void unlock();
 }

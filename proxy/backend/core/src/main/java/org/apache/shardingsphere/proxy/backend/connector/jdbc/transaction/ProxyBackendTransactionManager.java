@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction;
 
+import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
@@ -44,6 +45,7 @@ import java.util.Map.Entry;
  * Proxy backend transaction manager.
  */
 @SuppressWarnings({"rawtypes", "unchecked"})
+@Slf4j
 public final class ProxyBackendTransactionManager {
     
     private final ProxyDatabaseConnectionManager connection;
@@ -112,45 +114,79 @@ public final class ProxyBackendTransactionManager {
             return;
         }
         DatabaseType databaseType = ProxyContext.getInstance().getContextManager().getDatabaseType();
-        int beforeCommitHookCount = 0;
         try {
-            for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
-                entry.getValue().beforeCommit(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
-                beforeCommitHookCount++;
-            }
-        } finally {
-            if (beforeCommitHookCount < transactionHooks.size()) {
-                callAfterCommitHooks(transactionHooks.keySet().iterator(), beforeCommitHookCount, databaseType);
-            }
-        }
-        try {
-            commitWithAfterCommitHooks(databaseType);
+            callBeforeCommitHooks(databaseType);
+            commitStorage(databaseType);
         } finally {
             clear();
         }
     }
     
-    private void callAfterCommitHooks(final Iterator<ShardingSphereRule> rules, final int hookCount, final DatabaseType databaseType) {
-        if (0 == hookCount) {
-            return;
-        }
-        ShardingSphereRule rule = rules.next();
+    private void callBeforeCommitHooks(final DatabaseType databaseType) throws SQLException {
         try {
-            transactionHooks.get(rule).afterCommit(rule, databaseType, connection.getCachedConnections().values(), transactionContext);
-        } finally {
-            callAfterCommitHooks(rules, hookCount - 1, databaseType);
+            for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
+                entry.getValue().beforeCommit(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
+            }
+            // CHECKSTYLE:OFF
+        } catch (final SQLException | RuntimeException ex) {
+            // CHECKSTYLE:ON
+            rollbackStorage(ex);
+            callAfterRollbackHooks(databaseType, ex);
+            throw ex;
         }
     }
     
-    private void commitWithAfterCommitHooks(final DatabaseType databaseType) throws SQLException {
+    private void rollbackStorage(final Exception cause) {
+        try {
+            if (TransactionType.LOCAL == TransactionUtils.getTransactionType(transactionContext) || null == distributedTransactionManager) {
+                localTransactionManager.rollback();
+            } else {
+                distributedTransactionManager.rollback();
+            }
+            // CHECKSTYLE:OFF
+        } catch (final SQLException | RuntimeException ex) {
+            // CHECKSTYLE:ON
+            cause.addSuppressed(ex);
+        }
+    }
+    
+    private void callAfterRollbackHooks(final DatabaseType databaseType, final Exception cause) {
+        for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
+            try {
+                entry.getValue().afterRollback(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
+                // CHECKSTYLE:OFF
+            } catch (final RuntimeException ex) {
+                // CHECKSTYLE:ON
+                cause.addSuppressed(ex);
+            }
+        }
+    }
+    
+    private void commitStorage(final DatabaseType databaseType) throws SQLException {
         try {
             if (TransactionType.LOCAL == TransactionUtils.getTransactionType(transactionContext) || null == distributedTransactionManager) {
                 localTransactionManager.commit();
             } else {
                 distributedTransactionManager.commit(transactionContext.isExceptionOccur());
             }
-        } finally {
-            callAfterCommitHooks(transactionHooks.keySet().iterator(), transactionHooks.size(), databaseType);
+            // CHECKSTYLE:OFF
+        } catch (final SQLException | RuntimeException ex) {
+            // CHECKSTYLE:ON
+            callAfterRollbackHooks(databaseType, ex);
+            throw ex;
+        }
+        callAfterCommitHooks(databaseType);
+    }
+    
+    private void callAfterCommitHooks(final DatabaseType databaseType) {
+        for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
+            try {
+                entry.getValue().afterCommit(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
+                // CHECKSTYLE:OFF
+            } catch (final RuntimeException ex) {
+                // CHECKSTYLE:ON
+                log.warn("Transaction hook failed after the transaction was committed.", ex);
+            }
         }
     }
     

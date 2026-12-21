@@ -24,6 +24,7 @@ import org.apache.shardingsphere.globalclock.exception.GlobalClockCommitLockTime
 import org.apache.shardingsphere.globalclock.provider.GlobalClockProvider;
 import org.apache.shardingsphere.globalclock.rule.GlobalClockRule;
 import org.apache.shardingsphere.globalclock.rule.constant.GlobalClockOrder;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.session.connection.transaction.TransactionConnectionContext;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.TransactionIsolationLevel;
@@ -77,6 +78,7 @@ public final class GlobalClockTransactionHook implements TransactionHook<GlobalC
         globalClockTransactionExecutor.get().sendSnapshotTimestamp(connections, globalClockProvider.get().getCurrentTimestamp());
     }
     
+    @HighFrequencyInvocation
     @Override
     public void beforeCommit(final GlobalClockRule rule, final DatabaseType databaseType, final Collection<Connection> connections,
                              final TransactionConnectionContext transactionContext) throws SQLException {
@@ -99,6 +101,7 @@ public final class GlobalClockTransactionHook implements TransactionHook<GlobalC
         }
     }
     
+    @HighFrequencyInvocation
     @Override
     public void afterCommit(final GlobalClockRule rule, final DatabaseType databaseType, final Collection<Connection> connections, final TransactionConnectionContext transactionContext) {
         if (!rule.getConfiguration().isEnabled()) {
@@ -119,6 +122,9 @@ public final class GlobalClockTransactionHook implements TransactionHook<GlobalC
     
     @Override
     public void afterRollback(final GlobalClockRule rule, final DatabaseType databaseType, final Collection<Connection> connections, final TransactionConnectionContext transactionContext) {
+        if (rule.getConfiguration().isEnabled()) {
+            rule.getGlobalClockProvider().ifPresent(GlobalClockProvider::unlock);
+        }
     }
     
     @Override
