@@ -17,7 +17,7 @@
 
 package org.apache.shardingsphere.driver.jdbc.core.resultset;
 
-import org.apache.shardingsphere.infra.executor.sql.context.NationalCharacterString;
+import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

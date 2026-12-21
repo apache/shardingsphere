@@ -21,7 +21,7 @@ import com.google.common.base.Preconditions;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.driver.jdbc.unsupported.AbstractUnsupportedGeneratedKeysResultSet;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
-import org.apache.shardingsphere.infra.executor.sql.context.NationalCharacterString;
+import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;

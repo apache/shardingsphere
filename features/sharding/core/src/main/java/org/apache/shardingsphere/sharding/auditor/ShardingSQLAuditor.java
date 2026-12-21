@@ -22,6 +22,7 @@ import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.executor.audit.SQLAuditor;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
+import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.sharding.api.config.strategy.audit.ShardingAuditStrategyConfiguration;
 import org.apache.shardingsphere.sharding.constant.ShardingOrder;
@@ -29,6 +30,8 @@ import org.apache.shardingsphere.sharding.rule.ShardingRule;
 
 import java.util.Collection;
 import java.util.LinkedList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Sharding SQL auditor.
@@ -42,17 +45,18 @@ public final class ShardingSQLAuditor implements SQLAuditor<ShardingRule> {
         if (auditStrategies.isEmpty()) {
             return;
         }
+        List<Object> params = queryContext.getParameters().stream().map(NationalCharacterString::unwrap).collect(Collectors.toList());
         Collection<String> disableAuditNames = new CaseInsensitiveSet<>(queryContext.getHintValueContext().getDisableAuditNames());
         for (ShardingAuditStrategyConfiguration each : auditStrategies) {
-            audit(queryContext, database, rule, each, disableAuditNames);
+            audit(queryContext, database, rule, each, params, disableAuditNames);
         }
     }
     
     private void audit(final QueryContext queryContext, final ShardingSphereDatabase database, final ShardingRule rule,
-                       final ShardingAuditStrategyConfiguration auditStrategy, final Collection<String> disableAuditNames) {
+                       final ShardingAuditStrategyConfiguration auditStrategy, final List<Object> params, final Collection<String> disableAuditNames) {
         for (String each : auditStrategy.getAuditorNames()) {
             if (!auditStrategy.isAllowHintDisable() || !disableAuditNames.contains(each)) {
-                rule.getAuditors().get(each).check(queryContext.getSqlStatementContext(), queryContext.getParameters(), queryContext.getMetaData().getGlobalRuleMetaData(), database);
+                rule.getAuditors().get(each).check(queryContext.getSqlStatementContext(), params, queryContext.getMetaData().getGlobalRuleMetaData(), database);
             }
         }
     }

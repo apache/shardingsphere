@@ -19,6 +19,7 @@ package org.apache.shardingsphere.shadow.route.retriever.dml.table.column.impl;
 
 import org.apache.shardingsphere.infra.binder.context.segment.insert.values.InsertValueContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.InsertStatementContext;
+import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 import org.apache.shardingsphere.shadow.condition.ShadowColumnCondition;
 import org.apache.shardingsphere.shadow.exception.syntax.UnsupportedShadowInsertValueException;
 import org.junit.jupiter.api.Test;
@@ -61,6 +62,31 @@ class ShadowInsertStatementDataSourceMappingsRetrieverTest {
         Collection<ShadowColumnCondition> actual = retriever.getShadowColumnConditions("foo_col");
         Collection<ShadowColumnCondition> expected = Collections.emptyList();
         assertThat(actual, is(expected));
+    }
+    
+    @Test
+    void assertRetrieveWithNationalCharacterStringLiteralShadowValue() {
+        InsertStatementContext sqlStatementContext = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
+        when(sqlStatementContext.getInsertColumnNames()).thenReturn(Arrays.asList("foo_col", "bar_col"));
+        InsertValueContext insertValueContext = mock(InsertValueContext.class);
+        when(insertValueContext.getLiteralValue(0)).thenReturn(Optional.of(new NationalCharacterString("foo")));
+        when(sqlStatementContext.getInsertValueContexts()).thenReturn(Collections.singletonList(insertValueContext));
+        when(sqlStatementContext.getTablesContext().getTableNames()).thenReturn(Collections.singleton("foo_tbl"));
+        ShadowInsertStatementDataSourceMappingsRetriever retriever = new ShadowInsertStatementDataSourceMappingsRetriever(sqlStatementContext);
+        Collection<ShadowColumnCondition> actual = retriever.getShadowColumnConditions("foo_col");
+        Collection<ShadowColumnCondition> expected = Collections.singletonList(new ShadowColumnCondition("foo_tbl", "foo_col", Collections.singletonList("foo")));
+        assertThat(actual, deepEqual(expected));
+    }
+    
+    @Test
+    void assertRetrieveWithNullNationalCharacterStringLiteralShadowValue() {
+        InsertStatementContext sqlStatementContext = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
+        when(sqlStatementContext.getInsertColumnNames()).thenReturn(Arrays.asList("foo_col", "bar_col"));
+        InsertValueContext insertValueContext = mock(InsertValueContext.class);
+        when(insertValueContext.getLiteralValue(0)).thenReturn(Optional.of(new NationalCharacterString(null)));
+        when(sqlStatementContext.getInsertValueContexts()).thenReturn(Collections.singletonList(insertValueContext));
+        ShadowInsertStatementDataSourceMappingsRetriever retriever = new ShadowInsertStatementDataSourceMappingsRetriever(sqlStatementContext);
+        assertThrows(UnsupportedShadowInsertValueException.class, () -> retriever.getShadowColumnConditions("foo_col"));
     }
     
     @Test

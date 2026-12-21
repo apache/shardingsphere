@@ -15,7 +15,7 @@
  * limitations under the License.
  */
 
-package org.apache.shardingsphere.infra.executor.sql.context;
+package org.apache.shardingsphere.infra.parameter;
 
 import org.junit.jupiter.api.Test;
 

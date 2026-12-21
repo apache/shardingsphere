@@ -25,7 +25,7 @@ import org.apache.shardingsphere.encrypt.spi.EncryptAlgorithm;
 import org.apache.shardingsphere.infra.algorithm.core.config.AlgorithmConfiguration;
 import org.apache.shardingsphere.infra.algorithm.core.context.AlgorithmSQLContext;
 import org.apache.shardingsphere.infra.algorithm.cryptographic.core.CryptographicAlgorithmValueUtils;
-import org.apache.shardingsphere.infra.executor.sql.context.NationalCharacterString;
+import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;

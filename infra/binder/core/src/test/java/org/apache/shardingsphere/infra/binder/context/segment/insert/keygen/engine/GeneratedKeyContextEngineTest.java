@@ -24,6 +24,7 @@ import org.apache.shardingsphere.infra.binder.context.segment.insert.values.Inse
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
+import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.assignment.InsertValuesSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
@@ -86,6 +87,34 @@ class GeneratedKeyContextEngineTest {
                 .createGenerateKeyContext(new CaseInsensitiveMap<>(Collections.singletonMap("id", 0)), Collections.singletonList(insertValueContext), Collections.singletonList(1));
         assertTrue(actual.isPresent());
         assertThat(actual.get().getGeneratedValues().size(), is(1));
+    }
+    
+    @Test
+    void assertCreateGenerateKeyContextWithNullNationalCharacterStringParameter() {
+        InsertStatement insertStatement = createInsertStatement();
+        List<InsertValueContext> insertValueContexts =
+                Collections.singletonList(new InsertValueContext(Collections.singletonList(new ParameterMarkerExpressionSegment(1, 2, 0)), Collections.emptyList(), 0));
+        Optional<GeneratedKeyContext> actual = new GeneratedKeyContextEngine(insertStatement, schema)
+                .createGenerateKeyContext(Collections.singletonMap("id", 0), insertValueContexts, Collections.singletonList(new NationalCharacterString(null)));
+        assertTrue(actual.isPresent());
+        assertTrue(actual.get().getGeneratedValues().isEmpty());
+    }
+    
+    @Test
+    void assertCreateGenerateKeyContextWithNationalCharacterStringParameter() {
+        InsertStatement insertStatement = createInsertStatement();
+        List<InsertValueContext> insertValueContexts =
+                Collections.singletonList(new InsertValueContext(Collections.singletonList(new ParameterMarkerExpressionSegment(1, 2, 0)), Collections.emptyList(), 0));
+        Optional<GeneratedKeyContext> actual = new GeneratedKeyContextEngine(insertStatement, schema)
+                .createGenerateKeyContext(Collections.singletonMap("id", 0), insertValueContexts, Collections.singletonList(new NationalCharacterString("1")));
+        assertTrue(actual.isPresent());
+        assertThat(actual.get().getGeneratedValues().iterator().next(), is("1"));
+    }
+    
+    private InsertStatement createInsertStatement() {
+        return InsertStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_tbl"))))
+                .insertColumns(new InsertColumnsSegment(0, 0, Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("id")))))
+                .values(Collections.singletonList(new InsertValuesSegment(0, 0, Collections.singletonList(new ParameterMarkerExpressionSegment(1, 2, 0))))).build();
     }
     
     @Test
