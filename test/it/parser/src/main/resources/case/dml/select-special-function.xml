@@ -7829,6 +7829,62 @@
         </from>
     </select>
 
+    <select sql-case-id="select_regexp_split_to_table">
+        <projections start-index="7" stop-index="49">
+            <expression-projection text="regexp_split_to_table('hello world', '\s+')" start-index="7" stop-index="49">
+                <expr>
+                    <function function-name="regexp_split_to_table" text="regexp_split_to_table('hello world', '\s+')" start-index="7" stop-index="49">
+                        <parameter>
+                            <literal-expression value="hello world" start-index="29" stop-index="41" />
+                        </parameter>
+                        <parameter>
+                            <literal-expression value="\s+" start-index="44" stop-index="48" />
+                        </parameter>
+                    </function>
+                </expr>
+            </expression-projection>
+        </projections>
+    </select>
+
+    <select sql-case-id="select_from_regexp_split_to_table">
+        <projections start-index="7" stop-index="9">
+            <column-projection name="foo" start-index="7" stop-index="9" />
+        </projections>
+        <from start-index="16" stop-index="73">
+            <function-table start-index="16" stop-index="73" table-alias="foo">
+                <table-function function-name="regexp_split_to_table" text="regexp_split_to_table('the quick brown fox', '\s+')" start-index="16" stop-index="66">
+                    <function-parameter>
+                        <literal-expression value="the quick brown fox" start-index="38" stop-index="58" />
+                    </function-parameter>
+                    <function-parameter>
+                        <literal-expression value="\s+" start-index="61" stop-index="65" />
+                    </function-parameter>
+                </table-function>
+            </function-table>
+        </from>
+    </select>
+
+    <select sql-case-id="select_regexp_split_to_table_with_column">
+        <projections start-index="7" stop-index="60">
+            <column-projection name="order_id" start-index="7" stop-index="14" />
+            <expression-projection text="regexp_split_to_table(status, ',')" alias="status" start-index="17" stop-index="60">
+                <expr>
+                    <function function-name="regexp_split_to_table" text="regexp_split_to_table(status, ',')" start-index="17" stop-index="50">
+                        <parameter>
+                            <column name="status" start-index="39" stop-index="44" />
+                        </parameter>
+                        <parameter>
+                            <literal-expression value="," start-index="47" stop-index="49" />
+                        </parameter>
+                    </function>
+                </expr>
+            </expression-projection>
+        </projections>
+        <from>
+            <simple-table name="t_order" start-index="67" stop-index="73" />
+        </from>
+    </select>
+
 
     <select sql-case-id="select_postgresql_json_value_returning_typmod" parameters="1">
         <projections start-index="7" stop-index="48">
