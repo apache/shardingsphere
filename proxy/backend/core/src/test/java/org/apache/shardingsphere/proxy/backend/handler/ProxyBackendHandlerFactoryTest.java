@@ -46,6 +46,8 @@ import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.handler.admin.DatabaseAdminProxyBackendHandlerFactory;
 import org.apache.shardingsphere.proxy.backend.handler.data.DatabaseProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.handler.data.DatabaseProxyBackendHandlerFactory;
+import org.apache.shardingsphere.proxy.backend.handler.data.type.DatabaseLockBackendHandler;
+import org.apache.shardingsphere.proxy.backend.handler.data.type.DatabaseUnlockBackendHandler;
 import org.apache.shardingsphere.proxy.backend.handler.data.type.UnicastDatabaseProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.handler.database.type.CreateDatabaseProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.handler.database.type.DropDatabaseProxyBackendHandler;
@@ -94,6 +96,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -179,6 +182,56 @@ class ProxyBackendHandlerFactoryTest {
         SQLStatement sqlStatement = ProxySQLComQueryParser.parse(sql, databaseType, connectionSession);
         ProxyBackendHandler actual = ProxyBackendHandlerFactory.newInstance(databaseType, sql, sqlStatement, connectionSession, new HintValueContext());
         assertThat(caseName, actual, isA(expectedHandlerType));
+    }
+    
+    @Test
+    void assertNewInstanceWithLockTable() throws SQLException {
+        String sql = "LOCK TABLES t_order READ";
+        SQLStatement sqlStatement = ProxySQLComQueryParser.parse(sql, databaseType, connectionSession);
+        ProxyBackendHandler actual = ProxyBackendHandlerFactory.newInstance(databaseType, sql, sqlStatement, connectionSession, new HintValueContext());
+        assertThat(actual, isA(DatabaseLockBackendHandler.class));
+    }
+    
+    @Test
+    void assertNewInstanceWithUnlockTableWhenTableLocked() throws SQLException {
+        when(connectionSession.getTransactionStatus().isTableLocked()).thenReturn(true);
+        String sql = "UNLOCK TABLES";
+        SQLStatement sqlStatement = ProxySQLComQueryParser.parse(sql, databaseType, connectionSession);
+        ProxyBackendHandler actual = ProxyBackendHandlerFactory.newInstance(databaseType, sql, sqlStatement, connectionSession, new HintValueContext());
+        assertThat(actual, isA(DatabaseUnlockBackendHandler.class));
+    }
+    
+    @Test
+    void assertNewInstanceWithUnlockTableWhenTableNotLocked() throws SQLException {
+        String sql = "UNLOCK TABLES";
+        SQLStatement sqlStatement = ProxySQLComQueryParser.parse(sql, databaseType, connectionSession);
+        ProxyBackendHandler actual = ProxyBackendHandlerFactory.newInstance(databaseType, sql, sqlStatement, connectionSession, new HintValueContext());
+        assertThat(actual, isA(DatabaseUnlockBackendHandler.class));
+    }
+    
+    @Test
+    void assertNewInstanceWithUnlockInstanceWhenTableLocked() throws SQLException {
+        when(connectionSession.getTransactionStatus().isTableLocked()).thenReturn(true);
+        String sql = "UNLOCK INSTANCE";
+        SQLStatement sqlStatement = ProxySQLComQueryParser.parse(sql, databaseType, connectionSession);
+        DatabaseProxyBackendHandler expected = mock(DatabaseProxyBackendHandler.class);
+        try (MockedStatic<DatabaseProxyBackendHandlerFactory> databaseFactory = mockStatic(DatabaseProxyBackendHandlerFactory.class)) {
+            databaseFactory.when(() -> DatabaseProxyBackendHandlerFactory.newInstance(any(), any(), anyBoolean())).thenReturn(expected);
+            ProxyBackendHandler actual = ProxyBackendHandlerFactory.newInstance(databaseType, sql, sqlStatement, connectionSession, new HintValueContext());
+            assertThat(actual, is(expected));
+        }
+    }
+    
+    @Test
+    void assertNewInstanceWithLockInstanceForBackup() throws SQLException {
+        String sql = "LOCK INSTANCE FOR BACKUP";
+        SQLStatement sqlStatement = ProxySQLComQueryParser.parse(sql, databaseType, connectionSession);
+        DatabaseProxyBackendHandler expected = mock(DatabaseProxyBackendHandler.class);
+        try (MockedStatic<DatabaseProxyBackendHandlerFactory> databaseFactory = mockStatic(DatabaseProxyBackendHandlerFactory.class)) {
+            databaseFactory.when(() -> DatabaseProxyBackendHandlerFactory.newInstance(any(), any(), anyBoolean())).thenReturn(expected);
+            ProxyBackendHandler actual = ProxyBackendHandlerFactory.newInstance(databaseType, sql, sqlStatement, connectionSession, new HintValueContext());
+            assertThat(actual, is(expected));
+        }
     }
     
     @ParameterizedTest(name = "{0}")

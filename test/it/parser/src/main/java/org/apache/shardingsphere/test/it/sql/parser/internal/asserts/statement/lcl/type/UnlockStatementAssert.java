@@ -23,6 +23,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.lcl.Un
 import org.apache.shardingsphere.test.it.sql.parser.internal.asserts.SQLCaseAssertContext;
 import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.statement.tcl.UnlockStatementTestCase;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
+
 /**
  * Unlock statement assert.
  */
@@ -37,5 +40,6 @@ public final class UnlockStatementAssert {
      * @param expected expected unlock statement test case
      */
     public static void assertIs(final SQLCaseAssertContext assertContext, final UnlockStatement actual, final UnlockStatementTestCase expected) {
+        assertThat(actual.isInstanceLock(), is(expected.isInstance()));
     }
 }

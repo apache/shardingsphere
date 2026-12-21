@@ -83,6 +83,8 @@ import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeaderBuilder;
 import org.apache.shardingsphere.proxy.backend.response.header.query.QueryResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResponseHeader;
+import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
+import org.apache.shardingsphere.proxy.backend.session.transaction.TransactionStatus;
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
 import org.apache.shardingsphere.sql.parser.engine.api.CacheOption;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.cursor.CursorNameSegment;
@@ -1157,12 +1159,47 @@ class StandardDatabaseProxyConnectorTest {
         }
     }
     
+    @Test
+    void assertConstructWithoutTablesWhenTableLocked() {
+        mockTableLocked();
+        SQLStatementContext sqlStatementContext = createSQLStatementContext(new SQLStatement(databaseType));
+        createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(sqlStatementContext, mockDatabase()));
+        verify(databaseConnectionManager).setUnlockedDataSourceAllowed(true);
+    }
+    
+    @Test
+    void assertConstructWithTablesWhenTableLocked() {
+        mockTableLocked();
+        SQLStatementContext sqlStatementContext = createSQLStatementContext(new SQLStatement(databaseType));
+        when(sqlStatementContext.getTablesContext().getSimpleTables()).thenReturn(Collections.singleton(mock(SimpleTableSegment.class)));
+        createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(sqlStatementContext, mockDatabase()));
+        verify(databaseConnectionManager).setUnlockedDataSourceAllowed(false);
+    }
+    
+    @Test
+    void assertConstructWithoutTablesWhenNotTableLocked() {
+        SQLStatementContext sqlStatementContext = createSQLStatementContext(new SQLStatement(databaseType));
+        createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(sqlStatementContext, mockDatabase()));
+        verify(databaseConnectionManager).setUnlockedDataSourceAllowed(false);
+    }
+    
+    private void mockTableLocked() {
+        ConnectionSession connectionSession = mock(ConnectionSession.class, RETURNS_DEEP_STUBS);
+        TransactionStatus transactionStatus = new TransactionStatus();
+        transactionStatus.setTableLocked(true);
+        when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
+        when(connectionSession.getCurrentDatabaseName()).thenReturn("foo_db");
+        when(connectionSession.getUsedDatabaseName()).thenReturn("foo_db");
+        when(databaseConnectionManager.getConnectionSession()).thenReturn(connectionSession);
+    }
+    
     private SQLStatementContext createSQLStatementContext(final SQLStatement sqlStatement) {
         SQLStatementContext result = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
         when(result.getSqlStatement()).thenReturn(sqlStatement);
         when(result.getTablesContext().getDatabaseNames()).thenReturn(Collections.emptyList());
         when(result.getTablesContext().getSchemaNames()).thenReturn(Collections.emptyList());
         when(result.getTablesContext().getTableNames()).thenReturn(Collections.emptyList());
+        when(result.getTablesContext().getSimpleTables()).thenReturn(Collections.emptyList());
         return result;
     }
     

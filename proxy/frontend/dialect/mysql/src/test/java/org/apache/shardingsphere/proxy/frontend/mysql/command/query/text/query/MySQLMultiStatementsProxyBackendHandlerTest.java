@@ -42,6 +42,7 @@ import org.apache.shardingsphere.proxy.backend.response.header.ResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.update.MultiStatementsUpdateResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResponseHeader;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
+import org.apache.shardingsphere.proxy.backend.session.transaction.TransactionStatus;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.apache.shardingsphere.sqltranslator.rule.SQLTranslatorRule;
@@ -73,6 +74,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
@@ -104,6 +106,18 @@ class MySQLMultiStatementsProxyBackendHandlerTest {
         assertThat(responseHeader.getUpdateCount(), is(1L));
         assertThat(responseHeader.getLastInsertId(), is(0L));
         assertThat(responseHeader.getSqlStatement(), is(expectedStatement));
+    }
+    
+    @Test
+    void assertExecuteRefreshesUnlockedDataSourceAllowed() throws SQLException {
+        ContextManager contextManager = mockContextManager();
+        initBackendExecutorContext(contextManager);
+        ConnectionSession connectionSession = mockConnectionSession();
+        TransactionStatus transactionStatus = new TransactionStatus();
+        transactionStatus.setTableLocked(true);
+        when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
+        new MySQLMultiStatementsProxyBackendHandler(connectionSession, mock(UpdateStatement.class), "UPDATE t SET v=v+1 WHERE id=1;UPDATE t SET v=v+1 WHERE id=2").execute();
+        verify(connectionSession.getDatabaseConnectionManager()).setUnlockedDataSourceAllowed(false);
     }
     
     @Test
