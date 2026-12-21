@@ -246,4 +246,6 @@
     <sql-case id="insert_postgresql_finalize_identifier" value="INSERT INTO finalize (finalize) VALUES (?)" db-types="PostgreSQL" />
     <sql-case id="insert_postgresql_normalize_identifier" value="INSERT INTO normalize (normalize) VALUES (?)" db-types="PostgreSQL" />
     <sql-case id="insert_postgresql_date_on_conflict" value="INSERT INTO foo_state (date, state, generation, sub_generation) VALUES (?, ?, ?, ?) ON CONFLICT (date, sub_generation) DO UPDATE SET state = EXCLUDED.state, generation = EXCLUDED.generation;" db-types="PostgreSQL" />
+    <sql-case id="insert_overriding_user_value" value="INSERT INTO t_order (id) OVERRIDING USER VALUE VALUES (1)" db-types="PostgreSQL" case-types="Literal" />
+    <sql-case id="insert_overriding_system_value" value="INSERT INTO t_order (id) OVERRIDING SYSTEM VALUE VALUES (1)" db-types="PostgreSQL" case-types="Literal" />
 </sql-cases>

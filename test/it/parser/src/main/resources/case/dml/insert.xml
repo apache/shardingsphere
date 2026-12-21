@@ -6531,4 +6531,30 @@
             </assignment>
         </on-duplicate-key-columns>
     </insert>
+    <insert sql-case-id="insert_overriding_user_value" identity-override="USER">
+        <table name="t_order" start-index="12" stop-index="18" />
+        <columns start-index="20" stop-index="23">
+            <column name="id" start-index="21" stop-index="22" />
+        </columns>
+        <values>
+            <value>
+                <assignment-value>
+                    <literal-expression value="1" start-index="55" stop-index="55" />
+                </assignment-value>
+            </value>
+        </values>
+    </insert>
+    <insert sql-case-id="insert_overriding_system_value" identity-override="SYSTEM">
+        <table name="t_order" start-index="12" stop-index="18" />
+        <columns start-index="20" stop-index="23">
+            <column name="id" start-index="21" stop-index="22" />
+        </columns>
+        <values>
+            <value>
+                <assignment-value>
+                    <literal-expression value="1" start-index="57" stop-index="57" />
+                </assignment-value>
+            </value>
+        </values>
+    </insert>
 </sql-parser-test-cases>

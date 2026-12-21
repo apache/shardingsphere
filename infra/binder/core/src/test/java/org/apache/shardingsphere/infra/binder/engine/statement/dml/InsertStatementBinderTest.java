@@ -144,11 +144,13 @@ class InsertStatementBinderTest {
         insertStatement.addParameterMarkers(Collections.singletonList(parameterMarker));
         insertStatement.getVariableNames().add("foo_variable");
         insertStatement.getComments().add(comment);
+        insertStatement.setIdentityOverride(InsertStatement.IdentityOverride.SYSTEM);
         InsertStatement actual = new InsertStatementBinder().bind(insertStatement, new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(), insertStatement));
         assertThat(actual.getParameterMarkers(), contains(parameterMarker));
         assertThat(actual.getParameterCount(), is(1));
         assertThat(actual.getVariableNames(), contains("foo_variable"));
         assertThat(actual.getComments(), contains(comment));
+        assertThat(actual.getIdentityOverride(), is(InsertStatement.IdentityOverride.SYSTEM));
     }
     
     @Test
