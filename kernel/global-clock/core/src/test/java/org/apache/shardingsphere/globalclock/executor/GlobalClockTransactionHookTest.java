@@ -166,6 +166,14 @@ class GlobalClockTransactionHookTest {
     }
     
     @Test
+    void assertBeforeCommitWhenExceptionOccurred() throws SQLException {
+        when(rule.getConfiguration().isEnabled()).thenReturn(true);
+        when(transactionContext.isExceptionOccur()).thenReturn(true);
+        transactionHook.beforeCommit(rule, databaseType, Collections.emptyList(), transactionContext);
+        verify(rule, never()).getGlobalClockProvider();
+    }
+    
+    @Test
     void assertBeforeCommitWhenLockTimeout() throws SQLException {
         when(rule.getConfiguration().isEnabled()).thenReturn(true);
         when(rule.getGlobalClockProvider()).thenReturn(Optional.of(globalClockProvider));
@@ -235,7 +243,7 @@ class GlobalClockTransactionHookTest {
     @Test
     void assertAfterRollbackWhenDisabledGlobalClockRule() {
         transactionHook.afterRollback(rule, databaseType, Collections.emptyList(), transactionContext);
-        verify(globalClockProvider, never()).unlock();
+        verify(rule, never()).getGlobalClockProvider();
     }
     
     @Test

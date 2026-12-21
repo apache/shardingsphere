@@ -222,7 +222,7 @@ class ProxyBackendTransactionManagerTest {
     }
     
     @Test
-    void assertRollbackLocalTransactionAfterBeforeCommitFailed() throws SQLException {
+    void assertCommitWhenLocalBeforeCommitFailed() throws SQLException {
         ProxyBackendTransactionManager transactionManager = createTransactionManagerWithFailedBeforeCommit(TransactionType.LOCAL);
         assertThrows(SQLException.class, transactionManager::commit);
         verify(localTransactionManager).rollback();
@@ -245,7 +245,7 @@ class ProxyBackendTransactionManagerTest {
     }
     
     @Test
-    void assertRollbackXATransactionAfterBeforeCommitFailed() throws SQLException {
+    void assertCommitWhenXABeforeCommitFailed() throws SQLException {
         ProxyBackendTransactionManager transactionManager = createTransactionManagerWithFailedBeforeCommit(TransactionType.XA);
         assertThrows(SQLException.class, transactionManager::commit);
         verify(distributedTransactionManager).rollback();
@@ -532,7 +532,8 @@ class ProxyBackendTransactionManagerTest {
         return Stream.of(
                 Arguments.of("Local commit with hook", TransactionType.LOCAL, false, false, true, false),
                 Arguments.of("Local rollback-only commit with hook", TransactionType.LOCAL, false, true, true, false),
-                Arguments.of("Distributed commit with hook", TransactionType.XA, true, true, true, true),
+                Arguments.of("Distributed commit with hook", TransactionType.XA, true, false, true, true),
+                Arguments.of("Distributed rollback-only commit with hook", TransactionType.XA, true, true, true, true),
                 Arguments.of("XA fallback commit uses local manager", TransactionType.XA, false, false, false, false));
     }
     

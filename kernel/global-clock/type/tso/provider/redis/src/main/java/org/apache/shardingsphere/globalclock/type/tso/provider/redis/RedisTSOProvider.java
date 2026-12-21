@@ -42,7 +42,8 @@ import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Redis TSO provider.
- * The commit lock is a Redis lease, so a holder that stops for longer than the lease between reading the commit timestamp and committing can share that timestamp with the next holder.
+ * The commit lock is a Redis lease. A holder that stops for longer than the lease between reading the commit timestamp and committing
+ * can commit with that timestamp after the next holder committed with a later one.
  * Redis calls on the commit path use a separate connection pool and are bounded by {@code timeoutInterval}, not by the lock timeout.
  */
 @Slf4j
