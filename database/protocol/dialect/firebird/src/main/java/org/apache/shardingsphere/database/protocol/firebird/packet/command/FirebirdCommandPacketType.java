@@ -17,10 +17,12 @@
 
 package org.apache.shardingsphere.database.protocol.firebird.packet.command;
 
-import com.google.common.base.Preconditions;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnsupportedCommandException;
 import org.apache.shardingsphere.database.protocol.packet.command.CommandPacketType;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -131,7 +133,7 @@ public enum FirebirdCommandPacketType implements CommandPacketType {
     TRANSACT(79),
     TRANSACT_RESPONSE(80),
     
-    DRDATABASE(81),
+    DROP_DATABASE(81),
     
     SERVICE_ATTACH(82),
     SERVICE_DETACH(83),
@@ -198,9 +200,10 @@ public enum FirebirdCommandPacketType implements CommandPacketType {
      * @param value integer value
      * @return command packet type enum
      */
+    @HighFrequencyInvocation
     public static FirebirdCommandPacketType valueOf(final int value) {
         FirebirdCommandPacketType result = FIREBIRD_COMMAND_PACKET_TYPE_CACHE.get(value);
-        Preconditions.checkNotNull(result, "Cannot find '%s' in command packet type", value);
+        ShardingSpherePreconditions.checkNotNull(result, () -> UnsupportedCommandException.forCommandPacketType(value));
         return result;
     }
 }
