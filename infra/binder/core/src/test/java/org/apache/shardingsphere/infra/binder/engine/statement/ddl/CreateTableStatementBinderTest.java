@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.infra.binder.engine.statement.ddl;
 
+import com.google.common.collect.Iterables;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.binder.engine.statement.SQLStatementBinderContext;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
@@ -104,6 +105,37 @@ class CreateTableStatementBinderTest {
         assertTrue(actual.getTable().getTableName().getTableBoundInfo().isPresent());
         assertThat(actual.getTable().getTableName().getTableBoundInfo().get().getOriginalDatabase().getValue(), is("sharding_db"));
         assertThat(actual.getTable().getTableName().getTableBoundInfo().get().getOriginalSchema().getValue(), is("ds_sharding_db"));
+    }
+    
+    @Test
+    void assertBindCreateTableWithParentInAnotherSchema() {
+        DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+        IdentifierValue databaseName = new IdentifierValue("sharding_db");
+        IdentifierValue targetSchemaName = new IdentifierValue("foo_target");
+        IdentifierValue parentSchemaName = new IdentifierValue("foo_parent");
+        IdentifierValue tableName = new IdentifierValue("foo_table");
+        ShardingSphereSchema targetSchema = mock(ShardingSphereSchema.class);
+        ShardingSphereSchema parentSchema = mock(ShardingSphereSchema.class);
+        when(parentSchema.getName()).thenReturn("foo_parent");
+        when(parentSchema.containsTable(tableName)).thenReturn(true);
+        when(parentSchema.getTable(tableName)).thenReturn(mock(ShardingSphereTable.class));
+        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
+        when(database.containsSchema(targetSchemaName)).thenReturn(true);
+        when(database.getSchema(targetSchemaName)).thenReturn(targetSchema);
+        when(database.containsSchema(parentSchemaName)).thenReturn(true);
+        when(database.getSchema(parentSchemaName)).thenReturn(parentSchema);
+        ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class);
+        when(metaData.containsDatabase(databaseName)).thenReturn(true);
+        when(metaData.getDatabase(databaseName)).thenReturn(database);
+        CreateTableStatement statement = CreateTableStatement.builder().databaseType(databaseType)
+                .table(new SimpleTableSegment(new TableNameSegment(0, 0, tableName))).build();
+        statement.getParentTables().add(new SimpleTableSegment(new TableNameSegment(1, 1, tableName)));
+        statement.setSessionTemporary(true);
+        CreateTableStatement actual = new CreateTableStatementBinder().bind(statement, new SQLStatementBinderContext(
+                metaData, "sharding_db", new HintValueContext(), statement, Arrays.asList(targetSchemaName, parentSchemaName)));
+        assertThat(actual.getTable().getTableName().getTableBoundInfo().get().getOriginalSchema(), is(targetSchemaName));
+        assertThat(Iterables.getOnlyElement(actual.getParentTables()).getTableName().getTableBoundInfo().get().getOriginalSchema(), is(parentSchemaName));
+        assertTrue(actual.isSessionTemporary());
     }
     
     private CreateTableStatement createCreateTableAsSelectStatement() {

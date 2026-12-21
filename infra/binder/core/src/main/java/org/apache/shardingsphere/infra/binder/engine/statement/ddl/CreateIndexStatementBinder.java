@@ -63,6 +63,7 @@ public final class CreateIndexStatementBinder implements SQLStatementBinder<Crea
                 .comment(sqlStatement.getComment())
                 .build();
         SQLStatementCopyUtils.copyAttributes(sqlStatement, result);
+        result.setUnique(sqlStatement.isUnique());
         return result;
     }
 }

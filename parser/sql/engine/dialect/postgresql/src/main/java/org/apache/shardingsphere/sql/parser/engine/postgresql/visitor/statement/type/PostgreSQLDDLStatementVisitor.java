@@ -71,6 +71,7 @@ import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.Al
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.AlterUserMappingContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.AlterViewContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.AnyNameContext;
+import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.BExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.BackwardAllContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.BackwardContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.BackwardCountContext;
@@ -125,6 +126,7 @@ import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.Cr
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.CursorNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.DeallocateContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.DeclareContext;
+import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.DefaultComparisonContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.DiscardContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.DropAccessMethodContext;
 import org.apache.shardingsphere.sql.parser.autogen.PostgreSQLStatementParser.DropAggregateContext;
@@ -440,6 +442,14 @@ public final class PostgreSQLDDLStatementVisitor extends PostgreSQLStatementVisi
             result.addParameterMarkers(result.getExecuteStatement().get().getParameterMarkers());
         }
         appendExpressionColumns(ctx, result.getColumnReferences());
+        result.setSessionTemporary(null != ctx.createTableSpecification().TEMP() || null != ctx.createTableSpecification().TEMPORARY());
+        result.setUnlogged(null != ctx.createTableSpecification().UNLOGGED());
+        if (null != ctx.qualifiedName()) {
+            result.getParentTables().add((SimpleTableSegment) visit(ctx.qualifiedName()));
+        }
+        if (null != ctx.inheritClause() && null != ctx.inheritClause().tableNames()) {
+            result.getParentTables().addAll(((CollectionValue<SimpleTableSegment>) visit(ctx.inheritClause().tableNames())).getValue());
+        }
         return result;
     }
     
@@ -518,7 +528,23 @@ public final class PostgreSQLDDLStatementVisitor extends PostgreSQLStatementVisi
                 }
             }
         }
-        return result.build();
+        return buildAlterTableStatement(result, ctx.alterDefinitionClause());
+    }
+    
+    private AlterTableStatement buildAlterTableStatement(final AlterTableStatement.AlterTableStatementBuilder builder, final AlterDefinitionClauseContext clause) {
+        AlterTableStatement result = builder.build();
+        if (null != clause && null != clause.partitionCmd()) {
+            result.setPartitionMembershipChange(true);
+            result.getPartitionMembershipTables().add((SimpleTableSegment) visit(clause.partitionCmd().qualifiedName()));
+        }
+        if (null != clause && null != clause.alterTableActions()) {
+            for (AlterTableActionContext each : clause.alterTableActions().alterTableAction()) {
+                if (null != each.UNLOGGED()) {
+                    result.setSetUnlogged(true);
+                }
+            }
+        }
+        return result;
     }
     
     @Override
@@ -691,9 +717,24 @@ public final class PostgreSQLDDLStatementVisitor extends PostgreSQLStatementVisi
         boolean isPrimaryKey = ctx.columnConstraint().stream().anyMatch(each -> null != each.columnConstraintOption() && null != each.columnConstraintOption().primaryKey());
         boolean isNotNull = ctx.columnConstraint().stream().anyMatch(each -> null != each.columnConstraintOption().NOT() && null != each.columnConstraintOption().NULL());
         ColumnDefinitionSegment result = new ColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), column, dataType, isPrimaryKey, isNotNull, getText(ctx));
+        String typeName = dataType.getDataTypeName();
+        result.setSequenceGenerated("SERIAL".equalsIgnoreCase(typeName) || "BIGSERIAL".equalsIgnoreCase(typeName) || "SMALLSERIAL".equalsIgnoreCase(typeName)
+                || "SERIAL2".equalsIgnoreCase(typeName) || "SERIAL4".equalsIgnoreCase(typeName) || "SERIAL8".equalsIgnoreCase(typeName));
         for (ColumnConstraintContext each : ctx.columnConstraint()) {
             if (null != each.columnConstraintOption().tableName()) {
                 result.getReferencedTables().add((SimpleTableSegment) visit(each.columnConstraintOption().tableName()));
+            }
+            if (null != each.columnConstraintOption().defaultExpr()) {
+                Collection<ExpressionSegment> expressions = new ArrayList<>();
+                for (DefaultComparisonContext comparison : each.columnConstraintOption().defaultExpr().defaultComparison()) {
+                    for (BExprContext operand : comparison.bExpr()) {
+                        expressions.add((ExpressionSegment) visit(operand));
+                    }
+                }
+                result.setDefaultValueExpressions(expressions);
+            }
+            if (null != each.columnConstraintOption().IDENTITY()) {
+                result.setSequenceGenerated(true);
             }
         }
         return result;
@@ -764,7 +805,12 @@ public final class PostgreSQLDDLStatementVisitor extends PostgreSQLStatementVisi
         DataTypeSegment dataType = null == ctx.dataType() ? null : (DataTypeSegment) visit(ctx.dataType());
         boolean isNotNull = null != ctx.SET() && null != ctx.NOT() && null != ctx.NULL();
         ColumnDefinitionSegment columnDefinition = new ColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), column, dataType, false, isNotNull, getText(ctx));
-        return new ModifyColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), columnDefinition);
+        ModifyColumnDefinitionSegment result = new ModifyColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), columnDefinition);
+        result.setDropNotNull(null != ctx.DROP() && null != ctx.NOT() && null != ctx.NULL());
+        if (null != ctx.USING() || null != ctx.EXPRESSION()) {
+            result.setTypeConversionExpression((ExpressionSegment) visit(ctx.aExpr()));
+        }
+        return result;
     }
     
     @Override
@@ -791,7 +837,7 @@ public final class PostgreSQLDDLStatementVisitor extends PostgreSQLStatementVisi
     public ASTNode visitTruncateTable(final TruncateTableContext ctx) {
         Collection<SimpleTableSegment> tables = new ArrayList<>(ctx.relationExprList().relationExpr().size());
         for (RelationExprContext each : ctx.relationExprList().relationExpr()) {
-            tables.add((SimpleTableSegment) visit(each.qualifiedName()));
+            tables.add(getRelationTable(each));
         }
         return new TruncateStatement(getDatabaseType(), tables, Collections.emptyList());
     }
@@ -833,6 +879,7 @@ public final class PostgreSQLDDLStatementVisitor extends PostgreSQLStatementVisi
                 .anonymousIndexStartIndex(null == ctx.indexName() ? ctx.ON().getSymbol().getStartIndex() - 1 : null)
                 .build();
         appendExpressionColumns(ctx, result.getColumnReferences());
+        result.setUnique(null != ctx.createIndexSpecification().UNIQUE());
         return result;
     }
     

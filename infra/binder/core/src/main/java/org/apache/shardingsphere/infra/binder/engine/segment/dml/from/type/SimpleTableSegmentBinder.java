@@ -113,6 +113,9 @@ public final class SimpleTableSegmentBinder {
         TableNameSegment tableNameSegment = new TableNameSegment(segment.getTableName().getStartIndex(), segment.getTableName().getStopIndex(), tableName);
         tableNameSegment.setTableBoundInfo(new TableSegmentBoundInfo(databaseName, schemaName.orElse(null)));
         SimpleTableSegment result = new SimpleTableSegment(tableNameSegment);
+        result.setOnlyRange(segment.getOnlyRange());
+        result.setExplicitInheritanceStopIndex(segment.getExplicitInheritanceStopIndex());
+        result.setTableSampleRange(segment.getTableSampleRange());
         segment.getOwner().ifPresent(result::setOwner);
         segment.getAliasSegment().ifPresent(result::setAlias);
         segment.getAt().ifPresent(result::setAt);
@@ -184,8 +187,8 @@ public final class SimpleTableSegmentBinder {
         }
         if (dialectDatabaseMetaData.getSchemaOption().getDefaultSchema().isPresent()) {
             ShardingSphereDatabase database = binderContext.getMetaData().getDatabase(databaseName);
-            if (binderContext.getSqlStatement() instanceof CreateTableStatement || binderContext.getSqlStatement() instanceof CreateViewStatement
-                    || binderContext.getSqlStatement() instanceof CreateIndexStatement) {
+            if (binderContext.getSqlStatement() instanceof CreateTableStatement && !isCreateTableParent(binderContext, segment)
+                    || binderContext.getSqlStatement() instanceof CreateViewStatement || binderContext.getSqlStatement() instanceof CreateIndexStatement) {
                 return getCreateSchemaName(database, getDefaultSchemaName(database, binderContext.getCurrentSchema()));
             }
             Optional<IdentifierValue> result = findSchemaIdentifierByTableName(database, segment.getTableName().getIdentifier(), binderContext.getCurrentSchema());
@@ -294,6 +297,9 @@ public final class SimpleTableSegmentBinder {
         TableNameSegment tableNameSegment = new TableNameSegment(segment.getTableName().getStartIndex(), segment.getTableName().getStopIndex(), originalTableName);
         tableNameSegment.setTableBoundInfo(new TableSegmentBoundInfo(databaseName, resolvedSchemaName));
         SimpleTableSegment result = new SimpleTableSegment(tableNameSegment);
+        result.setOnlyRange(segment.getOnlyRange());
+        result.setExplicitInheritanceStopIndex(segment.getExplicitInheritanceStopIndex());
+        result.setTableSampleRange(segment.getTableSampleRange());
         fromTableOwner.ifPresent(result::setOwner);
         result.setAlias(segment.getAliasSegment().orElseGet(() -> new AliasSegment(segment.getTableName().getStartIndex(), segment.getTableName().getStopIndex(), tableName)));
         segment.getAt().ifPresent(result::setAt);
@@ -332,7 +338,8 @@ public final class SimpleTableSegmentBinder {
             return;
         }
         // TODO refactor table exists check with spi @duanzhengqiang
-        if (binderContext.getSqlStatement() instanceof CreateTableStatement && isCreateTable(((CreateTableStatement) binderContext.getSqlStatement()).getTable(), tableNameValue)) {
+        if (binderContext.getSqlStatement() instanceof CreateTableStatement && !isCreateTableParent(binderContext, segment)
+                && isCreateTable(((CreateTableStatement) binderContext.getSqlStatement()).getTable(), tableNameValue)) {
             ShardingSpherePreconditions.checkState(binderContext.getHintValueContext().isSkipMetadataValidate()
                     || ((CreateTableStatement) binderContext.getSqlStatement()).isIfNotExists() || null == schema || !schema.containsTable(tableName),
                     () -> new TableExistsException(tableNameValue));
@@ -388,6 +395,10 @@ public final class SimpleTableSegmentBinder {
             return;
         }
         ShardingSpherePreconditions.checkState(null != schema && schema.containsTable(tableName), () -> new TableNotFoundException(tableNameValue));
+    }
+    
+    private static boolean isCreateTableParent(final SQLStatementBinderContext binderContext, final SimpleTableSegment segment) {
+        return binderContext.getSqlStatement() instanceof CreateTableStatement && ((CreateTableStatement) binderContext.getSqlStatement()).getParentTables().contains(segment);
     }
     
     private static boolean isCreateTable(final SimpleTableSegment simpleTableSegment, final String tableName) {

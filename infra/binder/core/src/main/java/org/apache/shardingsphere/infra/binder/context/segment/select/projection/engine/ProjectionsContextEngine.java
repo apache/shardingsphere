@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.infra.binder.context.segment.select.projection.engine;
 
+import com.cedarsoftware.util.CaseInsensitiveSet;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.binder.context.segment.select.groupby.GroupByContext;
 import org.apache.shardingsphere.infra.binder.context.segment.select.orderby.OrderByContext;
@@ -86,6 +87,7 @@ public final class ProjectionsContextEngine {
     private Collection<Projection> getDerivedOrderColumns(final Collection<OrderByItem> orderItems, final DerivedColumn derivedColumn, final Collection<Projection> projections) {
         Collection<Projection> result = new LinkedList<>();
         int derivedColumnOffset = 0;
+        Collection<String> projectionLabels = null;
         for (OrderByItem each : orderItems) {
             if (containsProjection(each.getSegment(), projections)) {
                 continue;
@@ -93,6 +95,12 @@ public final class ProjectionsContextEngine {
             String expression = ((TextOrderByItemSegment) each.getSegment()).getText();
             if (null == expression) {
                 continue;
+            }
+            if (null == projectionLabels) {
+                projectionLabels = getProjectionLabels(projections);
+            }
+            while (projectionLabels.contains(derivedColumn.getDerivedColumnAlias(derivedColumnOffset))) {
+                derivedColumnOffset++;
             }
             result.add(new DerivedProjection(expression, new IdentifierValue(derivedColumn.getDerivedColumnAlias(derivedColumnOffset++)), each.getSegment()));
         }
@@ -116,6 +124,20 @@ public final class ProjectionsContextEngine {
             }
         }
         return false;
+    }
+    
+    private Collection<String> getProjectionLabels(final Collection<Projection> projections) {
+        Collection<String> result = new CaseInsensitiveSet<>(projections.size());
+        for (Projection each : projections) {
+            if (each instanceof ShorthandProjection) {
+                for (ColumnProjection column : ((ShorthandProjection) each).getColumnProjections()) {
+                    result.add(column.getColumnLabel());
+                }
+            } else {
+                result.add(each.getColumnLabel());
+            }
+        }
+        return result;
     }
     
     private boolean isSameColumn(final Projection projection, final ColumnSegment columnSegment, final String normalizedText) {

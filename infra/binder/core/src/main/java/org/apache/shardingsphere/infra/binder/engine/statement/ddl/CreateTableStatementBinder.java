@@ -52,7 +52,11 @@ public final class CreateTableStatementBinder implements SQLStatementBinder<Crea
         SimpleTableSegment boundTable = SimpleTableSegmentBinder.bind(sqlStatement.getTable(), createTableBinderContext, tableBinderContexts);
         Collection<ColumnDefinitionSegment> boundColumnDefinitions = sqlStatement.getColumnDefinitions().stream()
                 .map(each -> ColumnDefinitionSegmentBinder.bind(each, createTableBinderContext, tableBinderContexts)).collect(Collectors.toList());
-        return copy(sqlStatement, boundTable, boundSelectStatement, boundColumnDefinitions);
+        CreateTableStatement result = copy(sqlStatement, boundTable, boundSelectStatement, boundColumnDefinitions);
+        for (SimpleTableSegment each : sqlStatement.getParentTables()) {
+            result.getParentTables().add(SimpleTableSegmentBinder.bind(each, createTableBinderContext, tableBinderContexts));
+        }
+        return result;
     }
     
     private SelectStatement bindSelectStatement(final CreateTableStatement sqlStatement, final SQLStatementBinderContext binderContext) {
@@ -148,6 +152,8 @@ public final class CreateTableStatementBinder implements SQLStatementBinder<Crea
                 .rollups(sqlStatement.getRollups())
                 .build();
         SQLStatementCopyUtils.copyAttributes(sqlStatement, result);
+        result.setSessionTemporary(sqlStatement.isSessionTemporary());
+        result.setUnlogged(sqlStatement.isUnlogged());
         return result;
     }
 }

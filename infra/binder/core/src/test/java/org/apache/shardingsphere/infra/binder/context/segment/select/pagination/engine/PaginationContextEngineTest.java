@@ -25,8 +25,11 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubquerySegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ColumnProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionsSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ShorthandProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.SubqueryProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.LimitSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.LimitValueSegment;
@@ -35,17 +38,26 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.paginatio
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.rownum.RowNumberValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.top.TopProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.AliasSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SubqueryTableSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableNameSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class PaginationContextEngineTest {
     
@@ -111,6 +123,53 @@ class PaginationContextEngineTest {
                 new DialectPaginationOption(false, "", false)).createPaginationContext(selectStatement, projectionsContext, Collections.emptyList(), Collections.singletonList(where));
         assertFalse(paginationContext.getOffsetSegment().isPresent());
         assertFalse(paginationContext.getRowCountSegment().isPresent());
+    }
+    
+    @Test
+    void assertCreatePaginationContextWithQuotedOracleRowNumberAlias() {
+        PaginationContext actual = createOraclePaginationContext("\"pageRow\"", Arrays.asList(20L, 5L));
+        assertThat(actual.getActualOffset(), is(5L));
+        assertThat(actual.getActualRowCount(), is(Optional.of(21L)));
+    }
+    
+    @Test
+    void assertCreatePaginationContextWithDifferentOracleRowNumberAliasCase() {
+        PaginationContext actual = createOraclePaginationContext("\"PAGEROW\"", Arrays.asList(20L, 5L));
+        assertFalse(actual.getOffsetSegment().isPresent());
+        assertFalse(actual.getRowCountSegment().isPresent());
+    }
+    
+    @Test
+    void assertCreatePaginationContextWithFractionalOracleRowNumberBound() {
+        PaginationContext actual = createOraclePaginationContext("\"pageRow\"", Arrays.asList(20.5D, 5L));
+        assertFalse(actual.getOffsetSegment().isPresent());
+        assertFalse(actual.getRowCountSegment().isPresent());
+    }
+    
+    private PaginationContext createOraclePaginationContext(final String alias, final List<Object> params) {
+        DatabaseType oracleDatabaseType = mock(DatabaseType.class);
+        when(oracleDatabaseType.getType()).thenReturn("Oracle");
+        ProjectionsSegment sourceProjections = new ProjectionsSegment(0, 0);
+        sourceProjections.getProjections().add(new ShorthandProjectionSegment(0, 0));
+        SelectStatement source = SelectStatement.builder().databaseType(oracleDatabaseType).projections(sourceProjections)
+                .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_table")))).build();
+        ProjectionsSegment numberingProjections = new ProjectionsSegment(0, 0);
+        ColumnProjectionSegment rowNumber = new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("ROWNUM")));
+        rowNumber.setAlias(new AliasSegment(0, 0, new IdentifierValue("\"pageRow\"")));
+        numberingProjections.getProjections().add(rowNumber);
+        numberingProjections.getProjections().add(new ShorthandProjectionSegment(0, 0));
+        WhereSegment upperBound = new WhereSegment(0, 0, new BinaryOperationExpression(0, 0, rowNumber.getColumn(), new ParameterMarkerExpressionSegment(0, 0, 0), "<=", ""));
+        SelectStatement numbering = SelectStatement.builder().databaseType(oracleDatabaseType).projections(numberingProjections).where(upperBound)
+                .from(new SubqueryTableSegment(0, 0, new SubquerySegment(0, 0, source, ""))).build();
+        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
+        projections.getProjections().add(new ShorthandProjectionSegment(0, 0));
+        BinaryOperationExpression lowerBound = new BinaryOperationExpression(0, 0,
+                new ColumnSegment(0, 0, new IdentifierValue(alias)), new ParameterMarkerExpressionSegment(0, 0, 1), ">", "");
+        WhereSegment where = new WhereSegment(0, 0, lowerBound);
+        SelectStatement select = SelectStatement.builder().databaseType(oracleDatabaseType).projections(projections).where(where)
+                .from(new SubqueryTableSegment(0, 0, new SubquerySegment(0, 0, numbering, ""))).build();
+        ProjectionsContext projectionsContext = new ProjectionsContext(0, 0, false, Collections.emptyList());
+        return new PaginationContextEngine(new DialectPaginationOption(true, "ROWNUM", false)).createPaginationContext(select, projectionsContext, params, Collections.singleton(where));
     }
     
     @Test

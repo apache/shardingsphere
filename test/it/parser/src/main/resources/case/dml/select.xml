@@ -8178,6 +8178,40 @@
         </order-by>
     </select>
 
+    <select sql-case-id="select_oracle_mixed_bind_markers" parameters="101, 102, 103, 104" parameter-marker-count="4">
+        <from>
+            <simple-table name="t_order" start-index="14" stop-index="20" />
+        </from>
+        <projections start-index="7" stop-index="7">
+            <shorthand-projection start-index="7" stop-index="7" />
+        </projections>
+        <where start-index="22" stop-index="60">
+            <expr>
+                <in-expression start-index="28" stop-index="60">
+                    <left>
+                        <column name="order_id" start-index="28" stop-index="35" />
+                    </left>
+                    <right>
+                        <list-expression start-index="40" stop-index="60">
+                            <items>
+                                <parameter-marker-expression parameter-index="0" start-index="41" stop-index="41" />
+                            </items>
+                            <items>
+                                <parameter-marker-expression parameter-index="1" start-index="44" stop-index="45" />
+                            </items>
+                            <items>
+                                <parameter-marker-expression parameter-index="2" start-index="48" stop-index="56" />
+                            </items>
+                            <items>
+                                <parameter-marker-expression parameter-index="3" start-index="59" stop-index="59" />
+                            </items>
+                        </list-expression>
+                    </right>
+                </in-expression>
+            </expr>
+        </where>
+    </select>
+
     <select sql-case-id="select_oracle_analytic_window_and_trim_parameters" parameters="2, 1, 1, x" parameter-marker-count="4">
         <projections start-index="7" stop-index="123">
             <expression-projection text="NTH_VALUE(&quot;pri?ce&quot;, ?) OVER (ORDER BY product_id ROWS BETWEEN ? PRECEDING AND ? FOLLOWING)" start-index="7" stop-index="96">

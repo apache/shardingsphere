@@ -19,10 +19,12 @@ package org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicat
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.SQLSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 
+import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -40,4 +42,9 @@ public final class LockSegment implements SQLSegment {
     private final List<SimpleTableSegment> tables = new LinkedList<>();
     
     private final List<ColumnSegment> columns = new LinkedList<>();
+    
+    private final Collection<SimpleTableSegment> relationReferences = new LinkedList<>();
+    
+    @Setter
+    private boolean readOnly;
 }

@@ -240,6 +240,8 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
     
     private int cursorForLoopLevel;
     
+    private List<Integer> colonParameterMarkerStartIndexes;
+    
     @Override
     public final ASTNode visitParameterMarker(final ParameterMarkerContext ctx) {
         return new ParameterMarkerValue(getParameterMarkerIndex(ctx), ParameterMarkerType.QUESTION);
@@ -251,7 +253,26 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
             return 0;
         }
         String sql = ctx.getStart().getInputStream().getText(new Interval(0, startIndex - 1));
-        return countParameterMarkers(sql);
+        int precedingColonMarkers = sql.indexOf(':') < 0 ? 0 : countPrecedingColonParameterMarkers(ctx, startIndex);
+        return countParameterMarkers(sql) + precedingColonMarkers;
+    }
+    
+    private int countPrecedingColonParameterMarkers(final ParameterMarkerContext ctx, final int startIndex) {
+        if (null == colonParameterMarkerStartIndexes) {
+            ParseTree root = ctx;
+            while (null != root.getParent()) {
+                root = root.getParent();
+            }
+            colonParameterMarkerStartIndexes = new ArrayList<>();
+            for (ParseTree each : Trees.findAllRuleNodes(root, OracleStatementParser.RULE_parameterMarker)) {
+                ParameterMarkerContext marker = (ParameterMarkerContext) each;
+                if (null != marker.COLON_()) {
+                    colonParameterMarkerStartIndexes.add(marker.getStart().getStartIndex());
+                }
+            }
+        }
+        int markerIndex = Collections.binarySearch(colonParameterMarkerStartIndexes, startIndex);
+        return markerIndex >= 0 ? markerIndex : -markerIndex - 1;
     }
     
     private int countParameterMarkers(final String sql) {

@@ -56,6 +56,8 @@ public final class ColumnDefinitionSegmentBinder {
     
     private static void copy(final ColumnDefinitionSegment result, final ColumnDefinitionSegment segment) {
         result.setAutoIncrement(segment.isAutoIncrement());
+        result.setSequenceGenerated(segment.isSequenceGenerated());
+        result.setDefaultValueExpressions(segment.getDefaultValueExpressions());
         result.setRef(segment.isRef());
         segment.getCharsetName().ifPresent(result::setCharsetName);
         segment.getCollateName().ifPresent(result::setCollateName);

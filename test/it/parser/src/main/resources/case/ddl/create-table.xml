@@ -6628,4 +6628,10 @@
             </argument>
         </execute>
     </create-table>
+    <create-table sql-case-id="create_postgresql_temporary_table_with_inheritance" session-temporary="true">
+        <table name="foo_child" start-index="18" stop-index="26" />
+        <parent-table name="foo_parent" start-index="41" stop-index="54">
+            <owner name="app" start-index="41" stop-index="43" />
+        </parent-table>
+    </create-table>
 </sql-parser-test-cases>

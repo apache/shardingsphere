@@ -19,6 +19,7 @@ package org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.t
 
 import lombok.Builder;
 import lombok.Getter;
+import lombok.Setter;
 import lombok.Singular;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.column.ColumnDefinitionSegment;
@@ -153,6 +154,14 @@ public final class AlterTableStatement extends DDLStatement {
     private final Collection<ExchangePartitionDefinitionSegment> exchangePartitionDefinitions;
     
     private final SQLStatementAttributes attributes;
+    
+    @Setter
+    private boolean partitionMembershipChange;
+    
+    @Setter
+    private boolean setUnlogged;
+    
+    private final Collection<SimpleTableSegment> partitionMembershipTables = new LinkedList<>();
     
     @Builder
     private AlterTableStatement(final DatabaseType databaseType, final SimpleTableSegment table, final SimpleTableSegment renameTable, final ReplaceTableDefinitionSegment replaceTable,
