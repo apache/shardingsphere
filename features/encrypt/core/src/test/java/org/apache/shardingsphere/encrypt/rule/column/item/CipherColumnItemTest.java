@@ -21,6 +21,7 @@ import org.apache.shardingsphere.encrypt.spi.EncryptAlgorithm;
 import org.apache.shardingsphere.encrypt.spi.EncryptAlgorithmMetaData;
 import org.apache.shardingsphere.infra.algorithm.core.config.AlgorithmConfiguration;
 import org.apache.shardingsphere.infra.algorithm.core.context.AlgorithmSQLContext;
+import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -31,8 +32,11 @@ import static org.apache.shardingsphere.test.infra.framework.matcher.ShardingSph
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class CipherColumnItemTest {
@@ -58,6 +62,31 @@ class CipherColumnItemTest {
                 .thenReturn("encrypted_foo_value");
         CipherColumnItem cipherColumnItem = new CipherColumnItem("foo_col", encryptAlgorithm);
         assertThat(cipherColumnItem.encrypt("foo_db", "foo_schema", "foo_tbl", "foo_col", Arrays.asList(null, "foo_value")), is(Arrays.asList(null, "encrypted_foo_value")));
+    }
+    
+    @Test
+    void assertEncryptNullNationalCharacterStringValue() {
+        EncryptAlgorithm encryptAlgorithm = mockEncryptAlgorithm();
+        assertNull(new CipherColumnItem("foo_col", encryptAlgorithm).encrypt("foo-db", "foo_schema", "foo_tbl", "foo_col", new NationalCharacterString(null)));
+        verify(encryptAlgorithm, never()).encrypt(any(), any());
+    }
+    
+    @Test
+    void assertEncryptSingleNationalCharacterStringValue() {
+        EncryptAlgorithm encryptAlgorithm = mockEncryptAlgorithm();
+        when(encryptAlgorithm.encrypt(eq("foo_value"), deepEq(new AlgorithmSQLContext("foo_db", "foo_schema", "foo_tbl", "foo_col")))).thenReturn("encrypted_foo_value");
+        CipherColumnItem cipherColumnItem = new CipherColumnItem("foo_col", encryptAlgorithm);
+        assertThat(cipherColumnItem.encrypt("foo_db", "foo_schema", "foo_tbl", "foo_col", new NationalCharacterString("foo_value")), is("encrypted_foo_value"));
+    }
+    
+    @Test
+    void assertEncryptMultipleNationalCharacterStringValues() {
+        EncryptAlgorithm encryptAlgorithm = mockEncryptAlgorithm();
+        when(encryptAlgorithm.encrypt(eq("foo_value"), deepEq(new AlgorithmSQLContext("foo_db", "foo_schema", "foo_tbl", "foo_col")))).thenReturn("encrypted_foo_value");
+        CipherColumnItem cipherColumnItem = new CipherColumnItem("foo_col", encryptAlgorithm);
+        assertThat(cipherColumnItem.encrypt("foo_db", "foo_schema", "foo_tbl", "foo_col", Arrays.asList(new NationalCharacterString(null), new NationalCharacterString("foo_value"))),
+                is(Arrays.asList(null, "encrypted_foo_value")));
+        verify(encryptAlgorithm).encrypt(any(), any());
     }
     
     @Test

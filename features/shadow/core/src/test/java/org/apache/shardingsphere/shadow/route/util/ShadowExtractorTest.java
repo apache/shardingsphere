@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.shadow.route.util;
 
+import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.InExpression;
@@ -92,6 +93,14 @@ class ShadowExtractorTest {
         Optional<Collection<Comparable<?>>> actual = ShadowExtractor.extractValues(simpleExpressionSegment, Collections.singletonList(10));
         assertTrue(actual.isPresent());
         assertThat(actual.get().iterator().next(), is(10));
+    }
+    
+    @Test
+    void assertExtractValuesWithNationalCharacterStringParameterMarkerExpressionSegment() {
+        SimpleExpressionSegment simpleExpressionSegment = new ParameterMarkerExpressionSegment(1, 2, 0);
+        Optional<Collection<Comparable<?>>> actual = ShadowExtractor.extractValues(simpleExpressionSegment, Collections.singletonList(new NationalCharacterString("foo_value")));
+        assertTrue(actual.isPresent());
+        assertThat(actual.get().iterator().next(), is("foo_value"));
     }
     
     @Test

@@ -22,6 +22,7 @@ import lombok.Getter;
 import org.apache.shardingsphere.encrypt.algorithm.engine.EncryptAlgorithmEngine;
 import org.apache.shardingsphere.encrypt.spi.EncryptAlgorithm;
 import org.apache.shardingsphere.infra.algorithm.core.context.AlgorithmSQLContext;
+import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -57,10 +58,11 @@ public final class LikeQueryColumnItem {
      * @return like query values
      */
     public Object encrypt(final String databaseName, final String schemaName, final String tableName, final String logicColumnName, final Object originalValue) {
-        if (null == originalValue) {
+        Object logicalValue = NationalCharacterString.unwrap(originalValue);
+        if (null == logicalValue) {
             return null;
         }
-        return EncryptAlgorithmEngine.encrypt(encryptor, originalValue, new AlgorithmSQLContext(databaseName, schemaName, tableName, logicColumnName), encoder, false);
+        return EncryptAlgorithmEngine.encrypt(encryptor, logicalValue, new AlgorithmSQLContext(databaseName, schemaName, tableName, logicColumnName), encoder, false);
     }
     
     /**
@@ -77,7 +79,8 @@ public final class LikeQueryColumnItem {
         AlgorithmSQLContext algorithmSQLContext = new AlgorithmSQLContext(databaseName, schemaName, tableName, logicColumnName);
         List<Object> result = new LinkedList<>();
         for (Object each : originalValues) {
-            result.add(null == each ? null : EncryptAlgorithmEngine.encrypt(encryptor, each, algorithmSQLContext, encoder, false));
+            Object logicalValue = NationalCharacterString.unwrap(each);
+            result.add(null == logicalValue ? null : EncryptAlgorithmEngine.encrypt(encryptor, logicalValue, algorithmSQLContext, encoder, false));
         }
         return result;
     }

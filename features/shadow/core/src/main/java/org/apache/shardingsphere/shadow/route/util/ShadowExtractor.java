@@ -19,6 +19,7 @@ package org.apache.shardingsphere.shadow.route.util;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.InExpression;
@@ -77,7 +78,7 @@ public final class ShadowExtractor {
     }
     
     private static Optional<Comparable<?>> extractParameterMarkerExpressionValue(final ParameterMarkerExpressionSegment expression, final List<Object> params) {
-        return castToComparable(params.get(expression.getParameterMarkerIndex()));
+        return castToComparable(NationalCharacterString.unwrap(params.get(expression.getParameterMarkerIndex())));
     }
     
     private static Optional<Comparable<?>> castToComparable(final Object value) {

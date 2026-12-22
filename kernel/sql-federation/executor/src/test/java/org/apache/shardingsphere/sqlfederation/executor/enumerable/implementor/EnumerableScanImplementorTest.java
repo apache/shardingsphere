@@ -55,6 +55,7 @@ import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSp
 import org.apache.shardingsphere.infra.metadata.statistics.RowStatistics;
 import org.apache.shardingsphere.infra.metadata.statistics.ShardingSphereStatistics;
 import org.apache.shardingsphere.infra.metadata.statistics.TableStatistics;
+import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
@@ -292,8 +293,13 @@ class EnumerableScanImplementorTest {
         JDBCExecutionUnit jdbcExecutionUnit = new JDBCExecutionUnit(executionUnit, ConnectionMode.MEMORY_STRICTLY, mock());
         JDBCExecutionUnit jdbcPreparedExecutionUnit = new JDBCExecutionUnit(new ExecutionUnit("ds_0", new SQLUnit("SELECT ?", Collections.singletonList("bar_param"))),
                 ConnectionMode.CONNECTION_STRICTLY, preparedStatement);
+        PreparedStatement nationalCharacterPreparedStatement = mock(PreparedStatement.class);
+        JDBCExecutionUnit jdbcNationalCharacterPreparedExecutionUnit = new JDBCExecutionUnit(
+                new ExecutionUnit("ds_0", new SQLUnit("SELECT ?", Collections.singletonList(new NationalCharacterString("nchar_param")))), ConnectionMode.CONNECTION_STRICTLY,
+                nationalCharacterPreparedStatement);
         ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext = new ExecutionGroupContext<>(
-                Collections.singleton(new ExecutionGroup<>(Arrays.asList(jdbcExecutionUnit, jdbcPreparedExecutionUnit))), new ExecutionGroupReportContext("process_id", "foo_db"));
+                Collections.singleton(new ExecutionGroup<>(Arrays.asList(jdbcExecutionUnit, jdbcPreparedExecutionUnit, jdbcNationalCharacterPreparedExecutionUnit))),
+                new ExecutionGroupReportContext("process_id", "foo_db"));
         doAnswer(invocation -> executionGroupContext).when(prepareEngine).prepare(anyString(), any(), anyMap(), anyCollection(), any());
         when(jdbcExecutor.execute(executionGroupContext, queryCallback)).thenReturn(Collections.singletonList(mock(QueryResult.class)));
         ProcessRegistry.getInstance().add(new Process(new ExecutionGroupContext<>(Collections.emptyList(), new ExecutionGroupReportContext("process_id", "foo_db"))));
@@ -311,6 +317,7 @@ class EnumerableScanImplementorTest {
             try (Enumerator<Object> ignored = enumerable.enumerator()) {
                 assertThat(connectionOffsets.get("ds_0"), is(1));
                 verify(preparedStatement).setObject(1, "bar_param");
+                verify(nationalCharacterPreparedStatement).setNString(1, "nchar_param");
                 assertFalse(mergeEngineMockedConstruction.constructed().isEmpty());
             }
         } finally {

@@ -21,6 +21,7 @@ import org.apache.shardingsphere.encrypt.spi.EncryptAlgorithm;
 import org.apache.shardingsphere.encrypt.spi.EncryptAlgorithmMetaData;
 import org.apache.shardingsphere.infra.algorithm.core.config.AlgorithmConfiguration;
 import org.apache.shardingsphere.infra.algorithm.core.context.AlgorithmSQLContext;
+import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -71,6 +72,14 @@ class EncryptAlgorithmEngineTest {
         EncryptAlgorithm encryptAlgorithm = mockEncryptAlgorithm(byte[].class);
         when(encryptAlgorithm.encrypt(eq("plain"), any(AlgorithmSQLContext.class))).thenReturn("cipher".getBytes(StandardCharsets.UTF_8));
         assertThat(EncryptAlgorithmEngine.encrypt(encryptAlgorithm, "plain", createAlgorithmSQLContext(), null, false), is("cipher"));
+    }
+    
+    @Test
+    void assertEncryptWithNationalCharacterString() {
+        EncryptAlgorithm encryptAlgorithm = mockEncryptAlgorithm(Object.class);
+        when(encryptAlgorithm.encrypt(eq("plain"), any(AlgorithmSQLContext.class))).thenReturn("cipher");
+        Object actualCipherValue = EncryptAlgorithmEngine.encrypt(encryptAlgorithm, new NationalCharacterString("plain"), createAlgorithmSQLContext(), null, false);
+        assertThat(actualCipherValue, is("cipher"));
     }
     
     @Test

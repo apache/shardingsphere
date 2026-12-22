@@ -23,6 +23,7 @@ import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
+import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
@@ -42,6 +43,7 @@ import org.mockito.quality.Strictness;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -142,6 +144,17 @@ class ShardingSQLAuditorTest {
         QueryContext queryContext = new QueryContext(sqlStatementContext, "", Collections.emptyList(), hintValueContext, mock(ConnectionContext.class), metaData);
         sqlAuditor.audit(queryContext, database, rule);
         verify(rule.getAuditors().get("foo_auditor")).check(sqlStatementContext, Collections.emptyList(), globalRuleMetaData, database);
+    }
+    
+    @Test
+    void assertAuditWithNationalCharacterStringParameters() {
+        ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class);
+        when(metaData.getGlobalRuleMetaData()).thenReturn(globalRuleMetaData);
+        List<Object> params = Arrays.asList(new NationalCharacterString("foo_value"), new NationalCharacterString(null));
+        QueryContext queryContext = new QueryContext(sqlStatementContext, "", params, hintValueContext, mock(ConnectionContext.class), metaData);
+        sqlAuditor.audit(queryContext, database, rule);
+        verify(rule.getAuditors().get("foo_auditor")).check(sqlStatementContext, Arrays.asList("foo_value", null), globalRuleMetaData, database);
+        assertThat(params, is(Arrays.asList(new NationalCharacterString("foo_value"), new NationalCharacterString(null))));
     }
     
     @Test
