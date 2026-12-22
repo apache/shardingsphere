@@ -21,7 +21,6 @@ import com.google.common.base.Preconditions;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.driver.jdbc.unsupported.AbstractUnsupportedGeneratedKeysResultSet;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
-import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -65,7 +64,7 @@ public final class GeneratedKeysResultSet extends AbstractUnsupportedGeneratedKe
             currentValue = null;
             return false;
         }
-        currentValue = (Comparable<?>) NationalCharacterString.unwrap(values.next());
+        currentValue = values.next();
         return true;
     }
     

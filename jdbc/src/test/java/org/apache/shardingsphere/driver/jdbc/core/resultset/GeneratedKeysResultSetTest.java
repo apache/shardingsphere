@@ -17,7 +17,6 @@
 
 package org.apache.shardingsphere.driver.jdbc.core.resultset;
 
-import org.apache.shardingsphere.infra.parameter.NationalCharacterString;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -176,16 +175,6 @@ class GeneratedKeysResultSetTest {
         assertTrue(actualResultSet.next());
         assertThat(actualResultSet.getObject("order_id"), is(2L));
         assertFalse(actualResultSet.next());
-    }
-    
-    @Test
-    void assertGetObjectWithNationalCharacterString() {
-        try (GeneratedKeysResultSet actual = new GeneratedKeysResultSet("order_id", Arrays.<Comparable<?>>asList(new NationalCharacterString("foo_value")).iterator(), statement)) {
-            assertTrue(actual.next());
-            assertThat(actual.getObject(1), is("foo_value"));
-            assertThat(actual.getObject("order_id"), is("foo_value"));
-            assertFalse(actual.next());
-        }
     }
     
     @Test
