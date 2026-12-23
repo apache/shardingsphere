@@ -247,6 +247,113 @@ class FirebirdPrepareStatementCommandExecutorTest {
         assertThrows(NoDatabaseSelectedException.class, executor::execute);
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unionColumnPositionArguments")
+    void assertDescribeUnionColumnPositions(final String projection) throws Exception {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        ShardingSphereColumn column = new ShardingSphereColumn("big_id", Types.BIGINT, false, false, true, true, false, true);
+        database.findDefaultSchema().get().putTable(new ShardingSphereTable("bar_tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList()));
+        when(packet.getSQL()).thenReturn("SELECT foo_tbl.id, foo_tbl.id AS foo_id FROM foo_tbl UNION SELECT CAST(1 AS INTEGER), " + projection);
+        when(packet.getHintValueContext()).thenReturn(createDataSourceHintValueContext());
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.SELECT, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.ALIAS, FirebirdSQLInfoPacketType.ALIAS, FirebirdSQLInfoPacketType.DESCRIBE_END,
+                FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
+        FirebirdPrepareStatementReturnPacket actual = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+        assertThat(actual.getDescribeSelect().size(), is(2));
+        FirebirdPacketPayload first = mock(FirebirdPacketPayload.class);
+        when(first.getCharset()).thenReturn(StandardCharsets.UTF_8);
+        actual.getDescribeSelect().get(0).write(first);
+        verify(first).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue() + 1);
+        verify(first).writeInt4LE(4);
+        FirebirdPacketPayload second = mock(FirebirdPacketPayload.class);
+        when(second.getCharset()).thenReturn(StandardCharsets.UTF_8);
+        actual.getDescribeSelect().get(1).write(second);
+        verify(second).writeInt4LE(FirebirdBinaryColumnType.INT64.getValue() + 1);
+        verify(second).writeInt4LE(8);
+        verify(second).writeBytes("foo_id".getBytes(StandardCharsets.UTF_8));
+    }
+    
+    private static Stream<String> unionColumnPositionArguments() {
+        return Stream.of("bar_tbl.* FROM bar_tbl", "big_id FROM bar_tbl", "b.big_id FROM bar_tbl b");
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unionColumnOwnerArguments")
+    void assertDescribeUnionColumnOwner(final String sql, final HintValueContext hintValueContext) throws Exception {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        ShardingSphereColumn column = new ShardingSphereColumn("id", Types.BIGINT, false, false, true, true, false, true);
+        database.findDefaultSchema().get().putTable(new ShardingSphereTable("bar_tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList()));
+        when(packet.getSQL()).thenReturn(sql);
+        when(packet.getHintValueContext()).thenReturn(hintValueContext);
+        mockDescribeRequest(FirebirdSQLInfoPacketType.SELECT);
+        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
+        FirebirdPrepareStatementReturnPacket actual = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+        assertThat(actual.getDescribeSelect().size(), is(1));
+        assertParameterType(actual.getDescribeSelect().get(0), FirebirdBinaryColumnType.LONG);
+    }
+    
+    private static Stream<Arguments> unionColumnOwnerArguments() {
+        return Stream.of(
+                Arguments.of("SELECT id FROM foo_tbl UNION ALL SELECT (SELECT foo_tbl.id FROM bar_tbl) FROM foo_tbl", new HintValueContext()),
+                Arguments.of("SELECT id FROM foo_tbl UNION ALL SELECT (SELECT f.id FROM bar_tbl foo_tbl) FROM foo_tbl f", new HintValueContext()),
+                Arguments.of("SELECT foo_tbl.id FROM foo_tbl UNION ALL SELECT bar_tbl.id FROM (SELECT id FROM foo_tbl) bar_tbl", createDataSourceHintValueContext()),
+                Arguments.of("SELECT foo_tbl.id FROM foo_tbl UNION ALL SELECT (SELECT bar_tbl.id FROM foo_tbl) FROM foo_tbl bar_tbl", createDataSourceHintValueContext()),
+                Arguments.of("WITH tmp AS (SELECT id FROM foo_tbl) SELECT foo_tbl.id FROM foo_tbl UNION ALL SELECT * FROM tmp", createDataSourceHintValueContext()));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unionDerivedTableArguments")
+    void assertDescribeUnionOverDerivedTable(final String name, final String sql, final HintValueContext hintValueContext) throws Exception {
+        when(packet.getSQL()).thenReturn(sql);
+        when(packet.getHintValueContext()).thenReturn(hintValueContext);
+        mockDescribeRequest(FirebirdSQLInfoPacketType.SELECT);
+        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
+        FirebirdPrepareStatementReturnPacket actual = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+        assertThat(actual.getDescribeSelect().size(), is(2));
+        assertParameterType(actual.getDescribeSelect().get(0), FirebirdBinaryColumnType.LONG);
+        assertParameterType(actual.getDescribeSelect().get(1), FirebirdBinaryColumnType.INT64);
+    }
+    
+    private static Stream<Arguments> unionDerivedTableArguments() {
+        String explicit = "SELECT id, id FROM foo_tbl UNION ALL SELECT CAST(1 AS INTEGER), CAST(1 AS BIGINT) FROM (SELECT CAST(1 AS BIGINT) AS foo_id, 1 AS bar_id FROM foo_tbl) d";
+        String shorthand = "SELECT foo_tbl.id, 3000000000 FROM foo_tbl UNION ALL SELECT CAST(1 AS INTEGER), d.* FROM (SELECT CAST(1 AS BIGINT) AS foo_id FROM foo_tbl) d";
+        return Stream.of(
+                Arguments.of("Explicit casts", explicit, new HintValueContext()),
+                Arguments.of("Bound derived shorthand", shorthand, new HintValueContext()),
+                Arguments.of("Hinted derived shorthand", shorthand, createDataSourceHintValueContext()));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unionProjectionArguments")
+    void assertDescribeUnionProjection(final String sql) throws Exception {
+        addSystemSchema(ProxyContext.getInstance().getContextManager().getDatabase("foo_db"));
+        when(packet.getSQL()).thenReturn(sql);
+        mockDescribeRequest(FirebirdSQLInfoPacketType.SELECT);
+        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
+        FirebirdPrepareStatementReturnPacket actual = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+        assertThat(actual.getDescribeSelect().size(), is(1));
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        actual.getDescribeSelect().get(0).write(payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.INT64.getValue() + 1);
+    }
+    
+    private static Stream<String> unionProjectionArguments() {
+        return Stream.of(
+                "SELECT id FROM foo_tbl WHERE id = -1 UNION ALL SELECT CAST(1 AS BIGINT) FROM RDB$DATABASE",
+                "SELECT CAST(3000000000 AS BIGINT) FROM RDB$DATABASE UNION SELECT id FROM foo_tbl",
+                "SELECT 1 FROM RDB$DATABASE UNION ALL SELECT cast(1 as bigint) FROM RDB$DATABASE UNION ALL SELECT 2 FROM RDB$DATABASE",
+                "SELECT id FROM foo_tbl UNION ALL SELECT 3000000000 FROM RDB$DATABASE",
+                "SELECT 3000000000 FROM RDB$DATABASE UNION ALL SELECT ABS(id) FROM foo_tbl",
+                "SELECT id FROM foo_tbl UNION ALL SELECT COUNT(*) FROM foo_tbl",
+                "SELECT id FROM foo_tbl UNION ALL SELECT ? FROM RDB$DATABASE UNION ALL SELECT CAST(1 AS BIGINT) FROM RDB$DATABASE",
+                "SELECT id FROM foo_tbl UNION ALL SELECT (SELECT CAST(1 AS BIGINT) FROM RDB$DATABASE) FROM RDB$DATABASE",
+                "SELECT MAX(id) FROM foo_tbl UNION ALL SELECT GEN_ID(foo_seq, 0) FROM RDB$DATABASE",
+                "SELECT (SELECT 1 FROM RDB$DATABASE) AS foo_id FROM RDB$DATABASE UNION ALL SELECT CAST(1 AS BIGINT) FROM RDB$DATABASE",
+                "SELECT id + 1 FROM foo_tbl UNION ALL SELECT CAST(1 AS BIGINT) FROM RDB$DATABASE");
+    }
+    
     @Test
     void assertDescribeCountReturnsBigintType() throws Exception {
         when(packet.getSQL()).thenReturn("SELECT COUNT(*) FROM foo_tbl");
@@ -668,7 +775,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         assertThat(actualReturnPacket.getDescribeSelect().size(), is(1));
     }
     
-    private HintValueContext createDataSourceHintValueContext() {
+    private static HintValueContext createDataSourceHintValueContext() {
         HintValueContext result = new HintValueContext();
         result.setDataSourceName("foo_ds");
         return result;
