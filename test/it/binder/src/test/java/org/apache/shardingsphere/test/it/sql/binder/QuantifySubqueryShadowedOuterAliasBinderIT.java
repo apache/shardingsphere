@@ -33,6 +33,7 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sql.parser.engine.api.CacheOption;
 import org.apache.shardingsphere.sql.parser.engine.api.SQLParserEngine;
 import org.apache.shardingsphere.sql.parser.engine.api.SQLStatementVisitorEngine;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExistsSubqueryExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.QuantifySubqueryExpression;
@@ -63,15 +64,15 @@ class QuantifySubqueryShadowedOuterAliasBinderIT {
     }
     
     private ShorthandProjectionSegment getQuantifyProjection(final String sql) {
-        SelectStatement actual = (SelectStatement) bindSQL(sql);
+        SelectStatement actual = (SelectStatement) bindSQL(sql, "PostgreSQL");
         SelectStatement existsSelect = ((ExistsSubqueryExpression) actual.getWhere().get().getExpr()).getSubquery().getSelect();
         SelectStatement quantifySelect = ((QuantifySubqueryExpression) ((BinaryOperationExpression) existsSelect.getWhere().get().getExpr()).getRight()).getSubquery().getSelect();
         return (ShorthandProjectionSegment) quantifySelect.getProjections().getProjections().iterator().next();
     }
     
-    private SQLStatement bindSQL(final String sql) {
-        DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
-        SQLStatement sqlStatement = new SQLStatementVisitorEngine("PostgreSQL").visit(new SQLParserEngine("PostgreSQL", new CacheOption(128, 1024L)).parse(sql, false));
+    private SQLStatement bindSQL(final String sql, final String databaseTypeName) {
+        DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, databaseTypeName);
+        SQLStatement sqlStatement = new SQLStatementVisitorEngine(databaseTypeName).visit(new SQLParserEngine(databaseTypeName, new CacheOption(128, 1024L)).parse(sql, false));
         return new SQLBindEngine(mockMetaData(databaseType), "foo_db", new HintValueContext()).bind(sqlStatement).getSqlStatement();
     }
     
@@ -116,7 +117,7 @@ class QuantifySubqueryShadowedOuterAliasBinderIT {
     @Test
     void assertBindColumnReferencingQuotedOuterAliasDistinctFromNearerUnquotedAlias() {
         String sql = "SELECT order_id FROM t_order \"Foo\" WHERE EXISTS (SELECT user_id FROM t_user foo WHERE EXISTS (SELECT \"Foo\".status FROM t_user q))";
-        SelectStatement actual = (SelectStatement) bindSQL(sql);
+        SelectStatement actual = (SelectStatement) bindSQL(sql, "PostgreSQL");
         SelectStatement existsSelect = ((ExistsSubqueryExpression) actual.getWhere().get().getExpr()).getSubquery().getSelect();
         SelectStatement innerExistsSelect = ((ExistsSubqueryExpression) existsSelect.getWhere().get().getExpr()).getSubquery().getSelect();
         ColumnProjectionSegment actualProjection = (ColumnProjectionSegment) innerExistsSelect.getProjections().getProjections().iterator().next();
@@ -126,10 +127,27 @@ class QuantifySubqueryShadowedOuterAliasBinderIT {
     @Test
     void assertBindShorthandProjectionReferencingQuotedOuterAliasDistinctFromFunctionTableAlias() {
         String sql = "SELECT order_id FROM t_order \"Foo\" WHERE EXISTS (SELECT a FROM generate_series(1, 2) AS foo(a) WHERE EXISTS (SELECT \"Foo\".* FROM t_user q))";
-        SelectStatement actual = (SelectStatement) bindSQL(sql);
+        SelectStatement actual = (SelectStatement) bindSQL(sql, "PostgreSQL");
         SelectStatement existsSelect = ((ExistsSubqueryExpression) actual.getWhere().get().getExpr()).getSubquery().getSelect();
         SelectStatement innerExistsSelect = ((ExistsSubqueryExpression) existsSelect.getWhere().get().getExpr()).getSubquery().getSelect();
         ShorthandProjectionSegment actualProjection = (ShorthandProjectionSegment) innerExistsSelect.getProjections().getProjections().iterator().next();
         assertThat(actualProjection.getActualProjectionSegments().size(), is(3));
+    }
+    
+    @Test
+    void assertBindShorthandProjectionReferencingQuotedOuterAliasDistinctFromUnquotedAliasInSameScope() {
+        String sql = "SELECT order_id FROM t_order x WHERE EXISTS (SELECT 1 FROM t_order foo, t_user \"Foo\" WHERE 1 = ALL (SELECT \"Foo\".* FROM t_user q))";
+        assertBoundUserIdOfTableUser(getQuantifyProjection(sql));
+    }
+    
+    @Test
+    void assertBindColumnReferencingDatabaseQualifiedOuterTableNamedAsNearerDerivedTable() {
+        String sql = "SELECT order_id FROM foo_db.t_order WHERE EXISTS (SELECT user_id FROM (SELECT user_id FROM foo_db.t_user) AS t_order"
+                + " WHERE user_id = ALL (SELECT user_id FROM t_user WHERE foo_db.t_order.status = 'OK'))";
+        SelectStatement actual = (SelectStatement) bindSQL(sql, "MySQL");
+        SelectStatement existsSelect = ((ExistsSubqueryExpression) actual.getWhere().get().getExpr()).getSubquery().getSelect();
+        SelectStatement quantifySelect = ((QuantifySubqueryExpression) ((BinaryOperationExpression) existsSelect.getWhere().get().getExpr()).getRight()).getSubquery().getSelect();
+        ColumnSegment actualColumn = (ColumnSegment) ((BinaryOperationExpression) quantifySelect.getWhere().get().getExpr()).getLeft();
+        assertThat(actualColumn.getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
     }
 }

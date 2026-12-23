@@ -442,15 +442,14 @@ class SelectStatementBinderTest {
     
     @Test
     void assertBindWithQuantifySubqueryReferencingShadowedOuterAlias() {
-        ColumnSegment quantifyColumn = new ColumnSegment(0, 0, new IdentifierValue("user_id"));
-        quantifyColumn.setOwner(new OwnerSegment(0, 0, new IdentifierValue("x")));
         ProjectionsSegment quantifyProjections = new ProjectionsSegment(0, 0);
-        quantifyProjections.getProjections().add(new ColumnProjectionSegment(quantifyColumn));
-        quantifyProjections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("status"))));
+        quantifyProjections.getProjections().add(new ColumnProjectionSegment(createOwnerColumnSegment("x", "user_id")));
+        BinaryOperationExpression quantifyWhereExpression = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("status")), new LiteralExpressionSegment(0, 0, "OK"), "=",
+                "status = 'OK'");
         SelectStatement quantifySelect = SelectStatement.builder().databaseType(databaseType).projections(quantifyProjections)
-                .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))).build();
+                .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))).where(new WhereSegment(0, 0, quantifyWhereExpression)).build();
         BinaryOperationExpression existsWhereExpression = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("user_id")),
-                new QuantifySubqueryExpression(0, 0, new SubquerySegment(0, 0, quantifySelect, ""), "ALL"), "=", "user_id = ALL (SELECT x.user_id, status FROM t_user)");
+                new QuantifySubqueryExpression(0, 0, new SubquerySegment(0, 0, quantifySelect, ""), "ALL"), "=", "user_id = ALL (SELECT x.user_id FROM t_user WHERE status = 'OK')");
         ProjectionsSegment existsProjections = new ProjectionsSegment(0, 0);
         existsProjections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id"))));
         SelectStatement existsSelect = SelectStatement.builder().databaseType(databaseType).projections(existsProjections).from(createAliasedSimpleTableSegment("t_user", "x"))
@@ -461,10 +460,10 @@ class SelectStatementBinderTest {
                 .where(new WhereSegment(0, 0, new ExistsSubqueryExpression(0, 0, new SubquerySegment(0, 0, existsSelect, "")))).build();
         SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
         SelectStatement actualExistsSelect = ((ExistsSubqueryExpression) actual.getWhere().get().getExpr()).getSubquery().getSelect();
-        QuantifySubqueryExpression actualQuantifyExpression = (QuantifySubqueryExpression) ((BinaryOperationExpression) actualExistsSelect.getWhere().get().getExpr()).getRight();
-        List<ProjectionSegment> actualQuantifyProjections = new ArrayList<>(actualQuantifyExpression.getSubquery().getSelect().getProjections().getProjections());
-        assertThat(((ColumnProjectionSegment) actualQuantifyProjections.get(0)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
-        assertThat(((ColumnProjectionSegment) actualQuantifyProjections.get(1)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
+        SelectStatement actualQuantifySelect = ((QuantifySubqueryExpression) ((BinaryOperationExpression) actualExistsSelect.getWhere().get().getExpr()).getRight()).getSubquery().getSelect();
+        assertThat(getFirstProjectionColumn(actualQuantifySelect).getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
+        ColumnSegment actualPredicateColumn = (ColumnSegment) ((BinaryOperationExpression) actualQuantifySelect.getWhere().get().getExpr()).getLeft();
+        assertThat(actualPredicateColumn.getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
     }
     
     @Test
@@ -583,8 +582,12 @@ class SelectStatementBinderTest {
     
     @Test
     void assertBindWithExistsSubqueryReferencingSharedColumnOfSameNameTablesInOuterScope() {
-        ColumnSegment existsColumn = createOwnerColumnSegment("t_order", "order_id");
-        existsColumn.getOwner().get().setOwner(new OwnerSegment(0, 0, new IdentifierValue("foo_db")));
+        SelectStatement selectStatement = createSameNameTablesSelectStatement(createOwnerColumnSegment("t_order", "order_id"));
+        SQLStatementBinderContext binderContext = new SQLStatementBinderContext(mockMetaDataWithBarDatabase(), "foo_db", new HintValueContext(), selectStatement);
+        assertThrows(AmbiguousColumnException.class, () -> new SelectStatementBinder().bind(selectStatement, binderContext));
+    }
+    
+    private SelectStatement createSameNameTablesSelectStatement(final ColumnSegment existsColumn) {
         ProjectionsSegment existsProjections = new ProjectionsSegment(0, 0);
         existsProjections.getProjections().add(new ColumnProjectionSegment(existsColumn));
         SelectStatement existsSelect = SelectStatement.builder().databaseType(databaseType).projections(existsProjections)
@@ -595,10 +598,8 @@ class SelectStatementBinderTest {
         joinTableSegment.setJoinType(JoinType.COMMA.name());
         ProjectionsSegment projections = new ProjectionsSegment(0, 0);
         projections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("status"))));
-        SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(projections).from(joinTableSegment)
+        return SelectStatement.builder().databaseType(databaseType).projections(projections).from(joinTableSegment)
                 .where(new WhereSegment(0, 0, new ExistsSubqueryExpression(0, 0, new SubquerySegment(0, 0, existsSelect, "")))).build();
-        SQLStatementBinderContext binderContext = new SQLStatementBinderContext(mockMetaDataWithBarDatabase(), "foo_db", new HintValueContext(), selectStatement);
-        assertThrows(AmbiguousColumnException.class, () -> new SelectStatementBinder().bind(selectStatement, binderContext));
     }
     
     private SimpleTableSegment createOwnerSimpleTableSegment(final String owner, final String tableName) {
@@ -618,6 +619,16 @@ class SelectStatementBinderTest {
         when(result.getDatabase(barDatabase).getSchema(barDatabase)).thenReturn(barSchema);
         when(result.getDatabase(barDatabase).containsSchema(barDatabase)).thenReturn(true);
         return result;
+    }
+    
+    @Test
+    void assertBindWithExistsSubqueryReferencingDatabaseQualifiedColumnOfSameNameTablesInOuterScope() {
+        ColumnSegment existsColumn = createOwnerColumnSegment("t_order", "order_id");
+        existsColumn.getOwner().get().setOwner(new OwnerSegment(0, 0, new IdentifierValue("bar_db")));
+        SelectStatement selectStatement = createSameNameTablesSelectStatement(existsColumn);
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaDataWithBarDatabase(), "foo_db", new HintValueContext(), selectStatement));
+        SelectStatement actualExistsSelect = ((ExistsSubqueryExpression) actual.getWhere().get().getExpr()).getSubquery().getSelect();
+        assertThat(getFirstProjectionColumn(actualExistsSelect).getColumnBoundInfo().getOriginalDatabase().getValue(), is("bar_db"));
     }
     
     @Test
