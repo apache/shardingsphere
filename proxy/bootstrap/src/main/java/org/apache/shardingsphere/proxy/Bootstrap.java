@@ -57,6 +57,7 @@ public final class Bootstrap {
      */
     public static void main(final String[] args) throws IOException, SQLException {
         BootstrapArguments bootstrapArgs = new BootstrapArguments(args);
+        System.setProperty("shardingsphere.proxy.config.path", bootstrapArgs.getConfigurationPath());
         ProxyConfigurationLoadResult loadResult = ProxyConfigurationLoader.load(bootstrapArgs.getConfigurationPath());
         int port = bootstrapArgs.getPort().orElseGet(() -> new ConfigurationProperties(loadResult.getProperties()).getValue(ConfigurationPropertyKey.PROXY_DEFAULT_PORT));
         List<String> addresses = bootstrapArgs.getAddresses();
