@@ -21,6 +21,8 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
 import org.apache.shardingsphere.infra.config.rule.RuleConfiguration;
+import org.apache.shardingsphere.infra.datasource.pool.config.DataSourceConfiguration;
+import org.apache.shardingsphere.infra.datasource.pool.props.validator.DataSourceJdbcUrlValidator;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.metadata.database.DatabaseNameValidator;
 import org.apache.shardingsphere.infra.spi.ShardingSphereServiceLoader;
@@ -28,6 +30,7 @@ import org.apache.shardingsphere.infra.util.yaml.YamlEngine;
 import org.apache.shardingsphere.infra.yaml.config.pojo.rule.YamlGlobalRuleConfiguration;
 import org.apache.shardingsphere.infra.yaml.config.swapper.rule.YamlRuleConfigurationSwapper;
 import org.apache.shardingsphere.proxy.backend.config.validator.ProxyConfigurationLoadResultValidator;
+import org.apache.shardingsphere.proxy.backend.config.yaml.YamlProxyDataSourceConfiguration;
 import org.apache.shardingsphere.proxy.backend.config.yaml.YamlProxyDatabaseConfiguration;
 import org.apache.shardingsphere.proxy.backend.config.yaml.YamlProxyServerConfiguration;
 import org.apache.shardingsphere.proxy.backend.config.yaml.swapper.YamlProxyConfigurationSwapper;
@@ -119,7 +122,18 @@ public final class ProxyConfigurationLoader {
     
     private static YamlProxyServerConfiguration loadServerConfiguration(final File yamlFile) throws IOException {
         YamlProxyServerConfiguration result = YamlEngine.unmarshal(yamlFile, YamlProxyServerConfiguration.class);
+        validateDataSourceUrls(result.getDataSources());
         return rebuildGlobalRuleConfiguration(result);
+    }
+    
+    private static void validateDataSourceUrls(final Map<String, YamlProxyDataSourceConfiguration> dataSources) {
+        for (Entry<String, YamlProxyDataSourceConfiguration> entry : dataSources.entrySet()) {
+            try {
+                DataSourceJdbcUrlValidator.validate(entry.getValue().getUrl());
+            } catch (final IllegalArgumentException ex) {
+                throw new IllegalArgumentException(String.format("Invalid data source `%s`, error message is: %s", entry.getKey(), ex.getMessage()), ex);
+            }
+        }
     }
     
     private static YamlProxyServerConfiguration rebuildGlobalRuleConfiguration(final YamlProxyServerConfiguration serverConfig) {
@@ -164,6 +178,7 @@ public final class ProxyConfigurationLoader {
         if (yamlConfig.isEmpty()) {
             return Optional.empty();
         }
+        validateDataSourceUrls(yamlConfig.getDataSources());
         ProxyDatabaseConfiguration result = new YamlProxyConfigurationSwapper().swap(yamlConfig);
         ShardingSpherePreconditions.checkNotNull(result.getDatabaseName(), () -> new NullPointerException(String.format("Property `databaseName` in file `%s` is required.", yamlFile.getName())));
         DatabaseNameValidator.validate(result.getDatabaseName());

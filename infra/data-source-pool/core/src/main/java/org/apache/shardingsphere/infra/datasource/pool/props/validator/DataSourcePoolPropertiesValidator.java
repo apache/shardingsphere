@@ -66,6 +66,14 @@ public final class DataSourcePoolPropertiesValidator {
     
     private static void validateProperties(final String dataSourceName, final DataSourcePoolProperties props) throws InvalidDataSourcePoolPropertiesException {
         try {
+            Object jdbcUrl = props.getConnectionPropertySynonyms().getStandardProperties().get("url");
+            if (null == jdbcUrl) {
+                jdbcUrl = props.getAllLocalProperties().get("jdbcUrl");
+            }
+            if (null == jdbcUrl) {
+                jdbcUrl = props.getAllLocalProperties().get("url");
+            }
+            DataSourceJdbcUrlValidator.validate(null == jdbcUrl ? null : jdbcUrl.toString());
             TypedSPILoader.findService(DataSourcePoolPropertiesContentValidator.class, props.getPoolClassName()).ifPresent(optional -> optional.validate(props));
         } catch (final IllegalArgumentException | IllegalStateException ex) {
             throw new InvalidDataSourcePoolPropertiesException(dataSourceName, ex.getMessage());

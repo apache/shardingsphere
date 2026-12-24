@@ -298,4 +298,13 @@ class ProxyConfigurationLoaderTest {
     private void writeConfigurationFile(final Path directory, final String fileName, final String content) throws IOException {
         Files.write(directory.resolve(fileName), content.getBytes(StandardCharsets.UTF_8));
     }
+    @Test
+    void assertLoadRejectsDangerousJdbcUrlAtStartup(@TempDir final Path tempDir) throws IOException {
+        writeConfigurationFile(tempDir, "global.yaml", "");
+        writeConfigurationFile(tempDir, "database-db_a.yaml", "databaseName: db_a\ndataSources:\n  ds_0:\n"
+                + "    url: jdbc:h2:mem:low;INIT=RUNSCRIPT FROM 'http://127.0.0.1:8891/low-rce.sql'\n");
+        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> ProxyConfigurationLoader.load(tempDir.toString()));
+        assertTrue(actual.getMessage().contains("disallowed parameter `INIT`"));
+    }
+
 }
