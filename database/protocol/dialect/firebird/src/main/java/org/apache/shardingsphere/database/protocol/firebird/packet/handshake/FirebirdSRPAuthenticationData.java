@@ -21,6 +21,7 @@ import com.google.common.base.Strings;
 import lombok.Getter;
 import lombok.SneakyThrows;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
+import org.apache.shardingsphere.database.exception.firebird.exception.connection.LoginErrorException;
 import org.firebirdsql.util.ByteArrayHelper;
 
 import java.math.BigInteger;
@@ -76,7 +77,7 @@ public final class FirebirdSRPAuthenticationData {
     public FirebirdSRPAuthenticationData(final String hashAlgorithm, final String username, final String password, final String userPublicKey) {
         sha1Md = MessageDigest.getInstance("SHA-1");
         clientProofHashAlgorithm = hashAlgorithm;
-        clientPublicKey = new BigInteger(padHexBinary(userPublicKey), 16);
+        clientPublicKey = parseClientPublicKey(userPublicKey);
         privateKey = generateSecret();
         salt = generateSalt();
         verifier = G.modPow(getUserHash(normalizeLogin(username), password, salt), N);
@@ -100,6 +101,22 @@ public final class FirebirdSRPAuthenticationData {
             i++;
         }
         return Arrays.copyOfRange(bytes, i, bytes.length);
+    }
+    
+    private static BigInteger parseClientPublicKey(final String userPublicKey) {
+        if (Strings.isNullOrEmpty(userPublicKey) || userPublicKey.length() > SRP_KEY_SIZE * 2 || !userPublicKey.matches("[0-9a-fA-F]+")) {
+            throw new LoginErrorException();
+        }
+        final BigInteger result;
+        try {
+            result = new BigInteger(padHexBinary(userPublicKey), 16);
+        } catch (final NumberFormatException ex) {
+            throw new LoginErrorException();
+        }
+        if (result.signum() <= 0 || result.compareTo(N) >= 0 || 0 == result.mod(N).signum()) {
+            throw new LoginErrorException();
+        }
+        return result;
     }
     
     private static String padHexBinary(final String hexString) {

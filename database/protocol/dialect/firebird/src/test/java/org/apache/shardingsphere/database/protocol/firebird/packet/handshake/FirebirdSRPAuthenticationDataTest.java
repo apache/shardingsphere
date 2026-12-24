@@ -18,14 +18,13 @@
 package org.apache.shardingsphere.database.protocol.firebird.packet.handshake;
 
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
+import org.apache.shardingsphere.database.exception.firebird.exception.connection.LoginErrorException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.math.BigInteger;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -95,8 +94,30 @@ class FirebirdSRPAuthenticationDataTest {
     
     private static Stream<Arguments> serverProofArguments() {
         return Stream.of(
-                Arguments.of("long_client_public_key", IntStream.range(0, 130).mapToObj(i -> "AB").collect(Collectors.joining()), "CSNB"),
-                Arguments.of("zero_client_public_key", "0", "alice"),
+                Arguments.of("max_length_client_public_key", repeat("AB", 128), "CSNB"),
                 Arguments.of("regular_client_public_key", "04", "alice"));
     }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidClientPublicKeyArguments")
+    void assertRejectInvalidClientPublicKey(final String name, final String userPublicKey) {
+        assertThrows(LoginErrorException.class, () -> new FirebirdSRPAuthenticationData("SHA-1", "alice", "password", userPublicKey));
+    }
+    
+    private static String repeat(final String value, final int times) {
+        return String.join("", java.util.Collections.nCopies(times, value));
+    }
+    
+    private static Stream<Arguments> invalidClientPublicKeyArguments() {
+        return Stream.of(
+                Arguments.of("zero", "0"),
+                Arguments.of("zero_padded", "00"),
+                Arguments.of("empty", ""),
+                Arguments.of("null", null),
+                Arguments.of("non_hex", "xyz"),
+                Arguments.of("negative_sign", "-4"),
+                Arguments.of("equal_to_n", "E67D2E994B2F900C3F41F08F5BB2627ED0D49EE1FE767A52EFCD565CD6E768812C3E1E9CE8F0A8BEA6CB13CD29DDEBF7A96D4A93B55D488DF"
+                        + "099A15C89DCB0640738EB2CBDD9A8F7BAB561AB1B0DC1C6CDABF303264A08D1BCA932D1F1EE428B619D970F342ABA9A65793B8B2F041AE5364350C16F735F56ECBCA87BD57B29E7"),
+                Arguments.of("greater_than_n", repeat("FF", 128)),
+                Arguments.of("too_long", repeat("AB", 129)));    }
 }
