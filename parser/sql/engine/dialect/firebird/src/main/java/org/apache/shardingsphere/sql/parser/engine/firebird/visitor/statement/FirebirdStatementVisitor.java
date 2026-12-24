@@ -34,6 +34,8 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.BitV
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.BlobDataTypeContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.BooleanLiteralsContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.BooleanPrimaryContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.CaseExpressionContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.CaseWhenContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.CastFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ColumnNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ColumnNamesContext;
@@ -73,6 +75,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dal.VariableS
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BetweenExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.CaseWhenExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExistsSubqueryExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
@@ -412,6 +415,9 @@ public abstract class FirebirdStatementVisitor extends FirebirdStatementBaseVisi
         if (null != ctx.intervalExpression()) {
             return visit(ctx.intervalExpression());
         }
+        if (null != ctx.caseExpression()) {
+            return visit(ctx.caseExpression());
+        }
         if (null != ctx.LP_() && 1 == ctx.expr().size()) {
             ASTNode result = visit(ctx.expr(0));
             if (result instanceof ColumnSegment) {
@@ -430,6 +436,19 @@ public abstract class FirebirdStatementVisitor extends FirebirdStatementBaseVisi
             return visit(ctx.variable());
         }
         return new CommonExpressionSegment(startIndex, stopIndex, ctx.getText(), Collections.emptyList());
+    }
+    
+    @Override
+    public final ASTNode visitCaseExpression(final CaseExpressionContext ctx) {
+        Collection<ExpressionSegment> whenExprs = new LinkedList<>();
+        Collection<ExpressionSegment> thenExprs = new LinkedList<>();
+        for (CaseWhenContext each : ctx.caseWhen()) {
+            whenExprs.add((ExpressionSegment) visit(each.expr(0)));
+            thenExprs.add((ExpressionSegment) visit(each.expr(1)));
+        }
+        ExpressionSegment caseExpr = null == ctx.simpleExpr() ? null : (ExpressionSegment) visit(ctx.simpleExpr());
+        ExpressionSegment elseExpr = null == ctx.caseElse() ? null : (ExpressionSegment) visit(ctx.caseElse().expr());
+        return new CaseWhenExpression(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), caseExpr, whenExprs, thenExprs, elseExpr, getOriginalText(ctx));
     }
     
     @Override
@@ -501,7 +520,7 @@ public abstract class FirebirdStatementVisitor extends FirebirdStatementBaseVisi
     public final ASTNode visitCastFunction(final CastFunctionContext ctx) {
         FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.CAST().getText(), getOriginalText(ctx));
         ASTNode exprSegment = visit(ctx.expr());
-        if (exprSegment instanceof ColumnSegment || exprSegment instanceof LiteralExpressionSegment) {
+        if (exprSegment instanceof ExpressionSegment) {
             result.getParameters().add((ExpressionSegment) exprSegment);
         }
         result.getParameters().add((DataTypeSegment) visit(ctx.dataType()));

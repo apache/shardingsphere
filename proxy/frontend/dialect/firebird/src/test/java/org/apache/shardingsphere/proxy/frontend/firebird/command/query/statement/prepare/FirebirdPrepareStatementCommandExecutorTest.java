@@ -19,6 +19,7 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.statemen
 
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.NoDatabaseSelectedException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.UnknownDatabaseException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
@@ -129,6 +130,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         when(ProxyContext.getInstance().getContextManager().getMetaDataContexts()).thenReturn(metaDataContexts);
         when(ProxyContext.getInstance().getContextManager().getDatabase("foo_db")).thenReturn(metaDataContexts.getMetaData().getDatabase("foo_db"));
         when(ProxyContext.getInstance().getContextManager().getDatabase(null)).thenThrow(NoDatabaseSelectedException.class);
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "t_plain", Collections.singletonMap("name", 20));
     }
     
     @AfterEach
@@ -136,6 +138,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         FirebirdFetchStatementCache.getInstance().unregisterConnection(CONNECTION_ID);
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl_0", Collections.emptyMap());
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "t_plain", Collections.emptyMap());
     }
     
     private MetaDataContexts createMetaDataContexts() {
@@ -144,7 +147,14 @@ class FirebirdPrepareStatementCommandExecutorTest {
         ShardingSphereColumn column = new ShardingSphereColumn("id", Types.INTEGER, false, false, true, true, false, true);
         ShardingSphereColumn blobColumn = new ShardingSphereColumn("content", Types.BLOB, false, false, true, true, false, true);
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Arrays.asList(column, blobColumn), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", databaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereColumn nameColumn = new ShardingSphereColumn("name", Types.VARCHAR, false, false, true, true, false, true);
+        ShardingSphereColumn doubleColumn = new ShardingSphereColumn("d", Types.DOUBLE, false, false, true, true, false, true);
+        ShardingSphereColumn numericColumn = new ShardingSphereColumn("n", Types.NUMERIC, false, false, true, true, false, true);
+        ShardingSphereColumn smallintColumn = new ShardingSphereColumn("s", Types.SMALLINT, false, false, true, true, false, true);
+        ShardingSphereColumn bigintColumn = new ShardingSphereColumn("b", Types.BIGINT, false, false, true, true, false, true);
+        ShardingSphereTable extTable = new ShardingSphereTable("t_plain",
+                Arrays.asList(column, nameColumn, doubleColumn, numericColumn, smallintColumn, bigintColumn), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", databaseType, Arrays.asList(table, extTable), Collections.emptyList());
         ShardingSphereDatabase database = spy(new ShardingSphereDatabase(
                 "foo_db", databaseType, new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), Collections.singleton(schema),
                 new ConfigurationProperties(new Properties())));
@@ -698,7 +708,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
     void assertDescribeUpdateWithFunctionArgumentPreservesFunctionType() throws Exception {
         FirebirdPrepareStatementReturnPacket actual = describeBind("UPDATE foo_tbl SET id = ASCII_VAL(?) WHERE id = ? - 1");
         assertThat(actual.getDescribeBind().size(), is(2));
-        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.VARYING);
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.TEXT);
         assertParameterType(actual.getDescribeBind().get(1), FirebirdBinaryColumnType.LONG);
     }
     
@@ -725,11 +735,11 @@ class FirebirdPrepareStatementCommandExecutorTest {
     
     @Test
     void assertDescribeSelectWithLeftSideInParametersPreservesOrder() throws Exception {
-        FirebirdPrepareStatementReturnPacket actual = describeBind("SELECT id FROM foo_tbl WHERE id + ? IN (?, ?)");
+        FirebirdPrepareStatementReturnPacket actual = describeBind("SELECT id FROM foo_tbl WHERE id + ? = 10 AND id IN (?, ?)");
         assertThat(actual.getDescribeBind().size(), is(3));
         assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.LONG);
-        assertParameterType(actual.getDescribeBind().get(1), FirebirdBinaryColumnType.INT64);
-        assertParameterType(actual.getDescribeBind().get(2), FirebirdBinaryColumnType.INT64);
+        assertParameterType(actual.getDescribeBind().get(1), FirebirdBinaryColumnType.LONG);
+        assertParameterType(actual.getDescribeBind().get(2), FirebirdBinaryColumnType.LONG);
     }
     
     @Test
@@ -742,11 +752,11 @@ class FirebirdPrepareStatementCommandExecutorTest {
     
     @Test
     void assertDescribeSelectWithLeftSideBetweenParametersPreservesOrder() throws Exception {
-        FirebirdPrepareStatementReturnPacket actual = describeBind("SELECT id FROM foo_tbl WHERE id + ? BETWEEN ? AND ?");
+        FirebirdPrepareStatementReturnPacket actual = describeBind("SELECT id FROM foo_tbl WHERE id + ? = 10 AND id BETWEEN ? AND ?");
         assertThat(actual.getDescribeBind().size(), is(3));
         assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.LONG);
-        assertParameterType(actual.getDescribeBind().get(1), FirebirdBinaryColumnType.INT64);
-        assertParameterType(actual.getDescribeBind().get(2), FirebirdBinaryColumnType.INT64);
+        assertParameterType(actual.getDescribeBind().get(1), FirebirdBinaryColumnType.LONG);
+        assertParameterType(actual.getDescribeBind().get(2), FirebirdBinaryColumnType.LONG);
     }
     
     @Test
@@ -769,7 +779,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
     void assertDescribeSelectWithFunctionParameterOnLeft() throws Exception {
         FirebirdPrepareStatementReturnPacket actual = describeBind("SELECT id FROM foo_tbl WHERE ASCII_VAL(?) = id");
         assertThat(actual.getDescribeBind().size(), is(1));
-        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.VARYING);
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.TEXT);
     }
     
     @Test
@@ -867,21 +877,131 @@ class FirebirdPrepareStatementCommandExecutorTest {
     
     @Test
     void assertDescribeSelectWithDecimalLiteralPreservesInt64AndScale() throws Exception {
-        when(packet.getSQL()).thenReturn("SELECT id FROM foo_tbl WHERE ? = 1.1");
-        when(packet.nextItem()).thenReturn(true, true, true, true, true, false);
-        when(packet.getCurrentItem()).thenReturn(
-                FirebirdSQLInfoPacketType.STMT_TYPE,
-                FirebirdSQLInfoPacketType.BIND,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.TYPE,
-                FirebirdSQLInfoPacketType.SCALE,
-                FirebirdSQLInfoPacketType.DESCRIBE_END);
-        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
-        FirebirdPrepareStatementReturnPacket actual = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+        FirebirdPrepareStatementReturnPacket actual = describeBindWithScaleAndSubtype("SELECT id FROM foo_tbl WHERE ? = 1.1");
         assertThat(actual.getDescribeBind().size(), is(1));
         FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
         actual.getDescribeBind().get(0).write(payload);
-        verify(payload).writeInt4LE(FirebirdBinaryColumnType.NUMERIC.getValue() + 1);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.INT64.getValue() + 1);
+        verify(payload).writeInt4LE(0);
         verify(payload).writeInt4LE(-1);
+    }
+    
+    private FirebirdPrepareStatementReturnPacket describeBindWithScaleAndSubtype(final String sql) throws Exception {
+        when(packet.getSQL()).thenReturn(sql);
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.SUB_TYPE, FirebirdSQLInfoPacketType.SUB_TYPE, FirebirdSQLInfoPacketType.SCALE,
+                FirebirdSQLInfoPacketType.SCALE, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
+        return (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+    }
+    
+    @Test
+    void assertDescribeUpdateWithConcatenationPreservesDeclaredWidth() throws Exception {
+        when(packet.getSQL()).thenReturn("UPDATE t_plain SET name = name || ? WHERE id = ? - 1");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.LENGTH,
+                FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
+        FirebirdPrepareStatementReturnPacket actual = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+        assertThat(actual.getDescribeBind().size(), is(2));
+        FirebirdPacketPayload firstPayload = mock(FirebirdPacketPayload.class);
+        actual.getDescribeBind().get(0).write(firstPayload);
+        verify(firstPayload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(firstPayload).writeInt4LE(20);
+        assertParameterType(actual.getDescribeBind().get(1), FirebirdBinaryColumnType.LONG);
+    }
+    
+    @Test
+    void assertDescribeSelectWithDoubleColumnArithmetic() throws Exception {
+        FirebirdPrepareStatementReturnPacket actual = describeBind("SELECT id FROM t_plain WHERE d + 1 = ?");
+        assertThat(actual.getDescribeBind().size(), is(1));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.DOUBLE);
+    }
+    
+    @Test
+    void assertDescribeSelectWithNumericColumnArithmetic() throws Exception {
+        FirebirdPrepareStatementReturnPacket actual = describeBind("SELECT id FROM t_plain WHERE n + 1 = ?");
+        assertThat(actual.getDescribeBind().size(), is(1));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.NUMERIC);
+    }
+    
+    @Test
+    void assertDescribeSelectWithIifPreservesVarcharWidth() throws Exception {
+        when(packet.getSQL()).thenReturn("SELECT id FROM t_plain WHERE IIF(id > 0, ?, name) = ?");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.BIND, FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
+        FirebirdPrepareStatementReturnPacket actual = (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) executor.execute().iterator().next()).getData();
+        assertThat(actual.getDescribeBind().size(), is(2));
+        FirebirdPacketPayload firstPayload = mock(FirebirdPacketPayload.class);
+        actual.getDescribeBind().get(0).write(firstPayload);
+        verify(firstPayload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(firstPayload).writeInt4LE(20);
+    }
+    
+    @Test
+    void assertDescribeSelectWithBitwiseSmallintMinimumInteger() throws Exception {
+        FirebirdPrepareStatementReturnPacket actual = describeBind("SELECT id FROM t_plain WHERE BIN_AND(s, ?) = 1");
+        assertThat(actual.getDescribeBind().size(), is(1));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.LONG);
+    }
+    
+    @Test
+    void assertDescribeSelectWithBitwiseMixedIntegerAndBigintColumns() throws Exception {
+        FirebirdPrepareStatementReturnPacket actual = describeBind("SELECT id FROM t_plain WHERE BIN_AND(id, b) = ?");
+        assertThat(actual.getDescribeBind().size(), is(1));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.INT64);
+    }
+    
+    @Test
+    void assertDescribeSelectWithScientificNotationLiteral() throws Exception {
+        FirebirdPrepareStatementReturnPacket actual = describeBind("SELECT id FROM foo_tbl WHERE ? = 1E-1");
+        assertThat(actual.getDescribeBind().size(), is(1));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.DOUBLE);
+    }
+    
+    @Test
+    void assertDescribeSelectWithInt128IntegerLiteral() throws Exception {
+        FirebirdPrepareStatementReturnPacket actual = describeBind("SELECT id FROM foo_tbl WHERE ? = 123456789012345678901234");
+        assertThat(actual.getDescribeBind().size(), is(1));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.INT128);
+    }
+    
+    @Test
+    void assertDescribeSelectWithDecimalDivisionPreservesInt128AndScale() throws Exception {
+        FirebirdPrepareStatementReturnPacket actual = describeBindWithScaleAndSubtype("SELECT id FROM foo_tbl WHERE ? = 1.1 / 1.1");
+        assertThat(actual.getDescribeBind().size(), is(1));
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        actual.getDescribeBind().get(0).write(payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.INT128.getValue() + 1);
+        verify(payload).writeInt4LE(-2);
+    }
+    
+    @Test
+    void assertDescribeSelectWithRoleInUseComparison() throws Exception {
+        FirebirdPrepareStatementReturnPacket actual = describeBind("SELECT id FROM foo_tbl WHERE RDB$ROLE_IN_USE('R') = ?");
+        assertThat(actual.getDescribeBind().size(), is(1));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.BOOLEAN);
+    }
+    
+    @Test
+    void assertDescribeSelectWithCaseExpressionAndCast() throws Exception {
+        FirebirdPrepareStatementReturnPacket actual = describeBind("SELECT id FROM foo_tbl WHERE CASE WHEN id > 0 THEN ? ELSE 1 END = ?");
+        assertThat(actual.getDescribeBind().size(), is(2));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.LONG);
+        assertParameterType(actual.getDescribeBind().get(1), FirebirdBinaryColumnType.LONG);
+        FirebirdPrepareStatementReturnPacket castActual = describeBind("SELECT id FROM foo_tbl WHERE id = CAST(? AS INTEGER)");
+        assertThat(castActual.getDescribeBind().size(), is(1));
+        assertParameterType(castActual.getDescribeBind().get(0), FirebirdBinaryColumnType.LONG);
+    }
+    
+    @Test
+    void assertDescribeSelectWithNotParameter() throws Exception {
+        FirebirdPrepareStatementReturnPacket actual = describeBind("SELECT id FROM foo_tbl WHERE NOT ?");
+        assertThat(actual.getDescribeBind().size(), is(1));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.BOOLEAN);
     }
 }

@@ -56,15 +56,23 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     
     private final int scale;
     
+    private final FirebirdBinaryColumnType columnTypeOverride;
+    
     public FirebirdReturnColumnPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int index, final ShardingSphereTable table,
                                       final ShardingSphereColumn column, final String tableAlias, final String columnAlias, final String owner,
                                       final Integer columnLength, final boolean blobColumn, final Integer blobSubType) {
-        this(requestedItems, index, table, column, tableAlias, columnAlias, owner, columnLength, blobColumn, blobSubType, 0);
+        this(requestedItems, index, table, column, tableAlias, columnAlias, owner, columnLength, blobColumn, blobSubType, 0, null);
+    }
+    
+    public FirebirdReturnColumnPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int index, final ShardingSphereTable table,
+                                      final ShardingSphereColumn column, final String tableAlias, final String columnAlias, final String owner,
+                                      final Integer columnLength, final boolean blobColumn, final Integer blobSubType, final int scale) {
+        this(requestedItems, index, table, column, tableAlias, columnAlias, owner, columnLength, blobColumn, blobSubType, scale, null);
     }
     
     @Override
     protected void write(final FirebirdPacketPayload payload) {
-        FirebirdBinaryColumnType columnType = blobColumn ? FirebirdBinaryColumnType.BLOB : FirebirdBinaryColumnType.valueOfJDBCType(column.getDataType());
+        FirebirdBinaryColumnType columnType = resolveColumnType();
         for (FirebirdSQLInfoPacketType requestedItem : requestedItems) {
             switch (requestedItem) {
                 case SQLDA_SEQ:
@@ -110,5 +118,12 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
                     throw new DatabaseProtocolException("Unknown statement info request type %d", requestedItem);
             }
         }
+    }
+    
+    private FirebirdBinaryColumnType resolveColumnType() {
+        if (null != columnTypeOverride) {
+            return columnTypeOverride;
+        }
+        return blobColumn ? FirebirdBinaryColumnType.BLOB : FirebirdBinaryColumnType.valueOfJDBCType(column.getDataType());
     }
 }

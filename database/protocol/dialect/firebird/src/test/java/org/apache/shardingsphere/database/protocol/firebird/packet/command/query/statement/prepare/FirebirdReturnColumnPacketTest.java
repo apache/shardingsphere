@@ -21,6 +21,7 @@ import org.apache.shardingsphere.database.exception.core.exception.protocol.Data
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoPacketType;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
+import org.apache.shardingsphere.database.protocol.payload.PacketPayload;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.junit.jupiter.api.Test;
@@ -87,7 +88,7 @@ class FirebirdReturnColumnPacketTest {
     @Test
     void assertWriteLengthWithNullColumnLength() {
         FirebirdReturnColumnPacket packet = createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.LENGTH), Types.VARCHAR, null, false, null);
-        packet.write(payload);
+        packet.write((PacketPayload) payload);
         verify(payload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getLength());
     }
     
@@ -102,9 +103,8 @@ class FirebirdReturnColumnPacketTest {
     void assertWriteScale() {
         ShardingSphereColumn column = new ShardingSphereColumn("col", Types.NUMERIC, false, false, false, true, false, true);
         ShardingSphereTable table = new ShardingSphereTable("tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
-        FirebirdReturnColumnPacket packet = new FirebirdReturnColumnPacket(
-                Collections.singletonList(FirebirdSQLInfoPacketType.SCALE), 1, table, column, "t", "c", "o", null, false, null, -1);
-        packet.write(payload);
+        FirebirdReturnColumnPacket packet = new FirebirdReturnColumnPacket(Collections.singletonList(FirebirdSQLInfoPacketType.SCALE), 1, table, column, "t", "c", "o", null, false, null, -1);
+        packet.write((PacketPayload) payload);
         verify(payload).writeInt4LE(-1);
     }
     
