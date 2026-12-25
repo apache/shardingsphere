@@ -372,13 +372,14 @@ class FirebirdPacketCodecEngineTest {
     }
     
     @Test
-    void assertDecodeBatchMessageWithoutRegisteredBatchStatementSendsErrorResponse() {
+    void assertDecodeBatchMessageWithoutRegisteredBatchStatementDefersToCommandPath() {
         FirebirdBatchRegistry.getInstance().registerConnection(BATCH_CONNECTION_ID);
         ByteBuf in = buildBatchMessage(999, 100);
         List<Object> out = new LinkedList<>();
         codecEngine.decode(context, in, out);
-        assertTrue(out.isEmpty());
-        assertThat(captureErrorResponse().getErrorCode(), is(335545159));
+        verify(context.channel(), never()).writeAndFlush(any());
+        assertThat(out.size(), is(1));
+        assertThat(((ByteBuf) out.get(0)).getInt(0), is(FirebirdCommandPacketType.BATCH_MSG.getValue()));
     }
     
     @Test
@@ -546,6 +547,40 @@ class FirebirdPacketCodecEngineTest {
     }
     
     @Test
+    void assertDecodeStandaloneBatchCreateWithUnsupportedBlrVersionDefersToCommandPath() {
+        ByteBuf in = buildUnsupportedVersionBatchCreate();
+        List<Object> out = new LinkedList<>();
+        codecEngine.decode(context, in, out);
+        verify(context, never()).close();
+        verify(context.channel(), never()).writeAndFlush(any());
+        assertThat(out.size(), is(1));
+        assertThat(((ByteBuf) out.get(0)).getInt(0), is(FirebirdCommandPacketType.BATCH_CREATE.getValue()));
+        assertNull(getPendingPacketType());
+        assertTrue(getPendingMessages().isEmpty());
+    }
+    
+    @Test
+    void assertDecodeCoalescedBatchCreateWithUnsupportedBlrVersionDefersToCommandPath() {
+        ByteBuf in = Unpooled.wrappedUnmodifiableBuffer(buildUnsupportedVersionBatchCreate(), buildBatchMessage(BATCH_STATEMENT_HANDLE, 100));
+        List<Object> out = new LinkedList<>();
+        codecEngine.decode(context, in, out);
+        verify(context, never()).close();
+        verify(context.channel(), never()).writeAndFlush(any());
+        assertThat(out.size(), is(2));
+        assertThat(((ByteBuf) out.get(0)).getInt(0), is(FirebirdCommandPacketType.BATCH_CREATE.getValue()));
+        assertThat(((ByteBuf) out.get(1)).getInt(0), is(FirebirdCommandPacketType.BATCH_MSG.getValue()));
+        assertNull(getPendingPacketType());
+        assertTrue(getPendingMessages().isEmpty());
+    }
+    
+    private ByteBuf buildUnsupportedVersionBatchCreate() {
+        ByteBuf blr = Unpooled.buffer()
+                .writeByte(3).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0)
+                .writeShortLE(0).writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc);
+        return buildBatchCreate(blr, 0);
+    }
+    
+    @Test
     void assertDecodeCoalescedBatchCreateWithMalformedBlrWritesErrorResponseAndClosesChannel() {
         ChannelFuture errorResponseFuture = mock(ChannelFuture.class);
         when(context.channel().writeAndFlush(any())).thenReturn(errorResponseFuture);
@@ -560,8 +595,8 @@ class FirebirdPacketCodecEngineTest {
     
     private ByteBuf buildInvalidBatchCreate() {
         ByteBuf blr = Unpooled.buffer()
-                .writeByte(99).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0)
-                .writeShortLE(0).writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc);
+                .writeByte(BlrConstants.blr_version5).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0)
+                .writeShortLE(0).writeByte(BlrConstants.blr_end);
         return buildBatchCreate(blr, 0);
     }
     

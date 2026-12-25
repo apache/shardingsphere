@@ -22,6 +22,7 @@ import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnsupportedBatchBlrVersionException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.firebirdsql.gds.BlrConstants;
@@ -51,6 +52,7 @@ public final class FirebirdParseBatchBlr {
      * @param blrLength BLR length
      * @return parsed message format
      * @throws IllegalArgumentException when BLR format is structurally invalid
+     * @throws UnsupportedBatchBlrVersionException when BLR version is not supported
      * @throws DatabaseProtocolException when BLR contains a field type that batch operations do not support yet
      */
     public static FirebirdParseBatchBlr parse(final ByteBuf blr, final int blrLength) {
@@ -70,13 +72,16 @@ public final class FirebirdParseBatchBlr {
      * @param blrLength BLR length
      * @return parsed message format
      * @throws IllegalArgumentException when BLR format is structurally invalid
+     * @throws UnsupportedBatchBlrVersionException when BLR version is not supported
      */
     public static FirebirdParseBatchBlr parseForFraming(final ByteBuf blr, final int blrLength) {
         ShardingSpherePreconditions.checkState(blrLength >= HEADER_LENGTH, () -> new IllegalArgumentException("BLR is too short: " + blrLength));
         ByteBuf buffer = blr.duplicate();
         int startReaderIndex = buffer.readerIndex();
         int version = buffer.readUnsignedByte();
-        ShardingSpherePreconditions.checkState(BlrConstants.blr_version4 == version || BlrConstants.blr_version5 == version, () -> new IllegalArgumentException("Unsupported BLR version: " + version));
+        if (BlrConstants.blr_version4 != version && BlrConstants.blr_version5 != version) {
+            throw new UnsupportedBatchBlrVersionException(version);
+        }
         ShardingSpherePreconditions.checkState(BlrConstants.blr_begin == buffer.readUnsignedByte(), () -> new IllegalArgumentException("Expected blr_begin"));
         ShardingSpherePreconditions.checkState(BlrConstants.blr_message == buffer.readUnsignedByte(), () -> new IllegalArgumentException("Expected blr_message"));
         buffer.skipBytes(1);

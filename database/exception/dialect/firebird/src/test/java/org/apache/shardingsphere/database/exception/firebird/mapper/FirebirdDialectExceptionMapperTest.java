@@ -44,6 +44,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrTypeException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidStatementHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidTransactionHandleException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnsupportedBatchBlrVersionException;
 import org.apache.shardingsphere.database.exception.firebird.vendor.FirebirdVendorError;
 import org.apache.shardingsphere.infra.exception.external.sql.vendor.VendorError;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
@@ -112,6 +113,7 @@ class FirebirdDialectExceptionMapperTest {
                 Arguments.of("invalid_batch_handle", new InvalidBatchHandleException(42), FirebirdVendorError.INVALID_BATCH_HANDLE, new Object[0]),
                 Arguments.of("batch_already_opened", new BatchAlreadyOpenedException(42), FirebirdVendorError.BATCH_ALREADY_OPENED, new Object[0]),
                 Arguments.of("invalid_batch_parameter_version", new InvalidBatchParameterVersionException(2, 1), FirebirdVendorError.INVALID_BATCH_PARAMETER_VERSION, new Object[]{2, 1}),
+                Arguments.of("unsupported_blr_version", new UnsupportedBatchBlrVersionException(3), FirebirdVendorError.UNSUPPORTED_BLR_VERSION, new Object[]{4, 5, 3}),
                 Arguments.of("batch_parameters_required", new BatchParametersRequiredException(42), FirebirdVendorError.BATCH_PARAMETERS_REQUIRED, new Object[0]),
                 Arguments.of("invalid_batch_message_format", new InvalidBatchMessageFormatException("invalid message length"), FirebirdVendorError.SQLDA_ERROR, new Object[0]),
                 Arguments.of("invalid_statement_handle", new InvalidStatementHandleException(42), FirebirdVendorError.INVALID_STATEMENT_HANDLE, new Object[0]),

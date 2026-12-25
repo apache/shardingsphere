@@ -66,6 +66,8 @@ public enum FirebirdVendorError implements VendorError {
     
     INVALID_BATCH_PARAMETER_VERSION(XOpenSQLState.DATA_EXCEPTION, ISCConstants.isc_batch_param_version, "Wrong version of batch parameters block %d, should be %d"),
     
+    UNSUPPORTED_BLR_VERSION(XOpenSQLState.GENERAL_ERROR, ISCConstants.isc_wroblrver2, "unsupported BLR version (expected between %d and %d, encountered %d)"),
+    
     BATCH_PARAMETERS_REQUIRED(FirebirdState.BATCH_PARAMETERS_REQUIRED, ISCConstants.isc_batch_param, "Statement used in batch must have parameters"),
     
     INVALID_BATCH_STATEMENT_TYPE(FirebirdState.INVALID_BATCH_STATEMENT_TYPE, ISCConstants.isc_batch_type, "Invalid type of statement used in batch"),
