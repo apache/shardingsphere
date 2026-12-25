@@ -47,7 +47,7 @@ class MonthTemporalHandlerTest {
         assertFalse(temporalHandler.isAfter(Month.JANUARY, Month.FEBRUARY, 1));
         assertTrue(temporalHandler.isAfter(Month.FEBRUARY, Month.JANUARY, 1));
         assertFalse(temporalHandler.isAfter(Month.OCTOBER, Month.DECEMBER, 1));
-        assertTrue(temporalHandler.isAfter(Month.OCTOBER, Month.NOVEMBER, 3));
+        assertFalse(temporalHandler.isAfter(Month.OCTOBER, Month.NOVEMBER, 3));
     }
     
     @Test

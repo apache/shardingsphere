@@ -142,10 +142,16 @@ public final class IntervalShardingAlgorithm implements StandardShardingAlgorith
         T dateTimeUpper = temporalHandler.convertTo(this.dateTimeUpper);
         T calculateTimeAsView = temporalHandler.convertTo(this.dateTimeLower);
         while (!temporalHandler.isAfter(calculateTimeAsView, dateTimeUpper, stepAmount)) {
-            if (hasIntersection(Range.closedOpen(calculateTimeAsView, temporalHandler.add(calculateTimeAsView, stepAmount, stepUnit)), range, temporalHandler)) {
+            T nextCalculateTime = temporalHandler.add(calculateTimeAsView, stepAmount, stepUnit);
+            boolean wrappedAround = isWrappedAround(calculateTimeAsView, nextCalculateTime);
+            Range<T> calculateRange = wrappedAround ? Range.atLeast(calculateTimeAsView) : Range.closedOpen(calculateTimeAsView, nextCalculateTime);
+            if (hasIntersection(calculateRange, range, temporalHandler)) {
                 result.addAll(getMatchedTables(calculateTimeAsView, availableTargetNames, temporalHandler));
             }
-            calculateTimeAsView = temporalHandler.add(calculateTimeAsView, stepAmount, stepUnit);
+            if (wrappedAround) {
+                break;
+            }
+            calculateTimeAsView = nextCalculateTime;
         }
         return result;
     }
@@ -153,6 +159,11 @@ public final class IntervalShardingAlgorithm implements StandardShardingAlgorith
     private <T extends TemporalAccessor & Comparable<?>> Collection<String> getMatchedTables(final TemporalAccessor calculateTimeAsView,
                                                                                              final Collection<String> availableTargetNames, final TemporalHandler<T> temporalHandler) {
         return availableTargetNames.parallelStream().filter(each -> each.endsWith(tableSuffixPattern.format(temporalHandler.convertTo(calculateTimeAsView)))).collect(Collectors.toSet());
+    }
+    
+    @SuppressWarnings("unchecked")
+    private <T extends TemporalAccessor & Comparable<?>> boolean isWrappedAround(final T calculateTime, final T nextCalculateTime) {
+        return ((Comparable<T>) nextCalculateTime).compareTo(calculateTime) <= 0;
     }
     
     private <T extends TemporalAccessor & Comparable<?>> boolean hasIntersection(final Range<T> calculateRange, final Range<Comparable<?>> range, final TemporalHandler<T> temporalHandler) {

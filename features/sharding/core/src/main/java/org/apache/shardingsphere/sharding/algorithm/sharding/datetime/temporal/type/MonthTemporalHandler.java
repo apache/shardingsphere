@@ -48,7 +48,7 @@ public final class MonthTemporalHandler implements TemporalHandler<Month> {
     
     @Override
     public boolean isAfter(final Month temporal1, final Month temporal2, final int stepAmount) {
-        return temporal1.getValue() > temporal2.getValue() || (temporal1.getValue() + stepAmount) > Month.DECEMBER.getValue();
+        return temporal1.getValue() > temporal2.getValue();
     }
     
     @Override
