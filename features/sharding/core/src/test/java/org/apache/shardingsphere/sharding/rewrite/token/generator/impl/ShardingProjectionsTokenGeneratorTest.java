@@ -30,6 +30,7 @@ import org.apache.shardingsphere.infra.route.context.RouteMapper;
 import org.apache.shardingsphere.infra.route.context.RouteUnit;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sharding.rewrite.token.pojo.ProjectionsToken;
+import org.apache.shardingsphere.sharding.rule.ShardingRule;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.AggregationType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.OrderDirection;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
@@ -44,6 +45,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Map;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -59,18 +61,21 @@ class ShardingProjectionsTokenGeneratorTest {
     
     private RouteUnit routeUnit;
     
+    private ShardingRule rule;
+    
     private ShardingProjectionsTokenGenerator generator;
     
     @BeforeEach
     void setup() {
-        routeUnit = new RouteUnit(mock(RouteMapper.class), Collections.singleton(new RouteMapper("foo_tbl", "foo_tbl_0")));
+        routeUnit = new RouteUnit(new RouteMapper("foo_ds", "foo_ds"), Collections.singleton(new RouteMapper("foo_tbl", "foo_tbl_0")));
+        rule = mock(ShardingRule.class);
         generator = createProjectionsTokenGenerator();
     }
     
     private ShardingProjectionsTokenGenerator createProjectionsTokenGenerator() {
         RouteContext routeContext = new RouteContext();
         routeContext.getRouteUnits().add(routeUnit);
-        ShardingProjectionsTokenGenerator result = new ShardingProjectionsTokenGenerator();
+        ShardingProjectionsTokenGenerator result = new ShardingProjectionsTokenGenerator(rule);
         result.setRouteContext(routeContext);
         return result;
     }
@@ -113,6 +118,33 @@ class ShardingProjectionsTokenGeneratorTest {
         ProjectionsToken actual = generator.generateSQLToken(selectStatementContext);
         assertThat(actual.toString(routeUnit),
                 is(", foo_agg_expr AS foo_agg_alias , foo_tbl_0.foo_derived_col AS foo_derived_alias , bar_derived_col AS bar_derived_alias , other_expr AS other_alias "));
+    }
+    
+    @Test
+    void assertGenerateSQLTokenWithBindingTableOwner() {
+        SelectStatementContext selectStatementContext = createSelectStatementContext("bar_tbl");
+        Map<String, String> bindingTables = Collections.singletonMap("bar_tbl", "bar_tbl_0");
+        when(rule.getLogicAndActualTablesFromBindingTable("foo_ds", "foo_tbl", "foo_tbl_0", Arrays.asList("foo_tbl", "bar_tbl"))).thenReturn(bindingTables);
+        ProjectionsToken actual = generator.generateSQLToken(selectStatementContext);
+        assertThat(actual.toString(routeUnit), is(", bar_tbl_0.foo_derived_col AS foo_derived_alias "));
+    }
+    
+    @Test
+    void assertGenerateSQLTokenWithUnmappedTableOwner() {
+        ProjectionsToken actual = generator.generateSQLToken(createSelectStatementContext("foo_broadcast_tbl"));
+        assertThat(actual.toString(routeUnit), is(", foo_broadcast_tbl.foo_derived_col AS foo_derived_alias "));
+    }
+    
+    private SelectStatementContext createSelectStatementContext(final String ownerName) {
+        SelectStatementContext result = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
+        ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("foo_derived_col"));
+        columnSegment.setOwner(new OwnerSegment(0, 0, new IdentifierValue(ownerName)));
+        DerivedProjection derivedProjection = new DerivedProjection("", new IdentifierValue("foo_derived_alias"),
+                new ColumnOrderByItemSegment(columnSegment, OrderDirection.ASC, NullsOrderType.FIRST));
+        when(result.getTablesContext().getTableNames()).thenReturn(Arrays.asList("foo_tbl", ownerName));
+        when(result.getProjectionsContext().getProjections()).thenReturn(Collections.singleton(derivedProjection));
+        when(result.getSqlStatement()).thenReturn(SelectStatement.builder().databaseType(databaseType).build());
+        return result;
     }
     
     private AggregationProjection createAggregationProjection() {
