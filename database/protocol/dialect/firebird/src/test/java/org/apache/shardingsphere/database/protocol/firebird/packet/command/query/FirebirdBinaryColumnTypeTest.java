@@ -102,4 +102,13 @@ class FirebirdBinaryColumnTypeTest {
     void assertValueOfJDBCType() {
         assertThat(FirebirdBinaryColumnType.valueOfJDBCType(Types.BLOB), is(FirebirdBinaryColumnType.BLOB));
     }
+    
+    @Test
+    void assertWireLengthOfQuadAndDecimals() {
+        assertThat(FirebirdBinaryColumnType.BLOB.getLength(), is(8));
+        assertThat(FirebirdBinaryColumnType.QUAD.getLength(), is(8));
+        assertThat(FirebirdBinaryColumnType.DEC16.getLength(), is(8));
+        assertThat(FirebirdBinaryColumnType.DEC34.getLength(), is(16));
+        assertThat(FirebirdBinaryColumnType.INT128.getLength(), is(16));
+    }
 }

@@ -52,7 +52,12 @@ class FirebirdBinaryProtocolValueFactoryTest {
         return Stream.of(
                 Arguments.of("varying", FirebirdBinaryColumnType.VARYING, FirebirdStringBinaryProtocolValue.class),
                 Arguments.of("int128", FirebirdBinaryColumnType.INT128, FirebirdInt16BinaryProtocolValue.class),
+                Arguments.of("dec34", FirebirdBinaryColumnType.DEC34, FirebirdInt16BinaryProtocolValue.class),
                 Arguments.of("int64", FirebirdBinaryColumnType.INT64, FirebirdInt8BinaryProtocolValue.class),
+                Arguments.of("numeric", FirebirdBinaryColumnType.NUMERIC, FirebirdInt8BinaryProtocolValue.class),
+                Arguments.of("decimal", FirebirdBinaryColumnType.DECIMAL, FirebirdInt8BinaryProtocolValue.class),
+                Arguments.of("dec16", FirebirdBinaryColumnType.DEC16, FirebirdInt8BinaryProtocolValue.class),
+                Arguments.of("quad", FirebirdBinaryColumnType.QUAD, FirebirdInt8BinaryProtocolValue.class),
                 Arguments.of("long", FirebirdBinaryColumnType.LONG, FirebirdInt4BinaryProtocolValue.class),
                 Arguments.of("short", FirebirdBinaryColumnType.SHORT, FirebirdInt2BinaryProtocolValue.class),
                 Arguments.of("boolean", FirebirdBinaryColumnType.BOOLEAN, FirebirdBooleanBinaryProtocolValue.class),
