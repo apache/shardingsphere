@@ -90,7 +90,8 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
         BatchParameters batchParameters = BatchParameters.parse(packet.getBatchParametersBuffer());
         FirebirdBatchStatementManager.getInstance().registerBatchStatement(
                 connectionId, statementId, messageFormat.getFields(), batchParameters.getBufferSize(), batchParameters.isRecordCounts(), batchParameters.isMultiError());
-        return Collections.singleton(new FirebirdGenericResponsePacket().setHandle(statementId));
+        // Firebird server returns p_resp_object = 0 for op_batch_create.
+        return Collections.singleton(new FirebirdGenericResponsePacket());
     }
     
     private void validateMessageLength(final int expectedMessageLength) {
