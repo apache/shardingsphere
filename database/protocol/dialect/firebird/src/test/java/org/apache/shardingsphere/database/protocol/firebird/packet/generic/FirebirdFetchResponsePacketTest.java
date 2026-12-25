@@ -150,6 +150,24 @@ class FirebirdFetchResponsePacketTest {
     }
     
     @Test
+    void assertWriteWithStringTextCellData() {
+        ByteBuf actual = Unpooled.buffer();
+        try {
+            FirebirdPacketPayload packetPayload = new FirebirdPacketPayload(actual, StandardCharsets.UTF_8);
+            BinaryRow row = new BinaryRow(Collections.singleton(new BinaryCell(FirebirdBinaryColumnType.TEXT, "cd  ")));
+            FirebirdFetchResponsePacket.getFetchRowPacket(row).write((PacketPayload) packetPayload);
+            assertThat(actual.readableBytes(), is(20));
+            actual.skipBytes(16);
+            byte[] expected = "cd  ".getBytes(StandardCharsets.UTF_8);
+            for (byte each : expected) {
+                assertThat(actual.readByte(), is(each));
+            }
+        } finally {
+            actual.release();
+        }
+    }
+    
+    @Test
     void assertWriteWithNullCellData() {
         when(payload.getByteBuf()).thenReturn(byteBuf);
         FirebirdFetchResponsePacket.getFetchRowPacket(new BinaryRow(Collections.singleton(new BinaryCell(FirebirdBinaryColumnType.LONG, null)))).write(payload);

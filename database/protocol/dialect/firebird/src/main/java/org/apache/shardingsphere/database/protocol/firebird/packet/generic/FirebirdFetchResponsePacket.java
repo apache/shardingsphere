@@ -73,7 +73,8 @@ public final class FirebirdFetchResponsePacket extends FirebirdPacket {
     @HighFrequencyInvocation
     private static void writeCellData(final FirebirdPacketPayload payload, final BinaryCell cell) {
         if (FirebirdBinaryColumnType.TEXT == cell.getColumnType()) {
-            writeFixedLengthTextValue(payload, (byte[]) cell.getData());
+            Object data = cell.getData();
+            writeFixedLengthTextValue(payload, data instanceof byte[] ? (byte[]) data : data.toString().getBytes(payload.getCharset()));
             return;
         }
         FirebirdBinaryProtocolValueFactory.getBinaryProtocolValue(cell.getColumnType()).write(payload, cell.getData());
