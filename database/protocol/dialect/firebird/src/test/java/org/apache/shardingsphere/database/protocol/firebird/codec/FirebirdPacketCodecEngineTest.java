@@ -372,13 +372,14 @@ class FirebirdPacketCodecEngineTest {
     }
     
     @Test
-    void assertDecodeBatchMessageWithoutRegisteredBatchStatementSendsErrorResponse() {
+    void assertDecodeBatchMessageWithoutRegisteredBatchStatementDoesNotCloseConnection() {
         FirebirdBatchRegistry.getInstance().registerConnection(BATCH_CONNECTION_ID);
         ByteBuf in = buildBatchMessage(999, 100);
         List<Object> out = new LinkedList<>();
         codecEngine.decode(context, in, out);
-        assertTrue(out.isEmpty());
-        assertThat(captureErrorResponse().getErrorCode(), is(335545159));
+        assertThat(out.size(), is(1));
+        assertThat(createBatchSendMessagePacket((ByteBuf) out.iterator().next()).getStatementHandle(), is(999));
+        verify(context.channel(), never()).writeAndFlush(any());
     }
     
     @Test
