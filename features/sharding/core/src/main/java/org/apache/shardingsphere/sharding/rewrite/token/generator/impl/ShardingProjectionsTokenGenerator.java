@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.sharding.rewrite.token.generator.impl;
 
 import com.google.common.base.Preconditions;
+import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.NullsOrderType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
@@ -32,10 +33,11 @@ import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectS
 import org.apache.shardingsphere.infra.rewrite.sql.token.common.generator.OptionalSQLTokenGenerator;
 import org.apache.shardingsphere.infra.rewrite.sql.token.common.generator.aware.RouteContextAware;
 import org.apache.shardingsphere.infra.route.context.RouteContext;
-import org.apache.shardingsphere.infra.route.context.RouteMapper;
 import org.apache.shardingsphere.infra.route.context.RouteUnit;
 import org.apache.shardingsphere.sharding.rewrite.token.generator.IgnoreForSingleRoute;
 import org.apache.shardingsphere.sharding.rewrite.token.pojo.ProjectionsToken;
+import org.apache.shardingsphere.sharding.rewrite.token.pojo.ShardingTokenUtils;
+import org.apache.shardingsphere.sharding.rule.ShardingRule;
 import org.apache.shardingsphere.sql.parser.statement.core.extractor.TableExtractor;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.ColumnOrderByItemSegment;
@@ -53,8 +55,11 @@ import java.util.stream.Collectors;
  * Sharding projections token generator.
  */
 @HighFrequencyInvocation
+@RequiredArgsConstructor
 @Setter
 public final class ShardingProjectionsTokenGenerator implements OptionalSQLTokenGenerator<SelectStatementContext>, IgnoreForSingleRoute, RouteContextAware {
+    
+    private final ShardingRule rule;
     
     private RouteContext routeContext;
     
@@ -89,13 +94,14 @@ public final class ShardingProjectionsTokenGenerator implements OptionalSQLToken
     
     private Collection<String> getDerivedProjectionTexts(final SelectStatementContext selectStatementContext, final RouteUnit routeUnit) {
         Collection<String> result = new LinkedList<>();
+        Map<String, String> logicAndActualTables = ShardingTokenUtils.getLogicAndActualTableMap(routeUnit, selectStatementContext, rule);
         for (Projection each : selectStatementContext.getProjectionsContext().getProjections()) {
             if (each instanceof AggregationProjection) {
                 result.addAll(((AggregationProjection) each).getDerivedAggregationProjections().stream().map(this::getDerivedProjectionText).collect(Collectors.toList()));
             } else if (each instanceof DerivedProjection && ((DerivedProjection) each).getDerivedProjectionSegment() instanceof ColumnOrderByItemSegment) {
                 TableExtractor tableExtractor = new TableExtractor();
                 tableExtractor.extractTablesFromSelect(selectStatementContext.getSqlStatement());
-                result.add(getDerivedProjectionText((DerivedProjection) each, tableExtractor, routeUnit, selectStatementContext.getSqlStatement().getDatabaseType()));
+                result.add(getDerivedProjectionText((DerivedProjection) each, tableExtractor, logicAndActualTables, selectStatementContext.getSqlStatement().getDatabaseType()));
             } else if (each instanceof DerivedProjection) {
                 result.add(getDerivedProjectionText(each));
             }
@@ -109,34 +115,26 @@ public final class ShardingProjectionsTokenGenerator implements OptionalSQLToken
         return projectionExpression + " AS " + projection.getAlias().get().getValue() + " ";
     }
     
-    private String getDerivedProjectionText(final DerivedProjection projection, final TableExtractor tableExtractor, final RouteUnit routeUnit, final DatabaseType databaseType) {
+    private String getDerivedProjectionText(final DerivedProjection projection, final TableExtractor tableExtractor, final Map<String, String> logicAndActualTables,
+                                            final DatabaseType databaseType) {
         Preconditions.checkState(projection.getAlias().isPresent());
         Preconditions.checkState(projection.getDerivedProjectionSegment() instanceof ColumnOrderByItemSegment);
         ColumnOrderByItemSegment columnOrderByItemSegment = (ColumnOrderByItemSegment) projection.getDerivedProjectionSegment();
-        ColumnOrderByItemSegment newColumnOrderByItem = generateNewColumnOrderByItem(columnOrderByItemSegment, routeUnit, tableExtractor, databaseType);
+        ColumnOrderByItemSegment newColumnOrderByItem = generateNewColumnOrderByItem(columnOrderByItemSegment, logicAndActualTables, tableExtractor, databaseType);
         return newColumnOrderByItem.getText() + " AS " + projection.getAlias().get().getValue() + " ";
     }
     
-    private ColumnOrderByItemSegment generateNewColumnOrderByItem(final ColumnOrderByItemSegment old,
-                                                                  final RouteUnit routeUnit, final TableExtractor tableExtractor, final DatabaseType databaseType) {
+    private ColumnOrderByItemSegment generateNewColumnOrderByItem(final ColumnOrderByItemSegment old, final Map<String, String> logicAndActualTables,
+                                                                  final TableExtractor tableExtractor, final DatabaseType databaseType) {
         Optional<OwnerSegment> ownerSegment = old.getColumn().getOwner();
-        if (!ownerSegment.isPresent() || !tableExtractor.needRewrite(ownerSegment.get())) {
+        if (!ownerSegment.isPresent() || !tableExtractor.needRewrite(ownerSegment.get()) || !logicAndActualTables.containsKey(ownerSegment.get().getIdentifier().getValue())) {
             return old;
         }
-        String actualTableName = getActualTableName(routeUnit, ownerSegment.get().getIdentifier().getValue());
+        String actualTableName = logicAndActualTables.get(ownerSegment.get().getIdentifier().getValue());
         OwnerSegment newOwner = new OwnerSegment(0, 0, new IdentifierValue(ownerSegment.get().getIdentifier().getQuoteCharacter().wrap(actualTableName)));
         ColumnSegment newColumnSegment = new ColumnSegment(0, 0, old.getColumn().getIdentifier());
         newColumnSegment.setOwner(newOwner);
         NullsOrderType nullsOrderType = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getDefaultNullsOrderType().getResolvedOrderType(old.getOrderDirection().name());
         return new ColumnOrderByItemSegment(newColumnSegment, old.getOrderDirection(), nullsOrderType);
-    }
-    
-    private String getActualTableName(final RouteUnit routeUnit, final String logicalTableName) {
-        for (RouteMapper each : routeUnit.getTableMappers()) {
-            if (each.getLogicName().equalsIgnoreCase(logicalTableName)) {
-                return each.getActualName();
-            }
-        }
-        throw new IllegalStateException(String.format("Cannot find actual table name with logic table name '%s'", logicalTableName));
     }
 }

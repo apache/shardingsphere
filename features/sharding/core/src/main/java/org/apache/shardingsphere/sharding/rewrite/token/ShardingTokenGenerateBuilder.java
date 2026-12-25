@@ -63,7 +63,7 @@ public final class ShardingTokenGenerateBuilder implements SQLTokenGeneratorBuil
         Collection<SQLTokenGenerator> result = new LinkedList<>();
         addSQLTokenGenerator(result, new ShardingTableTokenGenerator(rule));
         addSQLTokenGenerator(result, new ShardingDistinctProjectionPrefixTokenGenerator());
-        addSQLTokenGenerator(result, new ShardingProjectionsTokenGenerator());
+        addSQLTokenGenerator(result, new ShardingProjectionsTokenGenerator(rule));
         addSQLTokenGenerator(result, new ShardingOrderByTokenGenerator(rule));
         addSQLTokenGenerator(result, new ShardingAggregationDistinctTokenGenerator());
         addSQLTokenGenerator(result, new ShardingIndexTokenGenerator(rule));
