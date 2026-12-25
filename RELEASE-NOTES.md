@@ -54,6 +54,7 @@
 1. Sharding: Correct cross-shard `AVG(DISTINCT ...)` results and return `NULL` for `GROUP_CONCAT` when all values are `NULL` - [#39429](https://github.com/apache/shardingsphere/pull/39429) [#39860](https://github.com/apache/shardingsphere/pull/39860)
 1. Sharding: Eliminate duplicate rows in cross-shard `SELECT DISTINCT` queries when `NULL` sorts first - [#40001](https://github.com/apache/shardingsphere/issues/40001)
 1. Sharding: Correct `NULL` ordering when merging sorted results for ClickHouse and Presto - [#40014](https://github.com/apache/shardingsphere/issues/40014)
+1. Sharding: Fix derived ORDER BY failing on binding and broadcast table owners - [#PR](https://github.com/apache/shardingsphere/pull/PR)
 1. Readwrite-splitting: Refresh load balancing weights when replacing read data sources without changing their count - [#39995](https://github.com/apache/shardingsphere/pull/39995)
 1. Readwrite-splitting: Prevent round-robin selection from failing when the request counter overflows - [#39339](https://github.com/apache/shardingsphere/pull/39339)
 1. Encrypt: Keep columns and values aligned when an `INSERT` includes derived columns and a generated primary key - [#36841](https://github.com/apache/shardingsphere/issues/36841)
