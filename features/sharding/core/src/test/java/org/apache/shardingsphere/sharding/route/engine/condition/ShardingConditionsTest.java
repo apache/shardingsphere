@@ -89,6 +89,37 @@ class ShardingConditionsTest {
         assertThat(multipleShardingConditions.getConditions().size(), is(2));
     }
     
+    @Test
+    void assertMergeWithBindingTablesAndSameValues() {
+        ShardingConditions shardingConditions = createBindingShardingConditions(1L, 1L);
+        shardingConditions.merge();
+        assertThat(shardingConditions.getConditions().size(), is(1));
+    }
+    
+    @Test
+    void assertMergeWithBindingTablesAndDifferentValues() {
+        ShardingConditions shardingConditions = createBindingShardingConditions(1L, 2L);
+        shardingConditions.merge();
+        assertThat(shardingConditions.getConditions().size(), is(2));
+    }
+    
+    private ShardingConditions createBindingShardingConditions(final long orderId, final long orderItemOrderId) {
+        BindingTableRule bindingTableRule = new BindingTableRule();
+        bindingTableRule.getShardingTables().put("t_order", mock(ShardingTable.class));
+        bindingTableRule.getShardingTables().put("t_order_item", mock(ShardingTable.class));
+        ShardingRule shardingRule = mock(ShardingRule.class);
+        when(shardingRule.findBindingTableRule("t_order")).thenReturn(Optional.of(bindingTableRule));
+        when(shardingRule.findBindingTableRule("t_order_item")).thenReturn(Optional.of(bindingTableRule));
+        ShardingCondition shardingCondition1 = new ShardingCondition();
+        shardingCondition1.getValues().add(new ListShardingConditionValue<>("order_id", "t_order", Collections.singleton(orderId)));
+        ShardingCondition shardingCondition2 = new ShardingCondition();
+        shardingCondition2.getValues().add(new ListShardingConditionValue<>("order_id", "t_order_item", Collections.singleton(orderItemOrderId)));
+        List<ShardingCondition> conditions = new LinkedList<>();
+        conditions.add(shardingCondition1);
+        conditions.add(shardingCondition2);
+        return new ShardingConditions(conditions, mock(SelectStatementContext.class, RETURNS_DEEP_STUBS), shardingRule);
+    }
+    
     private ShardingConditions createSingleShardingConditions() {
         List<ShardingCondition> result = new LinkedList<>();
         ShardingConditionValue shardingConditionValue = new ListShardingConditionValue<>("order_id", "t_order", Collections.singleton(1L));

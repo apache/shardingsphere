@@ -645,4 +645,9 @@
         <input sql="/* ApplicationName=DBeaver 24.1.0 - SQLEditor &lt;Script-84.sql> */ /* SHARDINGSPHERE_HINT: DATA_SOURCE_NAME=db */ SELECT * FROM t_account WHERE account_id = ?" parameters="100" />
         <output sql="/* ApplicationName=DBeaver 24.1.0 - SQLEditor &lt;Script-84.sql> */  SELECT * FROM t_account WHERE account_id = ?" parameters="100" />
     </rewrite-assertion>
+    <rewrite-assertion id="select_union_with_binding_tables_and_different_sharding_values" db-types="MySQL,PostgreSQL,openGauss,Oracle">
+        <input sql="SELECT account_id FROM t_account WHERE account_id = 1 UNION SELECT account_id FROM t_account_detail WHERE account_id = 2" />
+        <output sql="SELECT account_id FROM t_account_0 WHERE account_id = 1 UNION SELECT account_id FROM t_account_detail_0 WHERE account_id = 2" />
+        <output sql="SELECT account_id FROM t_account_1 WHERE account_id = 1 UNION SELECT account_id FROM t_account_detail_1 WHERE account_id = 2" />
+    </rewrite-assertion>
 </rewrite-assertions>
