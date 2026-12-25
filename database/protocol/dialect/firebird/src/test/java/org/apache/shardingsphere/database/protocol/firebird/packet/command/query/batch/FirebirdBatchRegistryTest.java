@@ -80,7 +80,8 @@ class FirebirdBatchRegistryTest {
                 Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.LEGACY_TEXT, 3, 0, 0)), 1024));
         assertThat(registry.getMessageFormat(CONNECTION_ID, 1).get(0).getType(), is(FirebirdBinaryColumnType.LEGACY_TEXT));
         registry.unregisterBatchStatement(CONNECTION_ID, 1);
-        assertNull(registry.getMessageFormat(CONNECTION_ID, 1));
+        assertNull(registry.getBatchStatement(CONNECTION_ID, 1));
+        assertThat(registry.getMessageFormat(CONNECTION_ID, 1).get(0).getType(), is(FirebirdBinaryColumnType.LEGACY_TEXT));
     }
     
     @Test
@@ -120,6 +121,18 @@ class FirebirdBatchRegistryTest {
         FirebirdBatchRegistry registry = FirebirdBatchRegistry.getInstance();
         IllegalStateException ex = assertThrows(IllegalStateException.class, () -> registry.registerBatchStatement(99, 1, new FirebirdBatchStatement(1)));
         assertThat(ex.getMessage(), is("Connection [99] is not registered."));
+    }
+    
+    @Test
+    void assertUnregisterBatchStatementRetainsFramingFormat() {
+        FirebirdBatchRegistry registry = FirebirdBatchRegistry.getInstance();
+        registry.registerConnection(3);
+        registry.registerBatchStatement(3, 7, new FirebirdBatchStatement(7,
+                Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.LONG, Integer.BYTES, 0, 0)), 1024L));
+        registry.unregisterBatchStatement(3, 7);
+        assertNull(registry.getBatchStatement(3, 7));
+        assertThat(registry.getMessageFormat(3, 7).get(0).getType(), is(FirebirdBinaryColumnType.LONG));
+        registry.unregisterConnection(3);
     }
     
     @Test

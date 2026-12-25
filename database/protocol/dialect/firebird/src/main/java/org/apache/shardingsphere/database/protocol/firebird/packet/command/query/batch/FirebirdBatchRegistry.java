@@ -134,7 +134,7 @@ public final class FirebirdBatchRegistry {
     }
     
     /**
-     * Unregister batch metadata.
+     * Unregister batch statement, retaining its column descriptors for framing subsequent batch messages.
      *
      * @param connectionId connection ID
      * @param statementId statement ID
@@ -142,8 +142,12 @@ public final class FirebirdBatchRegistry {
     public void unregisterBatchStatement(final int connectionId, final int statementId) {
         ConnectionBatches batches = batchRegistry.get(connectionId);
         if (null != batches) {
-            batches.statements.remove(statementId);
-            batches.rejectedFormats.remove(statementId);
+            FirebirdBatchStatement removed = batches.statements.remove(statementId);
+            if (null != removed) {
+                batches.rejectedFormats.put(statementId, Suppliers.ofInstance(removed.getColumnDescriptors()));
+            } else {
+                batches.rejectedFormats.remove(statementId);
+            }
         }
     }
     
