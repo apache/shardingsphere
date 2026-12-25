@@ -64,9 +64,15 @@ class FirebirdBatchCommandPacketTest {
     }
     
     @Test
-    void assertBatchSendMessageGetLengthWithoutBatchStatement() {
+    void assertBatchSendMessageGetLengthWithoutBatchStatementRejectsNonEmptyMessage() {
         FirebirdPacketPayload payload = new FirebirdPacketPayload(Unpooled.buffer().writeZero(4).writeInt(1).writeInt(1), StandardCharsets.UTF_8);
         assertThrows(InvalidBatchHandleException.class, () -> FirebirdBatchMessageCommandPacket.getLength(payload, CONNECTION_ID));
+    }
+    
+    @Test
+    void assertBatchSendMessageGetLengthWithoutBatchStatementForEmptyMessage() {
+        FirebirdPacketPayload payload = new FirebirdPacketPayload(Unpooled.buffer().writeZero(4).writeInt(1).writeInt(0), StandardCharsets.UTF_8);
+        assertThat(FirebirdBatchMessageCommandPacket.getLength(payload, CONNECTION_ID), is(12));
     }
     
     @Test

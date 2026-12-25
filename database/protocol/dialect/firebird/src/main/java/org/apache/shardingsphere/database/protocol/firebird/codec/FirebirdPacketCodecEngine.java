@@ -23,6 +23,7 @@ import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.util.ReferenceCountUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnsupportedBatchBLRVersionException;
 import org.apache.shardingsphere.database.protocol.codec.DatabasePacketCodecEngine;
 import org.apache.shardingsphere.database.protocol.constant.CommonConstants;
 import org.apache.shardingsphere.database.protocol.firebird.constant.FirebirdConstant;
@@ -186,7 +187,13 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
     private void rememberBatchFormat(final ByteBuf buffer, final int packetLength, final Charset charset) {
         FirebirdBatchCreateCommandPacket packet = new FirebirdBatchCreateCommandPacket(new FirebirdPacketPayload(buffer.slice(buffer.readerIndex(), packetLength), charset));
         ByteBuf batchBlr = packet.getBatchBlr();
-        deferredBatchFormats.put(packet.getStatementHandle(), FirebirdParseBatchBlr.parseForFraming(batchBlr, batchBlr.readableBytes()).getFields());
+        try {
+            deferredBatchFormats.put(packet.getStatementHandle(), FirebirdParseBatchBlr.parseForFraming(batchBlr, batchBlr.readableBytes()).getFields());
+            // CHECKSTYLE:OFF
+        } catch (final UnsupportedBatchBLRVersionException ignored) {
+            // CHECKSTYLE:ON
+            // Keep the framing metadata of an existing valid batch when a duplicate creation is rejected.
+        }
     }
     
     private void resetState() {

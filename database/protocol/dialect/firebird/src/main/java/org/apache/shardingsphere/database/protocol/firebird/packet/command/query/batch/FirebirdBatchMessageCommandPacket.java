@@ -26,7 +26,6 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.execute.protocol.FirebirdBinaryProtocolValueFactory;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
-import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.firebirdsql.gds.ISCConstants;
 
 import java.nio.charset.Charset;
@@ -66,6 +65,7 @@ public final class FirebirdBatchMessageCommandPacket extends FirebirdCommandPack
      * @param payload Firebird packet payload
      * @param connectionId connection ID
      * @return length of packet
+     * @throws InvalidBatchHandleException when the batch message length cannot be determined without registered metadata
      */
     public static int getLength(final FirebirdPacketPayload payload, final int connectionId) {
         if (payload.getByteBuf().readableBytes() < FIXED_BATCH_MSG_HEADER_LENGTH) {
@@ -75,8 +75,14 @@ public final class FirebirdBatchMessageCommandPacket extends FirebirdCommandPack
         payload.skipReserved(4);
         int statementHandle = payload.readInt4();
         List<FirebirdBatchColumnDescriptor> messageFormat = FirebirdBatchRegistry.getInstance().getMessageFormat(connectionId, statementHandle);
-        ShardingSpherePreconditions.checkNotNull(messageFormat, () -> new InvalidBatchHandleException(statementHandle));
-        return parseBatchMessages(payload, startReaderIndex, payload.readInt4Unsigned(), messageFormat);
+        long messageCount = payload.readInt4Unsigned();
+        if (null == messageFormat) {
+            if (0 == messageCount) {
+                return payload.getByteBuf().readerIndex() - startReaderIndex;
+            }
+            throw new InvalidBatchHandleException(statementHandle);
+        }
+        return parseBatchMessages(payload, startReaderIndex, messageCount, messageFormat);
     }
     
     /**
