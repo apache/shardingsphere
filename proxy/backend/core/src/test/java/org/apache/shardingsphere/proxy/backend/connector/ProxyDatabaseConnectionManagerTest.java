@@ -84,6 +84,12 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -98,6 +104,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
@@ -675,6 +682,113 @@ class ProxyDatabaseConnectionManagerTest {
         databaseConnectionManager.closeAllResources();
         assertTrue(databaseConnectionManager.getClosed().get());
         verify(cachedConnection).rollback();
+    }
+    
+    @Test
+    void assertCloseAllResourcesWhileCommandExecuting() throws SQLException, BackendConnectionException {
+        DatabaseProxyConnector connector = mock(DatabaseProxyConnector.class);
+        getProxyBackendHandlers().add(connector);
+        Connection cachedConnection = prepareCachedConnections();
+        databaseConnectionManager.markCommandExecuting();
+        assertTrue(databaseConnectionManager.closeAllResources().isEmpty());
+        assertTrue(databaseConnectionManager.getClosed().get());
+        verify(connector).cancel();
+        verify(connector, never()).close();
+        verify(cachedConnection, never()).close();
+        databaseConnectionManager.closeExecutionResources();
+        verify(connector).close();
+        verify(cachedConnection).close();
+    }
+    
+    @Test
+    void assertCloseAllResourcesWhileResumedPortalExecuting() throws SQLException, BackendConnectionException {
+        DatabaseProxyConnector connector = mock(DatabaseProxyConnector.class);
+        getProxyBackendHandlers().add(connector);
+        getInUseProxyBackendHandlers().add(connector);
+        Connection cachedConnection = prepareCachedConnections();
+        databaseConnectionManager.markCommandExecuting();
+        assertTrue(databaseConnectionManager.closeAllResources().isEmpty());
+        verify(connector).cancel();
+        verify(connector, never()).close();
+        verify(cachedConnection, never()).close();
+        databaseConnectionManager.closeExecutionResources();
+        verify(connector).close();
+        verify(cachedConnection).close();
+    }
+    
+    @Test
+    void assertCloseAllResourcesWhileCommandExecutingInTransaction() throws SQLException, BackendConnectionException {
+        connectionSession.getTransactionStatus().setInTransaction(true);
+        Connection cachedConnection = prepareCachedConnections();
+        databaseConnectionManager.markCommandExecuting();
+        databaseConnectionManager.closeAllResources();
+        verify(cachedConnection, never()).rollback();
+        verify(cachedConnection, never()).close();
+        databaseConnectionManager.closeExecutionResources();
+        verify(cachedConnection).rollback();
+        verify(cachedConnection).close();
+    }
+    
+    @Test
+    void assertCloseAllResourcesWhileCommandExecutingWithCancelFailure() throws SQLException {
+        DatabaseProxyConnector connector = mock(DatabaseProxyConnector.class);
+        SQLException expected = new SQLException("cancel");
+        doThrow(expected).when(connector).cancel();
+        getProxyBackendHandlers().add(connector);
+        databaseConnectionManager.markCommandExecuting();
+        assertThat(databaseConnectionManager.closeAllResources(), is(Collections.singletonList(expected)));
+    }
+    
+    @Test
+    void assertCloseAllResourcesWhileCommandExecutingWithCancelRuntimeFailure() throws SQLException {
+        DatabaseProxyConnector connector = mock(DatabaseProxyConnector.class);
+        doThrow(new NullPointerException("cancel")).when(connector).cancel();
+        getProxyBackendHandlers().add(connector);
+        databaseConnectionManager.markCommandExecuting();
+        assertTrue(databaseConnectionManager.closeAllResources().isEmpty());
+    }
+    
+    @Test
+    void assertCloseExecutionResourcesWhileCancelling() throws SQLException, BackendConnectionException, InterruptedException, ExecutionException {
+        CountDownLatch cancelStarted = new CountDownLatch(1);
+        CountDownLatch connectionClosed = new CountDownLatch(1);
+        DatabaseProxyConnector connector = mock(DatabaseProxyConnector.class);
+        doAnswer(invocation -> {
+            cancelStarted.countDown();
+            assertFalse(connectionClosed.await(100L, TimeUnit.MILLISECONDS));
+            return null;
+        }).when(connector).cancel();
+        getProxyBackendHandlers().add(connector);
+        Connection cachedConnection = prepareCachedConnections();
+        doAnswer(invocation -> {
+            connectionClosed.countDown();
+            return null;
+        }).when(cachedConnection).close();
+        databaseConnectionManager.markCommandExecuting();
+        ExecutorService executorService = Executors.newSingleThreadExecutor();
+        try {
+            Future<Collection<SQLException>> closeAllResourcesFuture = executorService.submit(databaseConnectionManager::closeAllResources);
+            assertTrue(cancelStarted.await(5L, TimeUnit.SECONDS));
+            databaseConnectionManager.closeExecutionResources();
+            assertTrue(closeAllResourcesFuture.get().isEmpty());
+        } finally {
+            executorService.shutdownNow();
+        }
+        verify(cachedConnection).close();
+    }
+    
+    @Test
+    void assertCloseAllResourcesAfterCommandFinished() throws SQLException, BackendConnectionException {
+        DatabaseProxyConnector connector = mock(DatabaseProxyConnector.class);
+        getProxyBackendHandlers().add(connector);
+        databaseConnectionManager.markCommandExecuting();
+        databaseConnectionManager.closeExecutionResources();
+        DatabaseProxyConnector anotherConnector = mock(DatabaseProxyConnector.class);
+        getProxyBackendHandlers().add(anotherConnector);
+        Connection cachedConnection = prepareCachedConnections();
+        databaseConnectionManager.closeAllResources();
+        verify(anotherConnector, never()).cancel();
+        verify(cachedConnection).close();
     }
     
     @SuppressWarnings("unchecked")

@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.proxy.frontend.postgresql.command;
 
 import io.netty.channel.ChannelHandlerContext;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.database.protocol.packet.command.CommandPacket;
 import org.apache.shardingsphere.database.protocol.packet.command.CommandPacketType;
@@ -47,6 +48,7 @@ import java.util.Optional;
 /**
  * Command execute engine for PostgreSQL.
  */
+@Slf4j
 public final class PostgreSQLCommandExecuteEngine implements CommandExecuteEngine {
     
     @Override
@@ -79,10 +81,20 @@ public final class PostgreSQLCommandExecuteEngine implements CommandExecuteEngin
     public void writeQueryData(final ChannelHandlerContext context,
                                final ProxyDatabaseConnectionManager databaseConnectionManager, final QueryCommandExecutor queryCommandExecutor, final int headerPackagesCount) throws SQLException {
         if (ResponseType.QUERY == queryCommandExecutor.getResponseType() && !context.channel().isActive()) {
-            context.write(new PostgreSQLCommandCompletePacket(PostgreSQLCommand.SELECT.name(), 0L));
+            drainQueryData(queryCommandExecutor);
             return;
         }
         processSimpleQuery(context, databaseConnectionManager, queryCommandExecutor);
+    }
+    
+    private void drainQueryData(final QueryCommandExecutor queryCommandExecutor) {
+        try {
+            while (queryCommandExecutor.next()) {
+                continue;
+            }
+        } catch (final SQLException ex) {
+            log.debug("Swallowed exception from backend read loop after frontend channel disconnected: {}", ex.getMessage());
+        }
     }
     
     private void processSimpleQuery(final ChannelHandlerContext context,
