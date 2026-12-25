@@ -146,6 +146,7 @@
 
 ### Enhancements
 
+1. Proxy: Support binary output for one-dimensional PostgreSQL text arrays - [#35830](https://github.com/apache/shardingsphere/issues/35830)
 1. SQL Binder: Enhance ORDER BY column resolution with current-query scope precedence over correlated outer scopes - [#40342](https://github.com/apache/shardingsphere/pull/40342)
 1. SQL Binder: Avoid quadratic projection binding overhead for statements with many projections - [#40332](https://github.com/apache/shardingsphere/issues/40332)
 1. SQL Parser: Support additional MySQL CREATE TABLE, CREATE FUNCTION, CREATE TRIGGER, INSTALL COMPONENT, LOAD XML, GET DIAGNOSTICS and SELECT syntax - [#40120](https://github.com/apache/shardingsphere/pull/40120)
