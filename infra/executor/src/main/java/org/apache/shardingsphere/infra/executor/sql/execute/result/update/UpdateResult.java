@@ -18,17 +18,48 @@
 package org.apache.shardingsphere.infra.executor.sql.execute.result.update;
 
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.ExecuteResult;
+
+import java.math.BigInteger;
 
 /**
  * Update result.
  */
-@RequiredArgsConstructor
+@HighFrequencyInvocation
 @Getter
 public final class UpdateResult implements ExecuteResult {
     
     private final int updateCount;
     
-    private final long lastInsertId;
+    private final Number lastInsertIdValue;
+    
+    public UpdateResult(final int updateCount, final long lastInsertId) {
+        this.updateCount = updateCount;
+        lastInsertIdValue = lastInsertId;
+    }
+    
+    /**
+     * Create an update result with an unsigned 64-bit generated key.
+     *
+     * @param updateCount updated count
+     * @param lastInsertId unsigned 64-bit generated key
+     * @throws ArithmeticException if the generated key is outside the unsigned 64-bit range
+     */
+    public UpdateResult(final int updateCount, final BigInteger lastInsertId) {
+        ShardingSpherePreconditions.checkState(lastInsertId.signum() >= 0 && lastInsertId.bitLength() <= Long.SIZE,
+                () -> new ArithmeticException("Generated key is outside the unsigned 64-bit range."));
+        this.updateCount = updateCount;
+        lastInsertIdValue = lastInsertId.bitLength() < Long.SIZE ? lastInsertId.longValue() : lastInsertId;
+    }
+    
+    /**
+     * Get last insert ID as a 64-bit value.
+     *
+     * @return last insert ID, using its bit pattern for unsigned values
+     */
+    public long getLastInsertId() {
+        return lastInsertIdValue.longValue();
+    }
 }

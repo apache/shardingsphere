@@ -12,6 +12,10 @@ description: >-
 
 ## Purpose and Modes
 
+Within the requested review scope, give highest priority to whether the change should be made, whether its design and implementation are justified, and whether the chosen approach addresses the accepted goal in the maintained owner.
+Resolve these questions before implementation-detail discovery; a confirmed `Needs Discussion` condition takes precedence over patch-level findings or style failures when selecting the overall feedback mode.
+This priority does not waive proof, verification, coverage or confirmation requirements, or make personal preference a blocking issue.
+
 Judge the latest reviewed scope from root cause, behavior, contracts, tests, and
 public or user-authorized repository evidence. Select one output mode:
 
@@ -135,10 +139,10 @@ This gate is local candidate verification rather than a GitHub CI query, so ever
    An older local result counts only when the unchanged-input and current-candidate coverage proof above is complete.
 9. Do not run `spotless:apply` or another file-modifying formatter during review.
 
-Map the gate result before applying the remaining Formal Decision Contract.
+Record the gate result for the Formal Decision Contract.
 
-- If Checkstyle or Spotless fails on an applicable PR-impact file, return `Not Mergeable` with `Feedback Mode: Change Request`.
-- A style-check failure result must include `Feedback Mode: Change Request` and the blocking-issue count in `### Result`, then identify each failed check and affected PR-impact file in `### Blocking Issues`.
+- If Checkstyle or Spotless fails on an applicable PR-impact file, record a confirmed blocker and select the result and feedback mode under the Formal Decision Contract.
+- A style-check failure result must include the blocking-issue count in `### Result`, then identify each failed check and affected PR-impact file in `### Blocking Issues`.
 - A style-check failure result must also include `### Coverage` with the effective candidate SHA, authoritative files accounted for, failed command, exit code, and affected PR-impact file.
 - If environment, dependency, candidate-materialization, tool, or coverage-proof failure leaves any applicable PR-impact file unverified, apply the Formal Decision Contract's qualified negative rule; otherwise return `Review Incomplete`.
 - If a module-scoped command fails only on unchanged files, narrow the check reliably or compare the base and effective candidate before attribution; do not classify the PR from that module failure alone.
@@ -272,10 +276,10 @@ The exception permits a qualified negative report while full coverage or confirm
 
 For a complete result, evaluate the Completion Gate and Independent Review Coordination, then apply the following mapping:
 
-1. If the gate fails because a gap satisfies the Review Incomplete Proof Gate and no qualified negative result applies, use `Review Incomplete`.
-2. If the Mandatory Style Verification Gate is incomplete for any applicable PR-impact file and no qualified negative result applies, use `Review Incomplete`.
-3. If Checkstyle or Spotless fails on an applicable PR-impact file, use `Not Mergeable` with `Feedback Mode: Change Request`.
-4. If admissible evidence disproves the problem model, expected behavior, ownership, protocol or SQL semantics, compatibility assumption, accepted project commitment, or solution direction, or establishes that a new project commitment still requires a maintainer decision, use `Not Mergeable` with `Feedback Mode: Needs Discussion`.
+1. If admissible evidence disproves the problem model, expected behavior, ownership, protocol or SQL semantics, compatibility assumption, accepted project commitment, or solution direction, or establishes that a new project commitment still requires a maintainer decision, use `Not Mergeable` with `Feedback Mode: Needs Discussion`.
+2. If the gate fails because a gap satisfies the Review Incomplete Proof Gate and no qualified negative result applies, use `Review Incomplete`.
+3. If the Mandatory Style Verification Gate is incomplete for any applicable PR-impact file and no qualified negative result applies, use `Review Incomplete`.
+4. If Checkstyle or Spotless fails on an applicable PR-impact file, use `Not Mergeable` with `Feedback Mode: Change Request`.
 5. If at least one candidate passes the Finding Proof Gate, use `Not Mergeable`
    with `Feedback Mode: Change Request`.
 6. Otherwise use `Mergeable` for the selected focus.
@@ -321,6 +325,7 @@ Use this format for both public-PR and local-candidate reviews.
 
 Begin the Formal Review with `### Summary` before `### Result`, explaining the concrete problem or goal motivating the PR, the affected scenario or impact, the actual change mechanism, the direction assessment and material limits in two to four concise sentences.
 Explain how the mechanism addresses that purpose, and distinguish verified effects from intended benefits that the evidence does not establish.
+Lead the direction assessment with whether the change is warranted and whether its design, implementation and chosen approach are justified.
 Keep a required `### Correction` first, then give the current summary and result using only verified facts.
 
 - `Mergeable`: `### Result` with exactly one `Review Result: Mergeable` line and a concise reason; `### Evidence`; `### Coverage`.
@@ -345,7 +350,7 @@ For each blocking issue include:
 - `Required Change` for Change Request, or `Discussion Needed` for Needs
   Discussion.
 
-Do not add patch-level changes after selecting Needs Discussion.
+After selecting `Needs Discussion`, retain every confirmed blocker and failed-check evidence, but do not prescribe patch-level fixes while the direction remains undecided.
 Do not include placeholder headings.
 In `### Coverage`, give a short verification summary, normally one to three lines, with the candidate type and baseline or head, reviewed scope, relevant check status, CI scope, and material gaps or failures.
 Keep the complete requirements and project-commitment basis, behavior clusters, discovery lenses, independent assessments and stages, adjudication and resolution of differences, file inventory, verification commands and exit codes, and `Not Applicable` checks with their bases in private review material.

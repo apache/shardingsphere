@@ -32,3 +32,11 @@ CREATE TABLE expected_dataset.t_data_type_uuid (id INT PRIMARY KEY, val VARCHAR(
 CREATE TABLE expected_dataset.t_data_type_binary (id INT PRIMARY KEY, val BINARY(10) NOT NULL);
 CREATE TABLE expected_dataset.t_data_type_varbinary (id INT PRIMARY KEY, val VARBINARY(10) NOT NULL);
 CREATE TABLE expected_dataset.t_data_type_longblob (id INT PRIMARY KEY, val LONGBLOB NOT NULL);
+CREATE TABLE expected_dataset.t_data_type_bit (id INT PRIMARY KEY, col_bit_1 BIT(1), col_bit_8 BIT(8), col_bit_9 BIT(9), col_bit_16 BIT(16), col_bit_64 BIT(64));
+
+INSERT INTO expected_dataset.t_data_type_bit (id, col_bit_1, col_bit_8, col_bit_9, col_bit_16, col_bit_64) VALUES
+    (1, 0, 0, 0, 0, 0),
+    (2, 1, 1, 1, 1, 1),
+    (3, 1, 255, 511, 65535, 18446744073709551615),
+    (4, 0, 128, 256, 32768, 9223372036854775808),
+    (5, NULL, NULL, NULL, NULL, NULL);

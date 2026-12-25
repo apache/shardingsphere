@@ -21,6 +21,7 @@ import lombok.Getter;
 import org.apache.shardingsphere.database.exception.core.exception.transaction.InTransactionException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchStatementTypeException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidTransactionHandleException;
 import org.apache.shardingsphere.database.protocol.codec.DatabasePacketCodecEngine;
 import org.apache.shardingsphere.database.protocol.firebird.codec.FirebirdPacketCodecEngine;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
@@ -55,7 +56,8 @@ public final class FirebirdFrontendEngine implements DatabaseProtocolFrontendEng
     }
     
     private boolean isRecoverableException(final Exception exception) {
-        return exception instanceof InTransactionException || exception instanceof InvalidBatchStatementTypeException || exception instanceof InvalidBatchHandleException;
+        return exception instanceof InTransactionException || exception instanceof InvalidBatchStatementTypeException || exception instanceof InvalidBatchHandleException
+                || exception instanceof InvalidTransactionHandleException;
     }
     
     @Override

@@ -451,4 +451,5 @@
     <sql-case id="select_leading_decimal_alias" value="SELECT .0$p, .1a20, .2_" db-types="MySQL,Doris" />
     <sql-case id="select_qualified_scientific_identifier" value="SELECT event.1e1a20 FROM event" db-types="MySQL,Doris" />
     <sql-case id="select_leading_scientific_alias" value="SELECT .1e1a20" db-types="MySQL,Doris" />
+    <sql-case id="select_count_from_remote_table_in_subquery_oracle" value="SELECT (SELECT COUNT(r.id) FROM t_order@db_link r) FROM dual" db-types="Oracle" />
 </sql-cases>

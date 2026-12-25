@@ -2239,6 +2239,7 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         TypeAttributeSegments typeAttributeSegments = extractTypeAttributeSegments(ctx);
         result.getTables().addAll(typeAttributeSegments.getTables());
         result.getColumns().addAll(typeAttributeSegments.getColumns());
+        result.getAttributes().getAttribute(PackageTypeNamesSQLStatementAttribute.class).getPackageTypeNames().addAll(typeAttributeSegments.getPackageTypeNames());
         result.getSqlStatements().addAll(getSqlStatementsInPlsql());
         result.getVariableNames().addAll(getVariableNames());
         getSqlStatementsInPlsql().forEach(each -> each.getSqlStatement().getVariableNames().addAll(getVariableNames()));

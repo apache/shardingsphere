@@ -15,45 +15,26 @@
  * limitations under the License.
  */
 
-package org.apache.shardingsphere.sql.parser.engine.opengauss.parser;
+package org.apache.shardingsphere.sql.parser.engine.core;
 
-import org.antlr.v4.runtime.CharStream;
-import org.antlr.v4.runtime.Lexer;
+import org.junit.jupiter.api.Test;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
-/**
- * SQL lexer base for openGauss.
- */
-public abstract class OpenGaussLexerBase extends Lexer {
+class DollarQuoteDelimiterTest {
     
-    private final Deque<String> tags = new ArrayDeque<>();
-    
-    protected OpenGaussLexerBase(final CharStream input) {
-        super(input);
+    @Test
+    void assertMatches() {
+        DollarQuoteDelimiter delimiter = new DollarQuoteDelimiter();
+        delimiter.record("$foo$");
+        assertFalse(delimiter.matches("$FOO$"));
     }
     
-    /**
-     * Push tag.
-     */
-    public void pushTag() {
-        tags.push(getText());
-    }
-    
-    /**
-     * Judge is tag.
-     *
-     * @return is tag
-     */
-    public boolean isTag() {
-        return getText().equals(tags.peek());
-    }
-    
-    /**
-     * Pop tag.
-     */
-    public void popTag() {
-        tags.pop();
+    @Test
+    void assertClear() {
+        DollarQuoteDelimiter delimiter = new DollarQuoteDelimiter();
+        delimiter.record("$foo$");
+        delimiter.clear();
+        assertFalse(delimiter.matches("$foo$"));
     }
 }

@@ -21,6 +21,7 @@ import lombok.Getter;
 import org.apache.shardingsphere.driver.api.ShardingSphereDataSourceFactory;
 import org.apache.shardingsphere.driver.api.yaml.YamlShardingSphereDataSourceFactory;
 import org.apache.shardingsphere.infra.config.mode.ModeConfiguration;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.url.core.ShardingSphereURL;
 
 import javax.sql.DataSource;
@@ -48,16 +49,22 @@ public final class DriverDataSourceCache {
         if (dataSourceMap.containsKey(url)) {
             return dataSourceMap.get(url);
         }
-        return dataSourceMap.computeIfAbsent(url, driverUrl -> createDataSource(ShardingSphereURL.parse(driverUrl.substring(urlPrefix.length()))));
+        return dataSourceMap.computeIfAbsent(url, driverUrl -> createDataSource(driverUrl.substring(urlPrefix.length())));
     }
     
     @SuppressWarnings("unchecked")
-    private <T extends Throwable> DataSource createDataSource(final ShardingSphereURL url) throws T {
+    private <T extends Throwable> DataSource createDataSource(final String url) throws T {
         try {
-            ShardingSphereURLLoadEngine urlLoadEngine = new ShardingSphereURLLoadEngine(url);
+            int queryIndex = url.indexOf('?');
+            int configEndIndex = -1 == queryIndex ? url.length() : queryIndex;
+            int sourceSeparatorIndex = url.indexOf(':');
+            ShardingSpherePreconditions.checkState(0 == configEndIndex || sourceSeparatorIndex >= 0 && sourceSeparatorIndex < configEndIndex,
+                    () -> new SQLException("Configuration source prefix is required in JDBC URL. For a classpath resource, use jdbc:shardingsphere:classpath:encrypt.yaml."));
+            ShardingSphereURL parsedUrl = ShardingSphereURL.parse(url);
+            ShardingSphereURLLoadEngine urlLoadEngine = new ShardingSphereURLLoadEngine(parsedUrl);
             Object loadedContent = urlLoadEngine.loadContent();
             return loadedContent instanceof ModeConfiguration
-                    ? ShardingSphereDataSourceFactory.createDataSource(url.getQueryProps().getProperty("databaseName"), (ModeConfiguration) loadedContent)
+                    ? ShardingSphereDataSourceFactory.createDataSource(parsedUrl.getQueryProps().getProperty("databaseName"), (ModeConfiguration) loadedContent)
                     : YamlShardingSphereDataSourceFactory.createDataSource((byte[]) loadedContent);
         } catch (final IOException ex) {
             throw (T) new SQLException(ex);
