@@ -30,6 +30,7 @@ import org.apache.shardingsphere.infra.binder.engine.segment.dml.expression.type
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.expression.type.RowExpressionBinder;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.TableSegmentBinderContext;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.type.SimpleTableSegmentBinderContext;
+import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.type.UsingAliasTableSegmentBinderContextFilter;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.projection.type.ColumnProjectionSegmentBinder;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.projection.type.ShorthandProjectionSegmentBinder;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.projection.type.SubqueryProjectionSegmentBinder;
@@ -124,6 +125,9 @@ public final class ProjectionsSegmentBinder {
                     shorthand.getOwner().isPresent() && !tableBinderContexts.containsKey(CaseInsensitiveString.of(shorthand.getOwner().get().getIdentifier().getValue()))
                             ? outerTableBinderContexts
                             : tableBinderContexts;
+            if (shorthand.getOwner().isPresent()) {
+                contexts = UsingAliasTableSegmentBinderContextFilter.filter(contexts, shorthand.getOwner().get().getIdentifier(), binderContext.getSqlStatement().getDatabaseType());
+            }
             return ShorthandProjectionSegmentBinder.bind(shorthand, boundTableSegment, contexts);
         }
         if (projectionSegment instanceof SubqueryProjectionSegment) {
@@ -178,7 +182,8 @@ public final class ProjectionsSegmentBinder {
         ShorthandProjectionSegment shorthand = new ShorthandProjectionSegment(projectionSegment.getStartIndex(), projectionSegment.getStopIndex());
         shorthand.setOwner(new OwnerSegment(column.getStartIndex(), column.getStopIndex(), column.getIdentifier()));
         ((ExpressionProjectionSegment) projectionSegment).getAliasSegment().ifPresent(shorthand::setAlias);
-        return Optional.of(ShorthandProjectionSegmentBinder.bind(shorthand, boundTableSegment, contexts));
+        return Optional.of(ShorthandProjectionSegmentBinder.bind(shorthand, boundTableSegment,
+                UsingAliasTableSegmentBinderContextFilter.filter(contexts, column.getIdentifier(), binderContext.getSqlStatement().getDatabaseType())));
     }
     
     private static ExpressionSegment bindDistinctOnItem(final ExpressionSegment segment, final SQLStatementBinderContext binderContext,
