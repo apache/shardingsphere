@@ -207,10 +207,8 @@ public final class ShardingConditions {
     }
     
     private boolean isSameShardingConditionValue(final ShardingRule shardingRule, final ShardingConditionValue shardingValue1, final ShardingConditionValue shardingValue2) {
-        if (isBindingTable(shardingRule, shardingValue1, shardingValue2)) {
-            return true;
-        }
-        return isSameShardingCondition(shardingValue1, shardingValue2) && isSameShardingValue(shardingValue1, shardingValue2);
+        return (isSameShardingCondition(shardingValue1, shardingValue2) || isBindingTable(shardingRule, shardingValue1, shardingValue2))
+                && isSameShardingValue(shardingValue1, shardingValue2);
     }
     
     @SuppressWarnings({"rawtypes", "unchecked"})
