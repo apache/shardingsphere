@@ -42,9 +42,11 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrTypeException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidStatementHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidTransactionHandleException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnsupportedBatchBlrVersionException;
 import org.apache.shardingsphere.database.exception.firebird.vendor.FirebirdVendorError;
 import org.apache.shardingsphere.infra.exception.external.sql.vendor.VendorError;
 import org.apache.shardingsphere.infra.exception.generic.UnknownSQLException;
+import org.firebirdsql.gds.BlrConstants;
 
 import java.sql.SQLException;
 
@@ -82,6 +84,10 @@ public final class FirebirdDialectExceptionMapper implements SQLDialectException
         if (sqlDialectException instanceof InvalidBatchParameterVersionException) {
             InvalidBatchParameterVersionException ex = (InvalidBatchParameterVersionException) sqlDialectException;
             return toSQLException(FirebirdVendorError.INVALID_BATCH_PARAMETER_VERSION, ex.getVersion(), ex.getExpectedVersion());
+        }
+        if (sqlDialectException instanceof UnsupportedBatchBlrVersionException) {
+            return toSQLException(FirebirdVendorError.UNSUPPORTED_BLR_VERSION, BlrConstants.blr_version4, BlrConstants.blr_version5,
+                    ((UnsupportedBatchBlrVersionException) sqlDialectException).getVersion());
         }
         if (sqlDialectException instanceof InvalidBatchStatementTypeException) {
             return toSQLException(FirebirdVendorError.INVALID_BATCH_STATEMENT_TYPE);

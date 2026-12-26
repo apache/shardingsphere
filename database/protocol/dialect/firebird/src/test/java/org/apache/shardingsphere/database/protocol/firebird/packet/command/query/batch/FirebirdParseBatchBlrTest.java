@@ -20,6 +20,7 @@ package org.apache.shardingsphere.database.protocol.firebird.packet.command.quer
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnsupportedBatchBlrVersionException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.firebirdsql.gds.BlrConstants;
 import org.junit.jupiter.api.Test;
@@ -105,6 +106,14 @@ class FirebirdParseBatchBlrTest {
     }
     
     @Test
+    void assertParseForFramingRejectsUnsupportedVersion() {
+        ByteBuf blr = Unpooled.wrappedBuffer(header(3, BlrConstants.blr_begin, BlrConstants.blr_message));
+        UnsupportedBatchBlrVersionException actual = assertThrows(UnsupportedBatchBlrVersionException.class, () -> FirebirdParseBatchBlr.parseForFraming(blr, blr.readableBytes()));
+        assertThat(actual.getVersion(), is(3));
+        assertThat(actual.getMessage(), is("Unsupported BLR version: 3"));
+    }
+    
+    @Test
     void assertParseUnsupportedType() {
         ByteBuf blr = createBlr(BlrConstants.blr_version5, new byte[]{(byte) BlrConstants.blr_dec64, (byte) BlrConstants.blr_short, 0}, 2);
         assertThrows(IllegalArgumentException.class, () -> FirebirdParseBatchBlr.parse(blr, blr.readableBytes()));
@@ -169,7 +178,6 @@ class FirebirdParseBatchBlrTest {
     private static Stream<Arguments> invalidHeaderArguments() {
         return Stream.of(
                 Arguments.of("too_short", new byte[]{(byte) BlrConstants.blr_version5, (byte) BlrConstants.blr_begin, (byte) BlrConstants.blr_message}, 3, "BLR is too short: 3"),
-                Arguments.of("unsupported_version", header(99, BlrConstants.blr_begin, BlrConstants.blr_message), 6, "Unsupported BLR version: 99"),
                 Arguments.of("missing_begin", header(BlrConstants.blr_version5, BlrConstants.blr_end, BlrConstants.blr_message), 6, "Expected blr_begin"),
                 Arguments.of("missing_message", header(BlrConstants.blr_version5, BlrConstants.blr_begin, BlrConstants.blr_end), 6, "Expected blr_message"));
     }
