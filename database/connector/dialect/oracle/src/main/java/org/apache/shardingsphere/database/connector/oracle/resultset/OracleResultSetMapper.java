@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.database.connector.oracle.resultset;
 
+import com.google.common.io.BaseEncoding;
 import org.apache.shardingsphere.database.connector.core.resultset.DialectResultSetMapper;
 
 import java.nio.charset.Charset;
@@ -24,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.Optional;
 
 /**
  * Result set mapper of Oracle.
@@ -61,8 +63,13 @@ public final class OracleResultSetMapper implements DialectResultSetMapper {
     }
     
     @Override
-    public boolean isHexadecimalBinaryCharacterStream() {
-        return true;
+    public boolean isDriverCharacterStreamRequired(final int columnType) {
+        return Types.CHAR == columnType || Types.VARCHAR == columnType || Types.NCHAR == columnType || Types.NVARCHAR == columnType;
+    }
+    
+    @Override
+    public Optional<String> getBinaryCharacterStreamText(final byte[] value) {
+        return Optional.of(BaseEncoding.base16().encode(value));
     }
     
     @Override

@@ -76,12 +76,26 @@ public interface DialectResultSetMapper extends DatabaseTypedSPI {
     }
     
     /**
-     * Judge whether ASCII and Unicode streams of binary values are hexadecimal text.
+     * Judge whether streams of non-ASCII character values have to be read from the driver.
      *
-     * @return is hexadecimal binary character stream or not
+     * <p>Return {@code true} if the driver converts the column with the result charset or connection properties, so that the streams can not be derived from the string value.
+     * The column must support being read more than once.</p>
+     *
+     * @param columnType column type
+     * @return driver character stream is required or not
      */
-    default boolean isHexadecimalBinaryCharacterStream() {
+    default boolean isDriverCharacterStreamRequired(final int columnType) {
         return false;
+    }
+    
+    /**
+     * Get text of ASCII and Unicode streams converted from binary value.
+     *
+     * @param value binary value
+     * @return text of character streams, or empty if the streams contain the raw bytes
+     */
+    default Optional<String> getBinaryCharacterStreamText(final byte[] value) {
+        return Optional.empty();
     }
     
     /**

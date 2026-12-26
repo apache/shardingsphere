@@ -17,10 +17,11 @@
 
 package org.apache.shardingsphere.infra.executor.sql.execute.result.query.type.memory;
 
-import com.google.common.io.BaseEncoding;
 import lombok.Getter;
+import org.apache.shardingsphere.database.connector.core.resultset.DialectResultSetMapper;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResultMetaData;
+import org.apache.shardingsphere.infra.executor.sql.execute.result.query.type.memory.row.DriverCharacterStream;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.type.memory.row.MemoryQueryResultDataRow;
 
 import java.io.ByteArrayInputStream;
@@ -37,6 +38,7 @@ import java.sql.SQLXML;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.Iterator;
+import java.util.Optional;
 
 /**
  * Abstract memory query result.
@@ -54,23 +56,22 @@ public abstract class AbstractMemoryQueryResult implements QueryResult {
     @Getter
     private long rowCount;
     
-    private final boolean hexadecimalBinaryCharacterStream;
-    
-    private final Charset asciiStreamCharset;
+    /**
+     * Dialect mapper, or {@code null} when none is registered.
+     */
+    private final DialectResultSetMapper dialectResultSetMapper;
     
     private boolean wasNull;
     
     protected AbstractMemoryQueryResult(final QueryResultMetaData metaData, final Collection<MemoryQueryResultDataRow> rows) {
-        this(metaData, rows, false, StandardCharsets.US_ASCII);
+        this(metaData, rows, null);
     }
     
-    protected AbstractMemoryQueryResult(final QueryResultMetaData metaData, final Collection<MemoryQueryResultDataRow> rows, final boolean hexadecimalBinaryCharacterStream,
-                                        final Charset asciiStreamCharset) {
+    protected AbstractMemoryQueryResult(final QueryResultMetaData metaData, final Collection<MemoryQueryResultDataRow> rows, final DialectResultSetMapper dialectResultSetMapper) {
         this.metaData = metaData;
         this.rows = rows.iterator();
         rowCount = rows.size();
-        this.hexadecimalBinaryCharacterStream = hexadecimalBinaryCharacterStream;
-        this.asciiStreamCharset = asciiStreamCharset;
+        this.dialectResultSetMapper = dialectResultSetMapper;
     }
     
     @Override
@@ -106,7 +107,7 @@ public abstract class AbstractMemoryQueryResult implements QueryResult {
             return null;
         }
         if (value instanceof byte[]) {
-            return hexadecimalBinaryCharacterStream && !"Binary".equals(type) ? getHexadecimalInputStream((byte[]) value, type) : new ByteArrayInputStream((byte[]) value);
+            return "Binary".equals(type) ? new ByteArrayInputStream((byte[]) value) : getBinaryCharacterStream((byte[]) value, type);
         }
         if (value instanceof Blob) {
             return ((Blob) value).getBinaryStream();
@@ -114,18 +115,27 @@ public abstract class AbstractMemoryQueryResult implements QueryResult {
         if ("Unicode".equals(type)) {
             return new ByteArrayInputStream(getString(value).getBytes(StandardCharsets.UTF_16BE));
         }
+        DriverCharacterStream driverCharacterStream = currentRow.getDriverCharacterStreams().get(columnIndex);
+        if (null != driverCharacterStream) {
+            return new ByteArrayInputStream("Ascii".equals(type) ? driverCharacterStream.getAsciiBytes() : driverCharacterStream.getBinaryBytes());
+        }
         if (value instanceof Clob) {
             return ((Clob) value).getAsciiStream();
         }
         if (value instanceof SQLXML) {
-            return "Ascii".equals(type) ? new ByteArrayInputStream(((SQLXML) value).getString().getBytes(asciiStreamCharset)) : ((SQLXML) value).getBinaryStream();
+            return "Ascii".equals(type) ? new ByteArrayInputStream(((SQLXML) value).getString().getBytes(getAsciiStreamCharset())) : ((SQLXML) value).getBinaryStream();
         }
         // TODO Support connection property character encoding
-        return new ByteArrayInputStream(value.toString().getBytes("Ascii".equals(type) ? asciiStreamCharset : StandardCharsets.UTF_8));
+        return new ByteArrayInputStream(value.toString().getBytes("Ascii".equals(type) ? getAsciiStreamCharset() : StandardCharsets.UTF_8));
     }
     
-    private InputStream getHexadecimalInputStream(final byte[] value, final String type) {
-        return new ByteArrayInputStream(BaseEncoding.base16().encode(value).getBytes("Unicode".equals(type) ? StandardCharsets.UTF_16BE : StandardCharsets.US_ASCII));
+    private InputStream getBinaryCharacterStream(final byte[] value, final String type) {
+        Optional<String> text = null == dialectResultSetMapper ? Optional.empty() : dialectResultSetMapper.getBinaryCharacterStreamText(value);
+        return new ByteArrayInputStream(text.map(optional -> optional.getBytes("Unicode".equals(type) ? StandardCharsets.UTF_16BE : StandardCharsets.US_ASCII)).orElse(value));
+    }
+    
+    private Charset getAsciiStreamCharset() {
+        return null == dialectResultSetMapper ? StandardCharsets.US_ASCII : dialectResultSetMapper.getAsciiStreamCharset();
     }
     
     private String getString(final Object value) throws SQLException {

@@ -59,6 +59,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -406,6 +407,35 @@ class JDBCMemoryQueryResultTest {
     }
     
     @Test
+    void assertGetBinaryInputStreamWithDriverCharacterStream() throws SQLException, IOException {
+        assertThat(getDriverCharacterStreamBytes("Binary"), is(new byte[]{(byte) 0xE9}));
+    }
+    
+    @Test
+    void assertGetAsciiInputStreamWithDriverCharacterStream() throws SQLException, IOException {
+        assertThat(getDriverCharacterStreamBytes("Ascii"), is(new byte[]{'e'}));
+    }
+    
+    @Test
+    void assertGetUnicodeInputStreamWithDriverCharacterStream() throws SQLException, IOException {
+        assertThat(getDriverCharacterStreamBytes("Unicode"), is(new byte[]{0x00, (byte) 0xE9}));
+    }
+    
+    private byte[] getDriverCharacterStreamBytes(final String type) throws SQLException, IOException {
+        ResultSet resultSet = getMockedResultSet(Types.VARCHAR);
+        when(resultSet.getString(1)).thenReturn("é");
+        when(resultSet.getAsciiStream(1)).thenReturn(new ByteArrayInputStream(new byte[]{'e'}));
+        when(resultSet.getBytes(1)).thenReturn(new byte[]{(byte) 0xE9});
+        DialectResultSetMapper dialectResultSetMapper = mock(DialectResultSetMapper.class);
+        when(dialectResultSetMapper.isDriverCharacterStreamRequired(Types.VARCHAR)).thenReturn(true);
+        when(dialectResultSetMapper.getAsciiStreamCharset()).thenReturn(StandardCharsets.ISO_8859_1);
+        when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType)).thenReturn(Optional.of(dialectResultSetMapper));
+        JDBCMemoryQueryResult queryResult = new JDBCMemoryQueryResult(resultSet, databaseType, true);
+        queryResult.next();
+        return ByteStreams.toByteArray(queryResult.getInputStream(1, type));
+    }
+    
+    @Test
     void assertGetInputStreamWithVarBinary() throws SQLException, IOException {
         ResultSet resultSet = getMockedResultSet(Types.VARBINARY);
         when(resultSet.getBytes(1)).thenReturn(new byte[]{1, 2, 3});
@@ -443,7 +473,7 @@ class JDBCMemoryQueryResultTest {
         ResultSet resultSet = getMockedResultSet(Types.VARBINARY);
         when(resultSet.getBytes(1)).thenReturn(new byte[]{(byte) 0xCA, (byte) 0xFE});
         DialectResultSetMapper dialectResultSetMapper = mock(DialectResultSetMapper.class);
-        when(dialectResultSetMapper.isHexadecimalBinaryCharacterStream()).thenReturn(true);
+        lenient().when(dialectResultSetMapper.getBinaryCharacterStreamText(new byte[]{(byte) 0xCA, (byte) 0xFE})).thenReturn(Optional.of("CAFE"));
         when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType)).thenReturn(Optional.of(dialectResultSetMapper));
         JDBCMemoryQueryResult queryResult = new JDBCMemoryQueryResult(resultSet, databaseType);
         queryResult.next();
