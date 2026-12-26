@@ -55,8 +55,7 @@ class WorkflowSynchronizationSupportTest {
     @Test
     void assertSynchronizeWhenValidationFails() {
         ValidationReport validationReport = createValidationReport(WorkflowLifecycle.STATUS_FAILED);
-        validationReport.getMismatches().add(Map.of("code", WorkflowIssueCode.RULE_STATE_MISMATCH,
-                "impact", "Rule metadata is not visible from Proxy DistSQL."));
+        validationReport.getMismatches().add(Map.of("code", WorkflowIssueCode.RULE_STATE_MISMATCH, "impact", "Rule metadata is not visible from Proxy DistSQL."));
         AtomicInteger attempts = new AtomicInteger();
         WorkflowSynchronizationSupport workflowSynchronizationSupport = new WorkflowSynchronizationSupport(Duration.ofNanos(3L), Duration.ofNanos(1L));
         WorkflowSynchronizationException actual = assertThrows(WorkflowSynchronizationException.class,
@@ -121,15 +120,13 @@ class WorkflowSynchronizationSupportTest {
     
     @Test
     void assertInvalidSynchronizationWindow() {
-        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class,
-                () -> new WorkflowSynchronizationSupport(Duration.ZERO, Duration.ofMillis(1L)));
+        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> new WorkflowSynchronizationSupport(Duration.ZERO, Duration.ofMillis(1L)));
         assertThat(actual.getMessage(), is("Synchronization window must be positive."));
     }
     
     @Test
     void assertInvalidPollInterval() {
-        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class,
-                () -> new WorkflowSynchronizationSupport(Duration.ofMillis(1L), Duration.ZERO));
+        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> new WorkflowSynchronizationSupport(Duration.ofMillis(1L), Duration.ZERO));
         assertThat(actual.getMessage(), is("Poll interval must be positive."));
     }
     

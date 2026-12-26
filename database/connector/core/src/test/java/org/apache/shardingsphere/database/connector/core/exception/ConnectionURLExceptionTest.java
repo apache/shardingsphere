@@ -54,9 +54,6 @@ class ConnectionURLExceptionTest {
     }
     
     private static Stream<Arguments> getInvalidErrorCodeArguments() {
-        return Stream.of(
-                Arguments.of("negative_error_code", -1),
-                Arguments.of("upper_bound_error_code", 100),
-                Arguments.of("above_upper_bound_error_code", 101));
+        return Stream.of(Arguments.of("negative_error_code", -1), Arguments.of("upper_bound_error_code", 100), Arguments.of("above_upper_bound_error_code", 101));
     }
 }

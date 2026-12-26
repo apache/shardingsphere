@@ -49,7 +49,6 @@ class PipelineJobManagerTest {
     @Test
     @SuppressWarnings({"rawtypes", "unchecked"})
     void assertGetJobInfosSkipsMissingJobConfiguration() {
-        final PipelineContextKey contextKey = new PipelineContextKey(InstanceType.PROXY);
         JobStatisticsAPI jobStatisticsAPI = mock(JobStatisticsAPI.class);
         when(jobStatisticsAPI.getAllJobsBriefInfo()).thenReturn(Arrays.asList(createJobBriefInfo("j0101p0000_active"), createJobBriefInfo("j0101p0000_missing")));
         PipelineJobType jobType = mock(PipelineJobType.class);
@@ -65,9 +64,8 @@ class PipelineJobManagerTest {
         doReturn(jobConfig).when(swapper).swapToObject("active_param");
         when(jobType.getJobTarget(jobConfig)).thenReturn(new PipelineJobTarget("foo_db", "foo_tbl"));
         JobConfigurationPOJO activeJobConfig = createJobConfiguration();
-        try (
-                MockedStatic<PipelineAPIFactory> apiFactory = mockStatic(PipelineAPIFactory.class);
-                MockedStatic<PipelineJobIdUtils> jobIdUtils = mockStatic(PipelineJobIdUtils.class)) {
+        PipelineContextKey contextKey = new PipelineContextKey(InstanceType.PROXY);
+        try (MockedStatic<PipelineAPIFactory> apiFactory = mockStatic(PipelineAPIFactory.class); MockedStatic<PipelineJobIdUtils> jobIdUtils = mockStatic(PipelineJobIdUtils.class)) {
             apiFactory.when(() -> PipelineAPIFactory.getJobStatisticsAPI(contextKey)).thenReturn(jobStatisticsAPI);
             jobIdUtils.when(() -> PipelineJobIdUtils.parseJobType("j0101p0000_active")).thenReturn(parsedJobType);
             jobIdUtils.when(() -> PipelineJobIdUtils.parseJobType("j0101p0000_missing")).thenReturn(parsedJobType);

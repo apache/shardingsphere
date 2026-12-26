@@ -228,9 +228,7 @@ class ProxySQLExecutorTest {
     void assertConstructorUseDefaultSchemaWhenSchemaMissing() {
         when(connectionSession.getCurrentDatabaseName()).thenReturn("foo_db");
         when(database.getDefaultSchemaName()).thenReturn("foo_default_schema");
-        try (
-                MockedConstruction<SQLFederationEngine> ignored = mockConstruction(SQLFederationEngine.class,
-                        (mock, context) -> assertThat(context.arguments().get(1), is("foo_default_schema")))) {
+        try (MockedConstruction<SQLFederationEngine> ignored = mockConstruction(SQLFederationEngine.class, (mock, context) -> assertThat(context.arguments().get(1), is("foo_default_schema")))) {
             assertNotNull(createProxySQLExecutor("foo_schema", false).getSqlFederationEngine());
         }
     }
@@ -516,7 +514,7 @@ class ProxySQLExecutorTest {
     
     @Test
     void assertCheckExecutePrerequisitesWithMetaDataRefreshInXATransaction() {
-        final DatabaseType databaseType = mock(DatabaseType.class);
+        DatabaseType databaseType = mock(DatabaseType.class);
         DialectDatabaseMetaData dialectDatabaseMetaData = mock(DialectDatabaseMetaData.class);
         when(dialectDatabaseMetaData.getTransactionOption()).thenReturn(
                 new DialectTransactionOption(false, DDLCommitPolicy.NO_ADDITIONAL_COMMIT, false, true, true, false, false, Collections.emptyList()));
@@ -668,10 +666,7 @@ class ProxySQLExecutorTest {
     }
     
     private CreateTableStatement createCreateTableStatement(final DatabaseType databaseType) {
-        return CreateTableStatement.builder()
-                .databaseType(databaseType)
-                .table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order"))))
-                .build();
+        return CreateTableStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))).build();
     }
     
     private TruncateStatement createTruncateStatement(final DatabaseType databaseType) {

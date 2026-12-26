@@ -46,7 +46,6 @@ public final class PlanShardingDefaultStrategyToolHandler extends AbstractShardi
     
     @Override
     protected WorkflowContextSnapshot plan(final MCPFeatureRequestContext requestContext, final ShardingWorkflowRequest request) {
-        return planningService.planDefaultStrategy(
-                requestContext.getWorkflowSessionContext(), requestContext.getQueryFacade(), request);
+        return planningService.planDefaultStrategy(requestContext.getWorkflowSessionContext(), requestContext.getQueryFacade(), request);
     }
 }

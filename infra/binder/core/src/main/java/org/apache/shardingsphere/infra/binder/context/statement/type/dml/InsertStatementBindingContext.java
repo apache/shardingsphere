@@ -121,8 +121,7 @@ public final class InsertStatementBindingContext implements SQLStatementContext 
         return result;
     }
     
-    private Optional<InsertSelectContext> getInsertSelectContext(final List<Object> params, final AtomicInteger paramsOffset,
-                                                                 final ShardingSphereMetaData metaData, final String currentDatabaseName) {
+    private Optional<InsertSelectContext> getInsertSelectContext(final List<Object> params, final AtomicInteger paramsOffset, final ShardingSphereMetaData metaData, final String currentDatabaseName) {
         if (!baseContext.getSqlStatement().getInsertSelect().isPresent()) {
             return Optional.empty();
         }
@@ -171,8 +170,7 @@ public final class InsertStatementBindingContext implements SQLStatementContext 
     private void setCombineSelectSubqueryType(final SelectStatementContext selectStatementContext) {
         if (selectStatementContext.getSqlStatement().getCombine().isPresent()) {
             CombineSegment combineSegment = selectStatementContext.getSqlStatement().getCombine().get();
-            Optional.ofNullable(selectStatementContext.getSubqueryContexts().get(combineSegment.getLeft().getStartIndex()))
-                    .ifPresent(optional -> optional.setSubqueryType(SubqueryType.INSERT_SELECT));
+            Optional.ofNullable(selectStatementContext.getSubqueryContexts().get(combineSegment.getLeft().getStartIndex())).ifPresent(optional -> optional.setSubqueryType(SubqueryType.INSERT_SELECT));
             Optional.ofNullable(selectStatementContext.getSubqueryContexts().get(combineSegment.getRight().getStartIndex()))
                     .ifPresent(optional -> optional.setSubqueryType(SubqueryType.INSERT_SELECT));
         }
@@ -192,8 +190,7 @@ public final class InsertStatementBindingContext implements SQLStatementContext 
             return Optional.empty();
         }
         Collection<ColumnAssignmentSegment> onDuplicateKeyColumns = onDuplicateKeyColumnsSegment.get().getColumns();
-        OnDuplicateUpdateContext onDuplicateUpdateContext = new OnDuplicateUpdateContext(onDuplicateKeyColumns, params, parametersOffset.get(),
-                baseContext.getSqlStatement().getParameterMarkers());
+        OnDuplicateUpdateContext onDuplicateUpdateContext = new OnDuplicateUpdateContext(onDuplicateKeyColumns, params, parametersOffset.get(), baseContext.getSqlStatement().getParameterMarkers());
         parametersOffset.addAndGet(onDuplicateUpdateContext.getParameterCount());
         return Optional.of(onDuplicateUpdateContext);
     }

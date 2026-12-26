@@ -205,7 +205,7 @@ public final class ShardingSphereDatabaseMetaData extends AdaptedDatabaseMetaDat
     }
     
     private String getActualTable(final String catalog, final String table) {
-        return null == table ? null : findDataNodeRuleAttribute().map(each -> findActualTable(each, catalog, table).orElse(table)).orElse(table);
+        return null == table ? null : findDataNodeRuleAttribute().map(optional -> findActualTable(optional, catalog, table).orElse(table)).orElse(table);
     }
     
     private Optional<String> findActualTable(final DataNodeRuleAttribute ruleAttribute, final String catalog, final String table) {

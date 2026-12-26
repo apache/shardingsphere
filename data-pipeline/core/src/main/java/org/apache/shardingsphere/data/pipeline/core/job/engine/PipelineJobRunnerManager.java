@@ -123,7 +123,7 @@ public final class PipelineJobRunnerManager {
      * Stop job.
      */
     public void stop() {
-        Optional<String> jobId = tasksRunners.values().stream().findFirst().map(each -> each.getJobItemContext().getJobId());
+        Optional<String> jobId = tasksRunners.values().stream().findFirst().map(optional -> optional.getJobItemContext().getJobId());
         try {
             stopping.set(true);
             log.info("Stop tasks runner, jobId={}", jobId);

@@ -201,8 +201,8 @@ public final class FirebirdBatchedStatementsExecutor {
     }
     
     private void addBatchedParameters(final PreparedStatement preparedStatement, final List<List<Object>> params) throws SQLException {
-        for (List<Object> eachGroupParam : params) {
-            ListIterator<Object> eachParams = eachGroupParam.listIterator();
+        for (List<Object> each : params) {
+            ListIterator<Object> eachParams = each.listIterator();
             while (eachParams.hasNext()) {
                 int paramIndex = eachParams.nextIndex() + 1;
                 Object value = eachParams.next();
@@ -213,13 +213,11 @@ public final class FirebirdBatchedStatementsExecutor {
     }
     
     private List<List<Object>> getBatchParams(final BatchExecution batchExecution) {
-        return executionUnitParams.getOrDefault(batchExecution.executionUnit.getExecutionUnit(), Collections.emptyList())
-                .subList(batchExecution.fromOffset, batchExecution.toOffset);
+        return executionUnitParams.getOrDefault(batchExecution.executionUnit.getExecutionUnit(), Collections.emptyList()).subList(batchExecution.fromOffset, batchExecution.toOffset);
     }
     
     private List<Integer> getBatchMessageIndexes(final BatchExecution batchExecution) {
-        return executionUnitBatchMessageIndexes.getOrDefault(batchExecution.executionUnit.getExecutionUnit(), Collections.emptyList())
-                .subList(batchExecution.fromOffset, batchExecution.toOffset);
+        return executionUnitBatchMessageIndexes.getOrDefault(batchExecution.executionUnit.getExecutionUnit(), Collections.emptyList()).subList(batchExecution.fromOffset, batchExecution.toOffset);
     }
     
     private void closePreparedStatements() throws SQLException {
@@ -273,8 +271,8 @@ public final class FirebirdBatchedStatementsExecutor {
     
     private void markFailedMessages(final int[] messageUpdateCounts, final Map<Integer, SQLException> failedMessages,
                                     final List<Integer> batchMessageIndexes, final Map<Integer, SQLException> failedOffsets) {
-        for (Entry<Integer, SQLException> each : failedOffsets.entrySet()) {
-            markFailedMessage(messageUpdateCounts, failedMessages, getBatchMessageIndex(batchMessageIndexes, each.getKey()), each.getValue());
+        for (Entry<Integer, SQLException> entry : failedOffsets.entrySet()) {
+            markFailedMessage(messageUpdateCounts, failedMessages, getBatchMessageIndex(batchMessageIndexes, entry.getKey()), entry.getValue());
         }
     }
     
@@ -310,9 +308,9 @@ public final class FirebirdBatchedStatementsExecutor {
     
     private Collection<FirebirdBatchCompletion.Failure> createFailures(final Map<Integer, SQLException> failedMessages, final int processedMessageCount) {
         Collection<FirebirdBatchCompletion.Failure> result = new LinkedList<>();
-        for (Entry<Integer, SQLException> each : failedMessages.entrySet()) {
-            if (each.getKey() < processedMessageCount) {
-                result.add(new FirebirdBatchCompletion.Failure(each.getKey(), each.getValue()));
+        for (Entry<Integer, SQLException> entry : failedMessages.entrySet()) {
+            if (entry.getKey() < processedMessageCount) {
+                result.add(new FirebirdBatchCompletion.Failure(entry.getKey(), entry.getValue()));
             }
         }
         return result;
@@ -330,8 +328,8 @@ public final class FirebirdBatchedStatementsExecutor {
     
     private List<BatchExecution> createBatchExecutionPlan() throws SQLException {
         List<JDBCExecutionUnit> executionUnits = new LinkedList<>();
-        for (ExecutionGroup<JDBCExecutionUnit> eachGroup : executionGroupContext.getInputGroups()) {
-            executionUnits.addAll(eachGroup.getInputs());
+        for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
+            executionUnits.addAll(each.getInputs());
         }
         return multiError ? createWholeUnitBatchExecutions(executionUnits) : createBatchExecutionsInMessageOrder(executionUnits);
     }

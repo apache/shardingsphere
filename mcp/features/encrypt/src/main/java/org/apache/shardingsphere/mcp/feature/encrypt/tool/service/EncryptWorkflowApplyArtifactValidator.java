@@ -81,8 +81,7 @@ public final class EncryptWorkflowApplyArtifactValidator implements MCPWorkflowA
         }
     }
     
-    private void addEncryptAlgorithmIssue(final List<Map<String, Object>> issues, final String role, final String algorithmType,
-                                          final Map<String, String> properties, final String displaySql) {
+    private void addEncryptAlgorithmIssue(final List<Map<String, Object>> issues, final String role, final String algorithmType, final Map<String, String> properties, final String displaySql) {
         if (algorithmType.isEmpty()) {
             return;
         }

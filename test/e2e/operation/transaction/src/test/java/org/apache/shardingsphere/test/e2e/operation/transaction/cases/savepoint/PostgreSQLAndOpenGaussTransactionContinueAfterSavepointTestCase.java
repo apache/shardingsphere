@@ -62,8 +62,7 @@ public final class PostgreSQLAndOpenGaussTransactionContinueAfterSavepointTestCa
     
     private void executeStatementFailureAndContinue(final Connection connection, final Savepoint savepoint) throws SQLException {
         executeUpdateWithLog(connection, "UPDATE account SET balance = 100 WHERE id = 1");
-        SQLException duplicatedKeyException = assertThrows(SQLException.class,
-                () -> executeUpdateWithLog(connection, "INSERT INTO account (id, balance, transaction_id) VALUES (1, 11, 11)"));
+        SQLException duplicatedKeyException = assertThrows(SQLException.class, () -> executeUpdateWithLog(connection, "INSERT INTO account (id, balance, transaction_id) VALUES (1, 11, 11)"));
         assertThat(duplicatedKeyException.getSQLState(), is("23505"));
         assertTransactionAborted(connection, "INSERT INTO account (id, balance, transaction_id) VALUES (2, 2, 2)");
         connection.rollback(savepoint);

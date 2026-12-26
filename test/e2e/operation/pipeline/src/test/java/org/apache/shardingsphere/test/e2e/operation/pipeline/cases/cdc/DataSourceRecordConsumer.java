@@ -181,8 +181,7 @@ public final class DataSourceRecordConsumer implements Consumer<List<Record>> {
     }
     
     private TableColumn getOrderIdTableColumn(final List<TableColumn> tableColumns) {
-        return tableColumns.stream().filter(each -> "order_id".equals(each.getName())).findFirst()
-                .orElseThrow(() -> new UnsupportedOperationException("No primary key found in the t_order"));
+        return tableColumns.stream().filter(each -> "order_id".equals(each.getName())).findFirst().orElseThrow(() -> new UnsupportedOperationException("No primary key found in the t_order"));
     }
     
     private Object convertValueFromAny(final PipelineTableMetaData tableMetaData, final TableColumn tableColumn) {

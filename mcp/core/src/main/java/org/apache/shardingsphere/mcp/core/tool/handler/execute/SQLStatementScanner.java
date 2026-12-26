@@ -200,7 +200,7 @@ final class SQLStatementScanner {
     }
     
     private boolean isQuotedIdentifier(final String text) {
-        if (2 > text.length()) {
+        if (text.length() < 2) {
             return false;
         }
         char firstChar = text.charAt(0);
@@ -354,15 +354,14 @@ final class SQLStatementScanner {
             }
             if ("[".equals(each.getText())) {
                 bracketDepth++;
-            } else if ("]".equals(each.getText()) && 0 < bracketDepth) {
+            } else if ("]".equals(each.getText()) && bracketDepth > 0) {
                 bracketDepth--;
             }
-            if ("/".equals(each.getText()) && index + 1 < tokens.size() && "*".equals(tokens.get(index + 1).getText())
-                    && tokens.get(index + 1).getStartIndex() == each.getStopIndex() + 1) {
+            if ("/".equals(each.getText()) && index + 1 < tokens.size() && "*".equals(tokens.get(index + 1).getText()) && tokens.get(index + 1).getStartIndex() == each.getStopIndex() + 1) {
                 throw new MCPUnsupportedSQLStatementException();
             }
         }
-        if (0 < bracketDepth) {
+        if (bracketDepth > 0) {
             throw new MCPUnsupportedSQLStatementException();
         }
     }

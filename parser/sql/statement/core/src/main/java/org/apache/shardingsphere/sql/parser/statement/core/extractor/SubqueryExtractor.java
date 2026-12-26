@@ -117,11 +117,11 @@ public final class SubqueryExtractor {
      */
     public static Collection<SubquerySegment> extractSubquerySegments(final InsertStatement insertStatement, final boolean needRecursive) {
         List<SubquerySegment> result = new LinkedList<>();
-        insertStatement.getWith().ifPresent(with -> extractSubquerySegmentsFromCTEs(result, with.getCommonTableExpressions(), needRecursive));
+        insertStatement.getWith().ifPresent(optional -> extractSubquerySegmentsFromCTEs(result, optional.getCommonTableExpressions(), needRecursive));
         extractSubquerySegmentsFromValuesSegment(result, insertStatement.getValues(), SubqueryType.INSERT_VALUES, needRecursive);
         insertStatement.getSetAssignment().ifPresent(optional -> extractSubquerySegmentsFromSetAssignment(result, optional.getAssignments(), needRecursive));
         insertStatement.getOnDuplicateKeyColumns().ifPresent(optional -> extractSubquerySegmentsFromSetAssignment(result, optional.getColumns(), needRecursive));
-        insertStatement.getReturning().ifPresent(returning -> extractSubquerySegmentsFromProjections(result, returning.getProjections(), needRecursive));
+        insertStatement.getReturning().ifPresent(optional -> extractSubquerySegmentsFromProjections(result, optional.getProjections(), needRecursive));
         return result;
     }
     
@@ -173,7 +173,7 @@ public final class SubqueryExtractor {
             if (!select.getSubqueryType().isPresent() && null != parentSubqueryType) {
                 select = select.withSubqueryType(parentSubqueryType);
             }
-            if (parentSubqueryType == SubqueryType.WITH) {
+            if (SubqueryType.WITH == parentSubqueryType) {
                 select = select.withSubqueryType(SubqueryType.WITH);
             }
             subquery.setSelect(select);
@@ -273,7 +273,7 @@ public final class SubqueryExtractor {
         }
         if (expressionSegment instanceof FunctionSegment) {
             ((FunctionSegment) expressionSegment).getParameters().forEach(each -> extractSubquerySegmentsFromExpression(result, each, SubqueryType.FUNCTION, needRecursive));
-            ((FunctionSegment) expressionSegment).getFilter().ifPresent(filter -> extractSubquerySegmentsFromExpression(result, filter, SubqueryType.FUNCTION, needRecursive));
+            ((FunctionSegment) expressionSegment).getFilter().ifPresent(optional -> extractSubquerySegmentsFromExpression(result, optional, SubqueryType.FUNCTION, needRecursive));
         }
         if (expressionSegment instanceof MatchAgainstExpression) {
             extractSubquerySegmentsFromExpression(result, ((MatchAgainstExpression) expressionSegment).getExpr(), subqueryType, needRecursive);
@@ -282,7 +282,7 @@ public final class SubqueryExtractor {
             extractSubquerySegmentsFromCaseWhenExpression(result, (CaseWhenExpression) expressionSegment, SubqueryType.FUNCTION, needRecursive);
         }
         if (expressionSegment instanceof CollateExpression) {
-            ((CollateExpression) expressionSegment).getExpr().ifPresent(expr -> extractSubquerySegmentsFromExpression(result, expr, subqueryType, needRecursive));
+            ((CollateExpression) expressionSegment).getExpr().ifPresent(optional -> extractSubquerySegmentsFromExpression(result, optional, subqueryType, needRecursive));
             extractSubquerySegmentsFromExpression(result, ((CollateExpression) expressionSegment).getCollateName(), subqueryType, needRecursive);
         }
         if (expressionSegment instanceof DatetimeExpression) {

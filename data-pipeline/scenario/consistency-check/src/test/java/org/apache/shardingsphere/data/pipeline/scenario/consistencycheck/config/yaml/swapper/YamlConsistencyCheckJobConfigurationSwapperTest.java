@@ -74,12 +74,7 @@ class YamlConsistencyCheckJobConfigurationSwapperTest {
     
     @Test
     void assertSwapToObjectFromJobParam() {
-        String jobParam = "jobId: foo_job\n"
-                + "parentJobId: parent_job\n"
-                + "algorithmTypeName: FIXTURE\n"
-                + "algorithmProps:\n"
-                + "  chunk-size: 64\n"
-                + "sourceDatabaseType: H2\n";
+        String jobParam = "jobId: foo_job\n" + "parentJobId: parent_job\n" + "algorithmTypeName: FIXTURE\n" + "algorithmProps:\n" + "  chunk-size: 64\n" + "sourceDatabaseType: H2\n";
         ConsistencyCheckJobConfiguration actual = swapper.swapToObject(jobParam);
         assertThat(actual.getJobId(), is("foo_job"));
         assertThat(actual.getParentJobId(), is("parent_job"));

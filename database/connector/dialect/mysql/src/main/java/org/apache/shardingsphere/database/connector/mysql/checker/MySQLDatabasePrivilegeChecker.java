@@ -69,9 +69,7 @@ public final class MySQLDatabasePrivilegeChecker implements DialectDatabasePrivi
     }
     
     private void checkPrivilege(final Connection connection, final PrivilegeCheckType privilegeCheckType) {
-        try (
-                PreparedStatement preparedStatement = connection.prepareStatement(SHOW_GRANTS_SQL);
-                ResultSet resultSet = preparedStatement.executeQuery()) {
+        try (PreparedStatement preparedStatement = connection.prepareStatement(SHOW_GRANTS_SQL); ResultSet resultSet = preparedStatement.executeQuery()) {
             while (resultSet.next()) {
                 String privilege = resultSet.getString(1).toUpperCase();
                 if (matchPrivileges(privilege, getRequiredPrivileges(connection, privilegeCheckType))) {

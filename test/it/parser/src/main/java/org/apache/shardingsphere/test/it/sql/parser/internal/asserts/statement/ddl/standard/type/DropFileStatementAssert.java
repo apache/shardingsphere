@@ -72,8 +72,7 @@ public final class DropFileStatementAssert {
         assertNotNull(expected.getProperties(), assertContext.getText("Expected properties should not be null"));
         assertNotNull(actual.getProperties(), assertContext.getText("Actual properties should not be null"));
         SQLSegmentAssert.assertIs(assertContext, actual.getProperties(), expected.getProperties());
-        assertThat(assertContext.getText("Properties size assertion error: "),
-                actual.getProperties().getProperties().size(), is(expected.getProperties().getProperties().size()));
+        assertThat(assertContext.getText("Properties size assertion error: "), actual.getProperties().getProperties().size(), is(expected.getProperties().getProperties().size()));
         for (int i = 0; i < expected.getProperties().getProperties().size(); i++) {
             assertProperty(assertContext, actual.getProperties().getProperties().get(i), expected.getProperties().getProperties().get(i));
         }

@@ -134,14 +134,11 @@ public final class MySQLSetVariableAdminExecutor implements DatabaseAdminUpdateE
         return variableAssigns.subList(1, 4).stream().allMatch(each -> first.getStartIndex() == each.getStartIndex() && first.getStopIndex() == each.getStopIndex());
     }
     
-    private MySQLSessionCharsetContext updateCharsetContext(final MySQLSessionCharsetContext context, final VariableAssignSegment variableAssign,
-                                                            final boolean setNamesWithCollationAssignment) {
+    private MySQLSessionCharsetContext updateCharsetContext(final MySQLSessionCharsetContext context, final VariableAssignSegment variableAssign, final boolean setNamesWithCollationAssignment) {
         String variableName = variableAssign.getVariable().getVariable().toLowerCase(Locale.ROOT);
         switch (variableName) {
             case CHARACTER_SET_CLIENT:
-                return context.withClientCharacterSet(setNamesWithCollationAssignment
-                        ? parseCharacterSet(variableAssign.getAssignValue())
-                        : parseClientCharacterSet(variableAssign.getAssignValue()));
+                return context.withClientCharacterSet(setNamesWithCollationAssignment ? parseCharacterSet(variableAssign.getAssignValue()) : parseClientCharacterSet(variableAssign.getAssignValue()));
             case CHARACTER_SET_RESULTS:
                 return updateResultCharacterSet(context, variableAssign.getAssignValue());
             case CHARACTER_SET_CONNECTION:
@@ -190,9 +187,7 @@ public final class MySQLSetVariableAdminExecutor implements DatabaseAdminUpdateE
             return parseCollation(value);
         }
         MySQLCharacterSets result = parseCharacterSet(value);
-        return "utf8mb4".equals(result.getCharacterSetName())
-                ? MySQLCharacterSets.findByCollationName(MySQLSystemVariable.DEFAULT_COLLATION_FOR_UTF8MB4.getDefaultValue())
-                : result;
+        return "utf8mb4".equals(result.getCharacterSetName()) ? MySQLCharacterSets.findByCollationName(MySQLSystemVariable.DEFAULT_COLLATION_FOR_UTF8MB4.getDefaultValue()) : result;
     }
     
     private MySQLCharacterSets parseCollation(final String value) {
@@ -230,8 +225,7 @@ public final class MySQLSetVariableAdminExecutor implements DatabaseAdminUpdateE
         String sql = "SET " + concatenatedGlobalVariables;
         SQLParserRule sqlParserRule = metaData.getGlobalRuleMetaData().getSingleRule(SQLParserRule.class);
         SQLStatement sqlStatement = sqlParserRule.getSQLParserEngine(this.sqlStatement.getDatabaseType()).parse(sql, false);
-        SQLStatementContext sqlStatementContext = new SQLBindEngine(metaData,
-                connectionSession.getCurrentDatabaseName(), new HintValueContext()).bind(sqlStatement);
+        SQLStatementContext sqlStatementContext = new SQLBindEngine(metaData, connectionSession.getCurrentDatabaseName(), new HintValueContext()).bind(sqlStatement);
         DatabaseProxyBackendHandler databaseProxyBackendHandler = DatabaseProxyConnectorFactory.newInstance(
                 new QueryContext(sqlStatementContext, sql, Collections.emptyList(), new HintValueContext(), connectionSession.getConnectionContext(), metaData),
                 connectionSession.getDatabaseConnectionManager(), false);

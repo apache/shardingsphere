@@ -46,7 +46,6 @@ public final class OpenGaussSelectDatCompatibilityExecutor implements DatabaseAd
     
     @Override
     public QueryResultMetaData getQueryResultMetaData() {
-        return new RawQueryResultMetaData(Collections.singletonList(new RawQueryResultColumnMetaData("", "datcompatibility", "datcompatibility",
-                Types.VARCHAR, "VARCHAR", 20, 0)));
+        return new RawQueryResultMetaData(Collections.singletonList(new RawQueryResultColumnMetaData("", "datcompatibility", "datcompatibility", Types.VARCHAR, "VARCHAR", 20, 0)));
     }
 }

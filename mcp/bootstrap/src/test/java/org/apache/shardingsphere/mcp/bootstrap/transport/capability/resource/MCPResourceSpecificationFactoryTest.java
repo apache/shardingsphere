@@ -190,9 +190,7 @@ class MCPResourceSpecificationFactoryTest {
         JsonException expectedException = mock(JsonException.class);
         when(expectedException.getMessage()).thenReturn("foo_sensitive_detail");
         when(expectedException.getCause()).thenReturn(expectedCause);
-        try (
-                MockedStatic<ResourceDefinitionRegistry> mockedRegistry = mockStatic(ResourceDefinitionRegistry.class);
-                MockedStatic<JsonEngine> mockedJsonEngine = mockStatic(JsonEngine.class)) {
+        try (MockedStatic<ResourceDefinitionRegistry> mockedRegistry = mockStatic(ResourceDefinitionRegistry.class); MockedStatic<JsonEngine> mockedJsonEngine = mockStatic(JsonEngine.class)) {
             mockedRegistry.when(ResourceDefinitionRegistry::getSupportedResourceDescriptors).thenReturn(List.of(descriptor));
             mockedRegistry.when(() -> ResourceDefinitionRegistry.dispatch(any(MCPFeatureRuntimeRequestContext.class), eq("shardingsphere://foo")))
                     .thenReturn(Optional.of(new MCPMapPayload(payload)));

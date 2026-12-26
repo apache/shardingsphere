@@ -190,13 +190,13 @@ class JDBCRepositoryTest {
         String key = "/parent/child/test1";
         String value = "test1_content";
         repository.persist(key, value);
-        int depthOfDirectory = (int) key.chars().filter(each -> each == '/').count();
+        int depthOfDirectory = (int) key.chars().filter(each -> '/' == each).count();
         int beginIndex = 0;
         String parentDirectory = "/";
         for (int i = 0; i < depthOfDirectory; i++) {
             int separatorIndex = key.indexOf('/', beginIndex);
             int nextSeparatorIndex = key.indexOf('/', separatorIndex + 1);
-            if (nextSeparatorIndex == -1) {
+            if (-1 == nextSeparatorIndex) {
                 nextSeparatorIndex = key.length();
             }
             String directoryPath = key.substring(0, nextSeparatorIndex);

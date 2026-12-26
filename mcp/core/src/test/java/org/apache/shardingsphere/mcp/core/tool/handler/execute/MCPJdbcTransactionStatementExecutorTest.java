@@ -78,8 +78,7 @@ class MCPJdbcTransactionStatementExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertExecuteCases")
-    void assertExecute(final String name, final String sql, final SupportedMCPStatement statementClass, final String expectedStatementType,
-                       final String savepointName) throws SQLException {
+    void assertExecute(final String name, final String sql, final SupportedMCPStatement statementClass, final String expectedStatementType, final String savepointName) throws SQLException {
         Connection connection = mock(Connection.class);
         Savepoint savepoint = mock(Savepoint.class);
         RuntimeDatabaseConfiguration runtimeDatabaseConfig = mock(RuntimeDatabaseConfiguration.class);

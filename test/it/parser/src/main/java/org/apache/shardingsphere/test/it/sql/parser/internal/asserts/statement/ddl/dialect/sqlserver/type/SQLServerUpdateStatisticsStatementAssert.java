@@ -64,8 +64,8 @@ public final class SQLServerUpdateStatisticsStatementAssert {
         } else {
             int count = 0;
             assertNotNull(actual.getIndexes(), assertContext.getText("Actual index segment should exist."));
-            for (ExpectedIndex index : expected.getIndexes()) {
-                IndexAssert.assertIs(assertContext, actual.getIndexes().get(count), index);
+            for (ExpectedIndex each : expected.getIndexes()) {
+                IndexAssert.assertIs(assertContext, actual.getIndexes().get(count), each);
                 count++;
             }
         }

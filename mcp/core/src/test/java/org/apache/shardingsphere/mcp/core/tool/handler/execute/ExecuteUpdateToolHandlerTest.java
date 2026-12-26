@@ -179,8 +179,7 @@ class ExecuteUpdateToolHandlerTest {
         assertThat(actualToolCallAction.get("order"), is(2));
         assertThat(actualToolCallAction.get("tool_name"), is("database_gateway_execute_update"));
         assertThat(actualToolCallAction.get("depends_on"), is(List.of(1)));
-        assertThat(actualToolCallAction.get("reason"),
-                is("Execute only after reviewing normalized_sql and side_effect_scope; preview did not validate runtime executability."));
+        assertThat(actualToolCallAction.get("reason"), is("Execute only after reviewing normalized_sql and side_effect_scope; preview did not validate runtime executability."));
         assertThat(((Map<?, ?>) actualToolCallAction.get("arguments")).get("execution_mode"), is("execute"));
         assertThat(((Map<?, ?>) ((List<?>) actual.toPayload().get("resources_to_read")).getFirst()).get("uri"),
                 is("shardingsphere://databases/logic_db/capabilities"));

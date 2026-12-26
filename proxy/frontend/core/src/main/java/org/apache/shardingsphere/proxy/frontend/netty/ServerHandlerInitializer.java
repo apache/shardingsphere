@@ -54,7 +54,7 @@ public final class ServerHandlerInitializer extends ChannelInitializer<Channel> 
     
     private void addIdleStateHandlerIfNeeded(final ChannelPipeline pipeline) {
         long idleTimeout = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getProps().getValue(ConfigurationPropertyKey.PROXY_FRONTEND_CONNECTION_IDLE_TIMEOUT);
-        if (0 < idleTimeout) {
+        if (idleTimeout > 0) {
             pipeline.addLast(new IdleStateHandler(0, 0, idleTimeout, TimeUnit.SECONDS));
         }
     }

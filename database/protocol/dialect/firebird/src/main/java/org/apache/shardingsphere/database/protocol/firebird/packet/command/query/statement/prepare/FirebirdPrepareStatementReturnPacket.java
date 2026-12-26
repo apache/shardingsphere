@@ -47,13 +47,13 @@ public final class FirebirdPrepareStatementReturnPacket extends FirebirdPacket {
         writeInt(FirebirdSQLInfoPacketType.STMT_TYPE, type.getCode(), payload);
         writeCode(FirebirdSQLInfoPacketType.SELECT, payload);
         writeInt(FirebirdSQLInfoPacketType.DESCRIBE_VARS, describeSelect.size(), payload);
-        for (FirebirdReturnColumnPacket column : describeSelect) {
-            column.write(payload);
+        for (FirebirdReturnColumnPacket each : describeSelect) {
+            each.write(payload);
         }
         writeCode(FirebirdSQLInfoPacketType.BIND, payload);
         writeInt(FirebirdSQLInfoPacketType.DESCRIBE_VARS, describeBind.size(), payload);
-        for (FirebirdReturnColumnPacket column : describeBind) {
-            column.write(payload);
+        for (FirebirdReturnColumnPacket each : describeBind) {
+            each.write(payload);
         }
         writeCode(FirebirdCommonInfoPacketType.END, payload);
     }

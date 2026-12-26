@@ -58,8 +58,7 @@ class SchemaRefreshUtilsTest {
     @Test
     void assertGetActualSchemaNames() {
         List<IdentifierValue> schemaIdentifiers = Arrays.asList(new IdentifierValue("Foo_Schema"), new IdentifierValue("bar_schema"), new IdentifierValue("new_schema"));
-        assertThat(SchemaRefreshUtils.getActualSchemaNames(createDatabaseWithSchema("foo_schema", "bar_schema"), schemaIdentifiers),
-                is(Arrays.asList("foo_schema", "bar_schema", "new_schema")));
+        assertThat(SchemaRefreshUtils.getActualSchemaNames(createDatabaseWithSchema("foo_schema", "bar_schema"), schemaIdentifiers), is(Arrays.asList("foo_schema", "bar_schema", "new_schema")));
     }
     
     @Test

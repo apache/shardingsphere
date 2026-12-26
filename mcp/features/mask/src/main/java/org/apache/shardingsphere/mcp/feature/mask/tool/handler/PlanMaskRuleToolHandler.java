@@ -58,16 +58,14 @@ public final class PlanMaskRuleToolHandler implements MCPToolHandler<MCPFeatureR
     @Override
     public MCPSuccessPayload handle(final MCPFeatureRequestContext requestContext, final Map<String, Object> arguments) {
         WorkflowRequest request = WorkflowRequestBinder.bindPlanningRequest(arguments, this::bindFeatureArguments);
-        WorkflowContextSnapshot snapshot = planningService.plan(requestContext.getWorkflowSessionContext(), requestContext.getMetadataQueryFacade(),
-                requestContext.getQueryFacade(), request);
+        WorkflowContextSnapshot snapshot = planningService.plan(requestContext.getWorkflowSessionContext(), requestContext.getMetadataQueryFacade(), requestContext.getQueryFacade(), request);
         return new MCPMapPayload(buildPlanResponse(snapshot));
     }
     
     private Map<String, Object> buildPlanResponse(final WorkflowContextSnapshot snapshot) {
         WorkflowRequest request = snapshot.getRequest();
         Map<String, Object> result = WorkflowPlanPayloadBuilder.buildWithArtifacts(snapshot, request);
-        Map<String, String> maskedProperties = WorkflowArtifactMaskUtils.maskPropertyMap(
-                request.getAlgorithmProperties("primary"), createPropertyRequirements(snapshot, request), request, "primary");
+        Map<String, String> maskedProperties = WorkflowArtifactMaskUtils.maskPropertyMap(request.getAlgorithmProperties("primary"), createPropertyRequirements(snapshot, request), request, "primary");
         result.put("masked_property_preview", Map.of("primary", maskedProperties));
         return result;
     }

@@ -336,8 +336,7 @@ class ClusterMetaDataManagerPersistServiceTest {
         mockReloadedMetaDataContext();
         metaDataManagerPersistService.removeRuleConfigurationItem(database, ruleConfig);
         verify(metaDataPersistFacade.getDatabaseRuleService()).delete("foo_db", Collections.singleton(ruleConfig));
-        verify(metaDataPersistFacade.getDatabaseMetaDataFacade()).persistReloadDatabaseByUnloadSingleTable(
-                eq("foo_db"), argThat(each -> each.containsSchema("foo_default_schema")), any());
+        verify(metaDataPersistFacade.getDatabaseMetaDataFacade()).persistReloadDatabaseByUnloadSingleTable(eq("foo_db"), argThat(each -> each.containsSchema("foo_default_schema")), any());
         verify(metaDataPersistFacade.getDatabaseMetaDataFacade(), never()).persistAlteredTables(eq("foo_db"), any(), any());
     }
     

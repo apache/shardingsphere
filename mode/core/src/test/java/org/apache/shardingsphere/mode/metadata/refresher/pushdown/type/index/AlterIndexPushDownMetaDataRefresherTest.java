@@ -48,8 +48,7 @@ class AlterIndexPushDownMetaDataRefresherTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
-    private final AlterIndexPushDownMetaDataRefresher refresher =
-            (AlterIndexPushDownMetaDataRefresher) TypedSPILoader.getService(PushDownMetaDataRefresher.class, AlterIndexStatement.class);
+    private final AlterIndexPushDownMetaDataRefresher refresher = (AlterIndexPushDownMetaDataRefresher) TypedSPILoader.getService(PushDownMetaDataRefresher.class, AlterIndexStatement.class);
     
     @Test
     void assertRefreshReturnWhenRenameMissing() {

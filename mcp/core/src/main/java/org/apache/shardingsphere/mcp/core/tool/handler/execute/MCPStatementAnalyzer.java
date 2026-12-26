@@ -60,8 +60,7 @@ final class MCPStatementAnalyzer {
     
     private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
     
-    private final Collection<MCPRuleDistSQLStatementClassifier> ruleDistSQLStatementClassifiers =
-            ShardingSphereServiceLoader.getServiceInstances(MCPRuleDistSQLStatementClassifier.class);
+    private final Collection<MCPRuleDistSQLStatementClassifier> ruleDistSQLStatementClassifiers = ShardingSphereServiceLoader.getServiceInstances(MCPRuleDistSQLStatementClassifier.class);
     
     private final Map<String, SQLParserEngine> parserEngines = new ConcurrentHashMap<>();
     

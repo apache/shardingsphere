@@ -129,8 +129,7 @@ class DropShadowAlgorithmExecutorTest {
         ShadowRuleConfiguration inUsedAlgorithmConfig = new ShadowRuleConfiguration();
         inUsedAlgorithmConfig.getShadowAlgorithms().put("in_used_algorithm", new AlgorithmConfiguration("SQL_HINT", new Properties()));
         inUsedAlgorithmConfig.getShadowAlgorithms().put("algorithm_from_empty_table", new AlgorithmConfiguration("SQL_HINT", new Properties()));
-        inUsedAlgorithmConfig.getTables().put("t_order",
-                new ShadowTableConfiguration(Collections.singleton("shadow_group"), Collections.singleton("in_used_algorithm")));
+        inUsedAlgorithmConfig.getTables().put("t_order", new ShadowTableConfiguration(Collections.singleton("shadow_group"), Collections.singleton("in_used_algorithm")));
         inUsedAlgorithmConfig.getTables().put("t_order_empty", new ShadowTableConfiguration(Collections.emptyList(), Collections.singleton("algorithm_from_empty_table")));
         ShadowRuleConfiguration defaultAlgorithmConfig = new ShadowRuleConfiguration();
         defaultAlgorithmConfig.getShadowAlgorithms().put("default_shadow_algorithm", new AlgorithmConfiguration("SQL_HINT", new Properties()));

@@ -49,8 +49,7 @@ class PlanShardingKeyGeneratorToolHandlerTest {
                     "database", "logic_db", "key_generator", "snowflake_generator", "key_generator_type", "SNOWFLAKE",
                     "key_generator_properties", Map.of("worker-id", "1")));
             ArgumentCaptor<ShardingWorkflowRequest> requestCaptor = ArgumentCaptor.forClass(ShardingWorkflowRequest.class);
-            verify(mocked.constructed().getFirst()).planKeyGenerator(
-                    eq(fixture.workflowSessionContext()), eq(fixture.queryFacade()), requestCaptor.capture());
+            verify(mocked.constructed().getFirst()).planKeyGenerator(eq(fixture.workflowSessionContext()), eq(fixture.queryFacade()), requestCaptor.capture());
             assertThat(requestCaptor.getValue().getKeyGeneratorName(), is("snowflake_generator"));
             assertThat(requestCaptor.getValue().getKeyGeneratorProperties(), is(Map.of("worker-id", "1")));
         }

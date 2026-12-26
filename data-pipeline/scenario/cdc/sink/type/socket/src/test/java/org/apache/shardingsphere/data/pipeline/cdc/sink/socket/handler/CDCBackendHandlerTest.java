@@ -136,8 +136,7 @@ class CDCBackendHandlerTest {
         when(PipelineDataNodeUtils.buildTableAndDataNodesMap(database, schemaTableNames)).thenReturn(Collections.singletonMap("foo_tbl", Collections.singletonList(fooDataNode)));
         when(jobAPI.create(any(StreamDataParameter.class), eq(CDCSinkType.SOCKET), any(Properties.class))).thenReturn("foo_job");
         when(jobConfigManager.getJobConfiguration("foo_job")).thenReturn(createJobConfiguration());
-        StreamDataRequestBody requestBody = StreamDataRequestBody.newBuilder().setDatabase("foo_db")
-                .addSourceSchemaTable(SchemaTable.newBuilder().setSchema("foo_schema").setTable("foo_tbl")).build();
+        StreamDataRequestBody requestBody = StreamDataRequestBody.newBuilder().setDatabase("foo_db").addSourceSchemaTable(SchemaTable.newBuilder().setSchema("foo_schema").setTable("foo_tbl")).build();
         CDCResponse actualResponse = backendHandler.streamData("foo_req", requestBody, createConnectionContext(), mock());
         assertThat(actualResponse.getStatus(), is(CDCResponse.Status.SUCCEED));
         assertThat(actualResponse.getResponseCase(), is(CDCResponse.ResponseCase.STREAM_DATA_RESULT));
@@ -177,8 +176,7 @@ class CDCBackendHandlerTest {
         when(jobAPI.create(any(StreamDataParameter.class), eq(CDCSinkType.SOCKET), any(Properties.class))).thenReturn("foo_job");
         CDCConnectionContext connectionContext = createConnectionContext();
         connectionContext.setJobId("bar_job");
-        StreamDataRequestBody requestBody = StreamDataRequestBody.newBuilder().setDatabase("foo_db")
-                .addSourceSchemaTable(SchemaTable.newBuilder().setSchema("foo_schema").setTable("foo_tbl")).build();
+        StreamDataRequestBody requestBody = StreamDataRequestBody.newBuilder().setDatabase("foo_db").addSourceSchemaTable(SchemaTable.newBuilder().setSchema("foo_schema").setTable("foo_tbl")).build();
         assertThrows(PipelineJobNotFoundException.class, () -> backendHandler.streamData("foo_req", requestBody, connectionContext, mock()));
         assertThat(connectionContext.getJobId(), is("bar_job"));
     }

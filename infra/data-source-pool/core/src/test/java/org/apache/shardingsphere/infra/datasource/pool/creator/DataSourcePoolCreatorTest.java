@@ -190,8 +190,7 @@ class DataSourcePoolCreatorTest {
         props.put("connectionTimeout", "invalid");
         assertThrows(NumberFormatException.class,
                 () -> DataSourcePoolCreator.create("foo_ds", new DataSourcePoolProperties(MockedDataSource.class.getName(), props), false, Collections.singleton(storageNode)));
-        Awaitility.await().atMost(1L, TimeUnit.SECONDS).pollInterval(10L, TimeUnit.MILLISECONDS)
-                .untilAsserted(() -> verify(storageNode, atLeastOnce()).close());
+        Awaitility.await().atMost(1L, TimeUnit.SECONDS).pollInterval(10L, TimeUnit.MILLISECONDS).untilAsserted(() -> verify(storageNode, atLeastOnce()).close());
     }
     
     @Test
@@ -247,10 +246,7 @@ class DataSourcePoolCreatorTest {
     }
     
     private static Stream<Arguments> createWithMinPoolSizeSettings() {
-        return Stream.of(
-                Arguments.of("skipped property keeps null", -1, null),
-                Arguments.of("null property keeps null", null, null),
-                Arguments.of("configured property overrides default", 10, 10));
+        return Stream.of(Arguments.of("skipped property keeps null", -1, null), Arguments.of("null property keeps null", null, null), Arguments.of("configured property overrides default", 10, 10));
     }
     
     private static Stream<Arguments> createWithCacheSettings() {

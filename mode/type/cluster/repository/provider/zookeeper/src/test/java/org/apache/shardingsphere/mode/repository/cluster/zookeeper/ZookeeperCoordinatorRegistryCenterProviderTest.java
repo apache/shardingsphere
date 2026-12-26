@@ -104,9 +104,7 @@ class ZookeeperCoordinatorRegistryCenterProviderTest {
     void assertCloseRegistryCenterWhenInitializationFailed() {
         ClusterPersistRepositoryConfiguration repositoryConfig = new ClusterPersistRepositoryConfiguration("ZooKeeper", "namespace", "127.0.0.1:2181", new Properties());
         RuntimeException expected = new RuntimeException("expected");
-        try (
-                MockedConstruction<ZookeeperRegistryCenter> construction = mockConstruction(ZookeeperRegistryCenter.class,
-                        (mock, context) -> doThrow(expected).when(mock).init())) {
+        try (MockedConstruction<ZookeeperRegistryCenter> construction = mockConstruction(ZookeeperRegistryCenter.class, (mock, context) -> doThrow(expected).when(mock).init())) {
             assertThat(assertThrows(RuntimeException.class,
                     () -> TypedSPILoader.getService(CoordinatorRegistryCenterProvider.class, repositoryConfig.getType()).create(repositoryConfig, null)), sameInstance(expected));
             verify(construction.constructed().get(0)).close();

@@ -48,8 +48,7 @@ public final class ConfigurationReferenceExistsValidator implements ConstraintVa
             referencePaths.addPath(parseReferencePaths(each));
         }
         poolProperty = constraintAnnotation.pool();
-        ShardingSpherePreconditions.checkState(!poolProperty.isEmpty() && !poolProperty.contains("."),
-                () -> new ValidationException("Configuration pool must be a property on the annotated object."));
+        ShardingSpherePreconditions.checkState(!poolProperty.isEmpty() && !poolProperty.contains("."), () -> new ValidationException("Configuration pool must be a property on the annotated object."));
         allowEmpty = constraintAnnotation.allowEmpty();
     }
     
@@ -78,8 +77,7 @@ public final class ConfigurationReferenceExistsValidator implements ConstraintVa
         }
     }
     
-    private boolean areReferencesValid(final Object value, final ReferencePathNode node, final Map<?, ?> pool,
-                                       final ConstraintValidatorContext context, final String rootProperty, final String path) {
+    private boolean areReferencesValid(final Object value, final ReferencePathNode node, final Map<?, ?> pool, final ConstraintValidatorContext context, final String rootProperty, final String path) {
         if (null == value) {
             return true;
         }

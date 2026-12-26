@@ -165,8 +165,8 @@ public final class PostgreSQLBatchedStatementsExecutor {
     
     private void prepareJDBCExecutionUnit(final JDBCExecutionUnit jdbcExecutionUnit) throws SQLException {
         PreparedStatement preparedStatement = (PreparedStatement) jdbcExecutionUnit.getStorageResource();
-        for (List<Object> eachGroupParam : executionUnitParams.getOrDefault(jdbcExecutionUnit.getExecutionUnit(), Collections.emptyList())) {
-            ListIterator<Object> params = eachGroupParam.listIterator();
+        for (List<Object> each : executionUnitParams.getOrDefault(jdbcExecutionUnit.getExecutionUnit(), Collections.emptyList())) {
+            ListIterator<Object> params = each.listIterator();
             while (params.hasNext()) {
                 int paramIndex = params.nextIndex() + 1;
                 Object value = params.next();
@@ -197,8 +197,7 @@ public final class PostgreSQLBatchedStatementsExecutor {
     
     private static final class BatchedStatementsJDBCExecutorCallback extends JDBCExecutorCallback<int[]> {
         
-        private BatchedStatementsJDBCExecutorCallback(final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final SQLStatement sqlStatement,
-                                                      final boolean isExceptionThrown) {
+        private BatchedStatementsJDBCExecutorCallback(final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final SQLStatement sqlStatement, final boolean isExceptionThrown) {
             super(protocolType, resourceMetaData, sqlStatement, isExceptionThrown);
         }
         

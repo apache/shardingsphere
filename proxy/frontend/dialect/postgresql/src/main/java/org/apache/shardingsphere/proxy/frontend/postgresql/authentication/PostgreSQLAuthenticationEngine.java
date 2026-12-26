@@ -151,8 +151,7 @@ public final class PostgreSQLAuthenticationEngine implements AuthenticationEngin
         String formattedClientEncoding = formatClientEncoding(clientEncoding);
         String lowerCaseClientEncoding = formattedClientEncoding.toLowerCase(Locale.ROOT);
         boolean isDefault = "default".equals(lowerCaseClientEncoding);
-        boolean isUtf8 = "utf8".equals(lowerCaseClientEncoding) || "utf-8".equals(lowerCaseClientEncoding) || "utf_8".equals(lowerCaseClientEncoding)
-                || "unicode".equals(lowerCaseClientEncoding);
+        boolean isUtf8 = "utf8".equals(lowerCaseClientEncoding) || "utf-8".equals(lowerCaseClientEncoding) || "utf_8".equals(lowerCaseClientEncoding) || "unicode".equals(lowerCaseClientEncoding);
         if (!isDefault && !isUtf8) {
             throw new InvalidParameterValueException("client_encoding", lowerCaseClientEncoding);
         }

@@ -97,8 +97,8 @@ public class FirebirdBatchCompletionStateResponse extends FirebirdPacket {
         payload.writeInt4(updateCounts.length);
         payload.writeInt4(detailedErrors.size());
         payload.writeInt4(0);
-        for (int c : updateCounts) {
-            payload.writeInt4(c);
+        for (int each : updateCounts) {
+            payload.writeInt4(each);
         }
         for (DetailedError each : detailedErrors) {
             payload.writeInt4(each.element);

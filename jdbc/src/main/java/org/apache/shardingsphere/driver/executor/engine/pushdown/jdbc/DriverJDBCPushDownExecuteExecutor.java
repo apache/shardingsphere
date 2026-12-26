@@ -179,8 +179,7 @@ public final class DriverJDBCPushDownExecuteExecutor {
             if (resultSets.isEmpty()) {
                 return Optional.empty();
             }
-            MergedResult mergedResult = new MergeEngine(metaData, database, metaData.getProps(), connection.getDatabaseConnectionManager().getConnectionContext())
-                    .merge(queryResults, queryContext);
+            MergedResult mergedResult = new MergeEngine(metaData, database, metaData.getProps(), connection.getDatabaseConnectionManager().getConnectionContext()).merge(queryResults, queryContext);
             return Optional.of(new ShardingSphereResultSet(resultSets, mergedResult, statement, sqlStatementContext));
         }
         return Optional.empty();

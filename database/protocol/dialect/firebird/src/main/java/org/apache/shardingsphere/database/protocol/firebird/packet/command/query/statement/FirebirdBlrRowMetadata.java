@@ -60,7 +60,7 @@ public final class FirebirdBlrRowMetadata {
         List<Integer> columnCharsets = new ArrayList<>(length / 2);
         List<Integer> columnLengths = new ArrayList<>(length / 2);
         int blrType = buffer.readUnsignedByte();
-        while (blrType != BlrConstants.blr_end) {
+        while (BlrConstants.blr_end != blrType) {
             FirebirdBinaryColumnType type = FirebirdBinaryColumnType.valueOfBLRType(blrType);
             columnTypes.add(type);
             columnLengths.add(getColumnLength(buffer, type));

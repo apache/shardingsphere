@@ -57,8 +57,7 @@ public final class WorkflowRequestBinder {
      * @param featureArgumentBinder feature-specific argument binder
      * @return bound workflow request
      */
-    public static WorkflowRequest bindPlanningRequest(final Map<String, Object> arguments,
-                                                      final BiConsumer<WorkflowRequest, WorkflowPlanningArguments> featureArgumentBinder) {
+    public static WorkflowRequest bindPlanningRequest(final Map<String, Object> arguments, final BiConsumer<WorkflowRequest, WorkflowPlanningArguments> featureArgumentBinder) {
         return bindPlanningRequest(WorkflowRequest::new, arguments, featureArgumentBinder);
     }
     

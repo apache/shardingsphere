@@ -101,9 +101,7 @@ public final class HintValueContext {
      */
     public Collection<Comparable<?>> getHintShardingTableValue(final String tableName) {
         String key = String.join(".", tableName.toUpperCase(), SQLHintPropertiesKey.SHARDING_TABLE_VALUE_KEY.getKey());
-        return shardingTableValues.containsKey(key)
-                ? shardingTableValues.get(key)
-                : shardingTableValues.get(SQLHintPropertiesKey.SHARDING_TABLE_VALUE_KEY.getKey());
+        return shardingTableValues.containsKey(key) ? shardingTableValues.get(key) : shardingTableValues.get(SQLHintPropertiesKey.SHARDING_TABLE_VALUE_KEY.getKey());
     }
     
     /**
@@ -114,8 +112,6 @@ public final class HintValueContext {
      */
     public Collection<Comparable<?>> getHintShardingDatabaseValue(final String tableName) {
         String key = String.join(".", tableName.toUpperCase(), SQLHintPropertiesKey.SHARDING_DATABASE_VALUE_KEY.getKey());
-        return shardingDatabaseValues.containsKey(key)
-                ? shardingDatabaseValues.get(key)
-                : shardingDatabaseValues.get(SQLHintPropertiesKey.SHARDING_DATABASE_VALUE_KEY.getKey());
+        return shardingDatabaseValues.containsKey(key) ? shardingDatabaseValues.get(key) : shardingDatabaseValues.get(SQLHintPropertiesKey.SHARDING_DATABASE_VALUE_KEY.getKey());
     }
 }

@@ -94,8 +94,7 @@ class HiveMetaDataLoaderTest {
     void assertLoadWithInformationSchemaAndFilter() throws SQLException {
         PreparedStatement columnMetaDataStatement = mock(PreparedStatement.class);
         PreparedStatement viewMetaDataStatement = mock(PreparedStatement.class);
-        DataSource dataSource = mockDataSource(mockInformationSchemaConnection(true),
-                mockColumnMetaDataConnectionWithInformationSchemaAndFilter(columnMetaDataStatement, viewMetaDataStatement));
+        DataSource dataSource = mockDataSource(mockInformationSchemaConnection(true), mockColumnMetaDataConnectionWithInformationSchemaAndFilter(columnMetaDataStatement, viewMetaDataStatement));
         Collection<SchemaMetaData> actualSchemas = loader.load(new MetaDataLoaderMaterial(Collections.singleton("target_table"), "ds_0", dataSource, databaseType, "def_schema"));
         SchemaMetaData actualSchema = actualSchemas.iterator().next();
         TableMetaData actualTable = actualSchema.getTables().iterator().next();

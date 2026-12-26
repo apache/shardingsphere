@@ -36,9 +36,7 @@ import java.util.stream.Collectors;
  */
 @DistSQLExecutorCurrentRuleRequired(ShardingRule.class)
 @Setter
-public final class DropShardingKeyGenerateStrategyExecutor
-        implements
-            DatabaseRuleDropExecutor<DropShardingKeyGenerateStrategyStatement, ShardingRule, ShardingRuleConfiguration> {
+public final class DropShardingKeyGenerateStrategyExecutor implements DatabaseRuleDropExecutor<DropShardingKeyGenerateStrategyStatement, ShardingRule, ShardingRuleConfiguration> {
     
     private ShardingSphereDatabase database;
     
@@ -49,8 +47,7 @@ public final class DropShardingKeyGenerateStrategyExecutor
         if (!sqlStatement.isIfExists()) {
             Collection<String> notExistedRuleNames = sqlStatement.getNames().stream()
                     .filter(each -> !rule.getConfiguration().getKeyGenerateStrategies().containsKey(each)).collect(Collectors.toList());
-            ShardingSpherePreconditions.checkMustEmpty(notExistedRuleNames,
-                    () -> new MissingRequiredRuleException("Sharding key generate strategy", database.getName(), notExistedRuleNames));
+            ShardingSpherePreconditions.checkMustEmpty(notExistedRuleNames, () -> new MissingRequiredRuleException("Sharding key generate strategy", database.getName(), notExistedRuleNames));
         }
     }
     

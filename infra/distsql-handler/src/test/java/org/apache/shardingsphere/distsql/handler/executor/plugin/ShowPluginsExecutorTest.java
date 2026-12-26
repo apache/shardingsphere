@@ -73,9 +73,7 @@ class ShowPluginsExecutorTest {
     void assertGetRows(final String name, final ShowPluginsStatement sqlStatement, final Class<? extends TypedSPI> mappedPluginClass,
                        final Class<? extends TypedSPI> servicePluginClass, final Collection<TypedSPI> serviceInstances, final Collection<DatabaseType> databaseTypes,
                        final Collection<String> expectedCells, final Class<? extends Throwable> expectedExceptionType, final String expectedExceptionMessage) {
-        try (
-                MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class);
-                MockedStatic<ShardingSphereServiceLoader> serviceLoader = mockStatic(ShardingSphereServiceLoader.class)) {
+        try (MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class); MockedStatic<ShardingSphereServiceLoader> serviceLoader = mockStatic(ShardingSphereServiceLoader.class)) {
             if (null != mappedPluginClass) {
                 PluginTypeAndClassMapper pluginTypeAndClassMapper = mock(PluginTypeAndClassMapper.class);
                 when(pluginTypeAndClassMapper.getPluginClass()).thenAnswer(inv -> mappedPluginClass);

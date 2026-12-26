@@ -65,8 +65,7 @@ final class WorkflowApplyOutcome {
     }
     
     Map<String, Object> createResponse(final String status, final WorkflowContextSnapshot snapshot, final String executionMode, final Map<String, Object> manualArtifactPackage) {
-        return new WorkflowApplyResponseBuilder().build(snapshot, status, executionMode,
-                issues, stepResults, manualArtifactPackage);
+        return new WorkflowApplyResponseBuilder().build(snapshot, status, executionMode, issues, stepResults, manualArtifactPackage);
     }
     
     private static Map<String, Object> createStepResult(final String artifactType, final String status, final String sql) {

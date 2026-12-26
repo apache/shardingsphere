@@ -90,7 +90,7 @@ class AlterReadwriteSplittingRuleExecutorTest {
         ReadwriteSplittingRuleConfiguration ruleConfig = createCurrentRuleConfiguration();
         setRule(ruleConfig);
         ReadwriteSplittingRuleConfiguration actual = executor.buildToBeDroppedRuleConfiguration(ruleConfig);
-        assertThat(actual.getDataSourceGroups().size(), is(0));
+        assertTrue(actual.getDataSourceGroups().isEmpty());
         assertThat(actual.getLoadBalancers().size(), is(1));
         assertTrue(actual.getLoadBalancers().containsKey("unused_lb"));
     }

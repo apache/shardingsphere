@@ -252,17 +252,11 @@ class ResultSetMapperTest {
     }
     
     private static Stream<Arguments> stringTypeArguments() {
-        return Stream.of(
-                Arguments.of("char", Types.CHAR),
-                Arguments.of("varchar", Types.VARCHAR),
-                Arguments.of("longvarchar", Types.LONGVARCHAR));
+        return Stream.of(Arguments.of("char", Types.CHAR), Arguments.of("varchar", Types.VARCHAR), Arguments.of("longvarchar", Types.LONGVARCHAR));
     }
     
     private static Stream<Arguments> binaryTypeArguments() {
-        return Stream.of(
-                Arguments.of("binary", Types.BINARY),
-                Arguments.of("varbinary", Types.VARBINARY),
-                Arguments.of("longvarbinary", Types.LONGVARBINARY));
+        return Stream.of(Arguments.of("binary", Types.BINARY), Arguments.of("varbinary", Types.VARBINARY), Arguments.of("longvarbinary", Types.LONGVARBINARY));
     }
     
     @Test

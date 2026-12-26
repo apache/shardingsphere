@@ -132,8 +132,7 @@ public final class WorkflowSQLUtils {
      * @param existingIdentifier existing identifier
      * @return whether the identifier references the existing identifier
      */
-    public static boolean isSameIdentifier(final DatabaseIdentifierContext identifierContext, final IdentifierScope identifierScope,
-                                           final String identifier, final String existingIdentifier) {
+    public static boolean isSameIdentifier(final DatabaseIdentifierContext identifierContext, final IdentifierScope identifierScope, final String identifier, final String existingIdentifier) {
         String actualIdentifier = normalizeIdentifier(identifier);
         String actualExistingIdentifier = normalizeIdentifier(existingIdentifier);
         return identifierContext.matchesMetaData(identifierScope, actualExistingIdentifier, new IdentifierValue(actualIdentifier, getQuoteCharacter(identifier)));

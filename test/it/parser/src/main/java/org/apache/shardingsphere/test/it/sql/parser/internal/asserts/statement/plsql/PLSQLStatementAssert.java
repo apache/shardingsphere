@@ -142,7 +142,7 @@ public final class PLSQLStatementAssert {
     private static void assertValidStatement(final SQLCaseAssertContext assertContext, final ValidStatementSegment actual, final ExpectedValidStatement expected) {
         assertThat(assertContext.getText("Valid statement type mismatched: "), actual.getSqlStatement().getClass().getSimpleName(), is(expected.getType()));
         if (null != expected.getTableName()) {
-            SimpleTableSegment actualTable = actual.getInsert().map(each -> each.getTable().orElseThrow(AssertionError::new))
+            SimpleTableSegment actualTable = actual.getInsert().map(optional -> optional.getTable().orElseThrow(AssertionError::new))
                     .orElseGet(() -> (SimpleTableSegment) actual.getDelete().orElseThrow(AssertionError::new).getTable());
             assertThat(assertContext.getText("Valid statement table name mismatched: "), actualTable.getTableName().getIdentifier().getValue(), is(expected.getTableName()));
         }

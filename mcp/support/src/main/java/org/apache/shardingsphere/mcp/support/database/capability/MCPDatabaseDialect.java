@@ -54,8 +54,7 @@ public final class MCPDatabaseDialect {
                 .orElseThrow(() -> new ServiceProviderNotFoundException(DatabaseType.class, actualDatabaseType));
         DialectDatabaseMetaData dialectDatabaseMetaData = DatabaseTypedSPILoader.findService(DialectDatabaseMetaData.class, databaseTypeFromSPI)
                 .orElseThrow(() -> new ServiceProviderNotFoundException(DialectDatabaseMetaData.class, actualDatabaseType));
-        return new MCPDatabaseDialect(dialectDatabaseMetaData, new SystemDatabase(databaseTypeFromSPI),
-                TypedSPILoader.findService(MCPDatabaseCapabilityOption.class, actualDatabaseType));
+        return new MCPDatabaseDialect(dialectDatabaseMetaData, new SystemDatabase(databaseTypeFromSPI), TypedSPILoader.findService(MCPDatabaseCapabilityOption.class, actualDatabaseType));
     }
     
     /**

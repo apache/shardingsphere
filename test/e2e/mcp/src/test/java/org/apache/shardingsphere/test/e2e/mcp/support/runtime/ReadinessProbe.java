@@ -40,10 +40,10 @@ public final class ReadinessProbe {
     }
     
     private void checkArguments(final long timeoutMillis, final long initialIntervalMillis, final long maxIntervalMillis) {
-        if (0L >= timeoutMillis) {
+        if (timeoutMillis <= 0L) {
             throw new IllegalArgumentException("Readiness timeout must be positive.");
         }
-        if (0L >= initialIntervalMillis) {
+        if (initialIntervalMillis <= 0L) {
             throw new IllegalArgumentException("Readiness initial interval must be positive.");
         }
         if (initialIntervalMillis > maxIntervalMillis) {
@@ -87,7 +87,7 @@ public final class ReadinessProbe {
     
     private long sleepBeforeRetry(final long deadlineMillis, final long intervalMillis) throws InterruptedException {
         long remainingMillis = deadlineMillis - System.currentTimeMillis();
-        if (0L >= remainingMillis) {
+        if (remainingMillis <= 0L) {
             return intervalMillis;
         }
         try {

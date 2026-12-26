@@ -42,8 +42,7 @@ public final class SQLParserErrorListener extends BaseErrorListener {
     }
     
     @Override
-    public void syntaxError(final Recognizer<?, ?> recognizer, final Object offendingSymbol, final int line, final int charPositionInLine,
-                            final String message, final RecognitionException e) {
+    public void syntaxError(final Recognizer<?, ?> recognizer, final Object offendingSymbol, final int line, final int charPositionInLine, final String message, final RecognitionException e) {
         throw new SQLParsingException(message, offendingSymbol, line);
     }
 }

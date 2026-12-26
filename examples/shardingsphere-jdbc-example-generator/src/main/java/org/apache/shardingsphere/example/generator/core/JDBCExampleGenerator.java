@@ -77,11 +77,11 @@ public final class JDBCExampleGenerator {
         YamlExampleConfiguration exampleConfig = buildExampleConfiguration();
         YamlExampleConfigurationValidator.validate(exampleConfig);
         String outputPath = buildOutputPath(exampleConfig);
-        for (String eachMode : exampleConfig.getModes()) {
+        for (String each : exampleConfig.getModes()) {
             for (String eachTransaction : exampleConfig.getTransactions()) {
                 for (String eachFramework : exampleConfig.getFrameworks()) {
                     for (String eachFeature : GenerateUtils.generateCombination(exampleConfig.getFeatures())) {
-                        doGenerate(templateConfig, buildDataModel(exampleConfig.getProps(), eachMode, eachTransaction, eachFramework, eachFeature), outputPath);
+                        doGenerate(templateConfig, buildDataModel(exampleConfig.getProps(), each, eachTransaction, eachFramework, eachFeature), outputPath);
                     }
                 }
             }

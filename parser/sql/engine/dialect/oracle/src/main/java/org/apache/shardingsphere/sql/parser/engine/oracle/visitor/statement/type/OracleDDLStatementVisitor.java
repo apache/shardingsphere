@@ -536,8 +536,7 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
     }
     
     private boolean isCreateTableAsSelectWithColumnNames(final Collection<CreateDefinitionSegment> createDefinitions) {
-        return !createDefinitions.isEmpty()
-                && createDefinitions.stream().allMatch(each -> each instanceof ColumnDefinitionSegment && isColumnName((ColumnDefinitionSegment) each));
+        return !createDefinitions.isEmpty() && createDefinitions.stream().allMatch(each -> each instanceof ColumnDefinitionSegment && isColumnName((ColumnDefinitionSegment) each));
     }
     
     private boolean isColumnName(final ColumnDefinitionSegment columnDefinition) {
@@ -1052,8 +1051,7 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
     private PackageSegment createPackageNameSegment(final PackageNameContext packageName) {
         PackageSegment result = (PackageSegment) visit(packageName);
         if (null != packageName.owner()) {
-            result.setOwner(new OwnerSegment(packageName.owner().start.getStartIndex(), packageName.owner().stop.getStopIndex(),
-                    (IdentifierValue) visit(packageName.owner().identifier())));
+            result.setOwner(new OwnerSegment(packageName.owner().start.getStartIndex(), packageName.owner().stop.getStopIndex(), (IdentifierValue) visit(packageName.owner().identifier())));
         }
         return result;
     }
@@ -1311,8 +1309,7 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         if (null != ctx.createIndexDefinitionClause().tableIndexClause()) {
             table = (SimpleTableSegment) visit(ctx.createIndexDefinitionClause().tableIndexClause().tableName());
             columns = ((CollectionValue) visit(ctx.createIndexDefinitionClause().tableIndexClause().indexExpressions())).getValue();
-            if (null != ctx.createIndexDefinitionClause().tableIndexClause().indexProperties()
-                    && null != ctx.createIndexDefinitionClause().tableIndexClause().indexProperties().domainIndexClause()) {
+            if (null != ctx.createIndexDefinitionClause().tableIndexClause().indexProperties() && null != ctx.createIndexDefinitionClause().tableIndexClause().indexProperties().domainIndexClause()) {
                 indexType = ctx.createIndexDefinitionClause().tableIndexClause().indexProperties().domainIndexClause().indexTypeName().getText();
             }
         }
@@ -1354,10 +1351,7 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
     
     @Override
     public ASTNode visitDropIndex(final DropIndexContext ctx) {
-        return DropIndexStatement.builder()
-                .databaseType(getDatabaseType())
-                .indexes(Collections.singleton((IndexSegment) visit(ctx.indexName())))
-                .build();
+        return DropIndexStatement.builder().databaseType(getDatabaseType()).indexes(Collections.singleton((IndexSegment) visit(ctx.indexName()))).build();
     }
     
     @Override
@@ -1996,8 +1990,8 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
     @Override
     public ASTNode visitBody(final BodyContext ctx) {
         visitPlsqlStatementList(ctx.plsqlStatements());
-        for (ExceptionHandlerContext eachExceptionHandler : ctx.exceptionHandler()) {
-            visitPlsqlStatementList(eachExceptionHandler.plsqlStatements());
+        for (ExceptionHandlerContext each : ctx.exceptionHandler()) {
+            visitPlsqlStatementList(each.plsqlStatements());
         }
         if (null != ctx.identifier()) {
             getProcedureBodyEndNameSegments().add(
@@ -2042,9 +2036,7 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         if (null != ctx.select()) {
             relatedCursorStatement = visitSelect0(ctx.select());
         } else {
-            cursorName = null == ctx.cursor().variableName().identifier()
-                    ? new StringLiteralValue(ctx.cursor().getText()).getValue()
-                    : new IdentifierValue(ctx.cursor().getText()).getValue();
+            cursorName = null == ctx.cursor().variableName().identifier() ? new StringLiteralValue(ctx.cursor().getText()).getValue() : new IdentifierValue(ctx.cursor().getText()).getValue();
             relatedCursorStatement = getCursorStatements().get(cursorName);
         }
         String recordName = new IdentifierValue(ctx.record().getText()).getValue();

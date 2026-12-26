@@ -65,9 +65,7 @@ class SQLFederationPreviewExecutionUnitGeneratorTest {
         when(queryContext.getSqlStatementContext().getTablesContext().getSchemaName()).thenReturn(Optional.empty());
         ContextManager contextManager = mockContextManager();
         DistSQLConnectionContext connectionContext = mock(DistSQLConnectionContext.class, RETURNS_DEEP_STUBS);
-        try (
-                MockedConstruction<SQLFederationEngine> ignoredFederationEngine =
-                        mockConstruction(SQLFederationEngine.class, (mock, context) -> when(mock.decide(any(), any())).thenReturn(false))) {
+        try (MockedConstruction<SQLFederationEngine> ignoredFederationEngine = mockConstruction(SQLFederationEngine.class, (mock, context) -> when(mock.decide(any(), any())).thenReturn(false))) {
             Optional<Collection<ExecutionUnit>> actual = generator.generate(database, queryContext, contextManager, connectionContext);
             assertFalse(actual.isPresent());
         }
@@ -81,9 +79,7 @@ class SQLFederationPreviewExecutionUnitGeneratorTest {
         QueryContext queryContext = mock(QueryContext.class, RETURNS_DEEP_STUBS);
         when(queryContext.getSqlStatementContext().getTablesContext().getSchemaName()).thenReturn(Optional.empty());
         DistSQLConnectionContext connectionContext = mock(DistSQLConnectionContext.class);
-        try (
-                MockedConstruction<SQLFederationEngine> ignoredFederationEngine =
-                        mockConstruction(SQLFederationEngine.class, (mock, context) -> when(mock.decide(any(), any())).thenReturn(true))) {
+        try (MockedConstruction<SQLFederationEngine> ignoredFederationEngine = mockConstruction(SQLFederationEngine.class, (mock, context) -> when(mock.decide(any(), any())).thenReturn(true))) {
             IllegalStateException actual = assertThrows(IllegalStateException.class, () -> generator.generate(database, queryContext, mockContextManager(), connectionContext));
             assertThat(actual.getMessage(), is("Process ID is required for federation PREVIEW."));
         }
@@ -98,9 +94,7 @@ class SQLFederationPreviewExecutionUnitGeneratorTest {
         when(queryContext.getSqlStatementContext().getTablesContext().getSchemaName()).thenReturn(Optional.empty());
         DistSQLConnectionContext connectionContext = mock(DistSQLConnectionContext.class);
         when(connectionContext.getProcessId()).thenReturn("");
-        try (
-                MockedConstruction<SQLFederationEngine> ignoredFederationEngine =
-                        mockConstruction(SQLFederationEngine.class, (mock, context) -> when(mock.decide(any(), any())).thenReturn(true))) {
+        try (MockedConstruction<SQLFederationEngine> ignoredFederationEngine = mockConstruction(SQLFederationEngine.class, (mock, context) -> when(mock.decide(any(), any())).thenReturn(true))) {
             IllegalStateException actual = assertThrows(IllegalStateException.class, () -> generator.generate(database, queryContext, mockContextManager(), connectionContext));
             assertThat(actual.getMessage(), is("Process ID is required for federation PREVIEW."));
         }

@@ -50,10 +50,7 @@ public final class DialectDatabaseAssertionMetaDataFactory {
     }
     
     private static String getPrimaryKeyColumnName(final DataSource dataSource, final String tableName, final String sql) throws SQLException {
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement();
-                ResultSet resultSet = statement.executeQuery(sql)) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
             if (resultSet.next()) {
                 return resultSet.getString(1);
             }

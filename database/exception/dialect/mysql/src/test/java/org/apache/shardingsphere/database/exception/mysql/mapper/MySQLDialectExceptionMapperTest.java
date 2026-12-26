@@ -90,14 +90,12 @@ class MySQLDialectExceptionMapperTest {
     
     @Test
     void assertConvertWithInvalidParameterValue() {
-        assertSQLExceptionWithMessage(
-                mapper.convert(new InvalidParameterValueException("character_set_client", "ucs2")), MySQLVendorError.ER_WRONG_VALUE_FOR_VAR, "character_set_client", "ucs2");
+        assertSQLExceptionWithMessage(mapper.convert(new InvalidParameterValueException("character_set_client", "ucs2")), MySQLVendorError.ER_WRONG_VALUE_FOR_VAR, "character_set_client", "ucs2");
     }
     
     @Test
     void assertConvertWithCollationCharsetMismatch() {
-        assertSQLExceptionWithMessage(mapper.convert(new CollationCharsetMismatchException("utf8mb4_bin", "latin1")),
-                MySQLVendorError.ER_COLLATION_CHARSET_MISMATCH, "utf8mb4_bin", "latin1");
+        assertSQLExceptionWithMessage(mapper.convert(new CollationCharsetMismatchException("utf8mb4_bin", "latin1")), MySQLVendorError.ER_COLLATION_CHARSET_MISMATCH, "utf8mb4_bin", "latin1");
     }
     
     @Test

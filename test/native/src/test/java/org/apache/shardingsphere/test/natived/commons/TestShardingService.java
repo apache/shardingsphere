@@ -135,29 +135,21 @@ public final class TestShardingService {
     private void assertQueryInTOrder() throws SQLException {
         List<Order> orders = orderRepository.selectAll();
         assertFalse(orders.isEmpty());
-        assertThat(orders.stream().map(Order::getOrderType).collect(Collectors.toList()),
-                containsInAnyOrder(0, 1, 0, 1, 0, 1, 0, 1, 0, 1));
-        assertThat(orders.stream().map(Order::getUserId).collect(Collectors.toList()),
-                containsInAnyOrder(1, 2, 3, 4, 5, 6, 7, 8, 9, 10));
-        assertThat(orders.stream().map(Order::getAddressId).collect(Collectors.toList()),
-                containsInAnyOrder(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L));
-        assertThat(orders.stream().map(Order::getStatus).collect(Collectors.toList()),
-                is(IntStream.range(1, 11).mapToObj(i -> "INSERT_TEST").collect(Collectors.toList())));
+        assertThat(orders.stream().map(Order::getOrderType).collect(Collectors.toList()), containsInAnyOrder(0, 1, 0, 1, 0, 1, 0, 1, 0, 1));
+        assertThat(orders.stream().map(Order::getUserId).collect(Collectors.toList()), containsInAnyOrder(1, 2, 3, 4, 5, 6, 7, 8, 9, 10));
+        assertThat(orders.stream().map(Order::getAddressId).collect(Collectors.toList()), containsInAnyOrder(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L));
+        assertThat(orders.stream().map(Order::getStatus).collect(Collectors.toList()), is(IntStream.range(1, 11).mapToObj(i -> "INSERT_TEST").collect(Collectors.toList())));
     }
     
     private void assertQueryInTOrderItem(final List<OrderItem> orderItems) {
         assertFalse(orderItems.isEmpty());
-        assertThat(orderItems.stream().map(OrderItem::getUserId).collect(Collectors.toList()),
-                containsInAnyOrder(1, 2, 3, 4, 5, 6, 7, 8, 9, 10));
-        assertThat(orderItems.stream().map(OrderItem::getPhone).collect(Collectors.toList()),
-                is(IntStream.range(1, 11).mapToObj(i -> "13800000001").collect(Collectors.toList())));
-        assertThat(orderItems.stream().map(OrderItem::getStatus).collect(Collectors.toList()),
-                is(IntStream.range(1, 11).mapToObj(i -> "INSERT_TEST").collect(Collectors.toList())));
+        assertThat(orderItems.stream().map(OrderItem::getUserId).collect(Collectors.toList()), containsInAnyOrder(1, 2, 3, 4, 5, 6, 7, 8, 9, 10));
+        assertThat(orderItems.stream().map(OrderItem::getPhone).collect(Collectors.toList()), is(IntStream.range(1, 11).mapToObj(i -> "13800000001").collect(Collectors.toList())));
+        assertThat(orderItems.stream().map(OrderItem::getStatus).collect(Collectors.toList()), is(IntStream.range(1, 11).mapToObj(i -> "INSERT_TEST").collect(Collectors.toList())));
     }
     
     private void assertQueryInTAddress() throws SQLException {
-        assertThat(new HashSet<>(addressRepository.selectAll()),
-                is(LongStream.range(1L, 11L).mapToObj(each -> new Address(each, "address_test_" + each)).collect(Collectors.toSet())));
+        assertThat(new HashSet<>(addressRepository.selectAll()), is(LongStream.range(1L, 11L).mapToObj(each -> new Address(each, "address_test_" + each)).collect(Collectors.toSet())));
     }
     
     private void deleteDataInClickHouse(final Collection<Long> orderIds) throws SQLException {

@@ -62,8 +62,7 @@ public final class SQLServerDatabaseMetaData implements DialectDatabaseMetaData 
     
     @Override
     public DialectTransactionOption getTransactionOption() {
-        return new DialectTransactionOption(false, DDLCommitPolicy.NO_ADDITIONAL_COMMIT, false, false, true, false, false,
-                Collections.singleton("com.microsoft.sqlserver.jdbc.SQLServerXADataSource"));
+        return new DialectTransactionOption(false, DDLCommitPolicy.NO_ADDITIONAL_COMMIT, false, false, true, false, false, Collections.singleton("com.microsoft.sqlserver.jdbc.SQLServerXADataSource"));
     }
     
     @Override

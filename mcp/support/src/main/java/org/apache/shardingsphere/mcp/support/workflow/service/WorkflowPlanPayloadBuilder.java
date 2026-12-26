@@ -158,9 +158,7 @@ public final class WorkflowPlanPayloadBuilder {
     }
     
     private static boolean isDefaultMode(final String fieldName, final String value) {
-        return WorkflowFieldNames.DELIVERY_MODE.equals(fieldName)
-                ? WorkflowLifecycle.DELIVERY_MODE_ALL_AT_ONCE.equals(value)
-                : WorkflowLifecycle.EXECUTION_MODE_REVIEW_THEN_EXECUTE.equals(value);
+        return WorkflowFieldNames.DELIVERY_MODE.equals(fieldName) ? WorkflowLifecycle.DELIVERY_MODE_ALL_AT_ONCE.equals(value) : WorkflowLifecycle.EXECUTION_MODE_REVIEW_THEN_EXECUTE.equals(value);
     }
     
     private static Map<String, Object> getInferredValues(final WorkflowContextSnapshot snapshot) {

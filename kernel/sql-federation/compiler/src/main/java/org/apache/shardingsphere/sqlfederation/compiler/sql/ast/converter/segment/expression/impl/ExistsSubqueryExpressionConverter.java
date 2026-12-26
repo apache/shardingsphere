@@ -41,8 +41,7 @@ public final class ExistsSubqueryExpressionConverter {
      * @return SQL node
      */
     public static SqlNode convert(final ExistsSubqueryExpression expression) {
-        SqlBasicCall sqlNode = new SqlBasicCall(
-                SqlStdOperatorTable.EXISTS, Collections.singletonList(new SelectStatementConverter().convert(expression.getSubquery().getSelect())), SqlParserPos.ZERO);
+        SqlBasicCall sqlNode = new SqlBasicCall(SqlStdOperatorTable.EXISTS, Collections.singletonList(new SelectStatementConverter().convert(expression.getSubquery().getSelect())), SqlParserPos.ZERO);
         return expression.isNot() ? new SqlBasicCall(SqlStdOperatorTable.NOT, Collections.singletonList(sqlNode), SqlParserPos.ZERO) : sqlNode;
     }
 }

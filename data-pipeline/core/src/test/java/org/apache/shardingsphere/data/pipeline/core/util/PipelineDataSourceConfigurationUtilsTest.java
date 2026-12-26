@@ -208,8 +208,7 @@ class PipelineDataSourceConfigurationUtilsTest {
     
     private StorageUnit mockStorageUnit(final int maxPoolSize, final int maximumPoolSize) {
         StorageUnit result = mock(StorageUnit.class);
-        when(result.getDataSourcePoolProperties())
-                .thenReturn(new DataSourcePoolProperties("com.zaxxer.hikari.HikariDataSource", createStandardDataSourceProperties(maxPoolSize, maximumPoolSize)));
+        when(result.getDataSourcePoolProperties()).thenReturn(new DataSourcePoolProperties("com.zaxxer.hikari.HikariDataSource", createStandardDataSourceProperties(maxPoolSize, maximumPoolSize)));
         return result;
     }
 }

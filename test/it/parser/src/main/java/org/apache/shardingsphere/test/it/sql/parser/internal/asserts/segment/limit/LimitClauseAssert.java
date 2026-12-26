@@ -64,8 +64,7 @@ public final class LimitClauseAssert {
             return;
         }
         if (actual instanceof ParameterMarkerPaginationValueSegment) {
-            assertThat(assertContext.getText("Offset index assertion error: "),
-                    ((ParameterMarkerPaginationValueSegment) actual).getParameterIndex(), is(expected.getParameterIndex()));
+            assertThat(assertContext.getText("Offset index assertion error: "), ((ParameterMarkerPaginationValueSegment) actual).getParameterIndex(), is(expected.getParameterIndex()));
         } else if (actual instanceof ExpressionPaginationValueSegment) {
             assertThat(assertContext.getText("Offset expression assertion error: "), ((ExpressionPaginationValueSegment) actual).getExpression().getText(), is(expected.getExpression()));
         } else {
@@ -87,8 +86,7 @@ public final class LimitClauseAssert {
             return;
         }
         if (actual instanceof ParameterMarkerPaginationValueSegment) {
-            assertThat(assertContext.getText("Row count index assertion error: "),
-                    ((ParameterMarkerPaginationValueSegment) actual).getParameterIndex(), is(expected.getParameterIndex()));
+            assertThat(assertContext.getText("Row count index assertion error: "), ((ParameterMarkerPaginationValueSegment) actual).getParameterIndex(), is(expected.getParameterIndex()));
         } else if (actual instanceof ExpressionPaginationValueSegment) {
             assertThat(assertContext.getText("Row count expression assertion error: "), ((ExpressionPaginationValueSegment) actual).getExpression().getText(), is(expected.getExpression()));
         } else {

@@ -91,8 +91,6 @@ final class LLMChatReadinessProbe {
     private String createReadinessFailureMessage(final Exception cause, final int attemptCount, final long elapsedMillis) {
         String result = String.format("Model service is not ready for `%s` after %d readiness attempt(s), elapsedMillis=%d, timeoutSeconds=%d.",
                 config.getModelName(), attemptCount, elapsedMillis, config.getReadyTimeoutSeconds());
-        return null == cause || null == cause.getMessage() || cause.getMessage().isBlank()
-                ? result
-                : result + " Last readiness failure: " + cause.getMessage();
+        return null == cause || null == cause.getMessage() || cause.getMessage().isBlank() ? result : result + " Last readiness failure: " + cause.getMessage();
     }
 }

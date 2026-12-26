@@ -46,9 +46,7 @@ public final class AgentE2EHttpUtils {
             urlConnection.setRequestMethod("GET");
             urlConnection.setConnectTimeout(10 * 1000);
             if (200 == urlConnection.getResponseCode()) {
-                try (
-                        InputStreamReader inputStreamReader = new InputStreamReader(urlConnection.getInputStream());
-                        BufferedReader bufferedReader = new BufferedReader(inputStreamReader)) {
+                try (InputStreamReader inputStreamReader = new InputStreamReader(urlConnection.getInputStream()); BufferedReader bufferedReader = new BufferedReader(inputStreamReader)) {
                     return bufferedReader.lines().collect(Collectors.joining());
                 }
             }

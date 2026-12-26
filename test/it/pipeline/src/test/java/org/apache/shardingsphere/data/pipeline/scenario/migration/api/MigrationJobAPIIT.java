@@ -287,17 +287,13 @@ final class MigrationJobAPIIT {
     private void initTableData(final MigrationJobConfiguration jobConfig) {
         PipelineDataSourceConfiguration source = jobConfig.getSources().values().iterator().next();
         PipelineDataSourceConfiguration sourceDataSourceConfig = PipelineDataSourceConfigurationFactory.newInstance(source.getType(), source.getParameter());
-        initTableData(TypedSPILoader.getService(
-                PipelineDataSourceCreator.class, sourceDataSourceConfig.getType()).create(sourceDataSourceConfig.getDataSourceConfiguration()));
+        initTableData(TypedSPILoader.getService(PipelineDataSourceCreator.class, sourceDataSourceConfig.getType()).create(sourceDataSourceConfig.getDataSourceConfiguration()));
         PipelineDataSourceConfiguration targetDataSourceConfig = PipelineDataSourceConfigurationFactory.newInstance(jobConfig.getTarget().getType(), jobConfig.getTarget().getParameter());
-        initTableData(TypedSPILoader.getService(
-                PipelineDataSourceCreator.class, targetDataSourceConfig.getType()).create(targetDataSourceConfig.getDataSourceConfiguration()));
+        initTableData(TypedSPILoader.getService(PipelineDataSourceCreator.class, targetDataSourceConfig.getType()).create(targetDataSourceConfig.getDataSourceConfiguration()));
     }
     
     private void initTableData(final DataSource pipelineDataSource) throws SQLException {
-        try (
-                Connection connection = pipelineDataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = pipelineDataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute("DROP TABLE IF EXISTS t_order");
             statement.execute("CREATE TABLE t_order (order_id INT PRIMARY KEY, user_id INT(11))");
             statement.execute("INSERT INTO t_order (order_id, user_id) VALUES (1, 0), (999, 15)");

@@ -332,7 +332,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         if ('x' == character || 'u' == character || 'U' == character) {
             return (char) Integer.parseInt(value.substring(2), 16);
         }
-        if ('0' <= character && '7' >= character) {
+        if (character >= '0' && character <= '7') {
             return (char) Integer.parseInt(value.substring(1), 8);
         }
         return 'b' == character ? '\b' : character;
@@ -1930,8 +1930,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             }
             if (astNode instanceof LiteralExpressionSegment && !((LiteralExpressionSegment) astNode).isNullLiteral()) {
                 LiteralExpressionSegment index = (LiteralExpressionSegment) astNode;
-                return new IndexOrderByItemSegment(index.getStartIndex(), index.getStopIndex(),
-                        Integer.parseInt(index.getLiterals().toString()), OrderDirection.ASC, null);
+                return new IndexOrderByItemSegment(index.getStartIndex(), index.getStopIndex(), Integer.parseInt(index.getLiterals().toString()), OrderDirection.ASC, null);
             }
             return new ExpressionOrderByItemSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx), OrderDirection.ASC, null, (ExpressionSegment) astNode);
         }

@@ -208,16 +208,10 @@ class MySQLPacketCodecEngineTest {
     }
     
     private static Stream<Arguments> isValidHeaderArguments() {
-        return Stream.of(
-                Arguments.of("exact header size", 4, true),
-                Arguments.of("larger than header size", 50, true),
-                Arguments.of("smaller than header size", 3, false));
+        return Stream.of(Arguments.of("exact header size", 4, true), Arguments.of("larger than header size", 50, true), Arguments.of("smaller than header size", 3, false));
     }
     
     private static Stream<Arguments> decodeArguments() {
-        return Stream.of(
-                Arguments.of("normal packet", 50, 51, 1),
-                Arguments.of("empty payload packet", 0, 1, 1),
-                Arguments.of("sticky packet", 50, 0, 0));
+        return Stream.of(Arguments.of("normal packet", 50, 51, 1), Arguments.of("empty payload packet", 0, 1, 1), Arguments.of("sticky packet", 50, 0, 0));
     }
 }

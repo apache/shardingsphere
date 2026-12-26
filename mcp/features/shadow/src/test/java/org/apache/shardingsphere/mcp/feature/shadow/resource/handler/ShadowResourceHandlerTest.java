@@ -44,8 +44,7 @@ class ShadowResourceHandlerTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertHandleArguments")
-    void assertHandle(final String name, final Supplier<ShadowResourceHandler> handlerSupplier, final MCPResourceURIVariables uriVariables,
-                      final String expectedKind, final String expectedSelfUri) {
+    void assertHandle(final String name, final Supplier<ShadowResourceHandler> handlerSupplier, final MCPResourceURIVariables uriVariables, final String expectedKind, final String expectedSelfUri) {
         try (MockedConstruction<ShadowInspectionService> ignored = mockConstruction(ShadowInspectionService.class, (mock, context) -> {
             when(mock.queryRules(any(), eq("logic_db"))).thenReturn(createRows("rules"));
             when(mock.queryRule(any(), eq("logic_db"), eq("shadow_rule"))).thenReturn(createRows("rule"));

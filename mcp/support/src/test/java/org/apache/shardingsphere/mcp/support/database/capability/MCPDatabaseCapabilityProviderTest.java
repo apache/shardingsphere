@@ -149,8 +149,7 @@ class MCPDatabaseCapabilityProviderTest {
                 Map.of(databaseType, capabilityFixture));
     }
     
-    private MCPDatabaseCapabilityProvider createCapabilityProvider(final Map<String, RuntimeDatabaseProfile> databaseProfiles,
-                                                                   final Map<String, CapabilityFixture> capabilityFixtures) {
+    private MCPDatabaseCapabilityProvider createCapabilityProvider(final Map<String, RuntimeDatabaseProfile> databaseProfiles, final Map<String, CapabilityFixture> capabilityFixtures) {
         Map<String, RuntimeDatabaseConfiguration> runtimeDatabases = new LinkedHashMap<>(databaseProfiles.size(), 1F);
         for (String each : databaseProfiles.keySet()) {
             runtimeDatabases.put(each, mock(RuntimeDatabaseConfiguration.class));
@@ -174,8 +173,7 @@ class MCPDatabaseCapabilityProviderTest {
         when(databaseTypeFromSPI.getTrunkDatabaseType()).thenReturn(Optional.empty());
         typedSPILoader.when(() -> TypedSPILoader.findService(DatabaseType.class, databaseType)).thenReturn(Optional.of(databaseTypeFromSPI));
         DialectDatabaseMetaData dialectDatabaseMetaData = mock(DialectDatabaseMetaData.class);
-        when(dialectDatabaseMetaData.getSchemaOption()).thenReturn(
-                new DefaultSchemaOption(false, null, capabilityFixture.schemaSemantics));
+        when(dialectDatabaseMetaData.getSchemaOption()).thenReturn(new DefaultSchemaOption(false, null, capabilityFixture.schemaSemantics));
         databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.findService(DialectDatabaseMetaData.class, databaseTypeFromSPI)).thenReturn(Optional.of(dialectDatabaseMetaData));
     }
     

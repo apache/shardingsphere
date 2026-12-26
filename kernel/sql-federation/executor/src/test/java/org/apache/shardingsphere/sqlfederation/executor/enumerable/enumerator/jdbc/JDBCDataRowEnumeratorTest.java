@@ -169,8 +169,7 @@ class JDBCDataRowEnumeratorTest {
         doThrow(expectedException).when(failedStatement).close();
         Statement secondStatement = mock(Statement.class);
         Statement thirdStatement = mock(Statement.class);
-        JDBCDataRowEnumerator enumerator = new JDBCDataRowEnumerator(
-                mock(MergedResult.class), mock(QueryResultMetaData.class), Arrays.asList(failedStatement, secondStatement, thirdStatement));
+        JDBCDataRowEnumerator enumerator = new JDBCDataRowEnumerator(mock(MergedResult.class), mock(QueryResultMetaData.class), Arrays.asList(failedStatement, secondStatement, thirdStatement));
         SQLWrapperException actualException = assertThrows(SQLWrapperException.class, enumerator::close);
         assertThat(actualException.getCause(), is(expectedException));
         verify(secondStatement).close();
@@ -186,8 +185,7 @@ class JDBCDataRowEnumeratorTest {
         Statement secondStatement = mock(Statement.class);
         doThrow(sharedException).when(secondStatement).close();
         Statement thirdStatement = mock(Statement.class);
-        JDBCDataRowEnumerator enumerator = new JDBCDataRowEnumerator(
-                mock(MergedResult.class), mock(QueryResultMetaData.class), Arrays.asList(firstStatement, secondStatement, thirdStatement));
+        JDBCDataRowEnumerator enumerator = new JDBCDataRowEnumerator(mock(MergedResult.class), mock(QueryResultMetaData.class), Arrays.asList(firstStatement, secondStatement, thirdStatement));
         SQLWrapperException actualException = assertThrows(SQLWrapperException.class, enumerator::close);
         assertThat(actualException.getCause(), is(sharedException));
         verify(thirdStatement).close();
@@ -202,8 +200,7 @@ class JDBCDataRowEnumeratorTest {
         Statement secondStatement = mock(Statement.class);
         SQLException secondException = new SQLException("second");
         doThrow(secondException).when(secondStatement).close();
-        JDBCDataRowEnumerator enumerator = new JDBCDataRowEnumerator(
-                mock(MergedResult.class), mock(QueryResultMetaData.class), Arrays.asList(firstStatement, secondStatement));
+        JDBCDataRowEnumerator enumerator = new JDBCDataRowEnumerator(mock(MergedResult.class), mock(QueryResultMetaData.class), Arrays.asList(firstStatement, secondStatement));
         SQLWrapperException actualException = assertThrows(SQLWrapperException.class, enumerator::close);
         assertThat(actualException.getCause(), is(firstException));
         assertThat(actualException.getCause().getSuppressed().length, is(1));

@@ -75,8 +75,7 @@ public final class BuildIndexStatementAssert {
         if (null == expected.getPartitions() || expected.getPartitions().isEmpty()) {
             assertTrue(actual.getPartitions().isEmpty(), assertContext.getText("Actual partition segments should not exist."));
         } else {
-            assertThat(assertContext.getText("Partition size assertion error: "),
-                    actual.getPartitions().size(), is(expected.getPartitions().size()));
+            assertThat(assertContext.getText("Partition size assertion error: "), actual.getPartitions().size(), is(expected.getPartitions().size()));
             int count = 0;
             for (PartitionSegment each : actual.getPartitions()) {
                 assertPartition(assertContext, each, expected.getPartitions().get(count));

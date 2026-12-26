@@ -65,7 +65,7 @@ public final class SQLE2EITContext {
      * @return SQL
      */
     public String getSQL() {
-        return sqlExecuteType == SQLExecuteType.LITERAL ? getLiteralSQL(sql) : sql;
+        return SQLExecuteType.LITERAL == sqlExecuteType ? getLiteralSQL(sql) : sql;
     }
     
     private String getLiteralSQL(final String sql) {

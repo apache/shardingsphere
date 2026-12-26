@@ -57,9 +57,7 @@ class PlanBroadcastRuleToolHandlerTest {
                 MockedConstruction<BroadcastWorkflowPlanningService> mocked = mockConstruction(BroadcastWorkflowPlanningService.class,
                         (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot("planned")))) {
             WorkflowContextFixture fixture = createWorkflowContextFixture();
-            MCPSuccessPayload actual = new PlanBroadcastRuleToolHandler().handle(fixture.requestContext, Map.of(
-                    "database", "logic_db",
-                    "tables", "t_order"));
+            MCPSuccessPayload actual = new PlanBroadcastRuleToolHandler().handle(fixture.requestContext, Map.of("database", "logic_db", "tables", "t_order"));
             assertThat(actual.toPayload().get("plan_id"), is("plan-1"));
             ArgumentCaptor<BroadcastWorkflowRequest> requestCaptor = ArgumentCaptor.forClass(BroadcastWorkflowRequest.class);
             verify(mocked.constructed().getFirst()).plan(eq(fixture.workflowSessionContext), eq(fixture.queryFacade), requestCaptor.capture());
@@ -72,8 +70,7 @@ class PlanBroadcastRuleToolHandlerTest {
         try (
                 MockedConstruction<BroadcastWorkflowPlanningService> ignored = mockConstruction(BroadcastWorkflowPlanningService.class,
                         (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot("planned")))) {
-            MCPSuccessPayload actual = new PlanBroadcastRuleToolHandler().handle(createWorkflowContextFixture().requestContext,
-                    Map.of("database", "logic_db", "table", "t_order"));
+            MCPSuccessPayload actual = new PlanBroadcastRuleToolHandler().handle(createWorkflowContextFixture().requestContext, Map.of("database", "logic_db", "table", "t_order"));
             Map<String, Object> actualPayload = actual.toPayload();
             assertTrue(String.valueOf(((Map<?, ?>) ((List<?>) actualPayload.get("distsql_artifacts")).getFirst()).get("sql")).contains("CREATE BROADCAST TABLE RULE"));
             List<?> actualResourcesToRead = (List<?>) actualPayload.get("resources_to_read");

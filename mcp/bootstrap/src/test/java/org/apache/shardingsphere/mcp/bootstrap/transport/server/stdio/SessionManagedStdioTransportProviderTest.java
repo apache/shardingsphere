@@ -198,8 +198,7 @@ class SessionManagedStdioTransportProviderTest {
             try {
                 transportCaptor.getValue().sendMessage(message).block(Duration.ofSeconds(5L));
                 String expectedOutput = expectedMessage + "\n";
-                String actual = Flux.interval(Duration.ofMillis(10L)).map(ignored -> actualOutput.toString(StandardCharsets.UTF_8))
-                        .filter(expectedOutput::equals).next().block(Duration.ofSeconds(5L));
+                String actual = Flux.interval(Duration.ofMillis(10L)).map(ignored -> actualOutput.toString(StandardCharsets.UTF_8)).filter(expectedOutput::equals).next().block(Duration.ofSeconds(5L));
                 assertThat(actual, is(expectedOutput));
                 verify(jsonMapper).writeValueAsString(message);
             } finally {

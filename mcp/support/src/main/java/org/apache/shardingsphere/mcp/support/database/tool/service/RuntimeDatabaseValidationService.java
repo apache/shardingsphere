@@ -57,8 +57,7 @@ public final class RuntimeDatabaseValidationService {
      * @param runtimeDatabaseResolver runtime database resolver
      * @return validation result
      */
-    public RuntimeDatabaseValidationResult validate(final RuntimeDatabaseValidationRequest request,
-                                                    final Function<String, Optional<RuntimeDatabaseConfiguration>> runtimeDatabaseResolver) {
+    public RuntimeDatabaseValidationResult validate(final RuntimeDatabaseValidationRequest request, final Function<String, Optional<RuntimeDatabaseConfiguration>> runtimeDatabaseResolver) {
         List<RuntimeDatabaseValidationCheckResult> checks = new LinkedList<>();
         String database = normalize(request.getDatabase());
         Optional<RuntimeDatabaseConfiguration> runtimeDatabaseConfig = findRuntimeDatabaseConfiguration(database, runtimeDatabaseResolver);
@@ -102,8 +101,7 @@ public final class RuntimeDatabaseValidationService {
         return RuntimeDatabaseValidationResult.ready(database, checks);
     }
     
-    private Optional<RuntimeDatabaseConfiguration> findRuntimeDatabaseConfiguration(final String database,
-                                                                                    final Function<String, Optional<RuntimeDatabaseConfiguration>> runtimeDatabaseResolver) {
+    private Optional<RuntimeDatabaseConfiguration> findRuntimeDatabaseConfiguration(final String database, final Function<String, Optional<RuntimeDatabaseConfiguration>> runtimeDatabaseResolver) {
         return database.isEmpty() ? Optional.empty() : runtimeDatabaseResolver.apply(database);
     }
     

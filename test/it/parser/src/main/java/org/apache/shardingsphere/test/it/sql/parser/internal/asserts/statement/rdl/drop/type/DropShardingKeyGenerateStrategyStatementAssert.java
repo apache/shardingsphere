@@ -42,8 +42,7 @@ public final class DropShardingKeyGenerateStrategyStatementAssert {
      * @param actual actual drop sharding key generate strategy statement
      * @param expected expected drop sharding key generate strategy statement test case
      */
-    public static void assertIs(final SQLCaseAssertContext assertContext, final DropShardingKeyGenerateStrategyStatement actual,
-                                final DropShardingKeyGenerateStrategyStatementTestCase expected) {
+    public static void assertIs(final SQLCaseAssertContext assertContext, final DropShardingKeyGenerateStrategyStatement actual, final DropShardingKeyGenerateStrategyStatementTestCase expected) {
         if (ExistingAssert.assertIs(assertContext, actual, expected)) {
             assertThat(assertContext.getText("Key generate strategy names assertion error: "), actual.getNames(), is(expected.getNames()));
             if (expected.isIfExists()) {

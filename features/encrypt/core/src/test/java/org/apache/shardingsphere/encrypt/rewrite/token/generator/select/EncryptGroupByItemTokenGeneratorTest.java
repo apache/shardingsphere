@@ -59,8 +59,7 @@ class EncryptGroupByItemTokenGeneratorTest {
     
     @BeforeEach
     void setup() {
-        generator = new EncryptGroupByItemTokenGenerator(
-                mockEncryptRule(), new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newCasePreservingInsensitivePolicySet()));
+        generator = new EncryptGroupByItemTokenGenerator(mockEncryptRule(), new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newCasePreservingInsensitivePolicySet()));
     }
     
     private EncryptRule mockEncryptRule() {

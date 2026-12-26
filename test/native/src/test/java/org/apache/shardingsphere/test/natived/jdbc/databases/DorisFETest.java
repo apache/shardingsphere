@@ -49,10 +49,7 @@ class DorisFETest {
     
     @SuppressWarnings("resource")
     @Container
-    private final GenericContainer<?> container = new GenericContainer<>("dyrnq/doris:4.1.2")
-            .withEnv("RUN_MODE", "standalone")
-            .withEnv("SKIP_CHECK_ULIMIT", "true")
-            .withExposedPorts(9030);
+    private final GenericContainer<?> container = new GenericContainer<>("dyrnq/doris:4.1.2").withEnv("RUN_MODE", "standalone").withEnv("SKIP_CHECK_ULIMIT", "true").withExposedPorts(9030);
     
     private DataSource logicDataSource;
     
@@ -100,9 +97,7 @@ class DorisFETest {
             }
             return true;
         });
-        try (
-                Connection connection = DriverManager.getConnection(jdbcUrlPrefix, "root", null);
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection(jdbcUrlPrefix, "root", null); Statement statement = connection.createStatement()) {
             statement.executeUpdate("CREATE DATABASE demo_ds_0");
             statement.executeUpdate("CREATE DATABASE demo_ds_1");
             statement.executeUpdate("CREATE DATABASE demo_ds_2");
@@ -126,9 +121,7 @@ class DorisFETest {
      */
     @SuppressWarnings("SqlNoDataSourceInspection")
     private void initDatabase(final String databaseName) {
-        try (
-                Connection con = DriverManager.getConnection(jdbcUrlPrefix + databaseName, "root", null);
-                Statement stmt = con.createStatement()) {
+        try (Connection con = DriverManager.getConnection(jdbcUrlPrefix + databaseName, "root", null); Statement stmt = con.createStatement()) {
             stmt.execute("CREATE TABLE IF NOT EXISTS t_order (order_id BIGINT NOT NULL AUTO_INCREMENT,order_type INT(11),user_id INT NOT NULL,address_id BIGINT NOT NULL,status VARCHAR(50))"
                     + "UNIQUE KEY (order_id) DISTRIBUTED BY HASH(order_id) PROPERTIES ('replication_num' = '1')");
             stmt.execute("CREATE TABLE IF NOT EXISTS t_order_item (order_item_id BIGINT NOT NULL AUTO_INCREMENT,order_id BIGINT NOT NULL,user_id INT NOT NULL,phone VARCHAR(50),status VARCHAR(50))"

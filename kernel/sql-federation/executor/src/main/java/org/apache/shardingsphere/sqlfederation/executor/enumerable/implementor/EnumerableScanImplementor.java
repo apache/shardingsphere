@@ -93,8 +93,7 @@ public final class EnumerableScanImplementor implements ScanImplementor {
             return createMemoryEnumerable(sqlStatementContext, databaseType, table);
         }
         QueryContext scanQueryContext = createQueryContext(queryContext.getMetaData(), scanContext, databaseType, queryContext.isUseCache());
-        ExecutionContext executionContext = new KernelProcessor().generateExecutionContext(
-                scanQueryContext, queryContext.getMetaData().getGlobalRuleMetaData(), queryContext.getMetaData().getProps());
+        ExecutionContext executionContext = new KernelProcessor().generateExecutionContext(scanQueryContext, queryContext.getMetaData().getGlobalRuleMetaData(), queryContext.getMetaData().getProps());
         if (executorContext.isPreview()) {
             executorContext.getPreviewExecutionUnits().addAll(executionContext.getExecutionUnits());
             return createEmptyEnumerable();

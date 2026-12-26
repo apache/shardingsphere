@@ -92,8 +92,7 @@ public final class EncryptWorkflowRequest extends WorkflowRequest {
         return result;
     }
     
-    private void appendSecretReferences(final Map<String, Map<String, SecretReferenceValue>> target, final String algorithmRole,
-                                        final Map<String, SecretReferenceValue> secretReferences) {
+    private void appendSecretReferences(final Map<String, Map<String, SecretReferenceValue>> target, final String algorithmRole, final Map<String, SecretReferenceValue> secretReferences) {
         if (!secretReferences.isEmpty()) {
             target.put(algorithmRole, secretReferences);
         }

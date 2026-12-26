@@ -99,8 +99,7 @@ class CreateViewStatementBinderTest {
     private SelectStatement createColumnSelectStatement() {
         ProjectionsSegment projections = new ProjectionsSegment(35, 35);
         projections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(35, 42, new IdentifierValue("order_id"))));
-        return SelectStatement.builder().databaseType(databaseType).projections(projections)
-                .from(new SimpleTableSegment(new TableNameSegment(48, 54, new IdentifierValue("t_order")))).build();
+        return SelectStatement.builder().databaseType(databaseType).projections(projections).from(new SimpleTableSegment(new TableNameSegment(48, 54, new IdentifierValue("t_order")))).build();
     }
     
     private ShardingSphereMetaData createMetaData() {

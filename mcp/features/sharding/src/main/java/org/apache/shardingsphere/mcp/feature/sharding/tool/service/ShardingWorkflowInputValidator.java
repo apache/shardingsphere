@@ -312,14 +312,11 @@ final class ShardingWorkflowInputValidator {
         if (request.getComponentName().isEmpty()) {
             return require(snapshot, "", "component_name", "Please provide component name.");
         }
-        return isComponentType(request.getComponentType())
-                || clarify(snapshot, "component_type", "Please provide component_type as algorithm, key-generator, or auditor.");
+        return isComponentType(request.getComponentType()) || clarify(snapshot, "component_type", "Please provide component_type as algorithm, key-generator, or auditor.");
     }
     
     void addRequiredInputIssue(final WorkflowContextSnapshot snapshot) {
-        Map<String, Object> details = snapshot.getClarifiedIntent().getUnresolvedFields().isEmpty()
-                ? Map.of()
-                : Map.of("missing_inputs", snapshot.getClarifiedIntent().getUnresolvedFields());
+        Map<String, Object> details = snapshot.getClarifiedIntent().getUnresolvedFields().isEmpty() ? Map.of() : Map.of("missing_inputs", snapshot.getClarifiedIntent().getUnresolvedFields());
         String message = snapshot.getClarifiedIntent().getClarificationMessages().isEmpty()
                 ? "Sharding workflow requires additional input."
                 : snapshot.getClarifiedIntent().getClarificationMessages().getLast();

@@ -69,8 +69,7 @@ class WorkflowPlanningSupportTest {
             "default operation, '', '', create, true",
             "natural-language intent, '', 'create a rule', '', false"
     })
-    void assertCreateOperationIntent(final String name, final String operationType, final String naturalLanguageIntent,
-                                     final String expectedOperationType, final boolean expectedInferred) {
+    void assertCreateOperationIntent(final String name, final String operationType, final String naturalLanguageIntent, final String expectedOperationType, final boolean expectedInferred) {
         WorkflowRequest request = new WorkflowRequest();
         request.setOperationType(operationType);
         request.setNaturalLanguageIntent(naturalLanguageIntent);
@@ -84,8 +83,7 @@ class WorkflowPlanningSupportTest {
             "explicit operation, drop, '', drop, false",
             "fixed default with natural-language intent, '', 'remove unused algorithms', drop, true"
     })
-    void assertCreateFixedOperationIntent(final String name, final String operationType, final String naturalLanguageIntent,
-                                          final String expectedOperationType, final boolean expectedInferred) {
+    void assertCreateFixedOperationIntent(final String name, final String operationType, final String naturalLanguageIntent, final String expectedOperationType, final boolean expectedInferred) {
         WorkflowRequest request = new WorkflowRequest();
         request.setOperationType(operationType);
         request.setNaturalLanguageIntent(naturalLanguageIntent);
@@ -260,9 +258,7 @@ class WorkflowPlanningSupportTest {
         WorkflowContextSnapshot snapshot = new WorkflowContextSnapshot();
         MCPMetadataQueryFacade metadataQueryFacade = mock(MCPMetadataQueryFacade.class);
         when(metadataQueryFacade.queryDatabase("logic_db")).thenReturn(Optional.of(createDatabaseMetadata()));
-        when(metadataQueryFacade.querySchemas("logic_db")).thenReturn(List.of(
-                createSchemaMetadata("quoted_schema", "Orders"),
-                createSchemaMetadata("other_schema", "customers")));
+        when(metadataQueryFacade.querySchemas("logic_db")).thenReturn(List.of(createSchemaMetadata("quoted_schema", "Orders"), createSchemaMetadata("other_schema", "customers")));
         boolean actual = planningSupport.ensurePlanningContext(metadataQueryFacade, mock(MCPFeatureQueryFacade.class), request, clarifiedIntent, snapshot);
         assertFalse(actual);
         assertThat(snapshot.getStatus(), is("clarifying"));

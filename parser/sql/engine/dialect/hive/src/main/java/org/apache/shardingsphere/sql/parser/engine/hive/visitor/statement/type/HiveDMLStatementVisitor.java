@@ -1139,17 +1139,16 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
         if (1 == insertStatements.size()) {
             InsertStatement single = (InsertStatement) visit(insertStatements.get(0));
             if (null != sourceTable) {
-                single.getInsertSelect().ifPresent(subquery -> setFromForSelect(subquery, sourceTable));
+                single.getInsertSelect().ifPresent(optional -> setFromForSelect(optional, sourceTable));
             }
             single.addParameterMarkers(getParameterMarkerSegments());
             return single;
         }
-        MultiTableInsertIntoSegment multiTableInsertInto = new MultiTableInsertIntoSegment(
-                ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
+        MultiTableInsertIntoSegment multiTableInsertInto = new MultiTableInsertIntoSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
         for (HiveInsertStatementContext each : insertStatements) {
             InsertStatement insertStmt = (InsertStatement) visit(each);
             if (null != sourceTable) {
-                insertStmt.getInsertSelect().ifPresent(subquery -> setFromForSelect(subquery, sourceTable));
+                insertStmt.getInsertSelect().ifPresent(optional -> setFromForSelect(optional, sourceTable));
             }
             insertStmt.addParameterMarkers(getParameterMarkerSegments());
             multiTableInsertInto.getInsertStatements().add(insertStmt);
@@ -1160,8 +1159,7 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
     }
     
     private void setFromForSelect(final SubquerySegment subquery, final TableSegment sourceTable) {
-        Optional.ofNullable(subquery.getSelect())
-                .ifPresent(selectStmt -> subquery.setSelect(createSelectStatementBuilder(selectStmt).from(sourceTable).build()));
+        Optional.ofNullable(subquery.getSelect()).ifPresent(optional -> subquery.setSelect(createSelectStatementBuilder(optional).from(sourceTable).build()));
     }
     
     private InsertStatement createHiveInsertStatement(final TableNameContext tableName, final InsertSelectColumnsContext insertSelectColumns, final SelectContext select, final int startIndex) {
@@ -1197,15 +1195,14 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
         TableSegment sourceTable = (TableSegment) visit(ctx.fromClause());
         if (1 == statements.size()) {
             InsertStatement single = (InsertStatement) visit(statements.get(0));
-            single.getInsertSelect().ifPresent(subquery -> setFromForSelect(subquery, sourceTable));
+            single.getInsertSelect().ifPresent(optional -> setFromForSelect(optional, sourceTable));
             single.addParameterMarkers(getParameterMarkerSegments());
             return single;
         }
-        MultiTableInsertIntoSegment multiTableInsertInto = new MultiTableInsertIntoSegment(
-                ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
+        MultiTableInsertIntoSegment multiTableInsertInto = new MultiTableInsertIntoSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
         for (HiveFileSystemInsertStatementContext each : statements) {
             InsertStatement insertStmt = (InsertStatement) visit(each);
-            insertStmt.getInsertSelect().ifPresent(subquery -> setFromForSelect(subquery, sourceTable));
+            insertStmt.getInsertSelect().ifPresent(optional -> setFromForSelect(optional, sourceTable));
             insertStmt.addParameterMarkers(getParameterMarkerSegments());
             multiTableInsertInto.getInsertStatements().add(insertStmt);
         }

@@ -220,8 +220,7 @@ public final class MetadataResourceResponseFactory {
     }
     
     private String createRequestedToken(final MCPResourceURIVariables uriVariables) {
-        return Stream.of("column", "index", "sequence", "view", "storageUnit", "table", "schema", "database")
-                .filter(uriVariables::containsVariable).findFirst().map(uriVariables::getValue).orElse("");
+        return Stream.of("column", "index", "sequence", "view", "storageUnit", "table", "schema", "database").filter(uriVariables::containsVariable).findFirst().map(uriVariables::getValue).orElse("");
     }
     
     private void appendLargeResultGuidance(final Map<String, Object> payload, final ShardingSphereMCPResourceMetadata metadata, final MCPResourceURIVariables uriVariables) {
@@ -277,8 +276,8 @@ public final class MetadataResourceResponseFactory {
         Map<String, Object> result = new LinkedHashMap<>(4, 1F);
         String uriTemplate = descriptor.getUriTemplate();
         Optional<String> selfUri = new MCPUriTemplate(uriTemplate).expandIfComplete(uriVariables);
-        selfUri.ifPresent(uri -> result.put(MCPPayloadFieldNames.SELF_RESOURCE,
-                MCPResourceHintUtils.create(uri, resolveResourceKind(uri), "inspect_self", "Read this metadata resource.", MCPPayloadFieldNames.SELF_RESOURCE)));
+        selfUri.ifPresent(optional -> result.put(MCPPayloadFieldNames.SELF_RESOURCE,
+                MCPResourceHintUtils.create(optional, resolveResourceKind(optional), "inspect_self", "Read this metadata resource.", MCPPayloadFieldNames.SELF_RESOURCE)));
         String parentUri = createParentUri(selfUri.orElse(""));
         if (!parentUri.isEmpty()) {
             result.put(MCPPayloadFieldNames.PARENT_RESOURCE, MCPResourceHintUtils.create(parentUri, resolveResourceKind(parentUri), "inspect_parent",
@@ -295,7 +294,7 @@ public final class MetadataResourceResponseFactory {
     
     private Optional<Map<String, Object>> createNextResourceHint(final String uriTemplate, final String description, final MCPResourceURIVariables variables) {
         return new MCPUriTemplate(uriTemplate).expandIfComplete(variables)
-                .map(uri -> MCPResourceHintUtils.create(uri, resolveResourceKind(uri), "inspect_detail", description, MCPPayloadFieldNames.NEXT_RESOURCES));
+                .map(optional -> MCPResourceHintUtils.create(optional, resolveResourceKind(optional), "inspect_detail", description, MCPPayloadFieldNames.NEXT_RESOURCES));
     }
     
     private String resolveResourceKind(final String uri) {
@@ -313,6 +312,6 @@ public final class MetadataResourceResponseFactory {
         }
         String path = selfUri.substring(prefix.length());
         int lastSeparatorIndex = path.lastIndexOf('/');
-        return 0 > lastSeparatorIndex ? "" : prefix + path.substring(0, lastSeparatorIndex);
+        return lastSeparatorIndex < 0 ? "" : prefix + path.substring(0, lastSeparatorIndex);
     }
 }

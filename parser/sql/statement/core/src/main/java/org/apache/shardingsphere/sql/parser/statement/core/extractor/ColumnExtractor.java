@@ -292,7 +292,7 @@ public final class ColumnExtractor {
                 extract(each, result);
             }
         }
-        expression.getFilter().ifPresent(filter -> extract(filter, result));
+        expression.getFilter().ifPresent(optional -> extract(optional, result));
         expression.getWindow().ifPresent(optional -> extractColumnsInWindowItemSegment(optional, result));
     }
     
@@ -447,8 +447,7 @@ public final class ColumnExtractor {
         columnSegments.addAll(ExpressionExtractor.extractColumns(whereSegment.getExpr(), containsSubQuery));
     }
     
-    private static void extractFromHierarchicalQuery(final Collection<ColumnSegment> columnSegments, final HierarchicalQuerySegment hierarchicalQuerySegment,
-                                                     final boolean containsSubQuery) {
+    private static void extractFromHierarchicalQuery(final Collection<ColumnSegment> columnSegments, final HierarchicalQuerySegment hierarchicalQuerySegment, final boolean containsSubQuery) {
         if (null != hierarchicalQuerySegment.getStartWith()) {
             columnSegments.addAll(ExpressionExtractor.extractColumns(hierarchicalQuerySegment.getStartWith(), containsSubQuery));
         }

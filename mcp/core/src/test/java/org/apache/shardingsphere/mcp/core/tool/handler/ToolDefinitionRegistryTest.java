@@ -272,8 +272,7 @@ class ToolDefinitionRegistryTest {
     
     @Test
     void assertDispatchWithBlankRequiredTextArgument() {
-        MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class,
-                () -> dispatch("database_gateway_execute_query", Map.of("database", "logic_db", "sql", "   ")));
+        MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class, () -> dispatch("database_gateway_execute_query", Map.of("database", "logic_db", "sql", "   ")));
         assertThat(actual.getMessage(), is("sql is required."));
     }
     
@@ -284,8 +283,7 @@ class ToolDefinitionRegistryTest {
         assertThat(actual.getMessage(), is("database_gateway_execute_update execution_mode is required."));
         assertThat(actual.getToolName(), is("database_gateway_execute_update"));
         assertThat(actual.getAllowedValues(), is(List.of("execute", "preview")));
-        assertThat(actual.getSuggestedArguments(), is(Map.of("database", "logic_db", "schema", "public",
-                "sql", "UPDATE orders SET status = 'PAID' WHERE order_id = 1", "execution_mode", "preview")));
+        assertThat(actual.getSuggestedArguments(), is(Map.of("database", "logic_db", "schema", "public", "sql", "UPDATE orders SET status = 'PAID' WHERE order_id = 1", "execution_mode", "preview")));
     }
     
     @Test
@@ -404,8 +402,7 @@ class ToolDefinitionRegistryTest {
         try (MockedStatic<ShardingSphereServiceLoader> mocked = mockStatic(ShardingSphereServiceLoader.class)) {
             mocked.when(() -> ShardingSphereServiceLoader.getServiceInstances(MCPHandlerProvider.class)).thenReturn(Collections.emptyList());
             Class<?> registryClass = assertDoesNotThrow(() -> Class.forName(ToolDefinitionRegistry.class.getName(), false, createIsolatedToolDefinitionRegistryClassLoader()));
-            InvocationTargetException actual = assertThrows(InvocationTargetException.class,
-                    () -> Plugins.getMemberAccessor().invoke(registryClass.getMethod("getSupportedToolDescriptors"), null));
+            InvocationTargetException actual = assertThrows(InvocationTargetException.class, () -> Plugins.getMemberAccessor().invoke(registryClass.getMethod("getSupportedToolDescriptors"), null));
             assertThat(actual.getCause().getClass(), is(ExceptionInInitializerError.class));
             Throwable actualCause = actual.getCause().getCause();
             assertThat(actualCause.getClass(), is(IllegalStateException.class));

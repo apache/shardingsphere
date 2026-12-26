@@ -55,8 +55,7 @@ class EncryptWithClauseSupportedCheckerTest {
     
     @Test
     void assertCheckWithoutEncryptTable() {
-        assertDoesNotThrow(() -> new EncryptWithClauseSupportedChecker()
-                .check(EncryptGeneratorFixtureBuilder.createEncryptRule(), null, null, mockSelectStatementContext("t_order_plain")));
+        assertDoesNotThrow(() -> new EncryptWithClauseSupportedChecker().check(EncryptGeneratorFixtureBuilder.createEncryptRule(), null, null, mockSelectStatementContext("t_order_plain")));
     }
     
     @Test

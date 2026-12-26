@@ -63,8 +63,7 @@ class ShadowRuleTest {
     }
     
     private Collection<ShadowDataSourceConfiguration> createDataSources() {
-        return Arrays.asList(new ShadowDataSourceConfiguration("foo_ds_0", "prod_ds_0", "shadow_ds_0"),
-                new ShadowDataSourceConfiguration("foo_ds_1", "prod_ds_1", "shadow_ds_1"));
+        return Arrays.asList(new ShadowDataSourceConfiguration("foo_ds_0", "prod_ds_0", "shadow_ds_0"), new ShadowDataSourceConfiguration("foo_ds_1", "prod_ds_1", "shadow_ds_1"));
     }
     
     private Map<String, ShadowTableConfiguration> createTables() {

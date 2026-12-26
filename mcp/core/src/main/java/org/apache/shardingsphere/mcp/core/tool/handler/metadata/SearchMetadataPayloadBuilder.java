@@ -51,8 +51,7 @@ public final class SearchMetadataPayloadBuilder {
      * @param toolName search metadata tool name
      * @return search metadata payload metadata
      */
-    public static Map<String, Object> build(final MCPFeatureRequestContext requestContext, final MetadataSearchRequest request,
-                                            final MetadataSearchResult searchResult, final String toolName) {
+    public static Map<String, Object> build(final MCPFeatureRequestContext requestContext, final MetadataSearchRequest request, final MetadataSearchResult searchResult, final String toolName) {
         Map<String, Object> result = new LinkedHashMap<>(8, 1F);
         result.put(MCPPayloadFieldNames.SUMMARY, createSummary(searchResult));
         result.put("search_context", searchResult.getSearchContext());
@@ -191,7 +190,7 @@ public final class SearchMetadataPayloadBuilder {
     }
     
     private static void addDimensionIfAmbiguous(final List<String> dimensions, final String dimension, final Set<String> values) {
-        if (1 < values.size()) {
+        if (values.size() > 1) {
             dimensions.add(dimension);
         }
     }

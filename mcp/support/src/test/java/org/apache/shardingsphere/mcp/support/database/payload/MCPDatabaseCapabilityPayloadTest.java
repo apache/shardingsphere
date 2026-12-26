@@ -74,8 +74,6 @@ class MCPDatabaseCapabilityPayloadTest {
     }
     
     private static Stream<Arguments> assertToPayloadArguments() {
-        return Stream.of(
-                Arguments.of("supported", true),
-                Arguments.of("unsupported", false));
+        return Stream.of(Arguments.of("supported", true), Arguments.of("unsupported", false));
     }
 }

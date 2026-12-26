@@ -285,7 +285,7 @@ class CDCChannelInboundHandlerTest {
         when(context.channel()).thenReturn(channelMock);
         when(context.writeAndFlush(any())).thenReturn(mock(ChannelFuture.class));
         handler.channelRead(context, createLoginRequest(Hashing.sha256().hashBytes("root".getBytes()).toString().toUpperCase()));
-        verify(context).writeAndFlush(argThat(argument -> ((CDCResponse) argument).getStatus() == Status.SUCCEED));
+        verify(context).writeAndFlush(argThat(argument -> Status.SUCCEED == ((CDCResponse) argument).getStatus()));
         verify(attribute).set(any(CDCConnectionContext.class));
     }
     

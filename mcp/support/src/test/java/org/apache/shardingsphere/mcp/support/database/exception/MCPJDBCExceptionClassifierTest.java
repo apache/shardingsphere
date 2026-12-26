@@ -43,8 +43,7 @@ class MCPJDBCExceptionClassifierTest {
     
     @Test
     void assertClassifyCauseChain() {
-        assertThat(MCPJDBCExceptionClassifier.classify(new IllegalStateException(new SQLException("missing table", "42P01"))),
-                is(MCPJDBCErrorCategory.OBJECT_NOT_VISIBLE));
+        assertThat(MCPJDBCExceptionClassifier.classify(new IllegalStateException(new SQLException("missing table", "42P01"))), is(MCPJDBCErrorCategory.OBJECT_NOT_VISIBLE));
     }
     
     @Test
@@ -77,15 +76,13 @@ class MCPJDBCExceptionClassifierTest {
     
     @Test
     void assertClassifyClassifiedQueryFailure() {
-        MCPDatabaseQueryFailedException cause = new MCPDatabaseQueryFailedException(
-                MCPJDBCErrorCategory.AUTHORIZATION, new SQLSyntaxErrorException("access denied", "42000", 1044));
+        MCPDatabaseQueryFailedException cause = new MCPDatabaseQueryFailedException(MCPJDBCErrorCategory.AUTHORIZATION, new SQLSyntaxErrorException("access denied", "42000", 1044));
         assertThat(MCPJDBCExceptionClassifier.classify(cause), is(MCPJDBCErrorCategory.AUTHORIZATION));
     }
     
     @Test
     void assertClassifyDatabaseSyntaxFailure() {
-        assertThat(MCPJDBCExceptionClassifier.classify(new MCPDatabaseSQLSyntaxException(new SQLException("syntax error", "42000", 1064))),
-                is(MCPJDBCErrorCategory.SYNTAX));
+        assertThat(MCPJDBCExceptionClassifier.classify(new MCPDatabaseSQLSyntaxException(new SQLException("syntax error", "42000", 1064))), is(MCPJDBCErrorCategory.SYNTAX));
     }
     
     @Test
@@ -95,14 +92,12 @@ class MCPJDBCExceptionClassifierTest {
     
     @Test
     void assertClassifyDialectBeforePortableAuthentication() {
-        assertThat(MCPJDBCExceptionClassifier.classify("Firebird", new SQLInvalidAuthorizationSpecException("permission denied", "28000", 335544352)),
-                is(MCPJDBCErrorCategory.AUTHORIZATION));
+        assertThat(MCPJDBCExceptionClassifier.classify("Firebird", new SQLInvalidAuthorizationSpecException("permission denied", "28000", 335544352)), is(MCPJDBCErrorCategory.AUTHORIZATION));
     }
     
     @Test
     void assertClassifyAmbiguousDialectError() {
-        assertThat(MCPJDBCExceptionClassifier.classify("MySQL", new SQLSyntaxErrorException("ambiguous", "42000", 1055)),
-                is(MCPJDBCErrorCategory.QUERY_FAILED));
+        assertThat(MCPJDBCExceptionClassifier.classify("MySQL", new SQLSyntaxErrorException("ambiguous", "42000", 1055)), is(MCPJDBCErrorCategory.QUERY_FAILED));
     }
     
     @ParameterizedTest(name = "{0}")

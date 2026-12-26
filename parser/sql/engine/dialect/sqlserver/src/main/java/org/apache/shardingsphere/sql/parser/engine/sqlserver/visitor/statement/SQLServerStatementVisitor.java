@@ -894,8 +894,7 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
         } else {
             fullMethodName = ctx.alias().getText() + "." + ctx.columnName().getText() + "." + ctx.xmlMethodName().getText();
         }
-        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
-                fullMethodName, getOriginalText(ctx));
+        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), fullMethodName, getOriginalText(ctx));
         if (null == ctx.alias()) {
             OwnerSegment owner = new OwnerSegment(ctx.columnName().getStart().getStartIndex(), ctx.columnName().getStop().getStopIndex(), new IdentifierValue(ctx.columnName().getText()));
             result.setOwner(owner);
@@ -1202,10 +1201,10 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
         result.setStartIndex(ctx.start.getStartIndex());
         result.setStopIndex(ctx.stop.getStartIndex());
         List<TerminalNode> numbers = ctx.NUMBER_();
-        if (numbers.size() == 1) {
+        if (1 == numbers.size()) {
             result.setPrecision(Integer.parseInt(numbers.get(0).getText()));
         }
-        if (numbers.size() == 2) {
+        if (2 == numbers.size()) {
             result.setPrecision(Integer.parseInt(numbers.get(0).getText()));
             result.setScale(Integer.parseInt(numbers.get(1).getText()));
         }
@@ -1214,8 +1213,7 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     
     @Override
     public final ASTNode visitViewName(final ViewNameContext ctx) {
-        SimpleTableSegment result = new SimpleTableSegment(new TableNameSegment(ctx.name().getStart().getStartIndex(),
-                ctx.name().getStop().getStopIndex(), (IdentifierValue) visit(ctx.name())));
+        SimpleTableSegment result = new SimpleTableSegment(new TableNameSegment(ctx.name().getStart().getStartIndex(), ctx.name().getStop().getStopIndex(), (IdentifierValue) visit(ctx.name())));
         OwnerContext owner = ctx.owner();
         if (null != owner) {
             result.setOwner(new OwnerSegment(owner.getStart().getStartIndex(), owner.getStop().getStopIndex(), (IdentifierValue) visit(owner.identifier())));
@@ -1609,10 +1607,7 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     
     @Override
     public ASTNode visitInsertExecClause(final InsertExecClauseContext ctx) {
-        return InsertStatement.builder().databaseType(databaseType)
-                .insertColumns(createInsertColumns(ctx.columnNames(), ctx.start.getStartIndex()))
-                .exec((ExecSegment) visit(ctx.exec()))
-                .build();
+        return InsertStatement.builder().databaseType(databaseType).insertColumns(createInsertColumns(ctx.columnNames(), ctx.start.getStartIndex())).exec((ExecSegment) visit(ctx.exec())).build();
     }
     
     @Override
@@ -2163,8 +2158,8 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     @Override
     public ASTNode visitPivotValueList(final PivotValueListContext ctx) {
         CollectionValue<ExpressionSegment> result = new CollectionValue<>();
-        for (PivotValueContext pivotValueContext : ctx.pivotValue()) {
-            result.getValue().add((ExpressionSegment) visit(pivotValueContext));
+        for (PivotValueContext each : ctx.pivotValue()) {
+            result.getValue().add((ExpressionSegment) visit(each));
         }
         return result;
     }
@@ -2252,8 +2247,8 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
         List<IndexSegment> indexSegments = null;
         if (null != ctx.indexName() && !ctx.indexName().isEmpty()) {
             indexSegments = new LinkedList<>();
-            for (IndexNameContext indexNameContext : ctx.indexName()) {
-                indexSegments.add((IndexSegment) visit(indexNameContext));
+            for (IndexNameContext each : ctx.indexName()) {
+                indexSegments.add((IndexSegment) visit(each));
             }
         }
         return new SQLServerUpdateStatisticsStatement(databaseType, null == ctx.tableName() ? null : (SimpleTableSegment) visit(ctx.tableName()),
@@ -2292,8 +2287,8 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
             result.setStrategy(SampleStrategy.RESAMPLE);
             if (null != ctx.NUMBER_()) {
                 List<String> partitions = new LinkedList<>();
-                for (TerminalNode terminalNode : ctx.NUMBER_()) {
-                    partitions.add(terminalNode.getText());
+                for (TerminalNode each : ctx.NUMBER_()) {
+                    partitions.add(each.getText());
                 }
                 result.setPartitions(partitions);
             }
@@ -2307,25 +2302,25 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     @Override
     public ASTNode visitStatisticsOptions(final StatisticsOptionsContext ctx) {
         StatisticsOptionSegment result = new StatisticsOptionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
-        for (StatisticsOptionContext option : ctx.statisticsOption()) {
-            if (null != option.ALL()) {
+        for (StatisticsOptionContext each : ctx.statisticsOption()) {
+            if (null != each.ALL()) {
                 result.setStatisticsDimension(StatisticsDimension.ALL);
-            } else if (null != option.COLUMNS()) {
+            } else if (null != each.COLUMNS()) {
                 result.setStatisticsDimension(StatisticsDimension.COLUMNS);
-            } else if (null != option.INDEX()) {
+            } else if (null != each.INDEX()) {
                 result.setStatisticsDimension(StatisticsDimension.INDEX);
             }
-            if (null != option.NORECOMPUTE()) {
+            if (null != each.NORECOMPUTE()) {
                 result.setNoRecompute(true);
             }
-            if (null != option.INCREMENTAL()) {
-                result.setIncremental(null != option.ON());
+            if (null != each.INCREMENTAL()) {
+                result.setIncremental(null != each.ON());
             }
-            if (null != option.MAXDOP()) {
-                result.setMaxDegreeOfParallelism(option.NUMBER_().getText());
+            if (null != each.MAXDOP()) {
+                result.setMaxDegreeOfParallelism(each.NUMBER_().getText());
             }
-            if (null != option.AUTO_DROP()) {
-                result.setAutoDrop(null != option.ON());
+            if (null != each.AUTO_DROP()) {
+                result.setAutoDrop(null != each.ON());
             }
         }
         return result;

@@ -105,8 +105,7 @@ public final class ShardingTableBroadcastRouteEngine implements ShardingRouteEng
         if (!shardingRuleTableNames.isEmpty()) {
             return shardingRuleTableNames;
         }
-        return sqlStatement.getAttributes().findAttribute(IndexSQLStatementAttribute.class)
-                .map(optional -> getTableNames(database, optional.getIndexes())).orElse(Collections.emptyList());
+        return sqlStatement.getAttributes().findAttribute(IndexSQLStatementAttribute.class).map(optional -> getTableNames(database, optional.getIndexes())).orElse(Collections.emptyList());
     }
     
     private Collection<String> getTableNames(final ShardingSphereDatabase database, final Collection<IndexSegment> indexes) {

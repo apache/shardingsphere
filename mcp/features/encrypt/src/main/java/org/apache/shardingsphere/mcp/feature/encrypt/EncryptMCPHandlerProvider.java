@@ -56,7 +56,6 @@ public final class EncryptMCPHandlerProvider implements MCPWorkflowDefinitionPro
     @Override
     public Collection<WorkflowRuntimeDefinition> getWorkflowDefinitions() {
         EncryptWorkflowValidationService validationService = new EncryptWorkflowValidationService();
-        return List.of(new WorkflowRuntimeDefinition(EncryptFeatureDefinition.WORKFLOW_KIND,
-                validationService, new EncryptWorkflowApplyArtifactValidator()));
+        return List.of(new WorkflowRuntimeDefinition(EncryptFeatureDefinition.WORKFLOW_KIND, validationService, new EncryptWorkflowApplyArtifactValidator()));
     }
 }

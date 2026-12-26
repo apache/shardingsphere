@@ -150,14 +150,9 @@ class EtcdRepositoryTest {
     
     @Test
     void assertGetChildrenKeys() {
-        io.etcd.jetcd.api.KeyValue keyValue1 = io.etcd.jetcd.api.KeyValue.newBuilder()
-                .setKey(ByteString.copyFromUtf8("/key/key1/key1-1"))
-                .setValue(ByteString.copyFromUtf8("value1")).build();
-        io.etcd.jetcd.api.KeyValue keyValue2 = io.etcd.jetcd.api.KeyValue.newBuilder()
-                .setKey(ByteString.copyFromUtf8("/key/key2"))
-                .setValue(ByteString.copyFromUtf8("value3")).build();
-        List<KeyValue> keyValues = Arrays.asList(new KeyValue(keyValue1, ByteSequence.EMPTY), new KeyValue(keyValue2, ByteSequence.EMPTY),
-                new KeyValue(keyValue1, ByteSequence.EMPTY));
+        io.etcd.jetcd.api.KeyValue keyValue1 = io.etcd.jetcd.api.KeyValue.newBuilder().setKey(ByteString.copyFromUtf8("/key/key1/key1-1")).setValue(ByteString.copyFromUtf8("value1")).build();
+        io.etcd.jetcd.api.KeyValue keyValue2 = io.etcd.jetcd.api.KeyValue.newBuilder().setKey(ByteString.copyFromUtf8("/key/key2")).setValue(ByteString.copyFromUtf8("value3")).build();
+        List<KeyValue> keyValues = Arrays.asList(new KeyValue(keyValue1, ByteSequence.EMPTY), new KeyValue(keyValue2, ByteSequence.EMPTY), new KeyValue(keyValue1, ByteSequence.EMPTY));
         when(getResponse.getKvs()).thenReturn(keyValues);
         List<String> actual = repository.getChildrenKeys("/key");
         assertThat(actual.size(), is(2));
@@ -288,10 +283,7 @@ class EtcdRepositoryTest {
     private WatchResponse buildWatchResponse(final WatchEvent.EventType eventType, final long version) {
         WatchResponse result = new WatchResponse(mock(io.etcd.jetcd.api.WatchResponse.class), ByteSequence.EMPTY);
         List<WatchEvent> events = new LinkedList<>();
-        io.etcd.jetcd.api.KeyValue keyValue1 = io.etcd.jetcd.api.KeyValue.newBuilder()
-                .setKey(ByteString.copyFromUtf8("key1"))
-                .setValue(ByteString.copyFromUtf8("value1"))
-                .setVersion(version).build();
+        io.etcd.jetcd.api.KeyValue keyValue1 = io.etcd.jetcd.api.KeyValue.newBuilder().setKey(ByteString.copyFromUtf8("key1")).setValue(ByteString.copyFromUtf8("value1")).setVersion(version).build();
         KeyValue keyValue = new KeyValue(keyValue1, ByteSequence.EMPTY);
         events.add(new WatchEvent(keyValue, mock(KeyValue.class), eventType));
         Plugins.getMemberAccessor().set(WatchResponse.class.getDeclaredField("events"), result, events);

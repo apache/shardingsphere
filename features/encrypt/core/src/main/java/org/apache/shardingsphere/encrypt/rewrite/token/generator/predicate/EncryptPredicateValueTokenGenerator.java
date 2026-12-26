@@ -72,8 +72,7 @@ public final class EncryptPredicateValueTokenGenerator implements CollectionSQLT
     @Override
     public Collection<SQLToken> generateSQLTokens(final SQLStatementContext sqlStatementContext) {
         Collection<SQLToken> result = new LinkedHashSet<>(encryptConditions.size(), 1F);
-        String schemaName = sqlStatementContext.getTablesContext().getSchemaName()
-                .orElseGet(database::getDefaultSchemaName);
+        String schemaName = sqlStatementContext.getTablesContext().getSchemaName().orElseGet(database::getDefaultSchemaName);
         for (EncryptCondition each : encryptConditions) {
             Optional<EncryptTable> encryptTable = rule.findEncryptTable(each.getTableName());
             encryptTable.flatMap(optional -> generateSQLToken(schemaName, optional, each)).ifPresent(result::add);
@@ -100,8 +99,7 @@ public final class EncryptPredicateValueTokenGenerator implements CollectionSQLT
                                              final Map<Integer, Object> indexValues, final Collection<Integer> parameterMarkerIndexes) {
         if (encryptCondition.getExpressionSegment() instanceof FunctionSegment) {
             FunctionSegment functionSegment = (FunctionSegment) encryptCondition.getExpressionSegment();
-            return new EncryptPredicateFunctionRightValueToken(startIndex, stopIndex,
-                    functionSegment.getFunctionName(), functionSegment.getParameters(), indexValues, parameterMarkerIndexes);
+            return new EncryptPredicateFunctionRightValueToken(startIndex, stopIndex, functionSegment.getFunctionName(), functionSegment.getParameters(), indexValues, parameterMarkerIndexes);
         }
         return new EncryptPredicateEqualRightValueToken(startIndex, stopIndex, indexValues, parameterMarkerIndexes);
     }

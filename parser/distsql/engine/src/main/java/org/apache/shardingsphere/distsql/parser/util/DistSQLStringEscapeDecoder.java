@@ -49,7 +49,7 @@ public final class DistSQLStringEscapeDecoder {
             }
             int backslashCount = backslashEndIndex - index;
             int backslashPairCount = backslashCount / 2;
-            while (0 < backslashPairCount--) {
+            while (backslashPairCount-- > 0) {
                 result.append('\\');
             }
             if (0 != backslashCount % 2) {

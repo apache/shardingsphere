@@ -114,8 +114,7 @@ class ShadowTest {
                 new OrderItem(8L, 4L, 8, "13800000001", "INSERT_TEST"),
                 new OrderItem(9L, 5L, 9, "13800000001", "INSERT_TEST"),
                 new OrderItem(10L, 5L, 10, "13800000001", "INSERT_TEST"))));
-        assertThat(addressRepository.selectAll(),
-                is(LongStream.range(1L, 11L).mapToObj(each -> new Address(each, "address_test_" + each)).collect(Collectors.toList())));
+        assertThat(addressRepository.selectAll(), is(LongStream.range(1L, 11L).mapToObj(each -> new Address(each, "address_test_" + each)).collect(Collectors.toList())));
     }
     
     private Collection<Long> insertData() throws SQLException {

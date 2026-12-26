@@ -53,8 +53,7 @@ public final class MCPToolDescriptorCatalogValidator {
         Collection<MCPToolRuntimeDescriptor> runtimeDescriptors = catalog.getShardingSphereDescriptors().getToolRuntimeDescriptors();
         validateToolRuntimeDescriptors(runtimeDescriptors);
         Map<String, MCPToolDescriptor> registered = new LinkedHashMap<>(descriptors.size(), 1F);
-        Map<String, MCPToolRuntimeDescriptor> runtimes = runtimeDescriptors.stream()
-                .collect(Collectors.toMap(MCPToolRuntimeDescriptor::getToolName, each -> each));
+        Map<String, MCPToolRuntimeDescriptor> runtimes = runtimeDescriptors.stream().collect(Collectors.toMap(MCPToolRuntimeDescriptor::getToolName, each -> each));
         Set<String> resourceIdentifiers = catalog.getProtocolDescriptors().getAllResourceDescriptors().stream().map(MCPResourceDescriptor::getUriTemplate).collect(Collectors.toSet());
         Set<String> shardingSphereResourceIdentifiers = catalog.getShardingSphereDescriptors().getResourceMetadata().stream()
                 .map(ShardingSphereMCPResourceMetadata::getUriTemplate).collect(Collectors.toSet());
@@ -114,12 +113,10 @@ public final class MCPToolDescriptorCatalogValidator {
     }
     
     private static void validateSearchMetadataDescriptor(final MCPToolDescriptor descriptor) {
-        MCPToolDescriptorValidationUtils.validateRequiredOutputFields(descriptor,
-                List.of("response_mode", MCPPayloadFieldNames.ITEMS, "count", "search_context", "total_match_count"));
+        MCPToolDescriptorValidationUtils.validateRequiredOutputFields(descriptor, List.of("response_mode", MCPPayloadFieldNames.ITEMS, "count", "search_context", "total_match_count"));
         Map<?, ?> properties = (Map<?, ?>) descriptor.getOutputSchema().get("properties");
         Object items = properties.get(MCPPayloadFieldNames.ITEMS);
-        ShardingSpherePreconditions.checkState(items instanceof Map,
-                () -> new IllegalStateException("Tool `database_gateway_search_metadata` outputSchema property `items` must be an object."));
+        ShardingSpherePreconditions.checkState(items instanceof Map, () -> new IllegalStateException("Tool `database_gateway_search_metadata` outputSchema property `items` must be an object."));
         Object itemSchema = ((Map<?, ?>) items).get("items");
         ShardingSpherePreconditions.checkState(itemSchema instanceof Map,
                 () -> new IllegalStateException("Tool `database_gateway_search_metadata` outputSchema property `items.items` must be an object."));

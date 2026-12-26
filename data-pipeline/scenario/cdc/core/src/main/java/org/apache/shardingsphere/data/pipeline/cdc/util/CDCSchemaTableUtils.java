@@ -80,8 +80,7 @@ public final class CDCSchemaTableUtils {
                 IdentifierValue tableName = new IdentifierValue(each.getTable());
                 ShardingSphereTable matchedTable = schema.getTable(tableName);
                 ShardingSpherePreconditions.checkNotNull(matchedTable, () -> new TableNotFoundException(each.getTable()));
-                result.computeIfAbsent(schema.getName(), ignored -> new HashSet<>())
-                        .add(QuoteCharacter.NONE == tableName.getQuoteCharacter() ? each.getTable() : matchedTable.getName());
+                result.computeIfAbsent(schema.getName(), ignored -> new HashSet<>()).add(QuoteCharacter.NONE == tableName.getQuoteCharacter() ? each.getTable() : matchedTable.getName());
             }
         }
         return result;
@@ -93,9 +92,9 @@ public final class CDCSchemaTableUtils {
     
     private static Map<String, Set<String>> parseTableExpressionWithAllTables(final ShardingSphereDatabase database, final Collection<String> systemSchemas) {
         Map<String, Set<String>> result = new HashMap<>(database.getAllSchemas().size(), 1F);
-        for (ShardingSphereSchema schema : database.getAllSchemas()) {
-            if (!systemSchemas.contains(schema.getName())) {
-                schema.getAllTables().forEach(each -> result.computeIfAbsent(schema.getName(), ignored -> new HashSet<>()).add(each.getName()));
+        for (ShardingSphereSchema each : database.getAllSchemas()) {
+            if (!systemSchemas.contains(each.getName())) {
+                each.getAllTables().forEach(table -> result.computeIfAbsent(each.getName(), ignored -> new HashSet<>()).add(table.getName()));
             }
         }
         return result;
@@ -104,13 +103,13 @@ public final class CDCSchemaTableUtils {
     private static Map<String, Set<String>> parseTableExpressionWithAllSchema(final ShardingSphereDatabase database, final Collection<String> systemSchemas, final SchemaTable table) {
         Map<String, Set<String>> result = new HashMap<>(database.getAllSchemas().size(), 1F);
         IdentifierValue tableName = new IdentifierValue(table.getTable());
-        for (ShardingSphereSchema schema : database.getAllSchemas()) {
-            if (!systemSchemas.contains(schema.getName())) {
+        for (ShardingSphereSchema each : database.getAllSchemas()) {
+            if (!systemSchemas.contains(each.getName())) {
                 ShardingSphereTable matchedTable = QuoteCharacter.NONE == tableName.getQuoteCharacter()
-                        ? schema.getAllTables().stream().filter(each -> each.getName().equals(table.getTable())).findFirst().orElse(null)
-                        : schema.getTable(tableName);
+                        ? each.getAllTables().stream().filter(candidate -> candidate.getName().equals(table.getTable())).findFirst().orElse(null)
+                        : each.getTable(tableName);
                 if (null != matchedTable) {
-                    result.computeIfAbsent(schema.getName(), ignored -> new HashSet<>()).add(matchedTable.getName());
+                    result.computeIfAbsent(each.getName(), ignored -> new HashSet<>()).add(matchedTable.getName());
                 }
             }
         }

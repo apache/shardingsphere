@@ -90,12 +90,9 @@ public final class PipelineJobDataSourcePreparer {
         }
     }
     
-    private void executeCreateSchema(final PipelineDataSourceManager dataSourceManager,
-                                     final PipelineDataSourceConfiguration targetDataSourceConfig, final String sql) throws SQLException {
+    private void executeCreateSchema(final PipelineDataSourceManager dataSourceManager, final PipelineDataSourceConfiguration targetDataSourceConfig, final String sql) throws SQLException {
         log.info("Prepare target schemas SQL: {}", sql);
-        try (
-                Connection connection = dataSourceManager.getDataSource(targetDataSourceConfig).getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSourceManager.getDataSource(targetDataSourceConfig).getConnection(); Statement statement = connection.createStatement()) {
             statement.execute(sql);
         } catch (final SQLException ex) {
             if (DatabaseTypedSPILoader.findService(DialectPipelineJobDataSourcePrepareOption.class, databaseType)
@@ -116,9 +113,7 @@ public final class PipelineJobDataSourcePreparer {
         long startTimeMillis = System.currentTimeMillis();
         PipelineDataSourceManager dataSourceManager = param.getDataSourceManager();
         for (CreateTableConfiguration each : param.getCreateTableConfigurations()) {
-            try (
-                    Connection targetConnection = dataSourceManager.getDataSource(each.getTargetDataSourceConfig()).getConnection();
-                    Statement statement = targetConnection.createStatement()) {
+            try (Connection targetConnection = dataSourceManager.getDataSource(each.getTargetDataSourceConfig()).getConnection(); Statement statement = targetConnection.createStatement()) {
                 List<String> createTargetTableSQL = getCreateTargetTableSQL(each, dataSourceManager);
                 for (String sql : createTargetTableSQL) {
                     ShardingSphereMetaData metaData = ((ShardingSphereConnection) targetConnection).getContextManager().getMetaDataContexts().getMetaData();

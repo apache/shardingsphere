@@ -93,8 +93,7 @@ class ShardingSQLRouterIT {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getTestArguments")
-    void assertRoute(final String name, final String sql, final List<Object> params, final Set<String> expectedRouteUnits,
-                     final List<Set<String>> expectedOriginalDataNodes) {
+    void assertRoute(final String name, final String sql, final List<Object> params, final Set<String> expectedRouteUnits, final List<Set<String>> expectedOriginalDataNodes) {
         RouteContext actual = route(sql, params);
         assertThat(getRouteUnitSignatures(actual), is(expectedRouteUnits));
         assertThat(getOriginalDataNodeSignatures(actual), is(expectedOriginalDataNodes));

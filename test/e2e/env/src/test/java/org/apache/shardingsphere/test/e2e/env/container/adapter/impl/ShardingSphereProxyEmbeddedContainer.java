@@ -147,14 +147,14 @@ public final class ShardingSphereProxyEmbeddedContainer implements EmbeddedE2ECo
         Map<String, String> networkAliasAndHostLinkMap = getNetworkAliasAndHostLinkMap();
         Map<String, String> storageConnectionInfoMap = getStorageConnectionInfoMap();
         Path result = createTempDirectory().toPath();
-        for (Entry<String, String> each : config.getMountedResources().entrySet()) {
-            File file = new File(Objects.requireNonNull(ShardingSphereProxyEmbeddedContainer.class.getResource(each.getKey())).getFile());
+        for (Entry<String, String> entry : config.getMountedResources().entrySet()) {
+            File file = new File(Objects.requireNonNull(ShardingSphereProxyEmbeddedContainer.class.getResource(entry.getKey())).getFile());
             if (file.isDirectory()) {
-                writeDirectoryToTempFile(each.getKey(), file, networkAliasAndHostLinkMap, storageConnectionInfoMap, result);
+                writeDirectoryToTempFile(entry.getKey(), file, networkAliasAndHostLinkMap, storageConnectionInfoMap, result);
             } else {
                 String content = IOUtils.toString(Files.newInputStream(file.toPath()), StandardCharsets.UTF_8);
                 content = replaceContent(networkAliasAndHostLinkMap, storageConnectionInfoMap, content);
-                writeToTempFile(each.getKey(), file, result, content);
+                writeToTempFile(entry.getKey(), file, result, content);
             }
         }
         return result;

@@ -337,7 +337,7 @@ public final class TableExtractor {
         }
         if (expressionSegment instanceof FunctionSegment) {
             extractTablesFromExpressions(((FunctionSegment) expressionSegment).getParameters(), tableScope);
-            ((FunctionSegment) expressionSegment).getFilter().ifPresent(filter -> extractTablesFromExpression(filter, tableScope));
+            ((FunctionSegment) expressionSegment).getFilter().ifPresent(optional -> extractTablesFromExpression(optional, tableScope));
         }
         if (expressionSegment instanceof AggregationProjectionSegment) {
             extractTablesFromExpressions(((AggregationProjectionSegment) expressionSegment).getParameters(), tableScope);
@@ -438,7 +438,7 @@ public final class TableExtractor {
         if (deleteStatement.getWhere().isPresent()) {
             extractTablesFromExpression(deleteStatement.getWhere().get().getExpr(), tableScope);
         }
-        deleteStatement.getWith().ifPresent(with -> extractTablesFromCTEs(with.getCommonTableExpressions(), tableScope));
+        deleteStatement.getWith().ifPresent(optional -> extractTablesFromCTEs(optional.getCommonTableExpressions(), tableScope));
     }
     
     /**
@@ -466,7 +466,7 @@ public final class TableExtractor {
             SelectStatement selectStatement = insertStatement.getInsertSelect().get().getSelect();
             extractTablesFromSelect(selectStatement, selectStatement.getFrom().orElse(null), tableScope);
         }
-        insertStatement.getWith().ifPresent(with -> extractTablesFromCTEs(with.getCommonTableExpressions(), tableScope));
+        insertStatement.getWith().ifPresent(optional -> extractTablesFromCTEs(optional.getCommonTableExpressions(), tableScope));
     }
     
     private void extractTablesFromAssignmentItems(final Collection<ColumnAssignmentSegment> assignmentItems, final TableScope tableScope) {
@@ -508,7 +508,7 @@ public final class TableExtractor {
         if (updateStatement.getWhere().isPresent()) {
             extractTablesFromExpression(updateStatement.getWhere().get().getExpr(), tableScope);
         }
-        updateStatement.getWith().ifPresent(with -> extractTablesFromCTEs(with.getCommonTableExpressions(), tableScope));
+        updateStatement.getWith().ifPresent(optional -> extractTablesFromCTEs(optional.getCommonTableExpressions(), tableScope));
     }
     
     /**

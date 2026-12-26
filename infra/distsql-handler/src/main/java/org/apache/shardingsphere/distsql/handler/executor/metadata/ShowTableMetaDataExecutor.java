@@ -51,8 +51,8 @@ public final class ShowTableMetaDataExecutor implements DistSQLQueryExecutor<Sho
     
     @Override
     public Collection<LocalDataQueryResultRow> getRows(final ShowTableMetaDataStatement sqlStatement, final ContextManager contextManager) {
-        return database.findDefaultSchema().map(schema -> sqlStatement.getTableNames().stream()
-                .filter(schema::containsTable).map(each -> buildTableRows(database.getName(), schema, each)).flatMap(Collection::stream).collect(Collectors.toList()))
+        return database.findDefaultSchema().map(optional -> sqlStatement.getTableNames().stream()
+                .filter(optional::containsTable).map(each -> buildTableRows(database.getName(), optional, each)).flatMap(Collection::stream).collect(Collectors.toList()))
                 .orElseGet(Collections::emptyList);
     }
     

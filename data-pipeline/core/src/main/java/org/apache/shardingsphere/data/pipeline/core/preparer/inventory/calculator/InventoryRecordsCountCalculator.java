@@ -77,9 +77,7 @@ public final class InventoryRecordsCountCalculator {
     }
     
     private static long getEstimatedCount(final DataSource dataSource, final String estimatedCountSQL) throws SQLException {
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(estimatedCountSQL)) {
+        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(estimatedCountSQL)) {
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 return resultSet.next() ? resultSet.getLong(1) : 0;
             }
@@ -89,9 +87,7 @@ public final class InventoryRecordsCountCalculator {
     private static long getCount(final DataSource dataSource, final String countSQL) throws SQLException {
         long startTimeMillis = System.currentTimeMillis();
         long result;
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(countSQL)) {
+        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(countSQL)) {
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 resultSet.next();
                 result = resultSet.getLong(1);

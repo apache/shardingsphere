@@ -218,7 +218,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     }
     
     private void skipDescribe() {
-        while (packet.getCurrentItem() != FirebirdSQLInfoPacketType.DESCRIBE_END) {
+        while (FirebirdSQLInfoPacketType.DESCRIBE_END != packet.getCurrentItem()) {
             packet.nextItem();
         }
     }
@@ -229,7 +229,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         Collection<FirebirdSQLInfoPacketType> requestedItems = new LinkedList<>();
         while (packet.nextItem()) {
             requestedItems.add(packet.getCurrentItem());
-            if (packet.getCurrentItem() == FirebirdSQLInfoPacketType.DESCRIBE_END) {
+            if (FirebirdSQLInfoPacketType.DESCRIBE_END == packet.getCurrentItem()) {
                 Supplier<ShardingSphereDatabase> database = Suppliers.memoize(() -> ProxyContext.getInstance().getContextManager().getDatabase(connectionSession.getCurrentDatabaseName()));
                 Supplier<Optional<ShardingSphereSchema>> schema = Suppliers.memoize(() -> database.get().findDefaultSchema());
                 if (returnAll) {
@@ -317,15 +317,15 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
         Collection<Projection> result = new LinkedList<>();
         Optional<IdentifierValue> owner = projection.getOwner();
-        for (String tableName : getTableNames(sqlStatementContext)) {
-            if (sqlStatementContext instanceof SelectStatementContext && owner.isPresent() && !owner.get().getValue().equalsIgnoreCase(tableName)
-                    && !isAliasOf(owner.get().getValue(), tableName, sqlStatementContext)) {
+        for (String each : getTableNames(sqlStatementContext)) {
+            if (sqlStatementContext instanceof SelectStatementContext && owner.isPresent() && !owner.get().getValue().equalsIgnoreCase(each)
+                    && !isAliasOf(owner.get().getValue(), each, sqlStatementContext)) {
                 continue;
             }
-            ShardingSphereTable table = getTable(tableName, database, schema);
-            table.getAllColumns().forEach(each -> {
-                ColumnSegmentBoundInfo info = new ColumnSegmentBoundInfo(null, new IdentifierValue(table.getName()), new IdentifierValue(each.getName()), TableSourceType.PHYSICAL_TABLE);
-                result.add(new ColumnProjection(null, new IdentifierValue(each.getName()), null, sqlStatementContext.getSqlStatement().getDatabaseType(), null, null, info));
+            ShardingSphereTable table = getTable(each, database, schema);
+            table.getAllColumns().forEach(column -> {
+                ColumnSegmentBoundInfo info = new ColumnSegmentBoundInfo(null, new IdentifierValue(table.getName()), new IdentifierValue(column.getName()), TableSourceType.PHYSICAL_TABLE);
+                result.add(new ColumnProjection(null, new IdentifierValue(column.getName()), null, sqlStatementContext.getSqlStatement().getDatabaseType(), null, null, info));
             });
         }
         return result;
@@ -365,10 +365,10 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         Collection<ColumnSegment> affectedColumns = findAffectedColumns(sqlStatementContext);
         int parametersCount = sqlStatementContext.getSqlStatement().getParameterMarkers().size();
         int columnCount = 0;
-        for (ColumnSegment columnSegment : affectedColumns) {
-            ShardingSphereTable table = getTable(columnSegment.getColumnBoundInfo().getOriginalTable().getValue(), database, schema);
-            ShardingSphereColumn column = table.getColumn(columnSegment.getColumnBoundInfo().getOriginalColumn().getValue());
-            processColumn(describeColumns, requestedItems, table, column, columnSegment.getOwner().map(OwnerSegment::getIdentifier).orElse(null), columnSegment.getIdentifier(), ++columnCount);
+        for (ColumnSegment each : affectedColumns) {
+            ShardingSphereTable table = getTable(each.getColumnBoundInfo().getOriginalTable().getValue(), database, schema);
+            ShardingSphereColumn column = table.getColumn(each.getColumnBoundInfo().getOriginalColumn().getValue());
+            processColumn(describeColumns, requestedItems, table, column, each.getOwner().map(OwnerSegment::getIdentifier).orElse(null), each.getIdentifier(), ++columnCount);
         }
         for (int i = 0; i < parametersCount - affectedColumns.size(); i++) {
             processCustomColumn(null, null, null, 12, describeColumns, requestedItems, ++columnCount);
@@ -380,12 +380,12 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                                         final Collection<FirebirdSQLInfoPacketType> requestedItems) {
         Collection<String> tableNames = getTableNames(sqlStatementContext);
         Collection<String> affectedColumns = new LinkedList<>();
-        for (InsertValueContext context : sqlStatementContext.getInsertValueContexts()) {
-            affectedColumns.addAll(processInsertValueContext(sqlStatementContext, context));
+        for (InsertValueContext each : sqlStatementContext.getInsertValueContexts()) {
+            affectedColumns.addAll(processInsertValueContext(sqlStatementContext, each));
         }
         int columnCount = 0;
-        for (String tableName : tableNames) {
-            ShardingSphereTable table = getTable(tableName, database, schema);
+        for (String each : tableNames) {
+            ShardingSphereTable table = getTable(each, database, schema);
             for (String columnName : affectedColumns) {
                 ShardingSphereColumn column = table.getColumn(columnName);
                 processColumn(describeColumns, requestedItems, table, column, null, null, ++columnCount);
@@ -411,9 +411,9 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     private Collection<ColumnSegment> findAffectedColumns(final SQLStatementContext sqlStatementContext) {
         Collection<ColumnSegment> result = new LinkedList<>();
         if (sqlStatementContext instanceof UpdateStatementContext) {
-            for (ColumnAssignmentSegment segment : ((UpdateStatementContext) sqlStatementContext).getSqlStatement().getSetAssignment().getAssignments()) {
-                if (segment.getValue() instanceof ParameterMarkerExpressionSegment) {
-                    result.add(segment.getColumns().get(0));
+            for (ColumnAssignmentSegment each : ((UpdateStatementContext) sqlStatementContext).getSqlStatement().getSetAssignment().getAssignments()) {
+                if (each.getValue() instanceof ParameterMarkerExpressionSegment) {
+                    result.add(each.getColumns().get(0));
                 }
             }
         }
@@ -437,9 +437,9 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     }
     
     private void appendCombineWhereSegments(final SelectStatement selectStatement, final Collection<WhereSegment> whereSegments) {
-        selectStatement.getCombine().ifPresent(combine -> {
-            appendBranchWhereSegments(combine.getLeft().getSelect(), whereSegments);
-            appendBranchWhereSegments(combine.getRight().getSelect(), whereSegments);
+        selectStatement.getCombine().ifPresent(optional -> {
+            appendBranchWhereSegments(optional.getLeft().getSelect(), whereSegments);
+            appendBranchWhereSegments(optional.getRight().getSelect(), whereSegments);
         });
     }
     

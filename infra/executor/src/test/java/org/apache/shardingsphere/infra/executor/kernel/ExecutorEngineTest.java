@@ -115,8 +115,7 @@ class ExecutorEngineTest {
             return Collections.singletonList("succeed");
         };
         try {
-            assertThrows(UnknownSQLException.class,
-                    () -> executorEngine.execute(executionGroupContext, interruptingFirstCallback, blockingCallback, false));
+            assertThrows(UnknownSQLException.class, () -> executorEngine.execute(executionGroupContext, interruptingFirstCallback, blockingCallback, false));
         } finally {
             Thread.interrupted();
             neverReleased.countDown();

@@ -56,8 +56,7 @@ public final class MCPResponseMode {
     
     public static final String TERMINAL = "terminal";
     
-    private static final List<String> ALLOWED_MODES = List.of(
-            CATALOG, RUNTIME, GUIDANCE, LIST, DETAIL, SEARCH, QUERY, PREVIEW, EXECUTED, PLANNING, MANUAL_ONLY, VALIDATION, RECOVERY, TERMINAL);
+    private static final List<String> ALLOWED_MODES = List.of(CATALOG, RUNTIME, GUIDANCE, LIST, DETAIL, SEARCH, QUERY, PREVIEW, EXECUTED, PLANNING, MANUAL_ONLY, VALIDATION, RECOVERY, TERMINAL);
     
     /**
      * Judge whether a response mode is in the public contract.

@@ -92,8 +92,7 @@ public final class CommonTableExpressionSegmentBinder {
             return result;
         }
         if (recursive && segment.getAliasName().isPresent()) {
-            SimpleTableSegmentBinderContext recursiveTableBinderContext =
-                    new SimpleTableSegmentBinderContext(createRecursiveWithProjections(segment, binderContext), TableSourceType.TEMPORARY_TABLE);
+            SimpleTableSegmentBinderContext recursiveTableBinderContext = new SimpleTableSegmentBinderContext(createRecursiveWithProjections(segment, binderContext), TableSourceType.TEMPORARY_TABLE);
             tableBinderContexts.put(CaseInsensitiveString.of(segment.getAliasName().get()), recursiveTableBinderContext);
             if (cteNameShadowingSupported) {
                 binderContext.getExternalTableBinderContexts().removeAll(CaseInsensitiveString.of(segment.getAliasName().get()));
@@ -102,8 +101,7 @@ public final class CommonTableExpressionSegmentBinder {
         }
         SubqueryTableSegment subqueryTableSegment = new SubqueryTableSegment(segment.getStartIndex(), segment.getStopIndex(), segment.getSubquery());
         segment.getAliasSegment().ifPresent(subqueryTableSegment::setAlias);
-        SubqueryTableSegment boundSubquerySegment =
-                SubqueryTableSegmentBinder.bind(subqueryTableSegment, binderContext, LinkedHashMultimap.create(), tableBinderContexts, true);
+        SubqueryTableSegment boundSubquerySegment = SubqueryTableSegmentBinder.bind(subqueryTableSegment, binderContext, LinkedHashMultimap.create(), tableBinderContexts, true);
         CommonTableExpressionSegment result = new CommonTableExpressionSegment(segment.getStartIndex(), segment.getStopIndex(), boundSubquerySegment.getAliasSegment().orElse(null),
                 boundSubquerySegment.getSubquery(), null);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts =

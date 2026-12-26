@@ -122,7 +122,7 @@ public final class EncryptShowCreateViewMergedResult extends DecoratorMergedResu
             String actualColumn = encryptTable.getLogicColumnByCipherColumn(columnSegment.getIdentifier().getValue());
             StringBuilder result = new StringBuilder(actualColumn);
             Optional<IdentifierValue> alias = ((ColumnProjectionSegment) projectionSegment).getAlias();
-            alias.ifPresent(identifierValue -> result.append(" AS ").append(identifierValue.getQuoteCharacter().wrap(logicColumn)));
+            alias.ifPresent(optional -> result.append(" AS ").append(optional.getQuoteCharacter().wrap(logicColumn)));
             return Optional.of(result.toString());
         }
         if (isDerivedColumn(encryptView, columnName)) {

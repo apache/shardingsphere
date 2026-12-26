@@ -55,10 +55,6 @@ class MySQLInt8BinaryProtocolValueTest {
     }
     
     private static Stream<Arguments> writeArguments() {
-        return Stream.of(
-                Arguments.of("big-decimal", new BigDecimal("1"), 1L),
-                Arguments.of("integer", 1, 1L),
-                Arguments.of("big-integer", new BigInteger("1"), 1L),
-                Arguments.of("long", 1L, 1L));
+        return Stream.of(Arguments.of("big-decimal", new BigDecimal("1"), 1L), Arguments.of("integer", 1, 1L), Arguments.of("big-integer", new BigInteger("1"), 1L), Arguments.of("long", 1L, 1L));
     }
 }

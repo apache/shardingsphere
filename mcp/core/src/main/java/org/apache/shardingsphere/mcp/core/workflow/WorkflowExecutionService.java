@@ -123,8 +123,7 @@ public final class WorkflowExecutionService {
         }
     }
     
-    private Map<String, Object> checkApplyPreconditions(final String sessionId, final WorkflowContextSnapshot snapshot, final String executionMode,
-                                                        final List<String> approvedSteps) {
+    private Map<String, Object> checkApplyPreconditions(final String sessionId, final WorkflowContextSnapshot snapshot, final String executionMode, final List<String> approvedSteps) {
         if (!WorkflowLifecycleUtils.isOwnedBySession(sessionId, snapshot)) {
             return createRejectedResponse(snapshot, executionMode, WorkflowIssueCode.SESSION_OWNERSHIP_MISMATCH, "The workflow plan belongs to another MCP session.",
                     "Continue the workflow from the same session that created the plan.");
@@ -166,8 +165,7 @@ public final class WorkflowExecutionService {
         return WorkflowLifecycle.STEP_FAILED.equalsIgnoreCase(currentStep) || WorkflowLifecycle.STEP_VALIDATED.equalsIgnoreCase(currentStep);
     }
     
-    private Map<String, Object> createRejectedResponse(final WorkflowContextSnapshot snapshot, final String executionMode, final String issueCode, final String message,
-                                                       final String userAction) {
+    private Map<String, Object> createRejectedResponse(final WorkflowContextSnapshot snapshot, final String executionMode, final String issueCode, final String message, final String userAction) {
         return new WorkflowApplyResponseBuilder().buildFailureResponse(snapshot, executionMode,
                 List.of(new WorkflowIssue(issueCode, "error", WorkflowLifecycle.STEP_REVIEW, message, userAction, false, Map.of()).toMap()));
     }
@@ -191,8 +189,7 @@ public final class WorkflowExecutionService {
                 result.put("preview_artifacts", List.of());
             }
             result.put(MCPPayloadFieldNames.SUMMARY, "Workflow apply blocked invalid generated artifacts before approval.");
-            result.put(MCPPayloadFieldNames.NEXT_ACTIONS,
-                    MCPNextActionUtils.ordered(MCPNextActionUtils.stop("Fix generated workflow artifacts, then preview the workflow again.")));
+            result.put(MCPPayloadFieldNames.NEXT_ACTIONS, MCPNextActionUtils.ordered(MCPNextActionUtils.stop("Fix generated workflow artifacts, then preview the workflow again.")));
             return result;
         }
         return Map.of();
@@ -200,8 +197,7 @@ public final class WorkflowExecutionService {
     
     private Map<String, Object> previewApply(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot) {
         persistSnapshot(workflowSessionContext, snapshot, WorkflowLifecycle.STEP_REVIEW, WorkflowLifecycle.STATUS_PREVIEWED);
-        return new WorkflowApplyResponseBuilder().buildPreviewResponse(snapshot,
-                createExecutableArtifacts(snapshot), resolveApplyExecutionMode(snapshot));
+        return new WorkflowApplyResponseBuilder().buildPreviewResponse(snapshot, createExecutableArtifacts(snapshot), resolveApplyExecutionMode(snapshot));
     }
     
     private Map<String, Object> createPreviewSuggestedArguments(final WorkflowContextSnapshot snapshot) {
@@ -214,14 +210,12 @@ public final class WorkflowExecutionService {
                 : WorkflowLifecycle.EXECUTION_MODE_REVIEW_THEN_EXECUTE;
     }
     
-    private Map<String, Object> applyManualOnly(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot,
-                                                final WorkflowApplyOutcome applyOutcome) {
+    private Map<String, Object> applyManualOnly(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot, final WorkflowApplyOutcome applyOutcome) {
         persistSnapshot(workflowSessionContext, snapshot, WorkflowLifecycle.STEP_MANUAL_EXECUTION, WorkflowLifecycle.STATUS_AWAITING_MANUAL_EXECUTION);
         applyOutcome.addIssue(new WorkflowIssue(WorkflowIssueCode.MANUAL_EXECUTION_PENDING, "warning", WorkflowLifecycle.STEP_REVIEW,
                 "Artifacts are generated in manual-only mode and will not be executed automatically.",
                 "Execute artifacts manually and run validation afterwards.", true, Map.of()).toMap());
-        return applyOutcome.createResponse(WorkflowLifecycle.STATUS_AWAITING_MANUAL_EXECUTION, snapshot,
-                WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY, createArtifactPayload(snapshot));
+        return applyOutcome.createResponse(WorkflowLifecycle.STATUS_AWAITING_MANUAL_EXECUTION, snapshot, WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY, createArtifactPayload(snapshot));
     }
     
     private Map<String, Object> applyAutomatically(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade, final MCPFeatureExecutionFacade executionFacade,

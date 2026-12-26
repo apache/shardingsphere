@@ -41,8 +41,7 @@ public final class SearchMetadataToolService {
     
     private static final int LARGE_RESULT_THRESHOLD = 100;
     
-    private static final Map<String, Integer> OBJECT_TYPE_ORDERS = Map.of(
-            "database", 0, "schema", 1, "storage_unit", 2, "table", 3, "view", 4, "column", 5, "index", 6, "sequence", 7);
+    private static final Map<String, Integer> OBJECT_TYPE_ORDERS = Map.of("database", 0, "schema", 1, "storage_unit", 2, "table", 3, "view", 4, "column", 5, "index", 6, "sequence", 7);
     
     private final MetadataSearchCollector collector;
     

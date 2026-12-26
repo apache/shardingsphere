@@ -100,9 +100,7 @@ public final class EncryptProjectionTokenGenerator {
      * @return generated SQL tokens
      */
     public Collection<SQLToken> generateSQLTokens(final SQLStatementContext sqlStatementContext) {
-        Collection<SQLToken> sqlTokens = sqlStatementContext instanceof SelectStatementContext
-                ? generateSelectSQLTokens((SelectStatementContext) sqlStatementContext)
-                : Collections.emptyList();
+        Collection<SQLToken> sqlTokens = sqlStatementContext instanceof SelectStatementContext ? generateSelectSQLTokens((SelectStatementContext) sqlStatementContext) : Collections.emptyList();
         Collection<SQLToken> result = new LinkedList<>(sqlTokens);
         Collection<Integer> processedSubqueryIndexes = new HashSet<>();
         Map<Integer, SelectStatementContext> subqueryContexts = getSubqueryContexts(sqlStatementContext);
@@ -321,8 +319,7 @@ public final class EncryptProjectionTokenGenerator {
     
     private IdentifierValue getEncryptColumnAliasInTableSegmentSubquery(final ColumnProjection columnProjection, final IdentifierValue columnAlias, final EncryptDerivedColumnSuffix suffix) {
         if (TableSourceType.TEMPORARY_TABLE == columnProjection.getColumnBoundInfo().getTableSourceType()) {
-            return columnProjection.getAlias()
-                    .map(optional -> new IdentifierValue(suffix.getDerivedColumnName(optional.getValue(), identifierContext), optional.getQuoteCharacter())).orElse(null);
+            return columnProjection.getAlias().map(optional -> new IdentifierValue(suffix.getDerivedColumnName(optional.getValue(), identifierContext), optional.getQuoteCharacter())).orElse(null);
         }
         return new IdentifierValue(suffix.getDerivedColumnName(columnAlias.getValue(), identifierContext), columnAlias.getQuoteCharacter());
     }

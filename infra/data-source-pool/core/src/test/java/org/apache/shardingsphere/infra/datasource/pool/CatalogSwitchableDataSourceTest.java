@@ -59,7 +59,7 @@ class CatalogSwitchableDataSourceTest {
     @MethodSource("getConnectionArguments")
     void assertGetConnection(final String name, final String catalog, final String currentCatalog, final int expectedGetCatalogCount, final int expectedSetCatalogCount) throws SQLException {
         when(dataSource.getConnection()).thenReturn(connection);
-        if (0 < expectedGetCatalogCount) {
+        if (expectedGetCatalogCount > 0) {
             when(connection.getCatalog()).thenReturn(currentCatalog);
         }
         Connection actualConnection = new CatalogSwitchableDataSource(dataSource, catalog, "jdbc:mysql://localhost:3306/db").getConnection();

@@ -93,8 +93,7 @@ public final class AESEncryptAlgorithm implements EncryptAlgorithm {
     @Override
     public AlgorithmConfiguration toConfiguration() {
         String digestAlgorithmName = props.getProperty(DIGEST_ALGORITHM_NAME).toUpperCase();
-        Properties result =
-                PropertiesBuilder.build(new Property(AES_KEY, props.getProperty(AES_KEY)), new Property(DIGEST_ALGORITHM_NAME, digestAlgorithmName));
+        Properties result = PropertiesBuilder.build(new Property(AES_KEY, props.getProperty(AES_KEY)), new Property(DIGEST_ALGORITHM_NAME, digestAlgorithmName));
         if (props.containsKey(AES_ENCODER)) {
             result.setProperty(AES_ENCODER, aesEncoder);
         }

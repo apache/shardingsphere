@@ -311,12 +311,11 @@ class ProxyBackendTransactionManagerTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideRollbackToScenarios")
-    void assertRollbackToScenarios(final String name, final boolean initialExceptionFlag, final int exceptionCount, final boolean expectFlagCleared,
-                                   final boolean expectThrows) throws SQLException {
+    void assertRollbackToScenarios(final String name, final boolean initialExceptionFlag, final int exceptionCount, final boolean expectFlagCleared, final boolean expectThrows) throws SQLException {
         ConnectionSavepointManager savepointManager = mock(ConnectionSavepointManager.class);
         when(ConnectionSavepointManager.getInstance()).thenReturn(savepointManager);
         transactionContext.setExceptionOccur(initialExceptionFlag);
-        if (exceptionCount == 2) {
+        if (2 == exceptionCount) {
             Connection anotherConnection = mock(Connection.class);
             mockCachedConnections(connection, anotherConnection);
             doThrow(new SQLException("first")).when(savepointManager).rollbackToSavepoint(connection, "sp");
@@ -333,7 +332,7 @@ class ProxyBackendTransactionManagerTest {
         } else {
             transactionManager.rollbackTo("sp");
             verify(savepointManager).rollbackToSavepoint(connection, "sp");
-            if (exceptionCount == 0) {
+            if (0 == exceptionCount) {
                 assertFalse(transactionContext.isExceptionOccur());
             }
             if (expectFlagCleared) {

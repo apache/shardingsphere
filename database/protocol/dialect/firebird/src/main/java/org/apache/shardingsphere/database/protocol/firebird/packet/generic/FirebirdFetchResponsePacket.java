@@ -59,9 +59,9 @@ public final class FirebirdFetchResponsePacket extends FirebirdPacket {
         payload.getByteBuf().writeZero(nullBits);
         payload.writePadding(nullBits);
         int i = 0;
-        for (BinaryCell cell : row.getCells()) {
-            if (null != cell.getData()) {
-                writeCellData(payload, cell);
+        for (BinaryCell each : row.getCells()) {
+            if (null != each.getData()) {
+                writeCellData(payload, each);
             } else {
                 int nullBitsIndex = nullBitsStartIndex + i / 8;
                 payload.getByteBuf().setByte(nullBitsIndex, payload.getByteBuf().getByte(nullBitsIndex) | (1 << i % 8));

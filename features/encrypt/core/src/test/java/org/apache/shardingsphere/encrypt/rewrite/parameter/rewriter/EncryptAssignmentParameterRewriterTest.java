@@ -55,8 +55,7 @@ class EncryptAssignmentParameterRewriterTest {
         when(database.getName()).thenReturn("foo_db");
         when(database.getDefaultSchemaName()).thenReturn("foo_default_schema");
         CipherColumnItem cipherColumnItem = mock(CipherColumnItem.class);
-        when(cipherColumnItem.encrypt("foo_db", "foo_default_schema", "foo_table", "foo_column", Collections.singletonList("foo_value")))
-                .thenReturn(Collections.singletonList("foo_cipher_value"));
+        when(cipherColumnItem.encrypt("foo_db", "foo_default_schema", "foo_table", "foo_column", Collections.singletonList("foo_value"))).thenReturn(Collections.singletonList("foo_cipher_value"));
         EncryptRule rule = mockEncryptRule(cipherColumnItem);
         StandardParameterBuilder paramBuilder = new StandardParameterBuilder(Collections.singletonList("foo_value"));
         new EncryptAssignmentParameterRewriter(rule, database).rewrite(paramBuilder, createSQLStatementContext(), Collections.singletonList("foo_value"));

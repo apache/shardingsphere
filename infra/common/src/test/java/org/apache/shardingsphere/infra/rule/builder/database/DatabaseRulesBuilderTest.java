@@ -145,8 +145,7 @@ class DatabaseRulesBuilderTest {
         DefaultDatabaseRuleConfigurationBuilder<FixtureDatabaseRuleConfiguration, ?> defaultBuilder = mock(DefaultDatabaseRuleConfigurationBuilder.class);
         when(defaultBuilder.build()).thenReturn(ruleConfig);
         try (MockedStatic<OrderedSPILoader> mockedLoader = mockStatic(OrderedSPILoader.class, CALLS_REAL_METHODS)) {
-            mockedLoader.when(() -> OrderedSPILoader.getServices(eq(DefaultDatabaseRuleConfigurationBuilder.class), anyCollection()))
-                    .thenReturn(Collections.singletonMap(ruleBuilder, defaultBuilder));
+            mockedLoader.when(() -> OrderedSPILoader.getServices(eq(DefaultDatabaseRuleConfigurationBuilder.class), anyCollection())).thenReturn(Collections.singletonMap(ruleBuilder, defaultBuilder));
             assertThrows(InvalidRuleConfigurationException.class, () -> DatabaseRulesBuilder.build("foo_db", null,
                     new DataSourceProvidedDatabaseConfiguration(Collections.emptyMap(), Collections.emptyList()), null, EMPTY_RESOURCE_META_DATA));
             verifyNoInteractions(ruleBuilder);
@@ -162,8 +161,7 @@ class DatabaseRulesBuilderTest {
     void assertBuildSingleRuleWithInvalidRuleConfiguration() {
         FixtureDatabaseRuleConfiguration ruleConfig = new FixtureDatabaseRuleConfiguration();
         ruleConfig.setName("");
-        assertThrows(InvalidRuleConfigurationException.class,
-                () -> DatabaseRulesBuilder.build("foo_db", null, Collections.emptyList(), ruleConfig, null, EMPTY_RESOURCE_META_DATA));
+        assertThrows(InvalidRuleConfigurationException.class, () -> DatabaseRulesBuilder.build("foo_db", null, Collections.emptyList(), ruleConfig, null, EMPTY_RESOURCE_META_DATA));
     }
     
     @Test

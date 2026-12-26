@@ -209,8 +209,7 @@ class SchemaMetaDataUtilsTest {
         GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(storageUnits,
                 Collections.singleton(mockDataNodeRule(Collections.singleton(new DataNode("ds_0.T_USER")))), props, "foo_db",
                 DatabaseIdentifierContextFactory.create(POSTGRESQL_DATABASE_TYPE, new ResourceMetaData(Collections.emptyMap(), storageUnits), props));
-        List<MetaDataLoaderMaterial> actual = new ArrayList<>(
-                SchemaMetaDataUtils.getMetaDataLoaderMaterials(Collections.singleton("foo_tbl"), POSTGRESQL_DATABASE_TYPE, material));
+        List<MetaDataLoaderMaterial> actual = new ArrayList<>(SchemaMetaDataUtils.getMetaDataLoaderMaterials(Collections.singleton("foo_tbl"), POSTGRESQL_DATABASE_TYPE, material));
         assertThat(actual.size(), is(1));
         assertThat(new ArrayList<>(actual.get(0).getActualTableNames()), is(Collections.singletonList("T_USER")));
     }

@@ -86,8 +86,8 @@ public final class PipelineDataSourceCheckEngine {
     
     private void checkEmptyTable(final DataSource dataSource, final Collection<QualifiedTable> qualifiedTables) {
         try {
-            for (QualifiedTable qualifiedTable : qualifiedTables) {
-                ShardingSpherePreconditions.checkState(checkEmptyTable(dataSource, qualifiedTable), () -> new PrepareJobWithTargetTableNotEmptyException(qualifiedTable.getTableName()));
+            for (QualifiedTable each : qualifiedTables) {
+                ShardingSpherePreconditions.checkState(checkEmptyTable(dataSource, each), () -> new PrepareJobWithTargetTableNotEmptyException(each.getTableName()));
             }
         } catch (final SQLException ex) {
             throw new SQLWrapperException(ex);
@@ -104,10 +104,7 @@ public final class PipelineDataSourceCheckEngine {
      */
     public boolean checkEmptyTable(final DataSource dataSource, final QualifiedTable qualifiedTable) throws SQLException {
         String sql = sqlBuilder.buildCheckEmptyTableSQL(qualifiedTable.getSchemaName(), qualifiedTable.getTableName());
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(sql);
-                ResultSet resultSet = preparedStatement.executeQuery()) {
+        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql); ResultSet resultSet = preparedStatement.executeQuery()) {
             return !resultSet.next();
         }
     }

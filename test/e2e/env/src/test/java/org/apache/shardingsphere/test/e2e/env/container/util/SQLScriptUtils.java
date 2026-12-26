@@ -92,9 +92,7 @@ public final class SQLScriptUtils {
     
     private static Collection<String> readSQLs(final String scriptFilePath) throws IOException {
         Collection<String> result = new LinkedList<>();
-        try (
-                Reader reader = getReader(scriptFilePath);
-                ScriptReader scriptReader = new ScriptReader(reader)) {
+        try (Reader reader = getReader(scriptFilePath); ScriptReader scriptReader = new ScriptReader(reader)) {
             scriptReader.setSkipRemarks(true);
             while (true) {
                 String sql = scriptReader.readStatement();

@@ -118,16 +118,10 @@ class MySQLBinlogFormatDescriptionEventPacketTest {
     }
     
     private static Stream<Arguments> assertNewParameters() {
-        return Stream.of(
-                Arguments.of("checksum algorithm is crc32", 1, 1),
-                Arguments.of("checksum algorithm is off", 0, 0),
-                Arguments.of("checksum algorithm is unsupported", 2, 0));
+        return Stream.of(Arguments.of("checksum algorithm is crc32", 1, 1), Arguments.of("checksum algorithm is off", 0, 0), Arguments.of("checksum algorithm is unsupported", 2, 0));
     }
     
     private static Stream<Arguments> assertNewWithInvalidEventHeaderLengthParameters() {
-        return Stream.of(
-                Arguments.of("event header length is less than 19", 18),
-                Arguments.of("event header length is greater than 19", 20),
-                Arguments.of("event header length is zero", 0));
+        return Stream.of(Arguments.of("event header length is less than 19", 18), Arguments.of("event header length is greater than 19", 20), Arguments.of("event header length is zero", 0));
     }
 }

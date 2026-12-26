@@ -109,8 +109,7 @@ public final class ShardingWorkflowValidationService implements MCPWorkflowRunti
                 ? WorkflowRuleValueUtils.getRuleValue(row, "actual_data_nodes").equals(request.getDataNodes())
                 : matchesIdentifiers(WorkflowRuleValueUtils.getRuleValue(row, "actual_data_sources"), splitValues(request.getStorageUnits()), IdentifierScope.TABLE,
                         queryFacade, request.getDatabase());
-        return dataSourceShapeMatches && matchesTableStrategy(row, queryFacade, request) && matchesTableKeyGenerator(row, queryFacade, request)
-                && matchesTableAuditors(row, request);
+        return dataSourceShapeMatches && matchesTableStrategy(row, queryFacade, request) && matchesTableKeyGenerator(row, queryFacade, request) && matchesTableAuditors(row, request);
     }
     
     private boolean matchesTableStrategy(final Map<String, Object> row, final MCPFeatureQueryFacade queryFacade, final ShardingWorkflowRequest request) {
@@ -136,8 +135,7 @@ public final class ShardingWorkflowValidationService implements MCPWorkflowRunti
         if (request.getKeyGenerateColumn().isEmpty()) {
             return true;
         }
-        if (!queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.COLUMN, request.getKeyGenerateColumn(),
-                WorkflowRuleValueUtils.getRuleValue(row, "key_generate_column"))) {
+        if (!queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.COLUMN, request.getKeyGenerateColumn(), WorkflowRuleValueUtils.getRuleValue(row, "key_generate_column"))) {
             return false;
         }
         if (!request.getKeyGeneratorName().isEmpty()) {
@@ -258,8 +256,7 @@ public final class ShardingWorkflowValidationService implements MCPWorkflowRunti
         }
     }
     
-    private boolean containsNamedRow(final List<Map<String, Object>> rows, final MCPFeatureQueryFacade queryFacade, final String databaseName,
-                                     final String fieldName, final String expected) {
+    private boolean containsNamedRow(final List<Map<String, Object>> rows, final MCPFeatureQueryFacade queryFacade, final String databaseName, final String fieldName, final String expected) {
         return rows.stream().anyMatch(each -> queryFacade.isSameIdentifier(databaseName, IdentifierScope.TABLE, expected, WorkflowRuleValueUtils.getRuleValue(each, fieldName)));
     }
     

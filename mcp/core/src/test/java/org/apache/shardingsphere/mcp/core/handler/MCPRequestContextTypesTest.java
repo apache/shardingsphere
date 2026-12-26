@@ -46,8 +46,7 @@ class MCPRequestContextTypesTest {
     void assertValidateUnsupportedContextType() {
         IllegalArgumentException actual = assertThrows(IllegalArgumentException.class,
                 () -> MCPRequestContextTypes.validateContextType(UnsupportedRequestContext.class, MCPRequestContextTypesTest.class));
-        assertThat(actual.getMessage(), is(String.format("Unsupported request context type `%s` for `%s`.",
-                UnsupportedRequestContext.class.getName(), MCPRequestContextTypesTest.class.getName())));
+        assertThat(actual.getMessage(), is(String.format("Unsupported request context type `%s` for `%s`.", UnsupportedRequestContext.class.getName(), MCPRequestContextTypesTest.class.getName())));
     }
     
     private interface UnsupportedRequestContext extends MCPRequestContext {

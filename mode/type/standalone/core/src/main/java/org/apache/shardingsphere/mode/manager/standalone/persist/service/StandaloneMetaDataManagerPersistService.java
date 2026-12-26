@@ -161,8 +161,7 @@ public final class StandaloneMetaDataManagerPersistService implements MetaDataMa
         clearServicesCache();
     }
     
-    private void afterStorageUnitsRegistered(final String databaseName, final MetaDataContexts originalMetaDataContexts,
-                                             final Map<String, DataSourcePoolProperties> toBeRegisteredProps) {
+    private void afterStorageUnitsRegistered(final String databaseName, final MetaDataContexts originalMetaDataContexts, final Map<String, DataSourcePoolProperties> toBeRegisteredProps) {
         metaDataContextManager.getStorageUnitManager().register(databaseName, toBeRegisteredProps);
         metaDataPersistFacade.getDatabaseMetaDataFacade().persistReloadDatabase(databaseName, rebuildDatabaseSchemaIndex(databaseName, metaDataContextManager.getMetaDataContexts()),
                 originalMetaDataContexts.getMetaData().getDatabase(databaseName));
@@ -230,8 +229,7 @@ public final class StandaloneMetaDataManagerPersistService implements MetaDataMa
     }
     
     private void alterSingleRuleConfigurationItem(final ShardingSphereDatabase database, final SingleRuleConfiguration toBeAlteredRuleConfig) {
-        Collection<String> originalSingleTables = database.getRuleMetaData().getSingleRule(SingleRule.class).getAttributes()
-                .getAttribute(TableMapperRuleAttribute.class).getLogicTableNames();
+        Collection<String> originalSingleTables = database.getRuleMetaData().getSingleRule(SingleRule.class).getAttributes().getAttribute(TableMapperRuleAttribute.class).getLogicTableNames();
         Collection<MetaDataVersion> metaDataVersions = metaDataPersistFacade.getDatabaseRuleService().persist(database.getName(), Collections.singleton(toBeAlteredRuleConfig));
         alterRuleItem(database.getName(), metaDataVersions);
         ShardingSphereDatabase refreshedDatabase = metaDataContextManager.getMetaDataContexts().getMetaData().getDatabase(database.getName());

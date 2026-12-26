@@ -38,9 +38,7 @@ class ShardingSphereDriverPostgreSQLTest {
     
     @Test
     void assertDriverWorks() throws SQLException {
-        try (
-                Connection connection = DriverManager.getConnection("jdbc:shardingsphere:classpath:config/driver/driver-fixture-h2-postgresql.yaml");
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection("jdbc:shardingsphere:classpath:config/driver/driver-fixture-h2-postgresql.yaml"); Statement statement = connection.createStatement()) {
             assertThat(connection, isA(ShardingSphereConnection.class));
             statement.execute("DROP SCHEMA IF EXISTS test");
             statement.execute("CREATE SCHEMA test");

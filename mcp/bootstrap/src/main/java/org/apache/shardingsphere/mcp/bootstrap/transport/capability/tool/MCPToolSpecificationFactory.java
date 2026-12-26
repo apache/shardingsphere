@@ -110,8 +110,6 @@ public final class MCPToolSpecificationFactory {
     private MCPSuccessPayload getEffectivePayload(final McpSyncServerExchange exchange, final MCPSuccessPayload successPayload, final MCPToolDefinition definition,
                                                   final Map<String, Object> arguments) {
         Map<String, Object> payload = successPayload.toPayload();
-        return elicitationHandler.shouldHandle(definition.getDescriptor(), payload)
-                ? elicitationHandler.handle(exchange, definition, arguments, payload).orElse(successPayload)
-                : successPayload;
+        return elicitationHandler.shouldHandle(definition.getDescriptor(), payload) ? elicitationHandler.handle(exchange, definition, arguments, payload).orElse(successPayload) : successPayload;
     }
 }

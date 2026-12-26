@@ -75,10 +75,7 @@ public final class HiveMetaDataLoader implements DialectMetaDataLoader {
     
     private boolean loadInformationSchemaFlag(final MetaDataLoaderMaterial material) throws SQLException {
         String sql = "SHOW DATABASES LIKE 'INFORMATION_SCHEMA'";
-        try (
-                Connection connection = material.getDataSource().getConnection();
-                Statement statement = connection.createStatement();
-                ResultSet resultSet = statement.executeQuery(sql)) {
+        try (Connection connection = material.getDataSource().getConnection(); Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
             return resultSet.next();
         }
     }

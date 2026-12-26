@@ -76,9 +76,7 @@ class RQLE2EIT implements SQLE2EIT {
     }
     
     private void assertExecute(final SQLE2EITContext context, final AssertionTestParameter testParam) throws SQLException, IOException {
-        try (
-                Connection connection = environmentEngine.getTargetDataSource().getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = environmentEngine.getTargetDataSource().getConnection(); Statement statement = connection.createStatement()) {
             statement.execute(context.getSQL());
             try (ResultSet resultSet = statement.getResultSet()) {
                 assertResultSet(context, resultSet, testParam);

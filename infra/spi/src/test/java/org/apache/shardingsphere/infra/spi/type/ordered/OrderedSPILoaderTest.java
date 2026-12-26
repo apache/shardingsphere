@@ -102,8 +102,7 @@ class OrderedSPILoaderTest {
     
     @Test
     void assertGetServicesWithExactRuntimeClass() {
-        Map<OrderedInterfaceFixture, OrderedSPIFixture> actual = OrderedSPILoader.getServices(OrderedSPIFixture.class,
-                Collections.singleton(new ChildOrderedInterfaceFixtureImpl()));
+        Map<OrderedInterfaceFixture, OrderedSPIFixture> actual = OrderedSPILoader.getServices(OrderedSPIFixture.class, Collections.singleton(new ChildOrderedInterfaceFixtureImpl()));
         assertTrue(actual.isEmpty());
     }
     
@@ -130,8 +129,7 @@ class OrderedSPILoaderTest {
         OrderedInterfaceFixtureImpl orderedKey = new OrderedInterfaceFixtureImpl();
         ParentOrderedInterfaceFixtureImpl parentKey = new ParentOrderedInterfaceFixtureImpl();
         ComparableOrderedInterfaceFixtureImpl comparableKey = new ComparableOrderedInterfaceFixtureImpl("foo_comparator");
-        Map<OrderedInterfaceFixture, OrderedSPIFixture> actual = OrderedSPILoader.getServices(OrderedSPIFixture.class,
-                Arrays.asList(parentKey, orderedKey, comparableKey), Collections.reverseOrder());
+        Map<OrderedInterfaceFixture, OrderedSPIFixture> actual = OrderedSPILoader.getServices(OrderedSPIFixture.class, Arrays.asList(parentKey, orderedKey, comparableKey), Collections.reverseOrder());
         assertThat(actual.keySet(), contains(comparableKey, orderedKey, parentKey));
     }
     

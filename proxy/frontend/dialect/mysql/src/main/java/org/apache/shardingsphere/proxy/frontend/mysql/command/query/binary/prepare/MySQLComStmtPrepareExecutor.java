@@ -141,7 +141,7 @@ public final class MySQLComStmtPrepareExecutor implements CommandExecutor {
             }
             ColumnProjection columnProjection = (ColumnProjection) each;
             if (null == Optional.ofNullable(schema.getTable(columnProjection.getOriginalTable().getValue()))
-                    .map(table -> table.getColumn(columnProjection.getOriginalColumn().getValue())).orElse(null)) {
+                    .map(optional -> optional.getColumn(columnProjection.getOriginalColumn().getValue())).orElse(null)) {
                 return false;
             }
         }
@@ -157,7 +157,7 @@ public final class MySQLComStmtPrepareExecutor implements CommandExecutor {
         for (Projection each : projections) {
             ColumnProjection columnProjection = (ColumnProjection) each;
             ShardingSphereColumn column = Optional.ofNullable(schema.getTable(columnProjection.getOriginalTable().getValue()))
-                    .map(table -> table.getColumn(columnProjection.getOriginalColumn().getValue())).orElse(null);
+                    .map(optional -> optional.getColumn(columnProjection.getOriginalColumn().getValue())).orElse(null);
             if (null == column) {
                 result.add(createMySQLColumnDefinition41Packet(characterSet, 0, MySQLBinaryColumnType.VAR_STRING));
             } else {
@@ -239,8 +239,7 @@ public final class MySQLComStmtPrepareExecutor implements CommandExecutor {
     private ShardingSphereSchema getSchema(final SQLStatementContext sqlStatementContext) {
         String databaseName = sqlStatementContext.getTablesContext().getDatabaseName().orElseGet(connectionSession::getCurrentDatabaseName);
         ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getDatabase(databaseName);
-        return sqlStatementContext.getTablesContext().getSchemaName().map(database::getSchema)
-                .orElseGet(() -> database.findDefaultSchema().orElse(null));
+        return sqlStatementContext.getTablesContext().getSchemaName().map(database::getSchema).orElseGet(() -> database.findDefaultSchema().orElse(null));
     }
     
     private int calculateColumnDefinitionFlag(final ShardingSphereColumn column) {

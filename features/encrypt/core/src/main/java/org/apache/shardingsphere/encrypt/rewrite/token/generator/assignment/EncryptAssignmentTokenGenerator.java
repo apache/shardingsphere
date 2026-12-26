@@ -84,12 +84,12 @@ public final class EncryptAssignmentTokenGenerator {
                 checkUnsupportedAssignment(each);
                 continue;
             }
-            findEncryptTable(assignedColumn).ifPresent(encryptTable -> {
+            findEncryptTable(assignedColumn).ifPresent(optional -> {
                 String columnName = assignedColumn.getIdentifier().getValue();
-                if (encryptTable.isEncryptColumn(columnName)) {
+                if (optional.isEncryptColumn(columnName)) {
                     ExpressionSegment value = each.getValue();
                     ShardingSpherePreconditions.checkState(null == value || !isUnsupportedExpression(value), () -> new UnsupportedSQLOperationException(UNSUPPORTED_ASSIGNMENT_MESSAGE));
-                    result.addAll(generateAssignmentSQLTokens(schemaName, encryptTable.getTable(), encryptTable.getEncryptColumn(columnName), each, quoteCharacter));
+                    result.addAll(generateAssignmentSQLTokens(schemaName, optional.getTable(), optional.getEncryptColumn(columnName), each, quoteCharacter));
                 }
             });
         }

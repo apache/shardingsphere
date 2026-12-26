@@ -38,10 +38,7 @@ import java.util.stream.Collectors;
  * Show sharding key generate strategies executor.
  */
 @Setter
-public final class ShowShardingKeyGenerateStrategiesExecutor
-        implements
-            DistSQLQueryExecutor<ShowShardingKeyGenerateStrategiesStatement>,
-            DistSQLExecutorRuleAware<ShardingRule> {
+public final class ShowShardingKeyGenerateStrategiesExecutor implements DistSQLQueryExecutor<ShowShardingKeyGenerateStrategiesStatement>, DistSQLExecutorRuleAware<ShardingRule> {
     
     private ShardingRule rule;
     

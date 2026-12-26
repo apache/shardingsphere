@@ -104,7 +104,7 @@ public final class AgentPluginClassLoader extends ClassLoader {
         try {
             byte[] buffer = new byte[buffSize];
             int len;
-            while ((len = inStream.read(buffer)) != -1) {
+            while (-1 != (len = inStream.read(buffer))) {
                 result.write(buffer, 0, len);
             }
         } finally {

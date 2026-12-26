@@ -83,9 +83,7 @@ public final class ColumnMetaDataLoader {
             }
         }
         String emptyResultSQL = generateEmptyResultSQL(tableNamePattern, columnNames, databaseType);
-        try (
-                Statement statement = connection.createStatement();
-                ResultSet resultSet = statement.executeQuery(emptyResultSQL)) {
+        try (Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(emptyResultSQL)) {
             for (int i = 0; i < columnNames.size(); i++) {
                 boolean generated = resultSet.getMetaData().isAutoIncrement(i + 1);
                 caseSensitiveFlags.add(resultSet.getMetaData().isCaseSensitive(resultSet.findColumn(columnNames.get(i))));

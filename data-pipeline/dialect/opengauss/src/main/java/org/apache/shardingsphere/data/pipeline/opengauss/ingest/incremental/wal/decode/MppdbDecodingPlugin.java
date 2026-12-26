@@ -260,7 +260,7 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
     private String decodeString(final String data) {
         if (data.length() > 1) {
             int begin = '\'' == data.charAt(0) ? 1 : 0;
-            int end = data.length() + (data.charAt(data.length() - 1) == '\'' ? -1 : 0);
+            int end = data.length() + ('\'' == data.charAt(data.length() - 1) ? -1 : 0);
             return data.substring(begin, end);
         }
         return data;

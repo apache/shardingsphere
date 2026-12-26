@@ -581,10 +581,10 @@ class FirebirdPacketCodecEngineTest {
         result.writeInt(FirebirdCommandPacketType.BATCH_MSG.getValue());
         result.writeInt(statementHandle);
         result.writeInt(values.length);
-        for (int value : values) {
+        for (int each : values) {
             result.writeByte(0);
             result.writeZero(3);
-            result.writeInt(value);
+            result.writeInt(each);
         }
         return result;
     }

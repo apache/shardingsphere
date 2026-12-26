@@ -93,8 +93,7 @@ class DataNodeTest {
     
     @Test
     void assertCreateWithDefaultSchemaNameWithInvalidFormat() {
-        assertThrows(InvalidDataNodeFormatException.class,
-                () -> DataNode.createWithDefaultSchemaName("public", POSTGRESQL_DATABASE_TYPE, "invalid_format_without_delimiter"));
+        assertThrows(InvalidDataNodeFormatException.class, () -> DataNode.createWithDefaultSchemaName("public", POSTGRESQL_DATABASE_TYPE, "invalid_format_without_delimiter"));
     }
     
     @ParameterizedTest(name = "{0}")

@@ -90,8 +90,7 @@ public final class OracleConnectionPropertiesParser implements ConnectionPropert
     
     private ConnectionProperties getStandardConnectionProperties(final String username, final Matcher matcher, final Properties queryProps) {
         String hostname = matcher.group(2);
-        return new ConnectionProperties(hostname.startsWith("[") ? hostname.substring(1, hostname.length() - 1) : hostname,
-                Integer.parseInt(matcher.group(3)), matcher.group(4), username, queryProps);
+        return new ConnectionProperties(hostname.startsWith("[") ? hostname.substring(1, hostname.length() - 1) : hostname, Integer.parseInt(matcher.group(3)), matcher.group(4), username, queryProps);
     }
     
     @Override

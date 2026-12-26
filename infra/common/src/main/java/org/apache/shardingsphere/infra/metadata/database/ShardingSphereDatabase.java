@@ -296,8 +296,7 @@ public final class ShardingSphereDatabase {
     }
     
     private Map<String, ShardingSphereSchema> createSchemaMap(final Collection<ShardingSphereSchema> schemas) {
-        return schemas.stream().collect(Collectors.toMap(ShardingSphereSchema::getName, each -> each, (oldValue, currentValue) -> currentValue,
-                () -> new LinkedHashMap<>(schemas.size(), 1F)));
+        return schemas.stream().collect(Collectors.toMap(ShardingSphereSchema::getName, each -> each, (oldValue, currentValue) -> currentValue, () -> new LinkedHashMap<>(schemas.size(), 1F)));
     }
     
     /**

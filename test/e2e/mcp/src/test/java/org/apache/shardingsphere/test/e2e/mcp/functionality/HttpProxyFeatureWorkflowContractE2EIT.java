@@ -89,16 +89,14 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
             Map<String, Object> actualPlanResponse = interactionClient.call(BROADCAST_PLAN_TOOL_NAME, arguments);
             assertThat(String.valueOf(actualPlanResponse.get("status")), is("planned"));
             String planId = String.valueOf(actualPlanResponse.get("plan_id"));
-            Map<String, Object> actualApplyResponse = interactionClient.call(APPLY_TOOL_NAME,
-                    createReviewThenExecuteArguments(planId, getApprovedSteps(previewWorkflow(interactionClient, planId))));
+            Map<String, Object> actualApplyResponse = interactionClient.call(APPLY_TOOL_NAME, createReviewThenExecuteArguments(planId, getApprovedSteps(previewWorkflow(interactionClient, planId))));
             assertApplyCompleted(actualApplyResponse);
             assertThat(getObjectListOrEmpty(actualApplyResponse.get("step_results")).size(), is(1));
             assertValidationPassed(interactionClient.call(VALIDATE_TOOL_NAME, Map.of("plan_id", planId)));
             List<Map<String, Object>> actualRules = getPayloadItems(interactionClient.readResource(String.format(BROADCAST_RULES_RESOURCE_URI, getLogicalDatabaseName())));
             assertThat(actualRules.stream().map(each -> String.valueOf(each.get("broadcast_table"))).toList(), hasItem("orders"));
             assertDuplicateCreateFails(interactionClient, BROADCAST_PLAN_TOOL_NAME, arguments);
-            applyAndValidateWorkflow(interactionClient, BROADCAST_PLAN_TOOL_NAME,
-                    Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "tables", "orders"));
+            applyAndValidateWorkflow(interactionClient, BROADCAST_PLAN_TOOL_NAME, Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "tables", "orders"));
             assertFalse(getPayloadItems(interactionClient.readResource(String.format(BROADCAST_RULES_RESOURCE_URI, getLogicalDatabaseName())))
                     .stream().anyMatch(each -> "orders".equalsIgnoreCase(String.valueOf(each.get("broadcast_table")))));
         }
@@ -111,8 +109,7 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
             planApplyAndValidateWorkflow(interactionClient, READWRITE_SPLITTING_PLAN_TOOL_NAME,
                     Map.of("database", getLogicalDatabaseName(), "operation_type", "create", "rule", "readwrite_ds", "write_storage_unit", "ds_0",
                             "read_storage_units", "ds_1", "transactional_read_query_strategy", "DYNAMIC", "load_balancer_type", "ROUND_ROBIN"));
-            List<Map<String, Object>> actualRules = getPayloadItems(interactionClient.readResource(
-                    String.format(READWRITE_SPLITTING_RULES_RESOURCE_URI, getLogicalDatabaseName())));
+            List<Map<String, Object>> actualRules = getPayloadItems(interactionClient.readResource(String.format(READWRITE_SPLITTING_RULES_RESOURCE_URI, getLogicalDatabaseName())));
             Map<String, Object> actualRule = findItemByField(actualRules, "name", "readwrite_ds");
             assertThat(String.valueOf(actualRule.get("write_storage_unit_name")), is("ds_0"));
             assertTrue(String.valueOf(actualRule.get("read_storage_unit_names")).contains("ds_1"));
@@ -144,14 +141,11 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
             assertThat(String.valueOf(findItemByField(getPayloadItems(interactionClient.readResource(
                     String.format(READWRITE_SPLITTING_RULES_RESOURCE_URI, getLogicalDatabaseName()))), "name", "readwrite_ds").get("load_balancer_type"))
                     .toUpperCase(Locale.ENGLISH), is("RANDOM"));
-            applyAndValidateWorkflow(interactionClient, READWRITE_SPLITTING_STATUS_PLAN_TOOL_NAME,
-                    createReadwriteSplittingStatusArguments("disable"));
+            applyAndValidateWorkflow(interactionClient, READWRITE_SPLITTING_STATUS_PLAN_TOOL_NAME, createReadwriteSplittingStatusArguments("disable"));
             assertReadwriteSplittingStatus(interactionClient, "DISABLED");
-            applyAndValidateWorkflow(interactionClient, READWRITE_SPLITTING_STATUS_PLAN_TOOL_NAME,
-                    createReadwriteSplittingStatusArguments("enable"));
+            applyAndValidateWorkflow(interactionClient, READWRITE_SPLITTING_STATUS_PLAN_TOOL_NAME, createReadwriteSplittingStatusArguments("enable"));
             assertReadwriteSplittingStatus(interactionClient, "ENABLED");
-            applyAndValidateWorkflow(interactionClient, READWRITE_SPLITTING_PLAN_TOOL_NAME,
-                    Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "rule", "readwrite_ds"));
+            applyAndValidateWorkflow(interactionClient, READWRITE_SPLITTING_PLAN_TOOL_NAME, Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "rule", "readwrite_ds"));
             assertFalse(getPayloadItems(interactionClient.readResource(String.format(READWRITE_SPLITTING_RULES_RESOURCE_URI, getLogicalDatabaseName())))
                     .stream().anyMatch(each -> "readwrite_ds".equalsIgnoreCase(String.valueOf(each.get("name")))));
         }
@@ -165,14 +159,11 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
                     Map.of("database", getLogicalDatabaseName(), "operation_type", "create", "algorithm_type", "SQL_HINT"));
             assertFalse(getPayloadItems(interactionClient.readResource(
                     String.format("shardingsphere://features/shadow/databases/%s/default-algorithm", getLogicalDatabaseName()))).isEmpty());
-            applyAndValidateWorkflow(interactionClient, DEFAULT_SHADOW_ALGORITHM_PLAN_TOOL_NAME,
-                    Map.of("database", getLogicalDatabaseName(), "operation_type", "alter", "algorithm_type", "SQL_HINT"));
-            applyAndValidateWorkflow(interactionClient, DEFAULT_SHADOW_ALGORITHM_PLAN_TOOL_NAME,
-                    Map.of("database", getLogicalDatabaseName(), "operation_type", "drop"));
+            applyAndValidateWorkflow(interactionClient, DEFAULT_SHADOW_ALGORITHM_PLAN_TOOL_NAME, Map.of("database", getLogicalDatabaseName(), "operation_type", "alter", "algorithm_type", "SQL_HINT"));
+            applyAndValidateWorkflow(interactionClient, DEFAULT_SHADOW_ALGORITHM_PLAN_TOOL_NAME, Map.of("database", getLogicalDatabaseName(), "operation_type", "drop"));
             assertTrue(getPayloadItems(interactionClient.readResource(
                     String.format("shardingsphere://features/shadow/databases/%s/default-algorithm", getLogicalDatabaseName()))).isEmpty());
-            applyAndValidateWorkflow(interactionClient, SHADOW_ALGORITHM_CLEANUP_PLAN_TOOL_NAME,
-                    Map.of("database", getLogicalDatabaseName(), "algorithm_name", "fixture_unused_algorithm"));
+            applyAndValidateWorkflow(interactionClient, SHADOW_ALGORITHM_CLEANUP_PLAN_TOOL_NAME, Map.of("database", getLogicalDatabaseName(), "algorithm_name", "fixture_unused_algorithm"));
             assertFalse(getPayloadItems(interactionClient.readResource(
                     String.format("shardingsphere://features/shadow/databases/%s/algorithms", getLogicalDatabaseName())))
                     .stream().anyMatch(each -> "fixture_unused_algorithm".equalsIgnoreCase(String.valueOf(each.get("shadow_algorithm_name")))));
@@ -190,11 +181,9 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
                     Map.of("database", getLogicalDatabaseName(), "operation_type", "alter", "rule", "shadow_rule", "source_storage_unit", "ds_0",
                             "shadow_storage_unit", "ds_shadow", "table", "orders", "algorithm_type", "VALUE_MATCH",
                             "algorithm_properties", Map.of("operation", "insert", "column", "order_id", "value", "2")));
-            actualRule = findItemByField(getPayloadItems(interactionClient.readResource(String.format(SHADOW_RULES_RESOURCE_URI, getLogicalDatabaseName()))),
-                    "rule_name", "shadow_rule");
+            actualRule = findItemByField(getPayloadItems(interactionClient.readResource(String.format(SHADOW_RULES_RESOURCE_URI, getLogicalDatabaseName()))), "rule_name", "shadow_rule");
             assertThat(String.valueOf(actualRule.get("algorithm_props")), containsString("\"value\":\"2\""));
-            applyAndValidateWorkflow(interactionClient, SHADOW_PLAN_TOOL_NAME,
-                    Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "rule", "shadow_rule"));
+            applyAndValidateWorkflow(interactionClient, SHADOW_PLAN_TOOL_NAME, Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "rule", "shadow_rule"));
             assertFalse(getPayloadItems(interactionClient.readResource(String.format(SHADOW_RULES_RESOURCE_URI, getLogicalDatabaseName())))
                     .stream().anyMatch(each -> "shadow_rule".equalsIgnoreCase(String.valueOf(each.get("rule_name")))));
         }
@@ -220,8 +209,7 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
                     String.format(SHARDING_TABLE_RULES_RESOURCE_URI, getLogicalDatabaseName()))), "table", "orders");
             assertThat(String.valueOf(actualAutoTableRule.get("table_strategy_type")).toUpperCase(Locale.ENGLISH), is("STANDARD"));
             assertThat(String.valueOf(actualAutoTableRule.get("table_sharding_algorithm_type")).toUpperCase(Locale.ENGLISH), is("MOD"));
-            applyAndValidateWorkflow(interactionClient, SHARDING_PLAN_TOOL_NAME,
-                    Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "table", "orders"));
+            applyAndValidateWorkflow(interactionClient, SHARDING_PLAN_TOOL_NAME, Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "table", "orders"));
             assertFalse(getPayloadItems(interactionClient.readResource(String.format(SHARDING_TABLE_RULES_RESOURCE_URI, getLogicalDatabaseName())))
                     .stream().anyMatch(each -> "orders".equalsIgnoreCase(String.valueOf(each.get("table")))));
             
@@ -235,8 +223,7 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
             assertThat(findItemByField(getPayloadItems(interactionClient.readResource(String.format(
                     "shardingsphere://features/sharding/databases/%s/auditors/%s/table-rules", getLogicalDatabaseName(), auditorName))),
                     "name", "orders").get("name"), is("orders"));
-            applyAndValidateWorkflow(interactionClient, SHARDING_PLAN_TOOL_NAME,
-                    Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "table", "orders"));
+            applyAndValidateWorkflow(interactionClient, SHARDING_PLAN_TOOL_NAME, Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "table", "orders"));
             assertFalse(getPayloadItems(interactionClient.readResource(String.format(
                     "shardingsphere://features/sharding/databases/%s/auditors", getLogicalDatabaseName())))
                     .stream().anyMatch(each -> auditorName.equalsIgnoreCase(String.valueOf(each.get("name")))));
@@ -266,8 +253,7 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
             applyAndValidateWorkflow(interactionClient, SHARDING_KEY_GENERATOR_PLAN_TOOL_NAME,
                     Map.of("database", getLogicalDatabaseName(), "operation_type", "create", "key_generator", "unused_generator",
                             "key_generator_type", "SNOWFLAKE", "key_generator_properties", Map.of("worker-id", "2")));
-            List<Map<String, Object>> actualRules = getPayloadItems(interactionClient.readResource(
-                    String.format(SHARDING_TABLE_RULES_RESOURCE_URI, getLogicalDatabaseName())));
+            List<Map<String, Object>> actualRules = getPayloadItems(interactionClient.readResource(String.format(SHARDING_TABLE_RULES_RESOURCE_URI, getLogicalDatabaseName())));
             Map<String, Object> actualTableRule = findItemByField(actualRules, "table", "orders");
             assertThat(String.valueOf(actualTableRule.get("actual_data_nodes")), is("ds_0.orders"));
             assertThat(String.valueOf(actualTableRule.get("table_strategy_type")).toUpperCase(Locale.ENGLISH), is("STANDARD"));
@@ -301,12 +287,9 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
                     Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "key_generate_strategy", "order_sequence_strategy"));
             applyAndValidateWorkflow(interactionClient, SHARDING_KEY_GENERATE_STRATEGY_PLAN_TOOL_NAME,
                     Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "key_generate_strategy", "order_key_strategy"));
-            applyAndValidateWorkflow(interactionClient, SHARDING_TABLE_REFERENCE_PLAN_TOOL_NAME,
-                    Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "rule", "order_reference"));
-            applyAndValidateWorkflow(interactionClient, SHARDING_PLAN_TOOL_NAME,
-                    Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "table", "order_items"));
-            applyAndValidateWorkflow(interactionClient, SHARDING_PLAN_TOOL_NAME,
-                    Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "table", "orders"));
+            applyAndValidateWorkflow(interactionClient, SHARDING_TABLE_REFERENCE_PLAN_TOOL_NAME, Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "rule", "order_reference"));
+            applyAndValidateWorkflow(interactionClient, SHARDING_PLAN_TOOL_NAME, Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "table", "order_items"));
+            applyAndValidateWorkflow(interactionClient, SHARDING_PLAN_TOOL_NAME, Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "table", "orders"));
             applyAndValidateWorkflow(interactionClient, SHARDING_DEFAULT_STRATEGY_PLAN_TOOL_NAME,
                     Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "default_strategy_type", "DATABASE"));
         }
@@ -348,14 +331,12 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
         assertThat(String.valueOf(actualStorageUnitDetail.getFirst().get("name")), is("ds_0"));
     }
     
-    private void planApplyAndValidateWorkflow(final MCPInteractionClient interactionClient, final String toolName,
-                                              final Map<String, Object> arguments) throws IOException, InterruptedException {
+    private void planApplyAndValidateWorkflow(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> arguments) throws IOException, InterruptedException {
         applyAndValidateWorkflow(interactionClient, toolName, arguments);
         assertDuplicateCreateFails(interactionClient, toolName, arguments);
     }
     
-    private void applyAndValidateWorkflow(final MCPInteractionClient interactionClient, final String toolName,
-                                          final Map<String, Object> arguments) throws IOException, InterruptedException {
+    private void applyAndValidateWorkflow(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> arguments) throws IOException, InterruptedException {
         Map<String, Object> actualPlanResponse = planWorkflow(interactionClient, toolName, arguments);
         String planId = String.valueOf(actualPlanResponse.get("plan_id"));
         Map<String, Object> actualApplyResponse = applyReviewedWorkflow(interactionClient, planId);
@@ -364,8 +345,7 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
         assertValidationPassed(interactionClient.call(VALIDATE_TOOL_NAME, Map.of("plan_id", planId)));
     }
     
-    private Map<String, Object> planWorkflow(final MCPInteractionClient interactionClient, final String toolName,
-                                             final Map<String, Object> arguments) throws IOException, InterruptedException {
+    private Map<String, Object> planWorkflow(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> arguments) throws IOException, InterruptedException {
         Map<String, Object> result = interactionClient.call(toolName, arguments);
         assertThat(String.valueOf(result.get("status")), is("planned"));
         assertNoForbiddenArtifacts(result);
@@ -373,8 +353,7 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
         return result;
     }
     
-    private void assertDuplicateCreateFails(final MCPInteractionClient interactionClient, final String toolName,
-                                            final Map<String, Object> arguments) throws IOException, InterruptedException {
+    private void assertDuplicateCreateFails(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> arguments) throws IOException, InterruptedException {
         Map<String, Object> actual = interactionClient.call(toolName, arguments);
         assertThat(String.valueOf(actual.get("status")), is("failed"));
         assertFalse(getObjectListOrEmpty(actual.get("issues")).isEmpty());

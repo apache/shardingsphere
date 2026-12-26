@@ -78,7 +78,7 @@ final class MySQLComQueryBinaryParameterExtractor {
         int offset = 0;
         for (QuotedLiteral each : parameterLiterals) {
             int replacementStart = findBinaryIntroducerStart(each.startIndex);
-            replacementStart = 0 <= replacementStart ? replacementStart : each.startIndex;
+            replacementStart = replacementStart >= 0 ? replacementStart : each.startIndex;
             sql.write(this.sql, offset, replacementStart - offset);
             sql.write('?');
             binaryLiteralValues.add(new SerialBlob(unescape(each.startIndex + 1, each.endIndex)));
@@ -125,7 +125,7 @@ final class MySQLComQueryBinaryParameterExtractor {
                 return result;
             } else {
                 int characterLength = readCharacterLength(result);
-                result += 0 < characterLength ? characterLength : 1;
+                result += characterLength > 0 ? characterLength : 1;
             }
         }
         return result;
@@ -136,14 +136,14 @@ final class MySQLComQueryBinaryParameterExtractor {
         int i = startIndex + 1;
         while (i < sql.length) {
             int characterLength = readCharacterLength(i);
-            if (0 > characterLength) {
+            if (characterLength < 0) {
                 containsMalformedBytes = true;
                 i++;
-            } else if (1 < characterLength) {
+            } else if (characterLength > 1) {
                 i += characterLength;
             } else if ('\\' == sql[i]) {
                 int escapedCharacterLength = i + 1 < sql.length ? readCharacterLength(i + 1) : 0;
-                if (0 > escapedCharacterLength) {
+                if (escapedCharacterLength < 0) {
                     containsMalformedBytes = true;
                 }
                 i += 1 + Math.max(1, escapedCharacterLength);
@@ -168,14 +168,14 @@ final class MySQLComQueryBinaryParameterExtractor {
     
     private int findLiteralTokenStart(final int quoteIndex) {
         int prefixEnd = quoteIndex;
-        while (0 < prefixEnd && isWhitespace(sql[prefixEnd - 1])) {
+        while (prefixEnd > 0 && isWhitespace(sql[prefixEnd - 1])) {
             prefixEnd--;
         }
         int prefixStart = prefixEnd;
-        while (0 < prefixStart && isIdentifierCharacter(prefixStart - 1)) {
+        while (prefixStart > 0 && isIdentifierCharacter(prefixStart - 1)) {
             prefixStart--;
         }
-        boolean hasCharacterSetIntroducer = prefixStart < prefixEnd && ('_' == sql[prefixStart] || prefixEnd - prefixStart == 1 && 'n' == toLowerCase(sql[prefixStart]));
+        boolean hasCharacterSetIntroducer = prefixStart < prefixEnd && ('_' == sql[prefixStart] || 1 == prefixEnd - prefixStart && 'n' == toLowerCase(sql[prefixStart]));
         return hasCharacterSetIntroducer ? prefixStart : quoteIndex;
     }
     
@@ -198,7 +198,7 @@ final class MySQLComQueryBinaryParameterExtractor {
     }
     
     private int readCharacterLength(final int index) {
-        if (0 <= sql[index]) {
+        if (sql[index] >= 0) {
             return 1;
         }
         decoder.reset();
@@ -211,7 +211,7 @@ final class MySQLComQueryBinaryParameterExtractor {
             if (decodeResult.isError()) {
                 return -1;
             }
-            if (0 < output.position()) {
+            if (output.position() > 0) {
                 return input.position() - index;
             }
         }
@@ -221,11 +221,11 @@ final class MySQLComQueryBinaryParameterExtractor {
     
     private int findBinaryIntroducerStart(final int quoteIndex) {
         int introducerEnd = quoteIndex;
-        while (0 < introducerEnd && isWhitespace(sql[introducerEnd - 1])) {
+        while (introducerEnd > 0 && isWhitespace(sql[introducerEnd - 1])) {
             introducerEnd--;
         }
         int introducerStart = introducerEnd - BINARY_INTRODUCER.length;
-        if (0 > introducerStart || isIdentifierCharacter(introducerStart - 1)) {
+        if (introducerStart < 0 || isIdentifierCharacter(introducerStart - 1)) {
             return -1;
         }
         for (int i = 0; i < BINARY_INTRODUCER.length; i++) {
@@ -237,19 +237,19 @@ final class MySQLComQueryBinaryParameterExtractor {
     }
     
     private boolean isIdentifierCharacter(final int index) {
-        if (0 > index) {
+        if (index < 0) {
             return false;
         }
         int value = Byte.toUnsignedInt(sql[index]);
-        if (0x80 <= value || '_' == value || '$' == value) {
+        if (value >= 0x80 || '_' == value || '$' == value) {
             return true;
         }
         byte lowerCaseValue = toLowerCase(sql[index]);
-        return '0' <= value && '9' >= value || 'a' <= lowerCaseValue && 'z' >= lowerCaseValue;
+        return value >= '0' && value <= '9' || lowerCaseValue >= 'a' && lowerCaseValue <= 'z';
     }
     
     private static byte toLowerCase(final byte value) {
-        return 'A' <= value && 'Z' >= value ? (byte) (value + 'a' - 'A') : value;
+        return value >= 'A' && value <= 'Z' ? (byte) (value + 'a' - 'A') : value;
     }
     
     private static boolean isWhitespace(final byte value) {
@@ -295,7 +295,7 @@ final class MySQLComQueryBinaryParameterExtractor {
         int i = startIndex;
         while (i < endIndex) {
             int characterLength = readCharacterLength(i);
-            if (1 < characterLength) {
+            if (characterLength > 1) {
                 result.write(sql, i, characterLength);
                 i += characterLength;
             } else if ('\'' == sql[i] && i + 1 < endIndex && '\'' == sql[i + 1]) {
@@ -306,7 +306,7 @@ final class MySQLComQueryBinaryParameterExtractor {
                 i++;
             } else {
                 int escapedCharacterLength = readCharacterLength(i + 1);
-                if (1 < escapedCharacterLength) {
+                if (escapedCharacterLength > 1) {
                     result.write(sql, i + 1, escapedCharacterLength);
                     i += escapedCharacterLength + 1;
                 } else {
@@ -368,7 +368,7 @@ final class MySQLComQueryBinaryParameterExtractor {
         private final boolean containsMalformedBytes;
         
         private boolean isClosed() {
-            return 0 <= endIndex;
+            return endIndex >= 0;
         }
     }
 }

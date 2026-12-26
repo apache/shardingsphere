@@ -46,8 +46,7 @@ public final class GovernanceMetadataQueryService {
      * @return storage unit rows
      */
     public List<Map<String, Object>> queryStorageUnits(final MCPFeatureQueryFacade queryFacade, final String databaseName) {
-        return queryFacade.query(databaseName, String.format("SHOW STORAGE UNITS FROM %s", format(databaseName))).stream()
-                .map(this::redactStorageUnitRow).toList();
+        return queryFacade.query(databaseName, String.format("SHOW STORAGE UNITS FROM %s", format(databaseName))).stream().map(this::redactStorageUnitRow).toList();
     }
     
     /**
@@ -60,8 +59,7 @@ public final class GovernanceMetadataQueryService {
      */
     public List<Map<String, Object>> queryStorageUnit(final MCPFeatureQueryFacade queryFacade, final String databaseName, final String storageUnitName) {
         String actualStorageUnitName = WorkflowSQLUtils.normalizeIdentifier(storageUnitName);
-        return queryStorageUnits(queryFacade, databaseName).stream()
-                .filter(each -> actualStorageUnitName.equals(WorkflowSQLUtils.normalizeIdentifier(getValue(each, "name")))).toList();
+        return queryStorageUnits(queryFacade, databaseName).stream().filter(each -> actualStorageUnitName.equals(WorkflowSQLUtils.normalizeIdentifier(getValue(each, "name")))).toList();
     }
     
     /**

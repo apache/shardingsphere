@@ -249,8 +249,7 @@ public final class OrderedSPILoader {
         private Collection<T> loadOrderedServices() {
             Map<Integer, T> result = new TreeMap<>(Comparator.naturalOrder());
             for (T each : ShardingSphereServiceLoader.getServiceInstances(serviceInterface)) {
-                Preconditions.checkArgument(!result.containsKey(each.getOrder()),
-                        "Found same order `%s` with `%s` and `%s`", each.getOrder(), result.get(each.getOrder()), each);
+                Preconditions.checkArgument(!result.containsKey(each.getOrder()), "Found same order `%s` with `%s` and `%s`", each.getOrder(), result.get(each.getOrder()), each);
                 result.put(each.getOrder(), each);
             }
             return result.values();

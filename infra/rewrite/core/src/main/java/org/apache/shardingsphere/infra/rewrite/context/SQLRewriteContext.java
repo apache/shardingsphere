@@ -90,9 +90,9 @@ public final class SQLRewriteContext {
             }
             appendOnConflictTargetParameters(insertStatementContext, afterGenericParams);
             afterGenericParams.addAll(insertStatementContext.getOnDuplicateKeyUpdateParameters());
-            insertStatementContext.getSqlStatement().getWhere().ifPresent(where -> appendSegmentParameters(insertStatementContext, where, afterGenericParams));
+            insertStatementContext.getSqlStatement().getWhere().ifPresent(optional -> appendSegmentParameters(insertStatementContext, optional, afterGenericParams));
             if (!parameters.isEmpty()) {
-                insertStatementContext.getSqlStatement().getReturning().ifPresent(returning -> appendSegmentParameters(insertStatementContext, returning, afterGenericParams));
+                insertStatementContext.getSqlStatement().getReturning().ifPresent(optional -> appendSegmentParameters(insertStatementContext, optional, afterGenericParams));
             }
         }
         return new GroupedParameterBuilder(groupedParams, beforeGenericParams, afterGenericParams);

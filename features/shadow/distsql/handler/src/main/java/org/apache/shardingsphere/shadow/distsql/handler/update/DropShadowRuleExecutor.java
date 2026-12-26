@@ -79,9 +79,9 @@ public final class DropShadowRuleExecutor implements DatabaseRuleDropExecutor<Dr
             dropRule(each);
         }
         rule.getConfiguration().getTables().forEach((key, value) -> value.getDataSourceNames().removeIf(sqlStatement.getNames()::contains));
-        for (Entry<String, ShadowTableConfiguration> each : rule.getConfiguration().getTables().entrySet()) {
-            if (each.getValue().getDataSourceNames().isEmpty()) {
-                result.getTables().put(each.getKey(), each.getValue());
+        for (Entry<String, ShadowTableConfiguration> entry : rule.getConfiguration().getTables().entrySet()) {
+            if (entry.getValue().getDataSourceNames().isEmpty()) {
+                result.getTables().put(entry.getKey(), entry.getValue());
             }
         }
         rule.getConfiguration().getTables().entrySet().removeIf(each -> each.getValue().getDataSourceNames().isEmpty());
@@ -93,11 +93,11 @@ public final class DropShadowRuleExecutor implements DatabaseRuleDropExecutor<Dr
     public ShadowRuleConfiguration buildToBeAlteredRuleConfiguration(final DropShadowRuleStatement sqlStatement) {
         Map<String, ShadowTableConfiguration> tables = new LinkedHashMap<>();
         Collection<String> toBeDroppedDataSourceNames = sqlStatement.getNames();
-        for (Entry<String, ShadowTableConfiguration> each : rule.getConfiguration().getTables().entrySet()) {
-            if (!toBeDroppedDataSourceNames.containsAll(each.getValue().getDataSourceNames())) {
-                List<String> currentDataSources = new LinkedList<>(each.getValue().getDataSourceNames());
+        for (Entry<String, ShadowTableConfiguration> entry : rule.getConfiguration().getTables().entrySet()) {
+            if (!toBeDroppedDataSourceNames.containsAll(entry.getValue().getDataSourceNames())) {
+                List<String> currentDataSources = new LinkedList<>(entry.getValue().getDataSourceNames());
                 currentDataSources.removeAll(toBeDroppedDataSourceNames);
-                tables.put(each.getKey(), new ShadowTableConfiguration(currentDataSources, each.getValue().getShadowAlgorithmNames()));
+                tables.put(entry.getKey(), new ShadowTableConfiguration(currentDataSources, entry.getValue().getShadowAlgorithmNames()));
             }
         }
         ShadowRuleConfiguration result = new ShadowRuleConfiguration();

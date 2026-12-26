@@ -40,15 +40,13 @@ class MCPConfigurationValidatorTest {
     
     @Test
     void assertValidateWithViolation() {
-        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class,
-                () -> MCPConfigurationValidator.validate(new FixtureConfiguration(), "Fixture configuration"));
+        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> MCPConfigurationValidator.validate(new FixtureConfiguration(), "Fixture configuration"));
         assertThat(actual.getMessage(), is("Fixture configuration property `name` is required."));
     }
     
     @Test
     void assertValidateWithPunctuatedViolation() {
-        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class,
-                () -> MCPConfigurationValidator.validate(new PunctuatedFixtureConfiguration(), "Fixture configuration"));
+        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> MCPConfigurationValidator.validate(new PunctuatedFixtureConfiguration(), "Fixture configuration"));
         assertThat(actual.getMessage(), is("Fixture configuration property `valid` must be valid."));
     }
     

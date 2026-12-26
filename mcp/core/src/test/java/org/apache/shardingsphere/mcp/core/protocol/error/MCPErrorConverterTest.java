@@ -365,8 +365,7 @@ class MCPErrorConverterTest {
         assertThat(actualRecovery.get("rejected_explain_sql"), is("EXPLAIN BROKEN SELECT * FROM orders"));
         assertThat(actualRecovery.get("suggested_arguments"), is(Map.of("database", "logic_db", "schema", "public", "sql", "SELECT * FROM orders")));
         List<?> actualNextActions = (List<?>) actual.get("next_actions");
-        assertThat(((Map<?, ?>) actualNextActions.getFirst()).get("reason"),
-                is("Read the target database type before regenerating database-native explain_sql."));
+        assertThat(((Map<?, ?>) actualNextActions.getFirst()).get("reason"), is("Read the target database type before regenerating database-native explain_sql."));
         assertThat(((Map<?, ?>) actualNextActions.get(1)).get("tool_name"), is("database_gateway_execute_explain_query"));
     }
     
@@ -395,10 +394,8 @@ class MCPErrorConverterTest {
         when(classificationResult.getStatementClass()).thenReturn(SupportedMCPStatement.DDL);
         when(classificationResult.getStatementType()).thenReturn("CREATE");
         when(classificationResult.getSideEffectScope()).thenReturn("rule-metadata");
-        Map<String, Object> actual = MCPErrorConverter.convert(new RuleDistSQLExecutionException(
-                "sharding_db", classificationResult, new SQLSyntaxErrorException("syntax error"))).toPayload();
-        assertThat(actual.get("summary"),
-                is("Rule DistSQL execution failed for database `sharding_db`; check MCP runtime capability and workflow guidance before asking for corrected SQL."));
+        Map<String, Object> actual = MCPErrorConverter.convert(new RuleDistSQLExecutionException("sharding_db", classificationResult, new SQLSyntaxErrorException("syntax error"))).toPayload();
+        assertThat(actual.get("summary"), is("Rule DistSQL execution failed for database `sharding_db`; check MCP runtime capability and workflow guidance before asking for corrected SQL."));
         Map<?, ?> actualRecovery = (Map<?, ?>) actual.get("recovery");
         assertThat(actualRecovery.get("category"), is("rule_distsql_execution_failed"));
         assertThat(actualRecovery.get("recovery_category"), is("rule_metadata_execution"));

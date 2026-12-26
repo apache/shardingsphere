@@ -43,9 +43,7 @@ import java.util.LinkedHashSet;
  */
 @DistSQLExecutorCurrentRuleRequired(ShardingRule.class)
 @Setter
-public final class AlterShardingKeyGenerateStrategyExecutor
-        implements
-            DatabaseRuleAlterExecutor<AlterShardingKeyGenerateStrategyStatement, ShardingRule, ShardingRuleConfiguration> {
+public final class AlterShardingKeyGenerateStrategyExecutor implements DatabaseRuleAlterExecutor<AlterShardingKeyGenerateStrategyStatement, ShardingRule, ShardingRuleConfiguration> {
     
     private ShardingSphereDatabase database;
     
@@ -81,7 +79,7 @@ public final class AlterShardingKeyGenerateStrategyExecutor
         AbstractKeyGenerateStrategyDefinitionSegment keyGenerateStrategySegment = sqlStatement.getKeyGenerateStrategySegment();
         String keyGeneratorName = ShardingKeyGenerateStrategyStatementConverter.getKeyGeneratorName(sqlStatement.getName(), keyGenerateStrategySegment);
         result.getKeyGenerateStrategies().put(sqlStatement.getName(), ShardingKeyGenerateStrategyStatementConverter.createKeyGenerateStrategiesConfig(keyGenerateStrategySegment, keyGeneratorName));
-        keyGenerateStrategySegment.getAlgorithmSegment().ifPresent(each -> result.getKeyGenerators().put(keyGeneratorName, new AlgorithmConfiguration(each.getName(), each.getProps())));
+        keyGenerateStrategySegment.getAlgorithmSegment().ifPresent(optional -> result.getKeyGenerators().put(keyGeneratorName, new AlgorithmConfiguration(optional.getName(), optional.getProps())));
         return result;
     }
     

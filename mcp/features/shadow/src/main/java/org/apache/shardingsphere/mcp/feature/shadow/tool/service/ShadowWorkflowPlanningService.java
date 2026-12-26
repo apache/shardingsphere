@@ -47,8 +47,7 @@ import java.util.Map;
  */
 public final class ShadowWorkflowPlanningService {
     
-    private static final List<String> SUPPORTED_RULE_OPERATION_TYPES = List.of(
-            WorkflowLifecycle.OPERATION_CREATE, WorkflowLifecycle.OPERATION_ALTER, WorkflowLifecycle.OPERATION_DROP);
+    private static final List<String> SUPPORTED_RULE_OPERATION_TYPES = List.of(WorkflowLifecycle.OPERATION_CREATE, WorkflowLifecycle.OPERATION_ALTER, WorkflowLifecycle.OPERATION_DROP);
     
     private static final List<String> SUPPORTED_CLEANUP_OPERATION_TYPES = List.of(WorkflowLifecycle.OPERATION_DROP);
     
@@ -98,8 +97,7 @@ public final class ShadowWorkflowPlanningService {
      * @param request workflow request
      * @return workflow snapshot
      */
-    public WorkflowContextSnapshot planRule(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade,
-                                            final ShadowRuleWorkflowRequest request) {
+    public WorkflowContextSnapshot planRule(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade, final ShadowRuleWorkflowRequest request) {
         WorkflowContextSnapshot result = workflowSessionContext.getOrCreate(request.getPlanId());
         ShadowRuleWorkflowRequest mergedRequest = prepareSnapshot(result, request, ShadowFeatureDefinition.RULE_WORKFLOW_KIND,
                 WorkflowLifecycle.OPERATION_CREATE, "Shadow rule workflow plan.", RULE_INTERACTION_STEPS);
@@ -190,16 +188,14 @@ public final class ShadowWorkflowPlanningService {
     private ShadowRuleWorkflowRequest prepareSnapshot(final WorkflowContextSnapshot snapshot, final ShadowRuleWorkflowRequest request, final WorkflowKind workflowKind,
                                                       final String defaultOperationType, final String summary, final List<String> interactionSteps) {
         ShadowRuleWorkflowRequest result = ShadowRuleWorkflowRequest.merge(snapshot.getRequest(), request);
-        return planningSupport.prepareSnapshot(snapshot, workflowKind, result, null,
-                planningSupport.createOperationIntent(result, defaultOperationType), summary, interactionSteps, VALIDATION_LAYERS);
+        return planningSupport.prepareSnapshot(snapshot, workflowKind, result, null, planningSupport.createOperationIntent(result, defaultOperationType), summary, interactionSteps, VALIDATION_LAYERS);
     }
     
     private ShadowDefaultAlgorithmWorkflowRequest prepareSnapshot(final WorkflowContextSnapshot snapshot, final ShadowDefaultAlgorithmWorkflowRequest request,
                                                                   final WorkflowKind workflowKind, final String defaultOperationType, final String summary,
                                                                   final List<String> interactionSteps) {
         ShadowDefaultAlgorithmWorkflowRequest result = ShadowDefaultAlgorithmWorkflowRequest.merge(snapshot.getRequest(), request);
-        return planningSupport.prepareSnapshot(snapshot, workflowKind, result, null,
-                planningSupport.createOperationIntent(result, defaultOperationType), summary, interactionSteps, VALIDATION_LAYERS);
+        return planningSupport.prepareSnapshot(snapshot, workflowKind, result, null, planningSupport.createOperationIntent(result, defaultOperationType), summary, interactionSteps, VALIDATION_LAYERS);
     }
     
     private ShadowAlgorithmCleanupWorkflowRequest prepareSnapshot(final WorkflowContextSnapshot snapshot, final ShadowAlgorithmCleanupWorkflowRequest request,
@@ -238,8 +234,7 @@ public final class ShadowWorkflowPlanningService {
     }
     
     private boolean ensureDefaultAlgorithmType(final ShadowDefaultAlgorithmWorkflowRequest request, final WorkflowContextSnapshot snapshot) {
-        if (WorkflowLifecycle.OPERATION_DROP.equalsIgnoreCase(request.getOperationType())
-                || ShadowFeatureDefinition.DEFAULT_ALGORITHM_TYPE.equalsIgnoreCase(request.getAlgorithmType())) {
+        if (WorkflowLifecycle.OPERATION_DROP.equalsIgnoreCase(request.getOperationType()) || ShadowFeatureDefinition.DEFAULT_ALGORITHM_TYPE.equalsIgnoreCase(request.getAlgorithmType())) {
             return true;
         }
         snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.ALGORITHM_CAPABILITY_CONFLICT, "error", WorkflowLifecycle.STEP_SELECTING_ALGORITHM,
@@ -299,8 +294,7 @@ public final class ShadowWorkflowPlanningService {
         }
     }
     
-    private boolean ensureNoMissingInputs(final Collection<String> missingInputs, final ClarifiedIntent clarifiedIntent,
-                                          final WorkflowContextSnapshot snapshot, final String message) {
+    private boolean ensureNoMissingInputs(final Collection<String> missingInputs, final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot, final String message) {
         if (missingInputs.isEmpty()) {
             return true;
         }
@@ -340,22 +334,19 @@ public final class ShadowWorkflowPlanningService {
         return true;
     }
     
-    private boolean isReferencedByTableRule(final MCPFeatureQueryFacade queryFacade, final String databaseName,
-                                            final String algorithmName, final List<Map<String, Object>> tableRules) {
+    private boolean isReferencedByTableRule(final MCPFeatureQueryFacade queryFacade, final String databaseName, final String algorithmName, final List<Map<String, Object>> tableRules) {
         return tableRules.stream().map(each -> WorkflowRuleValueUtils.getRuleValue(each, "shadow_algorithm_name"))
                 .flatMap(each -> Arrays.stream(each.split(","))).map(String::trim).filter(each -> !each.isEmpty())
                 .anyMatch(each -> queryFacade.isSameIdentifier(databaseName, IdentifierScope.TABLE, algorithmName, each));
     }
     
-    private boolean isDefaultAlgorithm(final MCPFeatureQueryFacade queryFacade, final String databaseName,
-                                       final String algorithmName, final List<Map<String, Object>> defaultAlgorithm) {
+    private boolean isDefaultAlgorithm(final MCPFeatureQueryFacade queryFacade, final String databaseName, final String algorithmName, final List<Map<String, Object>> defaultAlgorithm) {
         return defaultAlgorithm.stream().anyMatch(each -> queryFacade.isSameIdentifier(databaseName, IdentifierScope.TABLE, algorithmName,
                 WorkflowRuleValueUtils.getRuleValue(each, "shadow_algorithm_name")));
     }
     
     private void planAlgorithms(final MCPFeatureQueryFacade queryFacade, final WorkflowRequest request, final WorkflowContextSnapshot snapshot) {
-        List<AlgorithmCandidate> algorithmCandidates = algorithmRecommendationService.recommendShadowAlgorithms(
-                request, inspectionService.queryAlgorithmPlugins(queryFacade), snapshot.getIssues());
+        List<AlgorithmCandidate> algorithmCandidates = algorithmRecommendationService.recommendShadowAlgorithms(request, inspectionService.queryAlgorithmPlugins(queryFacade), snapshot.getIssues());
         snapshot.getAlgorithmCandidates().addAll(algorithmCandidates);
         if (!algorithmCandidates.isEmpty()) {
             request.setAlgorithmType(algorithmCandidates.getFirst().getAlgorithmType());

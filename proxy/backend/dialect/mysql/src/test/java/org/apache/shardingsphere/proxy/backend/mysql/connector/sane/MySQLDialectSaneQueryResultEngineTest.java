@@ -59,10 +59,7 @@ class MySQLDialectSaneQueryResultEngineTest {
     
     @Test
     void assertGetSaneQueryResultForSelectStatementWithFrom() {
-        SelectStatement selectStatement = SelectStatement.builder()
-                .databaseType(databaseType)
-                .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t"))))
-                .build();
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t")))).build();
         assertThat(new MySQLDialectSaneQueryResultEngine().getSaneQueryResult(selectStatement, new SQLException("")), is(Optional.empty()));
     }
     

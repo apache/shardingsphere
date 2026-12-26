@@ -33,7 +33,7 @@ import static org.hamcrest.Matchers.not;
 /**
  * Test case for pom template generation.
  */
-public final class PomTemplateTest {
+public class PomTemplateTest {
     
     private Configuration templateConfig;
     

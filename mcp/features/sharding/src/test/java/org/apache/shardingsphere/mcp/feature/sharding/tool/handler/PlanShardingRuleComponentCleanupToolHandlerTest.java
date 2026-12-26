@@ -50,8 +50,7 @@ class PlanShardingRuleComponentCleanupToolHandlerTest {
             MCPSuccessPayload actual = new PlanShardingRuleComponentCleanupToolHandler().handle(fixture.requestContext(), Map.of(
                     "database", "logic_db", "component_type", "algorithm", "component_name", "unused_algorithm"));
             ArgumentCaptor<ShardingWorkflowRequest> requestCaptor = ArgumentCaptor.forClass(ShardingWorkflowRequest.class);
-            verify(mocked.constructed().getFirst()).planComponentCleanup(
-                    eq(fixture.workflowSessionContext()), eq(fixture.queryFacade()), requestCaptor.capture());
+            verify(mocked.constructed().getFirst()).planComponentCleanup(eq(fixture.workflowSessionContext()), eq(fixture.queryFacade()), requestCaptor.capture());
             assertThat(requestCaptor.getValue().getComponentName(), is("unused_algorithm"));
             assertThat(actual.toPayload().get("workflow_kind"), is("sharding.component.cleanup"));
             List<?> actualResourcesToRead = (List<?>) actual.toPayload().get("resources_to_read");

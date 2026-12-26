@@ -60,11 +60,7 @@ class PlanMaskRuleToolHandlerTest {
             MaskWorkflowPlanningService planningService = mockedConstruction.constructed().getFirst();
             when(planningService.plan(any(), any(), any(), any())).thenReturn(createSnapshot("plan-1", "planned"));
             WorkflowContextFixture fixture = createWorkflowContextFixture();
-            MCPSuccessPayload actual = handler.handle(fixture.requestContext, Map.of(
-                    "database", "logic_db",
-                    "table", "orders",
-                    "column", "phone",
-                    "algorithm_type", "KEEP_FIRST_N_LAST_M"));
+            MCPSuccessPayload actual = handler.handle(fixture.requestContext, Map.of("database", "logic_db", "table", "orders", "column", "phone", "algorithm_type", "KEEP_FIRST_N_LAST_M"));
             assertThat(actual.toPayload().get("plan_id"), is("plan-1"));
             ArgumentCaptor<WorkflowRequest> requestCaptor = ArgumentCaptor.forClass(WorkflowRequest.class);
             verify(planningService).plan(eq(fixture.workflowSessionContext), eq(fixture.metadataQueryFacade), eq(fixture.queryFacade), requestCaptor.capture());
@@ -78,10 +74,7 @@ class PlanMaskRuleToolHandlerTest {
         try (MockedConstruction<MaskWorkflowPlanningService> mockedConstruction = mockConstruction(MaskWorkflowPlanningService.class)) {
             PlanMaskRuleToolHandler handler = new PlanMaskRuleToolHandler();
             when(mockedConstruction.constructed().getFirst().plan(any(), any(), any(), any())).thenReturn(createDetailedSnapshot());
-            MCPSuccessPayload actual = handler.handle(createWorkflowContextFixture().requestContext, Map.of(
-                    "database", "logic_db",
-                    "table", "orders",
-                    "column", "phone"));
+            MCPSuccessPayload actual = handler.handle(createWorkflowContextFixture().requestContext, Map.of("database", "logic_db", "table", "orders", "column", "phone"));
             Map<String, Object> actualPayload = actual.toPayload();
             assertThat(((Map<?, ?>) ((Map<?, ?>) actualPayload.get("masked_property_preview")).get("primary")).get("first-n"), is("3"));
             assertTrue(String.valueOf(((Map<?, ?>) ((List<?>) actualPayload.get("distsql_artifacts")).getFirst()).get("sql")).contains("keep_first_n_last_m"));

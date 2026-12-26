@@ -91,8 +91,7 @@ class EncryptSQLRewriteContextDecoratorTest {
         EncryptRuleConfiguration ruleConfig = getEncryptRuleConfiguration();
         SQLRewriteContext sqlRewriteContext = mock(SQLRewriteContext.class);
         InsertStatementContext insertStatementContext = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
-        when(insertStatementContext.getTablesContext().getSimpleTables()).thenReturn(Collections.singleton(
-                new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_encrypt")))));
+        when(insertStatementContext.getTablesContext().getSimpleTables()).thenReturn(Collections.singleton(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_encrypt")))));
         when(sqlRewriteContext.getSqlStatementContext()).thenReturn(insertStatementContext);
         decorator.decorate(new EncryptRule("foo_db", ruleConfig), mock(ConfigurationProperties.class), sqlRewriteContext, mock(RouteContext.class));
         verify(sqlRewriteContext, never()).addSQLTokenGenerators(any());

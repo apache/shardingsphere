@@ -33,8 +33,7 @@ abstract class AbstractMCPInteractionClient implements MCPInteractionClient {
     
     @Override
     public final List<Map<String, Object>> listTools() throws IOException, InterruptedException {
-        return MCPInteractionPayloads.getRequiredObjectList(
-                MCPInteractionPayloads.getRequiredJsonRpcResult(sendInitializedRequest("tools-list-1", "tools/list", Map.of())), "tools");
+        return MCPInteractionPayloads.getRequiredObjectList(MCPInteractionPayloads.getRequiredJsonRpcResult(sendInitializedRequest("tools-list-1", "tools/list", Map.of())), "tools");
     }
     
     @Override

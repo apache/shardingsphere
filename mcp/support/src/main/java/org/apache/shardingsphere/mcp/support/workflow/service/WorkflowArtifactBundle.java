@@ -57,8 +57,7 @@ public final class WorkflowArtifactBundle {
         return ruleArtifacts.stream().map(each -> createExecutableArtifact(each, request, propertyRequirements)).toList();
     }
     
-    private ExecutableWorkflowArtifact createExecutableArtifact(final RuleArtifact ruleArtifact, final WorkflowRequest request,
-                                                                final List<AlgorithmPropertyRequirement> propertyRequirements) {
+    private ExecutableWorkflowArtifact createExecutableArtifact(final RuleArtifact ruleArtifact, final WorkflowRequest request, final List<AlgorithmPropertyRequirement> propertyRequirements) {
         return new ExecutableWorkflowArtifact(ruleArtifact.getSql(), WorkflowArtifactMaskUtils.maskSensitiveSql(ruleArtifact.getSql(), request, propertyRequirements));
     }
     

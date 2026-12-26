@@ -98,8 +98,7 @@ class FirebirdConnectionResourceManagerTest {
     @Test
     void assertRegisterConnection() {
         FirebirdConnectionResourceManager.getInstance().registerConnection(CONNECTION_ID);
-        InOrder inOrder = inOrder(transactionIdGenerator, statementIdGenerator, blobIdGenerator, blobHandleGenerator, blobWriteCache, blobReadCache,
-                fetchStatementCache, batchStatementManager);
+        InOrder inOrder = inOrder(transactionIdGenerator, statementIdGenerator, blobIdGenerator, blobHandleGenerator, blobWriteCache, blobReadCache, fetchStatementCache, batchStatementManager);
         inOrder.verify(transactionIdGenerator).registerConnection(CONNECTION_ID);
         inOrder.verify(statementIdGenerator).registerConnection(CONNECTION_ID);
         inOrder.verify(blobIdGenerator).registerConnection(CONNECTION_ID);

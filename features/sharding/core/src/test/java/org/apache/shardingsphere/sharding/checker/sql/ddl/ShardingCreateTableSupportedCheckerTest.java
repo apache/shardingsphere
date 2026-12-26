@@ -48,10 +48,7 @@ class ShardingCreateTableSupportedCheckerTest {
     
     @Test
     void assertCheck() {
-        CreateTableStatement sqlStatement = CreateTableStatement.builder()
-                .databaseType(databaseType)
-                .table(new SimpleTableSegment(new TableNameSegment(1, 2, new IdentifierValue("foo_tbl"))))
-                .build();
+        CreateTableStatement sqlStatement = CreateTableStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(new TableNameSegment(1, 2, new IdentifierValue("foo_tbl")))).build();
         assertThrows(TableExistsException.class, () -> assertCheck(sqlStatement));
     }
     

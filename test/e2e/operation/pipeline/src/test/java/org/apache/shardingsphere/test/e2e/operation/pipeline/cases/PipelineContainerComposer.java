@@ -333,9 +333,7 @@ public final class PipelineContainerComposer implements AutoCloseable {
         if (!new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getSchemaOption().isSchemaAvailable()) {
             return;
         }
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute(String.format("CREATE SCHEMA %s", SCHEMA_NAME));
         }
         sleepSeconds(seconds);
@@ -386,9 +384,7 @@ public final class PipelineContainerComposer implements AutoCloseable {
      */
     public void sourceExecuteWithLog(final String sql) throws SQLException {
         log.info("source execute :{}", sql);
-        try (
-                Connection connection = sourceDataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = sourceDataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute(sql);
         }
     }
@@ -433,9 +429,7 @@ public final class PipelineContainerComposer implements AutoCloseable {
      */
     public void proxyExecuteOneSQLWithLog(final String sql, final int sleepSeconds) throws SQLException {
         log.info("proxy execute: {}", sql);
-        try (
-                Connection connection = proxyDataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = proxyDataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute(sql);
         }
         Awaitility.await().timeout(Duration.ofMinutes(1L)).pollDelay(Math.max(sleepSeconds, 0L), TimeUnit.SECONDS).until(() -> true);
@@ -462,9 +456,7 @@ public final class PipelineContainerComposer implements AutoCloseable {
      */
     public List<Map<String, Object>> queryForListWithLog(final DataSource dataSource, final String sql) {
         log.info("Query SQL: {}", sql);
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute(sql);
             return transformResultSetToList(statement.getResultSet());
         } catch (final SQLException ex) {
@@ -527,8 +519,7 @@ public final class PipelineContainerComposer implements AutoCloseable {
      * @param sql SQL
      */
     public void assertRecordExists(final DataSource dataSource, final String sql) {
-        Awaitility.waitAtMost(30L, TimeUnit.SECONDS).pollDelay(0L, TimeUnit.SECONDS).pollInterval(2L, TimeUnit.SECONDS)
-                .until(() -> !queryForListWithLog(dataSource, sql).isEmpty());
+        Awaitility.waitAtMost(30L, TimeUnit.SECONDS).pollDelay(0L, TimeUnit.SECONDS).pollInterval(2L, TimeUnit.SECONDS).until(() -> !queryForListWithLog(dataSource, sql).isEmpty());
     }
     
     /**

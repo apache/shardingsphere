@@ -51,8 +51,7 @@ class DropIndexPushDownMetaDataRefresherTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
-    private final DropIndexPushDownMetaDataRefresher refresher =
-            (DropIndexPushDownMetaDataRefresher) TypedSPILoader.getService(PushDownMetaDataRefresher.class, DropIndexStatement.class);
+    private final DropIndexPushDownMetaDataRefresher refresher = (DropIndexPushDownMetaDataRefresher) TypedSPILoader.getService(PushDownMetaDataRefresher.class, DropIndexStatement.class);
     
     @Test
     void assertRefreshSkipWhenLogicTableNotFound() {

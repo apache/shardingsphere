@@ -106,8 +106,7 @@ class MaskWorkflowValidationServiceTest {
         snapshot.setRequest(request);
         typedSPILoader.when(() -> TypedSPILoader.checkService(MaskAlgorithm.class, "MASK_FROM_X_TO_Y",
                 WorkflowAlgorithmUtils.createProperties(request.getPrimaryAlgorithmProperties()))).thenAnswer(invocation -> null);
-        assertTrue(new MaskWorkflowValidationService().validate(
-                snapshot, List.of(createRuleDistSQLArtifact("CREATE MASK RULE `orders`"))).isEmpty());
+        assertTrue(new MaskWorkflowValidationService().validate(snapshot, List.of(createRuleDistSQLArtifact("CREATE MASK RULE `orders`"))).isEmpty());
     }
     
     @Test
@@ -121,8 +120,7 @@ class MaskWorkflowValidationServiceTest {
     
     @Test
     void assertValidateApplyArtifactsWithoutRequest() {
-        assertTrue(new MaskWorkflowValidationService().validate(
-                new WorkflowContextSnapshot(), List.of(createRuleDistSQLArtifact("CREATE MASK RULE `orders`"))).isEmpty());
+        assertTrue(new MaskWorkflowValidationService().validate(new WorkflowContextSnapshot(), List.of(createRuleDistSQLArtifact("CREATE MASK RULE `orders`"))).isEmpty());
     }
     
     @Test
@@ -194,8 +192,7 @@ class MaskWorkflowValidationServiceTest {
         WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create");
         snapshot.setFeatureData(new RuleWorkflowFeatureData(List.of(Map.of("column", "phone", "algorithm_type", "MD5"))));
         MaskRuleInspectionService ruleInspectionService = mock(MaskRuleInspectionService.class);
-        when(ruleInspectionService.queryMaskRules(any(), any(), any())).thenReturn(List.of(
-                Map.of("column", "phone", "algorithm_type", "MD5"), Map.of("column", "email", "algorithm_type", "MD5")));
+        when(ruleInspectionService.queryMaskRules(any(), any(), any())).thenReturn(List.of(Map.of("column", "phone", "algorithm_type", "MD5"), Map.of("column", "email", "algorithm_type", "MD5")));
         Map<String, Object> actual = validate(createService(ruleInspectionService), snapshot);
         assertThat(actual.get("overall_status"), is("failed"));
         assertThat(((Map<?, ?>) ((List<?>) actual.get("mismatches")).getFirst()).get("actual"), is("column=email"));
@@ -215,15 +212,9 @@ class MaskWorkflowValidationServiceTest {
     @Test
     void assertValidateExpectedStateDetectsPropertyMismatch() {
         WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create");
-        snapshot.setFeatureData(new RuleWorkflowFeatureData(List.of(Map.of(
-                "column", "phone",
-                "algorithm_type", "MASK_FROM_X_TO_Y",
-                "algorithm_props", Map.of("from-x", "1")))));
+        snapshot.setFeatureData(new RuleWorkflowFeatureData(List.of(Map.of("column", "phone", "algorithm_type", "MASK_FROM_X_TO_Y", "algorithm_props", Map.of("from-x", "1")))));
         MaskRuleInspectionService ruleInspectionService = mock(MaskRuleInspectionService.class);
-        when(ruleInspectionService.queryMaskRules(any(), any(), any())).thenReturn(List.of(Map.of(
-                "column", "phone",
-                "algorithm_type", "MASK_FROM_X_TO_Y",
-                "algorithm_props", Map.of("from-x", "2"))));
+        when(ruleInspectionService.queryMaskRules(any(), any(), any())).thenReturn(List.of(Map.of("column", "phone", "algorithm_type", "MASK_FROM_X_TO_Y", "algorithm_props", Map.of("from-x", "2"))));
         Map<String, Object> actual = validate(createService(ruleInspectionService), snapshot);
         assertThat(actual.get("overall_status"), is("failed"));
         assertThat(((Map<?, ?>) ((List<?>) actual.get("mismatches")).getFirst()).get("expected"), is("algorithm_props={from-x=1}"));
@@ -245,7 +236,7 @@ class MaskWorkflowValidationServiceTest {
                 "algorithm_props", Map.of("replace-char", "raw-actual-secret"))));
         Map<String, Object> actual = validate(createService(ruleInspectionService), snapshot);
         assertThat(actual.get("overall_status"), is("passed"));
-        assertThat(((List<?>) actual.get("mismatches")).size(), is(0));
+        assertTrue(((List<?>) actual.get("mismatches")).isEmpty());
         assertFalse(String.valueOf(actual).contains("raw-actual-secret"));
         assertFalse(String.valueOf(actual).contains("placeholder://secret-value-1"));
     }
@@ -274,9 +265,7 @@ class MaskWorkflowValidationServiceTest {
     @Test
     void assertValidateExpectedStateDetectsMissingNonTargetRule() {
         WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create");
-        snapshot.setFeatureData(new RuleWorkflowFeatureData(List.of(
-                Map.of("column", "phone", "algorithm_type", "MD5"),
-                Map.of("column", "email", "algorithm_type", "MD5"))));
+        snapshot.setFeatureData(new RuleWorkflowFeatureData(List.of(Map.of("column", "phone", "algorithm_type", "MD5"), Map.of("column", "email", "algorithm_type", "MD5"))));
         MaskRuleInspectionService ruleInspectionService = mock(MaskRuleInspectionService.class);
         when(ruleInspectionService.queryMaskRules(any(), any(), any())).thenReturn(List.of(Map.of("column", "phone", "algorithm_type", "MD5")));
         Map<String, Object> actual = validate(createService(ruleInspectionService), snapshot);

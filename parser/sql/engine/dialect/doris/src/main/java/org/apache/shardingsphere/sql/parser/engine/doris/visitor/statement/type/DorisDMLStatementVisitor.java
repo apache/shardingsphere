@@ -301,8 +301,8 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
             result.setIgnoreLines(new IgnoreLinesSegment(ignoreCtx.start.getStartIndex(), ignoreCtx.stop.getStopIndex(), number, unit));
         }
         if (null != ctx.fieldOrVarSpec() && null != ctx.fieldOrVarSpec().userVariable()) {
-            for (UserVariableContext uv : ctx.fieldOrVarSpec().userVariable()) {
-                result.getColumnList().add(new ColNameOrUserVarSegment(uv.start.getStartIndex(), uv.stop.getStopIndex(), new IdentifierValue(SQLUtils.getExactlyValue(uv.getText()))));
+            for (UserVariableContext each : ctx.fieldOrVarSpec().userVariable()) {
+                result.getColumnList().add(new ColNameOrUserVarSegment(each.start.getStartIndex(), each.stop.getStopIndex(), new IdentifierValue(SQLUtils.getExactlyValue(each.getText()))));
             }
         }
         if (null != ctx.loadDataSetClause()) {

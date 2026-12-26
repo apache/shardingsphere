@@ -78,7 +78,7 @@ class DataNodeUtilsTest {
     @Test
     void assertGetFormattedDataNodesWithZeroAmount() {
         List<String> actual = DataNodeUtils.getFormattedDataNodes(0, "t_order", Arrays.asList("ds_0", "ds_1"));
-        assertThat(actual.size(), is(0));
+        assertTrue(actual.isEmpty());
         assertTrue(actual.isEmpty());
     }
     

@@ -174,8 +174,7 @@ class PostgreSQLComDescribeExecutorTest {
         when(sqlStatementContext.getSqlStatement()).thenReturn(sqlStatement);
         ServerPreparedStatementRegistry serverPreparedStatementRegistry = new ServerPreparedStatementRegistry();
         when(connectionSession.getServerPreparedStatementRegistry()).thenReturn(serverPreparedStatementRegistry);
-        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(
-                sql, sqlStatementContext, new HintValueContext(), new ArrayList<>(), Collections.emptyList());
+        PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(sql, sqlStatementContext, new HintValueContext(), new ArrayList<>(), Collections.emptyList());
         preparedStatement.setRowDescription(PostgreSQLNoDataPacket.getInstance());
         serverPreparedStatementRegistry.addPreparedStatement(statementId, preparedStatement);
         Collection<DatabasePacket> actual = executor.execute();
@@ -413,8 +412,7 @@ class PostgreSQLComDescribeExecutorTest {
         PostgreSQLPacketPayload mockPayload = mock(PostgreSQLPacketPayload.class);
         parameterDescription.write(mockPayload);
         verify(mockPayload).writeInt2(expectedParamTypes.size());
-        Map<Integer, Long> expectedTypeCounts = expectedParamTypes.stream()
-                .collect(Collectors.groupingBy(PostgreSQLBinaryColumnType::getValue, Collectors.counting()));
+        Map<Integer, Long> expectedTypeCounts = expectedParamTypes.stream().collect(Collectors.groupingBy(PostgreSQLBinaryColumnType::getValue, Collectors.counting()));
         for (Entry<Integer, Long> entry : expectedTypeCounts.entrySet()) {
             verify(mockPayload, times(entry.getValue().intValue())).writeInt4(entry.getKey());
         }

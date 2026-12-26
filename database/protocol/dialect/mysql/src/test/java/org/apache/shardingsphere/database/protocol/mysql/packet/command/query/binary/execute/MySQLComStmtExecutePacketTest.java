@@ -132,8 +132,7 @@ class MySQLComStmtExecutePacketTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("stringParameterTypesBoundToBlobColumnsArguments")
-    void assertReadParametersWithStringTypeBoundToBlobColumn(final String name, final MySQLBinaryColumnType parameterType,
-                                                             final MySQLBinaryColumnType parameterColumnType) throws SQLException {
+    void assertReadParametersWithStringTypeBoundToBlobColumn(final String name, final MySQLBinaryColumnType parameterType, final MySQLBinaryColumnType parameterColumnType) throws SQLException {
         byte[] data = createPacketData(parameterType, new byte[]{(byte) 0xac, (byte) 0xed, (byte) 0xff});
         MySQLPacketPayload payload = new MySQLPacketPayload(Unpooled.wrappedBuffer(data), StandardCharsets.UTF_8);
         MySQLComStmtExecutePacket actual = new MySQLComStmtExecutePacket(payload, 1);

@@ -39,8 +39,7 @@ class MySQLComQueryBinaryParameterExtractorTest {
     @Test
     void assertExtractConnectorJBinaryLiteral() throws SQLException {
         byte[] content = {'\\', '0', '\\', '\'', '\\', '\\', (byte) 0xFF};
-        MySQLComQueryBinaryParameterExtractor.ExtractionResult actual = MySQLComQueryBinaryParameterExtractor.extract(
-                sql("INSERT INTO t VALUES (_binary'", content, "')"), StandardCharsets.UTF_8);
+        MySQLComQueryBinaryParameterExtractor.ExtractionResult actual = MySQLComQueryBinaryParameterExtractor.extract(sql("INSERT INTO t VALUES (_binary'", content, "')"), StandardCharsets.UTF_8);
         assertThat(actual.getSql(), is("INSERT INTO t VALUES (?)"));
         assertThat(getBlobBytes(actual.getBinaryLiteralValues().get(0)), is(new byte[]{0, '\'', '\\', (byte) 0xFF}));
     }
@@ -48,8 +47,7 @@ class MySQLComQueryBinaryParameterExtractorTest {
     @Test
     void assertExtractBackslashEscapedMalformedLiteral() throws SQLException {
         byte[] content = {'\\', 'b', '\\', 'n', '\\', 'r', '\\', 't', '\\', 'Z', '\\', 'q', '\\', '%', '\\', '_', (byte) 0xFF};
-        MySQLComQueryBinaryParameterExtractor.ExtractionResult actual = MySQLComQueryBinaryParameterExtractor.extract(
-                sql("INSERT INTO t VALUES ('", content, "')"), StandardCharsets.UTF_8);
+        MySQLComQueryBinaryParameterExtractor.ExtractionResult actual = MySQLComQueryBinaryParameterExtractor.extract(sql("INSERT INTO t VALUES ('", content, "')"), StandardCharsets.UTF_8);
         assertThat(actual.getSql(), is("INSERT INTO t VALUES (?)"));
         assertThat(getBlobBytes(actual.getBinaryLiteralValues().get(0)), is(new byte[]{'\b', '\n', '\r', '\t', 0x1A, 'q', '\\', '%', '\\', '_', (byte) 0xFF}));
     }
@@ -57,8 +55,7 @@ class MySQLComQueryBinaryParameterExtractorTest {
     @Test
     void assertExtractMalformedLiteral() throws SQLException {
         byte[] content = {'f', 'o', '\'', '\'', (byte) 0xFF};
-        MySQLComQueryBinaryParameterExtractor.ExtractionResult actual = MySQLComQueryBinaryParameterExtractor.extract(
-                sql("INSERT INTO t VALUES ('", content, "')"), StandardCharsets.UTF_8);
+        MySQLComQueryBinaryParameterExtractor.ExtractionResult actual = MySQLComQueryBinaryParameterExtractor.extract(sql("INSERT INTO t VALUES ('", content, "')"), StandardCharsets.UTF_8);
         assertThat(actual.getSql(), is("INSERT INTO t VALUES (?)"));
         assertThat(getBlobBytes(actual.getBinaryLiteralValues().get(0)), is(new byte[]{'f', 'o', '\'', (byte) 0xFF}));
     }

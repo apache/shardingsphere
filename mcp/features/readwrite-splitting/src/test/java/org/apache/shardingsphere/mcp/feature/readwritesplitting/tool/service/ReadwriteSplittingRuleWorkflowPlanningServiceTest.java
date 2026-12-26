@@ -112,8 +112,7 @@ class ReadwriteSplittingRuleWorkflowPlanningServiceTest {
     
     @Test
     void assertPlanAlterRule() {
-        WorkflowContextSnapshot actual =
-                createRuleService().plan(new TestWorkflowSessionContext(), mockRuleQueryFacade(List.of(Map.of("name", "readwrite_ds"))), createRuleRequest("alter"));
+        WorkflowContextSnapshot actual = createRuleService().plan(new TestWorkflowSessionContext(), mockRuleQueryFacade(List.of(Map.of("name", "readwrite_ds"))), createRuleRequest("alter"));
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_PLANNED));
         assertThat(actual.getRuleArtifacts().getFirst().getOperationType(), is("alter"));
     }
@@ -157,8 +156,7 @@ class ReadwriteSplittingRuleWorkflowPlanningServiceTest {
     
     @Test
     void assertPlanCreateFailsWhenRuleExists() {
-        WorkflowContextSnapshot actual =
-                createRuleService().plan(new TestWorkflowSessionContext(), mockRuleQueryFacade(List.of(Map.of("name", "readwrite_ds"))), createRuleRequest("create"));
+        WorkflowContextSnapshot actual = createRuleService().plan(new TestWorkflowSessionContext(), mockRuleQueryFacade(List.of(Map.of("name", "readwrite_ds"))), createRuleRequest("create"));
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_FAILED));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.RULE_STATE_MISMATCH));
     }
@@ -192,8 +190,7 @@ class ReadwriteSplittingRuleWorkflowPlanningServiceTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("unsupportedIdentifiers")
-    void assertPlanFailsForUnsupportedIdentifier(final String name, final String database, final String ruleName,
-                                                 final String writeStorageUnit, final List<String> readStorageUnits) {
+    void assertPlanFailsForUnsupportedIdentifier(final String name, final String database, final String ruleName, final String writeStorageUnit, final List<String> readStorageUnits) {
         ReadwriteSplittingRuleWorkflowRequest request = createRuleRequest("create");
         request.setDatabase(database);
         request.setRuleName(ruleName);
@@ -228,8 +225,7 @@ class ReadwriteSplittingRuleWorkflowPlanningServiceTest {
         MCPFeatureQueryFacade result = mock(MCPFeatureQueryFacade.class);
         when(result.isSameIdentifier("logic_db", IdentifierScope.TABLE, "readwrite_ds", "readwrite_ds")).thenReturn(true);
         when(result.query(eq("logic_db"), any())).thenReturn(rules);
-        when(result.queryWithAnyDatabase("SHOW LOAD BALANCE ALGORITHM PLUGINS"))
-                .thenReturn(List.of(Map.of("type", "RANDOM"), Map.of("type", "WEIGHT")));
+        when(result.queryWithAnyDatabase("SHOW LOAD BALANCE ALGORITHM PLUGINS")).thenReturn(List.of(Map.of("type", "RANDOM"), Map.of("type", "WEIGHT")));
         return result;
     }
     

@@ -87,10 +87,7 @@ class PlanEncryptRuleToolHandlerTest {
         try (MockedConstruction<EncryptWorkflowPlanningService> mockedConstruction = mockConstruction(EncryptWorkflowPlanningService.class)) {
             PlanEncryptRuleToolHandler handler = new PlanEncryptRuleToolHandler();
             when(mockedConstruction.constructed().getFirst().plan(any(), any(), any(), any())).thenReturn(createDetailedSnapshot());
-            MCPSuccessPayload actual = handler.handle(createWorkflowContextFixture().requestContext, Map.of(
-                    "database", "logic_db",
-                    "table", "orders",
-                    "column", "phone"));
+            MCPSuccessPayload actual = handler.handle(createWorkflowContextFixture().requestContext, Map.of("database", "logic_db", "table", "orders", "column", "phone"));
             Map<String, Object> actualPayload = actual.toPayload();
             assertThat(((Map<?, ?>) ((Map<?, ?>) actualPayload.get("masked_property_preview")).get("primary")).get("aes-key-value"), is("******"));
             assertTrue(String.valueOf(((Map<?, ?>) ((List<?>) actualPayload.get("distsql_artifacts")).getFirst()).get("sql")).contains("******"));
@@ -148,10 +145,7 @@ class PlanEncryptRuleToolHandlerTest {
         try (MockedConstruction<EncryptWorkflowPlanningService> mockedConstruction = mockConstruction(EncryptWorkflowPlanningService.class)) {
             PlanEncryptRuleToolHandler handler = new PlanEncryptRuleToolHandler();
             when(mockedConstruction.constructed().getFirst().plan(any(), any(), any(), any())).thenReturn(createClarifyingSnapshot());
-            MCPSuccessPayload actual = handler.handle(createWorkflowContextFixture().requestContext, Map.of(
-                    "database", "logic_db",
-                    "table", "orders",
-                    "column", "phone"));
+            MCPSuccessPayload actual = handler.handle(createWorkflowContextFixture().requestContext, Map.of("database", "logic_db", "table", "orders", "column", "phone"));
             Map<String, Object> actualPayload = actual.toPayload();
             assertThat(((Map<?, ?>) ((Map<?, ?>) actualPayload.get("masked_property_preview")).get("primary")).get("aes-key-value"), is("******"));
             assertFalse(String.valueOf(actualPayload).contains("recovery-secret-value"));

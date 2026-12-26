@@ -161,8 +161,7 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
         return result;
     }
     
-    private List<C> rangeQueryWithMultiColumUniqueKeys(final TableInventoryCalculateParameter param,
-                                                       final InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException {
+    private List<C> rangeQueryWithMultiColumUniqueKeys(final TableInventoryCalculateParameter param, final InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException {
         CalculationContext<C> calculationContext = prepareCalculationContext(param);
         Deque<C> bufferedRecords = calculationContext.getRecordDeque();
         if (bufferedRecords.size() > chunkSize || bufferedRecords.size() == chunkSize && !calculationContext.getDatabaseResources().isReady()) {
@@ -210,8 +209,7 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
         }
     }
     
-    private List<C> pointRangeQuery(final TableInventoryCalculateParameter param, final C duplicateRecord,
-                                    final InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException {
+    private List<C> pointRangeQuery(final TableInventoryCalculateParameter param, final C duplicateRecord, final InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException {
         Object duplicateUniqueKeyValue = getFirstUniqueKeyValue(duplicateRecord, param.getFirstUniqueKey().getName());
         TableInventoryCalculateParameter newParam = buildPointRangeQueryCalculateParameter(param, duplicateUniqueKeyValue);
         try {

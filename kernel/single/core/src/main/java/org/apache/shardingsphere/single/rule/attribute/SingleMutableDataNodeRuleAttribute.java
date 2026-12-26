@@ -177,8 +177,7 @@ public final class SingleMutableDataNodeRuleAttribute implements MutableDataNode
     }
     
     @Override
-    public ShardingSphereRule reloadRule(final RuleConfiguration ruleConfig, final String databaseName, final Map<String, DataSource> dataSourceMap,
-                                         final Collection<ShardingSphereRule> builtRules) {
+    public ShardingSphereRule reloadRule(final RuleConfiguration ruleConfig, final String databaseName, final Map<String, DataSource> dataSourceMap, final Collection<ShardingSphereRule> builtRules) {
         return new SingleRule((SingleRuleConfiguration) ruleConfig, databaseName, protocolType, dataSourceMap, builtRules);
     }
 }

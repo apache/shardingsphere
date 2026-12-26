@@ -88,8 +88,7 @@ public final class ShardingDistSQLPlanningService {
         if (WorkflowLifecycle.OPERATION_DROP.equalsIgnoreCase(operationType)) {
             return new RuleArtifact(WorkflowLifecycle.OPERATION_DROP, String.format("DROP SHARDING KEY GENERATOR %s", format(request.getKeyGeneratorName())));
         }
-        return new RuleArtifact(WorkflowLifecycle.OPERATION_CREATE,
-                String.format("CREATE SHARDING KEY GENERATOR %s(%s)", format(request.getKeyGeneratorName()), createKeyGeneratorFragment(request)));
+        return new RuleArtifact(WorkflowLifecycle.OPERATION_CREATE, String.format("CREATE SHARDING KEY GENERATOR %s(%s)", format(request.getKeyGeneratorName()), createKeyGeneratorFragment(request)));
     }
     
     /**
@@ -179,9 +178,7 @@ public final class ShardingDistSQLPlanningService {
     }
     
     private String createKeyGenerateAlgorithmDefinition(final ShardingWorkflowRequest request) {
-        return request.getKeyGeneratorName().isEmpty()
-                ? createKeyGeneratorFragment(request)
-                : String.format("GENERATOR=%s", format(request.getKeyGeneratorName()));
+        return request.getKeyGeneratorName().isEmpty() ? createKeyGeneratorFragment(request) : String.format("GENERATOR=%s", format(request.getKeyGeneratorName()));
     }
     
     private String createKeyGeneratorFragment(final ShardingWorkflowRequest request) {

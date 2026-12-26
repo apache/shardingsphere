@@ -89,8 +89,7 @@ class AlterMaskRuleExecutorTest {
     void assertCheckBeforeUpdateWithCaseCollidingTablesInOneStatement() {
         executor.setRule(mock(MaskRule.class));
         when(database.getName()).thenReturn("foo_db");
-        AlterMaskRuleStatement sqlStatement = new AlterMaskRuleStatement(
-                Arrays.asList(createRuleSegment("t_order", "order_id", "MD5"), createRuleSegment("T_ORDER", "user_id", "MD5")));
+        AlterMaskRuleStatement sqlStatement = new AlterMaskRuleStatement(Arrays.asList(createRuleSegment("t_order", "order_id", "MD5"), createRuleSegment("T_ORDER", "user_id", "MD5")));
         assertThrows(DuplicateRuleException.class, () -> executor.checkBeforeUpdate(sqlStatement));
     }
     

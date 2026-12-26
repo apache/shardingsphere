@@ -97,9 +97,7 @@ class DialectSystemSchemaManagerTest {
     
     @SneakyThrows(IOException.class)
     private String readString(final InputStream inputStream) {
-        try (
-                InputStream in = inputStream;
-                ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+        try (InputStream in = inputStream; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[128];
             int length;
             while (-1 != (length = in.read(buffer))) {

@@ -39,7 +39,6 @@ class MaskDescriptorContractTest {
     
     private MCPToolDescriptor findToolDescriptor() {
         MCPDescriptorCatalog catalog = MCPDescriptorCatalogLoader.load();
-        return catalog.getProtocolDescriptors().getToolDescriptors().stream()
-                .filter(each -> MaskFeatureDefinition.PLAN_TOOL_NAME.equals(each.getName())).findFirst().orElseThrow();
+        return catalog.getProtocolDescriptors().getToolDescriptors().stream().filter(each -> MaskFeatureDefinition.PLAN_TOOL_NAME.equals(each.getName())).findFirst().orElseThrow();
     }
 }

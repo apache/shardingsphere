@@ -87,8 +87,7 @@ public final class LLMChatModelClient {
      */
     public LLMChatCompletion complete(final List<LLMChatMessage> messages, final List<Map<String, Object>> tools,
                                       final String toolChoice, final Map<String, Object> responseFormat) throws IOException, InterruptedException {
-        HttpResponse<String> response = sendCompletionRequest(
-                createCompletionRequestPayload(messages, tools, toolChoice, responseFormat, COMPLETION_MAX_TOKENS), config.getRequestTimeoutSeconds());
+        HttpResponse<String> response = sendCompletionRequest(createCompletionRequestPayload(messages, tools, toolChoice, responseFormat, COMPLETION_MAX_TOKENS), config.getRequestTimeoutSeconds());
         if (200 != response.statusCode()) {
             throw new IllegalStateException(String.format("Model completion request failed with status %d%s.", response.statusCode(), createErrorCodeSuffix(response.body())));
         }
@@ -202,8 +201,7 @@ public final class LLMChatModelClient {
         List<LLMToolCall> result = new LinkedList<>();
         for (Map<String, Object> each : castToList(rawValue)) {
             Map<String, Object> function = castToMap(each.get("function"));
-            result.add(new LLMToolCall(
-                    Objects.toString(each.get("id"), "").trim(), Objects.toString(function.get("name"), "").trim(), Objects.toString(function.get("arguments"), "").trim()));
+            result.add(new LLMToolCall(Objects.toString(each.get("id"), "").trim(), Objects.toString(function.get("name"), "").trim(), Objects.toString(function.get("arguments"), "").trim()));
         }
         return result;
     }

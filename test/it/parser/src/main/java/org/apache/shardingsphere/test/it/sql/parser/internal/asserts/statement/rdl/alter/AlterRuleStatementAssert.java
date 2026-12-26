@@ -69,8 +69,7 @@ public final class AlterRuleStatementAssert {
         if (actual instanceof AlterShardingKeyGeneratorStatement || expected instanceof AlterShardingKeyGeneratorStatementTestCase) {
             AlterShardingKeyGeneratorStatementAssert.assertIs(assertContext, (AlterShardingKeyGeneratorStatement) actual, (AlterShardingKeyGeneratorStatementTestCase) expected);
         } else if (actual instanceof AlterShardingKeyGenerateStrategyStatement || expected instanceof AlterShardingKeyGenerateStrategyStatementTestCase) {
-            AlterShardingKeyGenerateStrategyStatementAssert.assertIs(
-                    assertContext, (AlterShardingKeyGenerateStrategyStatement) actual, (AlterShardingKeyGenerateStrategyStatementTestCase) expected);
+            AlterShardingKeyGenerateStrategyStatementAssert.assertIs(assertContext, (AlterShardingKeyGenerateStrategyStatement) actual, (AlterShardingKeyGenerateStrategyStatementTestCase) expected);
         } else if (actual instanceof AlterDefaultShardingStrategyStatement) {
             AlterDefaultShardingStrategyStatementAssert.assertIs(assertContext, (AlterDefaultShardingStrategyStatement) actual, (AlterDefaultShardingStrategyStatementTestCase) expected);
         } else if (actual instanceof AlterEncryptRuleStatement) {

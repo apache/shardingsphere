@@ -44,7 +44,7 @@ import static org.mockito.Mockito.when;
 
 class IndexMetaDataUtilsTest {
     
-    private final DatabaseType postgreSQLDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+    private final DatabaseType postgresqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
     
     private final DatabaseType oracleDatabaseType = TypedSPILoader.getService(DatabaseType.class, "Oracle");
     
@@ -98,13 +98,13 @@ class IndexMetaDataUtilsTest {
     
     @Test
     void assertGetActualIndexNameKeepsLegacyFormatWhenLegacyNameFitsWithinBudget() {
-        assertThat(IndexMetaDataUtils.getActualIndexName("status_idx", "t_account_0", postgreSQLDatabaseType), is("status_idx_t_account_0"));
+        assertThat(IndexMetaDataUtils.getActualIndexName("status_idx", "t_account_0", postgresqlDatabaseType), is("status_idx_t_account_0"));
     }
     
     @Test
     void assertGetActualIndexNameUsesHashedSuffixWhenLegacyNameExceedsBudget() {
         String logicIndexName = "named_index_boundary_case_abcdefghijklmnopqrstuvwxyz";
-        String actual = IndexMetaDataUtils.getActualIndexName(logicIndexName, "t_account_0", postgreSQLDatabaseType);
+        String actual = IndexMetaDataUtils.getActualIndexName(logicIndexName, "t_account_0", postgresqlDatabaseType);
         assertThat(actual, startsWith(logicIndexName));
         assertTrue(actual.matches(".*_h[0-9a-z]{8}$"));
         assertThat(IndexMetaDataUtils.getGeneratedLogicIndexName(actual, "t_account_0"), is(logicIndexName));
@@ -114,7 +114,7 @@ class IndexMetaDataUtilsTest {
     @Test
     void assertGetActualIndexNameTruncatesPrefixWhenHashedNameStillExceedsBudget() {
         String logicIndexName = "very_long_named_index_boundary_case_for_sharding_length_safety_validation";
-        String actual = IndexMetaDataUtils.getActualIndexName(logicIndexName, "t_account_0", postgreSQLDatabaseType);
+        String actual = IndexMetaDataUtils.getActualIndexName(logicIndexName, "t_account_0", postgresqlDatabaseType);
         assertTrue(actual.matches(".*_t[0-9a-z]{8}$"));
         assertThat(actual.getBytes(StandardCharsets.UTF_8).length, is(63));
         assertTrue(IndexMetaDataUtils.isGeneratedActualIndexNameMatch(actual, logicIndexName, "t_account_0"));
@@ -141,33 +141,28 @@ class IndexMetaDataUtilsTest {
     @Test
     void assertFindGeneratedLogicIndexNameWithTruncatedActualIndexName() {
         String logicIndexName = "very_long_named_index_boundary_case_for_sharding_length_safety_validation";
-        String actualIndexName = IndexMetaDataUtils.getActualIndexName(logicIndexName, "t_account_0", postgreSQLDatabaseType);
-        assertThat(IndexMetaDataUtils.findGeneratedLogicIndexName(actualIndexName, "t_account_0", Collections.singleton(logicIndexName)).orElse(""),
-                is(logicIndexName));
+        String actualIndexName = IndexMetaDataUtils.getActualIndexName(logicIndexName, "t_account_0", postgresqlDatabaseType);
+        assertThat(IndexMetaDataUtils.findGeneratedLogicIndexName(actualIndexName, "t_account_0", Collections.singleton(logicIndexName)).orElse(""), is(logicIndexName));
     }
     
     @Test
     void assertFindGeneratedLogicIndexNameKeepsExactCandidateWithHashLikeSuffix() {
-        assertThat(IndexMetaDataUtils.findGeneratedLogicIndexName("foo_h12345678", "t_account_0", Collections.singleton("foo_h12345678")).orElse(""),
-                is("foo_h12345678"));
+        assertThat(IndexMetaDataUtils.findGeneratedLogicIndexName("foo_h12345678", "t_account_0", Collections.singleton("foo_h12345678")).orElse(""), is("foo_h12345678"));
     }
     
     @Test
     void assertFindGeneratedLogicIndexNameKeepsExactCandidateWithTruncationLikeSuffix() {
-        assertThat(IndexMetaDataUtils.findGeneratedLogicIndexName("foo_t12345678", "t_account_0", Collections.singleton("foo_t12345678")).orElse(""),
-                is("foo_t12345678"));
+        assertThat(IndexMetaDataUtils.findGeneratedLogicIndexName("foo_t12345678", "t_account_0", Collections.singleton("foo_t12345678")).orElse(""), is("foo_t12345678"));
     }
     
     @Test
     void assertFindGeneratedLogicIndexNameKeepsUnprovableHashLikeSuffixWithoutCandidate() {
-        assertThat(IndexMetaDataUtils.findGeneratedLogicIndexName("foo_h12345678", "t_account_0", Collections.emptyList()).orElse(""),
-                is("foo_h12345678"));
+        assertThat(IndexMetaDataUtils.findGeneratedLogicIndexName("foo_h12345678", "t_account_0", Collections.emptyList()).orElse(""), is("foo_h12345678"));
     }
     
     @Test
     void assertFindGeneratedLogicIndexNameKeepsUnprovableTruncationLikeSuffixWithoutCandidate() {
-        assertThat(IndexMetaDataUtils.findGeneratedLogicIndexName("foo_t12345678", "t_account_0", Collections.emptyList()).orElse(""),
-                is("foo_t12345678"));
+        assertThat(IndexMetaDataUtils.findGeneratedLogicIndexName("foo_t12345678", "t_account_0", Collections.emptyList()).orElse(""), is("foo_t12345678"));
     }
     
     @Test

@@ -51,8 +51,8 @@ public final class ShardingCreateFunctionSupportedChecker implements SupportedSQ
         TableExtractor extractor = new TableExtractor();
         Collection<SimpleTableSegment> existTables = extractor.extractExistTableFromRoutineBody(routineBodySegment.get());
         ShardingSupportedCommonChecker.checkShardingTable(rule, "CREATE FUNCTION", existTables);
-        ShardingSphereSchema schema = createFunctionStatement.getFunctionName().flatMap(optional -> optional.getOwner()
-                .map(owner -> database.getSchema(owner.getIdentifier().getValue()))).orElse(currentSchema);
+        ShardingSphereSchema schema = createFunctionStatement.getFunctionName().flatMap(functionName -> functionName.getOwner()
+                .map(optional -> database.getSchema(optional.getIdentifier().getValue()))).orElse(currentSchema);
         ShardingSupportedCommonChecker.checkTableExist(schema, existTables);
         ShardingSupportedCommonChecker.checkTableNotExist(schema, extractor.extractNotExistTableFromRoutineBody(routineBodySegment.get()));
     }

@@ -77,8 +77,7 @@ public final class ClusterContextManagerBuilder implements ContextManagerBuilder
     private void registerOnline(final ContextManagerBuilderParameter param, final ContextManager contextManager) {
         ClusterPersistServiceFacade clusterPersistServiceFacade = (ClusterPersistServiceFacade) contextManager.getPersistServiceFacade().getModeFacade();
         clusterPersistServiceFacade.registerOnline();
-        contextManager.getComputeNodeInstanceContext().getClusterInstanceRegistry().getAllClusterInstances()
-                .addAll(clusterPersistServiceFacade.getComputeNodeService().loadAllInstances());
+        contextManager.getComputeNodeInstanceContext().getClusterInstanceRegistry().getAllClusterInstances().addAll(clusterPersistServiceFacade.getComputeNodeService().loadAllInstances());
         new DataChangedEventListenerRegistry(contextManager, getDatabaseNames(param, contextManager.getPersistServiceFacade().getMetaDataFacade())).register();
     }
     

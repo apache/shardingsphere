@@ -44,13 +44,9 @@ public final class DockerRuntimeTestSupport {
     
     private static Optional<String> getUnavailableReason() {
         try {
-            return DockerClientFactory.instance().isDockerAvailable()
-                    ? Optional.empty()
-                    : Optional.of("Testcontainers Docker client reported Docker unavailable.");
+            return DockerClientFactory.instance().isDockerAvailable() ? Optional.empty() : Optional.of("Testcontainers Docker client reported Docker unavailable.");
         } catch (final IllegalStateException ex) {
-            return Optional.of(null == ex.getMessage() || ex.getMessage().isBlank()
-                    ? "Testcontainers Docker availability check failed without a message."
-                    : ex.getMessage());
+            return Optional.of(null == ex.getMessage() || ex.getMessage().isBlank() ? "Testcontainers Docker availability check failed without a message." : ex.getMessage());
         }
     }
 }

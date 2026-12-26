@@ -64,8 +64,7 @@ public final class MetadataQueryService implements MCPMetadataQueryFacade {
         if (!isSupportedMetadataObjectType(databaseName, SupportedMCPMetadataObjectType.SCHEMA)) {
             return Collections.emptyList();
         }
-        return metadataContext.loadSchemas(databaseName)
-                .map(optional -> optional.stream().sorted(Comparator.comparing(ShardingSphereSchema::getName)).toList()).orElse(Collections.emptyList());
+        return metadataContext.loadSchemas(databaseName).map(optional -> optional.stream().sorted(Comparator.comparing(ShardingSphereSchema::getName)).toList()).orElse(Collections.emptyList());
     }
     
     @Override
@@ -147,8 +146,7 @@ public final class MetadataQueryService implements MCPMetadataQueryFacade {
     }
     
     private List<MCPColumnMetadata> sortColumns(final Collection<MCPColumnMetadata> columns) {
-        return columns.stream().sorted(Comparator.comparing(MCPColumnMetadata::getRelationName)
-                .thenComparing(MCPColumnMetadata::getName)).toList();
+        return columns.stream().sorted(Comparator.comparing(MCPColumnMetadata::getRelationName).thenComparing(MCPColumnMetadata::getName)).toList();
     }
     
     @Override

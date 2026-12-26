@@ -74,8 +74,7 @@ public final class MCPCompletionService {
     }
     
     private Collection<MCPCompletionHandler<?>> loadCompletionHandlers() {
-        Collection<MCPCompletionHandler<?>> result = ShardingSphereServiceLoader.getServiceInstances(MCPHandlerProvider.class).stream()
-                .flatMap(each -> each.getCompletionHandlers().stream()).toList();
+        Collection<MCPCompletionHandler<?>> result = ShardingSphereServiceLoader.getServiceInstances(MCPHandlerProvider.class).stream().flatMap(each -> each.getCompletionHandlers().stream()).toList();
         for (MCPCompletionHandler<?> each : result) {
             MCPRequestContextTypes.validateContextType(each.getContextType(), each.getClass());
         }
@@ -192,8 +191,7 @@ public final class MCPCompletionService {
         String diagnostic = createDiagnostic(candidates, context.filteredCandidates(), handlerResult.getMissingContextArguments());
         result.put(MCPShardingSphereMetadataKeys.DIAGNOSTIC, diagnostic);
         if (!"ok".equals(diagnostic)) {
-            result.put(MCPShardingSphereMetadataKeys.RECOVERY,
-                    createRecovery(context.prefix(), diagnostic, handlerResult.getMissingContextArguments(), handlerResult.getNearestResourceUri()));
+            result.put(MCPShardingSphereMetadataKeys.RECOVERY, createRecovery(context.prefix(), diagnostic, handlerResult.getMissingContextArguments(), handlerResult.getNearestResourceUri()));
         }
         List<Map<String, Object>> nextActions = createNextActions(descriptor, context.argumentName(), context.prefix(), context.contextArguments(), diagnostic,
                 handlerResult.getMissingContextArguments(), handlerResult.getNearestResourceUri());

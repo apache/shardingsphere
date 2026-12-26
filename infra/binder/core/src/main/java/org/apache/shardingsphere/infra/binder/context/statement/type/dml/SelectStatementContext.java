@@ -53,8 +53,7 @@ public final class SelectStatementContext implements SQLStatementContext, WhereC
     
     private SelectStatementBindingContext bindingContext;
     
-    public SelectStatementContext(final SelectStatement sqlStatement, final ShardingSphereMetaData metaData,
-                                  final String currentDatabaseName, final Collection<TableSegment> inheritedTables) {
+    public SelectStatementContext(final SelectStatement sqlStatement, final ShardingSphereMetaData metaData, final String currentDatabaseName, final Collection<TableSegment> inheritedTables) {
         baseContext = new SelectStatementBaseContext(sqlStatement, metaData, currentDatabaseName, inheritedTables);
         bindingContext = new SelectStatementBindingContext(Collections.emptyList(), baseContext);
     }

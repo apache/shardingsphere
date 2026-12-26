@@ -194,7 +194,7 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
     private Optional<String> getReplayDatabaseType(final String databaseType) {
         DatabaseType protocolType = connectionSession.getProtocolType();
         DatabaseType trunkProtocolType = protocolType.getTrunkDatabaseType().orElse(protocolType);
-        return TypedSPILoader.findService(DatabaseType.class, databaseType).map(each -> each.getTrunkDatabaseType().orElse(each))
+        return TypedSPILoader.findService(DatabaseType.class, databaseType).map(optional -> optional.getTrunkDatabaseType().orElse(optional))
                 .filter(each -> trunkProtocolType.getType().equalsIgnoreCase(each.getType())).map(DatabaseType::getType);
     }
     

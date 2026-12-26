@@ -40,8 +40,7 @@ public final class ReadwriteSplittingAlgorithmRecommendationService {
      * @param issues workflow issues
      * @return selected candidates
      */
-    public List<AlgorithmCandidate> recommendLoadBalanceAlgorithms(final ReadwriteSplittingRuleWorkflowRequest request,
-                                                                   final List<Map<String, Object>> algorithms, final List<WorkflowIssue> issues) {
+    public List<AlgorithmCandidate> recommendLoadBalanceAlgorithms(final ReadwriteSplittingRuleWorkflowRequest request, final List<Map<String, Object>> algorithms, final List<WorkflowIssue> issues) {
         String actualAlgorithmType = WorkflowAlgorithmUtils.normalizeAlgorithmType(request.getLoadBalancerType());
         if (!actualAlgorithmType.isEmpty()) {
             if (WorkflowAlgorithmUtils.containsAlgorithm(algorithms, actualAlgorithmType, "type", "name")) {
@@ -58,8 +57,7 @@ public final class ReadwriteSplittingAlgorithmRecommendationService {
                     "No load-balance algorithm is available from the current Proxy.", "Install or expose at least one load-balance algorithm.", false, Map.of()));
             return List.of();
         }
-        return List.of(createCandidate(recommendedType, 90,
-                "Selected from algorithms reported by the current Proxy using MCP's built-in load-balance preference order."));
+        return List.of(createCandidate(recommendedType, 90, "Selected from algorithms reported by the current Proxy using MCP's built-in load-balance preference order."));
     }
     
     private AlgorithmCandidate createCandidate(final String algorithmType, final int score, final String reason) {

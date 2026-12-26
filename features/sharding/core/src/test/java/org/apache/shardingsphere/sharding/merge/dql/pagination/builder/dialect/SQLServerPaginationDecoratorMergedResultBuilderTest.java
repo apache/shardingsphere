@@ -40,8 +40,7 @@ class SQLServerPaginationDecoratorMergedResultBuilderTest {
     @Test
     void assertBuildWithLimitValueSegment() throws SQLException {
         SQLServerPaginationDecoratorMergedResultBuilder builder = new SQLServerPaginationDecoratorMergedResultBuilder();
-        PaginationContext paginationContext = new PaginationContext(
-                new NumberLiteralLimitValueSegment(0, 0, 10L), new NumberLiteralLimitValueSegment(0, 0, 10L), Collections.emptyList());
+        PaginationContext paginationContext = new PaginationContext(new NumberLiteralLimitValueSegment(0, 0, 10L), new NumberLiteralLimitValueSegment(0, 0, 10L), Collections.emptyList());
         DecoratorMergedResult actual = builder.build(new StubMergedResult(), paginationContext);
         assertThat(actual, isA(LimitDecoratorMergedResult.class));
     }
@@ -58,8 +57,7 @@ class SQLServerPaginationDecoratorMergedResultBuilderTest {
     @Test
     void assertBuildWithRowNumberOffsetAndLimitRowCount() throws SQLException {
         SQLServerPaginationDecoratorMergedResultBuilder builder = new SQLServerPaginationDecoratorMergedResultBuilder();
-        PaginationContext paginationContext = new PaginationContext(
-                new NumberLiteralRowNumberValueSegment(0, 0, 10L, true), new NumberLiteralLimitValueSegment(0, 0, 10L), Collections.emptyList());
+        PaginationContext paginationContext = new PaginationContext(new NumberLiteralRowNumberValueSegment(0, 0, 10L, true), new NumberLiteralLimitValueSegment(0, 0, 10L), Collections.emptyList());
         DecoratorMergedResult actual = builder.build(new StubMergedResult(), paginationContext);
         assertThat(actual, isA(TopAndRowNumberDecoratorMergedResult.class));
     }

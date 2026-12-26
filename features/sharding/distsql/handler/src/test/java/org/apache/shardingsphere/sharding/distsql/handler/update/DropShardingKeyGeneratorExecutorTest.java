@@ -80,8 +80,7 @@ class DropShardingKeyGeneratorExecutorTest {
     void assertExecuteWithUsed() {
         ShardingRuleConfiguration currentRuleConfig = new ShardingRuleConfiguration();
         currentRuleConfig.getKeyGenerators().put("uuid_key_generator", new AlgorithmConfiguration("UUID", null));
-        currentRuleConfig.getKeyGenerateStrategies().put("uuid_key_generator",
-                new ColumnKeyGenerateStrategiesRuleConfiguration("uuid_key_generator", "auto_table", "order_id"));
+        currentRuleConfig.getKeyGenerateStrategies().put("uuid_key_generator", new ColumnKeyGenerateStrategiesRuleConfiguration("uuid_key_generator", "auto_table", "order_id"));
         currentRuleConfig.getAutoTables().add(createShardingAutoTableRuleConfiguration());
         ShardingRule rule = mock(ShardingRule.class);
         when(rule.getConfiguration()).thenReturn(currentRuleConfig);

@@ -88,10 +88,10 @@ class ShardingPaginationParameterRewriterTest {
     private Void mockAddReplacedParameters(final InvocationOnMock invocation) {
         int index = invocation.getArgument(0);
         long param = invocation.getArgument(1);
-        if (index == TEST_OFFSET_PARAMETER_INDEX && param == TEST_REVISED_OFFSET) {
+        if (TEST_OFFSET_PARAMETER_INDEX == index && TEST_REVISED_OFFSET == param) {
             addOffsetParametersFlag = true;
         }
-        if (index == TEST_ROW_COUNT_PARAMETER_INDEX && param == TEST_REVISED_ROW_COUNT) {
+        if (TEST_ROW_COUNT_PARAMETER_INDEX == index && TEST_REVISED_ROW_COUNT == param) {
             addRowCountParameterFlag = true;
         }
         return null;

@@ -75,8 +75,8 @@ public final class PortalContext {
      * @throws SQLException SQL exception
      */
     public void closeAll() throws SQLException {
-        for (Portal portal : portals.values()) {
-            portal.close();
+        for (Portal each : portals.values()) {
+            each.close();
         }
         portals.clear();
     }

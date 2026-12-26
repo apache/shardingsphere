@@ -228,8 +228,7 @@ class MetadataCompletionHandlerTest {
     }
     
     private MCPCompletionRequest createRequestContext(final String argumentName, final Map<String, String> contextArguments) {
-        return new MCPCompletionRequest(new MCPCompletionTargetDescriptor("prompt", "inspect_metadata", List.of(argumentName), 50, Map.of()), argumentName,
-                contextArguments);
+        return new MCPCompletionRequest(new MCPCompletionTargetDescriptor("prompt", "inspect_metadata", List.of(argumentName), 50, Map.of()), argumentName, contextArguments);
     }
     
     private MCPFeatureRequestContext createHandlerContext(final MCPMetadataQueryFacade metadataQueryFacade) {

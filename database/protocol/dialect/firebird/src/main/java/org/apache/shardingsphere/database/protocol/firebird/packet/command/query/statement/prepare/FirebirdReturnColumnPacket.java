@@ -59,8 +59,8 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     @Override
     protected void write(final FirebirdPacketPayload payload) {
         FirebirdBinaryColumnType columnType = blobColumn ? FirebirdBinaryColumnType.BLOB : FirebirdBinaryColumnType.valueOfJDBCType(column.getDataType());
-        for (FirebirdSQLInfoPacketType requestedItem : requestedItems) {
-            switch (requestedItem) {
+        for (FirebirdSQLInfoPacketType each : requestedItems) {
+            switch (each) {
                 case SQLDA_SEQ:
                     FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SQLDA_SEQ, index, payload);
                     break;
@@ -100,7 +100,7 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
                     FirebirdPrepareStatementReturnPacket.writeCode(FirebirdSQLInfoPacketType.DESCRIBE_END, payload);
                     break;
                 default:
-                    throw new DatabaseProtocolException("Unknown statement info request type %d", requestedItem);
+                    throw new DatabaseProtocolException("Unknown statement info request type %d", each);
             }
         }
     }

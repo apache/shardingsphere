@@ -62,16 +62,14 @@ public final class CreateIndexStatementAssert {
     
     private static void assertIfNotExists(final SQLCaseAssertContext assertContext, final CreateIndexStatement actual, final CreateIndexStatementTestCase expected) {
         if (null != expected.getIfNotExists()) {
-            assertThat(assertContext.getText(String.format("`%s`'s if not exists assertion error: ", actual.getClass().getSimpleName())),
-                    actual.isIfNotExists(), is(expected.getIfNotExists()));
+            assertThat(assertContext.getText(String.format("`%s`'s if not exists assertion error: ", actual.getClass().getSimpleName())), actual.isIfNotExists(), is(expected.getIfNotExists()));
         }
     }
     
     private static void assertIndexType(final SQLCaseAssertContext assertContext, final CreateIndexStatement actual, final CreateIndexStatementTestCase expected) {
         if (null != expected.getIndexType()) {
             assertNotNull(actual.getIndexType(), assertContext.getText("Index type should not be null"));
-            assertThat(assertContext.getText("Index type assertion error: "),
-                    actual.getIndexType(), is(expected.getIndexType()));
+            assertThat(assertContext.getText("Index type assertion error: "), actual.getIndexType(), is(expected.getIndexType()));
         }
     }
     
@@ -79,8 +77,7 @@ public final class CreateIndexStatementAssert {
         if (null != expected.getProperties()) {
             assertNotNull(actual.getProperties(), assertContext.getText("Properties should not be null"));
             SQLSegmentAssert.assertIs(assertContext, actual.getProperties(), expected.getProperties());
-            assertThat(assertContext.getText("Properties size assertion error: "),
-                    actual.getProperties().getProperties().size(), is(expected.getProperties().getProperties().size()));
+            assertThat(assertContext.getText("Properties size assertion error: "), actual.getProperties().getProperties().size(), is(expected.getProperties().getProperties().size()));
             for (int i = 0; i < expected.getProperties().getProperties().size(); i++) {
                 assertProperty(assertContext, actual.getProperties().getProperties().get(i), expected.getProperties().getProperties().get(i));
             }

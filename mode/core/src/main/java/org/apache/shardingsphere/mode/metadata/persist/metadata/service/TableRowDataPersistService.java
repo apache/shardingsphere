@@ -52,8 +52,7 @@ public final class TableRowDataPersistService {
         if (rows.isEmpty()) {
             repository.persist(NodePathGenerator.toPath(new StatisticsTableNodePath(databaseName, schemaName, tableName)), "");
         } else {
-            rows.forEach(each -> repository.persist(NodePathGenerator.toPath(new StatisticsDataNodePath(databaseName, schemaName, tableName, each.getUniqueKey())),
-                    YamlEngine.marshal(each)));
+            rows.forEach(each -> repository.persist(NodePathGenerator.toPath(new StatisticsDataNodePath(databaseName, schemaName, tableName, each.getUniqueKey())), YamlEngine.marshal(each)));
         }
     }
     

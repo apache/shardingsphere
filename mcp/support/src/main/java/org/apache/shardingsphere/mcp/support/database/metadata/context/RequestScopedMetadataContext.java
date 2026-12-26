@@ -72,7 +72,7 @@ public final class RequestScopedMetadataContext {
      * @return sequence metadata
      */
     public Optional<Collection<MCPSequenceMetadata>> loadSequences(final String databaseName, final String schemaName) {
-        return loadMetadata(databaseName).map(each -> each.getSequences(schemaName));
+        return loadMetadata(databaseName).map(optional -> optional.getSequences(schemaName));
     }
     
     private Optional<MCPMetadataSnapshot> loadMetadata(final String databaseName) {
@@ -108,8 +108,7 @@ public final class RequestScopedMetadataContext {
         if (binding.isEmpty()) {
             return Optional.empty();
         }
-        List<MCPColumnMetadata> result = metadataLoader.loadColumns(
-                databaseName, binding.get().configuration(), binding.get().profile(), schemaName, relationName);
+        List<MCPColumnMetadata> result = metadataLoader.loadColumns(databaseName, binding.get().configuration(), binding.get().profile(), schemaName, relationName);
         loadedColumns.put(key, result);
         return Optional.of(result);
     }

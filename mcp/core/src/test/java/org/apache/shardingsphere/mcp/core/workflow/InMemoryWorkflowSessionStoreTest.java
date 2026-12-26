@@ -56,8 +56,7 @@ class InMemoryWorkflowSessionStoreTest {
     void assertSessionContextsAreIsolated() {
         InMemoryWorkflowSessionStore store = new InMemoryWorkflowSessionStore();
         store.getSessionContext("session-1").save(createSnapshot("plan-1", "planned"));
-        MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class,
-                () -> store.getSessionContext("session-2").getRequired("plan-1"));
+        MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class, () -> store.getSessionContext("session-2").getRequired("plan-1"));
         assertThat(actual.getMessage(), is("Unknown or unavailable plan_id `plan-1`. Call the planning tool again in the current MCP session."));
     }
     

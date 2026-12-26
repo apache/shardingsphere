@@ -69,7 +69,7 @@ class PipelineTableMetaDataUtilsTest {
         when(pipelineIndexMetaData.getColumns()).thenReturn(Collections.singletonList(columnMetaData));
         when(tableMetaData.getUniqueIndexes()).thenReturn(Collections.singletonList(pipelineIndexMetaData));
         List<PipelineColumnMetaData> actual = PipelineTableMetaDataUtils.getUniqueKeyColumns("foo_schema", "foo_tbl", metaDataLoader);
-        assertThat(actual.size(), is(0));
+        assertTrue(actual.isEmpty());
     }
     
     @Test

@@ -86,8 +86,7 @@ class SQLServerMetaDataLoaderTest {
             + " FROM sys.objects obj INNER JOIN sys.columns col ON obj.object_id = col.object_id LEFT JOIN sys.types t ON t.user_type_id = col.user_type_id"
             + " WHERE obj.schema_id = SCHEMA_ID() AND obj.name IN ('tbl','tbl_view') ORDER BY col.column_id";
     
-    private static final String LOAD_VIEW_META_DATA =
-            "SELECT obj.name AS TABLE_NAME FROM sys.objects obj WHERE obj.type = 'V' AND obj.schema_id = SCHEMA_ID() AND obj.name IN ('tbl_view','tbl')";
+    private static final String LOAD_VIEW_META_DATA = "SELECT obj.name AS TABLE_NAME FROM sys.objects obj WHERE obj.type = 'V' AND obj.schema_id = SCHEMA_ID() AND obj.name IN ('tbl_view','tbl')";
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "SQLServer");
     
@@ -119,8 +118,7 @@ class SQLServerMetaDataLoaderTest {
         when(dataSource.getConnection().prepareStatement(LOAD_INDEX_META_DATA).executeQuery()).thenReturn(indexMetaDataResultSet);
         when(dataSource.getConnection().getMetaData().getDatabaseMajorVersion()).thenReturn(majorVersion);
         DataTypeRegistry.load(dataSource, "SQLServer");
-        Collection<SchemaMetaData> actual = dialectMetaDataLoader.load(
-                new MetaDataLoaderMaterial(Collections.singletonList("tbl"), "foo_ds", dataSource, databaseType, "sharding_db"));
+        Collection<SchemaMetaData> actual = dialectMetaDataLoader.load(new MetaDataLoaderMaterial(Collections.singletonList("tbl"), "foo_ds", dataSource, databaseType, "sharding_db"));
         assertTableMetaData(actual, expectedSecondColumnVisible, expectedIndexColumns);
     }
     
@@ -134,8 +132,7 @@ class SQLServerMetaDataLoaderTest {
         when(dataSource.getConnection().prepareStatement(LOAD_VIEW_META_DATA).executeQuery()).thenReturn(viewMetaDataResultSet);
         when(dataSource.getConnection().getMetaData().getDatabaseMajorVersion()).thenReturn(14);
         DataTypeRegistry.load(dataSource, "SQLServer");
-        Collection<SchemaMetaData> schemaMetaDataList = dialectMetaDataLoader.load(
-                new MetaDataLoaderMaterial(Arrays.asList("tbl", "tbl_view"), "foo_ds", dataSource, databaseType, "sharding_db"));
+        Collection<SchemaMetaData> schemaMetaDataList = dialectMetaDataLoader.load(new MetaDataLoaderMaterial(Arrays.asList("tbl", "tbl_view"), "foo_ds", dataSource, databaseType, "sharding_db"));
         assertThat(schemaMetaDataList.size(), is(1));
         Map<String, TableType> actualTableTypes = new HashMap<>();
         for (TableMetaData each : schemaMetaDataList.iterator().next().getTables()) {

@@ -74,7 +74,7 @@ public final class FirebirdConnectPacket extends FirebirdPacket {
             FirebirdUserDataType type = FirebirdUserDataType.valueOf(userInfo.readUnsignedByte());
             int length = userInfo.readUnsignedByte();
             ByteBuf data = userInfo.readSlice(length);
-            if (type == FirebirdUserDataType.CNCT_SPECIFIC_DATA) {
+            if (FirebirdUserDataType.CNCT_SPECIFIC_DATA == type) {
                 // specific data can be split into chunks and (I think) can be in payload in random order
                 int step = data.readUnsignedByte();
                 pendingData.put(step, data.toString(StandardCharsets.US_ASCII));

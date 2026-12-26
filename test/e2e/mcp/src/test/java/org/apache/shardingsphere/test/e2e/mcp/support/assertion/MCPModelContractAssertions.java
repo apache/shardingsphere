@@ -106,8 +106,7 @@ public final class MCPModelContractAssertions {
             assertTrue(action.containsKey(each), () -> String.format("next_actions `%s` must contain `%s`.", type, each));
         }
         for (Object each : action.keySet()) {
-            assertTrue(NEXT_ACTION_ALLOWED_FIELDS.getOrDefault(type, List.of()).contains(String.valueOf(each)),
-                    () -> String.format("next_actions `%s` contains unsupported field `%s`.", type, each));
+            assertTrue(NEXT_ACTION_ALLOWED_FIELDS.getOrDefault(type, List.of()).contains(String.valueOf(each)), () -> String.format("next_actions `%s` contains unsupported field `%s`.", type, each));
         }
     }
 }

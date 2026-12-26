@@ -40,9 +40,7 @@ public class ReflectValue {
      */
     @SneakyThrows(ReflectiveOperationException.class)
     public ReflectValue getMember(final String identifier) {
-        Object resultValueInstance = Class.forName(VALUE_CLASS_NAME)
-                .getMethod("getMember", String.class)
-                .invoke(valueInstance, identifier);
+        Object resultValueInstance = Class.forName(VALUE_CLASS_NAME).getMethod("getMember", String.class).invoke(valueInstance, identifier);
         return new ReflectValue(resultValueInstance);
     }
     
@@ -67,9 +65,7 @@ public class ReflectValue {
      */
     @SneakyThrows(ReflectiveOperationException.class)
     public ReflectValue invokeMember(final String identifier, final Object... arguments) {
-        Object resultValueInstance = Class.forName(VALUE_CLASS_NAME)
-                .getMethod("invokeMember", String.class, Object[].class)
-                .invoke(valueInstance, identifier, arguments);
+        Object resultValueInstance = Class.forName(VALUE_CLASS_NAME).getMethod("invokeMember", String.class, Object[].class).invoke(valueInstance, identifier, arguments);
         return new ReflectValue(resultValueInstance);
     }
     
@@ -79,9 +75,7 @@ public class ReflectValue {
      */
     @SneakyThrows(ReflectiveOperationException.class)
     public boolean isString() {
-        return (boolean) Class.forName(VALUE_CLASS_NAME)
-                .getMethod("isString")
-                .invoke(valueInstance);
+        return (boolean) Class.forName(VALUE_CLASS_NAME).getMethod("isString").invoke(valueInstance);
     }
     
     /**
@@ -93,8 +87,6 @@ public class ReflectValue {
     @SneakyThrows(ReflectiveOperationException.class)
     @SuppressWarnings("unchecked")
     public <T> T as(final Class<T> targetType) {
-        return (T) Class.forName(VALUE_CLASS_NAME)
-                .getMethod("as", Class.class)
-                .invoke(valueInstance, targetType);
+        return (T) Class.forName(VALUE_CLASS_NAME).getMethod("as", Class.class).invoke(valueInstance, targetType);
     }
 }

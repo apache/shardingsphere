@@ -86,9 +86,7 @@ public final class PipelineNativeContainerComposer extends PipelineBaseContainer
     @SuppressWarnings("CollectionWithoutInitialCapacity")
     private Map<String, List<String>> getSchemaAndTableMapper(final Connection connection, final String databaseName) throws SQLException {
         Map<String, List<String>> result = new HashMap<>();
-        try (
-                Statement statement = connection.createStatement();
-                ResultSet resultSet = statement.executeQuery(dropTableOption.getQueryAllSchemaAndTableMapperSQL(databaseName))) {
+        try (Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(dropTableOption.getQueryAllSchemaAndTableMapperSQL(databaseName))) {
             while (resultSet.next()) {
                 result.computeIfAbsent(resultSet.getString(1), key -> new LinkedList<>()).add(resultSet.getString(2));
             }

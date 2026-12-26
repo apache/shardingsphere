@@ -56,7 +56,7 @@ public final class MCPUriTemplate {
     
     private int findSchemeSeparatorIndex(final String uri) {
         int result = uri.indexOf(SCHEME_SEPARATOR);
-        ShardingSpherePreconditions.checkState(0 < result, () -> new IllegalArgumentException(String.format("Invalid URI `%s`.", uri)));
+        ShardingSpherePreconditions.checkState(result > 0, () -> new IllegalArgumentException(String.format("Invalid URI `%s`.", uri)));
         return result;
     }
     
@@ -99,7 +99,7 @@ public final class MCPUriTemplate {
     private Pattern compileRegex(final List<String> segments) {
         StringBuilder regex = new StringBuilder("^").append(Pattern.quote(SCHEME)).append(SCHEME_SEPARATOR);
         for (int i = 0; i < segments.size(); i++) {
-            if (0 < i) {
+            if (i > 0) {
                 regex.append('/');
             }
             String each = segments.get(i);
@@ -109,7 +109,7 @@ public final class MCPUriTemplate {
     }
     
     private boolean isVariableSegment(final String pathSegment) {
-        return 2 < pathSegment.length() && pathSegment.startsWith("{") && pathSegment.endsWith("}");
+        return pathSegment.length() > 2 && pathSegment.startsWith("{") && pathSegment.endsWith("}");
     }
     
     private boolean containsTemplateMarker(final String value) {

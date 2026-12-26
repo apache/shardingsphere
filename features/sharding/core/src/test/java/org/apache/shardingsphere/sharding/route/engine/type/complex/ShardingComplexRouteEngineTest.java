@@ -77,8 +77,7 @@ class ShardingComplexRouteEngineTest {
         ShardingCondition shardingCondition = new ShardingCondition();
         shardingCondition.getValues().add(new ListShardingConditionValue<>("user_id", "t_order", Collections.singleton(1L)));
         shardingCondition.getValues().add(new ListShardingConditionValue<>("user_id", "t_user", Collections.singleton(1L)));
-        ShardingConditions shardingConditions = new ShardingConditions(
-                Collections.singletonList(shardingCondition), mock(SQLStatementContext.class), mock(ShardingRule.class));
+        ShardingConditions shardingConditions = new ShardingConditions(Collections.singletonList(shardingCondition), mock(SQLStatementContext.class), mock(ShardingRule.class));
         ShardingComplexRouteEngine routeEngine = new ShardingComplexRouteEngine(shardingConditions,
                 mock(SQLStatementContext.class), new HintValueContext(), new ConfigurationProperties(new Properties()), Arrays.asList("t_order", "t_user"));
         RouteContext routeContext = routeEngine.route(ShardingRouteEngineFixtureBuilder.createAllShardingRule());

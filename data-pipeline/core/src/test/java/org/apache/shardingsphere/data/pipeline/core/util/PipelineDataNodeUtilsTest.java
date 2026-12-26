@@ -67,11 +67,9 @@ class PipelineDataNodeUtilsTest {
         DataNode matchedDataNode = new DataNode("bar_ds", "CaseSchema", "foo_tbl");
         DataNodeRuleAttribute ruleAttribute = mockRuleAttribute("foo_tbl", Arrays.asList(mismatchedDataNode, matchedDataNode), true, true);
         ShardingSphereDatabase database = mockDatabase(Collections.singleton(ruleAttribute));
-        Map<String, List<DataNode>> actual = PipelineDataNodeUtils.buildTableAndDataNodesMap(
-                database, Collections.singletonMap("CaseSchema", Collections.singleton("foo_tbl")));
+        Map<String, List<DataNode>> actual = PipelineDataNodeUtils.buildTableAndDataNodesMap(database, Collections.singletonMap("CaseSchema", Collections.singleton("foo_tbl")));
         assertThat(actual, is(Collections.singletonMap("foo_tbl", Collections.singletonList(matchedDataNode))));
-        Map<String, List<DataNode>> lowerCaseActual = PipelineDataNodeUtils.buildTableAndDataNodesMap(
-                database, Collections.singletonMap("caseschema", Collections.singleton("foo_tbl")));
+        Map<String, List<DataNode>> lowerCaseActual = PipelineDataNodeUtils.buildTableAndDataNodesMap(database, Collections.singletonMap("caseschema", Collections.singleton("foo_tbl")));
         assertThat(lowerCaseActual, is(Collections.singletonMap("foo_tbl", Collections.singletonList(mismatchedDataNode))));
     }
     
@@ -79,15 +77,13 @@ class PipelineDataNodeUtilsTest {
     void assertBuildTableAndDataNodesMapDoesNotFilterOwnerNotLoadedFromStorage() {
         DataNode dataNode = new DataNode("foo_ds", "bar_schema", "foo_tbl");
         ShardingSphereDatabase database = mockDatabase(Collections.singleton(mockRuleAttribute("foo_tbl", Collections.singleton(dataNode), false, false)));
-        Map<String, List<DataNode>> actual = PipelineDataNodeUtils.buildTableAndDataNodesMap(
-                database, Collections.singletonMap("foo_schema", Collections.singleton("foo_tbl")));
+        Map<String, List<DataNode>> actual = PipelineDataNodeUtils.buildTableAndDataNodesMap(database, Collections.singletonMap("foo_schema", Collections.singleton("foo_tbl")));
         assertThat(actual, is(Collections.singletonMap("foo_tbl", Collections.singletonList(dataNode))));
     }
     
     @Test
     void assertBuildTableAndDataNodesMapDoesNotFallThroughWhenStorageLoadedOwnerHasNoMatchingSchema() {
-        DataNodeRuleAttribute storageLoadedOwner = mockRuleAttribute(
-                "foo_tbl", Collections.singleton(new DataNode("foo_ds", "bar_schema", "foo_tbl")), true, false);
+        DataNodeRuleAttribute storageLoadedOwner = mockRuleAttribute("foo_tbl", Collections.singleton(new DataNode("foo_ds", "bar_schema", "foo_tbl")), true, false);
         DataNodeRuleAttribute laterOwner = mock(DataNodeRuleAttribute.class);
         ShardingSphereDatabase database = mockDatabase(Arrays.asList(storageLoadedOwner, laterOwner));
         PipelineInvalidParameterException actual = assertThrows(PipelineInvalidParameterException.class, () -> PipelineDataNodeUtils.buildTableAndDataNodesMap(
@@ -124,8 +120,7 @@ class PipelineDataNodeUtilsTest {
         Map<String, Set<String>> schemaTableNames = new LinkedHashMap<>(2, 1F);
         schemaTableNames.put("foo_schema", Collections.singleton("foo_tbl"));
         schemaTableNames.put("bar_schema", Collections.singleton("foo_tbl"));
-        PipelineInvalidParameterException actual = assertThrows(
-                PipelineInvalidParameterException.class, () -> PipelineDataNodeUtils.buildTableAndDataNodesMap(database, schemaTableNames));
+        PipelineInvalidParameterException actual = assertThrows(PipelineInvalidParameterException.class, () -> PipelineDataNodeUtils.buildTableAndDataNodesMap(database, schemaTableNames));
         assertThat(actual.getMessage(), is("There is invalid parameter value. More than one schema table has the same table name `foo_tbl`."));
         verify(ruleAttribute).getDataNodesByTableName("foo_tbl");
     }
@@ -154,8 +149,7 @@ class PipelineDataNodeUtilsTest {
         return result;
     }
     
-    private DataNodeRuleAttribute mockRuleAttribute(final String tableName, final Collection<DataNode> dataNodes,
-                                                    final boolean tableNameLoadedFromStorage, final boolean replicaBasedDistribution) {
+    private DataNodeRuleAttribute mockRuleAttribute(final String tableName, final Collection<DataNode> dataNodes, final boolean tableNameLoadedFromStorage, final boolean replicaBasedDistribution) {
         DataNodeRuleAttribute result = mock(DataNodeRuleAttribute.class);
         when(result.getDataNodesByTableName(tableName)).thenReturn(dataNodes);
         if (tableNameLoadedFromStorage) {

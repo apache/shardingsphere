@@ -420,8 +420,7 @@ class SelectStatementContextTest {
         WhereSegment whereSegment = new WhereSegment(0, 0, binaryOperationExpression);
         ProjectionsSegment subqueryProjections = new ProjectionsSegment(0, 0);
         subqueryProjections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("order_id"))));
-        SelectStatement subSelectStatement = SelectStatement.builder().databaseType(databaseType)
-                .where(whereSegment).projections(subqueryProjections).subqueryType(SubqueryType.PROJECTION).build();
+        SelectStatement subSelectStatement = SelectStatement.builder().databaseType(databaseType).where(whereSegment).projections(subqueryProjections).subqueryType(SubqueryType.PROJECTION).build();
         ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
         SubquerySegment subquerySegment = new SubquerySegment(0, 0, subSelectStatement, "");
         SubqueryProjectionSegment subqueryProjectionSegment = new SubqueryProjectionSegment(subquerySegment, "");
@@ -526,8 +525,7 @@ class SelectStatementContextTest {
     
     @Test
     void assertBindParametersPopulatePaginationContext() {
-        LimitSegment limitSegment = new LimitSegment(0, 0,
-                new ParameterMarkerLimitValueSegment(0, 0, 0), new NumberLiteralLimitValueSegment(1, 1, 5L));
+        LimitSegment limitSegment = new LimitSegment(0, 0, new ParameterMarkerLimitValueSegment(0, 0, 0), new NumberLiteralLimitValueSegment(1, 1, 5L));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).limit(limitSegment).build();
         SelectStatementContext selectStatementContext = createSelectStatementContext(selectStatement);
         selectStatementContext.bindParameters(Collections.singletonList(7L));
@@ -541,8 +539,7 @@ class SelectStatementContextTest {
     
     @Test
     void assertBindParametersPopulatePaginationContextWithByteArrayParameters() {
-        LimitSegment limitSegment = new LimitSegment(0, 0,
-                new ParameterMarkerLimitValueSegment(0, 0, 0), new NumberLiteralLimitValueSegment(1, 1, 5L));
+        LimitSegment limitSegment = new LimitSegment(0, 0, new ParameterMarkerLimitValueSegment(0, 0, 0), new NumberLiteralLimitValueSegment(1, 1, 5L));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).limit(limitSegment).build();
         SelectStatementContext selectStatementContext = createSelectStatementContext(selectStatement);
         selectStatementContext.bindParameters(Collections.singletonList("7".getBytes(StandardCharsets.UTF_8)));

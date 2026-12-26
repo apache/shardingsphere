@@ -270,8 +270,8 @@ public final class MySQLDMLStatementVisitor extends MySQLStatementVisitor implem
     public ASTNode visitReturningClause(final ReturningClauseContext ctx) {
         TargetListContext targetList = ctx.targetList();
         ProjectionsSegment projectionsSegment = new ProjectionsSegment(targetList.getStart().getStartIndex(), targetList.getStop().getStopIndex());
-        for (ProjectionContext projectionContext : targetList.projection()) {
-            projectionsSegment.getProjections().add((ProjectionSegment) visit(projectionContext));
+        for (ProjectionContext each : targetList.projection()) {
+            projectionsSegment.getProjections().add((ProjectionSegment) visit(each));
         }
         return new ReturningSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), projectionsSegment);
     }

@@ -215,7 +215,6 @@ class MCPToolDescriptorCatalogValidatorTest {
     }
     
     private static Map<String, Object> createInputSchema() {
-        return Map.of("type", "object", "properties", Map.of("query", Map.of("type", "string", "description", "Query.")),
-                "required", List.of("query"), "additionalProperties", false);
+        return Map.of("type", "object", "properties", Map.of("query", Map.of("type", "string", "description", "Query.")), "required", List.of("query"), "additionalProperties", false);
     }
 }

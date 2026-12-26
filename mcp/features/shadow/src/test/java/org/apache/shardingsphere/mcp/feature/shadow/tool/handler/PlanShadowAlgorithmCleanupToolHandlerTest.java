@@ -57,11 +57,9 @@ class PlanShadowAlgorithmCleanupToolHandlerTest {
                 MockedConstruction<ShadowWorkflowPlanningService> mocked = mockConstruction(ShadowWorkflowPlanningService.class,
                         (mock, context) -> when(mock.planAlgorithmCleanup(any(), any(), any())).thenReturn(createSnapshot()))) {
             WorkflowContextFixture fixture = createWorkflowContextFixture();
-            MCPSuccessPayload actual = new PlanShadowAlgorithmCleanupToolHandler()
-                    .handle(fixture.requestContext, Map.of("database", "logic_db", "algorithm_name", "unused_algorithm"));
+            MCPSuccessPayload actual = new PlanShadowAlgorithmCleanupToolHandler().handle(fixture.requestContext, Map.of("database", "logic_db", "algorithm_name", "unused_algorithm"));
             ArgumentCaptor<ShadowAlgorithmCleanupWorkflowRequest> requestCaptor = ArgumentCaptor.forClass(ShadowAlgorithmCleanupWorkflowRequest.class);
-            verify(mocked.constructed().getFirst()).planAlgorithmCleanup(
-                    eq(fixture.workflowSessionContext), eq(fixture.queryFacade), requestCaptor.capture());
+            verify(mocked.constructed().getFirst()).planAlgorithmCleanup(eq(fixture.workflowSessionContext), eq(fixture.queryFacade), requestCaptor.capture());
             assertThat(requestCaptor.getValue().getAlgorithmName(), is("unused_algorithm"));
             assertThat(actual.toPayload().get("workflow_kind"), is("shadow.cleanup"));
         }
@@ -93,7 +91,6 @@ class PlanShadowAlgorithmCleanupToolHandlerTest {
         return new WorkflowContextFixture(result, workflowSessionContext, queryFacade);
     }
     
-    private record WorkflowContextFixture(MCPFeatureRequestContext requestContext, WorkflowSessionContext workflowSessionContext,
-                                          MCPFeatureQueryFacade queryFacade) {
+    private record WorkflowContextFixture(MCPFeatureRequestContext requestContext, WorkflowSessionContext workflowSessionContext, MCPFeatureQueryFacade queryFacade) {
     }
 }

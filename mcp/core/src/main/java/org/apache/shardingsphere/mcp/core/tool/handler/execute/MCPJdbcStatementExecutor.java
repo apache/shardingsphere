@@ -94,9 +94,7 @@ public final class MCPJdbcStatementExecutor {
             case FEATURE_NOT_SUPPORTED:
                 return new MCPUnsupportedException(cause.getMessage(), cause);
             case SYNTAX:
-                return classificationResult.isRuleDistSQL()
-                        ? new RuleDistSQLExecutionException(executionRequest.getDatabase(), classificationResult, cause)
-                        : new MCPDatabaseSQLSyntaxException(cause);
+                return classificationResult.isRuleDistSQL() ? new RuleDistSQLExecutionException(executionRequest.getDatabase(), classificationResult, cause) : new MCPDatabaseSQLSyntaxException(cause);
             default:
                 return new MCPDatabaseQueryFailedException(category, cause);
         }
@@ -136,8 +134,7 @@ public final class MCPJdbcStatementExecutor {
         }
     }
     
-    private SQLExecutionResult executeWithStatement(final Connection connection, final SQLExecutionRequest executionRequest,
-                                                    final ClassificationResult classificationResult) throws SQLException {
+    private SQLExecutionResult executeWithStatement(final Connection connection, final SQLExecutionRequest executionRequest, final ClassificationResult classificationResult) throws SQLException {
         try (Statement statement = connection.createStatement()) {
             configureStatement(statement, executionRequest);
             return executeStatement(statement, executionRequest, classificationResult);
@@ -224,16 +221,15 @@ public final class MCPJdbcStatementExecutor {
     }
     
     private void configureStatement(final Statement statement, final SQLExecutionRequest executionRequest) throws SQLException {
-        if (0 < executionRequest.getMaxRows()) {
+        if (executionRequest.getMaxRows() > 0) {
             statement.setMaxRows(resolveStatementMaxRows(executionRequest.getMaxRows()));
         }
-        if (0 < executionRequest.getTimeoutMs()) {
+        if (executionRequest.getTimeoutMs() > 0) {
             statement.setQueryTimeout((executionRequest.getTimeoutMs() + 999) / 1000);
         }
     }
     
-    private SQLExecutionResult executeStatement(final Statement statement, final SQLExecutionRequest executionRequest,
-                                                final ClassificationResult classificationResult) throws SQLException {
+    private SQLExecutionResult executeStatement(final Statement statement, final SQLExecutionRequest executionRequest, final ClassificationResult classificationResult) throws SQLException {
         boolean hasResultSet = statement.execute(classificationResult.getNormalizedSql());
         switch (classificationResult.getStatementClass()) {
             case QUERY, EXPLAIN:
@@ -263,7 +259,7 @@ public final class MCPJdbcStatementExecutor {
         }
         LinkedList<List<Object>> rows = new LinkedList<>();
         boolean truncated = false;
-        int effectiveMaxRows = 0 >= executionRequest.getMaxRows() ? Integer.MAX_VALUE : executionRequest.getMaxRows();
+        int effectiveMaxRows = executionRequest.getMaxRows() <= 0 ? Integer.MAX_VALUE : executionRequest.getMaxRows();
         while (resultSet.next()) {
             if (rows.size() >= effectiveMaxRows) {
                 truncated = true;

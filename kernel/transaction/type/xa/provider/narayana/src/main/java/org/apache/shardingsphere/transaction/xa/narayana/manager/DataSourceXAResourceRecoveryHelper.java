@@ -87,7 +87,7 @@ public final class DataSourceXAResourceRecoveryHelper implements XAResourceRecov
         try {
             return getDelegate().recover(flag);
         } finally {
-            if (flag == TMENDRSCAN) {
+            if (TMENDRSCAN == flag) {
                 disconnect();
             }
         }

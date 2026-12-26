@@ -63,7 +63,7 @@ public final class InlineExpressionParserFactory {
     }
     
     private static String getTypeName(final String inlineExpression, final Integer beginIndex, final Integer endIndex) {
-        return beginIndex.equals(-1) || endIndex.equals(-1) ? DEFAULT_TYPE_NAME : inlineExpression.substring(beginIndex + 1, endIndex);
+        return -1 == beginIndex || -1 == endIndex ? DEFAULT_TYPE_NAME : inlineExpression.substring(beginIndex + 1, endIndex);
     }
     
     private static String getExprWithoutTypeName(final String inlineExpression, final Integer beginIndex, final Integer endIndex) {

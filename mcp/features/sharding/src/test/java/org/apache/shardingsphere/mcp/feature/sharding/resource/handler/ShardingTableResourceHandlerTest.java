@@ -46,9 +46,7 @@ class ShardingTableResourceHandlerTest {
     @MethodSource("assertHandleArguments")
     void assertHandle(final String name, final Supplier<ShardingTableResourceHandler> handlerSupplier, final MCPResourceURIVariables uriVariables,
                       final List<Map<String, Object>> rows, final String expectedSelfUri) {
-        try (
-                MockedConstruction<ShardingInspectionService> ignored = mockConstruction(
-                        ShardingInspectionService.class, (mock, context) -> stubInspectionService(mock, rows))) {
+        try (MockedConstruction<ShardingInspectionService> ignored = mockConstruction(ShardingInspectionService.class, (mock, context) -> stubInspectionService(mock, rows))) {
             MCPFeatureRequestContext requestContext = mock(MCPFeatureRequestContext.class);
             when(requestContext.getQueryFacade()).thenReturn(mock(MCPFeatureQueryFacade.class));
             ShardingTableResourceHandler handler = handlerSupplier.get();

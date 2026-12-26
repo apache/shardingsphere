@@ -78,8 +78,7 @@ public final class MCPDescriptorCatalogIndex {
     }
     
     private static Map<String, ShardingSphereMCPResourceMetadata> createShardingSphereResourceMetadata() {
-        return CATALOG.getShardingSphereDescriptors().getResourceMetadata().stream()
-                .collect(Collectors.toMap(ShardingSphereMCPResourceMetadata::getUriTemplate, each -> each));
+        return CATALOG.getShardingSphereDescriptors().getResourceMetadata().stream().collect(Collectors.toMap(ShardingSphereMCPResourceMetadata::getUriTemplate, each -> each));
     }
     
     private static List<Entry<MCPUriTemplate, ShardingSphereMCPResourceMetadata>> createResourceMetadataTemplates() {
@@ -87,8 +86,8 @@ public final class MCPDescriptorCatalogIndex {
     }
     
     private static Map<String, MCPToolDescriptor> createToolDescriptors() {
-        return CATALOG.getProtocolDescriptors().getToolDescriptors().stream()
-                .collect(Collectors.toMap(MCPToolDescriptor::getName, each -> each, (a, b) -> b, () -> new LinkedHashMap<>(CATALOG.getProtocolDescriptors().getToolDescriptors().size(), 1F)));
+        return CATALOG.getProtocolDescriptors().getToolDescriptors().stream().collect(Collectors.toMap(MCPToolDescriptor::getName, each -> each, (oldValue, currentValue) -> currentValue,
+                () -> new LinkedHashMap<>(CATALOG.getProtocolDescriptors().getToolDescriptors().size(), 1F)));
     }
     
     private static Map<String, Collection<MCPResourceNavigationDescriptor>> createResourceNavigationDescriptors() {
@@ -202,8 +201,7 @@ public final class MCPDescriptorCatalogIndex {
     public static String resolveResourceKind(final String uri) {
         ShardingSphereMCPResourceMetadata metadata = SHARDINGSPHERE_RESOURCE_METADATA.get(uri);
         if (null == metadata) {
-            metadata = RESOURCE_METADATA_TEMPLATES.stream().filter(each -> each.getKey().parse(uri).isPresent())
-                    .map(Entry::getValue).findFirst().orElse(null);
+            metadata = RESOURCE_METADATA_TEMPLATES.stream().filter(each -> each.getKey().parse(uri).isPresent()).map(Entry::getValue).findFirst().orElse(null);
         }
         if (null == metadata) {
             return "resource";

@@ -46,8 +46,7 @@ class ReadwriteSplittingLoadBalanceAlgorithmCompletionHandlerTest {
     
     @Test
     void assertSupportsWithAlgorithmResource() {
-        assertTrue(new ReadwriteSplittingLoadBalanceAlgorithmCompletionHandler().supports(createRequestContext(
-                ReadwriteSplittingFeatureDefinition.LOAD_BALANCE_ALGORITHM_PLUGINS_RESOURCE_URI)));
+        assertTrue(new ReadwriteSplittingLoadBalanceAlgorithmCompletionHandler().supports(createRequestContext(ReadwriteSplittingFeatureDefinition.LOAD_BALANCE_ALGORITHM_PLUGINS_RESOURCE_URI)));
     }
     
     @Test

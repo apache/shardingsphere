@@ -137,8 +137,7 @@ class EncryptAssignmentTokenGeneratorTest {
         EncryptColumn encryptColumn = rule.findEncryptTable("table").get().getEncryptColumn("columns");
         when(encryptColumn.getName()).thenReturn("columns");
         when(encryptColumn.getCipher().getName()).thenReturn("cipher_columns");
-        when(encryptColumn.getCipher().encrypt("foo_db", "foo_default_schema", "table", "columns", Collections.singletonList("foo_value")))
-                .thenReturn(Collections.singletonList("encrypted_value"));
+        when(encryptColumn.getCipher().encrypt("foo_db", "foo_default_schema", "table", "columns", Collections.singletonList("foo_value"))).thenReturn(Collections.singletonList("encrypted_value"));
         tokenGenerator = new EncryptAssignmentTokenGenerator(rule, database, TypedSPILoader.getService(DatabaseType.class, "FIXTURE"));
         when(tablesContext.getSchemaName()).thenReturn(Optional.empty());
         when(assignmentSegment.getValue()).thenReturn(new LiteralExpressionSegment(0, 0, "foo_value"));

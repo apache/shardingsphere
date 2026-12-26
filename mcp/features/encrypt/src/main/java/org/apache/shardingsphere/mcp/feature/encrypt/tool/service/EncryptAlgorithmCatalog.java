@@ -92,8 +92,7 @@ public final class EncryptAlgorithmCatalog {
         return result;
     }
     
-    private record EncryptAlgorithmDefinition(Boolean supportsDecrypt, Boolean supportsEquivalentFilter, Boolean supportsLike,
-                                              List<AlgorithmPropertyRequirement> propertyRequirements) {
+    private record EncryptAlgorithmDefinition(Boolean supportsDecrypt, Boolean supportsEquivalentFilter, Boolean supportsLike, List<AlgorithmPropertyRequirement> propertyRequirements) {
         
         private Map<String, Boolean> createCapability() {
             return EncryptAlgorithmCatalog.createCapability(supportsDecrypt, supportsEquivalentFilter, supportsLike);

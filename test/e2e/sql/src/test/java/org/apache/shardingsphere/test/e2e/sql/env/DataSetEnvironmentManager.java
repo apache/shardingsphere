@@ -110,8 +110,8 @@ public final class DataSetEnvironmentManager {
     public void fillData(final Collection<String> tableNames) {
         List<Callable<Void>> fillDataTasks = createFillDataTasks(getResetPlan(tableNames));
         List<Future<Void>> futures = EXECUTOR_SERVICE_MANAGER.getExecutorService().invokeAll(fillDataTasks);
-        for (Future<Void> future : futures) {
-            future.get();
+        for (Future<Void> each : futures) {
+            each.get();
         }
     }
     
@@ -122,8 +122,7 @@ public final class DataSetEnvironmentManager {
             DataSource dataSource = dataSourceMap.get(dataNode.getDataSourceName());
             DatabaseType databaseType = getDatabaseType(dataNode.getDataSourceName(), dataSource);
             InsertDataNodePlan insertDataNodePlan = entry.getValue();
-            result.add(new InsertTask(dataSource, getInsertSQL(dataNode.getTableName(), insertDataNodePlan.getColumnMetaData(), databaseType),
-                    insertDataNodePlan.getSqlValueGroups(), databaseType));
+            result.add(new InsertTask(dataSource, getInsertSQL(dataNode.getTableName(), insertDataNodePlan.getColumnMetaData(), databaseType), insertDataNodePlan.getSqlValueGroups(), databaseType));
         }
         return result;
     }
@@ -181,7 +180,7 @@ public final class DataSetEnvironmentManager {
     
     private String generateTypeCastPlaceholder(final String type) {
         String[] split = type.split("#");
-        return split.length == 2 ? String.format("CAST( ? AS %s )", split[1]) : "?";
+        return 2 == split.length ? String.format("CAST( ? AS %s )", split[1]) : "?";
     }
     
     /**
@@ -193,8 +192,8 @@ public final class DataSetEnvironmentManager {
     public void cleanData(final Collection<String> tableNames) {
         List<Callable<Void>> deleteTasks = createDeleteTasks(getResetPlan(tableNames));
         List<Future<Void>> futures = EXECUTOR_SERVICE_MANAGER.getExecutorService().invokeAll(deleteTasks);
-        for (Future<Void> future : futures) {
-            future.get();
+        for (Future<Void> each : futures) {
+            each.get();
         }
     }
     
@@ -356,9 +355,7 @@ public final class DataSetEnvironmentManager {
         
         @Override
         public Void call() throws SQLException {
-            try (
-                    Connection connection = dataSource.getConnection();
-                    PreparedStatement preparedStatement = connection.prepareStatement(insertSQL)) {
+            try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(insertSQL)) {
                 DialectSQLBatchOption sqlBatchOption = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getSQLBatchOption();
                 if (sqlBatchOption.isSupportSQLBatch()) {
                     executeBatch(preparedStatement);

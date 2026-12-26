@@ -108,9 +108,7 @@ class PackagedDistributionE2EIT {
     @Test
     void assertLaunchPackagedDistributionOverHttp() throws IOException, InterruptedException, SQLException, URISyntaxException {
         PreparedPackagedDistribution distribution = prepareReusableOfficialPackagedDistribution(RuntimeTransport.HTTP);
-        try (
-                PackagedDistributionHttpRuntime runtime = new PackagedDistributionHttpRuntime(distribution);
-                MCPInteractionClient interactionClient = runtime.openInteractionClient()) {
+        try (PackagedDistributionHttpRuntime runtime = new PackagedDistributionHttpRuntime(distribution); MCPInteractionClient interactionClient = runtime.openInteractionClient()) {
             assertOfficialRuntime(distribution.home(), RuntimeTransport.HTTP, interactionClient);
             assertMySQLMetadata(interactionClient);
             assertExecuteQuery(interactionClient, LOGICAL_DATABASE_NAME);
@@ -154,9 +152,7 @@ class PackagedDistributionE2EIT {
     @Test
     void assertLaunchContainerOverHttp() throws IOException, InterruptedException, SQLException {
         Path configFile = createDockerConfigurationFile(RuntimeTransport.HTTP);
-        try (
-                DockerImageHttpRuntime runtime = new DockerImageHttpRuntime(getConfiguredContainerImage(), configFile);
-                MCPInteractionClient interactionClient = runtime.openInteractionClient()) {
+        try (DockerImageHttpRuntime runtime = new DockerImageHttpRuntime(getConfiguredContainerImage(), configFile); MCPInteractionClient interactionClient = runtime.openInteractionClient()) {
             assertContainerRuntime(RuntimeTransport.HTTP, interactionClient);
         }
     }
@@ -172,9 +168,7 @@ class PackagedDistributionE2EIT {
     
     @Test
     void assertLaunchContainerWithDefaultHttpConfiguration() throws IOException, InterruptedException {
-        try (
-                DockerImageHttpRuntime runtime = new DockerImageHttpRuntime(getConfiguredContainerImage(), null);
-                MCPInteractionClient interactionClient = runtime.openInteractionClient()) {
+        try (DockerImageHttpRuntime runtime = new DockerImageHttpRuntime(getConfiguredContainerImage(), null); MCPInteractionClient interactionClient = runtime.openInteractionClient()) {
             assertDefaultContainerRuntime(RuntimeTransport.HTTP, interactionClient);
         }
     }
@@ -192,9 +186,7 @@ class PackagedDistributionE2EIT {
         preparePostgreSQLContainer();
         PreparedPackagedDistribution distribution = PackagedDistributionTestSupport.prepare(tempDir.resolve("postgresql-http"), RuntimeTransport.HTTP,
                 PostgreSQLRuntimeTestSupport.createRuntimeDatabases(postgresqlContainer, LOGICAL_DATABASE_NAME));
-        try (
-                PackagedDistributionHttpRuntime runtime = new PackagedDistributionHttpRuntime(distribution);
-                MCPInteractionClient interactionClient = runtime.openInteractionClient()) {
+        try (PackagedDistributionHttpRuntime runtime = new PackagedDistributionHttpRuntime(distribution); MCPInteractionClient interactionClient = runtime.openInteractionClient()) {
             assertOfficialRuntime(distribution.home(), RuntimeTransport.HTTP, interactionClient);
             assertPostgreSQLMetadata(interactionClient);
             assertExecuteQuery(interactionClient, "public");
@@ -259,8 +251,7 @@ class PackagedDistributionE2EIT {
         return result;
     }
     
-    private void assertOfficialRuntime(final Path distributionHome, final RuntimeTransport transport,
-                                       final MCPInteractionClient interactionClient) throws IOException, InterruptedException {
+    private void assertOfficialRuntime(final Path distributionHome, final RuntimeTransport transport, final MCPInteractionClient interactionClient) throws IOException, InterruptedException {
         assertBootstrapDirectoriesCreated(distributionHome);
         assertRemovedExtensionDirectoryAbsent(distributionHome);
         assertOfficialFeatureJarsPackaged(distributionHome);
@@ -301,8 +292,7 @@ class PackagedDistributionE2EIT {
         Map<String, Object> actualDiagnostics = MCPInteractionPayloads.getRequiredObject(runtimeStatus, "diagnostics");
         assertThat(actualDiagnostics.get("current_category"), is(expectedCategory));
         assertTrue(((List<?>) actualDiagnostics.get("safe_categories")).contains("invalid_configuration"));
-        assertTrue(MCPInteractionPayloads.getRequiredObjectList(actualDiagnostics, "operator_next_actions").stream()
-                .anyMatch(each -> "invalid_configuration".equals(each.get("category"))));
+        assertTrue(MCPInteractionPayloads.getRequiredObjectList(actualDiagnostics, "operator_next_actions").stream().anyMatch(each -> "invalid_configuration".equals(each.get("category"))));
         assertRuntimeStatusSecretSafe(runtimeStatus);
     }
     

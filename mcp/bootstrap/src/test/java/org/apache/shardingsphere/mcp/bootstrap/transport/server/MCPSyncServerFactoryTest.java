@@ -139,11 +139,7 @@ class MCPSyncServerFactoryTest {
     }
     
     private McpSchema.Tool createToolDescriptor() {
-        return McpSchema.Tool.builder()
-                .name("fixture_tool")
-                .description("Fixture tool")
-                .inputSchema(new McpSchema.JsonSchema("object", Map.of(), List.of(), false, Map.of(), Map.of()))
-                .build();
+        return McpSchema.Tool.builder().name("fixture_tool").description("Fixture tool").inputSchema(new McpSchema.JsonSchema("object", Map.of(), List.of(), false, Map.of(), Map.of())).build();
     }
     
     private McpSchema.Resource createResourceDescriptor() {

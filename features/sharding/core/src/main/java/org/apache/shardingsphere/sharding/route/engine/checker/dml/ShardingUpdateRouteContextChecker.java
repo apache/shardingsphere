@@ -53,7 +53,6 @@ public final class ShardingUpdateRouteContextChecker implements ShardingRouteCon
         if (setAssignmentRouteContext.isPresent() && !ShardingRouteContextCheckUtils.isSameRouteContext(routeContext, setAssignmentRouteContext.get())) {
             throw new UnsupportedUpdatingShardingValueException(tableName);
         }
-        ShardingSpherePreconditions.checkState(!updateStatement.getLimit().isPresent()
-                || routeContext.getRouteUnits().size() <= 1, () -> new DMLMultipleDataNodesWithLimitException("UPDATE"));
+        ShardingSpherePreconditions.checkState(!updateStatement.getLimit().isPresent() || routeContext.getRouteUnits().size() <= 1, () -> new DMLMultipleDataNodesWithLimitException("UPDATE"));
     }
 }

@@ -125,8 +125,7 @@ class MigrationJobAPITest {
         MigrationSourceTargetEntry entry = new MigrationSourceTargetEntry(new DataNode("foo_ds", "foo_schema", "foo_tbl"), "foo_target");
         IllegalStateException expected = new IllegalStateException("reached configuration");
         when(dataSourcePersistService.load(contextKey, "MIGRATION")).thenThrow(expected);
-        IllegalStateException actual = assertThrows(IllegalStateException.class,
-                () -> jobAPI.schedule(contextKey, Arrays.asList(entry, entry), "foo_db"));
+        IllegalStateException actual = assertThrows(IllegalStateException.class, () -> jobAPI.schedule(contextKey, Arrays.asList(entry, entry), "foo_db"));
         assertThat(actual, is(expected));
         verify(dataSourcePersistService).load(contextKey, "MIGRATION");
         verify(jobManager, never()).start(any());
@@ -313,9 +312,6 @@ class MigrationJobAPITest {
     }
     
     private static Stream<Arguments> provideRollbackSchemas() {
-        return Stream.of(
-                Arguments.of("uppercase schema reference", "UPPER_SCHEMA", "upper_schema"),
-                Arguments.of("absent schema", null, null),
-                Arguments.of("empty schema", "", ""));
+        return Stream.of(Arguments.of("uppercase schema reference", "UPPER_SCHEMA", "upper_schema"), Arguments.of("absent schema", null, null), Arguments.of("empty schema", "", ""));
     }
 }

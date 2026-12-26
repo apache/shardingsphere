@@ -60,8 +60,7 @@ public final class CreateEncryptRuleStatementAssert {
             assertNull(actual, assertContext.getText("Actual encrypt rule should not exist."));
         } else {
             assertNotNull(actual, assertContext.getText("Actual encrypt rule should exist."));
-            assertThat(assertContext.getText(String.format("Actual encrypt rule size should be %s , but it was %s",
-                    expected.size(), actual.size())), actual.size(), is(expected.size()));
+            assertThat(assertContext.getText(String.format("Actual encrypt rule size should be %s , but it was %s", expected.size(), actual.size())), actual.size(), is(expected.size()));
             int count = 0;
             for (EncryptRuleSegment each : actual) {
                 ExpectedEncryptRule expectedEncryptRule = expected.get(count);

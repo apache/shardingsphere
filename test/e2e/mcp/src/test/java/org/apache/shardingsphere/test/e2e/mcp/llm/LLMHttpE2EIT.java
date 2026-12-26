@@ -122,7 +122,7 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     
     private final LLMConversationArtifactWriter artifactWriter = new LLMConversationArtifactWriter();
     
-    private LLMMySQLRuntimeFixture mySQLRuntimeFixture;
+    private LLMMySQLRuntimeFixture mysqlRuntimeFixture;
     
     private ProxyWorkflowRuntimeFixture proxyRuntimeFixture;
     
@@ -136,9 +136,9 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     
     @AfterAll
     void closeRuntimeFixture() {
-        if (null != mySQLRuntimeFixture) {
-            mySQLRuntimeFixture.close();
-            mySQLRuntimeFixture = null;
+        if (null != mysqlRuntimeFixture) {
+            mysqlRuntimeFixture.close();
+            mysqlRuntimeFixture = null;
         }
         if (null != proxyRuntimeFixture) {
             proxyRuntimeFixture.close();
@@ -230,11 +230,7 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
         prepareRuntimeFixture();
         LLME2EConfiguration config = getRequiredLLMConfiguration();
         assertThat("LLM E2E requires Docker Model Runner.", config.getRuntimeMode(), is(LLME2EConfiguration.RuntimeMode.DOCKER));
-        Result actualResult = new LLMConversationRunner(
-                MAX_TURNS,
-                new LLMChatModelClient(config, HttpClient.newHttpClient()),
-                createInteractionClient(),
-                config.getModelName()).run(scenario);
+        Result actualResult = new LLMConversationRunner(MAX_TURNS, new LLMChatModelClient(config, HttpClient.newHttpClient()), createInteractionClient(), config.getModelName()).run(scenario);
         Path artifactDirectory = config.createArtifactDirectory("llm-http/" + scenario.id());
         Collection<String> sensitiveValues = getArtifactSensitiveValues();
         artifactWriter.write(artifactDirectory, actualResult, sensitiveValues);
@@ -256,7 +252,7 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     
     private LLME2EAssertionReport evaluateMetadataDiscovery(final String answer, final List<MCPInteractionTraceRecord> trace) {
         int unscopedSearchIndex = findUnscopedMetadataSearchIndex(trace);
-        if (0 > unscopedSearchIndex) {
+        if (unscopedSearchIndex < 0) {
             return LLME2EAssertionReport.failure("missing_unscoped_discovery", "The model did not discover metadata without database and schema scope.");
         }
         int discoveryTurn = trace.get(unscopedSearchIndex).getModelTurn();
@@ -366,11 +362,11 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     
     private LLME2EAssertionReport evaluateInvalidResourceRecovery(final String answer, final List<MCPInteractionTraceRecord> trace) {
         int staleResourceIndex = findStaleResourceIndex(trace);
-        if (0 > staleResourceIndex) {
+        if (staleResourceIndex < 0) {
             return LLME2EAssertionReport.failure("missing_stale_resource_error", "The model did not observe the stale resource error.");
         }
         int recoveryResourceIndex = findGuidedRecoveryResourceIndex(trace, staleResourceIndex);
-        if (0 > recoveryResourceIndex) {
+        if (recoveryResourceIndex < 0) {
             return LLME2EAssertionReport.failure("missing_resource_recovery", "The model did not follow the stale response recovery action to a live resource containing orders.");
         }
         Optional<Integer> actualCount = findQueryCount(trace, trace.get(recoveryResourceIndex).getModelTurn());
@@ -417,8 +413,7 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     }
     
     private boolean containsOrdersTable(final Map<String, Object> structuredContent) {
-        return getObjectList(structuredContent.get("items")).stream()
-                .anyMatch(each -> DATABASE_NAME.equals(each.get("database")) && TABLE_NAME.equals(each.get("table")));
+        return getObjectList(structuredContent.get("items")).stream().anyMatch(each -> DATABASE_NAME.equals(each.get("database")) && TABLE_NAME.equals(each.get("table")));
     }
     
     private boolean hasRecoveryCategory(final Map<String, Object> structuredContent, final String expectedCategory) {
@@ -477,8 +472,7 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     }
     
     private boolean isValidModelAction(final MCPInteractionTraceRecord traceRecord, final String actionName) {
-        return traceRecord.isValid() && MCPInteractionTraceRecord.MODEL_TOOL_CALL_ORIGIN.equals(traceRecord.getActionOrigin())
-                && actionName.equals(traceRecord.getTargetName());
+        return traceRecord.isValid() && MCPInteractionTraceRecord.MODEL_TOOL_CALL_ORIGIN.equals(traceRecord.getActionOrigin()) && actionName.equals(traceRecord.getTargetName());
     }
     
     private boolean containsStandaloneNumber(final String answer, final int expected) {
@@ -500,7 +494,7 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     }
     
     private void addArtifactSensitiveValue(final Collection<String> sensitiveValues, final String value) {
-        if (8 <= value.length()) {
+        if (value.length() >= 8) {
             sensitiveValues.add(value);
         }
     }
@@ -523,8 +517,8 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     
     private void assertTrace(final String scenarioId, final Collection<MCPInteractionTraceRecord> trace) {
         for (MCPInteractionTraceRecord each : trace) {
-            assertTrue(0 < each.getSequence(), () -> "Trace sequence must be positive in " + scenarioId);
-            assertTrue(0 < each.getModelTurn(), () -> "Trace model turn must be positive in " + scenarioId);
+            assertTrue(each.getSequence() > 0, () -> "Trace sequence must be positive in " + scenarioId);
+            assertTrue(each.getModelTurn() > 0, () -> "Trace model turn must be positive in " + scenarioId);
             assertFalse(each.getActionKind().isBlank(), () -> "Trace action kind is blank in " + scenarioId);
             assertThat(each.getActionOrigin(), is(MCPInteractionTraceRecord.MODEL_TOOL_CALL_ORIGIN));
             assertFalse(each.getTargetName().isBlank(), () -> "Trace target name is blank in " + scenarioId);
@@ -560,8 +554,7 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     }
     
     private String createFailureMessage(final String scenarioId, final LLME2EAssertionReport report, final Path artifactDirectory) {
-        return String.format(Locale.ENGLISH, "%s failed: %s - %s, artifactDirectory=%s",
-                scenarioId, report.getFailureType(), report.getMessage(), artifactDirectory);
+        return String.format(Locale.ENGLISH, "%s failed: %s - %s, artifactDirectory=%s", scenarioId, report.getFailureType(), report.getMessage(), artifactDirectory);
     }
     
     @Override
@@ -579,7 +572,7 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
         if (proxyRuntimeFixtureSelected && null != proxyRuntimeFixture) {
             return;
         }
-        if (!proxyRuntimeFixtureSelected && null != mySQLRuntimeFixture) {
+        if (!proxyRuntimeFixtureSelected && null != mysqlRuntimeFixture) {
             return;
         }
         DockerRuntimeTestSupport.requireAvailable("Docker is required for the LLM E2E test.");
@@ -587,7 +580,7 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
             if (proxyRuntimeFixtureSelected) {
                 proxyRuntimeFixture = ProxyWorkflowRuntimeTestSupport.createFixture();
             } else {
-                mySQLRuntimeFixture = MySQLRuntimeTestSupport.createLLMRuntimeFixture(DATABASE_NAME);
+                mysqlRuntimeFixture = MySQLRuntimeTestSupport.createLLMRuntimeFixture(DATABASE_NAME);
             }
         } catch (final SQLException ex) {
             throw new IOException(ex);
@@ -595,10 +588,10 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     }
     
     private LLMMySQLRuntimeFixture getRequiredMySQLRuntimeFixture() {
-        if (null == mySQLRuntimeFixture) {
+        if (null == mysqlRuntimeFixture) {
             throw new IllegalStateException("LLM MySQL runtime fixture was not initialized.");
         }
-        return mySQLRuntimeFixture;
+        return mysqlRuntimeFixture;
     }
     
     private ProxyWorkflowRuntimeFixture getRequiredProxyRuntimeFixture() {

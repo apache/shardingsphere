@@ -128,8 +128,7 @@ final class MCPToolArgumentContract {
     private void validateArgument(final Object value, final Map<?, ?> schema, final String path, final Map<String, Object> rootArguments) {
         String expectedType = Objects.toString(schema.get(TYPE), "");
         if (!expectedType.isEmpty()) {
-            ShardingSpherePreconditions.checkState(isValidType(value, expectedType),
-                    () -> createContractViolationException(rootArguments, path, "invalid_argument_type", expectedType, List.of()));
+            ShardingSpherePreconditions.checkState(isValidType(value, expectedType), () -> createContractViolationException(rootArguments, path, "invalid_argument_type", expectedType, List.of()));
         }
         if (INTEGER.equals(expectedType)) {
             validateIntegerRange(value, schema, path);

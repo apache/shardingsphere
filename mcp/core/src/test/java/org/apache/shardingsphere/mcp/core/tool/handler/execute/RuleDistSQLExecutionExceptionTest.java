@@ -34,8 +34,7 @@ class RuleDistSQLExecutionExceptionTest {
                 "CREATE SHARDING TABLE RULE t_order(DATANODES('ds_${0..1}.t_order_${0..1}'))", "", List.of(), true);
         SQLSyntaxErrorException cause = new SQLSyntaxErrorException("syntax error");
         RuleDistSQLExecutionException actual = new RuleDistSQLExecutionException("sharding_db", classificationResult, cause);
-        assertThat(actual.getMessage(),
-                is("Rule DistSQL execution failed for database `sharding_db`; check MCP runtime capability and workflow guidance before asking for corrected SQL."));
+        assertThat(actual.getMessage(), is("Rule DistSQL execution failed for database `sharding_db`; check MCP runtime capability and workflow guidance before asking for corrected SQL."));
         assertThat(actual.getDatabase(), is("sharding_db"));
         assertThat(actual.getClassificationResult(), is(classificationResult));
         assertThat(actual.getCause(), is(cause));

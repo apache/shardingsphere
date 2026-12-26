@@ -63,9 +63,7 @@ class ShowProcessListE2EIT {
             containerComposer.start();
             CompletableFuture<Void> executeSelectSleep = CompletableFuture.runAsync(getExecuteSleepThread("proxy", containerComposer));
             Awaitility.await().pollDelay(5L, TimeUnit.SECONDS).until(() -> true);
-            try (
-                    Connection connection = containerComposer.getProxyDataSource().getConnection();
-                    Statement statement = connection.createStatement()) {
+            try (Connection connection = containerComposer.getProxyDataSource().getConnection(); Statement statement = connection.createStatement()) {
                 ResultSet resultSet = statement.executeQuery("show processlist");
                 assertResultSet(resultSet);
             }

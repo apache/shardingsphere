@@ -67,7 +67,7 @@ public final class MCPSessionManager {
      * @return session identity
      */
     public Optional<MCPSessionIdentity> findSessionIdentity(final String sessionId) {
-        return Optional.ofNullable(sessions.get(sessionId)).map(each -> each.identity);
+        return Optional.ofNullable(sessions.get(sessionId)).map(optional -> optional.identity);
     }
     
     /**

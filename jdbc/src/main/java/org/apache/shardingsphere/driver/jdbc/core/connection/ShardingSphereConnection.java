@@ -280,7 +280,7 @@ public final class ShardingSphereConnection extends AbstractConnectionAdapter {
      */
     @Override
     public void setNetworkTimeout(final Executor executor, final int milliseconds) throws SQLException {
-        ShardingSpherePreconditions.checkState(0 <= milliseconds, () -> new SQLException("Network timeout must be a value greater than or equal to 0."));
+        ShardingSpherePreconditions.checkState(milliseconds >= 0, () -> new SQLException("Network timeout must be a value greater than or equal to 0."));
     }
     
     @Override

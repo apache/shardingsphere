@@ -77,8 +77,7 @@ public final class SessionAttributionResolver {
         if (subject.isEmpty()) {
             return new MCPSessionIdentity(sessionId, "", "", Map.of());
         }
-        return new MCPSessionIdentity(sessionId, subject, getHeaderValue(headers, config.getSourceHeader()),
-                resolveAttributes(headers.keySet(), name -> getHeaderValue(headers, name)));
+        return new MCPSessionIdentity(sessionId, subject, getHeaderValue(headers, config.getSourceHeader()), resolveAttributes(headers.keySet(), name -> getHeaderValue(headers, name)));
     }
     
     /**

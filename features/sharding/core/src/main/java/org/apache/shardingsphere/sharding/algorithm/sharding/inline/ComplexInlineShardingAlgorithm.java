@@ -97,9 +97,9 @@ public final class ComplexInlineShardingAlgorithm implements ComplexKeysSharding
         Collection<Map<String, Comparable<?>>> result = new LinkedList<>();
         for (Entry<String, Collection<Comparable<?>>> entry : columnNameAndShardingValuesMap.entrySet()) {
             if (result.isEmpty()) {
-                for (Comparable<?> value : entry.getValue()) {
+                for (Comparable<?> each : entry.getValue()) {
                     Map<String, Comparable<?>> item = new HashMap<>();
-                    item.put(entry.getKey(), value);
+                    item.put(entry.getKey(), each);
                     result.add(item);
                 }
             } else {

@@ -107,8 +107,6 @@ class SchemaMetaDataPersistServiceTest {
     }
     
     private ShardingSphereTable createTable(final String tableName) {
-        return new ShardingSphereTable(tableName,
-                Collections.singleton(new ShardingSphereColumn("id", 0, false, false, false, true, false, true)),
-                Collections.emptyList(), Collections.emptyList());
+        return new ShardingSphereTable(tableName, Collections.singleton(new ShardingSphereColumn("id", 0, false, false, false, true, false, true)), Collections.emptyList(), Collections.emptyList());
     }
 }

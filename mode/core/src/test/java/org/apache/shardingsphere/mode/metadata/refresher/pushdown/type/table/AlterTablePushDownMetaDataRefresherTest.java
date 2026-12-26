@@ -61,8 +61,7 @@ class AlterTablePushDownMetaDataRefresherTest {
         AlterTableStatement sqlStatement = AlterTableStatement.builder().databaseType(databaseType)
                 .table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_Old_Tbl\""))))
                 .renameTable(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_New_Tbl\"")))).build();
-        new AlterTablePushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME,
-                databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        new AlterTablePushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertThat(persistService.getAlteredTableSchemaName(), is(SCHEMA_NAME));
         assertThat(persistService.getAlteredTables().iterator().next().getName(), is("Foo_New_Tbl"));
         assertThat(persistService.getDroppedTableNames(), contains("Foo_Old_Tbl"));
@@ -76,8 +75,7 @@ class AlterTablePushDownMetaDataRefresherTest {
         ShardingSphereDatabase database = createDatabase(dataSource, "Foo_Old_Tbl");
         AlterTableStatement sqlStatement = AlterTableStatement.builder().databaseType(databaseType)
                 .table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_Old_Tbl\"")))).build();
-        new AlterTablePushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME,
-                databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        new AlterTablePushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertThat(persistService.getAlteredTableSchemaName(), is(SCHEMA_NAME));
         assertThat(persistService.getAlteredTables().iterator().next().getName(), is("Foo_Old_Tbl"));
         assertTrue(persistService.getDroppedTableNames().isEmpty());
@@ -99,9 +97,7 @@ class AlterTablePushDownMetaDataRefresherTest {
     }
     
     private void executeUpdate(final JdbcDataSource dataSource, final String... sqls) throws SQLException {
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             for (String each : sqls) {
                 statement.execute(each);
             }

@@ -41,8 +41,7 @@ class EncryptWorkflowApplyArtifactValidatorTest {
     
     @Test
     void assertValidateInvalidGeneratedEncryptRule() {
-        String sql = "CREATE ENCRYPT RULE t_user (COLUMNS((NAME=name, CIPHER=name_cipher, "
-                + "ENCRYPT_ALGORITHM(TYPE(NAME=AES, PROPERTIES('aes-key-value'='123456'))))))";
+        String sql = "CREATE ENCRYPT RULE t_user (COLUMNS((NAME=name, CIPHER=name_cipher, " + "ENCRYPT_ALGORITHM(TYPE(NAME=AES, PROPERTIES('aes-key-value'='123456'))))))";
         List<Map<String, Object>> actual = new EncryptWorkflowApplyArtifactValidator().validate(new WorkflowContextSnapshot(),
                 List.of(new ExecutableWorkflowArtifact(sql, sql.replace("123456", "******"))));
         assertThat(actual.size(), is(3));
@@ -55,8 +54,7 @@ class EncryptWorkflowApplyArtifactValidatorTest {
     void assertValidateAllowsNamePrefixColumn() {
         String sql = "CREATE ENCRYPT RULE t_user (COLUMNS((NAME=name_cipher, CIPHER=name_cipher_value, "
                 + "ENCRYPT_ALGORITHM(TYPE(NAME='aes', PROPERTIES('aes-key-value'='123456', 'digest-algorithm-name'='SHA-1'))))))";
-        List<Map<String, Object>> actual = new EncryptWorkflowApplyArtifactValidator().validate(new WorkflowContextSnapshot(),
-                List.of(createArtifact(sql, sql.replace("123456", "******"))));
+        List<Map<String, Object>> actual = new EncryptWorkflowApplyArtifactValidator().validate(new WorkflowContextSnapshot(), List.of(createArtifact(sql, sql.replace("123456", "******"))));
         assertTrue(actual.isEmpty());
     }
     
@@ -76,16 +74,14 @@ class EncryptWorkflowApplyArtifactValidatorTest {
                     .thenThrow(new IllegalArgumentException("raw-secret"));
             List<Map<String, Object>> actual = new EncryptWorkflowApplyArtifactValidator().validate(snapshot, List.of(createArtifact(sql, sql)));
             assertThat(actual.size(), is(1));
-            assertThat(actual.getFirst().get("message"), is("Generated encrypt DistSQL references encrypt algorithm `AES`, "
-                    + "but it cannot be loaded or initialized by EncryptAlgorithm SPI."));
+            assertThat(actual.getFirst().get("message"), is("Generated encrypt DistSQL references encrypt algorithm `AES`, " + "but it cannot be loaded or initialized by EncryptAlgorithm SPI."));
             assertFalse(String.valueOf(actual).contains("raw-secret"));
         }
     }
     
     @Test
     void assertValidateIgnoresNonEncryptRuleArtifacts() {
-        String sql = "CREATE MASK RULE orders (COLUMNS((NAME=name, "
-                + "MASK_ALGORITHM(TYPE(NAME=AES, PROPERTIES('description'='CREATE ENCRYPT RULE', 'aes-key-value'='123456'))))))";
+        String sql = "CREATE MASK RULE orders (COLUMNS((NAME=name, " + "MASK_ALGORITHM(TYPE(NAME=AES, PROPERTIES('description'='CREATE ENCRYPT RULE', 'aes-key-value'='123456'))))))";
         List<Map<String, Object>> actual = new EncryptWorkflowApplyArtifactValidator().validate(new WorkflowContextSnapshot(), List.of(createArtifact(sql, sql)));
         assertTrue(actual.isEmpty());
     }

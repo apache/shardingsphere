@@ -63,8 +63,7 @@ class RuntimeDatabaseConnectionExceptionTest {
     
     @Test
     void assertConnectionFailedAsDialectAuthorization() {
-        RuntimeDatabaseConnectionException actual = RuntimeDatabaseConnectionException.connectionFailed(
-                "logic_db", "Firebird", new SQLException("permission denied", "28000", 335544352));
+        RuntimeDatabaseConnectionException actual = RuntimeDatabaseConnectionException.connectionFailed("logic_db", "Firebird", new SQLException("permission denied", "28000", 335544352));
         assertThat(actual.getCategory(), is(RuntimeDatabaseConnectionException.CATEGORY_AUTHORIZATION_FAILED));
     }
     

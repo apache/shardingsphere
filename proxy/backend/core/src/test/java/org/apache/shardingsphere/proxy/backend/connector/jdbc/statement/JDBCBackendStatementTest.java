@@ -148,8 +148,7 @@ class JDBCBackendStatementTest {
         String sql = "SELECT * FROM foo WHERE id = ?";
         when(connection.prepareStatement(sql)).thenReturn(preparedStatement);
         StatementOption statementOption = new StatementOption(false);
-        when(connectionSession.getCurrentPreparedStatementCacheKey()).thenReturn(
-                Optional.of(new PreparedStatementCacheKey("statement-1")), Optional.of(new PreparedStatementCacheKey("statement-2")));
+        when(connectionSession.getCurrentPreparedStatementCacheKey()).thenReturn(Optional.of(new PreparedStatementCacheKey("statement-1")), Optional.of(new PreparedStatementCacheKey("statement-2")));
         backendStatement.createStorageResource(
                 new ExecutionUnit("ds", new SQLUnit(sql, Collections.singletonList(1))), connection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption, databaseType);
         backendStatement.createStorageResource(

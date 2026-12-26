@@ -188,13 +188,11 @@ class PipelineDDLDecoratorTest {
             String quotedColumnName = identifier.getValueWithQuoteCharacters();
             String actualSQL = "CREATE TABLE foo_table (" + quotedColumnName + " integer, UNIQUE (" + quotedColumnName + "))";
             ColumnDefinitionSegment columnDefinition = mock(ColumnDefinitionSegment.class);
-            when(columnDefinition.getColumnName()).thenReturn(new ColumnSegment(actualSQL.indexOf(quotedColumnName),
-                    actualSQL.indexOf(quotedColumnName) + quotedColumnName.length() - 1, identifier));
+            when(columnDefinition.getColumnName()).thenReturn(new ColumnSegment(actualSQL.indexOf(quotedColumnName), actualSQL.indexOf(quotedColumnName) + quotedColumnName.length() - 1, identifier));
             CreateTableStatement sqlStatement = CreateTableStatement.builder().databaseType(databaseType)
                     .table(new SimpleTableSegment(new TableNameSegment(13, 21, new IdentifierValue("foo_table"))))
                     .columnDefinitions(Collections.singleton(columnDefinition)).build();
-            sqlStatement.getColumnReferences().add(new ColumnSegment(actualSQL.lastIndexOf(quotedColumnName),
-                    actualSQL.lastIndexOf(quotedColumnName) + quotedColumnName.length() - 1, identifier));
+            sqlStatement.getColumnReferences().add(new ColumnSegment(actualSQL.lastIndexOf(quotedColumnName), actualSQL.lastIndexOf(quotedColumnName) + quotedColumnName.length() - 1, identifier));
             assertThat(new PipelineDDLDecorator(mockTargetMetaData(new DatabaseIdentifierContext(IdentifierCasePolicyResolver.resolveProtocol(databaseType))))
                     .decorate(databaseType, "foo_db", "public", "foo_table", mockParserEngine(actualSQL, sqlStatement), actualSQL).orElse(""), is(actualSQL));
         }
@@ -269,8 +267,7 @@ class PipelineDDLDecoratorTest {
                     .columnDefinitions(Collections.singleton(columnDefinition)).build();
             SQLParserEngine parserEngine = mock(SQLParserEngine.class);
             when(parserEngine.parse(actualSQL, true)).thenReturn(sqlStatement);
-            assertThat(new PipelineDDLDecorator(mock(ShardingSphereMetaData.class))
-                    .decorate(openGauss, "foo_db", "UPPER_SCHEMA", "UPPER_TABLE", parserEngine, actualSQL).orElse(""), is(actualSQL));
+            assertThat(new PipelineDDLDecorator(mock(ShardingSphereMetaData.class)).decorate(openGauss, "foo_db", "UPPER_SCHEMA", "UPPER_TABLE", parserEngine, actualSQL).orElse(""), is(actualSQL));
         }
     }
     

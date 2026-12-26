@@ -78,8 +78,7 @@ public final class EncryptInsertOnUpdateTokenGenerator implements CollectionSQLT
         if (onDuplicateKeyColumnsSegments.isEmpty()) {
             return Collections.emptyList();
         }
-        String schemaName = insertStatementContext.getTablesContext().getSchemaName()
-                .orElseGet(database::getDefaultSchemaName);
+        String schemaName = insertStatementContext.getTablesContext().getSchemaName().orElseGet(database::getDefaultSchemaName);
         String tableName = insertStatement.getTable().map(optional -> optional.getTableName().getIdentifier().getValue()).orElse("");
         EncryptTable encryptTable = rule.getEncryptTable(tableName);
         DatabaseType databaseType = insertStatementContext.getSqlStatement().getDatabaseType();
@@ -131,8 +130,7 @@ public final class EncryptInsertOnUpdateTokenGenerator implements CollectionSQLT
     
     private EncryptAssignmentToken generateLiteralSQLToken(final String schemaName, final String tableName, final EncryptColumn encryptColumn,
                                                            final ColumnAssignmentSegment assignmentSegment, final QuoteCharacter quoteCharacter) {
-        EncryptLiteralAssignmentToken result =
-                new EncryptLiteralAssignmentToken(assignmentSegment.getColumns().get(0).getStartIndex(), assignmentSegment.getStopIndex(), quoteCharacter);
+        EncryptLiteralAssignmentToken result = new EncryptLiteralAssignmentToken(assignmentSegment.getColumns().get(0).getStartIndex(), assignmentSegment.getStopIndex(), quoteCharacter);
         Object literalValue = ((LiteralExpressionSegment) assignmentSegment.getValue()).getLiterals();
         addCipherAssignment(schemaName, tableName, encryptColumn, assignmentSegment, result, literalValue);
         addAssistedQueryAssignment(schemaName, tableName, encryptColumn, assignmentSegment, result, literalValue);
@@ -147,8 +145,7 @@ public final class EncryptInsertOnUpdateTokenGenerator implements CollectionSQLT
         ExpressionSegment valueColumnSegment = functionSegment.getParameters().isEmpty() ? null : functionSegment.getParameters().iterator().next();
         ShardingSpherePreconditions.checkNotNull(valueColumnSegment, () -> new IllegalArgumentException("value column segment can not be null"));
         String valueColumn = ((ColumnSegment) valueColumnSegment).getIdentifier().getValue();
-        EncryptFunctionAssignmentToken result =
-                new EncryptFunctionAssignmentToken(columnSegment.getStartIndex(), assignmentSegment.getStopIndex(), quoteCharacter);
+        EncryptFunctionAssignmentToken result = new EncryptFunctionAssignmentToken(columnSegment.getStartIndex(), assignmentSegment.getStopIndex(), quoteCharacter);
         boolean isEncryptColumn = encryptTable.isEncryptColumn(column);
         boolean isEncryptValueColumn = encryptTable.isEncryptColumn(valueColumn);
         if (isEncryptColumn && isEncryptValueColumn) {

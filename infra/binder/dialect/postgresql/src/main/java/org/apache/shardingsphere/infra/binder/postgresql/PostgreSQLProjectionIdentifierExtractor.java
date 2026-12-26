@@ -72,9 +72,7 @@ public final class PostgreSQLProjectionIdentifierExtractor implements DialectPro
             return PostgreSQLIdentifierUtils.unquoteUnicode(functionSegment.getFunctionName());
         }
         IdentifierValue functionName = new IdentifierValue(functionSegment.getFunctionName());
-        return QuoteCharacter.NONE == functionName.getQuoteCharacter()
-                ? getColumnNameFromFunction(functionName.getValue(), functionSegment.getText())
-                : functionName.getValue();
+        return QuoteCharacter.NONE == functionName.getQuoteCharacter() ? getColumnNameFromFunction(functionName.getValue(), functionSegment.getText()) : functionName.getValue();
     }
     
     @Override

@@ -205,8 +205,7 @@ class PostgreSQLBatchedStatementsExecutorTest {
         PostgreSQLBatchedStatementsExecutor actual = new PostgreSQLBatchedStatementsExecutor(connectionSession, postgresqlPreparedStatement, Collections.emptyList());
         Map<ExecutionUnit, List<List<Object>>> executionUnitParams = (Map<ExecutionUnit, List<List<Object>>>) Plugins.getMemberAccessor()
                 .get(PostgreSQLBatchedStatementsExecutor.class.getDeclaredField("executionUnitParams"), actual);
-        ExecutionContext anyExecutionContext = (ExecutionContext) Plugins.getMemberAccessor()
-                .get(PostgreSQLBatchedStatementsExecutor.class.getDeclaredField("anyExecutionContext"), actual);
+        ExecutionContext anyExecutionContext = (ExecutionContext) Plugins.getMemberAccessor().get(PostgreSQLBatchedStatementsExecutor.class.getDeclaredField("anyExecutionContext"), actual);
         assertTrue(executionUnitParams.isEmpty());
         assertNull(anyExecutionContext);
     }

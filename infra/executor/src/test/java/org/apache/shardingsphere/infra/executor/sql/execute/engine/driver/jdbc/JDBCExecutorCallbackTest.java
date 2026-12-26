@@ -66,8 +66,7 @@ class JDBCExecutorCallbackTest {
     
     @BeforeEach
     void setUp() {
-        units = Collections.singletonList(
-                new JDBCExecutionUnit(new ExecutionUnit("ds", new SQLUnit("SELECT now()", Collections.emptyList())), ConnectionMode.CONNECTION_STRICTLY, preparedStatement));
+        units = Collections.singletonList(new JDBCExecutionUnit(new ExecutionUnit("ds", new SQLUnit("SELECT now()", Collections.emptyList())), ConnectionMode.CONNECTION_STRICTLY, preparedStatement));
         SQLExecutorExceptionHandler.setExceptionThrown(true);
     }
     

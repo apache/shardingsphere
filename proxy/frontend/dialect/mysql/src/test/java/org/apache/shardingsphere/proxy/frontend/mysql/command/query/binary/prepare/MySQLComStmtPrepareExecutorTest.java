@@ -615,9 +615,7 @@ class MySQLComStmtPrepareExecutorTest {
         when(tablesContext.getTableNames()).thenReturn(Collections.singleton("user"));
         when(sqlStatementContext.getTablesContext()).thenReturn(tablesContext);
         MySQLStatementIdGenerator.getInstance().registerConnection(connectionId);
-        try (
-                MockedConstruction<SQLBindEngine> ignored = mockConstruction(SQLBindEngine.class,
-                        (mock, context) -> when(mock.bind(any(UpdateStatement.class))).thenReturn(sqlStatementContext))) {
+        try (MockedConstruction<SQLBindEngine> ignored = mockConstruction(SQLBindEngine.class, (mock, context) -> when(mock.bind(any(UpdateStatement.class))).thenReturn(sqlStatementContext))) {
             Iterator<DatabasePacket> actualIterator = new MySQLComStmtPrepareExecutor(packet, connectionSession).execute().iterator();
             assertThat(actualIterator.next(), isA(MySQLComStmtPrepareOKPacket.class));
             assertThat(actualIterator.next(), isA(MySQLColumnDefinition41Packet.class));

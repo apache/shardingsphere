@@ -68,12 +68,10 @@ public final class MCPHttpInteractionClient extends AbstractMCPInteractionClient
         }
         Map<String, Object> initializePayload = MCPInteractionPayloads.parseJsonPayload(response.body());
         if (MCPInteractionPayloads.hasJsonRpcError(initializePayload)) {
-            throw new IllegalStateException("Failed to initialize MCP session: "
-                    + MCPInteractionPayloads.getJsonRpcErrorPayload(initializePayload).get("message"));
+            throw new IllegalStateException("Failed to initialize MCP session: " + MCPInteractionPayloads.getJsonRpcErrorPayload(initializePayload).get("message"));
         }
         MCPInteractionPayloads.getRequiredJsonRpcResult(initializePayload);
-        sessionId = response.headers().firstValue("MCP-Session-Id")
-                .orElseThrow(() -> new IllegalStateException("MCP initialize response does not contain MCP-Session-Id header."));
+        sessionId = response.headers().firstValue("MCP-Session-Id").orElseThrow(() -> new IllegalStateException("MCP initialize response does not contain MCP-Session-Id header."));
         actualProtocolVersion = response.headers().firstValue("MCP-Protocol-Version").orElse(MCPInteractionProtocolSupport.PROTOCOL_VERSION);
         sendNotification("notifications/initialized", Map.of());
     }
@@ -83,11 +81,7 @@ public final class MCPHttpInteractionClient extends AbstractMCPInteractionClient
         if (null == sessionId) {
             return;
         }
-        HttpRequest request = createJsonRequestBuilder()
-                .header("MCP-Session-Id", sessionId)
-                .header("MCP-Protocol-Version", actualProtocolVersion)
-                .DELETE()
-                .build();
+        HttpRequest request = createJsonRequestBuilder().header("MCP-Session-Id", sessionId).header("MCP-Protocol-Version", actualProtocolVersion).DELETE().build();
         httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         sessionId = null;
         actualProtocolVersion = null;
@@ -107,9 +101,7 @@ public final class MCPHttpInteractionClient extends AbstractMCPInteractionClient
     
     @Override
     protected void sendNotification(final String method, final Map<String, Object> params) throws IOException, InterruptedException {
-        HttpRequest request = createSessionRequestBuilder()
-                .POST(HttpRequest.BodyPublishers.ofString(MCPInteractionProtocolSupport.createJsonRpcNotificationBody(method, params)))
-                .build();
+        HttpRequest request = createSessionRequestBuilder().POST(HttpRequest.BodyPublishers.ofString(MCPInteractionProtocolSupport.createJsonRpcNotificationBody(method, params))).build();
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         if (202 != response.statusCode()) {
             throw new IllegalStateException("MCP notification failed with status " + response.statusCode() + ".");
@@ -120,22 +112,15 @@ public final class MCPHttpInteractionClient extends AbstractMCPInteractionClient
     }
     
     private HttpRequest.Builder createSessionRequestBuilder() {
-        return createJsonRequestBuilder()
-                .header("MCP-Session-Id", sessionId)
-                .header("MCP-Protocol-Version", actualProtocolVersion);
+        return createJsonRequestBuilder().header("MCP-Session-Id", sessionId).header("MCP-Protocol-Version", actualProtocolVersion);
     }
     
     private HttpRequest.Builder createJsonRequestBuilder() {
-        return HttpRequest.newBuilder(endpointUri)
-                .timeout(REQUEST_TIMEOUT)
-                .header("Content-Type", CONTENT_TYPE)
-                .header("Accept", ACCEPT);
+        return HttpRequest.newBuilder(endpointUri).timeout(REQUEST_TIMEOUT).header("Content-Type", CONTENT_TYPE).header("Accept", ACCEPT);
     }
     
     private HttpResponse<String> sendPostRequest(final String requestId, final String method, final Map<String, Object> params) throws IOException, InterruptedException {
-        HttpRequest request = createSessionRequestBuilder()
-                .POST(HttpRequest.BodyPublishers.ofString(MCPInteractionProtocolSupport.createJsonRpcRequestBody(requestId, method, params)))
-                .build();
+        HttpRequest request = createSessionRequestBuilder().POST(HttpRequest.BodyPublishers.ofString(MCPInteractionProtocolSupport.createJsonRpcRequestBody(requestId, method, params))).build();
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         if (200 != response.statusCode()) {
             throw new IllegalStateException("MCP request failed with status " + response.statusCode() + ".");

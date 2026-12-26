@@ -151,8 +151,7 @@ class WorkflowAlgorithmUtilsTest {
     @Test
     void assertAlgorithmServiceUnavailable() {
         try (MockedStatic<TypedSPILoader> mockedStatic = mockStatic(TypedSPILoader.class)) {
-            mockedStatic.when(() -> TypedSPILoader.checkService(TypedSPIFixture.class, "MISSING", new Properties()))
-                    .thenThrow(new ServiceProviderNotFoundException(TypedSPIFixture.class, "MISSING"));
+            mockedStatic.when(() -> TypedSPILoader.checkService(TypedSPIFixture.class, "MISSING", new Properties())).thenThrow(new ServiceProviderNotFoundException(TypedSPIFixture.class, "MISSING"));
             assertFalse(WorkflowAlgorithmUtils.isAlgorithmServiceAvailable(TypedSPIFixture.class, "MISSING", Map.of()));
         }
     }

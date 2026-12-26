@@ -48,8 +48,7 @@ class PlanShardingDefaultStrategyToolHandlerTest {
             MCPSuccessPayload actual = new PlanShardingDefaultStrategyToolHandler()
                     .handle(fixture.requestContext(), Map.of("database", "logic_db", "default_strategy_type", "DATABASE", "strategy_type", "none"));
             ArgumentCaptor<ShardingWorkflowRequest> requestCaptor = ArgumentCaptor.forClass(ShardingWorkflowRequest.class);
-            verify(mocked.constructed().getFirst()).planDefaultStrategy(
-                    eq(fixture.workflowSessionContext()), eq(fixture.queryFacade()), requestCaptor.capture());
+            verify(mocked.constructed().getFirst()).planDefaultStrategy(eq(fixture.workflowSessionContext()), eq(fixture.queryFacade()), requestCaptor.capture());
             assertThat(requestCaptor.getValue().getDefaultStrategyType(), is("DATABASE"));
             assertThat(actual.toPayload().get("workflow_kind"), is("sharding.default.strategy"));
         }

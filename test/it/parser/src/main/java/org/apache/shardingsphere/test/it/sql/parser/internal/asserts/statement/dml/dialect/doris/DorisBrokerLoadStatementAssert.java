@@ -236,8 +236,7 @@ public final class DorisBrokerLoadStatementAssert {
     private static void assertDataProperties(final SQLCaseAssertContext assertContext, final BrokerLoadDataDescSegment actual, final BrokerLoadDataDescTestCase expected) {
         if (!expected.getDataProperties().isEmpty()) {
             assertNotNull(actual.getDataProperties().orElse(null), assertContext.getText("Data properties should not be null"));
-            assertThat(assertContext.getText("Data properties size does not match: "), actual.getDataProperties().get().getProperties().size(),
-                    is(expected.getDataProperties().size()));
+            assertThat(assertContext.getText("Data properties size does not match: "), actual.getDataProperties().get().getProperties().size(), is(expected.getDataProperties().size()));
             for (int i = 0; i < expected.getDataProperties().size(); i++) {
                 assertProperty(assertContext, actual.getDataProperties().get().getProperties().get(i), expected.getDataProperties().get(i));
             }
@@ -259,8 +258,7 @@ public final class DorisBrokerLoadStatementAssert {
     private static void assertBrokerProperties(final SQLCaseAssertContext assertContext, final DorisBrokerLoadStatement actual, final DorisBrokerLoadStatementTestCase expected) {
         if (actual.getBrokerProperties().isPresent() && !expected.getBrokerProperties().isEmpty()) {
             assertNotNull(actual.getBrokerProperties().get(), assertContext.getText("Broker properties should not be null"));
-            assertThat(assertContext.getText("Broker properties size does not match: "), actual.getBrokerProperties().get().getProperties().size(),
-                    is(expected.getBrokerProperties().size()));
+            assertThat(assertContext.getText("Broker properties size does not match: "), actual.getBrokerProperties().get().getProperties().size(), is(expected.getBrokerProperties().size()));
             for (int i = 0; i < expected.getBrokerProperties().size(); i++) {
                 assertProperty(assertContext, actual.getBrokerProperties().get().getProperties().get(i), expected.getBrokerProperties().get(i));
             }
@@ -270,8 +268,7 @@ public final class DorisBrokerLoadStatementAssert {
     private static void assertLoadProperties(final SQLCaseAssertContext assertContext, final DorisBrokerLoadStatement actual, final DorisBrokerLoadStatementTestCase expected) {
         if (actual.getLoadProperties().isPresent() && !expected.getLoadProperties().isEmpty()) {
             assertNotNull(actual.getLoadProperties().get(), assertContext.getText("Load properties should not be null"));
-            assertThat(assertContext.getText("Load properties size does not match: "), actual.getLoadProperties().get().getProperties().size(),
-                    is(expected.getLoadProperties().size()));
+            assertThat(assertContext.getText("Load properties size does not match: "), actual.getLoadProperties().get().getProperties().size(), is(expected.getLoadProperties().size()));
             for (int i = 0; i < expected.getLoadProperties().size(); i++) {
                 assertProperty(assertContext, actual.getLoadProperties().get().getProperties().get(i), expected.getLoadProperties().get(i));
             }

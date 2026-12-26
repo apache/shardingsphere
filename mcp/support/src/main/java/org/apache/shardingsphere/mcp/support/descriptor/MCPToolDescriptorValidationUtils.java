@@ -210,8 +210,7 @@ public final class MCPToolDescriptorValidationUtils {
     public static void validateRequiredMetaFields(final MCPToolDescriptor descriptor, final Collection<String> requiredFields) {
         Map<String, Object> meta = descriptor.getMeta();
         for (String each : requiredFields) {
-            ShardingSpherePreconditions.checkState(meta.containsKey(each),
-                    () -> new IllegalStateException(String.format("Tool `%s` metadata must declare `%s`.", descriptor.getName(), each)));
+            ShardingSpherePreconditions.checkState(meta.containsKey(each), () -> new IllegalStateException(String.format("Tool `%s` metadata must declare `%s`.", descriptor.getName(), each)));
         }
     }
     

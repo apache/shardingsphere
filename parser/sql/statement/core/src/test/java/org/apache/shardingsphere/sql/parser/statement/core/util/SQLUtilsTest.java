@@ -105,8 +105,7 @@ class SQLUtilsTest {
     
     @Test
     void assertCreateLiteralExpressionForTemporalLiteral() {
-        TemporalLiteralExpressionSegment actual = (TemporalLiteralExpressionSegment) SQLUtils.createLiteralExpression(
-                new TemporalLiteralValue("DATE", "'2024-03-01'"), 0, 16, "DATE '2024-03-01'");
+        TemporalLiteralExpressionSegment actual = (TemporalLiteralExpressionSegment) SQLUtils.createLiteralExpression(new TemporalLiteralValue("DATE", "'2024-03-01'"), 0, 16, "DATE '2024-03-01'");
         assertThat(actual.getLiterals(), is("2024-03-01"));
         assertThat(actual.getText(), is("DATE '2024-03-01'"));
     }

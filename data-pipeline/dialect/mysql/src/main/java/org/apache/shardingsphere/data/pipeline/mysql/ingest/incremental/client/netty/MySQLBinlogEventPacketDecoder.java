@@ -177,7 +177,7 @@ public final class MySQLBinlogEventPacketDecoder extends ByteToMessageDecoder {
         // MySQL MGR checksum length is 0, but the event ends up with 4 extra bytes, need to skip them.
         int readableBytes = payload.getByteBuf().readableBytes();
         if (binlogEventHeader.getChecksumLength() <= 0 && readableBytes > 0) {
-            if (readableBytes != 4) {
+            if (4 != readableBytes) {
                 log.warn("the format description event has extra bytes, readable bytes length={}, binlogEventHeader={}, formatDescriptionEvent={}", readableBytes, binlogEventHeader, packet);
             }
             payload.getByteBuf().skipBytes(readableBytes);
@@ -237,7 +237,7 @@ public final class MySQLBinlogEventPacketDecoder extends ByteToMessageDecoder {
     }
     
     private void skipChecksum(final int eventType, final ByteBuf in) {
-        if (0 < binlogContext.getChecksumLength() && MySQLBinlogEventType.FORMAT_DESCRIPTION_EVENT.getValue() != eventType) {
+        if (binlogContext.getChecksumLength() > 0 && MySQLBinlogEventType.FORMAT_DESCRIPTION_EVENT.getValue() != eventType) {
             in.skipBytes(binlogContext.getChecksumLength());
         }
     }

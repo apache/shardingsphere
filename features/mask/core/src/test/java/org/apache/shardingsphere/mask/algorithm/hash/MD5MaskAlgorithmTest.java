@@ -52,9 +52,7 @@ class MD5MaskAlgorithmTest {
         
         @Override
         protected Collection<MaskAlgorithmExecuteCaseAssert> getCaseAsserts() {
-            return Arrays.asList(
-                    new MaskAlgorithmExecuteCaseAssert("null_value", null, null),
-                    new MaskAlgorithmExecuteCaseAssert("without_salt", "abc123456", "0659c7992e268962384eb17fafe88364"));
+            return Arrays.asList(new MaskAlgorithmExecuteCaseAssert("null_value", null, null), new MaskAlgorithmExecuteCaseAssert("without_salt", "abc123456", "0659c7992e268962384eb17fafe88364"));
         }
     }
     

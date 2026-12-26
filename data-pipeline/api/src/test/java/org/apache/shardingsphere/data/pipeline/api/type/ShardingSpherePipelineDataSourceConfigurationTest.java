@@ -97,9 +97,9 @@ class ShardingSpherePipelineDataSourceConfigurationTest {
         assertThat(dataSources.size(), is(2));
         assertTrue(dataSources.containsKey("ds_0"));
         assertTrue(dataSources.containsKey("ds_1"));
-        for (DataSourcePoolProperties dataSourcePoolProps : dataSources.values()) {
-            assertThat(dataSourcePoolProps.getPoolPropertySynonyms().getStandardProperties().get("minPoolSize"), is("1"));
-            assertThat(dataSourcePoolProps.getAllLocalProperties().get("minimumIdle"), is("1"));
+        for (DataSourcePoolProperties each : dataSources.values()) {
+            assertThat(each.getPoolPropertySynonyms().getStandardProperties().get("minPoolSize"), is("1"));
+            assertThat(each.getAllLocalProperties().get("minimumIdle"), is("1"));
         }
     }
     
@@ -189,8 +189,7 @@ class ShardingSpherePipelineDataSourceConfigurationTest {
             YamlRootConfiguration persisted = YamlEngine.unmarshal(actual.getParameter(), YamlRootConfiguration.class, true);
             assertThat(persisted.getDataSources().get("ds_0").get("url"), is("jdbc:mock://127.0.0.1/ds_0"));
             assertThat(actual.getActualDataSourceConfiguration("ds_0").getUrl(), is("jdbc:mock://127.0.0.1/ds_0?foo=bar?foo=bar"));
-            YamlRootConfiguration jdbcUrlConfig = YamlEngine.unmarshal(SystemResourceFileUtils.readFile("yaml/shardingsphere-pipeline-datasource-config.yaml"),
-                    YamlRootConfiguration.class, true);
+            YamlRootConfiguration jdbcUrlConfig = YamlEngine.unmarshal(SystemResourceFileUtils.readFile("yaml/shardingsphere-pipeline-datasource-config.yaml"), YamlRootConfiguration.class, true);
             jdbcUrlConfig.getDataSources().get("ds_0").put("jdbcUrl", jdbcUrlConfig.getDataSources().get("ds_0").remove("url"));
             ShardingSpherePipelineDataSourceConfiguration jdbcUrlActual = new ShardingSpherePipelineDataSourceConfiguration(jdbcUrlConfig);
             assertThat(jdbcUrlActual.getDataSourcePoolPropertiesMap().get("ds_0").getAllLocalProperties().get("jdbcUrl"),

@@ -48,7 +48,7 @@ public final class SQLParserEngine {
      * @param cacheOption cache option
      */
     public void updateCacheOption(final CacheOption cacheOption) {
-        parseTreeCache.policy().eviction().ifPresent(eviction -> eviction.setMaximum(cacheOption.getMaximumSize()));
+        parseTreeCache.policy().eviction().ifPresent(optional -> optional.setMaximum(cacheOption.getMaximumSize()));
     }
     
     /**

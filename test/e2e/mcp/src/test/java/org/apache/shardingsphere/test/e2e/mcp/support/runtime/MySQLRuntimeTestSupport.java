@@ -195,8 +195,7 @@ public final class MySQLRuntimeTestSupport {
      * @throws SQLException SQL exception
      */
     public static String detectSchema(final GenericContainer<?> container) throws SQLException {
-        try (
-                Connection connection = getConnection(container, DATABASE_NAME)) {
+        try (Connection connection = getConnection(container, DATABASE_NAME)) {
             DatabaseMetaData databaseMetaData = connection.getMetaData();
             try (ResultSet resultSet = databaseMetaData.getTables(null, null, "orders", new String[]{"TABLE"})) {
                 while (resultSet.next()) {
@@ -219,10 +218,7 @@ public final class MySQLRuntimeTestSupport {
      * @throws SQLException SQL exception
      */
     public static int querySingleInt(final GenericContainer<?> container, final String sql) throws SQLException {
-        try (
-                Connection connection = getConnection(container, DATABASE_NAME);
-                Statement statement = connection.createStatement();
-                ResultSet resultSet = statement.executeQuery(sql)) {
+        try (Connection connection = getConnection(container, DATABASE_NAME); Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
             resultSet.next();
             return resultSet.getInt(1);
         }
@@ -237,19 +233,14 @@ public final class MySQLRuntimeTestSupport {
      * @throws SQLException SQL exception
      */
     public static String querySingleString(final GenericContainer<?> container, final String sql) throws SQLException {
-        try (
-                Connection connection = getConnection(container, DATABASE_NAME);
-                Statement statement = connection.createStatement();
-                ResultSet resultSet = statement.executeQuery(sql)) {
+        try (Connection connection = getConnection(container, DATABASE_NAME); Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
             resultSet.next();
             return resultSet.getString(1);
         }
     }
     
     private static void executeStatements(final GenericContainer<?> container, final String databaseName, final String... sqls) throws SQLException {
-        try (
-                Connection connection = getConnection(container, databaseName);
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = getConnection(container, databaseName); Statement statement = connection.createStatement()) {
             for (String each : sqls) {
                 try {
                     statement.execute(each);
@@ -288,8 +279,7 @@ public final class MySQLRuntimeTestSupport {
     }
     
     private static SQLException createJdbcReadyException(final Exception cause, final int attemptCount, final long elapsedMillis, final long jdbcReadyTimeoutMillis) {
-        String result = String.format("MySQL JDBC connection did not become ready after %d attempt(s), elapsedMillis=%d, timeoutMillis=%d.",
-                attemptCount, elapsedMillis, jdbcReadyTimeoutMillis);
+        String result = String.format("MySQL JDBC connection did not become ready after %d attempt(s), elapsedMillis=%d, timeoutMillis=%d.", attemptCount, elapsedMillis, jdbcReadyTimeoutMillis);
         return null == cause || null == cause.getMessage() || cause.getMessage().isBlank()
                 ? new SQLException(result)
                 : new SQLException(result + " Last readiness failure: " + cause.getMessage(), cause);

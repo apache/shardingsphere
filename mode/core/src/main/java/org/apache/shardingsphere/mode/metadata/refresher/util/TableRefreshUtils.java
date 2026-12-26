@@ -80,10 +80,8 @@ public final class TableRefreshUtils {
      * @param tableIdentifierValue table identifier value
      * @return actual table name
      */
-    public static String getActualTableName(final ShardingSphereDatabase database, final String schemaName,
-                                            final IdentifierValue tableIdentifierValue) {
-        return getActualObjectName(database, schemaName, tableIdentifierValue, IdentifierScope.TABLE,
-                schema -> schema.getAllTables().stream().map(ShardingSphereTable::getName));
+    public static String getActualTableName(final ShardingSphereDatabase database, final String schemaName, final IdentifierValue tableIdentifierValue) {
+        return getActualObjectName(database, schemaName, tableIdentifierValue, IdentifierScope.TABLE, schema -> schema.getAllTables().stream().map(ShardingSphereTable::getName));
     }
     
     /**
@@ -94,8 +92,7 @@ public final class TableRefreshUtils {
      * @param tableIdentifierValues table identifier values
      * @return actual table names
      */
-    public static Collection<String> getActualTableNames(final ShardingSphereDatabase database, final String schemaName,
-                                                         final Collection<IdentifierValue> tableIdentifierValues) {
+    public static Collection<String> getActualTableNames(final ShardingSphereDatabase database, final String schemaName, final Collection<IdentifierValue> tableIdentifierValues) {
         Collection<String> result = new LinkedList<>();
         for (IdentifierValue each : tableIdentifierValues) {
             String actualTableName = getActualTableName(database, schemaName, each);
@@ -114,8 +111,7 @@ public final class TableRefreshUtils {
      * @param viewIdentifierValues view identifier values
      * @return actual view names
      */
-    public static Collection<String> getActualViewNames(final ShardingSphereDatabase database, final String schemaName,
-                                                        final Collection<IdentifierValue> viewIdentifierValues) {
+    public static Collection<String> getActualViewNames(final ShardingSphereDatabase database, final String schemaName, final Collection<IdentifierValue> viewIdentifierValues) {
         Collection<String> result = new LinkedList<>();
         for (IdentifierValue each : viewIdentifierValues) {
             String actualViewName = getActualViewName(database, schemaName, each);
@@ -134,10 +130,8 @@ public final class TableRefreshUtils {
      * @param viewIdentifierValue view identifier value
      * @return actual view name
      */
-    public static String getActualViewName(final ShardingSphereDatabase database, final String schemaName,
-                                           final IdentifierValue viewIdentifierValue) {
-        return getActualObjectName(database, schemaName, viewIdentifierValue, IdentifierScope.VIEW,
-                schema -> schema.getAllViews().stream().map(ShardingSphereView::getName));
+    public static String getActualViewName(final ShardingSphereDatabase database, final String schemaName, final IdentifierValue viewIdentifierValue) {
+        return getActualObjectName(database, schemaName, viewIdentifierValue, IdentifierScope.VIEW, schema -> schema.getAllViews().stream().map(ShardingSphereView::getName));
     }
     
     /**
@@ -149,10 +143,8 @@ public final class TableRefreshUtils {
      * @param indexIdentifierValue index identifier value
      * @return actual index name
      */
-    public static String getActualIndexName(final ShardingSphereDatabase database, final String schemaName, final String tableName,
-                                            final IdentifierValue indexIdentifierValue) {
-        return getActualObjectName(database, schemaName, tableName, indexIdentifierValue, IdentifierScope.INDEX,
-                ShardingSphereTable::getAllIndexes, ShardingSphereIndex::getName);
+    public static String getActualIndexName(final ShardingSphereDatabase database, final String schemaName, final String tableName, final IdentifierValue indexIdentifierValue) {
+        return getActualObjectName(database, schemaName, tableName, indexIdentifierValue, IdentifierScope.INDEX, ShardingSphereTable::getAllIndexes, ShardingSphereIndex::getName);
     }
     
     /**
@@ -168,8 +160,7 @@ public final class TableRefreshUtils {
                                                           final Collection<IdentifierValue> columnIdentifierValues) {
         Collection<String> result = new LinkedList<>();
         for (IdentifierValue each : columnIdentifierValues) {
-            String actualColumnName = getActualObjectName(database, schemaName, tableName, each, IdentifierScope.COLUMN,
-                    ShardingSphereTable::getAllColumns, ShardingSphereColumn::getName);
+            String actualColumnName = getActualObjectName(database, schemaName, tableName, each, IdentifierScope.COLUMN, ShardingSphereTable::getAllColumns, ShardingSphereColumn::getName);
             if (null != actualColumnName) {
                 result.add(actualColumnName);
             }
@@ -185,8 +176,7 @@ public final class TableRefreshUtils {
      * @param indexIdentifierValue index identifier value
      * @return actual table name
      */
-    public static Optional<String> findActualTableNameByIndex(final ShardingSphereDatabase database, final String schemaName,
-                                                              final IdentifierValue indexIdentifierValue) {
+    public static Optional<String> findActualTableNameByIndex(final ShardingSphereDatabase database, final String schemaName, final IdentifierValue indexIdentifierValue) {
         String actualSchemaName = SchemaRefreshUtils.getActualSchemaName(database, new IdentifierValue(schemaName));
         ShardingSphereSchema schema = database.getSchema(actualSchemaName);
         if (null == schema) {
@@ -271,8 +261,7 @@ public final class TableRefreshUtils {
         String actualSchemaName = SchemaRefreshUtils.getActualSchemaName(database, new IdentifierValue(schemaName));
         ShardingSphereSchema schema = database.getSchema(actualSchemaName);
         if (null != schema) {
-            Optional<String> matchedName = actualNameStream.apply(schema)
-                    .filter(each -> database.getIdentifierContext().matchesMetaData(scope, each, objectIdentifierValue)).findFirst();
+            Optional<String> matchedName = actualNameStream.apply(schema).filter(each -> database.getIdentifierContext().matchesMetaData(scope, each, objectIdentifierValue)).findFirst();
             if (matchedName.isPresent()) {
                 return matchedName.get();
             }
@@ -302,7 +291,6 @@ public final class TableRefreshUtils {
         if (null == table) {
             return Optional.empty();
         }
-        return actualObjects.apply(table).stream().map(actualNameMapper)
-                .filter(each -> identifierContext.matchesMetaData(scope, each, objectIdentifierValue)).findFirst();
+        return actualObjects.apply(table).stream().map(actualNameMapper).filter(each -> identifierContext.matchesMetaData(scope, each, objectIdentifierValue)).findFirst();
     }
 }

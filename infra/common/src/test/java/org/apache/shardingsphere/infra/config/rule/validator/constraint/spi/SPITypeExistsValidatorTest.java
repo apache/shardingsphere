@@ -120,8 +120,7 @@ class SPITypeExistsValidatorTest {
         validator.initialize(constraintAnnotation);
         try (MockedStatic<TypedSPILoader> mockedLoader = mockStatic(TypedSPILoader.class)) {
             mockedLoader.when(() -> TypedSPILoader.containsService(eq(SPITypeFixture.class), any())).thenReturn(true);
-            assertTrue(validator.isValid(createProviders("FIXTURE", new SPIConfiguration("FIXTURE"), "fixture", "ALIAS", "ALIAS",
-                    new SPIConfiguration(null), new ObjectSPIConfiguration(null)), null));
+            assertTrue(validator.isValid(createProviders("FIXTURE", new SPIConfiguration("FIXTURE"), "fixture", "ALIAS", "ALIAS", new SPIConfiguration(null), new ObjectSPIConfiguration(null)), null));
             mockedLoader.verify(() -> TypedSPILoader.containsService(SPITypeFixture.class, "FIXTURE"));
             mockedLoader.verify(() -> TypedSPILoader.containsService(SPITypeFixture.class, "fixture"));
             mockedLoader.verify(() -> TypedSPILoader.containsService(SPITypeFixture.class, "ALIAS"));

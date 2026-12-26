@@ -134,6 +134,6 @@ public enum FirebirdArchType {
      * @return is the architecture valid
      */
     public static boolean isValid(final FirebirdArchType arch) {
-        return arch == ARCH_GENERIC || arch == ARCHITECTURE;
+        return ARCH_GENERIC == arch || ARCHITECTURE == arch;
     }
 }

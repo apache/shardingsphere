@@ -49,8 +49,7 @@ class RenameTablePushDownMetaDataRefresherTest {
     @Test
     void assertRefreshRenamesTablesWithActualSourceName() {
         PushDownMetaDataManagerPersistServiceFixture persistService = new PushDownMetaDataManagerPersistServiceFixture();
-        RenameTableStatement sqlStatement = new RenameTableStatement(databaseType, Collections.singleton(createRenameDefinition(
-                new IdentifierValue("foo_tbl"), new IdentifierValue("bar_tbl"))));
+        RenameTableStatement sqlStatement = new RenameTableStatement(databaseType, Collections.singleton(createRenameDefinition(new IdentifierValue("foo_tbl"), new IdentifierValue("bar_tbl"))));
         refresher.refresh(persistService, createDatabase(), "logic_ds", "foo_schema", databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertThat(persistService.getAlteredTableSchemaName(), is("Foo_Schema"));
         assertThat(persistService.getAlteredTables().size(), is(1));

@@ -54,9 +54,7 @@ public final class MySQLIncrementalPositionManager implements DialectIncremental
     
     private MySQLBinlogPosition getBinlogPosition(final Connection connection) throws SQLException {
         String sql = getShowBinlogStatusSQL(connection);
-        try (
-                PreparedStatement preparedStatement = connection.prepareStatement(sql);
-                ResultSet resultSet = preparedStatement.executeQuery()) {
+        try (PreparedStatement preparedStatement = connection.prepareStatement(sql); ResultSet resultSet = preparedStatement.executeQuery()) {
             resultSet.next();
             return new MySQLBinlogPosition(resultSet.getString(1), resultSet.getLong(2));
         }

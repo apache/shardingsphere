@@ -301,9 +301,7 @@ public final class ShardingInspectionService {
     private String resolveShardingAlgorithmGuidance(final String algorithmType) {
         Collection<String> requiredProperties = algorithmPropertyTemplateService.findAlgorithmRequirements(algorithmType).stream()
                 .filter(AlgorithmPropertyRequirement::isRequired).map(AlgorithmPropertyRequirement::getPropertyKey).toList();
-        return requiredProperties.isEmpty()
-                ? "Read the plugin documentation for required properties before planning."
-                : String.format("Usually requires %s.", String.join(", ", requiredProperties));
+        return requiredProperties.isEmpty() ? "Read the plugin documentation for required properties before planning." : String.format("Usually requires %s.", String.join(", ", requiredProperties));
     }
     
     private String resolveKeyGeneratorGuidance(final String algorithmType) {

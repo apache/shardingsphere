@@ -57,8 +57,7 @@ class CombineSegmentBinderTest {
         SubquerySegment leftSegment = new SubquerySegment(1, 5, leftSelect, "LEFT");
         SubquerySegment rightSegment = new SubquerySegment(6, 10, rightSelect, "RIGHT");
         CombineSegment segment = new CombineSegment(0, 20, leftSegment, CombineType.UNION, rightSegment);
-        SQLStatementBinderContext binderContext = new SQLStatementBinderContext(
-                mock(ShardingSphereMetaData.class, RETURNS_DEEP_STUBS), "foo_db", new HintValueContext(), mock(SQLStatement.class));
+        SQLStatementBinderContext binderContext = new SQLStatementBinderContext(mock(ShardingSphereMetaData.class, RETURNS_DEEP_STUBS), "foo_db", new HintValueContext(), mock(SQLStatement.class));
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> externalContexts = binderContext.getExternalTableBinderContexts();
         CaseInsensitiveString tableKey = CaseInsensitiveString.of("t_order");
         externalContexts.put(tableKey, mock(TableSegmentBinderContext.class));

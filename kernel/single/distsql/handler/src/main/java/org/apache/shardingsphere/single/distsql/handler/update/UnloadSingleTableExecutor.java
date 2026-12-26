@@ -74,8 +74,7 @@ public final class UnloadSingleTableExecutor implements DatabaseRuleAlterExecuto
     }
     
     private Collection<String> getAllTableNames(final ShardingSphereDatabase database) {
-        return database.findDefaultSchema().map(schema -> schema.getAllTables().stream().map(ShardingSphereTable::getName).collect(Collectors.toList()))
-                .orElseGet(Collections::emptyList);
+        return database.findDefaultSchema().map(optional -> optional.getAllTables().stream().map(ShardingSphereTable::getName).collect(Collectors.toList())).orElseGet(Collections::emptyList);
     }
     
     private void checkTableExist(final Collection<String> allTables, final String tableName) {

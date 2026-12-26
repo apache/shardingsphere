@@ -36,8 +36,7 @@ import static org.mockito.Mockito.verify;
 @ExtendWith(MockitoExtension.class)
 class OpenGaussStatisticsAppenderTest {
     
-    private final DialectStatisticsAppender appender = DatabaseTypedSPILoader.getService(
-            DialectStatisticsAppender.class, TypedSPILoader.getService(DatabaseType.class, "openGauss"));
+    private final DialectStatisticsAppender appender = DatabaseTypedSPILoader.getService(DialectStatisticsAppender.class, TypedSPILoader.getService(DatabaseType.class, "openGauss"));
     
     @Mock
     private PostgreSQLStatisticsAppender delegate;

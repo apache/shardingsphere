@@ -47,7 +47,6 @@ class ReadwriteSplittingRuleDistSQLStatementClassifierTest {
     
     @Test
     void assertRegistered() {
-        assertThat(ShardingSphereServiceLoader.getServiceInstances(MCPRuleDistSQLStatementClassifier.class),
-                hasItem(isA(ReadwriteSplittingRuleDistSQLStatementClassifier.class)));
+        assertThat(ShardingSphereServiceLoader.getServiceInstances(MCPRuleDistSQLStatementClassifier.class), hasItem(isA(ReadwriteSplittingRuleDistSQLStatementClassifier.class)));
     }
 }

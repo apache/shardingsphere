@@ -63,6 +63,6 @@ public final class ShowVersionExecutor implements DatabaseAdminQueryExecutor {
     
     private String getLabel() {
         return sqlStatement.getProjections().getProjections().stream()
-                .filter(ExpressionProjectionSegment.class::isInstance).findFirst().map(each -> ((ExpressionProjectionSegment) each).getAliasName().orElse(FUNCTION_NAME)).orElse(FUNCTION_NAME);
+                .filter(ExpressionProjectionSegment.class::isInstance).findFirst().map(optional -> ((ExpressionProjectionSegment) optional).getAliasName().orElse(FUNCTION_NAME)).orElse(FUNCTION_NAME);
     }
 }

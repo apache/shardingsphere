@@ -103,8 +103,7 @@ class ConvertYamlConfigurationExecutorTest {
     @MethodSource("invalidInputCases")
     void assertExecuteWithInvalidInput(final String caseName, final String filePath, final boolean classPathResource,
                                        final Class<? extends Throwable> expectedExceptionType, final String expectedMessage) {
-        Throwable actual = assertThrows(expectedExceptionType,
-                () -> executor.getRows(new ConvertYamlConfigurationStatement(resolveFilePath(filePath, classPathResource)), mock()));
+        Throwable actual = assertThrows(expectedExceptionType, () -> executor.getRows(new ConvertYamlConfigurationStatement(resolveFilePath(filePath, classPathResource)), mock()));
         assertThat(actual.getMessage(), is(expectedMessage));
     }
     

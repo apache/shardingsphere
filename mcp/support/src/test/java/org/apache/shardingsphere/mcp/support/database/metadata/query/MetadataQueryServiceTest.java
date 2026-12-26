@@ -113,8 +113,7 @@ class MetadataQueryServiceTest {
         typedSPILoader.when(() -> TypedSPILoader.getService(DatabaseType.class, databaseType)).thenReturn(databaseTypeFromSPI);
         MCPDatabaseCapabilityOption capabilityOption = mock(MCPDatabaseCapabilityOption.class);
         when(capabilityOption.getType()).thenReturn(databaseType);
-        when(capabilityOption.getSequenceQuery()).thenReturn(
-                sequenceSupported ? Optional.of("SELECT SEQUENCE_SCHEMA, SEQUENCE_NAME FROM TEST_SEQUENCES") : Optional.empty());
+        when(capabilityOption.getSequenceQuery()).thenReturn(sequenceSupported ? Optional.of("SELECT SEQUENCE_SCHEMA, SEQUENCE_NAME FROM TEST_SEQUENCES") : Optional.empty());
         typedSPILoader.when(() -> TypedSPILoader.findService(MCPDatabaseCapabilityOption.class, databaseType)).thenReturn(Optional.of(capabilityOption));
         mockDialectDatabaseMetaData(databaseTypeFromSPI);
         databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.findService(DialectSystemDatabase.class, databaseTypeFromSPI)).thenReturn(Optional.empty());
@@ -286,8 +285,7 @@ class MetadataQueryServiceTest {
     @Test
     void assertQuerySchemaColumns() {
         List<MCPColumnMetadata> actual = metadataQueryService.querySchemaColumns("logic_db", "public");
-        assertThat(actual.stream().map(each -> each.getRelationName() + "." + each.getName()).toList(),
-                is(List.of("order_items.item_id", "orders.amount", "orders.order_id", "orders_view.order_id")));
+        assertThat(actual.stream().map(each -> each.getRelationName() + "." + each.getName()).toList(), is(List.of("order_items.item_id", "orders.amount", "orders.order_id", "orders_view.order_id")));
     }
     
     @Test

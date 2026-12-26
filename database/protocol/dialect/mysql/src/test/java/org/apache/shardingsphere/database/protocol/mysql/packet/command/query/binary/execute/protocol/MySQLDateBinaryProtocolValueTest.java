@@ -67,7 +67,7 @@ class MySQLDateBinaryProtocolValueTest {
         }
         when(payload.readInt1()).thenReturn(readInt1Values[0], tailValues);
         when(payload.readInt2()).thenReturn(year);
-        if (0 <= microseconds) {
+        if (microseconds >= 0) {
             when(payload.readInt4()).thenReturn(microseconds);
         }
         Timestamp actual = (Timestamp) new MySQLDateBinaryProtocolValue().read(payload, false);

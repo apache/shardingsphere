@@ -91,8 +91,7 @@ class ConfigurationReferenceExistsValidatorTest {
     void assertReferencesValidatedPerSourceObject() {
         Item first = new Item(new Reference("foo_algorithm"), new Reference("first_missing"));
         Item second = new Item(new Reference("second_missing"), null);
-        NestedConfiguration config = new NestedConfiguration(Collections.singleton(new Group(Arrays.asList(first, second))),
-                Collections.singletonMap("foo_algorithm", "configured"));
+        NestedConfiguration config = new NestedConfiguration(Collections.singleton(new Group(Arrays.asList(first, second))), Collections.singletonMap("foo_algorithm", "configured"));
         Set<ConstraintViolation<NestedConfiguration>> actual = VALIDATOR.validate(config);
         assertThat(actual.size(), is(1));
         assertThat(actual.iterator().next().getMessage(), is("references unconfigured algorithms"));
