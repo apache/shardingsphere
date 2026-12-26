@@ -20,6 +20,8 @@ package org.apache.shardingsphere.database.connector.core.resultset;
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPI;
 import org.apache.shardingsphere.infra.spi.annotation.SingletonSPI;
 
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Optional;
@@ -71,5 +73,37 @@ public interface DialectResultSetMapper extends DatabaseTypedSPI {
      */
     default Object getDefaultValue(final ResultSet resultSet, final int columnIndex, final int columnType) throws SQLException {
         return resultSet.getObject(columnIndex);
+    }
+    
+    /**
+     * Judge whether streams of non-ASCII character values have to be read from the driver.
+     *
+     * <p>Return {@code true} if the driver converts the column with the result charset or connection properties, so that the streams can not be derived from the string value.
+     * The column must support being read more than once.</p>
+     *
+     * @param columnType column type
+     * @return driver character stream is required or not
+     */
+    default boolean isDriverCharacterStreamRequired(final int columnType) {
+        return false;
+    }
+    
+    /**
+     * Get text of ASCII and Unicode streams converted from binary value.
+     *
+     * @param value binary value
+     * @return text of character streams, or empty if the streams contain the raw bytes
+     */
+    default Optional<String> getBinaryCharacterStreamText(final byte[] value) {
+        return Optional.empty();
+    }
+    
+    /**
+     * Get charset of ASCII streams converted from character values.
+     *
+     * @return charset of ASCII streams
+     */
+    default Charset getAsciiStreamCharset() {
+        return StandardCharsets.US_ASCII;
     }
 }
