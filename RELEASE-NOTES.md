@@ -63,6 +63,7 @@
 1. Pipeline: Avoid repeated reads of the same composite key group during the initial data load - [#40610](https://github.com/apache/shardingsphere/pull/40610)
 1. Pipeline: Fix decoding of MySQL JSON values and zero temporal values with fractional precision during incremental migration - [#38622](https://github.com/apache/shardingsphere/pull/38622) [#39140](https://github.com/apache/shardingsphere/pull/39140) [#38629](https://github.com/apache/shardingsphere/pull/38629)
 1. Pipeline: Fix MySQL `caching_sha2_password` RSA authentication for passwords of 20 bytes or more - [#40712](https://github.com/apache/shardingsphere/pull/40712)
+1. Pipeline: Fix `CRC32_MATCH` consistency check not cancelling the running query - [#PR](https://github.com/apache/shardingsphere/pull/PR)
 1. JDBC: Clear stale generated keys when `PreparedStatement.executeBatch()` runs with no pending batches - [#38160](https://github.com/apache/shardingsphere/pull/38160)
 1. JDBC: Keep other statements' result sets open when closing a statement on the same connection - [#39503](https://github.com/apache/shardingsphere/pull/39503)
 1. JDBC: Return the column value from `ResultSet.getCharacterStream()` for in-memory results - [#40431](https://github.com/apache/shardingsphere/pull/40431)

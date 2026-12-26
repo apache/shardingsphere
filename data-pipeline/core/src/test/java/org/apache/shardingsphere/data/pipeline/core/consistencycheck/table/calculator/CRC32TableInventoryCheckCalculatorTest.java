@@ -20,6 +20,7 @@ package org.apache.shardingsphere.data.pipeline.core.consistencycheck.table.calc
 import ch.qos.logback.classic.spi.ThrowableProxy;
 import org.apache.shardingsphere.data.pipeline.core.consistencycheck.result.TableInventoryCheckCalculatedResult;
 import org.apache.shardingsphere.data.pipeline.core.datasource.PipelineDataSource;
+import org.apache.shardingsphere.data.pipeline.core.exception.PipelineJobCancelingException;
 import org.apache.shardingsphere.data.pipeline.core.exception.data.PipelineTableDataConsistencyCheckLoadingFailedException;
 import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.inventory.query.QueryType;
 import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.inventory.query.calculator.TableInventoryCalculateParameter;
@@ -56,6 +57,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith({MockitoExtension.class, LogCaptureExtension.class})
@@ -98,6 +101,35 @@ class CRC32TableInventoryCheckCalculatorTest {
         when(resultSet.getLong(1)).thenReturn(expectedCRC32Result);
         when(resultSet.getInt(2)).thenReturn(10);
         return result;
+    }
+    
+    @Test
+    void assertCalculateWithCancelingDuringQuery() throws SQLException {
+        CRC32TableInventoryCheckCalculator calculator = new CRC32TableInventoryCheckCalculator();
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        when(connection.prepareStatement("SELECT CRC32(foo_col) FROM foo_tbl")).thenReturn(preparedStatement);
+        when(preparedStatement.executeQuery()).thenAnswer(invocation -> {
+            calculator.cancel();
+            throw new SQLException("Query execution was interrupted");
+        });
+        assertThrows(PipelineTableDataConsistencyCheckLoadingFailedException.class, () -> calculator.calculate(parameter));
+        verify(preparedStatement).cancel();
+    }
+    
+    @Test
+    void assertCalculateWithCancelingBeforeNextColumn() throws SQLException {
+        CRC32TableInventoryCheckCalculator calculator = new CRC32TableInventoryCheckCalculator();
+        PreparedStatement preparedStatement0 = mock(PreparedStatement.class);
+        when(connection.prepareStatement("SELECT CRC32(foo_col) FROM foo_tbl")).thenReturn(preparedStatement0);
+        ResultSet resultSet = mock(ResultSet.class);
+        when(preparedStatement0.executeQuery()).thenAnswer(invocation -> {
+            calculator.cancel();
+            return resultSet;
+        });
+        PreparedStatement preparedStatement1 = mock(PreparedStatement.class);
+        when(connection.prepareStatement("SELECT CRC32(bar_col) FROM foo_tbl")).thenReturn(preparedStatement1);
+        assertThrows(PipelineJobCancelingException.class, () -> calculator.calculate(parameter));
+        verify(preparedStatement1, never()).executeQuery();
     }
     
     @Test
