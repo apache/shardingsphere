@@ -92,6 +92,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.Co
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.RollbackStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.SavepointStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
+import org.firebirdsql.jdbc.JaybirdTypeCodes;
 import org.jspecify.annotations.Nullable;
 
 import java.sql.SQLException;
@@ -519,8 +520,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         ShardingSphereColumn column = new ShardingSphereColumn("CONSTANT", dataType, false, false, true, true, false, false);
         String columnAliasString = null == columnAlias ? column.getName() : columnAlias.getValue();
         String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
-        Integer columnLength = value instanceof String ? getStringLiteralLength((String) value) : null;
-        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, columnCount, LITERAL_TABLE, column, null, columnAliasString, owner, columnLength, false, null));
+        Integer columnSize = value instanceof String ? getStringLiteralLength((String) value) : null;
+        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, columnCount, LITERAL_TABLE, column, null, columnAliasString, owner, columnSize, false, null));
     }
     
     private int getStringLiteralLength(final String value) {
@@ -542,8 +543,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
         boolean blobColumn = isBlobColumn(table, column);
         Integer blobSubtype = blobColumn ? resolveBlobSubtype(table, column) : null;
-        Integer columnLength = blobColumn ? null : resolveColumnLength(table, column);
-        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, idx, table, column, tableAliasString, columnAliasString, owner, columnLength, blobColumn, blobSubtype));
+        Integer columnSize = blobColumn ? null : resolveColumnSize(table, column);
+        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, idx, table, column, tableAliasString, columnAliasString, owner, columnSize, blobColumn, blobSubtype));
     }
     
     private boolean isBlobColumn(final ShardingSphereTable table, final ShardingSphereColumn column) {
@@ -573,15 +574,15 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return subtype.isPresent() ? subtype.getAsInt() : null;
     }
     
-    private Integer resolveColumnLength(final ShardingSphereTable table, final ShardingSphereColumn column) {
-        if (null == table || null == column || !isDynamicLengthType(column.getDataType())) {
+    private Integer resolveColumnSize(final ShardingSphereTable table, final ShardingSphereColumn column) {
+        if (null == table || null == column || !isColumnSizeType(column.getDataType())) {
             return null;
         }
         OptionalInt columnSize = FirebirdNonFixedLengthColumnSizeRegistry.findColumnSize(connectionSession.getCurrentDatabaseName(), table.getName(), column.getName());
         return columnSize.isPresent() ? columnSize.getAsInt() : null;
     }
     
-    private boolean isDynamicLengthType(final int dataType) {
+    private boolean isColumnSizeType(final int dataType) {
         switch (dataType) {
             case Types.CHAR:
             case Types.NCHAR:
@@ -591,6 +592,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             case Types.LONGNVARCHAR:
             case Types.BINARY:
             case Types.VARBINARY:
+            case JaybirdTypeCodes.DECFLOAT:
                 return true;
             default:
                 return false;

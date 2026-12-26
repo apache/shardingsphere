@@ -25,6 +25,7 @@ import org.apache.shardingsphere.database.protocol.payload.PacketPayload;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.firebirdsql.gds.ISCConstants;
+import org.firebirdsql.jdbc.JaybirdTypeCodes;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -85,7 +86,14 @@ class FirebirdReturnColumnPacketTest {
         }
         verify(payload).writeInt4LE(expectedLength);
     }
-    
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("assertWriteDecfloatTypeArguments")
+    void assertWriteDecfloatType(final String name, final Integer columnSize, final FirebirdBinaryColumnType expectedType) {
+        createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.TYPE), JaybirdTypeCodes.DECFLOAT, columnSize, false, null).write(payload);
+        verify(payload).writeInt4LE(expectedType.getValue() + 1);
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertWriteSubTypeArguments")
     void assertWriteSubType(final String name, final int dataType, final boolean blobColumn, final Integer blobSubType, final int expectedSubType) {
@@ -101,11 +109,18 @@ class FirebirdReturnColumnPacketTest {
         }
     }
     
-    private FirebirdReturnColumnPacket createPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int dataType, final Integer columnLength,
+    private FirebirdReturnColumnPacket createPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int dataType, final Integer columnSize,
                                                     final boolean blobColumn, final Integer blobSubType) {
         ShardingSphereColumn column = new ShardingSphereColumn("col", dataType, false, false, false, true, false, true);
         ShardingSphereTable table = new ShardingSphereTable("tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
-        return new FirebirdReturnColumnPacket(requestedItems, 1, table, column, "t", "c", "o", columnLength, blobColumn, blobSubType);
+        return new FirebirdReturnColumnPacket(requestedItems, 1, table, column, "t", "c", "o", columnSize, blobColumn, blobSubType);
+    }
+
+    private static Stream<Arguments> assertWriteDecfloatTypeArguments() {
+        return Stream.of(
+                Arguments.of("DECFLOAT(16)", 16, FirebirdBinaryColumnType.DEC16),
+                Arguments.of("DECFLOAT(34)", 34, FirebirdBinaryColumnType.DEC34),
+                Arguments.of("default DECFLOAT precision", null, FirebirdBinaryColumnType.DEC34));
     }
     
     private static Stream<Arguments> assertWriteLengthArguments() {

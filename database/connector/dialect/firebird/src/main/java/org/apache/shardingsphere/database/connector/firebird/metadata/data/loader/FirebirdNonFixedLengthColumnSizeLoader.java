@@ -20,22 +20,29 @@ package org.apache.shardingsphere.database.connector.firebird.metadata.data.load
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.metadata.data.loader.MetaDataLoaderConnection;
 import org.apache.shardingsphere.database.connector.core.metadata.data.loader.MetaDataLoaderMaterial;
+import org.firebirdsql.jdbc.JaybirdTypeCodes;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
 /**
- * Loader for Firebird column sizes with not fixed length.
+ * Loader for Firebird column sizes.
  */
 @RequiredArgsConstructor
 final class FirebirdNonFixedLengthColumnSizeLoader {
     
+    private static final Collection<Integer> COLUMN_SIZE_TYPES = new HashSet<>(Arrays.asList(
+            Types.CHAR, Types.NCHAR, Types.VARCHAR, Types.NVARCHAR, Types.LONGVARCHAR, Types.LONGNVARCHAR, Types.BINARY, Types.VARBINARY, Types.LONGVARBINARY, JaybirdTypeCodes.DECFLOAT));
+
     private final MetaDataLoaderMaterial material;
     
     Map<String, Map<String, Integer>> load() throws SQLException {
@@ -55,7 +62,7 @@ final class FirebirdNonFixedLengthColumnSizeLoader {
         Map<String, Integer> result = new HashMap<>();
         try (ResultSet resultSet = connection.getMetaData().getColumns(connection.getCatalog(), connection.getSchema(), formattedTableName, "%")) {
             while (resultSet.next()) {
-                if (!Objects.equals(formattedTableName, resultSet.getString("TABLE_NAME")) || !isNonFixedLengthType(resultSet.getInt("DATA_TYPE"))) {
+                if (!Objects.equals(formattedTableName, resultSet.getString("TABLE_NAME")) || !isColumnSizeType(resultSet.getInt("DATA_TYPE"))) {
                     continue;
                 }
                 String columnName = resultSet.getString("COLUMN_NAME");
@@ -71,20 +78,7 @@ final class FirebirdNonFixedLengthColumnSizeLoader {
         return result;
     }
     
-    private boolean isNonFixedLengthType(final int dataType) {
-        switch (dataType) {
-            case Types.CHAR:
-            case Types.NCHAR:
-            case Types.VARCHAR:
-            case Types.NVARCHAR:
-            case Types.LONGVARCHAR:
-            case Types.LONGNVARCHAR:
-            case Types.BINARY:
-            case Types.VARBINARY:
-            case Types.LONGVARBINARY:
-                return true;
-            default:
-                return false;
-        }
+    private boolean isColumnSizeType(final int dataType) {
+        return COLUMN_SIZE_TYPES.contains(dataType);
     }
 }

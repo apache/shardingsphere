@@ -20,6 +20,7 @@ package org.apache.shardingsphere.database.connector.firebird.metadata.data.load
 import org.apache.shardingsphere.database.connector.core.metadata.data.loader.MetaDataLoaderMaterial;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.firebirdsql.jdbc.JaybirdTypeCodes;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -119,7 +120,9 @@ class FirebirdNonFixedLengthColumnSizeLoaderTest {
         return Stream.of(
                 Arguments.of("records char column size", Types.CHAR, "char_col", 128, Collections.singletonMap("CHAR_COL", 128)),
                 Arguments.of("records varchar column size", Types.VARCHAR, "varchar_col", 96, Collections.singletonMap("VARCHAR_COL", 96)),
-                Arguments.of("records varbinary column size", Types.VARBINARY, "varbinary_col", 64, Collections.singletonMap("VARBINARY_COL", 64)));
+                Arguments.of("records varbinary column size", Types.VARBINARY, "varbinary_col", 64, Collections.singletonMap("VARBINARY_COL", 64)),
+                Arguments.of("records DECFLOAT(16) precision", JaybirdTypeCodes.DECFLOAT, "decfloat16_col", 16, Collections.singletonMap("DECFLOAT16_COL", 16)),
+                Arguments.of("records DECFLOAT(34) precision", JaybirdTypeCodes.DECFLOAT, "decfloat34_col", 34, Collections.singletonMap("DECFLOAT34_COL", 34)));
     }
     
     private static Stream<Arguments> emptyColumnMetadataArguments() {
