@@ -69,8 +69,8 @@ final class SQLStatementObjectName {
     
     private static SQLStatementObjectName from(final List<IdentifierValue> identifiers, final boolean namespaceTarget) {
         IdentifierValue firstIdentifier = identifiers.get(0);
-        return new SQLStatementObjectName(identifiers.stream().map(IdentifierValue::getValue).collect(Collectors.joining(".")),
-                firstIdentifier.getValue(), firstIdentifier.getQuoteCharacter(), 1 < identifiers.size(), namespaceTarget);
+        return new SQLStatementObjectName(identifiers.stream().map(IdentifierValue::getValue).collect(Collectors.joining(".")), firstIdentifier.getValue(), firstIdentifier.getQuoteCharacter(),
+                identifiers.size() > 1, namespaceTarget);
     }
     
     static SQLStatementObjectName fromNamespace(final List<IdentifierValue> identifiers) {

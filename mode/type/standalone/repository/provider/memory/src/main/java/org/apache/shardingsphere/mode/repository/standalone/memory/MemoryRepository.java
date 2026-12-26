@@ -51,7 +51,7 @@ public final class MemoryRepository implements StandalonePersistRepository {
                 .map(each -> {
                     String remainder = each.substring(searchPrefix.length());
                     int nextSlashIndex = remainder.indexOf('/');
-                    if (nextSlashIndex == -1) {
+                    if (-1 == nextSlashIndex) {
                         return remainder;
                     } else {
                         return remainder.substring(0, nextSlashIndex);

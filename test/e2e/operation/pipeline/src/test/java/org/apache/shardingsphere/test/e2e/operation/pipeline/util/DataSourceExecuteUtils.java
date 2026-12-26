@@ -41,9 +41,7 @@ public final class DataSourceExecuteUtils {
      * @throws SQLException SQL exception
      */
     public static void execute(final DataSource dataSource, final String sql) throws SQLException {
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute(sql);
         }
     }

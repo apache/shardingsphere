@@ -63,8 +63,7 @@ public final class EncryptInsertValueParameterRewriter implements ParameterRewri
             return;
         }
         Iterator<String> descendingColumnNames = insertStatementContext.getDescendingColumnNames();
-        String schemaName = insertStatementContext.getTablesContext().getSchemaName()
-                .orElseGet(database::getDefaultSchemaName);
+        String schemaName = insertStatementContext.getTablesContext().getSchemaName().orElseGet(database::getDefaultSchemaName);
         while (descendingColumnNames.hasNext()) {
             String columnName = descendingColumnNames.next();
             if (rule.findEncryptTable(tableName).map(optional -> optional.isEncryptColumn(columnName)).orElse(false)) {

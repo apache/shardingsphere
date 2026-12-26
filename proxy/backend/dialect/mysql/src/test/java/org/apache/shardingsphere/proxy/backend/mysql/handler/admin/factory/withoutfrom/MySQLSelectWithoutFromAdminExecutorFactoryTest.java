@@ -61,8 +61,7 @@ class MySQLSelectWithoutFromAdminExecutorFactoryTest {
         VariableSegment variableSegment = new VariableSegment(0, 0, "max_connections");
         ExpressionProjectionSegment projection = new ExpressionProjectionSegment(0, 0, "@@max_connections", variableSegment);
         SelectStatement selectStatement = createSelectStatement(Collections.singletonList(projection));
-        Optional<DatabaseAdminExecutor> actual = MySQLSelectWithoutFromAdminExecutorFactory.newInstance(
-                mockSelectStatementContext(selectStatement), "", null, mock(ShardingSphereMetaData.class));
+        Optional<DatabaseAdminExecutor> actual = MySQLSelectWithoutFromAdminExecutorFactory.newInstance(mockSelectStatementContext(selectStatement), "", null, mock(ShardingSphereMetaData.class));
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(MySQLSystemVariableQueryExecutor.class));
     }
@@ -97,8 +96,7 @@ class MySQLSelectWithoutFromAdminExecutorFactoryTest {
         SelectStatement selectStatement = createSelectStatement(projections);
         ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class);
         when(metaData.getAllDatabases()).thenReturn(Collections.emptyList());
-        Optional<DatabaseAdminExecutor> actual = MySQLSelectWithoutFromAdminExecutorFactory.newInstance(
-                mockSelectStatementContext(selectStatement), "", null, metaData);
+        Optional<DatabaseAdminExecutor> actual = MySQLSelectWithoutFromAdminExecutorFactory.newInstance(mockSelectStatementContext(selectStatement), "", null, metaData);
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(NoResourceShowExecutor.class));
     }
@@ -145,8 +143,7 @@ class MySQLSelectWithoutFromAdminExecutorFactoryTest {
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
         when(database.containsDataSource()).thenReturn(true);
         when(metaData.getAllDatabases()).thenReturn(Collections.singletonList(database));
-        Optional<DatabaseAdminExecutor> actual = MySQLSelectWithoutFromAdminExecutorFactory.newInstance(
-                mockSelectStatementContext(selectStatement), "", null, metaData);
+        Optional<DatabaseAdminExecutor> actual = MySQLSelectWithoutFromAdminExecutorFactory.newInstance(mockSelectStatementContext(selectStatement), "", null, metaData);
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(UnicastResourceShowExecutor.class));
     }

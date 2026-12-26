@@ -47,9 +47,7 @@ public final class MySQLIdentifierCasePolicyProvider implements IdentifierCasePo
             if (null == connection) {
                 return createStorageObjectPolicySet(IdentifierCasePolicyFactory.newInsensitivePolicySet());
             }
-            try (
-                    PreparedStatement preparedStatement = connection.prepareStatement(QUERY_LOWER_CASE_TABLE_NAMES);
-                    ResultSet resultSet = preparedStatement.executeQuery()) {
+            try (PreparedStatement preparedStatement = connection.prepareStatement(QUERY_LOWER_CASE_TABLE_NAMES); ResultSet resultSet = preparedStatement.executeQuery()) {
                 return createStorageObjectPolicySet(resultSet.next() ? createPolicySet(resultSet.getInt(1)) : IdentifierCasePolicyFactory.newInsensitivePolicySet());
             }
         } catch (final SQLException ignored) {

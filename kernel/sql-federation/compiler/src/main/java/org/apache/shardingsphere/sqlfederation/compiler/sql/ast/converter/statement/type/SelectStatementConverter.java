@@ -75,8 +75,7 @@ public final class SelectStatementConverter implements SQLStatementConverter<Sel
         if (!"openGauss".equals(selectStatement.getDatabaseType().getType())) {
             return;
         }
-        ShardingSpherePreconditions.checkState(!containsCube(selectStatement),
-                () -> new UnsupportedSQLOperationException("openGauss CUBE query in SQL Federation"));
+        ShardingSpherePreconditions.checkState(!containsCube(selectStatement), () -> new UnsupportedSQLOperationException("openGauss CUBE query in SQL Federation"));
         ShardingSpherePreconditions.checkState(!containsAggregationWithNamedWindow(selectStatement),
                 () -> new UnsupportedSQLOperationException("openGauss aggregate query with a named window in SQL Federation"));
     }

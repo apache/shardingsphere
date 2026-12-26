@@ -110,8 +110,7 @@ class MCPPerformanceBudgetSmokeTest {
         try (RequestContextFixture requestContextFixture = ResourceTestDataFactory.createRequestContextFixture(runtimeContext, databaseMetadata)) {
             MCPFeatureRuntimeRequestContext requestContext = requestContextFixture.getRequestContext();
             SearchMetadataToolHandler handler = new SearchMetadataToolHandler();
-            Map<String, Object> arguments = Map.of(
-                    "database", "scale_db", "schema", "public", "query", "target", "object_types", List.of("table"));
+            Map<String, Object> arguments = Map.of("database", "scale_db", "schema", "public", "query", "target", "object_types", List.of("table"));
             assertDoesNotThrow(() -> handler.handle(requestContext, arguments));
             long elapsedMillis = measureElapsedMillis(() -> {
                 for (int i = 0; i < METADATA_SEARCH_ITERATIONS; i++) {
@@ -128,8 +127,7 @@ class MCPPerformanceBudgetSmokeTest {
             tables.add(ResourceTestDataFactory.createTable("metadata_table_" + index, List.of("id"), List.of()));
         }
         tables.add(ResourceTestDataFactory.createTable("target_table", List.of("id"), List.of()));
-        return List.of(ResourceTestDataFactory.createDatabase("scale_db", "MySQL", "", List.of(
-                ResourceTestDataFactory.createSchema("public", tables, List.of(), List.of()))));
+        return List.of(ResourceTestDataFactory.createDatabase("scale_db", "MySQL", "", List.of(ResourceTestDataFactory.createSchema("public", tables, List.of(), List.of()))));
     }
     
     @Test
@@ -152,8 +150,7 @@ class MCPPerformanceBudgetSmokeTest {
         when(handlerContext.getSessionIdentity()).thenReturn(new MCPSessionIdentity("session-1", "", "", Map.of()));
         when(handlerContext.getWorkflowSessionContext()).thenReturn(workflowSessionContext);
         WorkflowPlanIdCompletionHandler handler = new WorkflowPlanIdCompletionHandler();
-        MCPCompletionRequest request = new MCPCompletionRequest(
-                new MCPCompletionTargetDescriptor("prompt", "recover_workflow", List.of("plan_id"), 50, Map.of()), "plan_id", Map.of());
+        MCPCompletionRequest request = new MCPCompletionRequest(new MCPCompletionTargetDescriptor("prompt", "recover_workflow", List.of("plan_id"), 50, Map.of()), "plan_id", Map.of());
         assertFalse(handler.complete(handlerContext, request).getCandidates().isEmpty());
         long elapsedMillis = measureElapsedMillis(() -> {
             for (int i = 0; i < COMPLETION_ITERATIONS; i++) {

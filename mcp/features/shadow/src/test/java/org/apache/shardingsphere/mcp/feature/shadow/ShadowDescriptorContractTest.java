@@ -56,8 +56,7 @@ class ShadowDescriptorContractTest {
     @SuppressWarnings("unchecked")
     @Test
     void assertDefaultAlgorithmTypeContract() {
-        Map<String, Object> properties = (Map<String, Object>) findTool(MCPDescriptorCatalogLoader.load(),
-                ShadowFeatureDefinition.PLAN_DEFAULT_ALGORITHM_TOOL_NAME).getInputSchema().get("properties");
+        Map<String, Object> properties = (Map<String, Object>) findTool(MCPDescriptorCatalogLoader.load(), ShadowFeatureDefinition.PLAN_DEFAULT_ALGORITHM_TOOL_NAME).getInputSchema().get("properties");
         assertThat(((Map<String, Object>) properties.get("algorithm_type")).get("enum"), is(List.of("SQL_HINT")));
         assertFalse(properties.containsKey("structured_intent_evidence"));
     }

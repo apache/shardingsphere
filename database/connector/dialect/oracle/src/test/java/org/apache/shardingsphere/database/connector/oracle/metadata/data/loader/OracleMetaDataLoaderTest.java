@@ -94,8 +94,7 @@ class OracleMetaDataLoaderTest {
     @SuppressWarnings({"JDBCResourceOpenedButNotSafelyClosed", "resource"})
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertLoadArguments")
-    void assertLoad(final String name, final int majorVersion, final int minorVersion,
-                    final boolean withPrimaryKey, final String collation, final boolean expectedCaseSensitive) throws SQLException {
+    void assertLoad(final String name, final int majorVersion, final int minorVersion, final boolean withPrimaryKey, final String collation, final boolean expectedCaseSensitive) throws SQLException {
         DataSource dataSource = mockDataSource();
         ResultSet tableMetaDataResultSet = mockTableMetaDataResultSet(collation);
         ResultSet indexMetaDataResultSet = mockIndexMetaDataResultSet();
@@ -331,8 +330,7 @@ class OracleMetaDataLoaderTest {
     }
     
     private String getPrimaryKeyConstraintsSQL(final Collection<String> tableNames) {
-        return "SELECT OWNER AS TABLE_SCHEMA, TABLE_NAME, CONSTRAINT_NAME FROM ALL_CONSTRAINTS WHERE CONSTRAINT_TYPE = 'P' AND OWNER = ? AND TABLE_NAME IN ("
-                + quote(tableNames) + ")";
+        return "SELECT OWNER AS TABLE_SCHEMA, TABLE_NAME, CONSTRAINT_NAME FROM ALL_CONSTRAINTS WHERE CONSTRAINT_TYPE = 'P' AND OWNER = ? AND TABLE_NAME IN (" + quote(tableNames) + ")";
     }
     
     private String getPrimaryKeyColumnsSQL(final Collection<String> tableNames, final Collection<String> constraintNames) {
@@ -345,17 +343,17 @@ class OracleMetaDataLoaderTest {
     }
     
     private String getTableMetaDataSQL(final int majorVersion, final int minorVersion) {
-        if (majorVersion > 12 || majorVersion == 12 && minorVersion >= 2) {
+        if (majorVersion > 12 || 12 == majorVersion && minorVersion >= 2) {
             return ALL_TAB_COLUMNS_SQL_WITH_IDENTITY_AND_COLLATION;
         }
-        if (majorVersion == 12 && minorVersion == 1) {
+        if (12 == majorVersion && 1 == minorVersion) {
             return ALL_TAB_COLUMNS_SQL_WITH_IDENTITY;
         }
         return ALL_TAB_COLUMNS_SQL_WITHOUT_IDENTITY_AND_COLLATION;
     }
     
     private ColumnMetaData getExpectedFirstColumnMetaData(final int majorVersion, final int minorVersion, final boolean withPrimaryKey) {
-        boolean generated = majorVersion > 12 || majorVersion == 12 && minorVersion >= 1;
+        boolean generated = majorVersion > 12 || 12 == majorVersion && minorVersion >= 1;
         return new ColumnMetaData("id", Types.NUMERIC, withPrimaryKey, generated, false, true, false, false);
     }
     
@@ -394,8 +392,7 @@ class OracleMetaDataLoaderTest {
         assertThat(actual.isUnique(), is(expected.isUnique()));
     }
     
-    private void assertPrimaryKeys(final Collection<TableMetaData> actualTables, final Collection<String> primaryKeyTableNames,
-                                   final Collection<String> primaryKeyColumnNames) {
+    private void assertPrimaryKeys(final Collection<TableMetaData> actualTables, final Collection<String> primaryKeyTableNames, final Collection<String> primaryKeyColumnNames) {
         List<String> tables = new ArrayList<>(primaryKeyTableNames);
         List<String> columns = new ArrayList<>(primaryKeyColumnNames);
         Collection<String> expectedPrimaryKeys = new LinkedList<>();

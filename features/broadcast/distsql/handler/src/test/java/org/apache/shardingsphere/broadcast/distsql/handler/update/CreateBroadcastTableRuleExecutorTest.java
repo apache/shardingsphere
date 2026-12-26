@@ -81,8 +81,7 @@ class CreateBroadcastTableRuleExecutorTest {
         ContextManager contextManager = mockContextManager(database, rule);
         new DistSQLUpdateExecuteEngine(sqlStatement, "foo_db", contextManager, null).executeUpdate();
         MetaDataManagerPersistService metaDataManagerPersistService = contextManager.getPersistServiceFacade().getModeFacade().getMetaDataManagerService();
-        verify(metaDataManagerPersistService).alterRuleConfiguration(any(),
-                argThat((BroadcastRuleConfiguration x) -> x.getTables().equals(new HashSet<>(Arrays.asList("foo_tbl", "bar_tbl")))));
+        verify(metaDataManagerPersistService).alterRuleConfiguration(any(), argThat((BroadcastRuleConfiguration x) -> x.getTables().equals(new HashSet<>(Arrays.asList("foo_tbl", "bar_tbl")))));
     }
     
     @Test
@@ -94,8 +93,7 @@ class CreateBroadcastTableRuleExecutorTest {
         ContextManager contextManager = mockContextManager(database, rule);
         new DistSQLUpdateExecuteEngine(sqlStatement, "foo_db", contextManager, null).executeUpdate();
         MetaDataManagerPersistService metaDataManagerPersistService = contextManager.getPersistServiceFacade().getModeFacade().getMetaDataManagerService();
-        verify(metaDataManagerPersistService).alterRuleConfiguration(any(),
-                argThat((BroadcastRuleConfiguration x) -> x.getTables().equals(new HashSet<>(Arrays.asList("foo_tbl", "bar_tbl")))));
+        verify(metaDataManagerPersistService).alterRuleConfiguration(any(), argThat((BroadcastRuleConfiguration x) -> x.getTables().equals(new HashSet<>(Arrays.asList("foo_tbl", "bar_tbl")))));
     }
     
     @Test
@@ -105,8 +103,7 @@ class CreateBroadcastTableRuleExecutorTest {
         ContextManager contextManager = mockContextManager(database, null);
         new DistSQLUpdateExecuteEngine(sqlStatement, "foo_db", contextManager, null).executeUpdate();
         MetaDataManagerPersistService metaDataManagerPersistService = contextManager.getPersistServiceFacade().getModeFacade().getMetaDataManagerService();
-        verify(metaDataManagerPersistService).alterRuleConfiguration(any(),
-                argThat((BroadcastRuleConfiguration x) -> x.getTables().equals(new HashSet<>(Arrays.asList("foo_tbl", "bar_tbl")))));
+        verify(metaDataManagerPersistService).alterRuleConfiguration(any(), argThat((BroadcastRuleConfiguration x) -> x.getTables().equals(new HashSet<>(Arrays.asList("foo_tbl", "bar_tbl")))));
     }
     
     private ContextManager mockContextManager(final ShardingSphereDatabase database, final BroadcastRule rule) {

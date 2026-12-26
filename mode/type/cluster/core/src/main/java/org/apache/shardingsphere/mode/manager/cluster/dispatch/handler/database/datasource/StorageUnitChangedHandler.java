@@ -64,14 +64,12 @@ public final class StorageUnitChangedHandler implements DatabaseLeafValueChanged
     
     private void handleRegistered(final String databaseName, final String storageUnitName) {
         Optional<DataSourcePoolProperties> dataSourcePoolProps = contextManager.getPersistServiceFacade().getMetaDataFacade().getDataSourceUnitService().load(databaseName, storageUnitName);
-        dataSourcePoolProps.ifPresent(dataSourcePoolProperties -> contextManager.getMetaDataContextManager().getStorageUnitManager().register(databaseName,
-                Collections.singletonMap(storageUnitName, dataSourcePoolProperties)));
+        dataSourcePoolProps.ifPresent(optional -> contextManager.getMetaDataContextManager().getStorageUnitManager().register(databaseName, Collections.singletonMap(storageUnitName, optional)));
     }
     
     private void handleAltered(final String databaseName, final String storageUnitName) {
         Optional<DataSourcePoolProperties> dataSourcePoolProps = contextManager.getPersistServiceFacade().getMetaDataFacade().getDataSourceUnitService().load(databaseName, storageUnitName);
-        dataSourcePoolProps.ifPresent(dataSourcePoolProperties -> contextManager.getMetaDataContextManager().getStorageUnitManager().alter(databaseName,
-                Collections.singletonMap(storageUnitName, dataSourcePoolProperties)));
+        dataSourcePoolProps.ifPresent(optional -> contextManager.getMetaDataContextManager().getStorageUnitManager().alter(databaseName, Collections.singletonMap(storageUnitName, optional)));
     }
     
     private void handleUnregistered(final String databaseName, final String storageUnitName) {

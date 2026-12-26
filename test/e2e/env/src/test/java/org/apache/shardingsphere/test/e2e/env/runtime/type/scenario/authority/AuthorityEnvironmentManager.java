@@ -71,9 +71,7 @@ public final class AuthorityEnvironmentManager implements AutoCloseable {
     }
     
     private void execute(final DataSource dataSource, final Collection<String> sqls) throws SQLException {
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             for (String each : sqls) {
                 statement.addBatch(each);
             }

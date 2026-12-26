@@ -48,8 +48,7 @@ public final class ShardingIndexReviser implements IndexReviser<ShardingRule> {
         }
         String logicIndexName = IndexMetaDataUtils.findGeneratedLogicIndexName(originalMetaData.getName(), tableName,
                 findCandidateLogicIndexNames(originalMetaData, originalTableMetaDataList, indexNameRecoveryCandidateTables)).orElse(originalMetaData.getName());
-        IndexMetaData result = new IndexMetaData(
-                logicIndexName, originalMetaData.getColumns());
+        IndexMetaData result = new IndexMetaData(logicIndexName, originalMetaData.getColumns());
         result.setUnique(originalMetaData.isUnique());
         return Optional.of(result);
     }
@@ -58,9 +57,9 @@ public final class ShardingIndexReviser implements IndexReviser<ShardingRule> {
                                                             final Collection<TableMetaData> indexNameRecoveryCandidateTables) {
         Collection<String> result = new LinkedHashSet<>();
         result.add(getGeneratedAnonymousIndexName(originalMetaData));
-        for (TableMetaData eachTable : originalTableMetaDataList) {
-            if (isActualTable(eachTable.getName())) {
-                result.addAll(findCandidateLogicIndexNames(eachTable));
+        for (TableMetaData each : originalTableMetaDataList) {
+            if (isActualTable(each.getName())) {
+                result.addAll(findCandidateLogicIndexNames(each));
             }
         }
         for (TableMetaData each : indexNameRecoveryCandidateTables) {

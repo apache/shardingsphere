@@ -83,7 +83,7 @@ public final class MCPUriPathSegmentUtils {
         }
         int high = Character.digit(pathSegment.charAt(percentIndex + 1), 16);
         int low = Character.digit(pathSegment.charAt(percentIndex + 2), 16);
-        return 0 > high || 0 > low ? Optional.empty() : Optional.of((high << 4) | low);
+        return high < 0 || low < 0 ? Optional.empty() : Optional.of((high << 4) | low);
     }
     
     private static Optional<String> decodeUtf8(final byte[] encodedBytes) {

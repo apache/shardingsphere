@@ -70,8 +70,8 @@ public final class MySQLCacheIndexStatementAssert {
     
     private static void assertIndexes(final SQLCaseAssertContext assertContext, final CacheTableIndexSegment actual, final ExpectedCacheTableIndex expected) {
         int count = 0;
-        for (IndexSegment index : actual.getIndexes()) {
-            IndexAssert.assertIs(assertContext, index, expected.getIndexNames().get(count));
+        for (IndexSegment each : actual.getIndexes()) {
+            IndexAssert.assertIs(assertContext, each, expected.getIndexNames().get(count));
             count++;
         }
     }

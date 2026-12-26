@@ -41,8 +41,7 @@ public final class AlterShardingKeyGeneratorStatementAssert {
      * @param actual actual alter sharding key generator statement
      * @param expected expected alter sharding key generator statement test case
      */
-    public static void assertIs(final SQLCaseAssertContext assertContext, final AlterShardingKeyGeneratorStatement actual,
-                                final AlterShardingKeyGeneratorStatementTestCase expected) {
+    public static void assertIs(final SQLCaseAssertContext assertContext, final AlterShardingKeyGeneratorStatement actual, final AlterShardingKeyGeneratorStatementTestCase expected) {
         if (ExistingAssert.assertIs(assertContext, actual, expected)) {
             assertThat(assertContext.getText("Key generator name assertion error: "), actual.getName(), is(expected.getName()));
             AlgorithmAssert.assertIs(assertContext, actual.getAlgorithmSegment(), expected.getAlgorithm());

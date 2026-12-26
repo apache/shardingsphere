@@ -49,8 +49,7 @@ public final class ReadwriteSplittingRuleAssert {
             assertNull(actual, assertContext.getText("Actual readwrite-splitting rule should not exit."));
         } else {
             assertNotNull(actual, assertContext.getText("Actual readwrite-splitting rule should exit."));
-            assertThat(assertContext.getText(String.format("`%s`'s readwrite-splitting rule segment assertion error: ",
-                    actual.getClass().getSimpleName())), actual.getName(), is(expected.getName()));
+            assertThat(assertContext.getText(String.format("`%s`'s readwrite-splitting rule segment assertion error: ", actual.getClass().getSimpleName())), actual.getName(), is(expected.getName()));
             assertThat(assertContext.getText(String.format("`%s`'s readwrite-splitting rule segment assertion error: ",
                     actual.getClass().getSimpleName())), actual.getWriteDataSource(), is(expected.getWriteDataSource()));
             assertThat(assertContext.getText(String.format("`%s`'s readwrite-splitting rule segment assertion error: ",

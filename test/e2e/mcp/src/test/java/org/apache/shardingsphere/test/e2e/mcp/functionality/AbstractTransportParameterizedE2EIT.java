@@ -32,9 +32,7 @@ abstract class AbstractTransportParameterizedE2EIT extends AbstractConfigBackedR
     private RuntimeTransport transport = RuntimeTransport.HTTP;
     
     protected static Stream<Arguments> allTransportCases() {
-        return Stream.of(
-                Arguments.of("http", RuntimeTransport.HTTP),
-                Arguments.of("stdio", RuntimeTransport.STDIO));
+        return Stream.of(Arguments.of("http", RuntimeTransport.HTTP), Arguments.of("stdio", RuntimeTransport.STDIO));
     }
     
     protected final List<Map<String, Object>> getPayloadItems(final Map<String, Object> payload) {

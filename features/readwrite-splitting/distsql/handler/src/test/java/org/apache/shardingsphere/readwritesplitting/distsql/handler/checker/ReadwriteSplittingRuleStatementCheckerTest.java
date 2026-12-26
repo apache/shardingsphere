@@ -182,8 +182,7 @@ class ReadwriteSplittingRuleStatementCheckerTest {
         Collection<ReadwriteSplittingDataSourceGroupRuleConfiguration> dataSourceGroups = Collections.singleton(
                 new ReadwriteSplittingDataSourceGroupRuleConfiguration("rw_${0..1}", "write_ds_9", Collections.singletonList("read_ds_9"), "RANDOM"));
         ReadwriteSplittingRuleConfiguration currentRuleConfig = new ReadwriteSplittingRuleConfiguration(dataSourceGroups, Collections.emptyMap());
-        assertThrows(InvalidRuleConfigurationException.class,
-                () -> ReadwriteSplittingRuleStatementChecker.checkCreation(database, Collections.singleton(segment), currentRuleConfig, true));
+        assertThrows(InvalidRuleConfigurationException.class, () -> ReadwriteSplittingRuleStatementChecker.checkCreation(database, Collections.singleton(segment), currentRuleConfig, true));
     }
     
     @Test
@@ -285,9 +284,6 @@ class ReadwriteSplittingRuleStatementCheckerTest {
     }
     
     private static Stream<Arguments> validTransactionalReadQueryStrategyArguments() {
-        return Stream.of(
-                Arguments.of("lowercase strategy", "primary"),
-                Arguments.of("uppercase strategy", "PRIMARY"),
-                Arguments.of("mixed-case strategy", "PrImArY"));
+        return Stream.of(Arguments.of("lowercase strategy", "primary"), Arguments.of("uppercase strategy", "PRIMARY"), Arguments.of("mixed-case strategy", "PrImArY"));
     }
 }

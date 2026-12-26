@@ -40,21 +40,16 @@ class InlineExpressionParserFactoryTest {
     
     @Test
     void assertUndefinedInstance() {
-        assertThrows(ServiceProviderNotFoundException.class,
-                () -> InlineExpressionParserFactory.newInstance("<UNDEFINED>t_order_0, t_order_1").getType());
+        assertThrows(ServiceProviderNotFoundException.class, () -> InlineExpressionParserFactory.newInstance("<UNDEFINED>t_order_0, t_order_1").getType());
     }
     
     @Test
     void assertFixtureInstance() {
         assertThat(InlineExpressionParserFactory.newInstance("<CUSTOM.FIXTURE>spring").handlePlaceHolder(), is("spring"));
-        assertThat(InlineExpressionParserFactory.newInstance("<CUSTOM.FIXTURE>spring").splitAndEvaluate(),
-                is(Arrays.asList("t_order_2023_03", "t_order_2023_04", "t_order_2023_05")));
-        assertThat(InlineExpressionParserFactory.newInstance("<CUSTOM.FIXTURE>summer").splitAndEvaluate(),
-                is(Arrays.asList("t_order_2023_06", "t_order_2023_07", "t_order_2023_08")));
-        assertThat(InlineExpressionParserFactory.newInstance("<CUSTOM.FIXTURE>autumn").splitAndEvaluate(),
-                is(Arrays.asList("t_order_2023_09", "t_order_2023_10", "t_order_2023_11")));
-        assertThat(InlineExpressionParserFactory.newInstance("<CUSTOM.FIXTURE>winter").splitAndEvaluate(),
-                is(Arrays.asList("t_order_2023_12", "t_order_2024_01", "t_order_2024_02")));
+        assertThat(InlineExpressionParserFactory.newInstance("<CUSTOM.FIXTURE>spring").splitAndEvaluate(), is(Arrays.asList("t_order_2023_03", "t_order_2023_04", "t_order_2023_05")));
+        assertThat(InlineExpressionParserFactory.newInstance("<CUSTOM.FIXTURE>summer").splitAndEvaluate(), is(Arrays.asList("t_order_2023_06", "t_order_2023_07", "t_order_2023_08")));
+        assertThat(InlineExpressionParserFactory.newInstance("<CUSTOM.FIXTURE>autumn").splitAndEvaluate(), is(Arrays.asList("t_order_2023_09", "t_order_2023_10", "t_order_2023_11")));
+        assertThat(InlineExpressionParserFactory.newInstance("<CUSTOM.FIXTURE>winter").splitAndEvaluate(), is(Arrays.asList("t_order_2023_12", "t_order_2024_01", "t_order_2024_02")));
         assertThat(InlineExpressionParserFactory.newInstance("<CUSTOM.FIXTURE>").splitAndEvaluate(),
                 is(Arrays.asList("t_order_2023_03", "t_order_2023_04", "t_order_2023_05",
                         "t_order_2023_06", "t_order_2023_07", "t_order_2023_08",

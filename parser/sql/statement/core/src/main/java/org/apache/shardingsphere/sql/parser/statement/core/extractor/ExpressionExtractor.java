@@ -173,7 +173,7 @@ public final class ExpressionExtractor {
             }
             if (each instanceof FunctionSegment) {
                 extractParameterMarkerExpressions(segments, ((FunctionSegment) each).getParameters());
-                ((FunctionSegment) each).getFilter().ifPresent(filter -> extractParameterMarkerExpressions(segments, Collections.singleton(filter)));
+                ((FunctionSegment) each).getFilter().ifPresent(optional -> extractParameterMarkerExpressions(segments, Collections.singleton(optional)));
             }
             if (each instanceof AggregationProjectionSegment) {
                 extractParameterMarkerExpressions(segments, getAggregationExpressions((AggregationProjectionSegment) each));
@@ -185,7 +185,7 @@ public final class ExpressionExtractor {
                 extractParameterMarkerExpressions(segments, Collections.singleton(((UnaryOperationExpression) each).getExpression()));
             }
             if (each instanceof CollateExpression) {
-                ((CollateExpression) each).getExpr().ifPresent(expr -> extractParameterMarkerExpressions(segments, Collections.singleton(expr)));
+                ((CollateExpression) each).getExpr().ifPresent(optional -> extractParameterMarkerExpressions(segments, Collections.singleton(optional)));
             }
             if (each instanceof CommonExpressionSegment) {
                 extractParameterMarkerExpressions(segments, ((CommonExpressionSegment) each).getChildren());
@@ -268,8 +268,7 @@ public final class ExpressionExtractor {
     }
     
     private static void extractJoinConditions(final Collection<BinaryOperationExpression> joinConditions, final BinaryOperationExpression binaryOperationExpression) {
-        if (binaryOperationExpression.getLeft() instanceof ColumnSegment
-                && binaryOperationExpression.getRight() instanceof ColumnSegment) {
+        if (binaryOperationExpression.getLeft() instanceof ColumnSegment && binaryOperationExpression.getRight() instanceof ColumnSegment) {
             joinConditions.add(binaryOperationExpression);
         }
         if (binaryOperationExpression.getLeft() instanceof BinaryOperationExpression) {
@@ -326,7 +325,7 @@ public final class ExpressionExtractor {
             result.addAll(extractColumns(((UnaryOperationExpression) expression).getExpression(), containsSubQuery));
         }
         if (expression instanceof CollateExpression) {
-            ((CollateExpression) expression).getExpr().ifPresent(expr -> result.addAll(extractColumns(expr, containsSubQuery)));
+            ((CollateExpression) expression).getExpr().ifPresent(optional -> result.addAll(extractColumns(optional, containsSubQuery)));
         }
         if (expression instanceof OuterJoinExpression) {
             result.add(((OuterJoinExpression) expression).getColumnName());
@@ -342,7 +341,7 @@ public final class ExpressionExtractor {
             for (ExpressionSegment each : ((FunctionSegment) expression).getParameters()) {
                 result.addAll(extractColumns(each, containsSubQuery));
             }
-            ((FunctionSegment) expression).getFilter().ifPresent(filter -> result.addAll(extractColumns(filter, containsSubQuery)));
+            ((FunctionSegment) expression).getFilter().ifPresent(optional -> result.addAll(extractColumns(optional, containsSubQuery)));
         }
         if (expression instanceof InExpression) {
             result.addAll(extractColumns(((InExpression) expression).getLeft(), containsSubQuery));
@@ -478,7 +477,7 @@ public final class ExpressionExtractor {
             for (ExpressionSegment each : ((FunctionSegment) expressionSegment).getParameters()) {
                 extractSubqueryCompareExpressionsFromExpression(result, each);
             }
-            ((FunctionSegment) expressionSegment).getFilter().ifPresent(filter -> extractSubqueryCompareExpressionsFromExpression(result, filter));
+            ((FunctionSegment) expressionSegment).getFilter().ifPresent(optional -> extractSubqueryCompareExpressionsFromExpression(result, optional));
         }
         if (expressionSegment instanceof CaseWhenExpression) {
             CaseWhenExpression caseWhenExpression = (CaseWhenExpression) expressionSegment;
@@ -521,9 +520,7 @@ public final class ExpressionExtractor {
     }
     
     private static boolean containsSubqueryInBetween(final BetweenExpression betweenExpression) {
-        return isSubqueryExpression(betweenExpression.getLeft())
-                || isSubqueryExpression(betweenExpression.getBetweenExpr())
-                || isSubqueryExpression(betweenExpression.getAndExpr());
+        return isSubqueryExpression(betweenExpression.getLeft()) || isSubqueryExpression(betweenExpression.getBetweenExpr()) || isSubqueryExpression(betweenExpression.getAndExpr());
     }
     
     private static boolean containsSubqueryInIn(final InExpression inExpression) {
@@ -535,8 +532,7 @@ public final class ExpressionExtractor {
     }
     
     private static boolean isSubqueryExpression(final ExpressionSegment expressionSegment) {
-        if (expressionSegment instanceof SubqueryExpressionSegment || expressionSegment instanceof SubquerySegment
-                || expressionSegment instanceof QuantifySubqueryExpression) {
+        if (expressionSegment instanceof SubqueryExpressionSegment || expressionSegment instanceof SubquerySegment || expressionSegment instanceof QuantifySubqueryExpression) {
             return true;
         }
         if (expressionSegment instanceof ListExpression) {

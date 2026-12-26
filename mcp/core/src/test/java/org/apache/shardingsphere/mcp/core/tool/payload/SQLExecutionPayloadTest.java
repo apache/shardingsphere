@@ -61,8 +61,7 @@ class SQLExecutionPayloadTest {
     
     @Test
     void assertExecutedUpdateCount() {
-        Map<String, Object> actual = SQLExecutionPayload.executed(SQLExecutionResult.updateCount(
-                SupportedMCPStatement.DML, "UPDATE", 2, 100, 0, "UPDATE orders SET status = 'PAID'")).toPayload();
+        Map<String, Object> actual = SQLExecutionPayload.executed(SQLExecutionResult.updateCount(SupportedMCPStatement.DML, "UPDATE", 2, 100, 0, "UPDATE orders SET status = 'PAID'")).toPayload();
         assertThat(actual.get("response_mode"), is("executed"));
         assertThat(actual.get("execution_mode"), is("execute"));
         assertThat(actual.get("result_kind"), is("update_count"));
@@ -102,8 +101,7 @@ class SQLExecutionPayloadTest {
             "create, DDL, CREATE, Statement executed."
     })
     void assertStatementAcknowledgement(final String name, final SupportedMCPStatement statementClass, final String statementType, final String expectedSummary) {
-        Map<String, Object> actual = SQLExecutionPayload.executed(SQLExecutionResult.statementAck(
-                statementClass, statementType, 100, 0, statementType)).toPayload();
+        Map<String, Object> actual = SQLExecutionPayload.executed(SQLExecutionResult.statementAck(statementClass, statementType, 100, 0, statementType)).toPayload();
         assertThat(actual.get("summary"), is(expectedSummary));
         assertFalse(actual.containsKey("message"));
     }
@@ -126,8 +124,7 @@ class SQLExecutionPayloadTest {
     
     @Test
     void assertDuplicateColumnLabels() {
-        List<SQLExecutionColumnDefinition> columns = List.of(
-                new SQLExecutionColumnDefinition("order_id", "INT", "INT", false), new SQLExecutionColumnDefinition("order_id", "INT", "INT", false));
+        List<SQLExecutionColumnDefinition> columns = List.of(new SQLExecutionColumnDefinition("order_id", "INT", "INT", false), new SQLExecutionColumnDefinition("order_id", "INT", "INT", false));
         Map<String, Object> actual = SQLExecutionPayload.query(SQLExecutionResult.resultSet(
                 SupportedMCPStatement.QUERY, "SELECT", columns, List.of(List.of(1, 2)), false, 100, 0, "SELECT order_id, order_id FROM orders")).toPayload();
         assertThat(actual.get("row_object_status"), is("duplicate_column_labels"));

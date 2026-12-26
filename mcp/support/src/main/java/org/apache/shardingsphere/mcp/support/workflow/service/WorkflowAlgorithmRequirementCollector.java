@@ -34,8 +34,7 @@ import java.util.Map;
  */
 public final class WorkflowAlgorithmRequirementCollector {
     
-    private boolean addFallbackQuestionForBlockingAlgorithmIssues(final ClarifiedIntent clarifiedIntent,
-                                                                  final WorkflowContextSnapshot snapshot, final String fallbackQuestion) {
+    private boolean addFallbackQuestionForBlockingAlgorithmIssues(final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot, final String fallbackQuestion) {
         boolean result = snapshot.getIssues().stream().anyMatch(each -> WorkflowLifecycle.STEP_SELECTING_ALGORITHM.equals(each.getStage()) && "error".equals(each.getSeverity()));
         if (result && clarifiedIntent.getClarificationMessages().isEmpty()) {
             clarifiedIntent.getClarificationMessages().add(fallbackQuestion);

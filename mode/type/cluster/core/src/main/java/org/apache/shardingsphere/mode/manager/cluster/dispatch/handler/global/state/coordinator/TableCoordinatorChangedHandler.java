@@ -70,14 +70,13 @@ public final class TableCoordinatorChangedHandler implements GlobalDataChangedEv
             return;
         }
         List<String> qualifiedTableNames = Splitter.on(".").splitToList(qualifiedTableName);
-        if (qualifiedTableNames.size() != 3) {
+        if (3 != qualifiedTableNames.size()) {
             return;
         }
         handle(contextManager, qualifiedTableNames.get(0), qualifiedTableNames.get(1), qualifiedTableNames.get(2), event.getValue(), CoordinatorType.valueOf(coordinatorType));
     }
     
-    private void handle(final ContextManager contextManager, final String databaseName, final String schemaName, final String tableName, final String tableContent,
-                        final CoordinatorType type) {
+    private void handle(final ContextManager contextManager, final String databaseName, final String schemaName, final String tableName, final String tableContent, final CoordinatorType type) {
         switch (type) {
             case CREATE:
                 handleCreatedOrAltered(contextManager, databaseName, schemaName, tableContent);

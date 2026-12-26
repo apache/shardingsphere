@@ -95,10 +95,8 @@ public final class MCPSQLExecutionFacade implements MCPFeatureExecutionFacade {
         return databaseCapability.orElseThrow();
     }
     
-    private SQLExecutionResult executeInternal(final SQLExecutionRequest executionRequest, final ClassificationResult classificationResult,
-                                               final MCPDatabaseCapability databaseCapability) {
-        ShardingSpherePreconditions.checkContains(databaseCapability.getSupportedStatementClasses(), classificationResult.getStatementClass(),
-                StatementClassNotSupportedException::new);
+    private SQLExecutionResult executeInternal(final SQLExecutionRequest executionRequest, final ClassificationResult classificationResult, final MCPDatabaseCapability databaseCapability) {
+        ShardingSpherePreconditions.checkContains(databaseCapability.getSupportedStatementClasses(), classificationResult.getStatementClass(), StatementClassNotSupportedException::new);
         checkCrossSchemaSql(executionRequest, databaseCapability, classificationResult);
         return switch (classificationResult.getStatementClass()) {
             case TRANSACTION_CONTROL, SAVEPOINT -> transactionStatementExecutor.execute(

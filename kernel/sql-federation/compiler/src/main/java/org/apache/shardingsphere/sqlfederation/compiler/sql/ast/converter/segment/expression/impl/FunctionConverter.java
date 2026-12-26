@@ -73,9 +73,7 @@ public final class FunctionConverter {
         }
         List<SqlOperator> functions = new LinkedList<>();
         SqlStdOperatorTable.instance().lookupOperatorOverloads(functionName, null, SqlSyntax.FUNCTION, functions, SqlNameMatchers.withCaseSensitive(false));
-        SqlOperator operator = functions.isEmpty()
-                ? new SqlUnresolvedFunction(functionName, null, null, null, null, SqlFunctionCategory.USER_DEFINED_FUNCTION)
-                : functions.iterator().next();
+        SqlOperator operator = functions.isEmpty() ? new SqlUnresolvedFunction(functionName, null, null, null, null, SqlFunctionCategory.USER_DEFINED_FUNCTION) : functions.iterator().next();
         SqlNode result = new SqlBasicCall(operator, getFunctionParameters(segment.getParameters()), SqlParserPos.ZERO);
         if (segment.isIgnoreNulls()) {
             result = new SqlBasicCall(SqlStdOperatorTable.IGNORE_NULLS, new SqlNode[]{result}, SqlParserPos.ZERO);

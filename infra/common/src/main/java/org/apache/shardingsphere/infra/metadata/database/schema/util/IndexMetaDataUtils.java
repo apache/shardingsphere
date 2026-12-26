@@ -202,8 +202,7 @@ public final class IndexMetaDataUtils {
         Collection<QualifiedTable> result = new LinkedList<>();
         for (IndexSegment each : indexes) {
             String actualSchemaName = each.getOwner().map(optional -> optional.getIdentifier().getValue()).orElse(schemaName);
-            findLogicTableNameFromMetaData(database.getSchema(actualSchemaName), each.getIndexName().getIdentifier())
-                    .ifPresent(optional -> result.add(new QualifiedTable(actualSchemaName, optional)));
+            findLogicTableNameFromMetaData(database.getSchema(actualSchemaName), each.getIndexName().getIdentifier()).ifPresent(optional -> result.add(new QualifiedTable(actualSchemaName, optional)));
         }
         return result;
     }

@@ -146,8 +146,7 @@ public final class CDCJob implements PipelineJob {
         return new IncrementalDumperContext(dumperCommonContext, jobConfig.getJobId(), jobConfig.isDecodeWithTX());
     }
     
-    private ImporterConfiguration buildImporterConfiguration(final CDCJobConfiguration jobConfig, final PipelineProcessConfiguration pipelineProcessConfig,
-                                                             final TableAndSchemaNameMapper mapper) {
+    private ImporterConfiguration buildImporterConfiguration(final CDCJobConfiguration jobConfig, final PipelineProcessConfiguration pipelineProcessConfig, final TableAndSchemaNameMapper mapper) {
         PipelineDataSourceConfiguration dataSourceConfig = PipelineDataSourceConfigurationFactory.newInstance(
                 jobConfig.getDataSourceConfig().getType(), jobConfig.getDataSourceConfig().getParameter());
         Map<ShardingSphereIdentifier, Collection<String>> tableAndRequiredColumnsMap = getTableAndRequiredColumnsMap(jobConfig);
@@ -276,7 +275,7 @@ public final class CDCJob implements PipelineJob {
                     throwable.addSuppressed(ex);
                 }
             }
-            if (0 < throwable.getSuppressed().length) {
+            if (throwable.getSuppressed().length > 0) {
                 log.warn("Task {} failure handling encountered errors.", identifier, throwable);
             }
         }

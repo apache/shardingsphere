@@ -65,10 +65,7 @@ class EncryptWorkflowValidationServiceTest {
     void assertValidateUsesColumnIdentifierPolicy() {
         WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create");
         EncryptRuleInspectionService ruleInspectionService = mock(EncryptRuleInspectionService.class);
-        when(ruleInspectionService.queryEncryptRules(any(), any(), any())).thenReturn(List.of(Map.of(
-                "logic_column", "phone",
-                "cipher_column", "PHONE_CIPHER",
-                "encryptor_type", "AES")));
+        when(ruleInspectionService.queryEncryptRules(any(), any(), any())).thenReturn(List.of(Map.of("logic_column", "phone", "cipher_column", "PHONE_CIPHER", "encryptor_type", "AES")));
         MCPFeatureQueryFacade queryFacade = createQueryFacade();
         when(queryFacade.isSameIdentifier("logic_db", IdentifierScope.COLUMN, "phone_cipher", "PHONE_CIPHER")).thenReturn(true);
         Map<String, Object> actual = createService(ruleInspectionService).validate(snapshot, queryFacade).toMap();
@@ -99,10 +96,7 @@ class EncryptWorkflowValidationServiceTest {
     void assertValidateWhenRuleMappingMismatch() {
         WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create");
         EncryptRuleInspectionService ruleInspectionService = mock(EncryptRuleInspectionService.class);
-        when(ruleInspectionService.queryEncryptRules(any(), any(), any())).thenReturn(List.of(Map.of(
-                "logic_column", "phone",
-                "cipher_column", "phone_cipher_old",
-                "encryptor_type", "AES")));
+        when(ruleInspectionService.queryEncryptRules(any(), any(), any())).thenReturn(List.of(Map.of("logic_column", "phone", "cipher_column", "phone_cipher_old", "encryptor_type", "AES")));
         Map<String, Object> actual = validate(createService(ruleInspectionService), snapshot);
         assertThat(actual.get("overall_status"), is("failed"));
         assertThat(getValidationSection(actual, "rule").get("status"), is("failed"));
@@ -149,7 +143,7 @@ class EncryptWorkflowValidationServiceTest {
                 "encryptor_props", Map.of("aes-key-value", "raw-actual-secret"))));
         Map<String, Object> actual = validate(createService(ruleInspectionService), snapshot);
         assertThat(actual.get("overall_status"), is("passed"));
-        assertThat(((List<?>) actual.get("mismatches")).size(), is(0));
+        assertTrue(((List<?>) actual.get("mismatches")).isEmpty());
         assertFalse(String.valueOf(actual).contains("raw-actual-secret"));
         assertFalse(String.valueOf(actual).contains("placeholder://secret-value-1"));
     }
@@ -180,9 +174,7 @@ class EncryptWorkflowValidationServiceTest {
     @Test
     void assertValidateExpectedStateDetectsMissingNonTargetRule() {
         WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create");
-        snapshot.setFeatureData(new RuleWorkflowFeatureData(List.of(
-                createRuleRow(),
-                Map.of("logic_column", "email", "cipher_column", "email_cipher", "encryptor_type", "AES"))));
+        snapshot.setFeatureData(new RuleWorkflowFeatureData(List.of(createRuleRow(), Map.of("logic_column", "email", "cipher_column", "email_cipher", "encryptor_type", "AES"))));
         EncryptRuleInspectionService ruleInspectionService = mock(EncryptRuleInspectionService.class);
         when(ruleInspectionService.queryEncryptRules(any(), any(), any())).thenReturn(List.of(createRuleRow()));
         Map<String, Object> actual = validate(createService(ruleInspectionService), snapshot);
@@ -288,10 +280,7 @@ class EncryptWorkflowValidationServiceTest {
     }
     
     private Map<String, Object> createRuleRow() {
-        return Map.of(
-                "logic_column", "phone",
-                "cipher_column", "phone_cipher",
-                "encryptor_type", "AES");
+        return Map.of("logic_column", "phone", "cipher_column", "phone_cipher", "encryptor_type", "AES");
     }
     
     private Map<?, ?> getValidationSection(final Map<String, Object> payload, final String layer) {

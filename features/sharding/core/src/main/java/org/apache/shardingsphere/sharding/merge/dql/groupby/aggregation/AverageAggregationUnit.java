@@ -50,7 +50,7 @@ public final class AverageAggregationUnit implements AggregationUnit {
     
     @Override
     public Comparable<?> getResult() {
-        if (null == count || BigDecimal.ZERO.compareTo(count) == 0) {
+        if (null == count || 0 == BigDecimal.ZERO.compareTo(count)) {
             return count;
         }
         // TODO use metadata to fetch float number precise for database field

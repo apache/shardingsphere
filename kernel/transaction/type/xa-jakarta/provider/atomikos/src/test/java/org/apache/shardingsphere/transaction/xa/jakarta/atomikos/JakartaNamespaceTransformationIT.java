@@ -74,7 +74,7 @@ class JakartaNamespaceTransformationIT {
             ByteArrayOutputStream buffer = new ByteArrayOutputStream();
             byte[] block = new byte[8192];
             int read;
-            while ((read = inputStream.read(block)) != -1) {
+            while (-1 != (read = inputStream.read(block))) {
                 buffer.write(block, 0, read);
             }
             return buffer.toByteArray();

@@ -65,8 +65,8 @@ public final class DorisCreateSyncJobStatementAssert {
     private static void assertChannelDescriptions(final SQLCaseAssertContext assertContext, final DorisCreateSyncJobStatement actual, final DorisCreateSyncJobStatementTestCase expected) {
         assertThat(assertContext.getText("Channel descriptions size does not match: "), actual.getChannelDescriptions().size(), is(expected.getChannelDescriptions().size()));
         int index = 0;
-        for (ChannelDescriptionSegment actualChannel : actual.getChannelDescriptions()) {
-            assertChannelDescription(assertContext, actualChannel, expected.getChannelDescriptions().get(index));
+        for (ChannelDescriptionSegment each : actual.getChannelDescriptions()) {
+            assertChannelDescription(assertContext, each, expected.getChannelDescriptions().get(index));
             index++;
         }
     }
@@ -77,8 +77,8 @@ public final class DorisCreateSyncJobStatementAssert {
         TableAssert.assertIs(assertContext, actual.getTargetTable(), expected.getTargetTable());
         assertThat(assertContext.getText("Column names size assertion error: "), actual.getColumnNames().size(), is(expected.getColumnNames().size()));
         int index = 0;
-        for (String actualColumnName : actual.getColumnNames()) {
-            assertThat(assertContext.getText(String.format("Column name at index %d assertion error: ", index)), actualColumnName, is(expected.getColumnNames().get(index)));
+        for (String each : actual.getColumnNames()) {
+            assertThat(assertContext.getText(String.format("Column name at index %d assertion error: ", index)), each, is(expected.getColumnNames().get(index)));
             index++;
         }
     }

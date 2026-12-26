@@ -123,8 +123,8 @@ public final class RouteSQLRewriteEngine {
         if (routeUnits.size() <= maxUnionSizePerDataSource) {
             sqlRewriteUnits.put(routeUnits.get(ThreadLocalRandom.current().nextInt(routeUnits.size())), createSQLRewriteUnit(sqlRewriteContext, routeContext, routeUnits));
         } else {
-            for (List<RouteUnit> batch : partitionRouteUnits(routeUnits, maxUnionSizePerDataSource)) {
-                sqlRewriteUnits.put(batch.get(ThreadLocalRandom.current().nextInt(batch.size())), createSQLRewriteUnit(sqlRewriteContext, routeContext, batch));
+            for (List<RouteUnit> each : partitionRouteUnits(routeUnits, maxUnionSizePerDataSource)) {
+                sqlRewriteUnits.put(each.get(ThreadLocalRandom.current().nextInt(each.size())), createSQLRewriteUnit(sqlRewriteContext, routeContext, each));
             }
         }
     }

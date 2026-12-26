@@ -54,27 +54,22 @@ public final class ShadowRuleAssert {
             assertNull(actual, assertContext.getText("Actual shadow rule should not exist."));
         } else {
             assertNotNull(actual, assertContext.getText("Actual shadow rule should exist."));
-            assertThat(assertContext.getText(String.format("`%s`'s shadow rule segment assertion error: ",
-                    actual.getClass().getSimpleName())), actual.getShadow(), is(expected.getShadow()));
-            assertThat(assertContext.getText(String.format("`%s`'s shadow rule segment assertion error: ",
-                    actual.getClass().getSimpleName())), actual.getSource(), is(expected.getSource()));
-            assertThat(assertContext.getText(String.format("`%s`'s shadow rule segment assertion error: ",
-                    actual.getClass().getSimpleName())), actual.getRuleName(), is(expected.getName()));
+            assertThat(assertContext.getText(String.format("`%s`'s shadow rule segment assertion error: ", actual.getClass().getSimpleName())), actual.getShadow(), is(expected.getShadow()));
+            assertThat(assertContext.getText(String.format("`%s`'s shadow rule segment assertion error: ", actual.getClass().getSimpleName())), actual.getSource(), is(expected.getSource()));
+            assertThat(assertContext.getText(String.format("`%s`'s shadow rule segment assertion error: ", actual.getClass().getSimpleName())), actual.getRuleName(), is(expected.getName()));
             for (ExpectedShadowTableRule each : expected.getShadowTableRules()) {
                 assertIsTableRules(assertContext, actual.getShadowTableRules().get(each.getTableName()), each.getAlgorithms());
             }
         }
     }
     
-    private static void assertIsTableRules(final SQLCaseAssertContext assertContext, final Collection<ShadowAlgorithmSegment> actual,
-                                           final Collection<ExpectedShadowAlgorithm> expected) {
+    private static void assertIsTableRules(final SQLCaseAssertContext assertContext, final Collection<ShadowAlgorithmSegment> actual, final Collection<ExpectedShadowAlgorithm> expected) {
         assertNotNull(actual);
         Map<String, ShadowAlgorithmSegment> actualMap = actual.stream().collect(Collectors.toMap(ShadowAlgorithmSegment::getAlgorithmName, each -> each));
         expected.forEach(each -> assertIsAlgorithmsSegment(assertContext, actualMap.get(each.getAlgorithmName()), each));
     }
     
-    private static void assertIsAlgorithmsSegment(final SQLCaseAssertContext assertContext, final ShadowAlgorithmSegment actual,
-                                                  final ExpectedShadowAlgorithm expected) {
+    private static void assertIsAlgorithmsSegment(final SQLCaseAssertContext assertContext, final ShadowAlgorithmSegment actual, final ExpectedShadowAlgorithm expected) {
         assertNotNull(actual);
         AlgorithmAssert.assertIs(assertContext, actual.getAlgorithmSegment(), expected.getAlgorithmSegment());
     }

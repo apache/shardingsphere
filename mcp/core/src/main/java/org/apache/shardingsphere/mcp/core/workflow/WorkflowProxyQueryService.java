@@ -56,10 +56,7 @@ public final class WorkflowProxyQueryService implements MCPFeatureQueryFacade {
     @Override
     public List<Map<String, Object>> query(final String databaseName, final String sql) {
         String actualDatabaseName = WorkflowSQLUtils.normalizeIdentifier(databaseName);
-        try (
-                Connection connection = openConnection(actualDatabaseName);
-                Statement statement = connection.createStatement();
-                ResultSet resultSet = statement.executeQuery(sql)) {
+        try (Connection connection = openConnection(actualDatabaseName); Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
             return extractRows(resultSet);
         } catch (final SQLException ex) {
             throw createQueryFailedException(actualDatabaseName, ex);

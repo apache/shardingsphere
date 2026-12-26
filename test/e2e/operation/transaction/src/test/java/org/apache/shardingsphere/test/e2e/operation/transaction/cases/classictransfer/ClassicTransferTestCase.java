@@ -62,9 +62,9 @@ public final class ClassicTransferTestCase extends BaseTransactionTestCase {
             updateThread.start();
             tasks.add(updateThread);
         }
-        for (Thread task : tasks) {
+        for (Thread each : tasks) {
             try {
-                task.join();
+                each.join();
             } catch (final InterruptedException ex) {
                 Thread.currentThread().interrupt();
                 throw new SQLException("Interrupted while waiting for transfer tasks.", ex);
@@ -81,9 +81,7 @@ public final class ClassicTransferTestCase extends BaseTransactionTestCase {
     }
     
     private void assertAccountBalances() throws SQLException {
-        try (
-                Connection connection = getDataSource().getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = getDataSource().getConnection(); Statement statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             try (ResultSet resultSet = statement.executeQuery("SELECT transaction_id, balance FROM account WHERE transaction_id IN (1, 2) ORDER BY transaction_id")) {
                 assertTrue(resultSet.next());

@@ -94,8 +94,7 @@ public final class ResourceTestDataFactory {
      * @param schemas schemas
      * @return database fixture
      */
-    public static DatabaseMetadataFixture createDatabase(final String database, final String databaseType, final String databaseVersion,
-                                                         final List<SchemaMetadataFixture> schemas) {
+    public static DatabaseMetadataFixture createDatabase(final String database, final String databaseType, final String databaseVersion, final List<SchemaMetadataFixture> schemas) {
         return new DatabaseMetadataFixture(database, databaseType, databaseVersion, schemas);
     }
     
@@ -108,8 +107,7 @@ public final class ResourceTestDataFactory {
      * @param sequences sequences
      * @return schema fixture
      */
-    public static SchemaMetadataFixture createSchema(final String schema, final List<TableMetadataFixture> tables,
-                                                     final List<TableMetadataFixture> views, final List<String> sequences) {
+    public static SchemaMetadataFixture createSchema(final String schema, final List<TableMetadataFixture> tables, final List<TableMetadataFixture> views, final List<String> sequences) {
         return new SchemaMetadataFixture(schema, tables, views, sequences);
     }
     
@@ -232,8 +230,7 @@ public final class ResourceTestDataFactory {
         typedSPILoader.when(() -> TypedSPILoader.getService(DatabaseType.class, databaseType)).thenReturn(databaseTypeFromSPI);
         MCPDatabaseCapabilityOption capabilityOption = mock(MCPDatabaseCapabilityOption.class);
         when(capabilityOption.getType()).thenReturn(databaseType);
-        when(capabilityOption.getSequenceQuery()).thenReturn(
-                sequenceSupported ? Optional.of("SELECT SEQUENCE_SCHEMA, SEQUENCE_NAME FROM TEST_SEQUENCES") : Optional.empty());
+        when(capabilityOption.getSequenceQuery()).thenReturn(sequenceSupported ? Optional.of("SELECT SEQUENCE_SCHEMA, SEQUENCE_NAME FROM TEST_SEQUENCES") : Optional.empty());
         typedSPILoader.when(() -> TypedSPILoader.findService(MCPDatabaseCapabilityOption.class, databaseType)).thenReturn(Optional.of(capabilityOption));
         DialectDatabaseMetaData dialectDatabaseMetaData = mock(DialectDatabaseMetaData.class);
         when(dialectDatabaseMetaData.getSchemaOption()).thenReturn(new DefaultSchemaOption(true, null, DialectSchemaSemantics.NATIVE_SCHEMA));
@@ -244,8 +241,7 @@ public final class ResourceTestDataFactory {
     
     private static MockedStatic<DatabaseTypeFactory> mockDatabaseTypeFactoryByConnectionMetadata() {
         MockedStatic<DatabaseTypeFactory> result = mockStatic(DatabaseTypeFactory.class, CALLS_REAL_METHODS);
-        result.when(() -> DatabaseTypeFactory.get(any(DatabaseMetaData.class)))
-                .thenAnswer(invocation -> createDatabaseType(invocation.getArgument(0, DatabaseMetaData.class).getURL()));
+        result.when(() -> DatabaseTypeFactory.get(any(DatabaseMetaData.class))).thenAnswer(invocation -> createDatabaseType(invocation.getArgument(0, DatabaseMetaData.class).getURL()));
         return result;
     }
     

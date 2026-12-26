@@ -107,14 +107,12 @@ class MySQLCommandExecutorFactoryTest {
     
     @Test
     void assertNewInstanceWithComStmtPrepare() throws SQLException {
-        assertThat(MySQLCommandExecutorFactory.newInstance(
-                MySQLCommandPacketType.COM_STMT_PREPARE, mock(MySQLComStmtPreparePacket.class), connectionSession), isA(MySQLComStmtPrepareExecutor.class));
+        assertThat(MySQLCommandExecutorFactory.newInstance(MySQLCommandPacketType.COM_STMT_PREPARE, mock(MySQLComStmtPreparePacket.class), connectionSession), isA(MySQLComStmtPrepareExecutor.class));
     }
     
     @Test
     void assertNewInstanceWithComStmtExecute() throws SQLException {
-        assertThat(MySQLCommandExecutorFactory.newInstance(MySQLCommandPacketType.COM_STMT_EXECUTE, mock(MySQLComStmtExecutePacket.class), connectionSession),
-                isA(MySQLComStmtExecuteExecutor.class));
+        assertThat(MySQLCommandExecutorFactory.newInstance(MySQLCommandPacketType.COM_STMT_EXECUTE, mock(MySQLComStmtExecutePacket.class), connectionSession), isA(MySQLComStmtExecuteExecutor.class));
     }
     
     @Test

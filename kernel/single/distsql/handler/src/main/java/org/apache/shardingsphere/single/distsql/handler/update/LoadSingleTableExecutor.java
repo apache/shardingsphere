@@ -105,8 +105,7 @@ public final class LoadSingleTableExecutor implements DatabaseRuleCreateExecutor
         }
     }
     
-    private void checkShouldExistActualTables(final LoadSingleTableStatement sqlStatement, final Collection<String> storageUnitNames, final String defaultSchemaName,
-                                              final boolean isSchemaWildcard) {
+    private void checkShouldExistActualTables(final LoadSingleTableStatement sqlStatement, final Collection<String> storageUnitNames, final String defaultSchemaName, final boolean isSchemaWildcard) {
         Map<String, DataSource> dataSourceMap = database.getResourceMetaData().getStorageUnits().entrySet()
                 .stream().collect(Collectors.toMap(Entry::getKey, entry -> entry.getValue().getDataSource()));
         Map<String, DataSource> aggregatedDataSourceMap = PhysicalDataSourceAggregator.getAggregatedDataSources(dataSourceMap, database.getRuleMetaData().getRules());
@@ -120,11 +119,10 @@ public final class LoadSingleTableExecutor implements DatabaseRuleCreateExecutor
             String tableName = each.getTableName();
             if (!SingleTableConstants.ASTERISK.equals(tableName)) {
                 String storageUnitName = each.getStorageUnitName();
-                ShardingSpherePreconditions.checkState(actualTableNodes.containsKey(storageUnitName),
-                        () -> new TableNotFoundException(tableName, storageUnitName));
+                ShardingSpherePreconditions.checkState(actualTableNodes.containsKey(storageUnitName), () -> new TableNotFoundException(tableName, storageUnitName));
                 DatabaseType storageUnitDatabaseType = storageUnitDatabaseTypes.get(storageUnitName);
                 Map<String, Collection<String>> schemaTableNames = actualTableNodes.get(storageUnitName);
-                boolean tableExists = each.getSchemaName().map(schemaName -> schemaTableNames.getOrDefault(schemaName, Collections.emptySet()).contains(tableName))
+                boolean tableExists = each.getSchemaName().map(optional -> schemaTableNames.getOrDefault(optional, Collections.emptySet()).contains(tableName))
                         .orElseGet(() -> isSchemaWildcard
                                 ? schemaTableNames.values().stream().anyMatch(tableNames -> tableNames.contains(tableName))
                                 : getDefaultSchemaTableNames(schemaTableNames, defaultSchemaName, storageUnitName, storageUnitDatabaseType,

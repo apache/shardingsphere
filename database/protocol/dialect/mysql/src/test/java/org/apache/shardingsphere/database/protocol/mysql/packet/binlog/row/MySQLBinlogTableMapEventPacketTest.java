@@ -67,7 +67,7 @@ class MySQLBinlogTableMapEventPacketTest {
         assertThat(actual.getSchemaName(), is("test"));
         assertThat(actual.getTableName(), is("test"));
         verify(payload, times(2)).skipReserved(1);
-        if (0 < expectedRemainBytesLength) {
+        if (expectedRemainBytesLength > 0) {
             verify(payload).skipReserved(expectedRemainBytesLength);
         } else {
             verify(payload, never()).skipReserved(expectedRemainBytesLength);
@@ -123,9 +123,6 @@ class MySQLBinlogTableMapEventPacketTest {
     }
     
     private static Stream<Arguments> assertNewArguments() {
-        return Stream.of(
-                Arguments.of("remain bytes is zero", 0, 0, 1, 0),
-                Arguments.of("remain bytes is positive", 8, 0, 1, 8),
-                Arguments.of("remain bytes is negative", 2, 0, 4, -1));
+        return Stream.of(Arguments.of("remain bytes is zero", 0, 0, 1, 0), Arguments.of("remain bytes is positive", 8, 0, 1, 8), Arguments.of("remain bytes is negative", 2, 0, 4, -1));
     }
 }

@@ -51,13 +51,10 @@ public final class ExecutionContextBuilder {
      * @return execution contexts
      */
     public static Collection<ExecutionUnit> build(final ShardingSphereDatabase database, final SQLRewriteResult sqlRewriteResult, final SQLStatementContext sqlStatementContext) {
-        return sqlRewriteResult instanceof GenericSQLRewriteResult
-                ? build(database, (GenericSQLRewriteResult) sqlRewriteResult, sqlStatementContext)
-                : build((RouteSQLRewriteResult) sqlRewriteResult);
+        return sqlRewriteResult instanceof GenericSQLRewriteResult ? build(database, (GenericSQLRewriteResult) sqlRewriteResult, sqlStatementContext) : build((RouteSQLRewriteResult) sqlRewriteResult);
     }
     
-    private static Collection<ExecutionUnit> build(final ShardingSphereDatabase database,
-                                                   final GenericSQLRewriteResult sqlRewriteResult, final SQLStatementContext sqlStatementContext) {
+    private static Collection<ExecutionUnit> build(final ShardingSphereDatabase database, final GenericSQLRewriteResult sqlRewriteResult, final SQLStatementContext sqlStatementContext) {
         Collection<String> instanceDataSourceNames = database.getResourceMetaData().getAllInstanceDataSourceNames();
         if (instanceDataSourceNames.isEmpty()) {
             return Collections.emptyList();

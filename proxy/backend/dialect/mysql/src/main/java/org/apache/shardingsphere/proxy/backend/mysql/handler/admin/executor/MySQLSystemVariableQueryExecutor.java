@@ -70,7 +70,7 @@ public final class MySQLSystemVariableQueryExecutor implements DatabaseAdminQuer
             VariableSegment variableSegment = (VariableSegment) projection.getExpr();
             MySQLSystemVariableScope scope = variableSegment.getScope().map(MySQLSystemVariableScope::valueFrom).orElse(MySQLSystemVariableScope.DEFAULT);
             columnsOfRow.add(variables.get(i).getOptionalValue(scope, connectionSession).orElse(null));
-            String name = projection.getAliasName().orElseGet(() -> "@@" + variableSegment.getScope().map(s -> s + ".").orElse("") + variableSegment.getVariable());
+            String name = projection.getAliasName().orElseGet(() -> "@@" + variableSegment.getScope().map(optional -> optional + ".").orElse("") + variableSegment.getVariable());
             columnMetaData.add(new RawQueryResultColumnMetaData("", name, name, Types.VARCHAR, "VARCHAR", 1024, 0));
         }
         queryResultMetaData = new RawQueryResultMetaData(columnMetaData);

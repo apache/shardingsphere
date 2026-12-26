@@ -133,8 +133,7 @@ public final class DriverExecuteBatchExecutor {
             executionUnits.add(executionUnit);
         }
         new PushDownSQLExecutionCheckEngine().check(database, new ExecutionContext(executionContext.getQueryContext(), executionUnits, executionContext.getRouteContext()));
-        batchExecutor.init(prepareEngine
-                .prepare(database.getName(), executionContext, executionUnits, new ExecutionGroupReportContext(connection.getProcessId(), database.getName())));
+        batchExecutor.init(prepareEngine.prepare(database.getName(), executionContext, executionUnits, new ExecutionGroupReportContext(connection.getProcessId(), database.getName())));
         setBatchParameters(replayCallback);
     }
     

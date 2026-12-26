@@ -52,8 +52,7 @@ public final class MySQLCommandPacketFactory {
      * @param connectionSession connection session
      * @return created instance
      */
-    public static MySQLCommandPacket newInstance(final MySQLCommandPacketType commandPacketType, final MySQLPacketPayload payload,
-                                                 final ConnectionSession connectionSession) {
+    public static MySQLCommandPacket newInstance(final MySQLCommandPacketType commandPacketType, final MySQLPacketPayload payload, final ConnectionSession connectionSession) {
         switch (commandPacketType) {
             case COM_QUIT:
                 return new MySQLComQuitPacket();

@@ -82,7 +82,6 @@ public final class OracleDataTypeOption implements DialectDataTypeOption {
     
     @Override
     public boolean isBinaryDataType(final int sqlType, final String dataTypeName) {
-        return delegate.isBinaryDataType(sqlType, dataTypeName) || "RAW".equalsIgnoreCase(dataTypeName)
-                || "LONG RAW".equalsIgnoreCase(dataTypeName) || "BFILE".equalsIgnoreCase(dataTypeName);
+        return delegate.isBinaryDataType(sqlType, dataTypeName) || "RAW".equalsIgnoreCase(dataTypeName) || "LONG RAW".equalsIgnoreCase(dataTypeName) || "BFILE".equalsIgnoreCase(dataTypeName);
     }
 }

@@ -109,7 +109,7 @@ class OpenGaussPacketCodecEngineTest {
         codecEngine.decode(context, packet, out);
         assertThat(out.size(), is(expectedOutSize));
         assertThat(getPendingMessages(codecEngine).size(), is(expectedPendingMessages));
-        if (0 < expectedOutSize) {
+        if (expectedOutSize > 0) {
             assertThat(out.get(0) instanceof CompositeByteBuf, is(expectedComposite));
             assertThat(((ByteBuf) out.get(0)).readableBytes(), is(expectedResultReadableBytes));
         }
@@ -224,10 +224,7 @@ class OpenGaussPacketCodecEngineTest {
     }
     
     private static Stream<Arguments> decodeWithoutPendingMessagesCases() {
-        return Stream.of(
-                Arguments.of("decode simple query command", 'Q'),
-                Arguments.of("decode sync command", 'S'),
-                Arguments.of("decode flush command", 'H'));
+        return Stream.of(Arguments.of("decode simple query command", 'Q'), Arguments.of("decode sync command", 'S'), Arguments.of("decode flush command", 'H'));
     }
     
     private static Stream<Arguments> decodeWithPreparedStateCases() {

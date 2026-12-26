@@ -93,8 +93,7 @@ class PostgreSQLMigrationIdentifierCaseE2EIT extends AbstractMigrationE2EIT {
             distSQLFacade.startCheckAndVerify(jobId, "DATA_MATCH");
             distSQLFacade.commit(jobId);
             assertTrue(distSQLFacade.listJobIds().isEmpty());
-            Awaitility.waitAtMost(30L, TimeUnit.SECONDS).pollInterval(1L, TimeUnit.SECONDS)
-                    .until(() -> getReplicationSlotsCount(containerComposer) == replicationSlotsCount);
+            Awaitility.waitAtMost(30L, TimeUnit.SECONDS).pollInterval(1L, TimeUnit.SECONDS).until(() -> getReplicationSlotsCount(containerComposer) == replicationSlotsCount);
         }
     }
     

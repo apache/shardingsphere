@@ -261,7 +261,7 @@ public final class PostgreSQLColumnPropertiesAppender {
         }
         Integer typmod = (Integer) column.get("atttypmod");
         String length = -1 == typmod ? "" : checkTypmod(typmod, name);
-        return getFullTypeValue(name, schema, length, numdims == 1 ? "[]" : "");
+        return getFullTypeValue(name, schema, length, 1 == numdims ? "[]" : "");
     }
     
     private String checkSchemaInName(final String typname, final String schema) {

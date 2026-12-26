@@ -42,7 +42,6 @@ class PipelineInventoryDumpSQLBuilderTest {
     @Test
     void assertBuildFetchAllSQLWithActualIdentifiers() {
         PipelineInventoryDumpSQLBuilder postgresqlSQLBuilder = new PipelineInventoryDumpSQLBuilder(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
-        assertThat(postgresqlSQLBuilder.buildFetchAllSQL("TEST", "T_ORDER", Arrays.asList("ID", "STATUS", "*")),
-                is("SELECT \"ID\",\"STATUS\",* FROM \"TEST\".\"T_ORDER\""));
+        assertThat(postgresqlSQLBuilder.buildFetchAllSQL("TEST", "T_ORDER", Arrays.asList("ID", "STATUS", "*")), is("SELECT \"ID\",\"STATUS\",* FROM \"TEST\".\"T_ORDER\""));
     }
 }

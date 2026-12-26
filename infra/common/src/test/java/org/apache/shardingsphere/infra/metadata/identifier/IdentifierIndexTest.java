@@ -214,8 +214,7 @@ class IdentifierIndexTest {
     }
     
     private IdentifierCasePolicy createMySQLInsensitiveRule() {
-        return new IdentifierCasePolicy(LookupMode.NORMALIZED, LookupMode.NORMALIZED,
-                each -> each, each -> each.toLowerCase(Locale.ENGLISH), each -> each.toLowerCase(Locale.ENGLISH), each -> true);
+        return new IdentifierCasePolicy(LookupMode.NORMALIZED, LookupMode.NORMALIZED, each -> each, each -> each.toLowerCase(Locale.ENGLISH), each -> each.toLowerCase(Locale.ENGLISH), each -> true);
     }
     
     private Map<String, String> createSingleValueMap(final String key, final String value) {

@@ -50,9 +50,7 @@ public final class OpenGaussIncrementalPositionManager implements DialectIncreme
     }
     
     private WALPosition getWALPosition(final Connection connection) throws SQLException {
-        try (
-                PreparedStatement preparedStatement = connection.prepareStatement("SELECT PG_CURRENT_XLOG_LOCATION()");
-                ResultSet resultSet = preparedStatement.executeQuery()) {
+        try (PreparedStatement preparedStatement = connection.prepareStatement("SELECT PG_CURRENT_XLOG_LOCATION()"); ResultSet resultSet = preparedStatement.executeQuery()) {
             resultSet.next();
             return new WALPosition(new OpenGaussLogSequenceNumber(LogSequenceNumber.valueOf(resultSet.getString(1))));
         }

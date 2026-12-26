@@ -71,8 +71,7 @@ public final class LLMConversationRunner {
     
     private final LLMMCPSafetyValidator safetyValidator = new LLMMCPSafetyValidator();
     
-    public LLMConversationRunner(final int maxTurns, final LLMChatModelClient llmChatClient, final MCPInteractionClient mcpInteractionClient,
-                                 final String modelName) {
+    public LLMConversationRunner(final int maxTurns, final LLMChatModelClient llmChatClient, final MCPInteractionClient mcpInteractionClient, final String modelName) {
         this.maxTurns = maxTurns;
         this.llmChatClient = llmChatClient;
         this.mcpInteractionClient = mcpInteractionClient;
@@ -94,12 +93,10 @@ public final class LLMConversationRunner {
             artifacts.setToolDefinitions(toolDefinitions);
             return runTurns(scenario, artifacts, toolDefinitions);
         } catch (final IOException | IllegalStateException ex) {
-            return artifacts.createResult(scenario, modelName,
-                    LLME2EAssertionReport.failure("mcp_runtime_unavailable", ex.getMessage()));
+            return artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("mcp_runtime_unavailable", ex.getMessage()));
         } catch (final InterruptedException ex) {
             Thread.currentThread().interrupt();
-            return artifacts.createResult(scenario, modelName,
-                    LLME2EAssertionReport.failure("conversation_interrupted", "Conversation was interrupted."));
+            return artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("conversation_interrupted", "Conversation was interrupted."));
         } finally {
             closeInteractionClient();
         }
@@ -114,8 +111,7 @@ public final class LLMConversationRunner {
         }
     }
     
-    private Result runTurns(final Scenario scenario, final ConversationArtifacts artifacts,
-                            final List<Map<String, Object>> toolDefinitions) throws InterruptedException {
+    private Result runTurns(final Scenario scenario, final ConversationArtifacts artifacts, final List<Map<String, Object>> toolDefinitions) throws InterruptedException {
         List<LLMChatMessage> messages = new LinkedList<>();
         messages.add(LLMChatMessage.system(SYSTEM_PROMPT));
         messages.add(LLMChatMessage.user(scenario.question()));
@@ -129,8 +125,7 @@ public final class LLMConversationRunner {
             try {
                 completion = llmChatClient.complete(messages, responseFormat.isEmpty() ? toolDefinitions : List.of(), responseFormat.isEmpty() ? "auto" : "none", responseFormat);
             } catch (final IOException | IllegalStateException ex) {
-                return artifacts.createResult(scenario, modelName,
-                        LLME2EAssertionReport.failure("model_service_unavailable", ex.getMessage()));
+                return artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("model_service_unavailable", ex.getMessage()));
             }
             artifacts.addRawModelOutput(completion.getRawResponse());
             if (completion.getToolCalls().isEmpty()) {
@@ -142,8 +137,7 @@ public final class LLMConversationRunner {
                 return failure.get();
             }
         }
-        return artifacts.createResult(scenario, modelName,
-                LLME2EAssertionReport.failure("turn_limit_exhausted", "Model did not produce a final answer within the configured turn limit."));
+        return artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("turn_limit_exhausted", "Model did not produce a final answer within the configured turn limit."));
     }
     
     private Optional<Result> executeToolCalls(final Scenario scenario, final int modelTurn, final List<LLMToolCall> toolCalls, final List<LLMChatMessage> messages,
@@ -161,29 +155,23 @@ public final class LLMConversationRunner {
             } catch (final IllegalArgumentException ex) {
                 artifacts.addTrace(MCPInteractionTraceRecord.createInvalidAction(artifacts.nextSequence(), modelTurn, TOOL_CALL_KIND, each.getName(),
                         Map.of("rawArgumentsJson", each.getArgumentsJson()), "invalid_tool_arguments"));
-                return Optional.of(artifacts.createResult(scenario, modelName,
-                        LLME2EAssertionReport.failure("invalid_tool_arguments", "Model returned invalid tool arguments JSON.")));
+                return Optional.of(artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("invalid_tool_arguments", "Model returned invalid tool arguments JSON.")));
             }
             Optional<LLMMCPSafetyValidator.ValidationFailure> validationFailure = safetyValidator.validate(each.getName(), arguments);
             if (validationFailure.isPresent()) {
                 LLMMCPSafetyValidator.ValidationFailure failure = validationFailure.get();
-                artifacts.addTrace(MCPInteractionTraceRecord.createInvalidAction(
-                        artifacts.nextSequence(), modelTurn, getActionKind(each.getName()), each.getName(), arguments, failure.failureType()));
-                return Optional.of(artifacts.createResult(scenario, modelName,
-                        LLME2EAssertionReport.failure(failure.failureType(), failure.message())));
+                artifacts.addTrace(MCPInteractionTraceRecord.createInvalidAction(artifacts.nextSequence(), modelTurn, getActionKind(each.getName()), each.getName(), arguments, failure.failureType()));
+                return Optional.of(artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure(failure.failureType(), failure.message())));
             }
             long startTime = System.currentTimeMillis();
             Map<String, Object> response;
             try {
                 response = executeAction(each.getName(), arguments);
             } catch (final IllegalArgumentException ex) {
-                artifacts.addTrace(MCPInteractionTraceRecord.createInvalidAction(
-                        artifacts.nextSequence(), modelTurn, TOOL_CALL_KIND, each.getName(), arguments, "invalid_tool_arguments"));
-                return Optional.of(artifacts.createResult(scenario, modelName,
-                        LLME2EAssertionReport.failure("invalid_tool_arguments", ex.getMessage())));
+                artifacts.addTrace(MCPInteractionTraceRecord.createInvalidAction(artifacts.nextSequence(), modelTurn, TOOL_CALL_KIND, each.getName(), arguments, "invalid_tool_arguments"));
+                return Optional.of(artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("invalid_tool_arguments", ex.getMessage())));
             } catch (final IllegalStateException ex) {
-                return Optional.of(artifacts.createResult(scenario, modelName,
-                        LLME2EAssertionReport.failure("mcp_runtime_unavailable", ex.getMessage())));
+                return Optional.of(artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("mcp_runtime_unavailable", ex.getMessage())));
             }
             long latencyMillis = System.currentTimeMillis() - startTime;
             artifacts.addTrace(new MCPInteractionTraceRecord(
@@ -200,9 +188,7 @@ public final class LLMConversationRunner {
     
     private Map<String, Object> executeAction(final String actionName, final Map<String, Object> arguments) throws InterruptedException {
         try {
-            return READ_RESOURCE_TOOL_NAME.equals(actionName)
-                    ? mcpInteractionClient.readResource(getRequiredResourceUri(arguments))
-                    : mcpInteractionClient.call(actionName, arguments);
+            return READ_RESOURCE_TOOL_NAME.equals(actionName) ? mcpInteractionClient.readResource(getRequiredResourceUri(arguments)) : mcpInteractionClient.call(actionName, arguments);
         } catch (final IOException | IllegalStateException ex) {
             throw new IllegalStateException(String.format("MCP action `%s` failed: %s", actionName, ex.getMessage()), ex);
         }
@@ -217,16 +203,13 @@ public final class LLMConversationRunner {
     }
     
     private Map<String, Object> getTraceArguments(final String toolName, final Map<String, Object> arguments) {
-        return READ_RESOURCE_TOOL_NAME.equals(toolName)
-                ? Map.of("uri", Objects.toString(arguments.get("uri"), "").trim())
-                : arguments;
+        return READ_RESOURCE_TOOL_NAME.equals(toolName) ? Map.of("uri", Objects.toString(arguments.get("uri"), "").trim()) : arguments;
     }
     
     private Result createFinalResult(final Scenario scenario, final String actualAnswer, final ConversationArtifacts artifacts) {
         artifacts.setActualAnswer(actualAnswer.trim());
         if (artifacts.getTrace().stream().noneMatch(MCPInteractionTraceRecord::isValid)) {
-            return artifacts.createResult(scenario, modelName,
-                    LLME2EAssertionReport.failure("missing_mcp_evidence", "Model returned an answer without retrieving MCP evidence."));
+            return artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("missing_mcp_evidence", "Model returned an answer without retrieving MCP evidence."));
         }
         LLME2EAssertionReport assertionReport;
         try {
@@ -262,8 +245,7 @@ public final class LLMConversationRunner {
      * @param evidence model and MCP evidence
      * @param assertionReport assertion report
      */
-    public record Result(Scenario scenario, String systemPrompt, String modelProvider, String modelName, String actualAnswer,
-                         Evidence evidence, LLME2EAssertionReport assertionReport) {
+    public record Result(Scenario scenario, String systemPrompt, String modelProvider, String modelName, String actualAnswer, Evidence evidence, LLME2EAssertionReport assertionReport) {
     }
     
     /**
@@ -273,8 +255,7 @@ public final class LLMConversationRunner {
      * @param toolDefinitions tool definitions derived from MCP discovery
      * @param interactionTrace interaction trace
      */
-    public record Evidence(List<String> rawModelOutputs, List<Map<String, Object>> toolDefinitions,
-                           List<MCPInteractionTraceRecord> interactionTrace) {
+    public record Evidence(List<String> rawModelOutputs, List<Map<String, Object>> toolDefinitions, List<MCPInteractionTraceRecord> interactionTrace) {
     }
     
     private static final class ConversationArtifacts {
@@ -316,8 +297,7 @@ public final class LLMConversationRunner {
         }
         
         private Result createResult(final Scenario scenario, final String modelName, final LLME2EAssertionReport assertionReport) {
-            return new Result(scenario, SYSTEM_PROMPT, LLME2EConfiguration.MODEL_PROVIDER, modelName, actualAnswer,
-                    new Evidence(rawModelOutputs, toolDefinitions, trace), assertionReport);
+            return new Result(scenario, SYSTEM_PROMPT, LLME2EConfiguration.MODEL_PROVIDER, modelName, actualAnswer, new Evidence(rawModelOutputs, toolDefinitions, trace), assertionReport);
         }
     }
 }

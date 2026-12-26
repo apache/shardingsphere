@@ -72,8 +72,7 @@ class SingleRuleConfigurationDecoratorTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
-    private final SingleRuleConfigurationDecorator decorator =
-            (SingleRuleConfigurationDecorator) TypedSPILoader.getService(RuleConfigurationDecorator.class, SingleRuleConfiguration.class);
+    private final SingleRuleConfigurationDecorator decorator = (SingleRuleConfigurationDecorator) TypedSPILoader.getService(RuleConfigurationDecorator.class, SingleRuleConfiguration.class);
     
     @BeforeEach
     void setUp() {
@@ -196,8 +195,7 @@ class SingleRuleConfigurationDecoratorTest {
         actualDataNodes.put("expanded_tbl", Collections.singleton(new DataNode("expand_ds", "foo_schema", "expanded_tbl")));
         actualDataNodes.put("t_order", Collections.singleton(new DataNode("foo_ds", "bar_schema", "t_order")));
         Collection<String> splitTables = Arrays.asList("expand_ds.foo_schema.*", "foo_ds.foo_schema.t_order");
-        Collection<DataNode> configuredDataNodes = Arrays.asList(
-                new DataNode("expand_ds", "foo_schema", SingleTableConstants.ASTERISK), new DataNode("foo_ds", "foo_schema", "t_order"));
+        Collection<DataNode> configuredDataNodes = Arrays.asList(new DataNode("expand_ds", "foo_schema", SingleTableConstants.ASTERISK), new DataNode("foo_ds", "foo_schema", "t_order"));
         when(SingleTableDataNodeLoader.load(anyString(), anyMap(), anyCollection(), anyCollection(), anyMap())).thenReturn(actualDataNodes);
         mockSplitAndConvert(splitTables, configuredDataNodes, Collections.emptyList(), Collections.emptyList());
         Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", mock(DataSource.class));
@@ -236,9 +234,7 @@ class SingleRuleConfigurationDecoratorTest {
         actualDataNodes.put("matched_tbl", Collections.singleton(new DataNode("bar_ds", "foo_schema", "matched_tbl")));
         when(SingleTableDataNodeLoader.load(anyString(), anyMap(), anyCollection(), anyCollection(), anyMap())).thenReturn(actualDataNodes);
         Collection<String> splitTables = Arrays.asList("expand_ds.*", "bar_ds.bar_tbl");
-        Collection<DataNode> configuredDataNodes = Arrays.asList(
-                new DataNode("expand_ds", "foo_schema", SingleTableConstants.ASTERISK),
-                new DataNode("bar_ds", "foo_schema", "matched_tbl"));
+        Collection<DataNode> configuredDataNodes = Arrays.asList(new DataNode("expand_ds", "foo_schema", SingleTableConstants.ASTERISK), new DataNode("bar_ds", "foo_schema", "matched_tbl"));
         mockSplitAndConvert(splitTables, configuredDataNodes, Collections.emptyList(), Collections.emptyList());
         SingleRuleConfiguration ruleConfig = new SingleRuleConfiguration(Arrays.asList("expand_ds.*", "bar_ds.bar_tbl"), null);
         Map<String, DataSource> dataSources = Collections.singletonMap("foo_ds", mock(DataSource.class));

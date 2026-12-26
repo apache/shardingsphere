@@ -182,7 +182,7 @@ class CoreResourceHandlerSurfaceTest {
         String prefix = "shardingsphere://";
         String path = resourceUri.substring(prefix.length());
         int lastSeparatorIndex = path.lastIndexOf('/');
-        return 0 > lastSeparatorIndex ? "" : prefix + path.substring(0, lastSeparatorIndex);
+        return lastSeparatorIndex < 0 ? "" : prefix + path.substring(0, lastSeparatorIndex);
     }
     
     private void assertNextResources(final String resourceUri, final Map<String, Object> actualPayload) {

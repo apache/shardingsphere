@@ -73,8 +73,7 @@ class SQLBuilderEngineTest {
     
     @Test
     void assertBuildSQLWithMultipleTokens() {
-        SQLBuilderEngine sqlBuilderEngine = new SQLBuilderEngine("SELECT * FROM tbl WHERE col1=? AND col2=?",
-                Arrays.asList(new SQLTokenFixture(14, 17), new SQLTokenFixture(28, 31)));
+        SQLBuilderEngine sqlBuilderEngine = new SQLBuilderEngine("SELECT * FROM tbl WHERE col1=? AND col2=?", Arrays.asList(new SQLTokenFixture(14, 17), new SQLTokenFixture(28, 31)));
         assertThat(sqlBuilderEngine.buildSQL(), is("SELECT * FROM XXXWHERE col1XXXND col2=?"));
     }
     

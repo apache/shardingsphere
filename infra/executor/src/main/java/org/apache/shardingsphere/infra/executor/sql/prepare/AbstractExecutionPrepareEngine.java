@@ -97,8 +97,8 @@ public abstract class AbstractExecutionPrepareEngine<T> implements ExecutionPrep
     @SuppressWarnings({"unchecked", "rawtypes"})
     private ExecutionGroupContext<T> decorate(final RouteContext routeContext, final Collection<ExecutionGroup<T>> executionGroups, final ExecutionGroupReportContext reportContext) {
         Collection<ExecutionGroup<T>> result = executionGroups;
-        for (Entry<ShardingSphereRule, ExecutionPrepareDecorator> each : decorators.entrySet()) {
-            result = each.getValue().decorate(routeContext, each.getKey(), result);
+        for (Entry<ShardingSphereRule, ExecutionPrepareDecorator> entry : decorators.entrySet()) {
+            result = entry.getValue().decorate(routeContext, entry.getKey(), result);
         }
         return new ExecutionGroupContext(result, reportContext);
     }

@@ -77,8 +77,7 @@ public final class ShardingWorkflowPlanningService {
      * @param request sharding workflow request
      * @return workflow context snapshot
      */
-    public WorkflowContextSnapshot planTableRule(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade,
-                                                 final ShardingWorkflowRequest request) {
+    public WorkflowContextSnapshot planTableRule(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade, final ShardingWorkflowRequest request) {
         return planLifecycleWorkflow(workflowSessionContext, request, new ShardingWorkflowLifecycleSpec(
                 ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, WorkflowLifecycle.OPERATION_CREATE, "Sharding table rule workflow plan.",
                 actual -> !inspectionService.queryTableRule(queryFacade, actual.getDatabase(), actual.getTable()).isEmpty(),
@@ -95,8 +94,7 @@ public final class ShardingWorkflowPlanningService {
      * @param request sharding workflow request
      * @return workflow context snapshot
      */
-    public WorkflowContextSnapshot planTableReferenceRule(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade,
-                                                          final ShardingWorkflowRequest request) {
+    public WorkflowContextSnapshot planTableReferenceRule(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade, final ShardingWorkflowRequest request) {
         return planLifecycleWorkflow(workflowSessionContext, request, new ShardingWorkflowLifecycleSpec(
                 ShardingFeatureDefinition.TABLE_REFERENCE_WORKFLOW_KIND, WorkflowLifecycle.OPERATION_CREATE, "Sharding table reference rule workflow plan.",
                 actual -> !inspectionService.queryTableReferenceRule(queryFacade, actual.getDatabase(), actual.getRuleName()).isEmpty(),
@@ -111,8 +109,7 @@ public final class ShardingWorkflowPlanningService {
      * @param request sharding workflow request
      * @return workflow context snapshot
      */
-    public WorkflowContextSnapshot planDefaultStrategy(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade,
-                                                       final ShardingWorkflowRequest request) {
+    public WorkflowContextSnapshot planDefaultStrategy(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade, final ShardingWorkflowRequest request) {
         return planLifecycleWorkflow(workflowSessionContext, request, new ShardingWorkflowLifecycleSpec(
                 ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND, WorkflowLifecycle.OPERATION_CREATE, "Default sharding strategy workflow plan.",
                 actual -> containsDefaultStrategy(inspectionService.queryDefaultStrategy(queryFacade, actual.getDatabase()),
@@ -130,8 +127,7 @@ public final class ShardingWorkflowPlanningService {
      * @param request sharding workflow request
      * @return workflow context snapshot
      */
-    public WorkflowContextSnapshot planKeyGenerator(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade,
-                                                    final ShardingWorkflowRequest request) {
+    public WorkflowContextSnapshot planKeyGenerator(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade, final ShardingWorkflowRequest request) {
         return planLifecycleWorkflow(workflowSessionContext, request, new ShardingWorkflowLifecycleSpec(
                 ShardingFeatureDefinition.KEY_GENERATOR_WORKFLOW_KIND, WorkflowLifecycle.OPERATION_CREATE, "Sharding key generator workflow plan.",
                 actual -> !inspectionService.queryKeyGenerator(queryFacade, actual.getDatabase(), actual.getKeyGeneratorName()).isEmpty(),
@@ -147,8 +143,7 @@ public final class ShardingWorkflowPlanningService {
      * @param request sharding workflow request
      * @return workflow context snapshot
      */
-    public WorkflowContextSnapshot planKeyGenerateStrategy(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade,
-                                                           final ShardingWorkflowRequest request) {
+    public WorkflowContextSnapshot planKeyGenerateStrategy(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade, final ShardingWorkflowRequest request) {
         return planLifecycleWorkflow(workflowSessionContext, request, new ShardingWorkflowLifecycleSpec(
                 ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND, WorkflowLifecycle.OPERATION_CREATE, "Sharding key generate strategy workflow plan.",
                 actual -> !inspectionService.queryKeyGenerateStrategy(queryFacade, actual.getDatabase(), actual.getKeyGenerateStrategyName()).isEmpty(),
@@ -165,8 +160,7 @@ public final class ShardingWorkflowPlanningService {
      * @param request sharding workflow request
      * @return workflow context snapshot
      */
-    public WorkflowContextSnapshot planComponentCleanup(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade,
-                                                        final ShardingWorkflowRequest request) {
+    public WorkflowContextSnapshot planComponentCleanup(final WorkflowSessionContext workflowSessionContext, final MCPFeatureQueryFacade queryFacade, final ShardingWorkflowRequest request) {
         WorkflowContextSnapshot result = prepareSnapshot(workflowSessionContext, request, ShardingFeatureDefinition.COMPONENT_CLEANUP_WORKFLOW_KIND,
                 WorkflowLifecycle.OPERATION_DROP, "Sharding rule component cleanup workflow plan.");
         ShardingWorkflowRequest mergedRequest = (ShardingWorkflowRequest) result.getRequest();
@@ -204,8 +198,7 @@ public final class ShardingWorkflowPlanningService {
         return false;
     }
     
-    private WorkflowContextSnapshot planLifecycleWorkflow(final WorkflowSessionContext workflowSessionContext, final ShardingWorkflowRequest request,
-                                                          final ShardingWorkflowLifecycleSpec spec) {
+    private WorkflowContextSnapshot planLifecycleWorkflow(final WorkflowSessionContext workflowSessionContext, final ShardingWorkflowRequest request, final ShardingWorkflowLifecycleSpec spec) {
         WorkflowContextSnapshot result = prepareSnapshot(workflowSessionContext, request, spec.workflowKind(), spec.defaultOperationType(), spec.summary());
         if (!planningSupport.ensureSupportedOperationType(result.getClarifiedIntent(), SUPPORTED_LIFECYCLE_OPERATION_TYPES, result)) {
             return planningSupport.persistPlanningInterruption(workflowSessionContext, result);
@@ -254,16 +247,14 @@ public final class ShardingWorkflowPlanningService {
         return result;
     }
     
-    private boolean containsDefaultStrategy(final List<Map<String, Object>> rows, final MCPFeatureQueryFacade queryFacade,
-                                            final String databaseName, final String defaultStrategyType) {
+    private boolean containsDefaultStrategy(final List<Map<String, Object>> rows, final MCPFeatureQueryFacade queryFacade, final String databaseName, final String defaultStrategyType) {
         queryFacade.checkDatabaseCapability(databaseName);
         return rows.stream().anyMatch(each -> queryFacade.isSameIdentifier(
                 databaseName, IdentifierScope.TABLE, defaultStrategyType, WorkflowRuleValueUtils.getRuleValue(each, "name"))
                 && !WorkflowRuleValueUtils.getRuleValue(each, "type").isEmpty());
     }
     
-    private boolean planAlgorithms(final MCPFeatureQueryFacade queryFacade, final ShardingWorkflowRequest request,
-                                   final AlgorithmPlanningScope planningScope, final WorkflowContextSnapshot snapshot) {
+    private boolean planAlgorithms(final MCPFeatureQueryFacade queryFacade, final ShardingWorkflowRequest request, final AlgorithmPlanningScope planningScope, final WorkflowContextSnapshot snapshot) {
         if (AlgorithmPlanningScope.NONE == planningScope) {
             return true;
         }
@@ -301,8 +292,7 @@ public final class ShardingWorkflowPlanningService {
     }
     
     private boolean shouldPlanTableRuleKeyGenerator(final ShardingWorkflowRequest request) {
-        return !WorkflowLifecycle.OPERATION_DROP.equalsIgnoreCase(request.getOperationType()) && !request.getKeyGenerateColumn().isEmpty()
-                && request.getKeyGeneratorName().isEmpty();
+        return !WorkflowLifecycle.OPERATION_DROP.equalsIgnoreCase(request.getOperationType()) && !request.getKeyGenerateColumn().isEmpty() && request.getKeyGeneratorName().isEmpty();
     }
     
     private boolean shouldPlanKeyGenerateStrategyGenerator(final ShardingWorkflowRequest request) {
@@ -357,8 +347,7 @@ public final class ShardingWorkflowPlanningService {
         }
     }
     
-    private boolean containsNamedRow(final Collection<Map<String, Object>> rows, final MCPFeatureQueryFacade queryFacade, final String databaseName,
-                                     final String fieldName, final String expected) {
+    private boolean containsNamedRow(final Collection<Map<String, Object>> rows, final MCPFeatureQueryFacade queryFacade, final String databaseName, final String fieldName, final String expected) {
         queryFacade.checkDatabaseCapability(databaseName);
         return rows.stream().anyMatch(each -> queryFacade.isSameIdentifier(databaseName, IdentifierScope.TABLE, expected, WorkflowRuleValueUtils.getRuleValue(each, fieldName)));
     }

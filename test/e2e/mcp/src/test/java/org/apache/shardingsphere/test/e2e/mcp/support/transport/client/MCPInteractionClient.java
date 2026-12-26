@@ -94,8 +94,7 @@ public interface MCPInteractionClient extends AutoCloseable {
      * @throws IOException IO exception
      * @throws InterruptedException interrupted exception
      */
-    Map<String, Object> complete(Map<String, Object> reference, String argumentName, String argumentValue,
-                                 Map<String, String> contextArguments) throws IOException, InterruptedException;
+    Map<String, Object> complete(Map<String, Object> reference, String argumentName, String argumentValue, Map<String, String> contextArguments) throws IOException, InterruptedException;
     
     /**
      * Read resource.

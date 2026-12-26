@@ -58,8 +58,7 @@ class CreateEncryptRuleExecutorTest {
     void assertExecuteUpdateWithDuplicateEncryptRule() {
         EncryptRule rule = mock(EncryptRule.class);
         when(rule.getAllTableNames()).thenReturn(Arrays.asList("t_user", "t_order"));
-        assertThrows(DuplicateRuleException.class,
-                () -> new DistSQLUpdateExecuteEngine(createSQLStatement("MD5"), "foo_db", mockContextManager(rule), null).executeUpdate());
+        assertThrows(DuplicateRuleException.class, () -> new DistSQLUpdateExecuteEngine(createSQLStatement("MD5"), "foo_db", mockContextManager(rule), null).executeUpdate());
     }
     
     @Test

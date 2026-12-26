@@ -128,9 +128,7 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
         String logicTableName = insertStatement.getTable().map(optional -> optional.getTableName().getIdentifier().getValue()).orElse("");
         ShardingSphereTable table = getTableFromMetaData(connectionSession.getUsedDatabaseName(), insertStatement, logicTableName);
         List<ShardingSphereIdentifier> columnNamesOfInsert = getColumnNamesOfInsertStatement(insertStatement, table);
-        preparedStatement.setRowDescription(returningSegment.isPresent()
-                ? describeReturning(returningSegment.get(), table, preparedStatement)
-                : PostgreSQLNoDataPacket.getInstance());
+        preparedStatement.setRowDescription(returningSegment.isPresent() ? describeReturning(returningSegment.get(), table, preparedStatement) : PostgreSQLNoDataPacket.getInstance());
         int parameterMarkerIndex = 0;
         for (InsertValuesSegment each : insertStatement.getValues()) {
             for (int i = 0; i < each.getValues().size(); i++) {

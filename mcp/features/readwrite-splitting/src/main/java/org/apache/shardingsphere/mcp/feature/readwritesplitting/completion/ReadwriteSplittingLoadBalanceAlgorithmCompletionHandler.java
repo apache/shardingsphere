@@ -47,8 +47,7 @@ public final class ReadwriteSplittingLoadBalanceAlgorithmCompletionHandler imple
     
     private boolean isReadwriteSplittingReference(final MCPCompletionRequest request) {
         String reference = request.getDescriptor().getReference();
-        return ReadwriteSplittingFeatureDefinition.PLAN_RULE_PROMPT_NAME.equals(reference)
-                || ReadwriteSplittingFeatureDefinition.LOAD_BALANCE_ALGORITHM_PLUGINS_RESOURCE_URI.equals(reference);
+        return ReadwriteSplittingFeatureDefinition.PLAN_RULE_PROMPT_NAME.equals(reference) || ReadwriteSplittingFeatureDefinition.LOAD_BALANCE_ALGORITHM_PLUGINS_RESOURCE_URI.equals(reference);
     }
     
     @Override

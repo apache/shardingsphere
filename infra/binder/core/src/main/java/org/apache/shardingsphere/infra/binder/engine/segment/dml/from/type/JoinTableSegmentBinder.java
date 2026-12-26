@@ -200,9 +200,9 @@ public final class JoinTableSegmentBinder {
     
     private static Map<String, ProjectionSegment> getUsingColumns(final Collection<ProjectionSegment> projectionSegments, final Collection<ColumnSegment> usingColumns, final String joinType) {
         Multimap<CaseInsensitiveString, ProjectionSegment> columnLabelProjectionSegments = LinkedHashMultimap.create();
-        for (ProjectionSegment projectionSegment : projectionSegments) {
-            if (null != projectionSegment.getColumnLabel()) {
-                columnLabelProjectionSegments.put(CaseInsensitiveString.of(projectionSegment.getColumnLabel()), projectionSegment);
+        for (ProjectionSegment each : projectionSegments) {
+            if (null != each.getColumnLabel()) {
+                columnLabelProjectionSegments.put(CaseInsensitiveString.of(each.getColumnLabel()), each);
             }
         }
         Map<String, ProjectionSegment> result = new CaseInsensitiveMap<>();

@@ -119,8 +119,7 @@ public final class WorkflowPlanningContextValidator {
             snapshot.setStatus(WorkflowLifecycle.STATUS_FAILED);
             return false;
         }
-        if (!ensureColumnExists(metadataQueryFacade.queryTableColumns(databaseName, schema.orElseThrow().getName(), table.orElseThrow().getName()),
-                request, snapshot, queryFacade, databaseName)) {
+        if (!ensureColumnExists(metadataQueryFacade.queryTableColumns(databaseName, schema.orElseThrow().getName(), table.orElseThrow().getName()), request, snapshot, queryFacade, databaseName)) {
             snapshot.setStatus(WorkflowLifecycle.STATUS_FAILED);
             return false;
         }
@@ -129,8 +128,7 @@ public final class WorkflowPlanningContextValidator {
     
     private Optional<ShardingSphereSchema> findSchema(final Collection<ShardingSphereSchema> schemas, final WorkflowRequest request,
                                                       final MCPFeatureQueryFacade queryFacade, final String databaseName) {
-        return schemas.stream().filter(each -> matchesMetadataIdentifier(
-                queryFacade, databaseName, IdentifierScope.SCHEMA, request.getSchema(), each.getName())).findFirst();
+        return schemas.stream().filter(each -> matchesMetadataIdentifier(queryFacade, databaseName, IdentifierScope.SCHEMA, request.getSchema(), each.getName())).findFirst();
     }
     
     private boolean ensureIdentifiers(final String fieldName, final Collection<String> identifiers, final WorkflowContextSnapshot snapshot, final String issueStage, final boolean allowEmpty) {
@@ -157,16 +155,14 @@ public final class WorkflowPlanningContextValidator {
     private void addMissingTableQuestion(final WorkflowRequest request, final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot, final String message) {
         if (isEmptyIdentifier(request.getTable())) {
             clarifiedIntent.getClarificationMessages().add("Please specify target table.");
-            snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.TABLE_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING,
-                    message, "Provide the logical table name.", true, Map.of()));
+            snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.TABLE_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING, message, "Provide the logical table name.", true, Map.of()));
         }
     }
     
     private void addMissingColumnQuestion(final WorkflowRequest request, final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot, final String message) {
         if (isEmptyIdentifier(request.getColumn())) {
             clarifiedIntent.getClarificationMessages().add("Please specify target column.");
-            snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.COLUMN_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING,
-                    message, "Provide the logical column name.", true, Map.of()));
+            snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.COLUMN_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING, message, "Provide the logical column name.", true, Map.of()));
         }
     }
     
@@ -186,9 +182,7 @@ public final class WorkflowPlanningContextValidator {
     }
     
     private String createUnsupportedIdentifierAction(final String fieldName) {
-        return fieldName.isEmpty()
-                ? "Use reviewable logical identifiers without NUL or line terminators."
-                : "Use a reviewable logical identifier without NUL or line terminators.";
+        return fieldName.isEmpty() ? "Use reviewable logical identifiers without NUL or line terminators." : "Use a reviewable logical identifier without NUL or line terminators.";
     }
     
     private Map<String, Object> createUnsupportedIdentifierDetails(final String fieldName, final String identifier) {
@@ -234,8 +228,7 @@ public final class WorkflowPlanningContextValidator {
         return schema;
     }
     
-    private Optional<ShardingSphereTable> findTable(final Optional<ShardingSphereSchema> schema, final WorkflowRequest request,
-                                                    final MCPFeatureQueryFacade queryFacade, final String databaseName) {
+    private Optional<ShardingSphereTable> findTable(final Optional<ShardingSphereSchema> schema, final WorkflowRequest request, final MCPFeatureQueryFacade queryFacade, final String databaseName) {
         return schema.flatMap(optional -> optional.getAllTables().stream()
                 .filter(each -> TableType.TABLE == each.getType()
                         && matchesMetadataIdentifier(queryFacade, databaseName, IdentifierScope.TABLE, request.getTable(), each.getName()))

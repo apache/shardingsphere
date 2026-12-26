@@ -71,8 +71,7 @@ class ShardingSphereProxyVersionTest {
         assertThat(DatabaseProtocolServerInfo.getProtocolVersion("mariadb_db", protocolType), is(DatabaseProtocolServerInfo.getDefaultProtocolVersion(protocolType)));
     }
     
-    private ContextManager mockContextManager(final String databaseName, final String storageType, final String databaseProductName,
-                                              final String databaseProductVersion) throws SQLException {
+    private ContextManager mockContextManager(final String databaseName, final String storageType, final String databaseProductName, final String databaseProductVersion) throws SQLException {
         ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
         ShardingSphereDatabase database = mockDatabase(databaseName, storageType, databaseProductName, databaseProductVersion);
         when(result.getMetaDataContexts().getMetaData().getAllDatabases()).thenReturn(Collections.singleton(database));

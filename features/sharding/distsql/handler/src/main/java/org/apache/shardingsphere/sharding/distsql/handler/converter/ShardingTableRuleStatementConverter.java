@@ -148,8 +148,7 @@ public final class ShardingTableRuleStatementConverter {
     private static ShardingAutoTableRuleConfiguration createAutoTableRuleConfiguration(final AutoTableRuleSegment ruleSegment) {
         ShardingAutoTableRuleConfiguration result = new ShardingAutoTableRuleConfiguration(ruleSegment.getLogicTable(), String.join(",", ruleSegment.getDataSourceNodes()));
         result.setShardingStrategy(createAutoTableStrategyConfiguration(ruleSegment));
-        Optional.ofNullable(ruleSegment.getAuditStrategySegment())
-                .ifPresent(optional -> result.setAuditStrategy(createShardingAuditStrategyConfiguration(ruleSegment.getAuditStrategySegment())));
+        Optional.ofNullable(ruleSegment.getAuditStrategySegment()).ifPresent(optional -> result.setAuditStrategy(createShardingAuditStrategyConfiguration(ruleSegment.getAuditStrategySegment())));
         return result;
     }
     
@@ -167,8 +166,7 @@ public final class ShardingTableRuleStatementConverter {
         Optional.ofNullable(ruleSegment.getDatabaseStrategySegment())
                 .ifPresent(optional -> result.setDatabaseShardingStrategy(createShardingStrategyConfiguration(ruleSegment.getLogicTable(),
                         ShardingStrategyLevelType.DATABASE, optional.getType(), optional)));
-        Optional.ofNullable(ruleSegment.getAuditStrategySegment())
-                .ifPresent(optional -> result.setAuditStrategy(createShardingAuditStrategyConfiguration(optional)));
+        Optional.ofNullable(ruleSegment.getAuditStrategySegment()).ifPresent(optional -> result.setAuditStrategy(createShardingAuditStrategyConfiguration(optional)));
         return result;
     }
     

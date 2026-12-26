@@ -124,8 +124,7 @@ class MCPJdbcMetadataLoaderTest extends AbstractMCPJdbcMetadataLoaderTest {
         when(databaseMetaData.getColumns(eq("logic_db"), isNull(), eq("orders"), eq("%"))).thenReturn(orderColumns);
         ResultSet orderIndexes = mockResultSet("INDEX_NAME", "idx_orders_status");
         when(databaseMetaData.getIndexInfo(eq("logic_db"), isNull(), eq("orders"), eq(false), eq(false))).thenReturn(orderIndexes);
-        when(databaseMetaData.getColumns(eq("information_schema"), isNull(), eq("GLOBAL_STATUS"), eq("%")))
-                .thenThrow(new SQLException("system catalog should be skipped"));
+        when(databaseMetaData.getColumns(eq("information_schema"), isNull(), eq("GLOBAL_STATUS"), eq("%"))).thenThrow(new SQLException("system catalog should be skipped"));
         RuntimeDatabaseConfiguration runtimeDatabaseConfiguration = createMockRuntimeDatabaseConfiguration(connection);
         Collection<ShardingSphereSchema> actual = load(Map.of("logic_db", runtimeDatabaseConfiguration), List.of(),
                 Map.of("MySQL", List.of("information_schema")), Map.of("MySQL", DialectSchemaSemantics.DATABASE_AS_SCHEMA)).findMetadata("logic_db").orElseThrow();
@@ -144,9 +143,7 @@ class MCPJdbcMetadataLoaderTest extends AbstractMCPJdbcMetadataLoaderTest {
         mockEmptyScalarQueries(connection);
         when(databaseMetaData.getTables(isNull(), isNull(), eq("%"), any(String[].class))).thenAnswer(invocation -> {
             String[] tableTypes = invocation.getArgument(3);
-            return mockMultiRowResultSet("TABLE".equals(tableTypes[0])
-                    ? List.of(Map.of("TABLE_CAT", "orders", "TABLE_SCHEM", "", "TABLE_NAME", "orders"))
-                    : List.of());
+            return mockMultiRowResultSet("TABLE".equals(tableTypes[0]) ? List.of(Map.of("TABLE_CAT", "orders", "TABLE_SCHEM", "", "TABLE_NAME", "orders")) : List.of());
         });
         ResultSet orderColumns = mockResultSet("COLUMN_NAME", "order_id");
         when(databaseMetaData.getColumns(eq("orders"), isNull(), eq("orders"), eq("%"))).thenReturn(orderColumns);
@@ -232,18 +229,15 @@ class MCPJdbcMetadataLoaderTest extends AbstractMCPJdbcMetadataLoaderTest {
     
     @Test
     void assertLoadWithoutSystemSchemaSequence() throws SQLException {
-        Connection connection = createConnectionWithMetadata("PostgreSQL", List.of(), List.of(), Map.of(), Map.of(),
-                List.of(Map.of("SEQUENCE_SCHEMA", "PG_CATALOG", "SEQUENCE_NAME", "order_seq")));
+        Connection connection = createConnectionWithMetadata("PostgreSQL", List.of(), List.of(), Map.of(), Map.of(), List.of(Map.of("SEQUENCE_SCHEMA", "PG_CATALOG", "SEQUENCE_NAME", "order_seq")));
         RuntimeDatabaseConfiguration runtimeDatabaseConfiguration = createMockRuntimeDatabaseConfiguration(connection);
-        MCPMetadataSnapshot actual = load(Map.of("logic_db", runtimeDatabaseConfiguration), List.of("PostgreSQL"),
-                Map.of("PostgreSQL", List.of("pg_catalog"))).findSnapshot("logic_db").orElseThrow();
+        MCPMetadataSnapshot actual = load(Map.of("logic_db", runtimeDatabaseConfiguration), List.of("PostgreSQL"), Map.of("PostgreSQL", List.of("pg_catalog"))).findSnapshot("logic_db").orElseThrow();
         assertFalse(containsMetadata(actual, SupportedMCPMetadataObjectType.SEQUENCE, "order_seq"));
     }
     
     @Test
     void assertLoadWithoutEmptySequenceName() throws SQLException {
-        Connection connection = createConnectionWithMetadata("PostgreSQL", List.of(), List.of(), Map.of(), Map.of(),
-                List.of(Map.of("SEQUENCE_SCHEMA", "public", "SEQUENCE_NAME", "")));
+        Connection connection = createConnectionWithMetadata("PostgreSQL", List.of(), List.of(), Map.of(), Map.of(), List.of(Map.of("SEQUENCE_SCHEMA", "public", "SEQUENCE_NAME", "")));
         RuntimeDatabaseConfiguration runtimeDatabaseConfiguration = createMockRuntimeDatabaseConfiguration(connection);
         MCPMetadataSnapshot actual = load(Map.of("logic_db", runtimeDatabaseConfiguration)).findSnapshot("logic_db").orElseThrow();
         assertFalse(containsMetadata(actual, SupportedMCPMetadataObjectType.SEQUENCE, ""));
@@ -253,8 +247,7 @@ class MCPJdbcMetadataLoaderTest extends AbstractMCPJdbcMetadataLoaderTest {
     void assertLoadWithWhitespaceInSequenceName() throws SQLException {
         Connection connection = createConnectionWithSequenceMetadata("PostgreSQL", "public", " order_seq ");
         RuntimeDatabaseConfiguration runtimeDatabaseConfiguration = createMockRuntimeDatabaseConfiguration(connection);
-        MCPSequenceMetadata actual = load(Map.of("logic_db", runtimeDatabaseConfiguration)).findSnapshot("logic_db").orElseThrow()
-                .getSequences("public").iterator().next();
+        MCPSequenceMetadata actual = load(Map.of("logic_db", runtimeDatabaseConfiguration)).findSnapshot("logic_db").orElseThrow().getSequences("public").iterator().next();
         assertThat(actual.getSchema(), is("public"));
         assertThat(actual.getSequence(), is(" order_seq "));
     }
@@ -272,8 +265,7 @@ class MCPJdbcMetadataLoaderTest extends AbstractMCPJdbcMetadataLoaderTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("loadSequenceDatabaseArguments")
-    void assertLoadWithDialectSequenceMetadata(final String name, final String databaseType, final String sequenceSchema,
-                                               final String sequenceName) throws SQLException {
+    void assertLoadWithDialectSequenceMetadata(final String name, final String databaseType, final String sequenceSchema, final String sequenceName) throws SQLException {
         String jdbcUrl = "jdbc:mock:sequence:" + name.replace(' ', '-');
         Driver mockDriver = new MockDriver(jdbcUrl, createConnectionWithSequenceMetadata(databaseType, sequenceSchema, sequenceName));
         try (MockDriverRegistration ignored = MockDriverRegistration.register(mockDriver)) {
@@ -326,8 +318,7 @@ class MCPJdbcMetadataLoaderTest extends AbstractMCPJdbcMetadataLoaderTest {
                 Map.of("TABLE_NAME", "orders", "COLUMN_NAME", "order_id", "ORDINAL_POSITION", 1,
                         "DATA_TYPE", Types.BIGINT, "TYPE_NAME", "BIGINT", "NULLABLE", DatabaseMetaData.columnNoNulls)));
         when(databaseMetaData.getColumns(eq("orders"), isNull(), eq("orders"), eq("%"))).thenReturn(columns);
-        List<MCPColumnMetadata> actual = loadColumns(createMockRuntimeDatabaseConfiguration(connection), "logic_db", "orders",
-                Map.of("MySQL", DialectSchemaSemantics.DATABASE_AS_SCHEMA));
+        List<MCPColumnMetadata> actual = loadColumns(createMockRuntimeDatabaseConfiguration(connection), "logic_db", "orders", Map.of("MySQL", DialectSchemaSemantics.DATABASE_AS_SCHEMA));
         assertThat(actual.stream().map(MCPColumnMetadata::getName).toList(), is(List.of("order_id")));
     }
     
@@ -343,8 +334,7 @@ class MCPJdbcMetadataLoaderTest extends AbstractMCPJdbcMetadataLoaderTest {
                         "DATA_TYPE", Types.BIGINT, "TYPE_NAME", "BIGINT", "NULLABLE", DatabaseMetaData.columnNoNulls)));
         when(databaseMetaData.getColumns(eq("logic_db"), isNull(), eq("orders"), eq("%"))).thenReturn(emptyColumns);
         when(databaseMetaData.getColumns(isNull(), isNull(), eq("orders"), eq("%"))).thenReturn(fallbackColumns);
-        List<MCPColumnMetadata> actual = loadColumns(createMockRuntimeDatabaseConfiguration(connection), "logic_db", "orders",
-                Map.of("MySQL", DialectSchemaSemantics.DATABASE_AS_SCHEMA));
+        List<MCPColumnMetadata> actual = loadColumns(createMockRuntimeDatabaseConfiguration(connection), "logic_db", "orders", Map.of("MySQL", DialectSchemaSemantics.DATABASE_AS_SCHEMA));
         assertThat(actual.stream().map(MCPColumnMetadata::getName).toList(), is(List.of("order_id")));
     }
     
@@ -383,8 +373,7 @@ class MCPJdbcMetadataLoaderTest extends AbstractMCPJdbcMetadataLoaderTest {
                 Map.of("TABLE_NAME", "orders", "COLUMN_NAME", "order_id", "ORDINAL_POSITION", 1,
                         "DATA_TYPE", Types.BIGINT, "TYPE_NAME", "BIGINT", "NULLABLE", DatabaseMetaData.columnNoNulls)));
         when(databaseMetaData.getColumns(eq("orders"), isNull(), eq("%"), eq("%"))).thenReturn(columns);
-        List<MCPColumnMetadata> actual = loadSchemaColumns(createMockRuntimeDatabaseConfiguration(connection), "logic_db",
-                Map.of("MySQL", DialectSchemaSemantics.DATABASE_AS_SCHEMA));
+        List<MCPColumnMetadata> actual = loadSchemaColumns(createMockRuntimeDatabaseConfiguration(connection), "logic_db", Map.of("MySQL", DialectSchemaSemantics.DATABASE_AS_SCHEMA));
         assertThat(actual.stream().map(MCPColumnMetadata::getName).toList(), is(List.of("order_id")));
     }
     
@@ -426,16 +415,14 @@ class MCPJdbcMetadataLoaderTest extends AbstractMCPJdbcMetadataLoaderTest {
                 Map.of("INDEX_NAME", "PRIMARY", "TYPE", DatabaseMetaData.tableIndexOther, "NON_UNIQUE", false,
                         "ORDINAL_POSITION", 1, "COLUMN_NAME", "order_id")));
         when(databaseMetaData.getIndexInfo(eq("orders"), isNull(), eq("orders"), eq(false), eq(false))).thenReturn(indexes);
-        List<ShardingSphereIndex> actual = loadIndexes(createMockRuntimeDatabaseConfiguration(connection), "logic_db", "orders",
-                Map.of("MySQL", DialectSchemaSemantics.DATABASE_AS_SCHEMA));
+        List<ShardingSphereIndex> actual = loadIndexes(createMockRuntimeDatabaseConfiguration(connection), "logic_db", "orders", Map.of("MySQL", DialectSchemaSemantics.DATABASE_AS_SCHEMA));
         assertThat(actual.stream().map(ShardingSphereIndex::getName).toList(), is(List.of("PRIMARY")));
     }
     
     @Test
     void assertLoadIndexesWithoutMetadataSupport() throws SQLException {
         Connection connection = createMetadataDetailConnection();
-        when(connection.getMetaData().getIndexInfo(isNull(), eq("PUBLIC"), eq("orders"), eq(false), eq(false)))
-                .thenThrow(new SQLFeatureNotSupportedException("unsupported"));
+        when(connection.getMetaData().getIndexInfo(isNull(), eq("PUBLIC"), eq("orders"), eq(false), eq(false))).thenThrow(new SQLFeatureNotSupportedException("unsupported"));
         assertTrue(loadIndexes(createMockRuntimeDatabaseConfiguration(connection), "PUBLIC", "orders").isEmpty());
     }
     
@@ -453,8 +440,7 @@ class MCPJdbcMetadataLoaderTest extends AbstractMCPJdbcMetadataLoaderTest {
     }
     
     private RuntimeDatabaseProfile createDatabaseProfile() {
-        return new RuntimeDatabaseProfile("logic_db", "Firebird", "", TransactionCapability.LOCAL_WITH_SAVEPOINT,
-                new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet()));
+        return new RuntimeDatabaseProfile("logic_db", "Firebird", "", TransactionCapability.LOCAL_WITH_SAVEPOINT, new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet()));
     }
     
     private Connection createMetadataDetailConnection() throws SQLException {

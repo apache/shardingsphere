@@ -118,8 +118,7 @@ public final class MySQLLoadDataStatementAssert {
     private static void assertColumnSeparator(final SQLCaseAssertContext assertContext, final MySQLLoadDataStatement actual, final MySQLLoadDataStatementTestCase expected) {
         if (null != expected.getColumnSeparator()) {
             assertNotNull(actual.getColumnSeparator().orElse(null), assertContext.getText("Column separator should not be null"));
-            assertThat(assertContext.getText("Column separator value does not match: "), actual.getColumnSeparator().get().getValue(),
-                    is(expected.getColumnSeparator().getValue()));
+            assertThat(assertContext.getText("Column separator value does not match: "), actual.getColumnSeparator().get().getValue(), is(expected.getColumnSeparator().getValue()));
             SQLSegmentAssert.assertIs(assertContext, actual.getColumnSeparator().get(), expected.getColumnSeparator());
         }
     }
@@ -127,8 +126,7 @@ public final class MySQLLoadDataStatementAssert {
     private static void assertLineDelimiter(final SQLCaseAssertContext assertContext, final MySQLLoadDataStatement actual, final MySQLLoadDataStatementTestCase expected) {
         if (null != expected.getLineDelimiter()) {
             assertNotNull(actual.getLineDelimiter().orElse(null), assertContext.getText("Line delimiter should not be null"));
-            assertThat(assertContext.getText("Line delimiter value does not match: "), actual.getLineDelimiter().get().getValue(),
-                    is(expected.getLineDelimiter().getValue()));
+            assertThat(assertContext.getText("Line delimiter value does not match: "), actual.getLineDelimiter().get().getValue(), is(expected.getLineDelimiter().getValue()));
             SQLSegmentAssert.assertIs(assertContext, actual.getLineDelimiter().get(), expected.getLineDelimiter());
         }
     }

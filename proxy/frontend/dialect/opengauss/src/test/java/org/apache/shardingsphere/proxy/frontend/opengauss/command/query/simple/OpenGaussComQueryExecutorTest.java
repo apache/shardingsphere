@@ -114,8 +114,7 @@ class OpenGaussComQueryExecutorTest {
         assertThat(actualPacketList.size(), is(1));
         PostgreSQLRowDescriptionPacket actualPacket = (PostgreSQLRowDescriptionPacket) actualPacketList.iterator().next();
         assertThat(queryExecutor.getResponseType(), is(ResponseType.QUERY));
-        Collection<?> columnDescriptions = (Collection<?>) Plugins.getMemberAccessor()
-                .get(PostgreSQLRowDescriptionPacket.class.getDeclaredField("columnDescriptions"), actualPacket);
+        Collection<?> columnDescriptions = (Collection<?>) Plugins.getMemberAccessor().get(PostgreSQLRowDescriptionPacket.class.getDeclaredField("columnDescriptions"), actualPacket);
         List<?> actualColumns = new LinkedList<>(columnDescriptions);
         PostgreSQLColumnDescription actualColumn = (PostgreSQLColumnDescription) actualColumns.get(0);
         assertThat(actualColumn.getColumnName(), is("label"));

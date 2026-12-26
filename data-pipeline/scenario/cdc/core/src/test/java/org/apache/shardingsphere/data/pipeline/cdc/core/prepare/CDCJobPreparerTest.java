@@ -178,8 +178,7 @@ class CDCJobPreparerTest {
     }
     
     private DumperCommonContext createDumperCommonContext(final PipelineDataSourceConfiguration dataSourceConfig) {
-        Map<ShardingSphereIdentifier, ShardingSphereIdentifier> tableNameMap = Collections.singletonMap(new ShardingSphereIdentifier("actual_table_0"),
-                new ShardingSphereIdentifier("logic_table_0"));
+        Map<ShardingSphereIdentifier, ShardingSphereIdentifier> tableNameMap = Collections.singletonMap(new ShardingSphereIdentifier("actual_table_0"), new ShardingSphereIdentifier("logic_table_0"));
         return new DumperCommonContext("ds_0", dataSourceConfig, new ActualAndLogicTableNameMapper(tableNameMap),
                 new TableAndSchemaNameMapper(Collections.singletonMap("logic_table_0", "logic_schema")));
     }

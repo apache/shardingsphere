@@ -120,8 +120,7 @@ public final class InventoryDumper extends AbstractPipelineLifecycleRunnable imp
         IngestPosition initialPosition = dumperContext.getCommonContext().getPosition();
         log.info("Dump by calculator start, dataSource={}, table={}, initialPosition={}", dumperContext.getCommonContext().getDataSourceName(), table, initialPosition);
         List<String> columnNames = dumperContext.getQueryColumnNames();
-        TableInventoryCalculateParameter calculateParam = new TableInventoryCalculateParameter(dataSource, table,
-                columnNames, dumperContext.getUniqueKeyColumns(), QueryType.RANGE_QUERY, null);
+        TableInventoryCalculateParameter calculateParam = new TableInventoryCalculateParameter(dataSource, table, columnNames, dumperContext.getUniqueKeyColumns(), QueryType.RANGE_QUERY, null);
         Range<?> range = Range.closed(((UniqueKeyIngestPosition<?>) initialPosition).getLowerBound(), ((UniqueKeyIngestPosition<?>) initialPosition).getUpperBound());
         calculateParam.setRange(range);
         RecordTableInventoryDumpCalculator dumpCalculator = new RecordTableInventoryDumpCalculator(dumperContext.getBatchSize());

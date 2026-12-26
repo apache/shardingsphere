@@ -58,10 +58,7 @@ class ShardingCreateProcedureSupportedCheckerTest {
     
     @Test
     void assertCheck() {
-        SelectStatement selectStatement = SelectStatement.builder()
-                .databaseType(databaseType)
-                .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("bar_tbl"))))
-                .build();
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("bar_tbl")))).build();
         CreateTableStatement createTableStatement = mock(CreateTableStatement.class);
         when(createTableStatement.getTable()).thenReturn(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_tbl"))));
         ValidStatementSegment validStatementSegment = new ValidStatementSegment(0, 0);
@@ -84,10 +81,7 @@ class ShardingCreateProcedureSupportedCheckerTest {
     
     @Test
     void assertCheckWithShardingTable() {
-        SelectStatement selectStatement = SelectStatement.builder()
-                .databaseType(databaseType)
-                .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_tbl"))))
-                .build();
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_tbl")))).build();
         ValidStatementSegment validStatementSegment = new ValidStatementSegment(0, 0);
         validStatementSegment.setSqlStatement(selectStatement);
         RoutineBodySegment routineBody = new RoutineBodySegment(0, 0);
@@ -97,16 +91,12 @@ class ShardingCreateProcedureSupportedCheckerTest {
         CreateDatabaseObjectStatementContext sqlStatementContext = new CreateDatabaseObjectStatementContext(sqlStatement, "foo_db", mock(ShardingSphereMetaData.class));
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
         when(rule.isShardingTable("foo_tbl")).thenReturn(true);
-        assertThrows(UnsupportedShardingOperationException.class,
-                () -> new ShardingCreateProcedureSupportedChecker().check(rule, database, mock(), sqlStatementContext));
+        assertThrows(UnsupportedShardingOperationException.class, () -> new ShardingCreateProcedureSupportedChecker().check(rule, database, mock(), sqlStatementContext));
     }
     
     @Test
     void assertCheckWithNoSuchTable() {
-        SelectStatement selectStatement = SelectStatement.builder()
-                .databaseType(databaseType)
-                .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_tbl"))))
-                .build();
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_tbl")))).build();
         ValidStatementSegment validStatementSegment = new ValidStatementSegment(0, 0);
         validStatementSegment.setSqlStatement(selectStatement);
         RoutineBodySegment routineBody = new RoutineBodySegment(0, 0);
@@ -115,8 +105,7 @@ class ShardingCreateProcedureSupportedCheckerTest {
         when(sqlStatement.getRoutineBody()).thenReturn(Optional.of(routineBody));
         CreateDatabaseObjectStatementContext sqlStatementContext = new CreateDatabaseObjectStatementContext(sqlStatement, "foo_db", mock(ShardingSphereMetaData.class));
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        assertThrows(NoSuchTableException.class,
-                () -> new ShardingCreateProcedureSupportedChecker().check(rule, database, mock(), sqlStatementContext));
+        assertThrows(NoSuchTableException.class, () -> new ShardingCreateProcedureSupportedChecker().check(rule, database, mock(), sqlStatementContext));
     }
     
     @Test

@@ -115,9 +115,7 @@ public final class EmbedTestingServer {
         Builder builder = CuratorFrameworkFactory.builder();
         int retryIntervalMilliseconds = 500;
         int maxRetries = 3;
-        builder.connectString(getConnectionString())
-                .retryPolicy(new ExponentialBackoffRetry(retryIntervalMilliseconds, maxRetries, retryIntervalMilliseconds * maxRetries))
-                .namespace("test");
+        builder.connectString(getConnectionString()).retryPolicy(new ExponentialBackoffRetry(retryIntervalMilliseconds, maxRetries, retryIntervalMilliseconds * maxRetries)).namespace("test");
         builder.sessionTimeoutMs(60 * 1000);
         builder.connectionTimeoutMs(500);
         return builder.build();

@@ -84,8 +84,7 @@ public final class OpenGaussIncrementalDumper extends AbstractPipelineLifecycleR
     
     private final AtomicReference<Long> currentCsn = new AtomicReference<>();
     
-    public OpenGaussIncrementalDumper(final IncrementalDumperContext dumperContext, final IngestPosition position,
-                                      final PipelineChannel channel, final PipelineTableMetaDataLoader metaDataLoader) {
+    public OpenGaussIncrementalDumper(final IncrementalDumperContext dumperContext, final IngestPosition position, final PipelineChannel channel, final PipelineTableMetaDataLoader metaDataLoader) {
         this.dumperContext = dumperContext;
         walPosition = new AtomicReference<>((WALPosition) position);
         this.channel = channel;

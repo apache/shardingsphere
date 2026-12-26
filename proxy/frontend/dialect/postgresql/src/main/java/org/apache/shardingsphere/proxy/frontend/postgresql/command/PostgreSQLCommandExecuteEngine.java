@@ -85,8 +85,7 @@ public final class PostgreSQLCommandExecuteEngine implements CommandExecuteEngin
         processSimpleQuery(context, databaseConnectionManager, queryCommandExecutor);
     }
     
-    private void processSimpleQuery(final ChannelHandlerContext context,
-                                    final ProxyDatabaseConnectionManager databaseConnectionManager, final QueryCommandExecutor queryExecutor) throws SQLException {
+    private void processSimpleQuery(final ChannelHandlerContext context, final ProxyDatabaseConnectionManager databaseConnectionManager, final QueryCommandExecutor queryExecutor) throws SQLException {
         if (ResponseType.QUERY == queryExecutor.getResponseType()) {
             long dataRows = writeDataPackets(context, databaseConnectionManager, queryExecutor);
             context.write(new PostgreSQLCommandCompletePacket(PostgreSQLCommand.SELECT.name(), dataRows));

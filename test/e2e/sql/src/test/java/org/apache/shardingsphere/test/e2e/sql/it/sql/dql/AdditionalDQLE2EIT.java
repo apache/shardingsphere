@@ -163,9 +163,7 @@ class AdditionalDQLE2EIT extends BaseDQLE2EIT {
                 actualPreparedStatement.setObject(each.getIndex(), each.getValue());
                 expectedPreparedStatement.setObject(each.getIndex(), each.getValue());
             }
-            try (
-                    ResultSet actualResultSet = actualPreparedStatement.executeQuery();
-                    ResultSet expectedResultSet = expectedPreparedStatement.executeQuery()) {
+            try (ResultSet actualResultSet = actualPreparedStatement.executeQuery(); ResultSet expectedResultSet = expectedPreparedStatement.executeQuery()) {
                 assertResultSet(actualResultSet, expectedResultSet, testParam);
             }
         }
@@ -206,9 +204,7 @@ class AdditionalDQLE2EIT extends BaseDQLE2EIT {
                 Statement expectedStatement = 2 == resultSetTypes.length ? expectedConnection.createStatement(resultSetTypes[0], resultSetTypes[1])
                         : expectedConnection.createStatement(resultSetTypes[0], resultSetTypes[1], resultSetTypes[2])) {
             assertTrue(actualStatement.execute(context.getSQL()) && expectedStatement.execute(context.getSQL()), "Not a query statement.");
-            try (
-                    ResultSet actualResultSet = actualStatement.getResultSet();
-                    ResultSet expectedResultSet = expectedStatement.getResultSet()) {
+            try (ResultSet actualResultSet = actualStatement.getResultSet(); ResultSet expectedResultSet = expectedStatement.getResultSet()) {
                 assertResultSet(actualResultSet, expectedResultSet, testParam);
             }
         }
@@ -226,9 +222,7 @@ class AdditionalDQLE2EIT extends BaseDQLE2EIT {
                 expectedPreparedStatement.setObject(each.getIndex(), each.getValue());
             }
             assertTrue(actualPreparedStatement.execute() && expectedPreparedStatement.execute(), "Not a query statement.");
-            try (
-                    ResultSet actualResultSet = actualPreparedStatement.getResultSet();
-                    ResultSet expectedResultSet = expectedPreparedStatement.getResultSet()) {
+            try (ResultSet actualResultSet = actualPreparedStatement.getResultSet(); ResultSet expectedResultSet = expectedPreparedStatement.getResultSet()) {
                 assertResultSet(actualResultSet, expectedResultSet, testParam);
             }
         }

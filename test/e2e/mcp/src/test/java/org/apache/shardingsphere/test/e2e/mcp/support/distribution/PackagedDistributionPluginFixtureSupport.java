@@ -49,8 +49,7 @@ public final class PackagedDistributionPluginFixtureSupport {
             "shardingsphere-mcp-feature-encrypt", "shardingsphere-mcp-feature-mask", "shardingsphere-mcp-feature-broadcast",
             "shardingsphere-mcp-feature-readwrite-splitting", "shardingsphere-mcp-feature-shadow", "shardingsphere-mcp-feature-sharding");
     
-    private static final List<Class<?>> FIXTURE_PLUGIN_CLASSES = List.of(
-            PluginFixtureHandlerProvider.class, PluginFixturePingToolHandler.class, PluginFixtureStatusResourceHandler.class);
+    private static final List<Class<?>> FIXTURE_PLUGIN_CLASSES = List.of(PluginFixtureHandlerProvider.class, PluginFixturePingToolHandler.class, PluginFixtureStatusResourceHandler.class);
     
     private static final String DESCRIPTOR_CONTENT = """
             resources:

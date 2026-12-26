@@ -65,8 +65,7 @@ public final class MigrateTableExecutor implements DistSQLUpdateExecutor<Migrate
                 () -> new MissingRequiredTargetDatabaseException(targetDatabaseName));
         MigrationJobAPI jobAPI = (MigrationJobAPI) TypedSPILoader.getService(TransmissionJobAPI.class, "MIGRATION");
         PipelineContextKey contextKey = new PipelineContextKey(InstanceType.PROXY);
-        jobAPI.schedule(contextKey, getMigrationSourceTargetEntries(contextKey, sqlStatement,
-                contextManager.getMetaDataContexts().getMetaData().getDatabase(targetDatabaseName)), targetDatabaseName);
+        jobAPI.schedule(contextKey, getMigrationSourceTargetEntries(contextKey, sqlStatement, contextManager.getMetaDataContexts().getMetaData().getDatabase(targetDatabaseName)), targetDatabaseName);
     }
     
     private Collection<MigrationSourceTargetEntry> getMigrationSourceTargetEntries(final PipelineContextKey contextKey, final MigrateTableStatement sqlStatement,

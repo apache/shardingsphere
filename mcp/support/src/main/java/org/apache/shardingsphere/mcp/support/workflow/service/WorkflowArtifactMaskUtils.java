@@ -49,8 +49,7 @@ public final class WorkflowArtifactMaskUtils {
      * @param propertyRequirements property requirements
      * @return masked rule artifact map
      */
-    public static Map<String, Object> createMaskedRuleArtifactMap(final RuleArtifact ruleArtifact, final WorkflowRequest request,
-                                                                  final List<AlgorithmPropertyRequirement> propertyRequirements) {
+    public static Map<String, Object> createMaskedRuleArtifactMap(final RuleArtifact ruleArtifact, final WorkflowRequest request, final List<AlgorithmPropertyRequirement> propertyRequirements) {
         Map<String, Object> result = new LinkedHashMap<>(4, 1F);
         result.put(WorkflowFieldNames.OPERATION_TYPE, ruleArtifact.getOperationType());
         result.put("sql", maskSensitiveSql(ruleArtifact.getSql(), request, propertyRequirements));
@@ -140,7 +139,7 @@ public final class WorkflowArtifactMaskUtils {
     
     private static String createRedactedCategory(final String redactedProperty) {
         int separatorIndex = redactedProperty.indexOf('.');
-        return 0 > separatorIndex ? redactedProperty : redactedProperty.substring(separatorIndex + 1);
+        return separatorIndex < 0 ? redactedProperty : redactedProperty.substring(separatorIndex + 1);
     }
     
     private static Set<String> collectSecretValues(final WorkflowRequest request, final List<AlgorithmPropertyRequirement> propertyRequirements) {
@@ -170,8 +169,7 @@ public final class WorkflowArtifactMaskUtils {
                 result.add(each.getAlgorithmRole() + "." + each.getPropertyKey());
             }
         }
-        request.getSecretReferences().forEach((algorithmRole, references) -> references.keySet().forEach(
-                propertyKey -> result.add(algorithmRole + "." + propertyKey)));
+        request.getSecretReferences().forEach((algorithmRole, references) -> references.keySet().forEach(propertyKey -> result.add(algorithmRole + "." + propertyKey)));
         return result;
     }
     

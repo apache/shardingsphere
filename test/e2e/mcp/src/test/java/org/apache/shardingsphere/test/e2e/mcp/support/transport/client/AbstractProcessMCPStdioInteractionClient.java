@@ -108,19 +108,15 @@ abstract class AbstractProcessMCPStdioInteractionClient extends AbstractMCPInter
     }
     
     @Override
-    protected final Map<String, Object> sendRequest(final String requestId, final String method,
-                                                    final Map<String, Object> params) throws IOException, InterruptedException {
+    protected final Map<String, Object> sendRequest(final String requestId, final String method, final Map<String, Object> params) throws IOException, InterruptedException {
         writeJsonRpcMessage(MCPInteractionProtocolSupport.createJsonRpcRequest(requestId, method, params));
         return readResponse(requestId);
     }
     
     private void initializeSession() throws IOException, InterruptedException {
-        Map<String, Object> initializePayload = sendRequest(INITIALIZE_REQUEST_ID, "initialize",
-                MCPInteractionProtocolSupport.createInitializeRequestParams(getClientName()));
+        Map<String, Object> initializePayload = sendRequest(INITIALIZE_REQUEST_ID, "initialize", MCPInteractionProtocolSupport.createInitializeRequestParams(getClientName()));
         if (MCPInteractionPayloads.hasJsonRpcError(initializePayload)) {
-            throw createRuntimeFailureException("Failed to initialize STDIO MCP session: "
-                    + MCPInteractionPayloads.getJsonRpcErrorPayload(initializePayload).get("message")
-                    + ".");
+            throw createRuntimeFailureException("Failed to initialize STDIO MCP session: " + MCPInteractionPayloads.getJsonRpcErrorPayload(initializePayload).get("message") + ".");
         }
         Map<String, Object> initializeResult = MCPInteractionPayloads.getRequiredJsonRpcResult(initializePayload);
         if (!MCPInteractionProtocolSupport.PROTOCOL_VERSION.equals(initializeResult.get("protocolVersion"))) {
@@ -184,7 +180,7 @@ abstract class AbstractProcessMCPStdioInteractionClient extends AbstractMCPInter
     
     private String readLine(final String requestId, final long deadlineNanos) throws IOException, InterruptedException {
         long remainingNanos = deadlineNanos - System.nanoTime();
-        if (0L >= remainingNanos) {
+        if (remainingNanos <= 0L) {
             throw createResponseTimeoutException(requestId);
         }
         ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
@@ -206,8 +202,7 @@ abstract class AbstractProcessMCPStdioInteractionClient extends AbstractMCPInter
     
     private IllegalStateException createResponseTimeoutException(final String requestId) throws InterruptedException {
         destroyProcess();
-        return createRuntimeFailureException(String.format(
-                "STDIO MCP runtime did not return response `%s` within %d seconds.", requestId, RESPONSE_TIMEOUT_SECONDS));
+        return createRuntimeFailureException(String.format("STDIO MCP runtime did not return response `%s` within %d seconds.", requestId, RESPONSE_TIMEOUT_SECONDS));
     }
     
     private void waitForNormalExit() throws InterruptedException {
@@ -254,8 +249,7 @@ abstract class AbstractProcessMCPStdioInteractionClient extends AbstractMCPInter
     }
     
     private String getProcessFailureMessage() {
-        return stdErrorMessages.stream().filter(each -> each.startsWith("Exception in thread "))
-                .map(this::extractFailureMessage).findFirst().orElse(null);
+        return stdErrorMessages.stream().filter(each -> each.startsWith("Exception in thread ")).map(this::extractFailureMessage).findFirst().orElse(null);
     }
     
     private String extractFailureMessage(final String errorLine) {

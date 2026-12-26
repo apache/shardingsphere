@@ -79,9 +79,7 @@ class KernelProcessorTest {
     void assertGenerateExecutionContextWithMetadataValidationAndSQLLogging() {
         QueryContext queryContext = createQueryContext(false);
         ConfigurationProperties props = createProps(true);
-        try (
-                MockedConstruction<SupportedSQLCheckEngine> mockedCheckEngines = mockConstruction(SupportedSQLCheckEngine.class);
-                MockedStatic<SQLLogger> mockedSQLLogger = mockStatic(SQLLogger.class)) {
+        try (MockedConstruction<SupportedSQLCheckEngine> mockedCheckEngines = mockConstruction(SupportedSQLCheckEngine.class); MockedStatic<SQLLogger> mockedSQLLogger = mockStatic(SQLLogger.class)) {
             ExecutionContext actual = new KernelProcessor().generateExecutionContext(queryContext, new RuleMetaData(Arrays.asList(mockSQLTranslatorRule(), mockAggregatedDataSourceRule())), props);
             assertThat(actual.getExecutionUnits().size(), is(1));
             assertThat(mockedCheckEngines.constructed().size(), is(1));
@@ -94,9 +92,7 @@ class KernelProcessorTest {
     void assertGenerateExecutionContextWithoutMetadataValidationAndSQLLogging() {
         QueryContext queryContext = createQueryContext(true);
         ConfigurationProperties props = createProps(false);
-        try (
-                MockedConstruction<SupportedSQLCheckEngine> mockedCheckEngines = mockConstruction(SupportedSQLCheckEngine.class);
-                MockedStatic<SQLLogger> mockedSQLLogger = mockStatic(SQLLogger.class)) {
+        try (MockedConstruction<SupportedSQLCheckEngine> mockedCheckEngines = mockConstruction(SupportedSQLCheckEngine.class); MockedStatic<SQLLogger> mockedSQLLogger = mockStatic(SQLLogger.class)) {
             ExecutionContext actual = new KernelProcessor().generateExecutionContext(queryContext, new RuleMetaData(Arrays.asList(mockSQLTranslatorRule(), mockAggregatedDataSourceRule())), props);
             assertThat(actual.getExecutionUnits().size(), is(1));
             assertTrue(mockedCheckEngines.constructed().isEmpty());
@@ -121,9 +117,7 @@ class KernelProcessorTest {
     @Test
     void assertGenerateExecutionContextWithTemporaryCreateTableWhenSkipMetadataValidate() {
         QueryContext queryContext = createQueryContext(createTemporaryCreateTableStatement(databaseType), true, databaseType);
-        try (
-                MockedConstruction<SupportedSQLCheckEngine> mockedCheckEngines = mockConstruction(SupportedSQLCheckEngine.class);
-                MockedStatic<SQLLogger> mockedSQLLogger = mockStatic(SQLLogger.class)) {
+        try (MockedConstruction<SupportedSQLCheckEngine> mockedCheckEngines = mockConstruction(SupportedSQLCheckEngine.class); MockedStatic<SQLLogger> mockedSQLLogger = mockStatic(SQLLogger.class)) {
             assertThrows(UnsupportedSQLOperationException.class,
                     () -> new KernelProcessor().generateExecutionContext(queryContext, new RuleMetaData(Arrays.asList(mockSQLTranslatorRule(), mockAggregatedDataSourceRule())), createProps(false)));
             assertTrue(mockedCheckEngines.constructed().isEmpty());
@@ -173,15 +167,10 @@ class KernelProcessorTest {
     }
     
     private CreateTableStatement createTemporaryCreateTableStatement(final DatabaseType databaseType) {
-        return CreateTableStatement.builder()
-                .databaseType(databaseType)
-                .table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order"))))
-                .temporary(true)
-                .build();
+        return CreateTableStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))).temporary(true).build();
     }
     
     private DropTableStatement createTemporaryDropTableStatement(final DatabaseType databaseType) {
-        return new DropTableStatement(databaseType,
-                Collections.singletonList(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))), false, true, false);
+        return new DropTableStatement(databaseType, Collections.singletonList(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))), false, true, false);
     }
 }

@@ -69,8 +69,7 @@ public final class CreateViewStatementAssert {
             SQLSegmentAssert.assertIs(assertContext, each, expectedColumn);
             if (null != expectedColumn.getComment()) {
                 assertTrue(each.getComment().isPresent(), assertContext.getText(String.format("View column `%s` should have comment", expectedColumn.getName())));
-                assertThat(assertContext.getText(String.format("View column `%s` comment assertion error: ", expectedColumn.getName())),
-                        each.getComment().get(), is(expectedColumn.getComment()));
+                assertThat(assertContext.getText(String.format("View column `%s` comment assertion error: ", expectedColumn.getName())), each.getComment().get(), is(expectedColumn.getComment()));
             } else {
                 assertFalse(each.getComment().isPresent(), assertContext.getText(String.format("View column `%s` should not have comment", expectedColumn.getName())));
             }

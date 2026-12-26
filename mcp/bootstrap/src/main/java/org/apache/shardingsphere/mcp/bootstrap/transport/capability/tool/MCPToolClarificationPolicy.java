@@ -198,7 +198,7 @@ final class MCPToolClarificationPolicy {
     private Optional<ArgumentBinding> findArgumentBinding(final String field, final MCPToolDescriptor toolDescriptor, final String formPropertyName, final String inputType,
                                                           final List<?> allowedValues) {
         int separatorIndex = field.indexOf(DOT);
-        if (0 < separatorIndex && separatorIndex < field.length() - 1 && isBindableObjectProperty(toolDescriptor, field.substring(0, separatorIndex), field.substring(separatorIndex + 1))) {
+        if (separatorIndex > 0 && separatorIndex < field.length() - 1 && isBindableObjectProperty(toolDescriptor, field.substring(0, separatorIndex), field.substring(separatorIndex + 1))) {
             return Optional.of(new ArgumentBinding(formPropertyName, field.substring(0, separatorIndex), field.substring(separatorIndex + 1), inputType, allowedValues));
         }
         if (hasArgument(toolDescriptor, field) && !isObjectArgument(toolDescriptor, field)) {

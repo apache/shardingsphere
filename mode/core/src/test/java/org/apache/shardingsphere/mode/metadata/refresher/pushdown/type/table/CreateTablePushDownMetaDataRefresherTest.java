@@ -90,8 +90,7 @@ class CreateTablePushDownMetaDataRefresherTest {
                 .databaseType(databaseType)
                 .table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_Tbl\""))))
                 .build();
-        new CreateTablePushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME,
-                databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        new CreateTablePushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertThat(persistService.getCreatedTableSchemaName(), is(SCHEMA_NAME));
         assertThat(persistService.getCreatedTable().getName(), is("Foo_Tbl"));
     }
@@ -102,10 +101,10 @@ class CreateTablePushDownMetaDataRefresherTest {
         String firstActualTableName = "tbl_0";
         String secondActualTableName = "tbl_1";
         String logicIndexName = "named_index_boundary_case_abcdefghijklmnopqrstuvwxyz_0123456789";
-        DatabaseType postgreSQLDatabaseType = mock(DatabaseType.class);
-        when(postgreSQLDatabaseType.getType()).thenReturn("PostgreSQL");
-        String firstActualIndexName = IndexMetaDataUtils.getActualIndexName(logicIndexName, firstActualTableName, postgreSQLDatabaseType);
-        String secondActualIndexName = IndexMetaDataUtils.getActualIndexName(logicIndexName, secondActualTableName, postgreSQLDatabaseType);
+        DatabaseType postgresqlDatabaseType = mock(DatabaseType.class);
+        when(postgresqlDatabaseType.getType()).thenReturn("PostgreSQL");
+        String firstActualIndexName = IndexMetaDataUtils.getActualIndexName(logicIndexName, firstActualTableName, postgresqlDatabaseType);
+        String secondActualIndexName = IndexMetaDataUtils.getActualIndexName(logicIndexName, secondActualTableName, postgresqlDatabaseType);
         JdbcDataSource dataSource = createDataSource("create_sharding_table_with_truncated_index");
         executeUpdate(dataSource,
                 String.format("CREATE TABLE \"%s\" (\"foo_col\" INT)", firstActualTableName),
@@ -144,9 +143,7 @@ class CreateTablePushDownMetaDataRefresherTest {
     }
     
     private void executeUpdate(final JdbcDataSource dataSource, final String... sqls) throws SQLException {
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             for (String each : sqls) {
                 statement.execute(each);
             }

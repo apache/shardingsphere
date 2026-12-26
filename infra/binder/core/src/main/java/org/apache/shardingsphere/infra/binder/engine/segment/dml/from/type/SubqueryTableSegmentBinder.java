@@ -112,8 +112,7 @@ public final class SubqueryTableSegmentBinder {
         return result;
     }
     
-    private static Multimap<CaseInsensitiveString, TableSegmentBinderContext> createTableBinderContexts(final IdentifierValue subqueryTableName,
-                                                                                                        final TableSegmentBinderContext tableBinderContext) {
+    private static Multimap<CaseInsensitiveString, TableSegmentBinderContext> createTableBinderContexts(final IdentifierValue subqueryTableName, final TableSegmentBinderContext tableBinderContext) {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> result = LinkedHashMultimap.create();
         result.put(CaseInsensitiveString.of(subqueryTableName.getValue()), tableBinderContext);
         return result;

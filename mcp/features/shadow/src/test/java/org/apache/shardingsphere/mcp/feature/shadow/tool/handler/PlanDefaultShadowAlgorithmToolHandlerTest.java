@@ -57,11 +57,9 @@ class PlanDefaultShadowAlgorithmToolHandlerTest {
                 MockedConstruction<ShadowWorkflowPlanningService> mocked = mockConstruction(ShadowWorkflowPlanningService.class,
                         (mock, context) -> when(mock.planDefaultAlgorithm(any(), any(), any())).thenReturn(createSnapshot()))) {
             WorkflowContextFixture fixture = createWorkflowContextFixture();
-            MCPSuccessPayload actual = new PlanDefaultShadowAlgorithmToolHandler()
-                    .handle(fixture.requestContext, Map.of("database", "logic_db", "algorithm_type", "SQL_HINT"));
+            MCPSuccessPayload actual = new PlanDefaultShadowAlgorithmToolHandler().handle(fixture.requestContext, Map.of("database", "logic_db", "algorithm_type", "SQL_HINT"));
             ArgumentCaptor<ShadowDefaultAlgorithmWorkflowRequest> requestCaptor = ArgumentCaptor.forClass(ShadowDefaultAlgorithmWorkflowRequest.class);
-            verify(mocked.constructed().getFirst()).planDefaultAlgorithm(
-                    eq(fixture.workflowSessionContext), eq(fixture.queryFacade), requestCaptor.capture());
+            verify(mocked.constructed().getFirst()).planDefaultAlgorithm(eq(fixture.workflowSessionContext), eq(fixture.queryFacade), requestCaptor.capture());
             assertThat(requestCaptor.getValue().getAlgorithmType(), is("SQL_HINT"));
             assertThat(actual.toPayload().get("workflow_kind"), is("shadow.default"));
         }
@@ -93,7 +91,6 @@ class PlanDefaultShadowAlgorithmToolHandlerTest {
         return new WorkflowContextFixture(result, workflowSessionContext, queryFacade);
     }
     
-    private record WorkflowContextFixture(MCPFeatureRequestContext requestContext, WorkflowSessionContext workflowSessionContext,
-                                          MCPFeatureQueryFacade queryFacade) {
+    private record WorkflowContextFixture(MCPFeatureRequestContext requestContext, WorkflowSessionContext workflowSessionContext, MCPFeatureQueryFacade queryFacade) {
     }
 }

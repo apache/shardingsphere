@@ -181,8 +181,7 @@ class AssignmentSegmentBinderTest {
         ColumnAssignmentSegment assignment = new ColumnAssignmentSegment(0, 0, Collections.singletonList(columnSegment), new LiteralExpressionSegment(0, 0, 1));
         SetAssignmentSegment segment = new SetAssignmentSegment(0, 0, Collections.singletonList(assignment));
         SQLStatementBinderContext binderContext = createBinderContext();
-        assertThrows(ColumnNotFoundException.class,
-                () -> AssignmentSegmentBinder.bind(segment, binderContext, LinkedHashMultimap.create(), LinkedHashMultimap.create()));
+        assertThrows(ColumnNotFoundException.class, () -> AssignmentSegmentBinder.bind(segment, binderContext, LinkedHashMultimap.create(), LinkedHashMultimap.create()));
     }
     
     @Test
@@ -200,8 +199,7 @@ class AssignmentSegmentBinderTest {
         ColumnSegment boundColumn = new ColumnSegment(0, 0, new IdentifierValue("order_id"));
         boundColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_db")),
                 new IdentifierValue("t_order"), new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
-        result.put(CaseInsensitiveString.of("t_order"),
-                new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(boundColumn)), TableSourceType.PHYSICAL_TABLE));
+        result.put(CaseInsensitiveString.of("t_order"), new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(boundColumn)), TableSourceType.PHYSICAL_TABLE));
         return result;
     }
     

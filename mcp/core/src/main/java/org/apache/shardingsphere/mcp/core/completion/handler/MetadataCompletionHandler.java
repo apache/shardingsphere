@@ -68,12 +68,10 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
         Collection<String> missingContextArguments = createMissingContextArguments(target, contextArguments);
         MetadataCompletionTarget nearestTarget = missingContextArguments.isEmpty() ? target : MetadataCompletionTarget.from(missingContextArguments.iterator().next());
         String nearestResourceUri = createNearestResourceUri(nearestTarget, contextArguments);
-        return new MCPCompletionHandlerResult(
-                completeMetadata(handlerContext, target, contextArguments), inferredContextArguments, missingContextArguments, nearestResourceUri);
+        return new MCPCompletionHandlerResult(completeMetadata(handlerContext, target, contextArguments), inferredContextArguments, missingContextArguments, nearestResourceUri);
     }
     
-    private Map<String, Object> applyContextDefaults(final MCPFeatureRequestContext handlerContext, final MetadataCompletionTarget target,
-                                                     final Map<String, String> contextArguments) {
+    private Map<String, Object> applyContextDefaults(final MCPFeatureRequestContext handlerContext, final MetadataCompletionTarget target, final Map<String, String> contextArguments) {
         Map<String, Object> result = new LinkedHashMap<>(2, 1F);
         result.putAll(applySingleDatabaseDefault(handlerContext, target, contextArguments));
         mergeInferredContextArguments(contextArguments, result);
@@ -82,8 +80,7 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
         return result;
     }
     
-    private Map<String, Object> applySingleDatabaseDefault(final MCPFeatureRequestContext handlerContext, final MetadataCompletionTarget target,
-                                                           final Map<String, String> contextArguments) {
+    private Map<String, Object> applySingleDatabaseDefault(final MCPFeatureRequestContext handlerContext, final MetadataCompletionTarget target, final Map<String, String> contextArguments) {
         if (!target.requires("database") || !Objects.toString(contextArguments.get("database"), "").isEmpty()) {
             return Map.of();
         }
@@ -95,10 +92,8 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
         return database.isEmpty() ? Map.of() : Map.of("database", database);
     }
     
-    private Map<String, Object> applySingleSchemaDefault(final MCPFeatureRequestContext handlerContext, final MetadataCompletionTarget target,
-                                                         final Map<String, String> contextArguments) {
-        if (!target.requires("schema") || !Objects.toString(contextArguments.get("schema"), "").isEmpty()
-                || Objects.toString(contextArguments.get("database"), "").isEmpty()) {
+    private Map<String, Object> applySingleSchemaDefault(final MCPFeatureRequestContext handlerContext, final MetadataCompletionTarget target, final Map<String, String> contextArguments) {
+        if (!target.requires("schema") || !Objects.toString(contextArguments.get("schema"), "").isEmpty() || Objects.toString(contextArguments.get("database"), "").isEmpty()) {
             return Map.of();
         }
         List<ShardingSphereSchema> schemas = handlerContext.getMetadataQueryFacade().querySchemas(contextArguments.get("database"));
@@ -113,8 +108,7 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
         }
     }
     
-    private Collection<MCPCompletionCandidate> completeMetadata(final MCPFeatureRequestContext handlerContext, final MetadataCompletionTarget target,
-                                                                final Map<String, String> contextArguments) {
+    private Collection<MCPCompletionCandidate> completeMetadata(final MCPFeatureRequestContext handlerContext, final MetadataCompletionTarget target, final Map<String, String> contextArguments) {
         return switch (target) {
             case DATABASE -> completeDatabases(handlerContext);
             case SCHEMA -> completeSchemas(handlerContext, contextArguments);

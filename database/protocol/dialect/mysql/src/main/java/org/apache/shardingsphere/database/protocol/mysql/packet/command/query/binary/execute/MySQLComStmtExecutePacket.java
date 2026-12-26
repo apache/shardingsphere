@@ -112,9 +112,7 @@ public final class MySQLComStmtExecutePacket extends MySQLCommandPacket {
             MySQLPreparedStatementParameterType parameter = paramTypes.get(paramIndex);
             MySQLBinaryColumnType parameterType = parameter.getColumnType();
             MySQLBinaryProtocolValue binaryProtocolValue = MySQLBinaryProtocolValueFactory.getBinaryProtocolValue(parameterType);
-            Object value = nullBitmap.isNullParameter(paramIndex)
-                    ? null
-                    : readParameterValue(binaryProtocolValue, parameterColumnTypes, paramIndex, parameterType, parameter.getUnsignedFlag());
+            Object value = nullBitmap.isNullParameter(paramIndex) ? null : readParameterValue(binaryProtocolValue, parameterColumnTypes, paramIndex, parameterType, parameter.getUnsignedFlag());
             value = decodeStringParameterValue(parameterColumnTypes, paramIndex, parameterType, value);
             result.add(value);
         }
@@ -126,7 +124,7 @@ public final class MySQLComStmtExecutePacket extends MySQLCommandPacket {
         if (isStringParameterType(parameterType) && isBinaryColumnType(parameterColumnTypes, paramIndex)) {
             return payload.readStringLenencByBytes();
         }
-        Object result = binaryProtocolValue.read(payload, (unsignedFlag & UNSIGNED_FLAG) == UNSIGNED_FLAG);
+        Object result = binaryProtocolValue.read(payload, UNSIGNED_FLAG == (unsignedFlag & UNSIGNED_FLAG));
         return isDateParameter(parameterColumnTypes, paramIndex, parameterType) && result instanceof Timestamp ? new Date(((Timestamp) result).getTime()) : result;
     }
     

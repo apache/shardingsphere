@@ -60,7 +60,7 @@ public final class ShowDefaultShardingStrategyExecutor implements DistSQLQueryEx
             return new LocalDataQueryResultRow(defaultType, "", "", "", "", "");
         }
         ShardingStrategyType strategyType = ShardingStrategyType.getValueOf(strategyConfig);
-        if (strategyType == ShardingStrategyType.NONE) {
+        if (ShardingStrategyType.NONE == strategyType) {
             return new LocalDataQueryResultRow(defaultType, "NONE", "", "", "", "");
         }
         AlgorithmConfiguration algorithmConfig = ruleConfig.getShardingAlgorithms().get(strategyConfig.getShardingAlgorithmName());

@@ -42,9 +42,7 @@ public final class TransactionReadOperationTestCase extends BaseTransactionTestC
     @Override
     protected void executeTest(final TransactionContainerComposer containerComposer) throws SQLException {
         assertStandardReadInTransactionTestCase();
-        try (
-                Connection connection = getDataSource().getConnection();
-                Connection queryConnection = getDataSource().getConnection()) {
+        try (Connection connection = getDataSource().getConnection(); Connection queryConnection = getDataSource().getConnection()) {
             connection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
             queryConnection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
             assertEmptyBeginAndCommit(connection);

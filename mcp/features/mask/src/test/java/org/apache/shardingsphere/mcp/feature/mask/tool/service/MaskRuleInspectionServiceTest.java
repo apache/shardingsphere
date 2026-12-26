@@ -39,8 +39,7 @@ class MaskRuleInspectionServiceTest {
     @Test
     void assertQueryMaskRulesForDatabase() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
-        when(queryFacade.query("logic_db", "SHOW MASK RULES FROM logic_db"))
-                .thenReturn(List.of(Map.of("column", "phone", "algorithm_type", "MASK_FROM_X_TO_Y", "algorithm_props", "from-x=4")));
+        when(queryFacade.query("logic_db", "SHOW MASK RULES FROM logic_db")).thenReturn(List.of(Map.of("column", "phone", "algorithm_type", "MASK_FROM_X_TO_Y", "algorithm_props", "from-x=4")));
         List<Map<String, Object>> actual = service.queryMaskRules(queryFacade, "logic_db");
         assertThat(actual.size(), is(1));
         assertThat(actual.getFirst().get("column"), is("phone"));
@@ -51,8 +50,7 @@ class MaskRuleInspectionServiceTest {
     @Test
     void assertQueryMaskRules() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
-        when(queryFacade.query("logic_db", "SHOW MASK RULE orders FROM logic_db"))
-                .thenReturn(List.of(Map.of("column", "phone", "algorithm_type", "MD5")));
+        when(queryFacade.query("logic_db", "SHOW MASK RULE orders FROM logic_db")).thenReturn(List.of(Map.of("column", "phone", "algorithm_type", "MD5")));
         List<Map<String, Object>> actual = service.queryMaskRules(queryFacade, "logic_db", "orders");
         assertThat(actual.getFirst().get("column"), is("phone"));
     }
@@ -60,8 +58,7 @@ class MaskRuleInspectionServiceTest {
     @Test
     void assertQueryMaskRulesQuotesUnicodeNames() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
-        when(queryFacade.query("逻辑库", "SHOW MASK RULE `订单` FROM `逻辑库`"))
-                .thenReturn(List.of(Map.of("column", "phone", "algorithm_type", "MD5")));
+        when(queryFacade.query("逻辑库", "SHOW MASK RULE `订单` FROM `逻辑库`")).thenReturn(List.of(Map.of("column", "phone", "algorithm_type", "MD5")));
         List<Map<String, Object>> actual = service.queryMaskRules(queryFacade, "逻辑库", "订单");
         assertThat(actual.getFirst().get("column"), is("phone"));
     }
@@ -89,8 +86,7 @@ class MaskRuleInspectionServiceTest {
     @Test
     void assertQueryMaskAlgorithmsWithUnavailableDistSQL() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
-        MCPQueryFailedException expected = new MCPQueryFailedException(
-                "syntax error near 'MASK ALGORITHM PLUGINS'", new SQLSyntaxErrorException("syntax error"));
+        MCPQueryFailedException expected = new MCPQueryFailedException("syntax error near 'MASK ALGORITHM PLUGINS'", new SQLSyntaxErrorException("syntax error"));
         when(queryFacade.queryWithAnyDatabase("SHOW MASK ALGORITHM PLUGINS")).thenThrow(expected);
         MCPQueryFailedException actual = assertThrows(MCPQueryFailedException.class, () -> service.queryMaskAlgorithms(queryFacade));
         assertThat(actual, is(expected));

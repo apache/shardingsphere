@@ -405,7 +405,7 @@ class MySQLBinlogClientTest {
     
     @Test
     void assertMySQLCommandResponseHandlerBranches(final LogCaptureAssertion logCaptureAssertion) throws Exception {
-        final AtomicReference<ChannelInitializer<SocketChannel>> initializer = new AtomicReference<>();
+        AtomicReference<ChannelInitializer<SocketChannel>> initializer = new AtomicReference<>();
         SocketChannel socketChannel = mock(SocketChannel.class, RETURNS_DEEP_STUBS);
         when(socketChannel.pipeline()).thenReturn(pipeline);
         when(channelFuture.channel()).thenReturn(channel);

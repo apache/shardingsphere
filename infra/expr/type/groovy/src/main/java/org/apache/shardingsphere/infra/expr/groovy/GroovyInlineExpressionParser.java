@@ -208,8 +208,8 @@ public final class GroovyInlineExpressionParser implements InlineExpressionParse
         Collection<String> result = new LinkedList<>();
         Object scriptResult = script.run();
         if (scriptResult instanceof Iterable) {
-            for (Object item : (Iterable<?>) scriptResult) {
-                result.add(item.toString());
+            for (Object each : (Iterable<?>) scriptResult) {
+                result.add(each.toString());
             }
         } else {
             result.add(scriptResult.toString());

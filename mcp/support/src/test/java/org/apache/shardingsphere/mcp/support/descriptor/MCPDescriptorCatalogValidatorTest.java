@@ -131,8 +131,7 @@ class MCPDescriptorCatalogValidatorTest {
     
     @Test
     void assertValidateRejectsDuplicatePlanningWorkflowKind() {
-        MCPToolDescriptor firstTool = createToolDescriptor("database_gateway_test_plan_rule", createPlanningToolAnnotations(),
-                createWorkflowPlanOutputSchema(), createPlanningToolMeta("test.rule"));
+        MCPToolDescriptor firstTool = createToolDescriptor("database_gateway_test_plan_rule", createPlanningToolAnnotations(), createWorkflowPlanOutputSchema(), createPlanningToolMeta("test.rule"));
         MCPToolDescriptor secondTool = createToolDescriptor("database_gateway_test_plan_rule_again", createPlanningToolAnnotations(),
                 createWorkflowPlanOutputSchema(), createPlanningToolMeta("test.rule"));
         assertValidationError(createToolRuntimeCatalog(List.of(), List.of(firstTool, secondTool), List.of(
@@ -178,26 +177,22 @@ class MCPDescriptorCatalogValidatorTest {
     
     @Test
     void assertValidateRejectsDestructiveToolWithoutExecutionMode() {
-        assertDestructiveToolValidationError(false, List.of(), false,
-                "Destructive tool `database_gateway_test_tool` must declare execution_mode.");
+        assertDestructiveToolValidationError(false, List.of(), false, "Destructive tool `database_gateway_test_tool` must declare execution_mode.");
     }
     
     @Test
     void assertValidateRejectsDestructiveToolWithOptionalExecutionMode() {
-        assertDestructiveToolValidationError(true, List.of("preview"), false,
-                "Destructive tool `database_gateway_test_tool` execution_mode must be required.");
+        assertDestructiveToolValidationError(true, List.of("preview"), false, "Destructive tool `database_gateway_test_tool` execution_mode must be required.");
     }
     
     @Test
     void assertValidateRejectsDestructiveToolWithoutPreview() {
-        assertDestructiveToolValidationError(true, List.of("review-then-execute"), true,
-                "Destructive tool `database_gateway_test_tool` execution_mode must allow preview.");
+        assertDestructiveToolValidationError(true, List.of("review-then-execute"), true, "Destructive tool `database_gateway_test_tool` execution_mode must allow preview.");
     }
     
     @Test
     void assertValidateRejectsDestructiveToolWithAutoExecute() {
-        assertDestructiveToolValidationError(true, List.of("preview", "auto-execute"), true,
-                "Destructive tool `database_gateway_test_tool` execution_mode must not expose auto-execute.");
+        assertDestructiveToolValidationError(true, List.of("preview", "auto-execute"), true, "Destructive tool `database_gateway_test_tool` execution_mode must not expose auto-execute.");
     }
     
     @ParameterizedTest(name = "{0}")
@@ -319,22 +314,18 @@ class MCPDescriptorCatalogValidatorTest {
         assertThat(actual.getMessage(), is(expectedMessage));
     }
     
-    private void assertDestructiveToolValidationError(final boolean executionModePresent, final List<String> executionModes, final boolean executionModeRequired,
-                                                      final String expectedMessage) {
+    private void assertDestructiveToolValidationError(final boolean executionModePresent, final List<String> executionModes, final boolean executionModeRequired, final String expectedMessage) {
         MCPToolDescriptor descriptor = createExecutionModeTool(true, executionModePresent, executionModes, executionModeRequired);
         assertValidationError(createToolRuntimeCatalog(List.of(), List.of(descriptor), List.of()), expectedMessage);
     }
     
-    private MCPToolDescriptor createExecutionModeTool(final boolean destructive, final boolean executionModePresent, final List<String> executionModes,
-                                                      final boolean executionModeRequired) {
+    private MCPToolDescriptor createExecutionModeTool(final boolean destructive, final boolean executionModePresent, final List<String> executionModes, final boolean executionModeRequired) {
         Map<String, Object> properties = executionModePresent
                 ? Map.of(MCPPayloadFieldNames.EXECUTION_MODE, Map.of("type", "string", "description", "Execution mode.", "enum", executionModes))
                 : Map.of();
         List<String> required = executionModeRequired ? List.of(MCPPayloadFieldNames.EXECUTION_MODE) : List.of();
-        MCPToolAnnotations annotations = MCPToolAnnotations.builder().title("Test Tool").readOnlyHint(false).destructiveHint(destructive)
-                .idempotentHint(false).openWorldHint(true).build();
-        return new MCPToolDescriptor("database_gateway_test_tool", "Test Tool", "Run a test tool.", createInputSchema(properties, required),
-                createOutputSchema(), annotations, Map.of());
+        MCPToolAnnotations annotations = MCPToolAnnotations.builder().title("Test Tool").readOnlyHint(false).destructiveHint(destructive).idempotentHint(false).openWorldHint(true).build();
+        return new MCPToolDescriptor("database_gateway_test_tool", "Test Tool", "Run a test tool.", createInputSchema(properties, required), createOutputSchema(), annotations, Map.of());
     }
     
     private MCPDescriptorCatalog createCatalog(final List<MCPResourceDescriptor> resourceDescriptors, final List<MCPToolDescriptor> toolDescriptors) {

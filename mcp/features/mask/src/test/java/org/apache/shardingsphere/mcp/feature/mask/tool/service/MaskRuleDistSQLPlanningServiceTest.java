@@ -80,8 +80,7 @@ class MaskRuleDistSQLPlanningServiceTest {
     
     @Test
     void assertPlanMaskRuleRejectsLineTerminatorColumn() {
-        MCPInvalidRequestException actualException = assertThrows(MCPInvalidRequestException.class,
-                () -> service.planMaskRule(createRequestWithColumn("bad\ncolumn")));
+        MCPInvalidRequestException actualException = assertThrows(MCPInvalidRequestException.class, () -> service.planMaskRule(createRequestWithColumn("bad\ncolumn")));
         assertThat(actualException.getMessage(), is("column `bad\ncolumn` contains unsupported characters that cannot be rendered as a reviewable SQL identifier."));
     }
     

@@ -36,6 +36,7 @@ import java.util.Map;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 abstract class AbstractHttpProxyWorkflowE2EIT extends AbstractTransportParameterizedE2EIT {
@@ -111,8 +112,8 @@ abstract class AbstractHttpProxyWorkflowE2EIT extends AbstractTransportParameter
     protected final void assertValidationPassed(final Map<String, Object> actualValidationResponse) {
         assertThat(actualValidationResponse.toString(), String.valueOf(actualValidationResponse.get("status")), is("validated"));
         assertThat(actualValidationResponse.toString(), String.valueOf(actualValidationResponse.get("overall_status")), is("passed"));
-        assertThat(actualValidationResponse.toString(), getObjectListOrEmpty(actualValidationResponse.get("issues")).size(), is(0));
-        assertThat(actualValidationResponse.toString(), getObjectListOrEmpty(actualValidationResponse.get("mismatches")).size(), is(0));
+        assertTrue(getObjectListOrEmpty(actualValidationResponse.get("issues")).isEmpty(), actualValidationResponse.toString());
+        assertTrue(getObjectListOrEmpty(actualValidationResponse.get("mismatches")).isEmpty(), actualValidationResponse.toString());
         assertModelFacingPayloadContract(actualValidationResponse);
     }
     

@@ -50,9 +50,7 @@ class GeneralDMLE2EIT extends BaseDMLE2EIT {
         try {
             int actualUpdateCount;
             try (Connection connection = getEnvironmentEngine().getTargetDataSource(context.getAssertion().getTargetDataSourceName()).getConnection()) {
-                actualUpdateCount = SQLExecuteType.LITERAL == context.getSqlExecuteType()
-                        ? executeUpdateForStatement(context, connection)
-                        : executeUpdateForPreparedStatement(context, connection);
+                actualUpdateCount = SQLExecuteType.LITERAL == context.getSqlExecuteType() ? executeUpdateForStatement(context, connection) : executeUpdateForPreparedStatement(context, connection);
             }
             assertDataSet(context, actualUpdateCount, testParam);
         } finally {
@@ -94,9 +92,7 @@ class GeneralDMLE2EIT extends BaseDMLE2EIT {
         try {
             int actualUpdateCount;
             try (Connection connection = getEnvironmentEngine().getTargetDataSource(context.getAssertion().getTargetDataSourceName()).getConnection()) {
-                actualUpdateCount = SQLExecuteType.LITERAL == context.getSqlExecuteType()
-                        ? executeForStatement(context, connection)
-                        : executeForPreparedStatement(context, connection);
+                actualUpdateCount = SQLExecuteType.LITERAL == context.getSqlExecuteType() ? executeForStatement(context, connection) : executeForPreparedStatement(context, connection);
             }
             assertDataSet(context, actualUpdateCount, testParam);
         } finally {

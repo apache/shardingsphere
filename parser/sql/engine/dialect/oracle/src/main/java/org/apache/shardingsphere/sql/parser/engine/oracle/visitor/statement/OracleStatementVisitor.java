@@ -275,7 +275,7 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
             if (enterLineOrBlockComment(sql, state)) {
                 continue;
             }
-            if (!state.inStringLiteral && sql.charAt(state.index) == '?') {
+            if (!state.inStringLiteral && '?' == sql.charAt(state.index)) {
                 state.result++;
             }
             state.index++;
@@ -375,7 +375,7 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
     }
     
     private boolean advanceInOrToggleStringLiteral(final String sql, final ParameterMarkerScanState state) {
-        if (sql.charAt(state.index) != '\'') {
+        if ('\'' != sql.charAt(state.index)) {
             return false;
         }
         if (state.inStringLiteral && state.index + 1 < sql.length() && '\'' == sql.charAt(state.index + 1)) {
@@ -1075,9 +1075,7 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
     @Override
     public final ASTNode visitAggregationFunction(final AggregationFunctionContext ctx) {
         String aggregationType = ctx.aggregationFunctionName().getText();
-        return AggregationType.isAggregationType(aggregationType)
-                ? createAggregationSegment(ctx, aggregationType)
-                : createAggregationFunctionSegment(ctx, aggregationType);
+        return AggregationType.isAggregationType(aggregationType) ? createAggregationSegment(ctx, aggregationType) : createAggregationFunctionSegment(ctx, aggregationType);
     }
     
     @Override
@@ -1124,9 +1122,7 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
         if (null == orderByClause && null == overClause) {
             return Optional.empty();
         }
-        WindowItemSegment result = null == overClause
-                ? new WindowItemSegment(orderByClause.getStart().getStartIndex(), orderByClause.getStop().getStopIndex())
-                : (WindowItemSegment) visit(overClause);
+        WindowItemSegment result = null == overClause ? new WindowItemSegment(orderByClause.getStart().getStartIndex(), orderByClause.getStop().getStopIndex()) : (WindowItemSegment) visit(overClause);
         if (null != orderByClause) {
             result.setOrderBySegment((OrderBySegment) visit(orderByClause));
         }

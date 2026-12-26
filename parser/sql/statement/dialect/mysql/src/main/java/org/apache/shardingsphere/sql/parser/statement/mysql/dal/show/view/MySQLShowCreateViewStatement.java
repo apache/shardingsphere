@@ -41,8 +41,7 @@ public final class MySQLShowCreateViewStatement extends DALStatement {
         if (null == viewName) {
             attributes = new SQLStatementAttributes(new DatabaseSelectRequiredSQLStatementAttribute());
         } else {
-            attributes = new SQLStatementAttributes(new DatabaseSelectRequiredSQLStatementAttribute(),
-                    new ViewInResultSetSQLStatementAttribute(2, viewName.getTableName().getIdentifier().getValue()));
+            attributes = new SQLStatementAttributes(new DatabaseSelectRequiredSQLStatementAttribute(), new ViewInResultSetSQLStatementAttribute(2, viewName.getTableName().getIdentifier().getValue()));
         }
     }
 }

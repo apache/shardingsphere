@@ -149,8 +149,7 @@ class YamlShardingSphereDataSourceFactoryTest {
     void assertCreateDataSourceWithHyphenDatabaseName() {
         IllegalArgumentException actual = assertThrows(IllegalArgumentException.class,
                 () -> YamlShardingSphereDataSourceFactory.createDataSource(new MockedDataSource(), "databaseName: logic-db".getBytes()));
-        assertThat(actual.getMessage(),
-                is("Database name `logic-db` is invalid, the database name should start with a letter and can contain letters, numbers and underscores only."));
+        assertThat(actual.getMessage(), is("Database name `logic-db` is invalid, the database name should start with a letter and can contain letters, numbers and underscores only."));
     }
     
     @SneakyThrows(ReflectiveOperationException.class)

@@ -40,8 +40,7 @@ public final class DockerImageStdioInteractionClient extends AbstractProcessMCPS
         List<String> command = new LinkedList<>();
         command.addAll(List.of("docker", "run", "--rm", "-i", "--add-host=host.docker.internal:host-gateway", "-e", "SHARDINGSPHERE_MCP_TRANSPORT=stdio"));
         if (null != configFile) {
-            command.addAll(List.of("-v", configFile.toAbsolutePath().normalize() + ":" + CONTAINER_CONFIG_FILE + ":ro", "-e",
-                    "SHARDINGSPHERE_MCP_CONFIG=" + CONTAINER_CONFIG_FILE));
+            command.addAll(List.of("-v", configFile.toAbsolutePath().normalize() + ":" + CONTAINER_CONFIG_FILE + ":ro", "-e", "SHARDINGSPHERE_MCP_CONFIG=" + CONTAINER_CONFIG_FILE));
         }
         command.add(imageName);
         return new ProcessBuilder(command);

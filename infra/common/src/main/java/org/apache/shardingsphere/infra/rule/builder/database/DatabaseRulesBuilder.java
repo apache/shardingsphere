@@ -125,8 +125,7 @@ public final class DatabaseRulesBuilder {
         if (!(ruleConfig instanceof DatabaseRuleConfiguration)) {
             return false;
         }
-        return TypedSPILoader.findService(DatabaseRuleConfigurationEmptyChecker.class, ruleConfig.getClass())
-                .map(checker -> checker.isEmpty((DatabaseRuleConfiguration) ruleConfig)).orElse(false);
+        return TypedSPILoader.findService(DatabaseRuleConfigurationEmptyChecker.class, ruleConfig.getClass()).map(optional -> optional.isEmpty((DatabaseRuleConfiguration) ruleConfig)).orElse(false);
     }
     
     @SuppressWarnings("rawtypes")

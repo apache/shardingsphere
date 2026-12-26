@@ -95,8 +95,7 @@ public final class SQLFederationEngine implements AutoCloseable {
      * @param statistics statistics
      */
     @HighFrequencyInvocation
-    public SQLFederationEngine(final String currentDatabaseName, final String currentSchemaName, final ShardingSphereMetaData metaData,
-                               final ShardingSphereStatistics statistics) {
+    public SQLFederationEngine(final String currentDatabaseName, final String currentSchemaName, final ShardingSphereMetaData metaData, final ShardingSphereStatistics statistics) {
         this.metaData = metaData;
         this.currentDatabaseName = currentDatabaseName;
         this.currentSchemaName = currentSchemaName;

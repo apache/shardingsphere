@@ -143,8 +143,7 @@ class DatabaseIdentifierContextFactoryTest {
     @Test
     void assertRefreshWithInsensitivePropsOnlyAffectsMetaDataPolicy() {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
-        DatabaseIdentifierContextFactory.refresh(actual, ORACLE_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA,
-                createConfigurationProperties(MetadataIdentifierCaseSensitivity.INSENSITIVE));
+        DatabaseIdentifierContextFactory.refresh(actual, ORACLE_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, createConfigurationProperties(MetadataIdentifierCaseSensitivity.INSENSITIVE));
         assertThat(actual.normalizeProtocol(IdentifierScope.TABLE, new IdentifierValue("Foo")), is("FOO"));
         assertThat(actual.normalizeStorage(IdentifierScope.TABLE, new IdentifierValue("Foo")), is("foo"));
         assertThat(actual.getMetaDataPolicy(IdentifierScope.TABLE).normalizeForLookup("Foo"), is("foo"));
@@ -184,8 +183,7 @@ class DatabaseIdentifierContextFactoryTest {
     
     @Test
     void assertCreateUsesProtocolRuleForSchemaWhenProtocolSchemaUnavailable() {
-        DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(
-                MYSQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
+        DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(MYSQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
         assertTrue(actual.getMetaDataPolicy(IdentifierScope.SCHEMA).matches("FOO_SCHEMA", "foo_schema", QuoteCharacter.NONE));
     }
     
@@ -198,8 +196,7 @@ class DatabaseIdentifierContextFactoryTest {
     
     @Test
     void assertCreateUsesProtocolRuleForSchemaWhenStorageSchemaUnavailable() {
-        DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(
-                POSTGRESQL_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
+        DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(POSTGRESQL_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
         assertTrue(actual.getMetaDataPolicy(IdentifierScope.SCHEMA).matches("foo_schema", "FOO_SCHEMA", QuoteCharacter.NONE));
     }
     
@@ -304,8 +301,7 @@ class DatabaseIdentifierContextFactoryTest {
     
     @Test
     void assertCreateEnablesHeterogeneousLookupRegardlessOfStorageUnitIterationOrder() {
-        DatabaseIdentifierContext mysqlFirstActual = DatabaseIdentifierContextFactory.create(
-                MYSQL_DATABASE_TYPE, MYSQL_ORACLE_MIXED_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
+        DatabaseIdentifierContext mysqlFirstActual = DatabaseIdentifierContextFactory.create(MYSQL_DATABASE_TYPE, MYSQL_ORACLE_MIXED_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
         DatabaseIdentifierContext oracleFirstActual = DatabaseIdentifierContextFactory.create(
                 MYSQL_DATABASE_TYPE, ORACLE_MYSQL_MIXED_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
         assertTrue(mysqlFirstActual.isHeterogeneousTableLookupEnabled());
@@ -314,8 +310,7 @@ class DatabaseIdentifierContextFactoryTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("physicalScopes")
-    void assertCreateUsesMySQLStorageRuleForPhysicalScope(final String name, final IdentifierScope identifierScope,
-                                                          final LookupMode expectedLookupMode, final boolean expectedMatched) {
+    void assertCreateUsesMySQLStorageRuleForPhysicalScope(final String name, final IdentifierScope identifierScope, final LookupMode expectedLookupMode, final boolean expectedMatched) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(MYSQL_DATABASE_TYPE, MYSQL_SENSITIVE_STORAGE_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
         IdentifierCasePolicy actualRule = actual.getMetaDataPolicy(identifierScope);
         assertThat(actualRule.getLookupMode(QuoteCharacter.NONE), is(expectedLookupMode));
@@ -326,8 +321,7 @@ class DatabaseIdentifierContextFactoryTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("physicalScopes")
-    void assertRefreshUsesMySQLStorageRuleForPhysicalScope(final String name, final IdentifierScope identifierScope,
-                                                           final LookupMode expectedLookupMode, final boolean expectedMatched) {
+    void assertRefreshUsesMySQLStorageRuleForPhysicalScope(final String name, final IdentifierScope identifierScope, final LookupMode expectedLookupMode, final boolean expectedMatched) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
         DatabaseIdentifierContextFactory.refresh(actual, MYSQL_DATABASE_TYPE, MYSQL_SENSITIVE_STORAGE_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
         IdentifierCasePolicy actualRule = actual.getMetaDataPolicy(identifierScope);

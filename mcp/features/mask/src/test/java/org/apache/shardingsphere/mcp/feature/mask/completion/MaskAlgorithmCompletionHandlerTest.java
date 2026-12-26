@@ -57,13 +57,10 @@ class MaskAlgorithmCompletionHandlerTest {
     @Test
     void assertComplete() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
-        when(queryFacade.queryWithAnyDatabase("SHOW MASK ALGORITHM PLUGINS")).thenReturn(List.of(
-                Map.of("type", "MASK_FROM_X_TO_Y", "description", "Range mask"),
-                Map.of("type", "")));
+        when(queryFacade.queryWithAnyDatabase("SHOW MASK ALGORITHM PLUGINS")).thenReturn(List.of(Map.of("type", "MASK_FROM_X_TO_Y", "description", "Range mask"), Map.of("type", "")));
         MCPFeatureRequestContext handlerContext = mock(MCPFeatureRequestContext.class);
         when(handlerContext.getQueryFacade()).thenReturn(queryFacade);
-        MCPCompletionHandlerResult actual = new MaskAlgorithmCompletionHandler().complete(handlerContext,
-                createRequestContext(MaskFeatureDefinition.PLAN_PROMPT_NAME));
+        MCPCompletionHandlerResult actual = new MaskAlgorithmCompletionHandler().complete(handlerContext, createRequestContext(MaskFeatureDefinition.PLAN_PROMPT_NAME));
         Collection<MCPCompletionCandidate> actualCandidates = actual.getCandidates();
         assertThat(actualCandidates.size(), is(1));
         MCPCompletionCandidate actualCandidate = actualCandidates.iterator().next();

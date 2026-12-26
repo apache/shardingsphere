@@ -52,8 +52,7 @@ public final class MySQLShardingShowCreateTableMergedResult extends MySQLShardin
     }
     
     @Override
-    protected void setCellValue(final MemoryQueryResultRow memoryResultSetRow, final String logicTableName, final String actualTableName,
-                                final ShardingSphereTable table, final ShardingRule rule) {
+    protected void setCellValue(final MemoryQueryResultRow memoryResultSetRow, final String logicTableName, final String actualTableName, final ShardingSphereTable table, final ShardingRule rule) {
         replaceTables(memoryResultSetRow, logicTableName, actualTableName);
         replaceBindingTables(memoryResultSetRow, logicTableName, actualTableName, rule);
         replaceIndexes(memoryResultSetRow, actualTableName, table);

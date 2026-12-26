@@ -42,8 +42,7 @@ public final class EncryptTableChangedProcessor implements RuleItemConfiguration
     
     @Override
     public EncryptRuleConfiguration findRuleConfiguration(final ShardingSphereDatabase database) {
-        return database.getRuleMetaData().findSingleRule(EncryptRule.class).map(EncryptRule::getConfiguration)
-                .orElseGet(() -> new EncryptRuleConfiguration(new LinkedList<>(), new LinkedHashMap<>()));
+        return database.getRuleMetaData().findSingleRule(EncryptRule.class).map(EncryptRule::getConfiguration).orElseGet(() -> new EncryptRuleConfiguration(new LinkedList<>(), new LinkedHashMap<>()));
     }
     
     @Override

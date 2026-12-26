@@ -142,8 +142,7 @@ public final class InsertClauseShardingConditionEngine {
                         ? Collections.singletonList(((ParameterMarkerExpressionSegment) expression).getParameterMarkerIndex())
                         : Collections.emptyList();
                 Object shardingValue = getShardingValue((SimpleExpressionSegment) expression, params);
-                result.getValues().add(new ListShardingConditionValue<>(shardingColumn.get(), tableName, Collections.singletonList(shardingValue),
-                        parameterMarkerIndexes));
+                result.getValues().add(new ListShardingConditionValue<>(shardingColumn.get(), tableName, Collections.singletonList(shardingValue), parameterMarkerIndexes));
             } else if (expression instanceof CommonExpressionSegment) {
                 generateShardingCondition((CommonExpressionSegment) expression, result, shardingColumn.get(), tableName);
             } else if (ExpressionConditionUtils.isNowExpression(expression)) {
@@ -194,8 +193,7 @@ public final class InsertClauseShardingConditionEngine {
         Optional<GeneratedKeyContext> generatedKey = sqlStatementContext.getGeneratedKeyContext();
         String tableName = sqlStatementContext.getSqlStatement().getTable().map(optional -> optional.getTableName().getIdentifier().getValue()).orElse("");
         if (generatedKey.isPresent() && generatedKey.get().isGenerated() && rule.findShardingTable(tableName).isPresent()) {
-            String schemaName = sqlStatementContext.getTablesContext().getSchemaName()
-                    .orElseGet(database::getDefaultSchemaName);
+            String schemaName = sqlStatementContext.getTablesContext().getSchemaName().orElseGet(database::getDefaultSchemaName);
             AlgorithmSQLContext algorithmSQLContext = new AlgorithmSQLContext(database.getName(), schemaName, tableName, generatedKey.get().getColumnName());
             generatedKey.get().getGeneratedValues().addAll(rule.generateKeys(algorithmSQLContext, sqlStatementContext.getValueListCount()));
             generatedKey.get().setSupportAutoIncrement(rule.isSupportAutoIncrement(tableName));

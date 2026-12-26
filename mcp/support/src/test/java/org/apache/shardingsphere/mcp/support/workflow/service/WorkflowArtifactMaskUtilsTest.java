@@ -81,9 +81,7 @@ class WorkflowArtifactMaskUtilsTest {
     private WorkflowRequest createSecretReferenceRequest() {
         WorkflowRequest result = new WorkflowRequest();
         result.getPrimaryAlgorithmProperties().put("aes-key-value", "secret_reference:primary.aes-key-value");
-        result.getPrimaryAlgorithmSecretReferences().putAll(Map.of(
-                "aes-key-value", SecretReferenceValue.create(),
-                "replace-char", SecretReferenceValue.create()));
+        result.getPrimaryAlgorithmSecretReferences().putAll(Map.of("aes-key-value", SecretReferenceValue.create(), "replace-char", SecretReferenceValue.create()));
         return result;
     }
 }

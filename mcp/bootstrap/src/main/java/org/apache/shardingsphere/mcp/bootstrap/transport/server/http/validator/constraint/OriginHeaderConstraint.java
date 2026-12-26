@@ -51,8 +51,7 @@ public final class OriginHeaderConstraint {
         String actualOrigin = HttpTransportOriginUtils.normalizeOrigin(value);
         ShardingSpherePreconditions.checkNotEmpty(actualOrigin, () -> createForbiddenException("invalid_origin"));
         ShardingSpherePreconditions.checkState(loopbackBinding, () -> createForbiddenException("origin_header_on_non_loopback_binding"));
-        ShardingSpherePreconditions.checkState(HttpTransportHostUtils.isLoopbackHost(URI.create(actualOrigin).getHost()),
-                () -> createForbiddenException("non_loopback_origin_on_loopback_binding"));
+        ShardingSpherePreconditions.checkState(HttpTransportHostUtils.isLoopbackHost(URI.create(actualOrigin).getHost()), () -> createForbiddenException("non_loopback_origin_on_loopback_binding"));
     }
     
     private ServerTransportSecurityException createForbiddenException(final String reason) {

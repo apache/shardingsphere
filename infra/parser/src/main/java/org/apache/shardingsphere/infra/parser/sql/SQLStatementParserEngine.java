@@ -54,7 +54,7 @@ public final class SQLStatementParserEngine {
      * @param parseTreeCacheOption parse tree cache option
      */
     public void updateCacheOption(final CacheOption sqlStatementCacheOption, final CacheOption parseTreeCacheOption) {
-        sqlStatementCacheManager.getCache().policy().eviction().ifPresent(eviction -> eviction.setMaximum(sqlStatementCacheOption.getMaximumSize()));
+        sqlStatementCacheManager.getCache().policy().eviction().ifPresent(optional -> optional.setMaximum(sqlStatementCacheOption.getMaximumSize()));
         ((SQLStatementCacheLoader) sqlStatementCacheManager.getCacheLoader()).updateCacheOption(parseTreeCacheOption);
         sqlStatementParserExecutor.updateCacheOption(parseTreeCacheOption);
     }

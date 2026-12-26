@@ -400,8 +400,7 @@ public final class OracleDMLStatementVisitor extends OracleStatementVisitor impl
         SubquerySegment insertSelect = insertStatement.getInsertSelect().orElse(null);
         if (null != ctx.selectSubquery()) {
             SelectStatement subquery = (SelectStatement) visit(ctx.selectSubquery());
-            insertSelect = new SubquerySegment(ctx.selectSubquery().start.getStartIndex(), ctx.selectSubquery().stop.getStopIndex(), subquery,
-                    getOriginalText(ctx.selectSubquery()));
+            insertSelect = new SubquerySegment(ctx.selectSubquery().start.getStartIndex(), ctx.selectSubquery().stop.getStopIndex(), subquery, getOriginalText(ctx.selectSubquery()));
         }
         InsertStatement result = InsertStatement.builder()
                 .databaseType(insertStatement.getDatabaseType())
@@ -455,9 +454,9 @@ public final class OracleDMLStatementVisitor extends OracleStatementVisitor impl
     }
     
     private void addParameterMarkerSegments(final Collection<ParameterMarkerSegment> addedSegments, final InsertStatement insertStatement) {
-        for (ParameterMarkerSegment parameterMarkerSegment : popAllStatementParameterMarkerSegments()) {
-            if (addedSegments.add(parameterMarkerSegment)) {
-                insertStatement.addParameterMarkers(Collections.singletonList(parameterMarkerSegment));
+        for (ParameterMarkerSegment each : popAllStatementParameterMarkerSegments()) {
+            if (addedSegments.add(each)) {
+                insertStatement.addParameterMarkers(Collections.singletonList(each));
             }
         }
     }
@@ -646,9 +645,7 @@ public final class OracleDMLStatementVisitor extends OracleStatementVisitor impl
         if (null != ctx.pivotInClause()) {
             ctx.pivotInClause().pivotInClauseExpr().forEach(each -> {
                 ExpressionSegment expr = (ExpressionSegment) visit(each.expr());
-                String columnName = null == each.alias() || null == each.alias().identifier()
-                        ? expr.getText()
-                        : ((IdentifierValue) visit(each.alias().identifier())).getValue();
+                String columnName = null == each.alias() || null == each.alias().identifier() ? expr.getText() : ((IdentifierValue) visit(each.alias().identifier())).getValue();
                 ColumnSegment columnSegment = new ColumnSegment(each.getStart().getStartIndex(), each.getStop().getStopIndex(), new IdentifierValue(columnName));
                 pivotInColumns.add(columnSegment);
             });
@@ -1535,8 +1532,7 @@ public final class OracleDMLStatementVisitor extends OracleStatementVisitor impl
         TableSegment result;
         if (null != ctx.queryTableExprSampleClause()) {
             result = (SimpleTableSegment) visit(ctx.queryTableExprSampleClause().queryTableExprTableClause().tableName());
-            if (null != ctx.queryTableExprSampleClause().queryTableExprTableClause().AT_()
-                    && null != ctx.queryTableExprSampleClause().queryTableExprTableClause().dbLink()) {
+            if (null != ctx.queryTableExprSampleClause().queryTableExprTableClause().AT_() && null != ctx.queryTableExprSampleClause().queryTableExprTableClause().dbLink()) {
                 ((SimpleTableSegment) result).setAt(new IdentifierValue(ctx.queryTableExprSampleClause().queryTableExprTableClause().AT_().getText()));
                 ((SimpleTableSegment) result).setDbLink(new IdentifierValue(ctx.queryTableExprSampleClause().queryTableExprTableClause().dbLink().getText()));
             }
@@ -1806,9 +1802,7 @@ public final class OracleDMLStatementVisitor extends OracleStatementVisitor impl
     
     @Override
     public ASTNode visitMergeUpdateClause(final MergeUpdateClauseContext ctx) {
-        UpdateStatement.UpdateStatementBuilder result = UpdateStatement.builder()
-                .databaseType(getDatabaseType())
-                .setAssignment((SetAssignmentSegment) visit(ctx.mergeSetAssignmentsClause()));
+        UpdateStatement.UpdateStatementBuilder result = UpdateStatement.builder().databaseType(getDatabaseType()).setAssignment((SetAssignmentSegment) visit(ctx.mergeSetAssignmentsClause()));
         if (null != ctx.whereClause()) {
             result.where((WhereSegment) visit(ctx.whereClause()));
         }

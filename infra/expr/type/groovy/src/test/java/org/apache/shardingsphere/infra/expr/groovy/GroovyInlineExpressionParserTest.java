@@ -113,7 +113,7 @@ class GroovyInlineExpressionParserTest {
             expression.append(i / 64);
             expression.append(".t_user_");
             expression.append(i);
-            if (i != 1023) {
+            if (1023 != i) {
                 expression.append(",");
             }
         }
@@ -139,8 +139,8 @@ class GroovyInlineExpressionParserTest {
     void assertEvaluateForThreadSafety() {
         int threadCount = 10;
         ExecutorService executorService = Executors.newFixedThreadPool(threadCount);
-        for (Future<?> future : IntStream.range(0, threadCount).mapToObj(i -> executorService.submit(this::createInlineExpressionParseTask)).collect(Collectors.toList())) {
-            future.get();
+        for (Future<?> each : IntStream.range(0, threadCount).mapToObj(i -> executorService.submit(this::createInlineExpressionParseTask)).collect(Collectors.toList())) {
+            each.get();
         }
         executorService.shutdown();
     }

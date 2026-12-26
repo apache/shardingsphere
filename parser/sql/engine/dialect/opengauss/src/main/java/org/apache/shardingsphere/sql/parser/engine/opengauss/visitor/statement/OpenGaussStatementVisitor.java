@@ -1015,10 +1015,7 @@ public abstract class OpenGaussStatementVisitor extends OpenGaussStatementParser
     @Override
     public ASTNode visitUpdate(final UpdateContext ctx) {
         SimpleTableSegment tableSegment = (SimpleTableSegment) visit(ctx.relationExprOptAlias());
-        UpdateStatement.UpdateStatementBuilder result = UpdateStatement.builder()
-                .databaseType(databaseType)
-                .table(tableSegment)
-                .setAssignment((SetAssignmentSegment) visit(ctx.setClauseList()));
+        UpdateStatement.UpdateStatementBuilder result = UpdateStatement.builder().databaseType(databaseType).table(tableSegment).setAssignment((SetAssignmentSegment) visit(ctx.setClauseList()));
         if (null != ctx.whereOrCurrentClause()) {
             result.where((WhereSegment) visit(ctx.whereOrCurrentClause()));
         }
@@ -1278,8 +1275,7 @@ public abstract class OpenGaussStatementVisitor extends OpenGaussStatementParser
             }
             if (astNode instanceof LiteralExpressionSegment && !((LiteralExpressionSegment) astNode).isNullLiteral()) {
                 LiteralExpressionSegment index = (LiteralExpressionSegment) astNode;
-                return new IndexOrderByItemSegment(index.getStartIndex(), index.getStopIndex(),
-                        Integer.parseInt(index.getLiterals().toString()), OrderDirection.ASC, null);
+                return new IndexOrderByItemSegment(index.getStartIndex(), index.getStopIndex(), Integer.parseInt(index.getLiterals().toString()), OrderDirection.ASC, null);
             }
             return new ExpressionOrderByItemSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx), OrderDirection.ASC, null, (ExpressionSegment) visit(ctx.aExpr()));
         }
@@ -1564,8 +1560,7 @@ public abstract class OpenGaussStatementVisitor extends OpenGaussStatementParser
     
     private LimitValueSegment createLimitValueSegment(final ParserRuleContext ctx, final ExpressionSegment segment) {
         if (segment instanceof ParameterMarkerExpressionSegment) {
-            return new ParameterMarkerLimitValueSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
-                    ((ParameterMarkerExpressionSegment) segment).getParameterMarkerIndex());
+            return new ParameterMarkerLimitValueSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ((ParameterMarkerExpressionSegment) segment).getParameterMarkerIndex());
         }
         if (segment instanceof TypeCastExpression) {
             return createLimitValueSegment(ctx, ((TypeCastExpression) segment).getExpression());
@@ -1573,9 +1568,7 @@ public abstract class OpenGaussStatementVisitor extends OpenGaussStatementParser
         if (segment instanceof LiteralExpressionSegment) {
             Object literals = ((LiteralExpressionSegment) segment).getLiterals();
             if (null == literals) {
-                return ctx instanceof SelectOffsetValueContext
-                        ? new NumberLiteralLimitValueSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), 0L)
-                        : null;
+                return ctx instanceof SelectOffsetValueContext ? new NumberLiteralLimitValueSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), 0L) : null;
             }
             return new NumberLiteralLimitValueSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), Long.parseLong(literals.toString()));
         }

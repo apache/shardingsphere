@@ -46,8 +46,7 @@ public final class WithSegmentBinder {
      * @param tableBinderContexts table binder contexts
      * @return bound with segment
      */
-    public static WithSegment bind(final WithSegment segment, final SQLStatementBinderContext binderContext,
-                                   final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
+    public static WithSegment bind(final WithSegment segment, final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
         if (CommonTableExpressionSegmentBinder.isCTENameShadowingSupported(binderContext)) {
             checkAliasesInWithClause(segment, binderContext);
         }
@@ -63,9 +62,9 @@ public final class WithSegmentBinder {
         Collection<CommonTableExpressionSegment> commonTableExpressions = segment.getCommonTableExpressions();
         Collection<String> aliases = new CaseInsensitiveSet<>(commonTableExpressions.size(), 1F);
         for (CommonTableExpressionSegment each : commonTableExpressions) {
-            each.getAliasName().ifPresent(alias -> ShardingSpherePreconditions.checkState(
-                    aliases.add(alias) && (!segment.isRecursive() || !binderContext.getExternalTableBinderContexts().containsKey(CaseInsensitiveString.of(alias))),
-                    () -> new DuplicateCommonTableExpressionAliasException(alias)));
+            each.getAliasName().ifPresent(optional -> ShardingSpherePreconditions.checkState(
+                    aliases.add(optional) && (!segment.isRecursive() || !binderContext.getExternalTableBinderContexts().containsKey(CaseInsensitiveString.of(optional))),
+                    () -> new DuplicateCommonTableExpressionAliasException(optional)));
         }
     }
 }

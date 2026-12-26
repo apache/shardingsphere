@@ -131,8 +131,7 @@ class UpdateStatementConverterTest {
     
     private SetAssignmentSegment createSetAssignmentSegment() {
         ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("col"));
-        ColumnAssignmentSegment columnAssignmentSegment = new ColumnAssignmentSegment(0, 0, Collections.singletonList(columnSegment),
-                new ParameterMarkerExpressionSegment(0, 0, 0));
+        ColumnAssignmentSegment columnAssignmentSegment = new ColumnAssignmentSegment(0, 0, Collections.singletonList(columnSegment), new ParameterMarkerExpressionSegment(0, 0, 0));
         return new SetAssignmentSegment(0, 0, Collections.singleton(columnAssignmentSegment));
     }
     

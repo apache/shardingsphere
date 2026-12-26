@@ -209,13 +209,11 @@ class MigrateTableExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideTargetIdentifiers")
-    void assertExecuteUpdateNormalizesTargetIdentifier(final String name, final IdentifierCasePolicySet policySet,
-                                                       final IdentifierValue targetIdentifier, final String expectedTableName) {
+    void assertExecuteUpdateNormalizesTargetIdentifier(final String name, final IdentifierCasePolicySet policySet, final IdentifierValue targetIdentifier, final String expectedTableName) {
         ShardingSphereDatabase targetDatabase = mock(ShardingSphereDatabase.class);
         when(contextManager.getMetaDataContexts().getMetaData().getDatabase(TARGET_DATABASE_NAME)).thenReturn(targetDatabase);
         when(targetDatabase.getIdentifierContext()).thenReturn(new DatabaseIdentifierContext(policySet));
-        MigrationSourceTargetSegment entry = new MigrationSourceTargetSegment(new IdentifierValue(SOURCE_DATABASE_NAME), null,
-                new IdentifierValue("source_table"), targetIdentifier);
+        MigrationSourceTargetSegment entry = new MigrationSourceTargetSegment(new IdentifierValue(SOURCE_DATABASE_NAME), null, new IdentifierValue("source_table"), targetIdentifier);
         try (
                 MockedConstruction<PipelineDataSourcePersistService> ignored = mockConstruction(PipelineDataSourcePersistService.class,
                         (mock, context) -> when(mock.load(any(PipelineContextKey.class), eq("MIGRATION"))).thenReturn(Collections.emptyMap()));

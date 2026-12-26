@@ -121,7 +121,7 @@ class PostgreSQLPacketCodecEngineTest {
         codecEngine.decode(context, packet, out);
         assertThat(out.size(), is(expectedOutSize));
         assertThat(getPendingMessages(codecEngine).size(), is(expectedPendingMessages));
-        if (0 < expectedOutSize) {
+        if (expectedOutSize > 0) {
             assertThat(out.get(0) instanceof CompositeByteBuf, is(expectedComposite));
             assertThat(((ByteBuf) out.get(0)).readableBytes(), is(expectedResultReadableBytes));
         }

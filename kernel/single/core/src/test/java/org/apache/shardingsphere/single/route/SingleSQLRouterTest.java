@@ -186,8 +186,7 @@ class SingleSQLRouterTest {
         RouteContext routeContext = new RouteContext();
         routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper("readwrite_ds", "readwrite_ds"), Collections.emptyList()));
         routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper("write_ds", "write_ds"), Collections.singletonList(new RouteMapper("foo_tbl", "foo_tbl"))));
-        SingleRule rule = new SingleRule(new SingleRuleConfiguration(),
-                "foo_db", databaseType, Collections.singletonMap("readwrite_ds", new MockedDataSource()), Collections.emptyList());
+        SingleRule rule = new SingleRule(new SingleRuleConfiguration(), "foo_db", databaseType, Collections.singletonMap("readwrite_ds", new MockedDataSource()), Collections.emptyList());
         ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db",
                 databaseType, mock(ResourceMetaData.class, RETURNS_DEEP_STUBS), new RuleMetaData(Collections.singleton(rule)), Collections.emptyList(), new ConfigurationProperties(new Properties()));
         singleSQLRouter.decorateRouteContext(routeContext, createQueryContext(), database, rule, Collections.singletonList("foo_tbl"), new ConfigurationProperties(new Properties()));
@@ -224,8 +223,7 @@ class SingleSQLRouterTest {
     private SingleRule createSingleRule() throws SQLException {
         Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
         when(connection.getMetaData().getURL()).thenReturn("jdbc:mock://127.0.0.1/db");
-        SingleRule result = new SingleRule(new SingleRuleConfiguration(),
-                "foo_db", databaseType, Collections.singletonMap("foo_ds", new MockedDataSource(connection)), Collections.emptyList());
+        SingleRule result = new SingleRule(new SingleRuleConfiguration(), "foo_db", databaseType, Collections.singletonMap("foo_ds", new MockedDataSource(connection)), Collections.emptyList());
         result.getAttributes().getAttribute(DataNodeRuleAttribute.class).getAllDataNodes().put("foo_tbl", Collections.singleton(new DataNode("foo_ds", "foo_db", "foo_tbl")));
         return result;
     }
@@ -233,8 +231,7 @@ class SingleSQLRouterTest {
     private SingleRule createReadwriteSplittingRule() throws SQLException {
         Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
         when(connection.getMetaData().getURL()).thenReturn("jdbc:mock://127.0.0.1/db");
-        SingleRule result = new SingleRule(new SingleRuleConfiguration(),
-                "foo_db", databaseType, Collections.singletonMap("readwrite_ds", new MockedDataSource(connection)), Collections.emptyList());
+        SingleRule result = new SingleRule(new SingleRuleConfiguration(), "foo_db", databaseType, Collections.singletonMap("readwrite_ds", new MockedDataSource(connection)), Collections.emptyList());
         result.getAttributes().getAttribute(DataNodeRuleAttribute.class).getAllDataNodes().put("foo_tbl", Collections.singletonList(new DataNode("write_ds", "foo_db", "foo_tbl")));
         return result;
     }
@@ -315,8 +312,7 @@ class SingleSQLRouterTest {
         when(rule.getDataSourceNames()).thenReturn(Collections.singleton("logical_ds"));
         ShardingSphereDatabase database = mockDatabaseWithMultipleResources();
         when(database.getRuleMetaData().getAttributes(TableMapperRuleAttribute.class)).thenReturn(Collections.emptyList());
-        when(database.getRuleMetaData().getAttributes(DataNodeRuleAttribute.class))
-                .thenReturn(Collections.singletonList(new SingleDataNodeRuleAttribute(new LinkedHashMap<>())));
+        when(database.getRuleMetaData().getAttributes(DataNodeRuleAttribute.class)).thenReturn(Collections.singletonList(new SingleDataNodeRuleAttribute(new LinkedHashMap<>())));
         RouteContext actual = new SingleSQLRouter().createRouteContext(
                 createQueryContext(), mock(RuleMetaData.class), database, rule, Collections.singletonList("t_order"), new ConfigurationProperties(new Properties()));
         assertThat(actual.getRouteUnits().size(), is(1));

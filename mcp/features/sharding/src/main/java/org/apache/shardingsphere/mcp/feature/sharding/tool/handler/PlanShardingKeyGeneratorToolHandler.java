@@ -46,7 +46,6 @@ public final class PlanShardingKeyGeneratorToolHandler extends AbstractShardingP
     
     @Override
     protected WorkflowContextSnapshot plan(final MCPFeatureRequestContext requestContext, final ShardingWorkflowRequest request) {
-        return planningService.planKeyGenerator(
-                requestContext.getWorkflowSessionContext(), requestContext.getQueryFacade(), request);
+        return planningService.planKeyGenerator(requestContext.getWorkflowSessionContext(), requestContext.getQueryFacade(), request);
     }
 }

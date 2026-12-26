@@ -46,7 +46,7 @@ final class MySQLRuntimeDockerSupport {
                 return defaultReadyTimeout.toMillis();
             }
             int parsedJdbcReadyTimeoutSeconds = Integer.parseInt(configuredJdbcReadyTimeoutSeconds);
-            if (0 >= parsedJdbcReadyTimeoutSeconds) {
+            if (parsedJdbcReadyTimeoutSeconds <= 0) {
                 throw new IllegalArgumentException("MCP E2E MySQL JDBC readiness timeout must be positive.");
             }
             return Duration.ofSeconds(parsedJdbcReadyTimeoutSeconds).toMillis();

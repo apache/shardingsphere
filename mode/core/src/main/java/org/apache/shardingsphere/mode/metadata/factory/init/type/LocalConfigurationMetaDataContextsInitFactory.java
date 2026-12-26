@@ -84,10 +84,9 @@ public final class LocalConfigurationMetaDataContextsInitFactory extends MetaDat
             }
             persistFacade.getDatabaseMetaDataFacade().getTable().persist(each.getName(), schema.getName(), schema.getAllTables());
         }));
-        for (Entry<String, DatabaseStatistics> databaseStatisticsEntry : metaDataContexts.getStatistics().getDatabaseStatisticsMap().entrySet()) {
-            for (Entry<String, SchemaStatistics> schemaStatisticsEntry : databaseStatisticsEntry.getValue().getSchemaStatisticsMap().entrySet()) {
-                persistFacade.getStatisticsService().persist(
-                        metaDataContexts.getMetaData().getDatabase(databaseStatisticsEntry.getKey()), schemaStatisticsEntry.getKey(), schemaStatisticsEntry.getValue());
+        for (Entry<String, DatabaseStatistics> entry : metaDataContexts.getStatistics().getDatabaseStatisticsMap().entrySet()) {
+            for (Entry<String, SchemaStatistics> schemaStatisticsEntry : entry.getValue().getSchemaStatisticsMap().entrySet()) {
+                persistFacade.getStatisticsService().persist(metaDataContexts.getMetaData().getDatabase(entry.getKey()), schemaStatisticsEntry.getKey(), schemaStatisticsEntry.getValue());
             }
         }
     }

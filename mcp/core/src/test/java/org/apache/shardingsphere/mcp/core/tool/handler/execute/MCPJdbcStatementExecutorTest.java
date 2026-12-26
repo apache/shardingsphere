@@ -65,6 +65,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -329,7 +330,7 @@ class MCPJdbcStatementExecutorTest {
                 "logic_db", "public", "SELECT status FROM orders", Integer.MAX_VALUE, 1000),
                 new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT status FROM orders", "", List.of(), false),
                 createDatabaseCapability(SchemaExecutionSemantics.FIXED_TO_DATABASE));
-        assertThat(actual.getRows().size(), is(0));
+        assertTrue(actual.getRows().isEmpty());
         assertFalse(actual.isTruncated());
         verify(statement).setMaxRows(Integer.MAX_VALUE);
     }
@@ -440,8 +441,7 @@ class MCPJdbcStatementExecutorTest {
         assertThat(actual.getDatabase(), is("sharding_db"));
         assertThat(actual.getClassificationResult(), is(classificationResult));
         assertThat(actual.getCause(), is(cause));
-        assertThat(actual.getMessage(),
-                is("Rule DistSQL execution failed for database `sharding_db`; check MCP runtime capability and workflow guidance before asking for corrected SQL."));
+        assertThat(actual.getMessage(), is("Rule DistSQL execution failed for database `sharding_db`; check MCP runtime capability and workflow guidance before asking for corrected SQL."));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -644,8 +644,6 @@ class MCPJdbcStatementExecutorTest {
     }
     
     private static List<SQLExecutionColumnDefinition> createColumns() {
-        return List.of(
-                new SQLExecutionColumnDefinition("order_id", "INTEGER", "INTEGER", false),
-                new SQLExecutionColumnDefinition("status", "VARCHAR", "VARCHAR", true));
+        return List.of(new SQLExecutionColumnDefinition("order_id", "INTEGER", "INTEGER", false), new SQLExecutionColumnDefinition("status", "VARCHAR", "VARCHAR", true));
     }
 }

@@ -81,8 +81,7 @@ class OpenGaussProjectionIdentifierExtractorTest {
     
     @Test
     void assertGetColumnNameFromUnicodeQuotedFunctionExpression() {
-        assertThat(extractor.getColumnNameFromExpression(
-                new ExpressionProjectionSegment(0, 0, "U&\"MyFunc\"(ID)", new FunctionSegment(0, 0, "U&\"MyFunc\"", "U&\"MyFunc\"(ID)"))), is("MyFunc"));
+        assertThat(extractor.getColumnNameFromExpression(new ExpressionProjectionSegment(0, 0, "U&\"MyFunc\"(ID)", new FunctionSegment(0, 0, "U&\"MyFunc\"", "U&\"MyFunc\"(ID)"))), is("MyFunc"));
     }
     
     @Test

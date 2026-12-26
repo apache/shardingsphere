@@ -32,6 +32,7 @@ import java.util.stream.Stream;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FirebirdParseBatchBlrTest {
     
@@ -70,7 +71,7 @@ class FirebirdParseBatchBlrTest {
     void assertParseEmptyMessage() {
         ByteBuf blr = createBlr(BlrConstants.blr_version4, new byte[0], 0);
         FirebirdParseBatchBlr actual = FirebirdParseBatchBlr.parse(blr, blr.readableBytes());
-        assertThat(actual.getFields().size(), is(0));
+        assertTrue(actual.getFields().isEmpty());
         assertThat(actual.getMessageLength(), is(0));
         assertThat(actual.getNetLength(), is(0));
     }

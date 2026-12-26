@@ -207,8 +207,7 @@ public final class SelectStatementBinder implements SQLStatementBinder<SelectSta
         return result;
     }
     
-    private void appendModelAliasColumnNames(final Collection<ModelColumnSegment> modelColumns, final Collection<String> appendedColumnNames,
-                                             final SQLStatementBinderContext binderContext) {
+    private void appendModelAliasColumnNames(final Collection<ModelColumnSegment> modelColumns, final Collection<String> appendedColumnNames, final SQLStatementBinderContext binderContext) {
         for (ModelColumnSegment each : modelColumns) {
             Optional<String> columnName = getModelColumnName(each);
             if (columnName.isPresent() && binderContext.getModelColumnNames().add(columnName.get())) {
@@ -217,8 +216,7 @@ public final class SelectStatementBinder implements SQLStatementBinder<SelectSta
         }
     }
     
-    private void appendModelCellAssignmentColumnNames(final Collection<ColumnSegment> modelColumns, final Collection<String> appendedColumnNames,
-                                                      final SQLStatementBinderContext binderContext) {
+    private void appendModelCellAssignmentColumnNames(final Collection<ColumnSegment> modelColumns, final Collection<String> appendedColumnNames, final SQLStatementBinderContext binderContext) {
         for (ColumnSegment each : modelColumns) {
             String columnName = each.getIdentifier().getValue();
             if (binderContext.getModelColumnNames().add(columnName)) {

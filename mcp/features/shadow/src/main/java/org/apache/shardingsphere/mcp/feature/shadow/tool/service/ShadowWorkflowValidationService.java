@@ -97,8 +97,7 @@ public final class ShadowWorkflowValidationService implements MCPWorkflowRuntime
         }
     }
     
-    private ValidationSection validateByRequestType(final WorkflowContextSnapshot snapshot, final MCPFeatureQueryFacade queryFacade,
-                                                    final ValidationReport validationReport) {
+    private ValidationSection validateByRequestType(final WorkflowContextSnapshot snapshot, final MCPFeatureQueryFacade queryFacade, final ValidationReport validationReport) {
         if (snapshot.getRequest() instanceof ShadowRuleWorkflowRequest) {
             return validateRule(snapshot, queryFacade, validationReport);
         }
@@ -108,8 +107,7 @@ public final class ShadowWorkflowValidationService implements MCPWorkflowRuntime
         return validateAlgorithmCleanup(snapshot, queryFacade, validationReport);
     }
     
-    private ValidationSection validateRule(final WorkflowContextSnapshot snapshot, final MCPFeatureQueryFacade queryFacade,
-                                           final ValidationReport validationReport) {
+    private ValidationSection validateRule(final WorkflowContextSnapshot snapshot, final MCPFeatureQueryFacade queryFacade, final ValidationReport validationReport) {
         ShadowRuleWorkflowRequest request = (ShadowRuleWorkflowRequest) snapshot.getRequest();
         List<Map<String, Object>> rules = inspectionService.queryRules(queryFacade, request.getDatabase());
         boolean ruleExists = containsRule(rules, queryFacade, request.getDatabase(), request.getRuleName());
@@ -124,8 +122,7 @@ public final class ShadowWorkflowValidationService implements MCPWorkflowRuntime
         return new ValidationSection(WorkflowLifecycle.STATUS_PASSED, rules, "Shadow rule state matches the planned DistSQL artifact.");
     }
     
-    private ValidationSection validateDefaultAlgorithm(final WorkflowContextSnapshot snapshot, final MCPFeatureQueryFacade queryFacade,
-                                                       final ValidationReport validationReport) {
+    private ValidationSection validateDefaultAlgorithm(final WorkflowContextSnapshot snapshot, final MCPFeatureQueryFacade queryFacade, final ValidationReport validationReport) {
         ShadowDefaultAlgorithmWorkflowRequest request = (ShadowDefaultAlgorithmWorkflowRequest) snapshot.getRequest();
         List<Map<String, Object>> defaultAlgorithm = inspectionService.queryDefaultAlgorithm(queryFacade, request.getDatabase());
         boolean exists = !defaultAlgorithm.isEmpty();
@@ -141,8 +138,7 @@ public final class ShadowWorkflowValidationService implements MCPWorkflowRuntime
         return new ValidationSection(WorkflowLifecycle.STATUS_PASSED, defaultAlgorithm, "Default shadow algorithm state matches the planned DistSQL artifact.");
     }
     
-    private ValidationSection validateAlgorithmCleanup(final WorkflowContextSnapshot snapshot, final MCPFeatureQueryFacade queryFacade,
-                                                       final ValidationReport validationReport) {
+    private ValidationSection validateAlgorithmCleanup(final WorkflowContextSnapshot snapshot, final MCPFeatureQueryFacade queryFacade, final ValidationReport validationReport) {
         ShadowAlgorithmCleanupWorkflowRequest request = (ShadowAlgorithmCleanupWorkflowRequest) snapshot.getRequest();
         List<Map<String, Object>> algorithms = inspectionService.queryAlgorithms(queryFacade, request.getDatabase());
         if (containsAlgorithm(algorithms, queryFacade, request.getDatabase(), request.getAlgorithmName())) {
@@ -153,8 +149,7 @@ public final class ShadowWorkflowValidationService implements MCPWorkflowRuntime
     }
     
     private boolean containsRule(final List<Map<String, Object>> rules, final MCPFeatureQueryFacade queryFacade, final String databaseName, final String ruleName) {
-        return rules.stream().anyMatch(each -> queryFacade.isSameIdentifier(
-                databaseName, IdentifierScope.TABLE, ruleName, WorkflowRuleValueUtils.getRuleValue(each, "rule_name")));
+        return rules.stream().anyMatch(each -> queryFacade.isSameIdentifier(databaseName, IdentifierScope.TABLE, ruleName, WorkflowRuleValueUtils.getRuleValue(each, "rule_name")));
     }
     
     private boolean validateRuleShape(final List<Map<String, Object>> rules, final MCPFeatureQueryFacade queryFacade,
@@ -167,28 +162,24 @@ public final class ShadowWorkflowValidationService implements MCPWorkflowRuntime
             return false;
         }
         Map<String, Object> rule = matchingRules.getFirst();
-        if (!queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.TABLE,
-                request.getSourceStorageUnit(), WorkflowRuleValueUtils.getRuleValue(rule, "source_name"))) {
+        if (!queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.TABLE, request.getSourceStorageUnit(), WorkflowRuleValueUtils.getRuleValue(rule, "source_name"))) {
             addMismatch(validationReport, "shadow_rule.source_name", request.getSourceStorageUnit(), WorkflowRuleValueUtils.getRuleValue(rule, "source_name"),
                     "Shadow rule source storage unit differs from the planned artifact.");
             return false;
         }
-        if (!queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.TABLE,
-                request.getShadowStorageUnit(), WorkflowRuleValueUtils.getRuleValue(rule, "shadow_name"))) {
+        if (!queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.TABLE, request.getShadowStorageUnit(), WorkflowRuleValueUtils.getRuleValue(rule, "shadow_name"))) {
             addMismatch(validationReport, "shadow_rule.shadow_name", request.getShadowStorageUnit(), WorkflowRuleValueUtils.getRuleValue(rule, "shadow_name"),
                     "Shadow rule shadow storage unit differs from the planned artifact.");
             return false;
         }
-        if (!queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.TABLE,
-                request.getTableName(), WorkflowRuleValueUtils.getRuleValue(rule, "shadow_table"))) {
+        if (!queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.TABLE, request.getTableName(), WorkflowRuleValueUtils.getRuleValue(rule, "shadow_table"))) {
             addMismatch(validationReport, "shadow_rule.shadow_table", request.getTableName(), WorkflowRuleValueUtils.getRuleValue(rule, "shadow_table"),
                     "Shadow table differs from the planned artifact.");
             return false;
         }
         String actualAlgorithmType = WorkflowRuleValueUtils.getRuleValue(rule, "algorithm_type");
         if (!actualAlgorithmType.equalsIgnoreCase(request.getAlgorithmType())) {
-            addMismatch(validationReport, "shadow_rule.algorithm_type", request.getAlgorithmType(), actualAlgorithmType,
-                    "Shadow algorithm type differs from the planned artifact.");
+            addMismatch(validationReport, "shadow_rule.algorithm_type", request.getAlgorithmType(), actualAlgorithmType, "Shadow algorithm type differs from the planned artifact.");
             return false;
         }
         Map<String, String> actualAlgorithmProperties = WorkflowAlgorithmUtils.createPropertyMap(rule.get("algorithm_props"));
@@ -205,8 +196,7 @@ public final class ShadowWorkflowValidationService implements MCPWorkflowRuntime
                 && WorkflowAlgorithmUtils.createPropertyMap(rows.getFirst().get("props")).equals(request.getAlgorithmProperties());
     }
     
-    private boolean containsAlgorithm(final List<Map<String, Object>> algorithms, final MCPFeatureQueryFacade queryFacade,
-                                      final String databaseName, final String algorithmName) {
+    private boolean containsAlgorithm(final List<Map<String, Object>> algorithms, final MCPFeatureQueryFacade queryFacade, final String databaseName, final String algorithmName) {
         return algorithms.stream().anyMatch(each -> queryFacade.isSameIdentifier(databaseName, IdentifierScope.TABLE, algorithmName,
                 WorkflowRuleValueUtils.getRuleValue(each, "shadow_algorithm_name")));
     }

@@ -59,8 +59,7 @@ public final class SupportDatabaseTypeFactoryMocker {
     public static MockedStatic<DatabaseTypeFactory> mockByConnectionMetadata() {
         MockedStatic<DatabaseTypeFactory> result = mockStatic(DatabaseTypeFactory.class, CALLS_REAL_METHODS);
         result.when(() -> DatabaseTypeFactory.get(anyString())).thenAnswer(invocation -> createDatabaseType(invocation.getArgument(0, String.class)));
-        result.when(() -> DatabaseTypeFactory.get(any(DatabaseMetaData.class)))
-                .thenAnswer(invocation -> createDatabaseType(invocation.getArgument(0, DatabaseMetaData.class).getURL()));
+        result.when(() -> DatabaseTypeFactory.get(any(DatabaseMetaData.class))).thenAnswer(invocation -> createDatabaseType(invocation.getArgument(0, DatabaseMetaData.class).getURL()));
         return result;
     }
     

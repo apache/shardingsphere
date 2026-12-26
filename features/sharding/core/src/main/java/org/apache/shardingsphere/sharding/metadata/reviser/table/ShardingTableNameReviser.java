@@ -36,7 +36,6 @@ public final class ShardingTableNameReviser implements TableNameReviser<Sharding
         if (null == storageUnitName) {
             return revise(originalName, rule);
         }
-        return rule.findShardingTableByDataSourceAndActualTable(storageUnitName, originalName)
-                .map(ShardingTable::getLogicTable).orElseGet(() -> revise(originalName, rule));
+        return rule.findShardingTableByDataSourceAndActualTable(storageUnitName, originalName).map(ShardingTable::getLogicTable).orElseGet(() -> revise(originalName, rule));
     }
 }

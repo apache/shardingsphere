@@ -110,11 +110,9 @@ public final class MCPToolOutputSchemaValidator {
     }
     
     private static void validateConcreteNextActions(final MCPToolDescriptor descriptor, final Object value) {
-        ShardingSpherePreconditions.checkState(value instanceof Collection,
-                () -> new IllegalStateException(String.format("Tool `%s` next_actions example must be an array.", descriptor.getName())));
+        ShardingSpherePreconditions.checkState(value instanceof Collection, () -> new IllegalStateException(String.format("Tool `%s` next_actions example must be an array.", descriptor.getName())));
         for (Object each : (Collection<?>) value) {
-            ShardingSpherePreconditions.checkState(each instanceof Map,
-                    () -> new IllegalStateException(String.format("Tool `%s` next_actions example item must be an object.", descriptor.getName())));
+            ShardingSpherePreconditions.checkState(each instanceof Map, () -> new IllegalStateException(String.format("Tool `%s` next_actions example item must be an object.", descriptor.getName())));
             validateConcreteNextAction(descriptor, (Map<?, ?>) each);
         }
     }

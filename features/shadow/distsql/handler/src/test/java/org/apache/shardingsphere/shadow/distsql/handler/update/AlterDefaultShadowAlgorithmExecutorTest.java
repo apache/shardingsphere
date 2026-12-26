@@ -95,8 +95,7 @@ class AlterDefaultShadowAlgorithmExecutorTest {
         ShadowRule rule = mock(ShadowRule.class);
         when(rule.getConfiguration()).thenReturn(currentConfig);
         executor.setRule(rule);
-        assertDoesNotThrow(() -> executor.checkBeforeUpdate(
-                new AlterDefaultShadowAlgorithmStatement(new ShadowAlgorithmSegment("default_shadow_algorithm", new AlgorithmSegment("SQL_HINT", props)))));
+        assertDoesNotThrow(() -> executor.checkBeforeUpdate(new AlterDefaultShadowAlgorithmStatement(new ShadowAlgorithmSegment("default_shadow_algorithm", new AlgorithmSegment("SQL_HINT", props)))));
     }
     
     @Test

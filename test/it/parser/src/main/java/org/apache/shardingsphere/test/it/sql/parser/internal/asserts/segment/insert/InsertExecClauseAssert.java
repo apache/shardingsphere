@@ -57,8 +57,8 @@ public final class InsertExecClauseAssert {
             assertThat(assertContext.getText("exec procedure parameters  assertion error: "), actual.getExpressionSegments().size(), is(expected.getParameters().size()));
         } else {
             int count = 0;
-            for (ExpressionSegment expressionSegment : actual.getExpressionSegments()) {
-                ExpressionAssert.assertExpression(assertContext, expressionSegment, expected.getParameters().get(count));
+            for (ExpressionSegment each : actual.getExpressionSegments()) {
+                ExpressionAssert.assertExpression(assertContext, each, expected.getParameters().get(count));
                 count++;
             }
         }

@@ -65,10 +65,7 @@ class SubqueryTableConverterTest {
     
     @Test
     void assertConvertBuildsExplicitTableWhenProjectionsAbsent() {
-        SelectStatement selectStatement = SelectStatement.builder()
-                .databaseType(databaseType)
-                .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_from"))))
-                .build();
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_from")))).build();
         SubqueryTableSegment segment = new SubqueryTableSegment(0, 0, new SubquerySegment(0, 0, selectStatement, "sub"));
         segment.setAlias(new AliasSegment(0, 0, new IdentifierValue("alias")));
         SqlBasicCall actual = (SqlBasicCall) SubqueryTableConverter.convert(segment).orElse(null);

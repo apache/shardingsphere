@@ -71,8 +71,7 @@ public final class ShardingAlgorithmRecommendationService {
             addNoAlgorithmIssue(issues, "sharding algorithm");
             return List.of();
         }
-        return List.of(createCandidate("primary", recommendedType, 90,
-                "Selected from algorithms reported by the current Proxy using MCP's built-in sharding preference order."));
+        return List.of(createCandidate("primary", recommendedType, 90, "Selected from algorithms reported by the current Proxy using MCP's built-in sharding preference order."));
     }
     
     private List<AlgorithmCandidate> recommendKeyGenerator(final String keyGeneratorType, final List<Map<String, Object>> keyGenerators, final List<WorkflowIssue> issues) {
@@ -89,8 +88,7 @@ public final class ShardingAlgorithmRecommendationService {
             addNoAlgorithmIssue(issues, "key-generator algorithm");
             return List.of();
         }
-        return List.of(createCandidate("key_generator", recommendedType, 90,
-                "Selected from algorithms reported by the current Proxy using MCP's built-in key-generator preference order."));
+        return List.of(createCandidate("key_generator", recommendedType, 90, "Selected from algorithms reported by the current Proxy using MCP's built-in key-generator preference order."));
     }
     
     private AlgorithmCandidate createCandidate(final String role, final String algorithmType, final int score, final String reason) {

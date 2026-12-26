@@ -60,8 +60,7 @@ public final class PlanEncryptRuleToolHandler implements MCPToolHandler<MCPFeatu
     @Override
     public MCPSuccessPayload handle(final MCPFeatureRequestContext requestContext, final Map<String, Object> arguments) {
         EncryptWorkflowRequest request = WorkflowRequestBinder.bindPlanningRequest(EncryptWorkflowRequest::new, arguments, this::bindFeatureArguments);
-        WorkflowContextSnapshot snapshot = planningService.plan(requestContext.getWorkflowSessionContext(), requestContext.getMetadataQueryFacade(),
-                requestContext.getQueryFacade(), request);
+        WorkflowContextSnapshot snapshot = planningService.plan(requestContext.getWorkflowSessionContext(), requestContext.getMetadataQueryFacade(), requestContext.getQueryFacade(), request);
         return new MCPMapPayload(buildPlanResponse(snapshot));
     }
     
@@ -81,8 +80,7 @@ public final class PlanEncryptRuleToolHandler implements MCPToolHandler<MCPFeatu
         return result;
     }
     
-    private void putMaskedProperties(final Map<String, Object> target, final List<AlgorithmPropertyRequirement> requirements,
-                                     final WorkflowRequest request, final String role) {
+    private void putMaskedProperties(final Map<String, Object> target, final List<AlgorithmPropertyRequirement> requirements, final WorkflowRequest request, final String role) {
         List<AlgorithmPropertyRequirement> roleRequirements = requirements.stream().filter(each -> role.equals(each.getAlgorithmRole())).toList();
         target.put(role, WorkflowArtifactMaskUtils.maskPropertyMap(request.getAlgorithmProperties(role), roleRequirements, request, role));
     }

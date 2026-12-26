@@ -54,8 +54,7 @@ public final class DistSQLGlobalRuleQueryExecutorAssert {
      * @param expected expected query result rows
      * @throws SQLException SQL exception
      */
-    public void assertQueryResultRows(final DistSQLStatement sqlStatement,
-                                      final GlobalRuleConfiguration currentRuleConfig, final Collection<LocalDataQueryResultRow> expected) throws SQLException {
+    public void assertQueryResultRows(final DistSQLStatement sqlStatement, final GlobalRuleConfiguration currentRuleConfig, final Collection<LocalDataQueryResultRow> expected) throws SQLException {
         DistSQLQueryExecuteEngine engine = new DistSQLQueryExecuteEngine(sqlStatement, null, mockContextManager(currentRuleConfig), mock(DistSQLConnectionContext.class));
         engine.executeQuery();
         Collection<LocalDataQueryResultRow> actual = new ArrayList<>(engine.getRows());

@@ -56,8 +56,7 @@ class AlterDefaultShardingStrategyExecutorTest {
         ShardingRule rule = mock(ShardingRule.class);
         when(rule.getConfiguration()).thenReturn(new ShardingRuleConfiguration());
         executor.setRule(rule);
-        assertThrows(InvalidAlgorithmDefinitionException.class,
-                () -> executor.checkBeforeUpdate(new AlterDefaultShardingStrategyStatement("TABLE", "invalidType", null, null)));
+        assertThrows(InvalidAlgorithmDefinitionException.class, () -> executor.checkBeforeUpdate(new AlterDefaultShardingStrategyStatement("TABLE", "invalidType", null, null)));
     }
     
     @Test

@@ -67,8 +67,7 @@ class ProcessEngineTest {
         ConnectionContext connectionContext = mock(ConnectionContext.class);
         ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class);
         ExecutionGroupContext<? extends SQLExecutionUnit> executionGroupContext = mockExecutionGroupContext();
-        new ProcessEngine().executeSQL(executionGroupContext,
-                new QueryContext(new UpdateStatementContext(getSQLStatement()), null, null, new HintValueContext(), connectionContext, metaData));
+        new ProcessEngine().executeSQL(executionGroupContext, new QueryContext(new UpdateStatementContext(getSQLStatement()), null, null, new HintValueContext(), connectionContext, metaData));
         verify(processRegistry).add(any());
     }
     
@@ -84,11 +83,7 @@ class ProcessEngineTest {
     private UpdateStatement getSQLStatement() {
         TableNameSegment tableNameSegment = new TableNameSegment(0, 0, new IdentifierValue("foo_tbl"));
         tableNameSegment.setTableBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")));
-        return UpdateStatement.builder()
-                .databaseType(databaseType)
-                .table(new SimpleTableSegment(tableNameSegment))
-                .setAssignment(new SetAssignmentSegment(0, 0, Collections.emptyList()))
-                .build();
+        return UpdateStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(tableNameSegment)).setAssignment(new SetAssignmentSegment(0, 0, Collections.emptyList())).build();
     }
     
     @Test

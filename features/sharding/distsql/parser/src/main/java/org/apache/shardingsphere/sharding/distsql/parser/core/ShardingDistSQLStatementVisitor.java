@@ -263,8 +263,7 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
     
     @Override
     public ASTNode visitDropShardingKeyGenerateStrategy(final DropShardingKeyGenerateStrategyContext ctx) {
-        return new DropShardingKeyGenerateStrategyStatement(null != ctx.ifExists(),
-                ctx.keyGenerateStrategyName().stream().map(IdentifierValueUtils::getValue).collect(Collectors.toList()));
+        return new DropShardingKeyGenerateStrategyStatement(null != ctx.ifExists(), ctx.keyGenerateStrategyName().stream().map(IdentifierValueUtils::getValue).collect(Collectors.toList()));
     }
     
     @Override

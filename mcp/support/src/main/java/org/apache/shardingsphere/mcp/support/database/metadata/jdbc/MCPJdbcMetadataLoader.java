@@ -208,8 +208,7 @@ public final class MCPJdbcMetadataLoader {
         if (result.isEmpty() && null != catalogName) {
             result = queryColumnMetadata(databaseMetaData, null, schemaNamePattern, relationNamePattern);
         }
-        result.sort(Comparator.comparing(MCPColumnMetadata::getRelationName)
-                .thenComparingInt(MCPColumnMetadata::getOrdinalPosition).thenComparing(MCPColumnMetadata::getName));
+        result.sort(Comparator.comparing(MCPColumnMetadata::getRelationName).thenComparingInt(MCPColumnMetadata::getOrdinalPosition).thenComparing(MCPColumnMetadata::getName));
         return result;
     }
     

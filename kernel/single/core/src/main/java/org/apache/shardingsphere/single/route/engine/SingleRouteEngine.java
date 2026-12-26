@@ -112,8 +112,7 @@ public final class SingleRouteEngine {
     private void routeDDLStatementWithExistTable(final RouteContext routeContext, final boolean containsIfNotExists, final DataNode dataNode, final QualifiedTable table) {
         if (containsIfNotExists || hintValueContext.isSkipMetadataValidate()) {
             String dataSourceName = dataNode.getDataSourceName();
-            routeContext.getRouteUnits()
-                    .add(new RouteUnit(new RouteMapper(dataSourceName, dataSourceName), Collections.singleton(new RouteMapper(table.getTableName(), table.getTableName()))));
+            routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper(dataSourceName, dataSourceName), Collections.singleton(new RouteMapper(table.getTableName(), table.getTableName()))));
         } else {
             throw new TableExistsException(table.getTableName());
         }

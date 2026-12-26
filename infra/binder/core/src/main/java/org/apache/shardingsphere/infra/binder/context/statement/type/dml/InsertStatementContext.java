@@ -190,7 +190,7 @@ public final class InsertStatementContext implements SQLStatementContext, Parame
             if (null != bindingContext.getInsertSelectContext()) {
                 result.addAll(bindingContext.getInsertSelectContext().getSelectStatementContext().getColumnSegments());
             }
-            getSqlStatement().getWhere().ifPresent(where -> result.addAll(org.apache.shardingsphere.sql.parser.statement.core.extractor.ColumnExtractor.extract(where.getExpr())));
+            getSqlStatement().getWhere().ifPresent(optional -> result.addAll(org.apache.shardingsphere.sql.parser.statement.core.extractor.ColumnExtractor.extract(optional.getExpr())));
             return result;
         }
         return null == bindingContext.getInsertSelectContext() ? Collections.emptyList() : bindingContext.getInsertSelectContext().getSelectStatementContext().getColumnSegments();

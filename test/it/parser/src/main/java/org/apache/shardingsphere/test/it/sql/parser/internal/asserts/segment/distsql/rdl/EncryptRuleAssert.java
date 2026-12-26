@@ -64,9 +64,9 @@ public final class EncryptRuleAssert {
             assertFalse(actual.isEmpty(), assertContext.getText("Actual encrypt column should exist."));
             assertThat(assertContext.getText(String.format("Actual encrypt column size should be %s, but it was %s.", expected.size(), actual.size())), actual.size(), is(expected.size()));
             int count = 0;
-            for (EncryptColumnSegment encryptColumnSegment : actual) {
+            for (EncryptColumnSegment each : actual) {
                 ExpectedEncryptColumn expectedEncryptColumn = expected.get(count);
-                EncryptColumnAssert.assertIs(assertContext, encryptColumnSegment, expectedEncryptColumn);
+                EncryptColumnAssert.assertIs(assertContext, each, expectedEncryptColumn);
                 count++;
             }
         }

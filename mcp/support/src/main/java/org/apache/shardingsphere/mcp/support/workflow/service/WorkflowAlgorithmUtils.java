@@ -254,7 +254,7 @@ public final class WorkflowAlgorithmUtils {
     
     private static String stripQuotes(final String value) {
         String actualValue = trimToEmpty(value);
-        if (2 > actualValue.length()) {
+        if (actualValue.length() < 2) {
             return actualValue;
         }
         char first = actualValue.charAt(0);

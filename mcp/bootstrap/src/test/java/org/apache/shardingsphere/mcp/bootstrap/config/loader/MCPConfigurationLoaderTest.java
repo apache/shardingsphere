@@ -107,10 +107,7 @@ class MCPConfigurationLoaderTest {
     }
     
     private static Stream<Arguments> blankConfigurationPaths() {
-        return Stream.of(
-                Arguments.of("empty configuration path", ""),
-                Arguments.of("single blank configuration path", " "),
-                Arguments.of("multi blank configuration path", "   "));
+        return Stream.of(Arguments.of("empty configuration path", ""), Arguments.of("single blank configuration path", " "), Arguments.of("multi blank configuration path", "   "));
     }
     
     private Path createConfigFile(final Path baseDirectory, final String relativePath, final String yamlContent) throws IOException {

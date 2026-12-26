@@ -327,9 +327,9 @@ public final class PipelineE2EDistSQLFacade {
         }
         log.info("Verify check, results: {}", checkStatusRecords);
         assertFalse(checkStatusRecords.isEmpty());
-        for (Map<String, Object> entry : checkStatusRecords) {
-            assertThat(entry.get("inventory_finished_percentage").toString(), is("100"));
-            assertTrue(Boolean.parseBoolean(entry.get("result").toString()));
+        for (Map<String, Object> each : checkStatusRecords) {
+            assertThat(each.get("inventory_finished_percentage").toString(), is("100"));
+            assertTrue(Boolean.parseBoolean(each.get("result").toString()));
         }
     }
     

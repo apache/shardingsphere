@@ -65,8 +65,7 @@ class CalciteSchemaBuilderTest {
     @Test
     void assertBuildWithDefaultSchemaRegistersNestedFunctions() {
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
-        Collection<ShardingSphereSchema> schemas = Arrays.asList(new ShardingSphereSchema("public", mock(DatabaseType.class)),
-                new ShardingSphereSchema("other", mock(DatabaseType.class)));
+        Collection<ShardingSphereSchema> schemas = Arrays.asList(new ShardingSphereSchema("public", mock(DatabaseType.class)), new ShardingSphereSchema("other", mock(DatabaseType.class)));
         ShardingSphereDatabase database =
                 new ShardingSphereDatabase("pg_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()), schemas, new ConfigurationProperties(new Properties()));
         DialectSQLFederationFunctionRegister functionRegister = mock(DialectSQLFederationFunctionRegister.class);

@@ -53,11 +53,11 @@ public final class FirebirdSQLInfoReturnPacket extends FirebirdPacket {
     
     @Override
     protected void write(final FirebirdPacketPayload payload) {
-        for (FirebirdInfoPacketType type : infoItems) {
-            if (type.isCommon()) {
-                FirebirdCommonInfoPacketType.parseCommonInfo(payload, (FirebirdCommonInfoPacketType) type);
+        for (FirebirdInfoPacketType each : infoItems) {
+            if (each.isCommon()) {
+                FirebirdCommonInfoPacketType.parseCommonInfo(payload, (FirebirdCommonInfoPacketType) each);
             } else {
-                parseSQLInfo(payload, (FirebirdSQLInfoPacketType) type);
+                parseSQLInfo(payload, (FirebirdSQLInfoPacketType) each);
             }
         }
     }

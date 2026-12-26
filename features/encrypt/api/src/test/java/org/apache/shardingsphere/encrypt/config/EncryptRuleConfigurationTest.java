@@ -73,13 +73,11 @@ class EncryptRuleConfigurationTest {
     }
     
     private static EncryptRuleConfiguration createValidRuleConfiguration() {
-        EncryptColumnRuleConfiguration columnConfig = new EncryptColumnRuleConfiguration(
-                "foo_col", new EncryptColumnItemRuleConfiguration("foo_cipher", "foo_encryptor"));
+        EncryptColumnRuleConfiguration columnConfig = new EncryptColumnRuleConfiguration("foo_col", new EncryptColumnItemRuleConfiguration("foo_cipher", "foo_encryptor"));
         columnConfig.setAssistedQuery(new EncryptColumnItemRuleConfiguration("foo_assisted", "foo_encryptor"));
         columnConfig.setLikeQuery(new EncryptColumnItemRuleConfiguration("foo_like", "foo_encryptor"));
         EncryptTableRuleConfiguration tableConfig = new EncryptTableRuleConfiguration("foo_tbl", Collections.singleton(columnConfig));
-        return new EncryptRuleConfiguration(Collections.singleton(tableConfig),
-                Collections.singletonMap("foo_encryptor", new AlgorithmConfiguration("FIXTURE", new Properties())));
+        return new EncryptRuleConfiguration(Collections.singleton(tableConfig), Collections.singletonMap("foo_encryptor", new AlgorithmConfiguration("FIXTURE", new Properties())));
     }
     
     private static EncryptRuleConfiguration createValidMultipleColumnRuleConfiguration() {
@@ -113,8 +111,7 @@ class EncryptRuleConfigurationTest {
     
     @Test
     void assertUnconfiguredEncryptorViolation() {
-        EncryptRuleConfiguration ruleConfig = createRuleConfiguration(new EncryptColumnRuleConfiguration(
-                "foo_col", new EncryptColumnItemRuleConfiguration("foo_cipher", "bar_encryptor")));
+        EncryptRuleConfiguration ruleConfig = createRuleConfiguration(new EncryptColumnRuleConfiguration("foo_col", new EncryptColumnItemRuleConfiguration("foo_cipher", "bar_encryptor")));
         InvalidRuleConfigurationException actual = assertThrows(InvalidRuleConfigurationException.class, () -> RuleConfigurationValidator.validate(ruleConfig));
         assertThat(actual.getMessage(), is("Invalid 'EncryptRuleConfiguration' rule, error message is: Property `tables` references unconfigured encryptors."));
     }

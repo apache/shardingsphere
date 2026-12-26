@@ -49,8 +49,7 @@ public final class MCPPromptDescriptorValidator {
      */
     public static void validate(final Collection<MCPPromptDescriptor> descriptors, final Collection<MCPPromptTemplateBinding> templateBindings) {
         Map<String, MCPPromptDescriptor> registered = new LinkedHashMap<>(descriptors.size(), 1F);
-        Map<String, MCPPromptTemplateBinding> bindings = templateBindings.stream()
-                .collect(Collectors.toMap(MCPPromptTemplateBinding::getPromptName, each -> each));
+        Map<String, MCPPromptTemplateBinding> bindings = templateBindings.stream().collect(Collectors.toMap(MCPPromptTemplateBinding::getPromptName, each -> each));
         for (MCPPromptDescriptor each : descriptors) {
             MCPPromptTemplateBinding binding = bindings.get(each.getName());
             ShardingSpherePreconditions.checkState(null != binding, () -> new IllegalStateException(String.format("Prompt `%s` must declare an internal template binding.", each.getName())));

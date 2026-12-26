@@ -102,8 +102,7 @@ public final class WorkflowValidationSupport {
      * @param validationReport validation report
      * @return validation response
      */
-    public Map<String, Object> finalizeValidation(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot,
-                                                  final ValidationReport validationReport) {
+    public Map<String, Object> finalizeValidation(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot, final ValidationReport validationReport) {
         String validationStatus = resolveValidationStatus(validationReport);
         workflowSessionContext.persist(snapshot, WorkflowLifecycle.STEP_VALIDATED, validationStatus);
         Map<String, Object> result = new LinkedHashMap<>(16, 1F);
@@ -128,8 +127,7 @@ public final class WorkflowValidationSupport {
      * @param remediation remediation guidance
      * @return mismatch payload
      */
-    public Map<String, Object> createMismatch(final String code, final String layer, final String expected,
-                                              final String actual, final String impact, final String remediation) {
+    public Map<String, Object> createMismatch(final String code, final String layer, final String expected, final String actual, final String impact, final String remediation) {
         Map<String, Object> result = new LinkedHashMap<>(6, 1F);
         result.put("code", code);
         result.put("layer", layer);

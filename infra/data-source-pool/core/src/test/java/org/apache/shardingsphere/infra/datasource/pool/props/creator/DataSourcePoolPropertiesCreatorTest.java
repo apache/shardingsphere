@@ -122,8 +122,7 @@ class DataSourcePoolPropertiesCreatorTest {
         properties.put("username", "root");
         properties.put("password", "root");
         properties.put("maxPoolSize", null);
-        try (
-                MockedConstruction<DataSourcePoolReflection> ignored = mockConstruction(DataSourcePoolReflection.class, (mock, context) -> when(mock.convertToProperties()).thenReturn(properties))) {
+        try (MockedConstruction<DataSourcePoolReflection> ignored = mockConstruction(DataSourcePoolReflection.class, (mock, context) -> when(mock.convertToProperties()).thenReturn(properties))) {
             DataSourcePoolProperties actual = DataSourcePoolPropertiesCreator.create(new MockedDataSource());
             assertThat(actual.getPoolClassName(), is(MockedDataSource.class.getName()));
             assertThat(actual.getAllLocalProperties(), is(createExpectedPropertiesWithNullPropertyValue()));

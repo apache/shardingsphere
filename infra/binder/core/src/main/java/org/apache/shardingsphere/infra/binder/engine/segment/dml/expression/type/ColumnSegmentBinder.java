@@ -171,8 +171,7 @@ public final class ColumnSegmentBinder {
     }
     
     private static boolean isUnparenthesizedQualifiedFunction(final ColumnSegment segment, final DialectFunctionOption functionOption) {
-        if (!segment.getOwner().isPresent() || segment.getOwner().get().getOwner().isPresent()
-                || QuoteCharacter.NONE != segment.getOwner().get().getIdentifier().getQuoteCharacter()) {
+        if (!segment.getOwner().isPresent() || segment.getOwner().get().getOwner().isPresent() || QuoteCharacter.NONE != segment.getOwner().get().getIdentifier().getQuoteCharacter()) {
             return false;
         }
         Collection<String> functionNames = functionOption.getUnparenthesizedQualifiedFunctionNames();
@@ -229,8 +228,7 @@ public final class ColumnSegmentBinder {
     }
     
     private static boolean isNeedUseJoinTableProjectionBind(final ColumnSegment segment, final SegmentType parentSegmentType, final SQLStatementBinderContext binderContext) {
-        return SegmentType.PROJECTION == parentSegmentType
-                || SegmentType.PREDICATE == parentSegmentType && binderContext.getUsingColumnNames().contains(segment.getIdentifier().getValue());
+        return SegmentType.PROJECTION == parentSegmentType || SegmentType.PREDICATE == parentSegmentType && binderContext.getUsingColumnNames().contains(segment.getIdentifier().getValue());
     }
     
     private static ColumnSegmentInfo getColumnSegmentInfo(final ColumnSegment segment, final SegmentType parentSegmentType, final Collection<TableSegmentBinderContext> tableBinderContexts,
@@ -266,8 +264,7 @@ public final class ColumnSegmentBinder {
         return result;
     }
     
-    private static Optional<ColumnSegment> findInputColumnSegmentByValueVariables(final ColumnSegment segment, final SegmentType parentSegmentType,
-                                                                                  final Collection<String> variableNames) {
+    private static Optional<ColumnSegment> findInputColumnSegmentByValueVariables(final ColumnSegment segment, final SegmentType parentSegmentType, final Collection<String> variableNames) {
         return SegmentType.VALUES == parentSegmentType && !segment.getOwner().isPresent() ? findInputColumnSegmentByVariables(segment, variableNames) : Optional.empty();
     }
     

@@ -31,8 +31,7 @@ class QualifiedDataSourceNodePathTest {
     @Test
     void assertToPath() {
         assertThat(NodePathGenerator.toPath(new QualifiedDataSourceNodePath((String) null)), is("/nodes/qualified_data_sources"));
-        assertThat(NodePathGenerator.toPath(new QualifiedDataSourceNodePath(new QualifiedDataSource("foo_db.foo_group.foo_ds"))),
-                is("/nodes/qualified_data_sources/foo_db.foo_group.foo_ds"));
+        assertThat(NodePathGenerator.toPath(new QualifiedDataSourceNodePath(new QualifiedDataSource("foo_db.foo_group.foo_ds"))), is("/nodes/qualified_data_sources/foo_db.foo_group.foo_ds"));
     }
     
     @Test

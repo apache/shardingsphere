@@ -850,8 +850,7 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         String characterSet = null == ctx.charsetName() ? null : ctx.charsetName().getText();
         OutfileColumnsSegment columns = ctx.selectFieldsInto().isEmpty() ? null : createOutfileColumnsSegment(ctx);
         OutfileLinesSegment lines = ctx.selectLinesInto().isEmpty() ? null : createOutfileLinesSegment(ctx);
-        return new OutfileSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), SQLUtils.getExactlyValue(ctx.string_().getText()),
-                null, null, characterSet, columns, lines);
+        return new OutfileSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), SQLUtils.getExactlyValue(ctx.string_().getText()), null, null, characterSet, columns, lines);
     }
     
     private OutfileColumnsSegment createOutfileColumnsSegment(final SelectIntoExpressionContext ctx) {
@@ -981,8 +980,7 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
                 outfile = (OutfileSegment) intoSegment;
             }
         }
-        return SelectStatement.builder().databaseType(databaseType).projections(projections).from(from).where(where).groupBy(groupBy).having(having).window(window).lock(lock)
-                .outfile(outfile).build();
+        return SelectStatement.builder().databaseType(databaseType).projections(projections).from(from).where(where).groupBy(groupBy).having(having).window(window).lock(lock).outfile(outfile).build();
     }
     
     @Override

@@ -75,12 +75,10 @@ public final class PipelineInventoryCalculateSQLBuilder {
                     buildRangeQueryUpperCondition(firstUniqueKey), orderByColumns);
         }
         if (null != range.getLowerBound()) {
-            return String.format("SELECT %s FROM %s WHERE %s ORDER BY %s", queryColumns, qualifiedTableName,
-                    buildRangeQueryLowerCondition(range.isLowerInclusive(), firstUniqueKey), orderByColumns);
+            return String.format("SELECT %s FROM %s WHERE %s ORDER BY %s", queryColumns, qualifiedTableName, buildRangeQueryLowerCondition(range.isLowerInclusive(), firstUniqueKey), orderByColumns);
         }
         if (null != range.getUpperBound()) {
-            return String.format("SELECT %s FROM %s WHERE %s ORDER BY %s", queryColumns, qualifiedTableName,
-                    buildRangeQueryUpperCondition(firstUniqueKey), orderByColumns);
+            return String.format("SELECT %s FROM %s WHERE %s ORDER BY %s", queryColumns, qualifiedTableName, buildRangeQueryUpperCondition(firstUniqueKey), orderByColumns);
         }
         return String.format("SELECT %s FROM %s ORDER BY %s", queryColumns, qualifiedTableName, orderByColumns);
     }

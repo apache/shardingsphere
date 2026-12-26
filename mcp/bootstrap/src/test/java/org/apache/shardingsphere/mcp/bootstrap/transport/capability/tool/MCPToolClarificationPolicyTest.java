@@ -51,8 +51,7 @@ class MCPToolClarificationPolicyTest extends AbstractMCPToolSpecificationFactory
     
     @Test
     void assertRequiresPlanningClarificationWithoutQuestions() {
-        assertFalse(policy.requiresPlanningClarification(createPlanningToolDescriptor("database_gateway_plan_encrypt_rule"),
-                Map.of(WorkflowFieldNames.PLAN_ID, "plan-1", "status", "planned")));
+        assertFalse(policy.requiresPlanningClarification(createPlanningToolDescriptor("database_gateway_plan_encrypt_rule"), Map.of(WorkflowFieldNames.PLAN_ID, "plan-1", "status", "planned")));
     }
     
     @Test
@@ -65,8 +64,7 @@ class MCPToolClarificationPolicyTest extends AbstractMCPToolSpecificationFactory
     
     @Test
     void assertCreateClarificationForm() {
-        Optional<MCPToolClarificationPolicy.ClarificationForm> actual = policy.createClarificationForm(createClarifyingPayload(),
-                createPlanningToolDescriptor("database_gateway_plan_encrypt_rule"));
+        Optional<MCPToolClarificationPolicy.ClarificationForm> actual = policy.createClarificationForm(createClarifyingPayload(), createPlanningToolDescriptor("database_gateway_plan_encrypt_rule"));
         assertTrue(actual.isPresent());
         assertThat(actual.get().planId(), is("plan-1"));
         assertThat(actual.get().requestedSchema(), is(createExpectedElicitRequestedSchema()));
@@ -82,16 +80,14 @@ class MCPToolClarificationPolicyTest extends AbstractMCPToolSpecificationFactory
     @Test
     void assertCreateClarificationFormWithSensitiveQuestion() {
         Map<String, Object> payload = createClarifyingPayload(createClarifyingQuestion("custom_properties.access-token", "string", true, "Provide access token."));
-        Optional<MCPToolClarificationPolicy.ClarificationForm> actual = policy.createClarificationForm(payload,
-                createPlanningToolDescriptor("database_gateway_plan_encrypt_rule"));
+        Optional<MCPToolClarificationPolicy.ClarificationForm> actual = policy.createClarificationForm(payload, createPlanningToolDescriptor("database_gateway_plan_encrypt_rule"));
         assertTrue(actual.isEmpty());
     }
     
     @Test
     void assertCreateClarificationFormWithAmbiguousFieldBinding() {
         Map<String, Object> payload = createClarifyingPayload(createClarifyingQuestion("requires_review", "boolean", false, "Require review?"));
-        Optional<MCPToolClarificationPolicy.ClarificationForm> actual = policy.createClarificationForm(payload,
-                createAmbiguousPlanningToolDescriptor("database_gateway_plan_encrypt_rule"));
+        Optional<MCPToolClarificationPolicy.ClarificationForm> actual = policy.createClarificationForm(payload, createAmbiguousPlanningToolDescriptor("database_gateway_plan_encrypt_rule"));
         assertTrue(actual.isEmpty());
     }
 }

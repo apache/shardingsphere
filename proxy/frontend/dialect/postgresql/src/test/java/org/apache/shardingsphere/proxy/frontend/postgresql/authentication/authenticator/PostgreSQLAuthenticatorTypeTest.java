@@ -52,11 +52,7 @@ class PostgreSQLAuthenticatorTypeTest {
         
         @Override
         public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
-            return Stream.of(
-                    Arguments.of("default", "", "md5"),
-                    Arguments.of("error", "error", "md5"),
-                    Arguments.of("md5", "MD5", "md5"),
-                    Arguments.of("password", "PASSWORD", "password"));
+            return Stream.of(Arguments.of("default", "", "md5"), Arguments.of("error", "error", "md5"), Arguments.of("md5", "MD5", "md5"), Arguments.of("password", "PASSWORD", "password"));
         }
     }
 }

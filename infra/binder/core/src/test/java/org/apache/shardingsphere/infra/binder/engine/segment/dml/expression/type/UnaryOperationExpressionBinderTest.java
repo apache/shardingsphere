@@ -48,8 +48,7 @@ class UnaryOperationExpressionBinderTest {
         SQLStatementBinderContext binderContext = mock(SQLStatementBinderContext.class);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts = LinkedHashMultimap.create();
-        when(ExpressionSegmentBinder.bind(innerSegment, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts))
-                .thenReturn(boundInnerSegment);
+        when(ExpressionSegmentBinder.bind(innerSegment, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts)).thenReturn(boundInnerSegment);
         UnaryOperationExpression actual = UnaryOperationExpressionBinder.bind(segment, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts);
         assertThat(actual.getStartIndex(), is(0));
         assertThat(actual.getStopIndex(), is(8));

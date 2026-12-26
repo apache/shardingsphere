@@ -129,10 +129,8 @@ class PostgreSQLPipelineSQLBuilderTest {
     
     @Test
     void assertBuildSplitByUniqueKeyRangedSubqueryClause() {
-        assertThat(sqlBuilder.buildSplitByUniqueKeyRangedSubqueryClause("foo_tbl", "id", true),
-                is("SELECT id FROM foo_tbl WHERE id>? ORDER BY id LIMIT ?"));
-        assertThat(sqlBuilder.buildSplitByUniqueKeyRangedSubqueryClause("foo_tbl", "id", false),
-                is("SELECT id FROM foo_tbl ORDER BY id LIMIT ?"));
+        assertThat(sqlBuilder.buildSplitByUniqueKeyRangedSubqueryClause("foo_tbl", "id", true), is("SELECT id FROM foo_tbl WHERE id>? ORDER BY id LIMIT ?"));
+        assertThat(sqlBuilder.buildSplitByUniqueKeyRangedSubqueryClause("foo_tbl", "id", false), is("SELECT id FROM foo_tbl ORDER BY id LIMIT ?"));
     }
     
     @Test
@@ -153,7 +151,7 @@ class PostgreSQLPipelineSQLBuilderTest {
         Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
         when(connection.getMetaData().getDatabaseMajorVersion()).thenReturn(10);
         when(connection.getMetaData().getDatabaseMinorVersion()).thenReturn(1);
-        final DataSource dataSource = new MockedDataSource(connection);
+        DataSource dataSource = new MockedDataSource(connection);
         Collection<Map<String, Object>> columns = new ArrayList<>(3);
         Map<String, Object> arrayColumn = new HashMap<>(2, 1F);
         arrayColumn.put("cltype", "int4[]");

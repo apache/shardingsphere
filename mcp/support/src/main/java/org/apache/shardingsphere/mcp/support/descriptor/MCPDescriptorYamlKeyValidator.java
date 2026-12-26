@@ -222,14 +222,12 @@ final class MCPDescriptorYamlKeyValidator {
         if (null == value) {
             return Set.of();
         }
-        ShardingSpherePreconditions.checkState(value instanceof Iterable,
-                () -> new IllegalArgumentException(String.format("MCP descriptor resource `%s` expects list at `%s`.", resourceName, path)));
+        ShardingSpherePreconditions.checkState(value instanceof Iterable, () -> new IllegalArgumentException(String.format("MCP descriptor resource `%s` expects list at `%s`.", resourceName, path)));
         return (Iterable<?>) value;
     }
     
     private static Map<?, ?> asMap(final String resourceName, final String path, final Object value) {
-        ShardingSpherePreconditions.checkState(value instanceof Map,
-                () -> new IllegalArgumentException(String.format("MCP descriptor resource `%s` expects map at `%s`.", resourceName, path)));
+        ShardingSpherePreconditions.checkState(value instanceof Map, () -> new IllegalArgumentException(String.format("MCP descriptor resource `%s` expects map at `%s`.", resourceName, path)));
         return (Map<?, ?>) value;
     }
     

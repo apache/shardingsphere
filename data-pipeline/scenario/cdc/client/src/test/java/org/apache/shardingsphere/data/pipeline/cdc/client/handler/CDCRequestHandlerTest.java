@@ -149,8 +149,7 @@ class CDCRequestHandlerTest {
         connectionContext.getStatus().set(ClientConnectionStatus.NOT_LOGGED_IN);
         ResponseFuture responseFuture = new ResponseFuture("foo_req", Type.STREAM_DATA);
         connectionContext.getResponseFutureMap().put("foo_req", responseFuture);
-        CDCResponse response = CDCResponse.newBuilder()
-                .setRequestId("foo_req").setStatus(Status.SUCCEED).setStreamDataResult(StreamDataResult.newBuilder().setStreamingId("stream_1").build()).build();
+        CDCResponse response = CDCResponse.newBuilder().setRequestId("foo_req").setStatus(Status.SUCCEED).setStreamDataResult(StreamDataResult.newBuilder().setStreamingId("stream_1").build()).build();
         handler.channelRead(mockChannelHandlerContext(mockChannel(connectionContext)), response);
         assertTrue(connectionContext.getStreamingIds().contains("stream_1"));
         assertThat(responseFuture.getResult(), is("stream_1"));

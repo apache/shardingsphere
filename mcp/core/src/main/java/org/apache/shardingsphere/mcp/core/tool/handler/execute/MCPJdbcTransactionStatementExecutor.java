@@ -48,8 +48,7 @@ public final class MCPJdbcTransactionStatementExecutor {
      * @throws MCPTransactionStateException when the transaction state does not allow the operation
      * @throws MCPUnsupportedException when the database does not support the requested transaction feature
      */
-    public SQLExecutionResult execute(final String sessionId, final String databaseName, final MCPDatabaseCapability databaseCapability,
-                                      final ClassificationResult classificationResult) {
+    public SQLExecutionResult execute(final String sessionId, final String databaseName, final MCPDatabaseCapability databaseCapability, final ClassificationResult classificationResult) {
         String statementType = classificationResult.getStatementType();
         try {
             ShardingSpherePreconditions.checkState(sessionManager.hasSession(sessionId), MCPSessionNotExistedException::new);
@@ -62,8 +61,7 @@ public final class MCPJdbcTransactionStatementExecutor {
             } else {
                 executeSavepointStatement(sessionId, databaseCapability, classificationResult);
             }
-            return SQLExecutionResult.statementAck(classificationResult.getStatementClass(), statementType,
-                    0, 0, classificationResult.getNormalizedSql());
+            return SQLExecutionResult.statementAck(classificationResult.getStatementClass(), statementType, 0, 0, classificationResult.getNormalizedSql());
         } catch (final IllegalArgumentException ex) {
             throw new MCPInvalidRequestException(ex.getMessage(), ex);
         } catch (final IllegalStateException ex) {

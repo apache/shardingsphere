@@ -73,7 +73,7 @@ final class SQLStatementObjectExtractor {
         TableExtractor tableExtractor = new TableExtractor();
         tableExtractor.extractTablesFromSQLStatement(sqlStatement);
         addTableSegments(tableExtractor.getTableContext(), result);
-        sqlStatement.getAttributes().findAttribute(TableSQLStatementAttribute.class).ifPresent(attribute -> addTables(attribute.getTables(), result));
+        sqlStatement.getAttributes().findAttribute(TableSQLStatementAttribute.class).ifPresent(optional -> addTables(optional.getTables(), result));
         extractMergeTables(sqlStatement, result);
         extractCommonTableExpressionTables(sqlStatement, result);
         removeCommonTableExpressionAliases(sqlStatement, result);
@@ -120,16 +120,16 @@ final class SQLStatementObjectExtractor {
             addTableSegment(merge.getTarget(), result);
         } else if (sqlStatement instanceof CreateTableStatement createTableStatement) {
             addTable(createTableStatement.getTable(), result);
-            createTableStatement.getLikeTable().ifPresent(table -> addTable(table, result));
-            createTableStatement.getSelectStatement().ifPresent(select -> addSelectTables(select, result));
+            createTableStatement.getLikeTable().ifPresent(optional -> addTable(optional, result));
+            createTableStatement.getSelectStatement().ifPresent(optional -> addSelectTables(optional, result));
         } else if (sqlStatement instanceof AlterTableStatement alterTableStatement) {
             addTable(alterTableStatement.getTable(), result);
         } else if (sqlStatement instanceof CreateViewStatement createViewStatement) {
             addTable(createViewStatement.getView(), result);
         } else if (sqlStatement instanceof AlterViewStatement alterViewStatement) {
             addTable(alterViewStatement.getView(), result);
-            alterViewStatement.getRenameView().ifPresent(view -> addTable(view, result));
-            alterViewStatement.getSelect().ifPresent(select -> addSelectTables(select, result));
+            alterViewStatement.getRenameView().ifPresent(optional -> addTable(optional, result));
+            alterViewStatement.getSelect().ifPresent(optional -> addSelectTables(optional, result));
         }
         extractIndexTargets(sqlStatement, result);
         extractDatabaseTargets(sqlStatement, result);
@@ -141,8 +141,8 @@ final class SQLStatementObjectExtractor {
         if (sqlStatement instanceof CreateIndexStatement createIndexStatement) {
             addIndex(createIndexStatement.getIndex(), result);
         } else if (sqlStatement instanceof AlterIndexStatement alterIndexStatement) {
-            alterIndexStatement.getIndex().ifPresent(index -> addIndex(index, result));
-            alterIndexStatement.getRenameIndex().ifPresent(index -> addIndex(index, result));
+            alterIndexStatement.getIndex().ifPresent(optional -> addIndex(optional, result));
+            alterIndexStatement.getRenameIndex().ifPresent(optional -> addIndex(optional, result));
         } else if (sqlStatement instanceof DropIndexStatement dropIndexStatement) {
             for (IndexSegment each : dropIndexStatement.getIndexes()) {
                 addIndex(each, result);
@@ -155,7 +155,7 @@ final class SQLStatementObjectExtractor {
             addNamespaceName(createDatabaseStatement.getDatabaseName(), result);
         } else if (sqlStatement instanceof AlterDatabaseStatement alterDatabaseStatement) {
             addNamespaceName(alterDatabaseStatement.getDatabaseName(), result);
-            alterDatabaseStatement.getRenameDatabaseName().ifPresent(name -> addNamespaceName(name, result));
+            alterDatabaseStatement.getRenameDatabaseName().ifPresent(optional -> addNamespaceName(optional, result));
         } else if (sqlStatement instanceof DropDatabaseStatement dropDatabaseStatement) {
             addNamespaceName(dropDatabaseStatement.getDatabaseName(), result);
         }
@@ -163,10 +163,10 @@ final class SQLStatementObjectExtractor {
     
     private void extractSchemaTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> result) {
         if (sqlStatement instanceof CreateSchemaStatement createSchemaStatement) {
-            createSchemaStatement.getSchemaName().ifPresent(schema -> addNamespaceIdentifier(schema, result));
+            createSchemaStatement.getSchemaName().ifPresent(optional -> addNamespaceIdentifier(optional, result));
         } else if (sqlStatement instanceof AlterSchemaStatement alterSchemaStatement) {
             addNamespaceIdentifier(alterSchemaStatement.getSchemaName(), result);
-            alterSchemaStatement.getRenameSchema().ifPresent(schema -> addNamespaceIdentifier(schema, result));
+            alterSchemaStatement.getRenameSchema().ifPresent(optional -> addNamespaceIdentifier(optional, result));
         } else if (sqlStatement instanceof DropSchemaStatement dropSchemaStatement) {
             for (IdentifierValue each : dropSchemaStatement.getSchemaNames()) {
                 addNamespaceIdentifier(each, result);
@@ -199,8 +199,8 @@ final class SQLStatementObjectExtractor {
     }
     
     private void extractCommonTableExpressionTables(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> result) {
-        findWithSegment(sqlStatement).ifPresent(with -> {
-            for (CommonTableExpressionSegment each : with.getCommonTableExpressions()) {
+        findWithSegment(sqlStatement).ifPresent(optional -> {
+            for (CommonTableExpressionSegment each : optional.getCommonTableExpressions()) {
                 TableExtractor extractor = new TableExtractor();
                 extractor.extractTablesFromSelect(each.getSubquery().getSelect());
                 addTableSegments(extractor.getTableContext(), result);
@@ -221,18 +221,18 @@ final class SQLStatementObjectExtractor {
     }
     
     private void collectCommonTableExpressionAliases(final SQLStatement sqlStatement, final Collection<String> result) {
-        findWithSegment(sqlStatement).ifPresent(with -> {
-            for (CommonTableExpressionSegment each : with.getCommonTableExpressions()) {
+        findWithSegment(sqlStatement).ifPresent(optional -> {
+            for (CommonTableExpressionSegment each : optional.getCommonTableExpressions()) {
                 each.getAliasName().ifPresent(alias -> result.add(alias.toUpperCase(Locale.ENGLISH)));
                 collectCommonTableExpressionAliases(each.getSubquery().getSelect(), result);
             }
         });
         if (sqlStatement instanceof CreateTableStatement createTableStatement) {
-            createTableStatement.getSelectStatement().ifPresent(each -> collectCommonTableExpressionAliases(each, result));
+            createTableStatement.getSelectStatement().ifPresent(optional -> collectCommonTableExpressionAliases(optional, result));
         } else if (sqlStatement instanceof CreateViewStatement createViewStatement) {
             collectCommonTableExpressionAliases(createViewStatement.getSelect(), result);
         } else if (sqlStatement instanceof AlterViewStatement alterViewStatement) {
-            alterViewStatement.getSelect().ifPresent(each -> collectCommonTableExpressionAliases(each, result));
+            alterViewStatement.getSelect().ifPresent(optional -> collectCommonTableExpressionAliases(optional, result));
         }
     }
     

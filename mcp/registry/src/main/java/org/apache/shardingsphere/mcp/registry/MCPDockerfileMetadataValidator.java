@@ -40,8 +40,7 @@ final class MCPDockerfileMetadataValidator {
         String dockerfile = Files.readString(dockerfilePath);
         ShardingSpherePreconditions.checkState(containsLine(dockerfile, SERVER_NAME_ARGUMENT_PREFIX + serverName),
                 () -> new IllegalArgumentException("Dockerfile must define ARG MCP_SERVER_NAME=" + serverName + "."));
-        ShardingSpherePreconditions.checkState(containsLine(dockerfile, IMAGE_VERSION_ARGUMENT),
-                () -> new IllegalArgumentException("Dockerfile must define ARG MCP_IMAGE_VERSION=unknown."));
+        ShardingSpherePreconditions.checkState(containsLine(dockerfile, IMAGE_VERSION_ARGUMENT), () -> new IllegalArgumentException("Dockerfile must define ARG MCP_IMAGE_VERSION=unknown."));
         ShardingSpherePreconditions.checkState(containsLabel(dockerfile, SERVER_NAME_LABEL),
                 () -> new IllegalArgumentException("Dockerfile must label io.modelcontextprotocol.server.name with ${MCP_SERVER_NAME}."));
         ShardingSpherePreconditions.checkState(containsLabel(dockerfile, IMAGE_VERSION_LABEL),

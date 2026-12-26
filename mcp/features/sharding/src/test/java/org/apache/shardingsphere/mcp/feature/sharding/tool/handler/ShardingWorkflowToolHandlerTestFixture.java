@@ -87,7 +87,6 @@ final class ShardingWorkflowToolHandlerTestFixture {
         return new WorkflowContextFixture(result, workflowSessionContext, queryFacade);
     }
     
-    record WorkflowContextFixture(MCPFeatureRequestContext requestContext, WorkflowSessionContext workflowSessionContext,
-                                  MCPFeatureQueryFacade queryFacade) {
+    record WorkflowContextFixture(MCPFeatureRequestContext requestContext, WorkflowSessionContext workflowSessionContext, MCPFeatureQueryFacade queryFacade) {
     }
 }

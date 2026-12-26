@@ -74,9 +74,7 @@ public final class MySQLAutoCommitTestCase extends AutoCommitTestCase {
     
     private void assertAutoCommit() throws SQLException {
         // TODO Currently XA transaction does not support two transactions in the same thread at the same time
-        try (
-                Connection connection1 = getDataSource().getConnection();
-                Connection connection2 = getDataSource().getConnection()) {
+        try (Connection connection1 = getDataSource().getConnection(); Connection connection2 = getDataSource().getConnection()) {
             executeWithLog(connection1, "SET session transaction isolation level read committed;");
             executeWithLog(connection2, "SET session transaction isolation level read committed;");
             connection1.setAutoCommit(false);

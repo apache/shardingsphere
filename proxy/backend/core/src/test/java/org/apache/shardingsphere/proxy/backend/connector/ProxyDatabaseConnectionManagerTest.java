@@ -398,8 +398,7 @@ class ProxyDatabaseConnectionManagerTest {
         when(connection.createStatement().execute("SET key=value")).thenThrow(expectedException);
         databaseConnectionManager.getCachedConnections().put("foo_db.ds1", connection);
         databaseConnectionManager.markSessionVariablesDirty();
-        assertThat(assertThrows(SQLException.class,
-                () -> databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.CONNECTION_STRICTLY)), is(expectedException));
+        assertThat(assertThrows(SQLException.class, () -> databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.CONNECTION_STRICTLY)), is(expectedException));
         verify(connection).close();
         assertThat(databaseConnectionManager.getConnectionSize(), is(0));
     }
@@ -438,8 +437,7 @@ class ProxyDatabaseConnectionManagerTest {
         SQLException expectedException = new SQLException("");
         when(connection.getMetaData().getDatabaseProductName()).thenThrow(expectedException);
         when(backendDataSource.getConnections(anyString(), anyString(), eq(1), any(), any())).thenReturn(Collections.singletonList(connection));
-        assertThat(assertThrows(SQLException.class,
-                () -> databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.CONNECTION_STRICTLY)), is(expectedException));
+        assertThat(assertThrows(SQLException.class, () -> databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.CONNECTION_STRICTLY)), is(expectedException));
         verify(connection).close();
     }
     

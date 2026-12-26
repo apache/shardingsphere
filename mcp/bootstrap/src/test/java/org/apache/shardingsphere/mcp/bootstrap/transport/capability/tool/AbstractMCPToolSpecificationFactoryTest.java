@@ -76,9 +76,7 @@ abstract class AbstractMCPToolSpecificationFactoryTest {
     }
     
     protected McpSchema.ClientCapabilities createFormOnlyClientCapabilities() {
-        return new McpSchema.ClientCapabilities(
-                Collections.emptyMap(), null, null,
-                new McpSchema.ClientCapabilities.Elicitation(new McpSchema.ClientCapabilities.Elicitation.Form(), null));
+        return new McpSchema.ClientCapabilities(Collections.emptyMap(), null, null, new McpSchema.ClientCapabilities.Elicitation(new McpSchema.ClientCapabilities.Elicitation.Form(), null));
     }
     
     protected McpSchema.ClientCapabilities createFormAndUrlClientCapabilities() {
@@ -117,8 +115,7 @@ abstract class AbstractMCPToolSpecificationFactoryTest {
     
     protected void mockToolDispatch(final MockedStatic<ToolDefinitionRegistry> mockedToolDefinitionRegistry, final MCPToolDefinition toolDefinition,
                                     final Map<String, Object> arguments, final MCPSuccessPayload response) {
-        mockedToolDefinitionRegistry.when(() -> ToolDefinitionRegistry.dispatch(any(MCPFeatureRuntimeRequestContext.class), eq(toolDefinition), eq(arguments)))
-                .thenReturn(response);
+        mockedToolDefinitionRegistry.when(() -> ToolDefinitionRegistry.dispatch(any(MCPFeatureRuntimeRequestContext.class), eq(toolDefinition), eq(arguments))).thenReturn(response);
     }
     
     protected MCPRuntimeContext createRuntimeContext(final MCPTransportType activeTransport) {
@@ -141,13 +138,11 @@ abstract class AbstractMCPToolSpecificationFactoryTest {
         return result;
     }
     
-    protected CallToolResult callTool(final SyncToolSpecification toolSpecification, final McpSyncServerExchange exchange, final String toolName,
-                                      final Map<String, Object> arguments) {
+    protected CallToolResult callTool(final SyncToolSpecification toolSpecification, final McpSyncServerExchange exchange, final String toolName, final Map<String, Object> arguments) {
         return toolSpecification.callHandler().apply(exchange, new CallToolRequest(toolName, arguments));
     }
     
-    protected void assertStructuredFallback(final CallToolResult actual, final String expectedReason, final boolean expectedFormMode, final boolean expectedUrlMode,
-                                            final String expectedInteraction) {
+    protected void assertStructuredFallback(final CallToolResult actual, final String expectedReason, final boolean expectedFormMode, final boolean expectedUrlMode, final String expectedInteraction) {
         Map<String, Object> actualPayload = getStructuredContent(actual);
         assertThat(actualPayload.get("fallback_reason"), is(expectedReason));
         Map<?, ?> actualSupport = (Map<?, ?>) actualPayload.get("elicitation_support");
@@ -201,32 +196,23 @@ abstract class AbstractMCPToolSpecificationFactoryTest {
     }
     
     protected Map<String, Object> createClarifyingPayload(final Map<String, Object> question) {
-        return Map.of(
-                "plan_id", "plan-1",
-                "status", "clarifying",
-                "clarification_questions", List.of(question));
+        return Map.of("plan_id", "plan-1", "status", "clarifying", "clarification_questions", List.of(question));
     }
     
     protected Map<String, Object> createClarifyingPayloadWithoutPlanId() {
-        return Map.of(
-                "status", "clarifying",
-                "clarification_questions", List.of(createClarifyingQuestion("custom_properties.display-name", "string", false, "Provide display name.")));
+        return Map.of("status", "clarifying", "clarification_questions", List.of(createClarifyingQuestion("custom_properties.display-name", "string", false, "Provide display name.")));
     }
     
     protected Map<String, Object> createClarifyingQuestion(final String field, final String inputType, final boolean secret, final String displayMessage) {
         return Map.of("field", field, "input_type", inputType, "secret", secret, "display_message", displayMessage);
     }
     
-    protected Map<String, Object> createClarifyingQuestion(final String field, final String inputType, final boolean secret,
-                                                           final String displayMessage, final List<String> allowedValues) {
+    protected Map<String, Object> createClarifyingQuestion(final String field, final String inputType, final boolean secret, final String displayMessage, final List<String> allowedValues) {
         return Map.of("field", field, "input_type", inputType, "secret", secret, "display_message", displayMessage, "allowed_values", allowedValues);
     }
     
     protected Map<String, Object> createElicitedArguments() {
-        return Map.of(
-                "plan_id", "plan-1",
-                "custom_properties", Map.of("display-name", "foo_display"),
-                "intent", Map.of("requires_review", true));
+        return Map.of("plan_id", "plan-1", "custom_properties", Map.of("display-name", "foo_display"), "intent", Map.of("requires_review", true));
     }
     
     protected Map<String, Object> createExpectedElicitRequestedSchema() {

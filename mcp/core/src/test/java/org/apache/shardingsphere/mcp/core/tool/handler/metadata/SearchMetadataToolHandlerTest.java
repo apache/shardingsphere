@@ -87,8 +87,7 @@ class SearchMetadataToolHandlerTest {
     void assertHandleSearchMetadata() {
         try (RequestContextFixture requestContextFixture = createSearchRequestContext()) {
             MCPFeatureRuntimeRequestContext requestContext = requestContextFixture.getRequestContext();
-            MCPSuccessPayload actual =
-                    new SearchMetadataToolHandler().handle(requestContext, Map.of("query", "order", "object_types", List.of(SupportedMCPMetadataObjectType.INDEX.name())));
+            MCPSuccessPayload actual = new SearchMetadataToolHandler().handle(requestContext, Map.of("query", "order", "object_types", List.of(SupportedMCPMetadataObjectType.INDEX.name())));
             Map<String, Object> actualPayload = actual.toPayload();
             assertThat(actual, isA(MCPItemsPayload.class));
             assertThat(((List<?>) actualPayload.get("items")).size(), is(1));

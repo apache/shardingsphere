@@ -55,7 +55,6 @@ public final class SQLStatementCompilerEngineFactory {
     }
     
     private static boolean isOnlyModifyMaximumSizeConfig(final SQLFederationCacheOption cacheOption, final SQLStatementCompilerEngine compilerEngine) {
-        return cacheOption.getInitialCapacity() == compilerEngine.getCacheOption().getInitialCapacity()
-                && cacheOption.getMaximumSize() != compilerEngine.getCacheOption().getMaximumSize();
+        return cacheOption.getInitialCapacity() == compilerEngine.getCacheOption().getInitialCapacity() && cacheOption.getMaximumSize() != compilerEngine.getCacheOption().getMaximumSize();
     }
 }

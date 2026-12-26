@@ -192,8 +192,7 @@ public final class MigrationJobAPI implements TransmissionJobAPI {
     
     private Collection<YamlRuleConfiguration> getYamlRuleConfigurations(final Collection<RuleConfiguration> rules) {
         Collection<YamlRuleConfiguration> result = new YamlRuleConfigurationSwapperEngine().swapToYamlRuleConfigurations(rules);
-        Optional<YamlSingleRuleConfiguration> originalSingleRuleConfig = result.stream()
-                .filter(YamlSingleRuleConfiguration.class::isInstance).map(YamlSingleRuleConfiguration.class::cast).findFirst();
+        Optional<YamlSingleRuleConfiguration> originalSingleRuleConfig = result.stream().filter(YamlSingleRuleConfiguration.class::isInstance).map(YamlSingleRuleConfiguration.class::cast).findFirst();
         result.removeIf(YamlSingleRuleConfiguration.class::isInstance);
         YamlSingleRuleConfiguration singleRuleConfig = new YamlSingleRuleConfiguration();
         // TODO Provide only the necessary tables.
@@ -344,9 +343,7 @@ public final class MigrationJobAPI implements TransmissionJobAPI {
         PipelineDataSourceConfiguration targetConfig = PipelineDataSourceConfigurationUtils.transformPipelineDataSourceConfiguration(jobId, jobConfig.getTarget(), storageUnits);
         PipelinePrepareSQLBuilder pipelineSQLBuilder = new PipelinePrepareSQLBuilder(jobConfig.getTargetDatabaseType());
         TableAndSchemaNameMapper mapping = new TableAndSchemaNameMapper(jobConfig.getTargetTableSchemaMap());
-        try (
-                PipelineDataSource dataSource = new PipelineDataSource(targetConfig);
-                Connection connection = dataSource.getConnection()) {
+        try (PipelineDataSource dataSource = new PipelineDataSource(targetConfig); Connection connection = dataSource.getConnection()) {
             DatabaseIdentifierContext identifierContext = dataSource.getIdentifierContext();
             for (String each : jobConfig.getTargetTableNames()) {
                 String targetSchemaName = mapping.getSchemaName(each);

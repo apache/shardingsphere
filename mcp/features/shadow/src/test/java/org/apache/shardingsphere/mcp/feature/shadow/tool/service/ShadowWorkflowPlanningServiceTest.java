@@ -79,8 +79,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanRuleClarifiesNaturalLanguageWithoutOperation() {
         ShadowRuleWorkflowRequest request = createRuleRequest();
         request.setNaturalLanguageIntent("opaque request text");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getClarifiedIntent().getUnresolvedFields(), is(List.of(WorkflowFieldNames.OPERATION_TYPE)));
         assertTrue(actual.getRuleArtifacts().isEmpty());
@@ -90,8 +89,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanRuleMissingProperties() {
         ShadowRuleWorkflowRequest request = createRuleRequest();
         request.getAlgorithmProperties().clear();
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.REQUIRED_PROPERTY_MISSING));
         assertTrue(actual.getRuleArtifacts().isEmpty());
@@ -101,8 +99,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanRuleWithoutDatabase() {
         ShadowRuleWorkflowRequest request = createRuleRequest();
         request.setDatabase("");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.DATABASE_REQUIRED));
     }
@@ -111,8 +108,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanRuleWithUnsupportedIdentifier() {
         ShadowRuleWorkflowRequest request = createRuleRequest();
         request.setTableName("bad`table");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_FAILED));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.UNSUPPORTED_IDENTIFIER));
     }
@@ -121,8 +117,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanRuleWithUnsupportedDatabaseIdentifier() {
         ShadowRuleWorkflowRequest request = createRuleRequest();
         request.setDatabase("bad`database");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_FAILED));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.UNSUPPORTED_IDENTIFIER));
     }
@@ -131,8 +126,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanRuleWithoutRuleName() {
         ShadowRuleWorkflowRequest request = createRuleRequest();
         request.setRuleName("");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planRule(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getIssues().getFirst().getDetails().get("missing_inputs"), is(List.of("rule")));
     }
@@ -225,8 +219,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanDefaultAlgorithmWithoutDatabase() {
         ShadowDefaultAlgorithmWorkflowRequest request = createDefaultAlgorithmRequest();
         request.setDatabase("");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planDefaultAlgorithm(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planDefaultAlgorithm(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.DATABASE_REQUIRED));
     }
@@ -239,8 +232,7 @@ class ShadowWorkflowPlanningServiceTest {
         when(getInspectionService().queryAlgorithmPlugins(any())).thenReturn(List.of());
         WorkflowContextSnapshot actual = service.planDefaultAlgorithm(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
-        WorkflowIssue actualIssue = actual.getIssues().stream()
-                .filter(each -> WorkflowIssueCode.RULE_INPUT_REQUIRED.equals(each.getCode())).findFirst().orElseThrow();
+        WorkflowIssue actualIssue = actual.getIssues().stream().filter(each -> WorkflowIssueCode.RULE_INPUT_REQUIRED.equals(each.getCode())).findFirst().orElseThrow();
         assertThat(actualIssue.getDetails().get("missing_inputs"), is(List.of("algorithm_type")));
     }
     
@@ -317,8 +309,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanAlgorithmCleanupWithoutName() {
         ShadowAlgorithmCleanupWorkflowRequest request = createCleanupRequest();
         request.setAlgorithmName("");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planAlgorithmCleanup(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planAlgorithmCleanup(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getIssues().getFirst().getDetails().get("missing_inputs"), is(List.of("algorithm_name")));
     }
@@ -327,8 +318,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanAlgorithmCleanupWithoutDatabase() {
         ShadowAlgorithmCleanupWorkflowRequest request = createCleanupRequest();
         request.setDatabase("");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planAlgorithmCleanup(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planAlgorithmCleanup(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.DATABASE_REQUIRED));
     }
@@ -337,8 +327,7 @@ class ShadowWorkflowPlanningServiceTest {
     void assertPlanAlgorithmCleanupRejectsUnsupportedName() {
         ShadowAlgorithmCleanupWorkflowRequest request = createCleanupRequest();
         request.setAlgorithmName("unused_algorithm\ndrop");
-        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planAlgorithmCleanup(
-                new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
+        WorkflowContextSnapshot actual = new ShadowWorkflowPlanningService().planAlgorithmCleanup(new TestWorkflowSessionContext(), mock(MCPFeatureQueryFacade.class), request);
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_FAILED));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.UNSUPPORTED_IDENTIFIER));
     }

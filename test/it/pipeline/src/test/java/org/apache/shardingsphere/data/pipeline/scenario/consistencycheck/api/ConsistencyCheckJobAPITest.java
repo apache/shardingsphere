@@ -80,8 +80,7 @@ class ConsistencyCheckJobAPITest {
     void assertStart() {
         MigrationJobConfiguration parentJobConfig = jobConfigSwapper.swapToObject(JobConfigurationBuilder.createYamlMigrationJobConfiguration());
         String parentJobId = parentJobConfig.getJobId();
-        String checkJobId = jobAPI.start(new CreateConsistencyCheckJobParameter(parentJobId, null, null,
-                parentJobConfig.getSourceDatabaseType(), parentJobConfig.getTargetDatabaseType()));
+        String checkJobId = jobAPI.start(new CreateConsistencyCheckJobParameter(parentJobId, null, null, parentJobConfig.getSourceDatabaseType(), parentJobConfig.getTargetDatabaseType()));
         ConsistencyCheckJobConfiguration checkJobConfig = new PipelineJobConfigurationManager(jobType.getOption()).getJobConfiguration(checkJobId);
         int expectedSequence = ConsistencyCheckSequence.MIN_SEQUENCE;
         String expectCheckJobId = PipelineJobIdUtils.marshal(new ConsistencyCheckJobId(PipelineJobIdUtils.parseContextKey(parentJobId), parentJobId, expectedSequence));
@@ -108,8 +107,7 @@ class ConsistencyCheckJobAPITest {
         PipelineGovernanceFacade governanceFacade = PipelineAPIFactory.getPipelineGovernanceFacade(PipelineContextUtils.getContextKey());
         int expectedSequence = 1;
         for (int i = 0; i < 3; i++) {
-            String checkJobId = jobAPI.start(new CreateConsistencyCheckJobParameter(parentJobId, null, null,
-                    parentJobConfig.getSourceDatabaseType(), parentJobConfig.getTargetDatabaseType()));
+            String checkJobId = jobAPI.start(new CreateConsistencyCheckJobParameter(parentJobId, null, null, parentJobConfig.getSourceDatabaseType(), parentJobConfig.getTargetDatabaseType()));
             ConsistencyCheckJobItemContext checkJobItemContext = new ConsistencyCheckJobItemContext(
                     new ConsistencyCheckJobConfiguration(checkJobId, parentJobId, null, null, TypedSPILoader.getService(DatabaseType.class, "H2")), 0, JobStatus.FINISHED, null);
             jobItemManager.persistProgress(checkJobItemContext);
@@ -136,8 +134,7 @@ class ConsistencyCheckJobAPITest {
     void assertEmptyJobProgress() {
         MigrationJobConfiguration parentJobConfig = jobConfigSwapper.swapToObject(JobConfigurationBuilder.createYamlMigrationJobConfiguration());
         String parentJobId = parentJobConfig.getJobId();
-        String checkJobId = jobAPI.start(new CreateConsistencyCheckJobParameter(parentJobId, null, null,
-                parentJobConfig.getSourceDatabaseType(), parentJobConfig.getTargetDatabaseType()));
+        String checkJobId = jobAPI.start(new CreateConsistencyCheckJobParameter(parentJobId, null, null, parentJobConfig.getSourceDatabaseType(), parentJobConfig.getTargetDatabaseType()));
         persistCheckJobProgress(createEmptyCheckJobItemProgress(), checkJobId, JobStatus.RUNNING, 0);
         ConsistencyCheckJobItemInfo actual = jobAPI.getJobItemInfo(parentJobId);
         assertThat(actual.getTableNames(), is(""));
@@ -161,8 +158,7 @@ class ConsistencyCheckJobAPITest {
     void assertRunningJobProgress() {
         MigrationJobConfiguration parentJobConfig = jobConfigSwapper.swapToObject(JobConfigurationBuilder.createYamlMigrationJobConfiguration());
         String parentJobId = parentJobConfig.getJobId();
-        String checkJobId = jobAPI.start(new CreateConsistencyCheckJobParameter(parentJobId, null, null,
-                parentJobConfig.getSourceDatabaseType(), parentJobConfig.getTargetDatabaseType()));
+        String checkJobId = jobAPI.start(new CreateConsistencyCheckJobParameter(parentJobId, null, null, parentJobConfig.getSourceDatabaseType(), parentJobConfig.getTargetDatabaseType()));
         persistCheckJobProgress(createRunningCheckJobItemProgress(), checkJobId, JobStatus.RUNNING, 1000);
         ConsistencyCheckJobItemInfo actual = jobAPI.getJobItemInfo(parentJobId);
         assertNull(actual.getCheckSuccess());
@@ -183,8 +179,7 @@ class ConsistencyCheckJobAPITest {
     void assertExecuteInventoryTaskJobProgress() {
         MigrationJobConfiguration parentJobConfig = jobConfigSwapper.swapToObject(JobConfigurationBuilder.createYamlMigrationJobConfiguration());
         String parentJobId = parentJobConfig.getJobId();
-        String checkJobId = jobAPI.start(new CreateConsistencyCheckJobParameter(parentJobId, null, null,
-                parentJobConfig.getSourceDatabaseType(), parentJobConfig.getTargetDatabaseType()));
+        String checkJobId = jobAPI.start(new CreateConsistencyCheckJobParameter(parentJobId, null, null, parentJobConfig.getSourceDatabaseType(), parentJobConfig.getTargetDatabaseType()));
         persistCheckJobProgress(createExecuteInventoryTaskCheckJobItemProgress(), checkJobId, JobStatus.EXECUTE_INVENTORY_TASK, 1000);
         ConsistencyCheckJobItemInfo actual = jobAPI.getJobItemInfo(parentJobId);
         assertNull(actual.getCheckSuccess());
@@ -206,8 +201,7 @@ class ConsistencyCheckJobAPITest {
     void assertExecuteIncrementalTaskJobProgress() {
         MigrationJobConfiguration parentJobConfig = jobConfigSwapper.swapToObject(JobConfigurationBuilder.createYamlMigrationJobConfiguration());
         String parentJobId = parentJobConfig.getJobId();
-        String checkJobId = jobAPI.start(new CreateConsistencyCheckJobParameter(parentJobId, null, null,
-                parentJobConfig.getSourceDatabaseType(), parentJobConfig.getTargetDatabaseType()));
+        String checkJobId = jobAPI.start(new CreateConsistencyCheckJobParameter(parentJobId, null, null, parentJobConfig.getSourceDatabaseType(), parentJobConfig.getTargetDatabaseType()));
         persistCheckJobProgress(createExecuteIncrementalTaskCheckJobItemProgress(), checkJobId, JobStatus.EXECUTE_INCREMENTAL_TASK, 1000);
         ConsistencyCheckJobItemInfo actual = jobAPI.getJobItemInfo(parentJobId);
         assertNull(actual.getCheckSuccess());

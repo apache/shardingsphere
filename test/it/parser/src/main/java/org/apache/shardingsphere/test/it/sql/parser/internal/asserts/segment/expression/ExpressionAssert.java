@@ -126,8 +126,7 @@ public final class ExpressionAssert {
      * @param actual actual parameter marker expression segment
      * @param expected expected parameter marker expression
      */
-    public static void assertParameterMarkerExpression(final SQLCaseAssertContext assertContext,
-                                                       final ParameterMarkerExpressionSegment actual, final ExpectedParameterMarkerExpression expected) {
+    public static void assertParameterMarkerExpression(final SQLCaseAssertContext assertContext, final ParameterMarkerExpressionSegment actual, final ExpectedParameterMarkerExpression expected) {
         if (null == expected) {
             assertNull(actual, assertContext.getText("Actual parameter marker expression should not exist."));
         } else {
@@ -144,8 +143,7 @@ public final class ExpressionAssert {
      * @param actual actual literal expression segment
      * @param expected expected literal expression
      */
-    public static void assertLiteralExpression(final SQLCaseAssertContext assertContext,
-                                               final LiteralExpressionSegment actual, final ExpectedLiteralExpression expected) {
+    public static void assertLiteralExpression(final SQLCaseAssertContext assertContext, final LiteralExpressionSegment actual, final ExpectedLiteralExpression expected) {
         if (null == expected) {
             assertNull(actual, assertContext.getText("Actual literal expression should not exist."));
         } else {
@@ -165,8 +163,7 @@ public final class ExpressionAssert {
      * @param actual actual common expression segment
      * @param expected expected common expression
      */
-    public static void assertCommonExpression(final SQLCaseAssertContext assertContext,
-                                              final ComplexExpressionSegment actual, final ExpectedCommonExpression expected) {
+    public static void assertCommonExpression(final SQLCaseAssertContext assertContext, final ComplexExpressionSegment actual, final ExpectedCommonExpression expected) {
         if (null == expected) {
             assertNull(actual, assertContext.getText("Actual common expression should not exist."));
         } else {
@@ -196,8 +193,7 @@ public final class ExpressionAssert {
      * @param actual actual subquery expression segment
      * @param expected expected subquery expression
      */
-    public static void assertSubqueryExpression(final SQLCaseAssertContext assertContext,
-                                                final SubqueryExpressionSegment actual, final ExpectedSubquery expected) {
+    public static void assertSubqueryExpression(final SQLCaseAssertContext assertContext, final SubqueryExpressionSegment actual, final ExpectedSubquery expected) {
         if (null == expected) {
             assertNull(actual, assertContext.getText("Actual subquery expression should not exist."));
         } else {
@@ -216,8 +212,7 @@ public final class ExpressionAssert {
      * @param actual actual subquery segment
      * @param expected expected subquery expression
      */
-    public static void assertSubquery(final SQLCaseAssertContext assertContext,
-                                      final SubquerySegment actual, final ExpectedSubquery expected) {
+    public static void assertSubquery(final SQLCaseAssertContext assertContext, final SubquerySegment actual, final ExpectedSubquery expected) {
         if (null == expected) {
             assertNull(actual, assertContext.getText("Actual subquery should not exist."));
         } else {
@@ -234,15 +229,13 @@ public final class ExpressionAssert {
      * @param actual actual exists subquery expression
      * @param expected expected exists subquery expression
      */
-    public static void assertExistsSubqueryExpression(final SQLCaseAssertContext assertContext,
-                                                      final ExistsSubqueryExpression actual, final ExpectedExistsSubquery expected) {
+    public static void assertExistsSubqueryExpression(final SQLCaseAssertContext assertContext, final ExistsSubqueryExpression actual, final ExpectedExistsSubquery expected) {
         if (null == expected) {
             assertNull(actual, assertContext.getText("Actual exists subquery should not exist."));
         } else {
             assertNotNull(actual, assertContext.getText("Actual exists subquery should exist."));
             assertSubquery(assertContext, actual.getSubquery(), expected.getSubquery());
-            assertThat(assertContext.getText("Exists subquery expression not value assert error."),
-                    actual.isNot(), is(expected.isNot()));
+            assertThat(assertContext.getText("Exists subquery expression not value assert error."), actual.isNot(), is(expected.isNot()));
             SQLSegmentAssert.assertIs(assertContext, actual, expected);
         }
     }
@@ -254,15 +247,13 @@ public final class ExpressionAssert {
      * @param actual actual binary operation expression
      * @param expected expected binary operation expression
      */
-    public static void assertBinaryOperationExpression(final SQLCaseAssertContext assertContext,
-                                                       final BinaryOperationExpression actual, final ExpectedBinaryOperationExpression expected) {
+    public static void assertBinaryOperationExpression(final SQLCaseAssertContext assertContext, final BinaryOperationExpression actual, final ExpectedBinaryOperationExpression expected) {
         if (null == expected) {
             assertNull(actual, assertContext.getText("Actual binary operation expression should not exist."));
         } else {
             assertNotNull(actual, assertContext.getText("Actual binary operation expression should exist."));
             assertExpression(assertContext, actual.getLeft(), expected.getLeft());
-            assertThat(assertContext.getText("Binary operation expression operator assert error."),
-                    actual.getOperator(), is(expected.getOperator()));
+            assertThat(assertContext.getText("Binary operation expression operator assert error."), actual.getOperator(), is(expected.getOperator()));
             assertExpression(assertContext, actual.getRight(), expected.getRight());
             SQLSegmentAssert.assertIs(assertContext, actual, expected);
         }
@@ -275,15 +266,13 @@ public final class ExpressionAssert {
      * @param actual actual in operation expression
      * @param expected expected in operation expression
      */
-    public static void assertInExpression(final SQLCaseAssertContext assertContext,
-                                          final InExpression actual, final ExpectedInExpression expected) {
+    public static void assertInExpression(final SQLCaseAssertContext assertContext, final InExpression actual, final ExpectedInExpression expected) {
         if (null == expected) {
             assertNull(actual, assertContext.getText("Actual in expression should not exist."));
         } else {
             assertNotNull(actual, assertContext.getText("Actual in expression should exist."));
             assertExpression(assertContext, actual.getLeft(), expected.getLeft());
-            assertThat(assertContext.getText("In expression not value assert error."),
-                    actual.isNot(), is(expected.isNot()));
+            assertThat(assertContext.getText("In expression not value assert error."), actual.isNot(), is(expected.isNot()));
             assertExpression(assertContext, actual.getRight(), expected.getRight());
             SQLSegmentAssert.assertIs(assertContext, actual, expected);
         }
@@ -296,8 +285,7 @@ public final class ExpressionAssert {
      * @param actual actual not operation expression
      * @param expected expected not operation expression
      */
-    public static void assertNotExpression(final SQLCaseAssertContext assertContext,
-                                           final NotExpression actual, final ExpectedNotExpression expected) {
+    public static void assertNotExpression(final SQLCaseAssertContext assertContext, final NotExpression actual, final ExpectedNotExpression expected) {
         if (null == expected) {
             assertNull(actual, assertContext.getText("Actual not expression should not exist."));
         } else {
@@ -314,14 +302,12 @@ public final class ExpressionAssert {
      * @param actual actual list operation expression
      * @param expected expected list operation expression
      */
-    public static void assertListExpression(final SQLCaseAssertContext assertContext,
-                                            final ListExpression actual, final ExpectedListExpression expected) {
+    public static void assertListExpression(final SQLCaseAssertContext assertContext, final ListExpression actual, final ExpectedListExpression expected) {
         if (null == expected) {
             assertNull(actual, assertContext.getText("Actual list expression should not exist."));
         } else {
             assertNotNull(actual, assertContext.getText("Actual list expression should exist."));
-            assertThat(assertContext.getText("List expression item size assert error."),
-                    actual.getItems().size(), is(expected.getItems().size()));
+            assertThat(assertContext.getText("List expression item size assert error."), actual.getItems().size(), is(expected.getItems().size()));
             Iterator<ExpressionSegment> actualItems = actual.getItems().iterator();
             Iterator<ExpectedExpression> expectedItems = expected.getItems().iterator();
             while (actualItems.hasNext()) {
@@ -338,8 +324,7 @@ public final class ExpressionAssert {
      * @param actual actual between operation expression
      * @param expected expected between operation expression
      */
-    public static void assertBetweenExpression(final SQLCaseAssertContext assertContext,
-                                               final BetweenExpression actual, final ExpectedBetweenExpression expected) {
+    public static void assertBetweenExpression(final SQLCaseAssertContext assertContext, final BetweenExpression actual, final ExpectedBetweenExpression expected) {
         if (null == expected) {
             assertNull(actual, assertContext.getText("Actual between expression should not exist."));
         } else {
@@ -347,8 +332,7 @@ public final class ExpressionAssert {
             assertExpression(assertContext, actual.getLeft(), expected.getLeft());
             assertExpression(assertContext, actual.getBetweenExpr(), expected.getBetweenExpr());
             assertExpression(assertContext, actual.getAndExpr(), expected.getAndExpr());
-            assertThat(assertContext.getText("Between expression not value assert error."),
-                    actual.isNot(), is(expected.isNot()));
+            assertThat(assertContext.getText("Between expression not value assert error."), actual.isNot(), is(expected.isNot()));
             SQLSegmentAssert.assertIs(assertContext, actual, expected);
         }
     }
@@ -364,9 +348,7 @@ public final class ExpressionAssert {
         SQLSegmentAssert.assertIs(assertContext, actual, expected);
         assertThat(assertContext.getText("Function method name assertion error: "), actual.getFunctionName(), is(expected.getFunctionName()));
         assertTrue(actual.isIgnoreNulls() == expected.isIgnoreNulls(), assertContext.getText("Function ignore nulls assertion error: "));
-        String expectedText = SQLCaseType.LITERAL == assertContext.getCaseType() && null != expected.getLiteralText()
-                ? expected.getLiteralText()
-                : expected.getText();
+        String expectedText = SQLCaseType.LITERAL == assertContext.getCaseType() && null != expected.getLiteralText() ? expected.getLiteralText() : expected.getText();
         assertThat(assertContext.getText("Function text name assertion error: "), actual.getText(), is(expectedText));
         assertThat(assertContext.getText("Function parameter size assertion error: "), actual.getParameters().size(), is(expected.getParameters().size()));
         Iterator<ExpectedExpression> expectedIterator = expected.getParameters().iterator();
@@ -609,8 +591,7 @@ public final class ExpressionAssert {
             assertNull(actual, assertContext.getText("Row expression should not exist."));
         } else {
             assertNotNull(actual, assertContext.getText("Actual list expression should not exist."));
-            assertThat(assertContext.getText("Row expression item size assert error."),
-                    actual.getItems().size(), is(expected.getItems().size()));
+            assertThat(assertContext.getText("Row expression item size assert error."), actual.getItems().size(), is(expected.getItems().size()));
             Iterator<ExpressionSegment> actualItems = actual.getItems().iterator();
             Iterator<ExpectedExpression> expectedItems = expected.getItems().iterator();
             while (actualItems.hasNext()) {
@@ -633,8 +614,7 @@ public final class ExpressionAssert {
         } else {
             assertNotNull(actual, assertContext.getText("Actual unary operation expression should exist."));
             assertExpression(assertContext, actual.getExpression(), expected.getExpr());
-            assertThat(assertContext.getText("Unary operation expression operator assert error."),
-                    actual.getOperator(), is(expected.getOperator()));
+            assertThat(assertContext.getText("Unary operation expression operator assert error."), actual.getOperator(), is(expected.getOperator()));
             SQLSegmentAssert.assertIs(assertContext, actual, expected);
         }
     }
@@ -658,8 +638,7 @@ public final class ExpressionAssert {
         }
     }
     
-    private static void assertXmlElementFunctionSegment(final SQLCaseAssertContext assertContext, final XmlElementFunctionSegment actual,
-                                                        final ExpectedXmlElementFunctionSegment expected) {
+    private static void assertXmlElementFunctionSegment(final SQLCaseAssertContext assertContext, final XmlElementFunctionSegment actual, final ExpectedXmlElementFunctionSegment expected) {
         assertNotNull(expected, assertContext.getText("Expected XML element function should exist."));
         SQLSegmentAssert.assertIs(assertContext, actual, expected);
         assertThat(assertContext.getText("XML element function name assertion error: "), actual.getFunctionName(), is(expected.getFunctionName()));
@@ -678,8 +657,7 @@ public final class ExpressionAssert {
         }
     }
     
-    private static void assertXmlSerializeFunctionSegment(final SQLCaseAssertContext assertContext, final XmlSerializeFunctionSegment actual,
-                                                          final ExpectedXmlSerializeFunctionSegment expected) {
+    private static void assertXmlSerializeFunctionSegment(final SQLCaseAssertContext assertContext, final XmlSerializeFunctionSegment actual, final ExpectedXmlSerializeFunctionSegment expected) {
         assertNotNull(expected, assertContext.getText("Expected XML serialize function should exist."));
         SQLSegmentAssert.assertIs(assertContext, actual, expected);
         assertThat(assertContext.getText("XML serialize function name assertion error: "), actual.getFunctionName(), is(expected.getFunctionName()));
@@ -731,8 +709,7 @@ public final class ExpressionAssert {
      * @param expected expected expression
      * @throws UnsupportedOperationException When expression segment class type is not supported.
      */
-    public static void assertExpression(final SQLCaseAssertContext assertContext,
-                                        final ExpressionSegment actual, final ExpectedExpression expected) {
+    public static void assertExpression(final SQLCaseAssertContext assertContext, final ExpressionSegment actual, final ExpectedExpression expected) {
         if (null == expected) {
             assertNull(actual, assertContext.getText("Actual expression should not exist."));
             return;

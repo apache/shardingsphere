@@ -63,8 +63,7 @@ class MCPMarkdownResourceLoaderTest {
     
     @Test
     void assertLoadRejectsUnreadableResource() {
-        IllegalStateException actual = assertThrows(IllegalStateException.class,
-                () -> loadWithContextClassLoader(new FixtureResourceClassLoader("fixture-unreadable.md"), "fixture-unreadable.md"));
+        IllegalStateException actual = assertThrows(IllegalStateException.class, () -> loadWithContextClassLoader(new FixtureResourceClassLoader("fixture-unreadable.md"), "fixture-unreadable.md"));
         assertThat(actual.getMessage(), is("Failed to load MCP fixture markdown resource `fixture-unreadable.md`."));
         assertThat(actual.getCause(), isA(IOException.class));
     }

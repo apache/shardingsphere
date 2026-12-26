@@ -62,8 +62,7 @@ class PostgreSQLCommandPacketFactoryTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("extendedProtocolCases")
-    void assertNewInstanceWithExtendedProtocol(final String name, final int packetTypeValue, final byte[] packetBody,
-                                               final Class<? extends PostgreSQLCommandPacket> expectedPacketClass) {
+    void assertNewInstanceWithExtendedProtocol(final String name, final int packetTypeValue, final byte[] packetBody, final Class<? extends PostgreSQLCommandPacket> expectedPacketClass) {
         PostgreSQLCommandPacket actual = PostgreSQLCommandPacketFactory.newInstance(PostgreSQLCommandPacketType.PARSE_COMMAND, createPayload(packetTypeValue, packetBody));
         List<PostgreSQLCommandPacket> actualPackets = ((PostgreSQLAggregatedCommandPacket) actual).getPackets();
         assertThat(actualPackets.size(), is(1));

@@ -50,7 +50,7 @@ public final class TPSJobRateLimitAlgorithm implements JobRateLimitAlgorithm {
     
     @Override
     public void intercept(final PipelineSQLOperationType type, final Number data) {
-        if (type != PipelineSQLOperationType.SELECT) {
+        if (PipelineSQLOperationType.SELECT != type) {
             rateLimiter.acquire(null == data ? 1 : data.intValue());
         }
     }

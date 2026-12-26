@@ -63,8 +63,7 @@ class SearchMetadataToolServiceTest {
     
     @Test
     void assertExecuteSearchAcrossDatabasesWithDatabaseObjectType() {
-        MetadataSearchResult actual = execute(createDatabaseMetadata(),
-                createRequest("", "", "", Set.of(SupportedMCPMetadataObjectType.DATABASE)));
+        MetadataSearchResult actual = execute(createDatabaseMetadata(), createRequest("", "", "", Set.of(SupportedMCPMetadataObjectType.DATABASE)));
         assertThat(actual.getItems().size(), is(4));
         assertThat(actual.getItems().getFirst().getName(), is("analytics_db"));
         assertThat(actual.getItems().get(1).getName(), is("logic_db"));
@@ -91,8 +90,7 @@ class SearchMetadataToolServiceTest {
     
     @Test
     void assertExecuteSearchCapsLargeResult() {
-        MetadataSearchResult actual = execute(createLargeDatabaseMetadata(),
-                createRequest("large_db", "", "", Set.of(SupportedMCPMetadataObjectType.TABLE)));
+        MetadataSearchResult actual = execute(createLargeDatabaseMetadata(), createRequest("large_db", "", "", Set.of(SupportedMCPMetadataObjectType.TABLE)));
         assertThat(actual.getItems().size(), is(100));
         assertThat(actual.getTotalMatchCount(), is(101));
         assertThat(actual.getReturnedCount(), is(100));
@@ -102,8 +100,7 @@ class SearchMetadataToolServiceTest {
     
     @Test
     void assertExecuteSearchPage() {
-        MetadataSearchResult actual = execute(createLargeDatabaseMetadata(),
-                new MetadataSearchRequest("large_db", "", "", Set.of(SupportedMCPMetadataObjectType.TABLE), 2, 1));
+        MetadataSearchResult actual = execute(createLargeDatabaseMetadata(), new MetadataSearchRequest("large_db", "", "", Set.of(SupportedMCPMetadataObjectType.TABLE), 2, 1));
         assertThat(actual.getItems().stream().map(MetadataSearchHit::getName).toList(), is(List.of("table_1", "table_10")));
         assertThat(actual.getTotalMatchCount(), is(101));
         assertThat(actual.getReturnedCount(), is(2));
@@ -114,8 +111,7 @@ class SearchMetadataToolServiceTest {
     
     @Test
     void assertExecuteSearchPastLastPage() {
-        MetadataSearchResult actual = execute(createLargeDatabaseMetadata(),
-                new MetadataSearchRequest("large_db", "", "", Set.of(SupportedMCPMetadataObjectType.TABLE), 2, 102));
+        MetadataSearchResult actual = execute(createLargeDatabaseMetadata(), new MetadataSearchRequest("large_db", "", "", Set.of(SupportedMCPMetadataObjectType.TABLE), 2, 102));
         assertThat(actual.getItems(), is(List.of()));
         assertThat(actual.getTotalMatchCount(), is(101));
         assertThat(actual.getReturnedCount(), is(0));
@@ -125,8 +121,7 @@ class SearchMetadataToolServiceTest {
     @Test
     void assertExecuteSearchWithCompleteResult() {
         Set<SupportedMCPMetadataObjectType> objectTypes = Set.of(SupportedMCPMetadataObjectType.TABLE, SupportedMCPMetadataObjectType.VIEW);
-        MetadataSearchResult actual = execute(createDatabaseMetadata(),
-                createRequest("logic_db", "", "order", objectTypes));
+        MetadataSearchResult actual = execute(createDatabaseMetadata(), createRequest("logic_db", "", "order", objectTypes));
         assertThat(actual.getItems().size(), is(4));
         assertThat(actual.getItems().getFirst().getName(), is("order_items"));
         assertThat(actual.getItems().getFirst().getMatchKind(), is("prefix"));
@@ -169,15 +164,13 @@ class SearchMetadataToolServiceTest {
     
     @Test
     void assertExecuteSearchWithSchemaWithoutDatabase() {
-        MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class,
-                () -> execute(createDatabaseMetadata(), createRequest("", "public", "order", Set.of())));
+        MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class, () -> execute(createDatabaseMetadata(), createRequest("", "public", "order", Set.of())));
         assertThat(actual.getMessage(), is("Schema cannot be provided without database."));
     }
     
     @Test
     void assertExecuteSearchWithSchemaObjectTypeAndSchemaFilter() {
-        MetadataSearchResult actual = execute(createDatabaseMetadata(),
-                createRequest("logic_db", "public", "public", Set.of(SupportedMCPMetadataObjectType.SCHEMA)));
+        MetadataSearchResult actual = execute(createDatabaseMetadata(), createRequest("logic_db", "public", "public", Set.of(SupportedMCPMetadataObjectType.SCHEMA)));
         assertThat(actual.getItems().size(), is(1));
         assertThat(actual.getItems().getFirst().getObjectType(), is("schema"));
         assertThat(actual.getItems().getFirst().getName(), is("public"));
@@ -186,8 +179,7 @@ class SearchMetadataToolServiceTest {
     
     @Test
     void assertExecuteSearchWithTableObjectTypeAndSchemaFilter() {
-        MetadataSearchResult actual = execute(createDatabaseMetadata(),
-                createRequest("logic_db", "public", "order", Set.of(SupportedMCPMetadataObjectType.TABLE)));
+        MetadataSearchResult actual = execute(createDatabaseMetadata(), createRequest("logic_db", "public", "order", Set.of(SupportedMCPMetadataObjectType.TABLE)));
         assertThat(actual.getItems().size(), is(2));
         assertThat(actual.getItems().getFirst().getName(), is("order_items"));
         assertThat(actual.getItems().get(1).getName(), is("orders"));
@@ -198,8 +190,7 @@ class SearchMetadataToolServiceTest {
     
     @Test
     void assertExecuteSearchWithViewObjectTypeAndSchemaFilter() {
-        MetadataSearchResult actual = execute(createDatabaseMetadata(),
-                createRequest("logic_db", "public", "orders", Set.of(SupportedMCPMetadataObjectType.VIEW)));
+        MetadataSearchResult actual = execute(createDatabaseMetadata(), createRequest("logic_db", "public", "orders", Set.of(SupportedMCPMetadataObjectType.VIEW)));
         assertThat(actual.getItems().size(), is(2));
         assertThat(actual.getItems().getFirst().getName(), is("active_orders"));
         assertThat(extractResourceHintUri(actual.getItems().getFirst()), is("shardingsphere://databases/logic_db/schemas/public/views/active_orders"));
@@ -209,8 +200,7 @@ class SearchMetadataToolServiceTest {
     
     @Test
     void assertExecuteSearchWithColumnObjectTypeMatchedByViewName() {
-        MetadataSearchResult actual = execute(createDatabaseMetadata(),
-                createRequest("logic_db", "", "active", Set.of(SupportedMCPMetadataObjectType.COLUMN)));
+        MetadataSearchResult actual = execute(createDatabaseMetadata(), createRequest("logic_db", "", "active", Set.of(SupportedMCPMetadataObjectType.COLUMN)));
         assertThat(actual.getItems().size(), is(2));
         assertThat(actual.getItems().getFirst().getName(), is("order_id"));
         assertThat(actual.getItems().getFirst().getView(), is("active_orders"));
@@ -221,8 +211,7 @@ class SearchMetadataToolServiceTest {
     
     @Test
     void assertExecuteSearchWithDatabaseAndTableInEmptySchema() {
-        MetadataSearchResult actual = execute(createDatabaseMetadataWithEmptySchema(),
-                createRequest("schema_less_db", "", "", Set.of()));
+        MetadataSearchResult actual = execute(createDatabaseMetadataWithEmptySchema(), createRequest("schema_less_db", "", "", Set.of()));
         assertThat(actual.getItems().size(), is(2));
         assertThat(actual.getItems().getFirst().getObjectType(), is("database"));
         assertThat(actual.getItems().get(1).getObjectType(), is("table"));
@@ -234,8 +223,7 @@ class SearchMetadataToolServiceTest {
     
     @Test
     void assertExecuteSearchWithEncodedUriCharacter() {
-        MetadataSearchResult actual = execute(createDatabaseMetadataWithUnsafeUriName(),
-                createRequest("逻辑 库", "public/main", "orders", Set.of(SupportedMCPMetadataObjectType.TABLE)));
+        MetadataSearchResult actual = execute(createDatabaseMetadataWithUnsafeUriName(), createRequest("逻辑 库", "public/main", "orders", Set.of(SupportedMCPMetadataObjectType.TABLE)));
         assertThat(actual.getItems().size(), is(1));
         assertThat(actual.getItems().getFirst().getName(), is("orders?archive%2026"));
         assertThat(extractResourceHintUri(actual.getItems().getFirst()),
@@ -258,8 +246,7 @@ class SearchMetadataToolServiceTest {
     
     @Test
     void assertExecuteSearchWithSequenceObjectType() {
-        MetadataSearchResult actual = execute(createDatabaseMetadata(), createRequest("runtime_db", "", "order",
-                Set.of(SupportedMCPMetadataObjectType.SEQUENCE)));
+        MetadataSearchResult actual = execute(createDatabaseMetadata(), createRequest("runtime_db", "", "order", Set.of(SupportedMCPMetadataObjectType.SEQUENCE)));
         assertThat(actual.getItems().size(), is(1));
         assertThat(actual.getItems().getFirst().getName(), is("order_seq"));
         assertThat(extractResourceHintUri(actual.getItems().getFirst()), is("shardingsphere://databases/runtime_db/schemas/public/sequences/order_seq"));
@@ -268,10 +255,8 @@ class SearchMetadataToolServiceTest {
     @Test
     void assertExecuteSearchWithStorageUnitObjectType() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
-        when(queryFacade.query("logic_db", "SHOW STORAGE UNITS FROM logic_db"))
-                .thenReturn(List.of(Map.of("name", "write_ds"), Map.of("name", "read_ds")));
-        MetadataSearchResult actual = execute(createDatabaseMetadata(), queryFacade,
-                createRequest("logic_db", "", "write", Set.of(SupportedMCPMetadataObjectType.STORAGE_UNIT)));
+        when(queryFacade.query("logic_db", "SHOW STORAGE UNITS FROM logic_db")).thenReturn(List.of(Map.of("name", "write_ds"), Map.of("name", "read_ds")));
+        MetadataSearchResult actual = execute(createDatabaseMetadata(), queryFacade, createRequest("logic_db", "", "write", Set.of(SupportedMCPMetadataObjectType.STORAGE_UNIT)));
         assertThat(actual.getItems().size(), is(1));
         assertThat(actual.getItems().getFirst().getObjectType(), is("storage_unit"));
         assertThat(actual.getItems().getFirst().getName(), is("write_ds"));
@@ -282,24 +267,21 @@ class SearchMetadataToolServiceTest {
     
     @Test
     void assertExecuteSearchWithSchemaScopedSequenceObjectType() {
-        MetadataSearchResult actual = execute(createDatabaseMetadata(),
-                createRequest("runtime_db", "public", "order", Set.of(SupportedMCPMetadataObjectType.SEQUENCE)));
+        MetadataSearchResult actual = execute(createDatabaseMetadata(), createRequest("runtime_db", "public", "order", Set.of(SupportedMCPMetadataObjectType.SEQUENCE)));
         assertThat(actual.getItems().size(), is(1));
         assertThat(actual.getItems().getFirst().getName(), is("order_seq"));
     }
     
     @Test
     void assertExecuteSearchWithUnsupportedIndexObjectType() {
-        MetadataSearchResult actual = execute(createDatabaseMetadata(),
-                createRequest("warehouse", "", "", Set.of(SupportedMCPMetadataObjectType.INDEX)));
-        assertThat(actual.getItems().size(), is(0));
+        MetadataSearchResult actual = execute(createDatabaseMetadata(), createRequest("warehouse", "", "", Set.of(SupportedMCPMetadataObjectType.INDEX)));
+        assertTrue(actual.getItems().isEmpty());
     }
     
     @Test
     void assertExecuteSearchWithUnsupportedSequenceObjectType() {
-        MetadataSearchResult actual = execute(createDatabaseMetadata(),
-                createRequest("logic_db", "", "", Set.of(SupportedMCPMetadataObjectType.SEQUENCE)));
-        assertThat(actual.getItems().size(), is(0));
+        MetadataSearchResult actual = execute(createDatabaseMetadata(), createRequest("logic_db", "", "", Set.of(SupportedMCPMetadataObjectType.SEQUENCE)));
+        assertTrue(actual.getItems().isEmpty());
     }
     
     @Test
@@ -325,8 +307,7 @@ class SearchMetadataToolServiceTest {
         }
     }
     
-    private MetadataSearchRequest createRequest(final String database, final String schema, final String query,
-                                                final Set<SupportedMCPMetadataObjectType> objectTypes) {
+    private MetadataSearchRequest createRequest(final String database, final String schema, final String query, final Set<SupportedMCPMetadataObjectType> objectTypes) {
         return new MetadataSearchRequest(database, schema, query, objectTypes, 100, 0);
     }
     
@@ -360,8 +341,7 @@ class SearchMetadataToolServiceTest {
                 ResourceTestDataFactory.createSchema("public", List.of(ResourceTestDataFactory.createTable("metrics", List.of("metric_id"), List.of())), List.of(), List.of()))));
         result.add(ResourceTestDataFactory.createDatabase("warehouse", "Hive", "", List.of(
                 ResourceTestDataFactory.createSchema("warehouse", List.of(ResourceTestDataFactory.createTable("facts", List.of("fact_id"), List.of())), List.of(), List.of()))));
-        result.add(ResourceTestDataFactory.createDatabase("runtime_db", "PostgreSQL", "", List.of(
-                ResourceTestDataFactory.createSchema("public", List.of(), List.of(), List.of("order_seq")))));
+        result.add(ResourceTestDataFactory.createDatabase("runtime_db", "PostgreSQL", "", List.of(ResourceTestDataFactory.createSchema("public", List.of(), List.of(), List.of("order_seq")))));
         return result;
     }
     

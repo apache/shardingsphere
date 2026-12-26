@@ -177,8 +177,7 @@ public final class ConsistencyCheckJobAPI {
         Map<String, TableDataConsistencyCheckResult> checkJobResults = PipelineAPIFactory.getPipelineGovernanceFacade(PipelineJobIdUtils.parseContextKey(parentJobId))
                 .getJobFacade().getCheck().getCheckJobResult(parentJobId, latestCheckJobId);
         result.setCheckSuccess(checkJobResults.isEmpty() ? null : checkJobResults.values().stream().allMatch(TableDataConsistencyCheckResult::isSuccessful));
-        result.setCheckFailedTableNames(checkJobResults.entrySet().stream().filter(each -> !each.getValue().isSuccessful())
-                .map(Entry::getKey).collect(Collectors.joining(",")));
+        result.setCheckFailedTableNames(checkJobResults.entrySet().stream().filter(each -> !each.getValue().isSuccessful()).map(Entry::getKey).collect(Collectors.joining(",")));
         result.setIgnoredTableNames(checkJobResults.entrySet().stream().filter(each -> each.getValue().isIgnored()).map(Entry::getKey).collect(Collectors.joining(",")));
         return result;
     }
@@ -196,8 +195,7 @@ public final class ConsistencyCheckJobAPI {
             result.setInventoryRemainingSeconds(0L);
         } else if (0L != recordsCount && 0L != checkedRecordsCount) {
             result.setInventoryFinishedPercentage(Math.min(100, (int) (checkedRecordsCount * 100L / recordsCount)));
-            LocalDateTime stopTime = jobConfigPOJO.isDisabled() ? LocalDateTime.from(DateTimeFormatterFactory.getDatetimeFormatter().parse(jobConfigPOJO.getProps().getProperty("stop_time")))
-                    : null;
+            LocalDateTime stopTime = jobConfigPOJO.isDisabled() ? LocalDateTime.from(DateTimeFormatterFactory.getDatetimeFormatter().parse(jobConfigPOJO.getProps().getProperty("stop_time"))) : null;
             long durationMillis = (null == stopTime ? System.currentTimeMillis() : Timestamp.valueOf(stopTime).getTime()) - jobItemProgress.getCheckBeginTimeMillis();
             result.setDurationSeconds(TimeUnit.MILLISECONDS.toSeconds(durationMillis));
             if (null != stopTime) {

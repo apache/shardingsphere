@@ -85,9 +85,9 @@ public final class MCPResourceDescriptorValidator {
             ShardingSpherePreconditions.checkState(null == declaredParameters.putIfAbsent(each.getName(), each),
                     () -> new IllegalStateException(String.format("Duplicate MCP resource parameter `%s.%s`.", descriptor.getUriTemplate(), each.getName())));
         }
-        for (String variableName : templateVariables) {
-            ShardingSpherePreconditions.checkState(declaredParameters.containsKey(variableName),
-                    () -> new IllegalStateException(String.format("Resource descriptor `%s` must describe URI template variable `%s`.", descriptor.getUriTemplate(), variableName)));
+        for (String each : templateVariables) {
+            ShardingSpherePreconditions.checkState(declaredParameters.containsKey(each),
+                    () -> new IllegalStateException(String.format("Resource descriptor `%s` must describe URI template variable `%s`.", descriptor.getUriTemplate(), each)));
         }
     }
     

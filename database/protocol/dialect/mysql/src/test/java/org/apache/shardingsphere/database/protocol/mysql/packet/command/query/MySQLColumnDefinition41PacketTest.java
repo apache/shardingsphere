@@ -88,10 +88,7 @@ class MySQLColumnDefinition41PacketTest {
     }
     
     private static Stream<Arguments> assertNewWithInvalidPayloadArguments() {
-        return Stream.of(
-                Arguments.of("catalog is invalid", "catalog", 0x0cL),
-                Arguments.of("next length is negative", "def", -1L),
-                Arguments.of("next length is zero", "def", 0L));
+        return Stream.of(Arguments.of("catalog is invalid", "catalog", 0x0cL), Arguments.of("next length is negative", "def", -1L), Arguments.of("next length is zero", "def", 0L));
     }
     
     private void verifyWrite(final String schema, final String table, final String orgTable, final String name, final String orgName,

@@ -101,10 +101,7 @@ final class MCPToolElicitationHandler {
     }
     
     private Map<String, Object> createElicitMeta(final String toolName, final MCPToolClarificationPolicy.ClarificationForm clarificationForm, final String formRequestId) {
-        return Map.of(
-                MCPShardingSphereMetadataKeys.TOOL, toolName,
-                MCPShardingSphereMetadataKeys.PLAN_ID, clarificationForm.planId(),
-                MCPShardingSphereMetadataKeys.FORM_REQUEST_ID, formRequestId);
+        return Map.of(MCPShardingSphereMetadataKeys.TOOL, toolName, MCPShardingSphereMetadataKeys.PLAN_ID, clarificationForm.planId(), MCPShardingSphereMetadataKeys.FORM_REQUEST_ID, formRequestId);
     }
     
     private Optional<MCPSuccessPayload> continueOrFallback(final McpSyncServerExchange exchange, final MCPToolDefinition toolDefinition, final Map<String, Object> arguments,

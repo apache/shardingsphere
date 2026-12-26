@@ -115,11 +115,6 @@ class UpdateStatementContextTest {
         JoinTableSegment joinTableSegment = new JoinTableSegment();
         joinTableSegment.setLeft(table1);
         joinTableSegment.setRight(table2);
-        return UpdateStatement.builder()
-                .databaseType(databaseType)
-                .table(joinTableSegment)
-                .where(whereSegment)
-                .setAssignment(new SetAssignmentSegment(0, 0, Collections.emptyList()))
-                .build();
+        return UpdateStatement.builder().databaseType(databaseType).table(joinTableSegment).where(whereSegment).setAssignment(new SetAssignmentSegment(0, 0, Collections.emptyList())).build();
     }
 }

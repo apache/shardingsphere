@@ -114,11 +114,11 @@ public final class PostgreSQLSelectAdminExecutorFactory {
         if (selectedSchemaTables.isEmpty()) {
             return false;
         }
-        for (Entry<String, Collection<String>> each : selectedSchemaTables.entrySet()) {
-            if (!SCHEMA_TABLES.containsKey(each.getKey())) {
+        for (Entry<String, Collection<String>> entry : selectedSchemaTables.entrySet()) {
+            if (!SCHEMA_TABLES.containsKey(entry.getKey())) {
                 return false;
             }
-            if (!SCHEMA_TABLES.get(each.getKey()).containsAll(each.getValue())) {
+            if (!SCHEMA_TABLES.get(entry.getKey()).containsAll(entry.getValue())) {
                 return false;
             }
         }
@@ -129,8 +129,8 @@ public final class PostgreSQLSelectAdminExecutorFactory {
         if (selectedSchemaTables.isEmpty()) {
             return false;
         }
-        for (Entry<String, Collection<String>> each : selectedSchemaTables.entrySet()) {
-            if (!SystemSchemaManager.isSystemTable("postgresql", each.getKey(), each.getValue())) {
+        for (Entry<String, Collection<String>> entry : selectedSchemaTables.entrySet()) {
+            if (!SystemSchemaManager.isSystemTable("postgresql", entry.getKey(), entry.getValue())) {
                 return false;
             }
         }

@@ -167,7 +167,7 @@ public final class PipelineDDLDecorator {
                 continue;
             }
             if (!Strings.isNullOrEmpty(schemaName)) {
-                each.getOwner().ifPresent(owner -> replaceMap.put(owner, sqlSegmentBuilder.getEscapedActualIdentifier(schemaName)));
+                each.getOwner().ifPresent(optional -> replaceMap.put(optional, sqlSegmentBuilder.getEscapedActualIdentifier(schemaName)));
             }
             if (!targetTableName.equals(each.getTableName().getIdentifier().getValue())) {
                 replaceMap.put(each.getTableName(), targetTableName);
@@ -251,8 +251,7 @@ public final class PipelineDDLDecorator {
     
     private String replaceTableNameWithPrefix(final String sql, final String schemaName, final SQLParserEngine parserEngine) {
         SQLStatement sqlStatement = parserEngine.parse(sql, true);
-        if (sqlStatement instanceof CreateTableStatement || sqlStatement instanceof CreateIndexStatement
-                || sqlStatement instanceof AlterTableStatement || sqlStatement instanceof CommentStatement) {
+        if (sqlStatement instanceof CreateTableStatement || sqlStatement instanceof CreateIndexStatement || sqlStatement instanceof AlterTableStatement || sqlStatement instanceof CommentStatement) {
             TableExtractor tableExtractor = new TableExtractor();
             tableExtractor.extractTablesFromSQLStatement(sqlStatement);
             Optional<SimpleTableSegment> simpleTableSegment = tableExtractor.getTableContext().stream().filter(SimpleTableSegment.class::isInstance).map(SimpleTableSegment.class::cast).findFirst();

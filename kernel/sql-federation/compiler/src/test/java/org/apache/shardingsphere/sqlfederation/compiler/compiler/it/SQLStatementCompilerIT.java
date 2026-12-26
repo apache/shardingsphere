@@ -93,8 +93,7 @@ class SQLStatementCompilerIT {
     }
     
     private Collection<SqlOperatorTable> getOperatorTables() {
-        SqlOperatorTable operatorTable =
-                SqlLibraryOperatorTableFactory.INSTANCE.getOperatorTable(Arrays.asList(SqlLibrary.STANDARD, SqlLibrary.MYSQL));
+        SqlOperatorTable operatorTable = SqlLibraryOperatorTableFactory.INSTANCE.getOperatorTable(Arrays.asList(SqlLibrary.STANDARD, SqlLibrary.MYSQL));
         return Arrays.asList(new MySQLOperatorTable(), operatorTable);
     }
     
@@ -173,8 +172,7 @@ class SQLStatementCompilerIT {
         ShardingSphereColumn productIdColumn = new ShardingSphereColumn("product_id", Types.INTEGER, false, false, false, true, false, false);
         ShardingSphereColumn descriptionColumn = new ShardingSphereColumn("description", Types.VARCHAR, false, false, false, true, false, false);
         ShardingSphereColumn creationDateColumn = new ShardingSphereColumn("creation_date", Types.DATE, false, false, false, true, false, false);
-        return new ShardingSphereTable("t_product_detail", Arrays.asList(detailIdColumn, productIdColumn, descriptionColumn, creationDateColumn),
-                Collections.emptyList(), Collections.emptyList());
+        return new ShardingSphereTable("t_product_detail", Arrays.asList(detailIdColumn, productIdColumn, descriptionColumn, creationDateColumn), Collections.emptyList(), Collections.emptyList());
     }
     
     private ShardingSphereTable createTProductMetaData() {

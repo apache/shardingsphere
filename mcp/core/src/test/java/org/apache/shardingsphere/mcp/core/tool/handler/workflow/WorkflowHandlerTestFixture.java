@@ -68,12 +68,10 @@ final class WorkflowHandlerTestFixture {
         return new WorkflowRuntimeDefinition(WorkflowKind.valueOf(workflowKind), mock(MCPWorkflowRuntimeHandler.class));
     }
     
-    static WorkflowRuntimeDefinition createDefinition(final String workflowKind, final MCPWorkflowRuntimeHandler runtimeHandler,
-                                                      final MCPWorkflowApplyArtifactValidator applyArtifactValidator) {
+    static WorkflowRuntimeDefinition createDefinition(final String workflowKind, final MCPWorkflowRuntimeHandler runtimeHandler, final MCPWorkflowApplyArtifactValidator applyArtifactValidator) {
         return new WorkflowRuntimeDefinition(WorkflowKind.valueOf(workflowKind), runtimeHandler, applyArtifactValidator);
     }
     
-    record Context(MCPFeatureRequestContext requestContext, WorkflowSessionContext workflowSessionContext,
-                   MCPFeatureQueryFacade queryFacade, MCPFeatureExecutionFacade executionFacade) {
+    record Context(MCPFeatureRequestContext requestContext, WorkflowSessionContext workflowSessionContext, MCPFeatureQueryFacade queryFacade, MCPFeatureExecutionFacade executionFacade) {
     }
 }

@@ -50,9 +50,9 @@ public final class DataRecordResultConvertUtils {
     public static Record convertDataRecordToRecord(final String database, final String schema, final DataRecord dataRecord) {
         List<TableColumn> before = new LinkedList<>();
         List<TableColumn> after = new LinkedList<>();
-        for (Column column : dataRecord.getColumns()) {
-            before.add(TableColumn.newBuilder().setName(column.getName()).setValue(Any.pack(ColumnValueConvertUtils.convertToProtobufMessage(column.getOldValue()))).build());
-            after.add(TableColumn.newBuilder().setName(column.getName()).setValue(Any.pack(ColumnValueConvertUtils.convertToProtobufMessage(column.getValue()))).build());
+        for (Column each : dataRecord.getColumns()) {
+            before.add(TableColumn.newBuilder().setName(each.getName()).setValue(Any.pack(ColumnValueConvertUtils.convertToProtobufMessage(each.getOldValue()))).build());
+            after.add(TableColumn.newBuilder().setName(each.getName()).setValue(Any.pack(ColumnValueConvertUtils.convertToProtobufMessage(each.getValue()))).build());
         }
         MetaData metaData = MetaData.newBuilder().setDatabase(database).setSchema(Strings.nullToEmpty(schema)).setTable(dataRecord.getTableName()).build();
         return DataRecordResult.Record.newBuilder().setMetaData(metaData).addAllBefore(before).addAllAfter(after).setTransactionCommitMillis(dataRecord.getCommitTime())

@@ -85,8 +85,7 @@ public final class UpdateStatementBinder implements SQLStatementBinder<UpdateSta
         return table;
     }
     
-    private JoinTableSegment createReturningTableScope(final TableSegment table, final TableSegment from,
-                                                       final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableContexts) {
+    private JoinTableSegment createReturningTableScope(final TableSegment table, final TableSegment from, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableContexts) {
         JoinTableSegment result = new JoinTableSegment();
         result.setStartIndex(table.getStartIndex());
         result.setStopIndex(from.getStopIndex());

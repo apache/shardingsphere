@@ -72,13 +72,7 @@ class AdvisorConfigurationLoaderTest {
     }
     
     private String createYaml(final String pointcutType) {
-        return String.join(System.lineSeparator(),
-                "advisors:",
-                "  - target: " + TARGET,
-                "    advice: " + ADVICE,
-                "    pointcuts:",
-                "      - type: " + pointcutType,
-                "        name: call");
+        return String.join(System.lineSeparator(), "advisors:", "  - target: " + TARGET, "    advice: " + ADVICE, "    pointcuts:", "      - type: " + pointcutType, "        name: call");
     }
     
     private void assertAdvisor(final Collection<MethodAdvisorConfiguration> actual, final ElementMatcher<?> pointcut, final String pluginType) {

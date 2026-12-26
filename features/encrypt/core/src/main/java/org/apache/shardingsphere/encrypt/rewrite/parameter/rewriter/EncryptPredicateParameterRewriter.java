@@ -82,7 +82,7 @@ public final class EncryptPredicateParameterRewriter implements ParameterRewrite
         ShardingSpherePreconditions.checkState(encryptColumn.getLikeQuery().isPresent() || encryptColumn.getCipher().getEncryptor().getMetaData().isSupportLike(),
                 () -> new MissingMatchedEncryptQueryAlgorithmException(tableName, columnName, "LIKE"));
         return encryptColumn.getLikeQuery()
-                .map(likeQueryColumnItem -> likeQueryColumnItem.encrypt(databaseName, schemaName, tableName, columnName, originalValues))
+                .map(optional -> optional.encrypt(databaseName, schemaName, tableName, columnName, originalValues))
                 .orElseGet(() -> encryptColumn.getCipher().encrypt(databaseName, schemaName, tableName, columnName, originalValues));
     }
     

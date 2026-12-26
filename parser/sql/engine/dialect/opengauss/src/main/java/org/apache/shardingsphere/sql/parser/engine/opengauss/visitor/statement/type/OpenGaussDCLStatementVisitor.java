@@ -262,7 +262,7 @@ public final class OpenGaussDCLStatementVisitor extends OpenGaussStatementVisito
     
     private void addSimpleTablePrivilegeObject(final Collection<PrivilegeObjectSegment> result, final String objectType, final SimpleTableSegment table) {
         List<IdentifierValue> identifiers = new LinkedList<>();
-        table.getOwner().ifPresent(owner -> fillOwnerIdentifiers(identifiers, owner));
+        table.getOwner().ifPresent(optional -> fillOwnerIdentifiers(identifiers, optional));
         identifiers.add(table.getTableName().getIdentifier());
         PrivilegeObjectSegment privilegeObject = new PrivilegeObjectSegment(table.getStartIndex(), table.getStopIndex(), objectType);
         privilegeObject.getIdentifiers().addAll(identifiers);
@@ -270,12 +270,11 @@ public final class OpenGaussDCLStatementVisitor extends OpenGaussStatementVisito
     }
     
     private void fillOwnerIdentifiers(final Collection<IdentifierValue> result, final OwnerSegment owner) {
-        owner.getOwner().ifPresent(each -> fillOwnerIdentifiers(result, each));
+        owner.getOwner().ifPresent(optional -> fillOwnerIdentifiers(result, optional));
         result.add(owner.getIdentifier());
     }
     
-    private void addPrivilegeObject(final Collection<PrivilegeObjectSegment> result, final String objectType, final ParserRuleContext ctx,
-                                    final Collection<IdentifierValue> identifiers) {
+    private void addPrivilegeObject(final Collection<PrivilegeObjectSegment> result, final String objectType, final ParserRuleContext ctx, final Collection<IdentifierValue> identifiers) {
         PrivilegeObjectSegment privilegeObject = new PrivilegeObjectSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), objectType);
         privilegeObject.getIdentifiers().addAll(identifiers);
         result.add(privilegeObject);

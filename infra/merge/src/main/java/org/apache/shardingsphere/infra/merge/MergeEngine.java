@@ -60,8 +60,7 @@ public final class MergeEngine {
     
     private final ConnectionContext connectionContext;
     
-    public MergeEngine(final ShardingSphereMetaData metaData, final ShardingSphereDatabase database, final ConfigurationProperties props,
-                       final ConnectionContext connectionContext) {
+    public MergeEngine(final ShardingSphereMetaData metaData, final ShardingSphereDatabase database, final ConfigurationProperties props, final ConnectionContext connectionContext) {
         this.metaData = metaData;
         this.database = database;
         this.props = props;
@@ -89,8 +88,7 @@ public final class MergeEngine {
             if (each instanceof ResultMergerEngine) {
                 Optional<ShardingSphereRule> rule = database.getRuleMetaData().findSingleRule(each.getTypeClass());
                 if (rule.isPresent()) {
-                    ResultMerger resultMerger =
-                            ((ResultMergerEngine) each).newInstance(database.getName(), database.getProtocolType(), rule.get(), props, queryContext.getSqlStatementContext());
+                    ResultMerger resultMerger = ((ResultMergerEngine) each).newInstance(database.getName(), database.getProtocolType(), rule.get(), props, queryContext.getSqlStatementContext());
                     return Optional.of(resultMerger.merge(queryResults, queryContext.getSqlStatementContext(), database, connectionContext));
                 }
             }

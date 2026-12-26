@@ -51,7 +51,7 @@ public final class PipelineDataNodeUtils {
      */
     public static Map<String, List<DataNode>> buildTableAndDataNodesMap(final ShardingSphereDatabase database, final Map<String, Set<String>> schemaTableNames) {
         int tableCount = schemaTableNames.values().stream().mapToInt(Collection::size).sum();
-        ShardingSpherePreconditions.checkState(0 < tableCount, () -> new PipelineInvalidParameterException("Table names are empty."));
+        ShardingSpherePreconditions.checkState(tableCount > 0, () -> new PipelineInvalidParameterException("Table names are empty."));
         Map<String, List<DataNode>> result = new HashMap<>(tableCount, 1F);
         Collection<DataNodeRuleAttribute> attributes = database.getRuleMetaData().getAttributes(DataNodeRuleAttribute.class);
         // TODO support virtual data source name

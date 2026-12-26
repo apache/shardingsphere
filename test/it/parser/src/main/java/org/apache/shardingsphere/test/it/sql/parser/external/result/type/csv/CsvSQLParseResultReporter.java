@@ -47,8 +47,7 @@ public final class CsvSQLParseResultReporter implements SQLParseResultReporter {
         if (csvFile.exists()) {
             return;
         }
-        try (
-                CSVPrinter csvHeaderPrinter = new CSVPrinter(Files.newBufferedWriter(Paths.get(csvFile.toURI())), CSVFormat.DEFAULT.builder().setSkipHeaderRecord(false).build())) {
+        try (CSVPrinter csvHeaderPrinter = new CSVPrinter(Files.newBufferedWriter(Paths.get(csvFile.toURI())), CSVFormat.DEFAULT.builder().setSkipHeaderRecord(false).build())) {
             csvHeaderPrinter.printRecord("SQLCaseId", "DatabaseType", "Result", "SQL");
             csvHeaderPrinter.flush();
         }

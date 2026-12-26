@@ -53,7 +53,6 @@ class ShadowMCPHandlerProviderTest {
     @Test
     void assertGetWorkflowDefinitions() {
         Collection<WorkflowRuntimeDefinition> actual = new ShadowMCPHandlerProvider().getWorkflowDefinitions();
-        assertThat(actual.stream().map(each -> each.getWorkflowKind().getValue()).toList(),
-                containsInAnyOrder("shadow.rule", "shadow.default", "shadow.cleanup"));
+        assertThat(actual.stream().map(each -> each.getWorkflowKind().getValue()).toList(), containsInAnyOrder("shadow.rule", "shadow.default", "shadow.cleanup"));
     }
 }

@@ -45,7 +45,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ShardingSphereStatisticsFactoryTest {
     
-    private final DatabaseType postgreSQLDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+    private final DatabaseType postgresqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
     
     private final DatabaseType openGaussDatabaseType = TypedSPILoader.getService(DatabaseType.class, "openGauss");
     
@@ -67,7 +67,7 @@ class ShardingSphereStatisticsFactoryTest {
     
     @Test
     void assertCreateWithPostgreSQLDatabaseAndDialectAppender() {
-        ShardingSphereDatabase database = mockDatabaseWithPgCatalogSchema(postgreSQLDatabaseType);
+        ShardingSphereDatabase database = mockDatabaseWithPgCatalogSchema(postgresqlDatabaseType);
         when(metaData.getAllDatabases()).thenReturn(Collections.singleton(database));
         ShardingSphereStatistics actual = ShardingSphereStatisticsFactory.create(metaData, statistics);
         assertThat(actual.getDatabaseStatisticsMap().size(), is(1));
@@ -171,7 +171,7 @@ class ShardingSphereStatisticsFactoryTest {
     private ShardingSphereDatabase mockPostgreSQLDatabaseWithShardingSphereSchema() {
         ShardingSphereDatabase result = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
         when(result.getName()).thenReturn("foo_db");
-        when(result.getProtocolType()).thenReturn(postgreSQLDatabaseType);
+        when(result.getProtocolType()).thenReturn(postgresqlDatabaseType);
         ShardingSphereSchema schema = new ShardingSphereSchema("shardingsphere", mock(DatabaseType.class));
         when(result.getAllSchemas()).thenReturn(Collections.singleton(schema));
         when(result.containsSchema("shardingsphere")).thenReturn(true);

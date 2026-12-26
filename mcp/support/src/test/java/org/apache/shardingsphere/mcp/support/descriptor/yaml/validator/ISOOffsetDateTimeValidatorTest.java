@@ -52,9 +52,6 @@ class ISOOffsetDateTimeValidatorTest {
     }
     
     private static Stream<Arguments> assertIsValidCases() {
-        return Stream.of(
-                Arguments.of("without value", null, true),
-                Arguments.of("with offset", "2026-10-12T10:00:00+08:00", true),
-                Arguments.of("invalid date time", "foo_time", false));
+        return Stream.of(Arguments.of("without value", null, true), Arguments.of("with offset", "2026-10-12T10:00:00+08:00", true), Arguments.of("invalid date time", "foo_time", false));
     }
 }

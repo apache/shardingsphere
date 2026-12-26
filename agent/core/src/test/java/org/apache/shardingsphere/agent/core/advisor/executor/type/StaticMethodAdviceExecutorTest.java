@@ -173,8 +173,7 @@ class StaticMethodAdviceExecutorTest {
     @Test
     void assertAdviceLogsTargetClassNameWhenBeforeThrows() throws ReflectiveOperationException {
         List<String> queue = new LinkedList<>();
-        Map<String, Collection<StaticMethodAdvice>> advices = Collections.singletonMap(
-                "foo", Collections.singletonList(new ConfigurableStaticMethodAdvice(queue, "first", true, true, false, false)));
+        Map<String, Collection<StaticMethodAdvice>> advices = Collections.singletonMap("foo", Collections.singletonList(new ConfigurableStaticMethodAdvice(queue, "first", true, true, false, false)));
         StaticMethodAdviceExecutor executor = new StaticMethodAdviceExecutor(advices);
         Method method = TargetObjectFixture.class.getMethod("staticCall", List.class);
         Callable<Object> callable = () -> "result";
@@ -185,8 +184,7 @@ class StaticMethodAdviceExecutorTest {
     @Test
     void assertAdviceLogsTargetClassNameWhenThrowingThrows() throws ReflectiveOperationException {
         List<String> queue = new LinkedList<>();
-        Map<String, Collection<StaticMethodAdvice>> advices = Collections.singletonMap(
-                "foo", Collections.singletonList(new ConfigurableStaticMethodAdvice(queue, "first", true, false, false, true)));
+        Map<String, Collection<StaticMethodAdvice>> advices = Collections.singletonMap("foo", Collections.singletonList(new ConfigurableStaticMethodAdvice(queue, "first", true, false, false, true)));
         StaticMethodAdviceExecutor executor = new StaticMethodAdviceExecutor(advices);
         Method method = TargetObjectFixture.class.getMethod("staticCallWhenExceptionThrown", List.class);
         Callable<Object> callable = () -> {
@@ -199,8 +197,7 @@ class StaticMethodAdviceExecutorTest {
     @Test
     void assertAdviceLogsTargetClassNameWhenAfterThrows() throws ReflectiveOperationException {
         List<String> queue = new LinkedList<>();
-        Map<String, Collection<StaticMethodAdvice>> advices = Collections.singletonMap(
-                "foo", Collections.singletonList(new ConfigurableStaticMethodAdvice(queue, "first", true, false, true, false)));
+        Map<String, Collection<StaticMethodAdvice>> advices = Collections.singletonMap("foo", Collections.singletonList(new ConfigurableStaticMethodAdvice(queue, "first", true, false, true, false)));
         StaticMethodAdviceExecutor executor = new StaticMethodAdviceExecutor(advices);
         Method method = TargetObjectFixture.class.getMethod("staticCall", List.class);
         Callable<Object> callable = () -> "result";

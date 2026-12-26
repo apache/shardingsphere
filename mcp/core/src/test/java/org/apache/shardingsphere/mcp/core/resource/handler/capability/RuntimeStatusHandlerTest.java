@@ -74,7 +74,7 @@ class RuntimeStatusHandlerTest {
         assertThat(actual.get("summary"), is("Runtime requires at least one configured logical database before metadata discovery or SQL execution."));
         assertThat(actual.get("status"), is("configuration_required"));
         assertThat(actual.get("configured_database_count"), is(0));
-        assertThat(((List<?>) actual.get("databases")).size(), is(0));
+        assertTrue(((List<?>) actual.get("databases")).isEmpty());
         Map<?, ?> readiness = (Map<?, ?>) actual.get("readiness");
         assertFalse((Boolean) readiness.get("ready"));
         assertThat(readiness.get("reason"), is("No runtime databases are configured."));

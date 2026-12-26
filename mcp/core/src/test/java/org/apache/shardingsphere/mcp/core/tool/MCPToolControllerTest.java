@@ -63,8 +63,7 @@ class MCPToolControllerTest {
         when(response.toPayload()).thenReturn(payload);
         try (MockedStatic<ToolDefinitionRegistry> mocked = mockStatic(ToolDefinitionRegistry.class)) {
             mocked.when(() -> ToolDefinitionRegistry.getToolDefinition("database_gateway_search_metadata")).thenReturn(toolDefinition);
-            mocked.when(() -> ToolDefinitionRegistry.dispatch(any(MCPFeatureRuntimeRequestContext.class), eq(toolDefinition), eq(Map.of("query", "order"))))
-                    .thenReturn(response);
+            mocked.when(() -> ToolDefinitionRegistry.dispatch(any(MCPFeatureRuntimeRequestContext.class), eq(toolDefinition), eq(Map.of("query", "order")))).thenReturn(response);
             MCPSuccessPayload actual = new MCPToolController(createRuntimeContext()).handle("session-1", "database_gateway_search_metadata", Map.of("query", "order"));
             assertThat(toolDefinition.getDescriptor().getName(), is("database_gateway_search_metadata"));
             assertThat(actual.toPayload(), is(payload));
@@ -78,8 +77,7 @@ class MCPToolControllerTest {
         Map<String, Object> payload = Map.of("items", 1);
         when(response.toPayload()).thenReturn(payload);
         try (MockedStatic<ToolDefinitionRegistry> mocked = mockStatic(ToolDefinitionRegistry.class)) {
-            mocked.when(() -> ToolDefinitionRegistry.dispatch(any(MCPFeatureRuntimeRequestContext.class), eq(toolDefinition), eq(Map.of("query", "order"))))
-                    .thenReturn(response);
+            mocked.when(() -> ToolDefinitionRegistry.dispatch(any(MCPFeatureRuntimeRequestContext.class), eq(toolDefinition), eq(Map.of("query", "order")))).thenReturn(response);
             assertThat(new MCPToolController(createRuntimeContext()).handle("session-1", toolDefinition, Map.of("query", "order")).toPayload(), is(payload));
         }
     }
@@ -88,8 +86,7 @@ class MCPToolControllerTest {
     void assertHandleWithUnsupportedTool() {
         try (MockedStatic<ToolDefinitionRegistry> mocked = mockStatic(ToolDefinitionRegistry.class)) {
             mocked.when(() -> ToolDefinitionRegistry.getToolDefinition("unsupported_tool")).thenThrow(new UnsupportedToolException("unsupported_tool"));
-            UnsupportedToolException actual =
-                    assertThrows(UnsupportedToolException.class, () -> new MCPToolController(createRuntimeContext()).handle("session-1", "unsupported_tool", Map.of()));
+            UnsupportedToolException actual = assertThrows(UnsupportedToolException.class, () -> new MCPToolController(createRuntimeContext()).handle("session-1", "unsupported_tool", Map.of()));
             assertThat(actual.getToolName(), is("unsupported_tool"));
             assertThat(actual.getMessage(), is("Unsupported tool `unsupported_tool`."));
         }
@@ -116,8 +113,7 @@ class MCPToolControllerTest {
         when(response.toPayload()).thenReturn(Map.of("items", 1));
         try (MockedStatic<ToolDefinitionRegistry> mocked = mockStatic(ToolDefinitionRegistry.class)) {
             mocked.when(() -> ToolDefinitionRegistry.getToolDefinition("database_gateway_search_metadata")).thenReturn(toolDefinition);
-            mocked.when(() -> ToolDefinitionRegistry.dispatch(any(MCPFeatureRuntimeRequestContext.class), eq(toolDefinition), eq(Map.of("query", "order"))))
-                    .thenReturn(response);
+            mocked.when(() -> ToolDefinitionRegistry.dispatch(any(MCPFeatureRuntimeRequestContext.class), eq(toolDefinition), eq(Map.of("query", "order")))).thenReturn(response);
             MCPToolController controller = createController(1);
             controller.handle("session-1", "database_gateway_search_metadata", Map.of("query", "order"));
             MCPToolCallLimitExceededException actual = assertThrows(MCPToolCallLimitExceededException.class,
@@ -144,8 +140,7 @@ class MCPToolControllerTest {
             assertTrue(releaseHandler.await(1L, TimeUnit.SECONDS));
             return mock(MCPSuccessPayload.class);
         });
-        MCPToolDefinition toolDefinition = new MCPToolDefinition(
-                ToolDefinitionRegistry.getToolDefinition("database_gateway_search_metadata").getDescriptor(), handler);
+        MCPToolDefinition toolDefinition = new MCPToolDefinition(ToolDefinitionRegistry.getToolDefinition("database_gateway_search_metadata").getDescriptor(), handler);
         ExecutorService executorService = Executors.newFixedThreadPool(2);
         try {
             Future<MCPSuccessPayload> toolFuture = executorService.submit(() -> new MCPToolController(runtimeContext).handle("session-1", toolDefinition, Map.of()));

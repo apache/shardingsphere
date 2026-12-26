@@ -110,33 +110,25 @@ class MySQLIdentifierCasePolicyProviderTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("tableDefinitionArguments")
     void assertTableDefinition(final String name, final int lowerCaseTableNames, final String expected) {
-        IdentifierCasePolicy actual = provider.provide(new IdentifierCasePolicyProviderContext(DATABASE_TYPE,
-                new FixtureDataSource(true, lowerCaseTableNames))).getPolicy(IdentifierScope.TABLE);
+        IdentifierCasePolicy actual = provider.provide(new IdentifierCasePolicyProviderContext(DATABASE_TYPE, new FixtureDataSource(true, lowerCaseTableNames))).getPolicy(IdentifierScope.TABLE);
         assertThat(actual.normalizeForDefinition("FooTable", QuoteCharacter.NONE), is(expected));
         assertThat(actual.normalizeForDefinition("FooTable", QuoteCharacter.BACK_QUOTE), is(expected));
     }
     
     private static Stream<Arguments> tableDefinitionArguments() {
-        return Stream.of(
-                Arguments.of("lower_case_table_names_0", 0, "FooTable"),
-                Arguments.of("lower_case_table_names_1", 1, "footable"),
-                Arguments.of("lower_case_table_names_2", 2, "FooTable"));
+        return Stream.of(Arguments.of("lower_case_table_names_0", 0, "FooTable"), Arguments.of("lower_case_table_names_1", 1, "footable"), Arguments.of("lower_case_table_names_2", 2, "FooTable"));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("viewDefinitionArguments")
     void assertViewDefinition(final String name, final int lowerCaseTableNames, final String expected) {
-        IdentifierCasePolicy actual = provider.provide(new IdentifierCasePolicyProviderContext(DATABASE_TYPE,
-                new FixtureDataSource(true, lowerCaseTableNames))).getPolicy(IdentifierScope.VIEW);
+        IdentifierCasePolicy actual = provider.provide(new IdentifierCasePolicyProviderContext(DATABASE_TYPE, new FixtureDataSource(true, lowerCaseTableNames))).getPolicy(IdentifierScope.VIEW);
         assertThat(actual.normalizeForDefinition("FooView", QuoteCharacter.NONE), is(expected));
         assertThat(actual.normalizeForDefinition("FooView", QuoteCharacter.BACK_QUOTE), is(expected));
     }
     
     private static Stream<Arguments> viewDefinitionArguments() {
-        return Stream.of(
-                Arguments.of("lower_case_table_names_0", 0, "FooView"),
-                Arguments.of("lower_case_table_names_1", 1, "fooview"),
-                Arguments.of("lower_case_table_names_2", 2, "fooview"));
+        return Stream.of(Arguments.of("lower_case_table_names_0", 0, "FooView"), Arguments.of("lower_case_table_names_1", 1, "fooview"), Arguments.of("lower_case_table_names_2", 2, "fooview"));
     }
     
     private static Object getDefaultValue(final Class<?> returnType) {

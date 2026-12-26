@@ -138,9 +138,9 @@ public abstract class TransactionBaseE2EIT {
     }
     
     private void alterTransactionRule(final TransactionType transactionType, final String providerType, final TransactionContainerComposer containerComposer) throws SQLException {
-        if (transactionType == TransactionType.LOCAL) {
+        if (TransactionType.LOCAL == transactionType) {
             alterLocalTransactionRule(containerComposer);
-        } else if (transactionType == TransactionType.XA) {
+        } else if (TransactionType.XA == transactionType) {
             alterXaTransactionRule(providerType, containerComposer);
         }
     }
@@ -310,9 +310,7 @@ public abstract class TransactionBaseE2EIT {
         try (Connection connection = containerComposer.getDataSource().getConnection()) {
             int retryNumber = 0;
             while (retryNumber <= 3) {
-                try (
-                        Statement statement = connection.createStatement();
-                        ResultSet resultSet = statement.executeQuery(sql)) {
+                try (Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
                     int result = 0;
                     while (resultSet.next()) {
                         result++;

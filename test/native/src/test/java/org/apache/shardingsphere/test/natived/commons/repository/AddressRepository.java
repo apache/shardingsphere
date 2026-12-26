@@ -42,9 +42,7 @@ public final class AddressRepository {
      */
     public void createTableIfNotExistsInMySQL() throws SQLException {
         String sql = "CREATE TABLE IF NOT EXISTS t_address (address_id BIGINT NOT NULL, address_name VARCHAR(100) NOT NULL, PRIMARY KEY (address_id))";
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.executeUpdate(sql);
         }
     }
@@ -57,9 +55,7 @@ public final class AddressRepository {
      */
     public void createTableInSQLServer() throws SQLException {
         String sql = "CREATE TABLE [t_address] (address_id bigint NOT NULL,address_name varchar(100) NOT NULL,PRIMARY KEY (address_id))";
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.executeUpdate(sql);
         }
     }
@@ -73,9 +69,7 @@ public final class AddressRepository {
      */
     public void createTableInFirebird() throws SQLException {
         String sql = "CREATE TABLE t_address (address_id BIGINT NOT NULL PRIMARY KEY, address_name VARCHAR(100) NOT NULL)";
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.executeUpdate(sql);
         }
     }
@@ -88,9 +82,7 @@ public final class AddressRepository {
     public void createAcidTableInHiveServer2() throws SQLException {
         String sql = "CREATE TABLE IF NOT EXISTS t_address (address_id BIGINT NOT NULL,address_name VARCHAR(100) NOT NULL,"
                 + "PRIMARY KEY (address_id) disable novalidate) CLUSTERED BY (address_id) INTO 2 BUCKETS STORED AS ORC TBLPROPERTIES ('transactional' = 'true')";
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.executeUpdate(sql);
         }
     }
@@ -103,9 +95,7 @@ public final class AddressRepository {
     public void createIcebergTableInHiveServer2() throws SQLException {
         String sql = "CREATE TABLE IF NOT EXISTS t_address (address_id BIGINT NOT NULL,address_name string NOT NULL, "
                 + "PRIMARY KEY (address_id) disable novalidate) STORED BY ICEBERG STORED AS ORC TBLPROPERTIES ('format-version' = '2')";
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.executeUpdate(sql);
         }
     }
@@ -117,9 +107,7 @@ public final class AddressRepository {
      */
     public void dropTableInMySQL() throws SQLException {
         String sql = "DROP TABLE IF EXISTS t_address";
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.executeUpdate(sql);
         }
     }
@@ -133,9 +121,7 @@ public final class AddressRepository {
      */
     public void dropTableWithoutVerify() throws SQLException {
         String sql = "DROP TABLE t_address";
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.executeUpdate(sql);
         }
     }
@@ -147,9 +133,7 @@ public final class AddressRepository {
      */
     public void truncateTable() throws SQLException {
         String sql = "TRUNCATE TABLE t_address";
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.executeUpdate(sql);
         }
     }
@@ -163,9 +147,7 @@ public final class AddressRepository {
      */
     public Long insert(final Address address) throws SQLException {
         String sql = "INSERT INTO t_address (address_id, address_name) VALUES (?, ?)";
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
             preparedStatement.setLong(1, address.getAddressId());
             preparedStatement.setString(2, address.getAddressName());
             preparedStatement.executeUpdate();
@@ -181,9 +163,7 @@ public final class AddressRepository {
      */
     public void delete(final Long id) throws SQLException {
         String sql = "DELETE FROM t_address WHERE address_id=?";
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
             preparedStatement.setLong(1, id);
             preparedStatement.executeUpdate();
         }
@@ -197,9 +177,7 @@ public final class AddressRepository {
      */
     public void deleteInClickHouse(final Long id) throws SQLException {
         String sql = "ALTER TABLE t_address delete WHERE address_id=?";
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
             preparedStatement.setLong(1, id);
             preparedStatement.executeUpdate();
         }
@@ -214,10 +192,7 @@ public final class AddressRepository {
     public List<Address> selectAll() throws SQLException {
         String sql = "SELECT * FROM t_address";
         List<Address> result = new LinkedList<>();
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(sql);
-                ResultSet resultSet = preparedStatement.executeQuery()) {
+        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql); ResultSet resultSet = preparedStatement.executeQuery()) {
             while (resultSet.next()) {
                 Address address = new Address();
                 address.setAddressId(resultSet.getLong(1));

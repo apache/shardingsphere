@@ -82,9 +82,7 @@ public final class IdentifierCasePolicy {
      */
     public boolean matches(final String storedName, final String actualIdentifier, final QuoteCharacter quoteCharacter) {
         if (QuoteCharacter.NONE != quoteCharacter) {
-            return LookupMode.EXACT == quotedLookupMode
-                    ? storedName.equals(actualIdentifier)
-                    : normalizeForLookup(storedName).equals(normalizeForLookup(actualIdentifier));
+            return LookupMode.EXACT == quotedLookupMode ? storedName.equals(actualIdentifier) : normalizeForLookup(storedName).equals(normalizeForLookup(actualIdentifier));
         }
         return unquotedStoredNamePredicate.test(storedName) && normalizeForLookup(storedName).equals(normalizeForLookup(actualIdentifier));
     }

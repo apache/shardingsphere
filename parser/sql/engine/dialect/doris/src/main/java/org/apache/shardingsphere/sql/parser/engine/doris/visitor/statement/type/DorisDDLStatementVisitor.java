@@ -941,7 +941,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             result.setAggType(ctx.dorisColumnAggType().getText());
         }
         ctx.columnAttribute().stream().filter(each -> null != each.COMMENT() && null != each.string_()).findFirst()
-                .ifPresent(each -> result.setComment(SQLUtils.getExactlyValue(each.string_().getText())));
+                .ifPresent(optional -> result.setComment(SQLUtils.getExactlyValue(optional.string_().getText())));
         return result;
     }
     
@@ -1329,8 +1329,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     @SuppressWarnings("unchecked")
     @Override
     public ASTNode visitDropTable(final DropTableContext ctx) {
-        return new DropTableStatement(getDatabaseType(), ((CollectionValue<SimpleTableSegment>) visit(ctx.tableList())).getValue(),
-                null != ctx.ifExists(), null != ctx.TEMPORARY(), false);
+        return new DropTableStatement(getDatabaseType(), ((CollectionValue<SimpleTableSegment>) visit(ctx.tableList())).getValue(), null != ctx.ifExists(), null != ctx.TEMPORARY(), false);
     }
     
     @Override
@@ -1471,10 +1470,8 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitRenameRollup(final RenameRollupContext ctx) {
-        RollupSegment oldRollupSegment = new RollupSegment(ctx.oldRollupName.getStart().getStartIndex(), ctx.oldRollupName.getStop().getStopIndex(),
-                (IdentifierValue) visit(ctx.oldRollupName));
-        RollupSegment newRollupSegment = new RollupSegment(ctx.newRollupName.getStart().getStartIndex(), ctx.newRollupName.getStop().getStopIndex(),
-                (IdentifierValue) visit(ctx.newRollupName));
+        RollupSegment oldRollupSegment = new RollupSegment(ctx.oldRollupName.getStart().getStartIndex(), ctx.oldRollupName.getStop().getStopIndex(), (IdentifierValue) visit(ctx.oldRollupName));
+        RollupSegment newRollupSegment = new RollupSegment(ctx.newRollupName.getStart().getStartIndex(), ctx.newRollupName.getStop().getStopIndex(), (IdentifierValue) visit(ctx.newRollupName));
         return new RenameRollupDefinitionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), oldRollupSegment, newRollupSegment);
     }
     

@@ -166,8 +166,7 @@ public final class EtcdRepository implements ClusterPersistRepository {
         });
         ByteSequence prefix = ByteSequence.from(key, StandardCharsets.UTF_8);
         Preconditions.checkNotNull(prefix, "prefix should not be null");
-        client.getWatchClient().watch(prefix,
-                WatchOption.newBuilder().withRange(OptionsUtil.prefixEndOf(prefix)).build(), listener);
+        client.getWatchClient().watch(prefix, WatchOption.newBuilder().withRange(OptionsUtil.prefixEndOf(prefix)).build(), listener);
     }
     
     @Override

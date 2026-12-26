@@ -67,8 +67,7 @@ class ShardingUnicastRouteEngineTest {
     
     @Test
     void assertRoutingForBroadcastTable() {
-        RouteContext actual = new ShardingUnicastRouteEngine(
-                mock(SQLStatement.class, RETURNS_DEEP_STUBS), Collections.singleton("t_config"), new ConnectionContext(Collections::emptySet)).route(rule);
+        RouteContext actual = new ShardingUnicastRouteEngine(mock(SQLStatement.class, RETURNS_DEEP_STUBS), Collections.singleton("t_config"), new ConnectionContext(Collections::emptySet)).route(rule);
         assertThat(actual.getRouteUnits().size(), is(1));
     }
     

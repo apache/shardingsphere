@@ -77,14 +77,11 @@ class ShardingRuleCheckerTest {
         shardingRuleConfig.getTables().add(createTableRuleConfiguration("t_order", "ds_${0..7}.t_order"));
         shardingRuleConfig.getTables().add(createTableRuleConfiguration("t_order_item", "ds_${0..7}.t_order_item"));
         shardingRuleConfig.getTables().add(createTableRuleConfiguration("t_product", "ds_${0..7}.t_product"));
-        shardingRuleConfig.getShardingAlgorithms().put("mod_hash",
-                new AlgorithmConfiguration("MOD.HASH.FIXTURE", PropertiesBuilder.build(new Property("sharding-count", "8"))));
+        shardingRuleConfig.getShardingAlgorithms().put("mod_hash", new AlgorithmConfiguration("MOD.HASH.FIXTURE", PropertiesBuilder.build(new Property("sharding-count", "8"))));
         shardingRuleConfig.setDefaultDatabaseShardingStrategy(new NoneShardingStrategyConfiguration());
         shardingRuleConfig.setDefaultTableShardingStrategy(new NoneShardingStrategyConfiguration());
-        ShardingRule shardingRule =
-                new ShardingRule(shardingRuleConfig, createDataSources(), mock(ComputeNodeInstanceContext.class, RETURNS_DEEP_STUBS), Collections.emptyList());
-        ShardingTableReferenceRuleConfiguration bindingTableGroup = new ShardingTableReferenceRuleConfiguration("",
-                "t_order,t_order_item,t_product");
+        ShardingRule shardingRule = new ShardingRule(shardingRuleConfig, createDataSources(), mock(ComputeNodeInstanceContext.class, RETURNS_DEEP_STUBS), Collections.emptyList());
+        ShardingTableReferenceRuleConfiguration bindingTableGroup = new ShardingTableReferenceRuleConfiguration("", "t_order,t_order_item,t_product");
         BindingTableCheckedConfiguration checkedConfig = new BindingTableCheckedConfiguration(
                 shardingRule.getDataSourceNames(), shardingRule.getShardingAlgorithms(), shardingRuleConfig.getShardingAlgorithms(),
                 Collections.singleton(bindingTableGroup), shardingRuleConfig.getDefaultDatabaseShardingStrategy(), shardingRuleConfig.getDefaultTableShardingStrategy(),

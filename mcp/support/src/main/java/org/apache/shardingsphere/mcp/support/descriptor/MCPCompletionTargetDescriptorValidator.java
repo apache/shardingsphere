@@ -47,8 +47,7 @@ public final class MCPCompletionTargetDescriptorValidator {
      * @param prompts prompt descriptors
      * @param resources resource descriptors
      */
-    public static void validate(final Collection<MCPCompletionTargetDescriptor> descriptors, final Collection<MCPPromptDescriptor> prompts,
-                                final Collection<MCPResourceDescriptor> resources) {
+    public static void validate(final Collection<MCPCompletionTargetDescriptor> descriptors, final Collection<MCPPromptDescriptor> prompts, final Collection<MCPResourceDescriptor> resources) {
         Map<String, Set<String>> promptArguments = prompts.stream().collect(Collectors.toMap(MCPPromptDescriptor::getName,
                 each -> each.getArguments().stream().map(MCPPromptArgumentDescriptor::getName).collect(Collectors.toSet())));
         Set<String> promptNames = promptArguments.keySet();

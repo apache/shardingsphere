@@ -57,8 +57,7 @@ class DatabaseTypeEngineTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getProtocolTypeWithDatabaseConfigurationArguments")
-    void assertGetProtocolTypeWithDatabaseConfiguration(final String name,
-                                                        final DatabaseConfiguration databaseConfig, final ConfigurationProperties props, final DatabaseType expectedDatabaseType) {
+    void assertGetProtocolTypeWithDatabaseConfiguration(final String name, final DatabaseConfiguration databaseConfig, final ConfigurationProperties props, final DatabaseType expectedDatabaseType) {
         assertThat(DatabaseTypeEngine.getProtocolType(databaseConfig, props), is(expectedDatabaseType));
     }
     
@@ -103,8 +102,7 @@ class DatabaseTypeEngineTest {
         DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class);
         try (MockedStatic<DatabaseTypeFactory> mocked = mockStatic(DatabaseTypeFactory.class)) {
             mocked.when(() -> DatabaseTypeFactory.get(databaseMetaData)).thenThrow(expectedCause);
-            SQLWrapperException actual = assertThrows(SQLWrapperException.class,
-                    () -> DatabaseTypeEngine.getStorageType(createDataSource(createConnectionWithMetadata(databaseMetaData))));
+            SQLWrapperException actual = assertThrows(SQLWrapperException.class, () -> DatabaseTypeEngine.getStorageType(createDataSource(createConnectionWithMetadata(databaseMetaData))));
             assertThat(actual.getCause(), is(expectedCause));
         }
     }
@@ -126,8 +124,7 @@ class DatabaseTypeEngineTest {
         DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class);
         try (MockedStatic<DatabaseTypeFactory> mocked = mockStatic(DatabaseTypeFactory.class)) {
             mocked.when(() -> DatabaseTypeFactory.get(databaseMetaData)).thenThrow(new IllegalStateException("boom"));
-            IllegalStateException actual = assertThrows(IllegalStateException.class,
-                    () -> DatabaseTypeEngine.getStorageType(createDataSource(createConnectionWithMetadata(databaseMetaData))));
+            IllegalStateException actual = assertThrows(IllegalStateException.class, () -> DatabaseTypeEngine.getStorageType(createDataSource(createConnectionWithMetadata(databaseMetaData))));
             assertThat(actual.getMessage(), is("boom"));
         }
     }

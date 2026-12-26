@@ -94,13 +94,12 @@ class SchemaMetaDataReviseEngineTest {
     @SuppressWarnings("unchecked")
     @Test
     void assertRevisePassesSameSchemaRevisionCandidateTableMetaDataToIndexReviser() {
-        TableMetaData actualTableMetaData = new TableMetaData("actual_tbl", Collections.emptyList(),
-                Collections.singleton(new IndexMetaData("actual_idx")), Collections.emptyList());
+        TableMetaData actualTableMetaData = new TableMetaData("actual_tbl", Collections.emptyList(), Collections.singleton(new IndexMetaData("actual_idx")), Collections.emptyList());
         SchemaMetaData schemaMetaData = new SchemaMetaData("foo_schema", Collections.singleton(actualTableMetaData));
         ShardingSphereTable candidateTable = new ShardingSphereTable(
                 "logic_tbl", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex("logic_idx", Collections.singleton("foo_col"), true)), Collections.emptyList());
-        final ShardingSphereSchema candidateSchema = new ShardingSphereSchema("foo_schema", mock(), Collections.singleton(candidateTable), Collections.emptyList());
-        final ShardingSphereSchema ignoredCandidateSchema = new ShardingSphereSchema("bar_schema", mock(), Collections.singleton(candidateTable), Collections.emptyList());
+        ShardingSphereSchema candidateSchema = new ShardingSphereSchema("foo_schema", mock(), Collections.singleton(candidateTable), Collections.emptyList());
+        ShardingSphereSchema ignoredCandidateSchema = new ShardingSphereSchema("bar_schema", mock(), Collections.singleton(candidateTable), Collections.emptyList());
         FixtureGlobalRule rule = new FixtureGlobalRule();
         MetaDataReviseEntry<FixtureGlobalRule> reviseEntry = mock(MetaDataReviseEntry.class);
         IndexReviser<FixtureGlobalRule> indexReviser = mock(IndexReviser.class);

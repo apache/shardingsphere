@@ -48,18 +48,10 @@ public final class ReflectContext implements AutoCloseable {
         Object builderInstance = Class.forName(CONTEXT_CLASS_NAME)
                 .getMethod("newBuilder", String[].class)
                 .invoke(null, (Object) new String[]{"java"});
-        builderInstance = builderInstance.getClass()
-                .getMethod("allowAllAccess", boolean.class)
-                .invoke(builderInstance, true);
-        builderInstance = builderInstance.getClass()
-                .getMethod("allowValueSharing", boolean.class)
-                .invoke(builderInstance, false);
-        builderInstance = builderInstance.getClass()
-                .getMethod("option", String.class, String.class)
-                .invoke(builderInstance, "java.Classpath", javaClassPath);
-        contextInstance = builderInstance.getClass()
-                .getMethod("build")
-                .invoke(builderInstance);
+        builderInstance = builderInstance.getClass().getMethod("allowAllAccess", boolean.class).invoke(builderInstance, true);
+        builderInstance = builderInstance.getClass().getMethod("allowValueSharing", boolean.class).invoke(builderInstance, false);
+        builderInstance = builderInstance.getClass().getMethod("option", String.class, String.class).invoke(builderInstance, "java.Classpath", javaClassPath);
+        contextInstance = builderInstance.getClass().getMethod("build").invoke(builderInstance);
     }
     
     /**
@@ -70,9 +62,7 @@ public final class ReflectContext implements AutoCloseable {
      */
     @SneakyThrows(ReflectiveOperationException.class)
     public ReflectValue getBindings(final String languageId) {
-        Object valueInstance = Class.forName(CONTEXT_CLASS_NAME)
-                .getMethod("getBindings", String.class)
-                .invoke(contextInstance, languageId);
+        Object valueInstance = Class.forName(CONTEXT_CLASS_NAME).getMethod("getBindings", String.class).invoke(contextInstance, languageId);
         return new ReflectValue(valueInstance);
     }
     

@@ -61,8 +61,7 @@ public final class CreateReadwriteSplittingRuleStatementAssert {
             assertNull(actual, assertContext.getText("Actual readwrite-splitting rule should not exist."));
         } else {
             assertNotNull(actual, assertContext.getText("Actual readwrite-splitting rule should exist."));
-            assertThat(assertContext.getText(String.format("Actual readwrite-splitting rule size should be %s , but it was %s",
-                    expected.size(), actual.size())), actual.size(), is(expected.size()));
+            assertThat(assertContext.getText(String.format("Actual readwrite-splitting rule size should be %s , but it was %s", expected.size(), actual.size())), actual.size(), is(expected.size()));
             int count = 0;
             for (ReadwriteSplittingRuleSegment each : actual) {
                 ReadwriteSplittingRuleAssert.assertIs(assertContext, each, expected.get(count));

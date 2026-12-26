@@ -441,7 +441,7 @@ class CDCJobAPITest {
     
     @Test
     void assertStartEnableDisableAndType() throws ReflectiveOperationException {
-        final PipelineJobConfigurationManager jobConfigManager = mockPersistedJobConfiguration(createJobConfiguration(1));
+        PipelineJobConfigurationManager jobConfigManager = mockPersistedJobConfiguration(createJobConfiguration(1));
         JobConfigurationPOJO jobConfigPOJO = createJobConfigurationPOJO();
         jobConfigPOJO.setShardingTotalCount(1);
         jobConfigPOJO.setDisabled(true);

@@ -54,8 +54,8 @@ public final class ShardingValueTypeConvertUtils {
      */
     public static Collection<Comparable<?>> convertCollectionType(final Collection<Comparable<?>> sourceCollection, final Class<?> targetType) {
         Collection<Comparable<?>> result = new LinkedList<>();
-        for (Comparable<?> value : sourceCollection) {
-            result.add(convertToTargetType(value, targetType));
+        for (Comparable<?> each : sourceCollection) {
+            result.add(convertToTargetType(each, targetType));
         }
         return result;
     }
@@ -203,7 +203,7 @@ public final class ShardingValueTypeConvertUtils {
             return (Boolean) value;
         }
         if (value instanceof Number) {
-            return ((Number) value).intValue() != 0;
+            return 0 != ((Number) value).intValue();
         }
         String strValue = value.toString().trim();
         if ("true".equalsIgnoreCase(strValue) || "1".equals(strValue)) {

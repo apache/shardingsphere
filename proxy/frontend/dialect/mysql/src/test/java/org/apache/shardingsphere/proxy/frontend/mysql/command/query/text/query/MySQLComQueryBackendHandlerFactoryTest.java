@@ -180,8 +180,7 @@ class MySQLComQueryBackendHandlerFactoryTest {
     void assertCreateMultiStatementsHandlerForMalformedBinaryLiteral() throws SQLException {
         enableMultiStatements();
         when(packet.getSQL()).thenReturn("UPDATE t SET v = _binary'�' WHERE id = 1; UPDATE t SET v = _binary'bar' WHERE id = 2");
-        when(packet.findOriginalSQLBytes()).thenReturn(Optional.of(sql(
-                "UPDATE t SET v = _binary'", (byte) 0xFF, "' WHERE id = 1; UPDATE t SET v = _binary'bar' WHERE id = 2")));
+        when(packet.findOriginalSQLBytes()).thenReturn(Optional.of(sql("UPDATE t SET v = _binary'", (byte) 0xFF, "' WHERE id = 1; UPDATE t SET v = _binary'bar' WHERE id = 2")));
         when(connectionSession.getAttributeMap().attr(CommonConstants.CHARSET_ATTRIBUTE_KEY).get()).thenReturn(StandardCharsets.UTF_8);
         ProxyBackendHandler actual = MySQLComQueryBackendHandlerFactory.newInstance(packet, connectionSession);
         assertThat(actual, isA(MySQLMultiStatementsProxyBackendHandler.class));

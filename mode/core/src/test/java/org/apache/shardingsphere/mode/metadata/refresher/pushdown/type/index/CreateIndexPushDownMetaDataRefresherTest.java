@@ -51,8 +51,7 @@ class CreateIndexPushDownMetaDataRefresherTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
-    private final CreateIndexPushDownMetaDataRefresher refresher =
-            (CreateIndexPushDownMetaDataRefresher) TypedSPILoader.getService(PushDownMetaDataRefresher.class, CreateIndexStatement.class);
+    private final CreateIndexPushDownMetaDataRefresher refresher = (CreateIndexPushDownMetaDataRefresher) TypedSPILoader.getService(PushDownMetaDataRefresher.class, CreateIndexStatement.class);
     
     @Test
     void assertRefreshCreateIndex() {

@@ -42,8 +42,7 @@ import static org.mockito.Mockito.when;
 
 class OpenGaussJDBCResultMetadataCheckerTest {
     
-    private final DialectJDBCResultMetadataChecker checker = DatabaseTypedSPILoader.getService(
-            DialectJDBCResultMetadataChecker.class, TypedSPILoader.getService(DatabaseType.class, "openGauss"));
+    private final DialectJDBCResultMetadataChecker checker = DatabaseTypedSPILoader.getService(DialectJDBCResultMetadataChecker.class, TypedSPILoader.getService(DatabaseType.class, "openGauss"));
     
     @Test
     void assertCheckCompositeTypeAcrossStorageUnits() throws SQLException {
@@ -55,9 +54,7 @@ class OpenGaussJDBCResultMetadataCheckerTest {
         Collection<ExecutionUnit> executionUnits = Arrays.asList(
                 new ExecutionUnit("ds_0", new SQLUnit("SELECT record_value", Collections.emptyList())),
                 new ExecutionUnit("ds_1", new SQLUnit("SELECT record_value", Collections.emptyList())));
-        UnsupportedSQLOperationException actual =
-                assertThrows(UnsupportedSQLOperationException.class, () -> checker.check(executionUnits, statement, "SELECT record_value"));
-        assertThat(actual.getMessage(), is(
-                "Unsupported SQL operation: Composite result columns cannot be returned because the query is routed to multiple storage units."));
+        UnsupportedSQLOperationException actual = assertThrows(UnsupportedSQLOperationException.class, () -> checker.check(executionUnits, statement, "SELECT record_value"));
+        assertThat(actual.getMessage(), is("Unsupported SQL operation: Composite result columns cannot be returned because the query is routed to multiple storage units."));
     }
 }

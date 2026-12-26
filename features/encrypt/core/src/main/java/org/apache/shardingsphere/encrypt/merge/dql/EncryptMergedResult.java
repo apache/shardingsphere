@@ -66,8 +66,7 @@ public final class EncryptMergedResult extends DecoratorMergedResult {
         }
         Object cipherValue = getMergedResult().getValue(columnIndex, Object.class);
         EncryptColumn encryptColumn = rule.get().getEncryptTable(originalTableName).getEncryptColumn(originalColumnName);
-        String schemaName = selectStatementContext.getTablesContext().getSchemaName()
-                .orElseGet(database::getDefaultSchemaName);
+        String schemaName = selectStatementContext.getTablesContext().getSchemaName().orElseGet(database::getDefaultSchemaName);
         try {
             return encryptColumn.getCipher().decrypt(database.getName(), schemaName, originalTableName, originalColumnName, cipherValue);
             // CHECKSTYLE:OFF

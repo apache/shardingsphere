@@ -104,9 +104,7 @@ public abstract class AbstractConfigBackedRuntimeE2EIT {
     
     private MCPInteractionClient createInteractionClient(final Path configFile, final StreamableHttpMCPServer httpServer) {
         RuntimeTransport transport = getTransport();
-        return RuntimeTransport.HTTP == transport
-                ? new MCPHttpInteractionClient(getEndpointUri(httpServer), HttpClient.newHttpClient())
-                : new MCPStdioInteractionClient(configFile);
+        return RuntimeTransport.HTTP == transport ? new MCPHttpInteractionClient(getEndpointUri(httpServer), HttpClient.newHttpClient()) : new MCPStdioInteractionClient(configFile);
     }
     
     protected final MCPInteractionClient createOpenedInteractionClient() throws IOException, InterruptedException {

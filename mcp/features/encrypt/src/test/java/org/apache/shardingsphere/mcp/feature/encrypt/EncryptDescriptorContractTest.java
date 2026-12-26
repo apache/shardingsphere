@@ -81,8 +81,7 @@ class EncryptDescriptorContractTest {
     
     private MCPToolDescriptor findToolDescriptor() {
         MCPDescriptorCatalog catalog = MCPDescriptorCatalogLoader.load();
-        return catalog.getProtocolDescriptors().getToolDescriptors().stream()
-                .filter(each -> EncryptFeatureDefinition.PLAN_TOOL_NAME.equals(each.getName())).findFirst().orElseThrow();
+        return catalog.getProtocolDescriptors().getToolDescriptors().stream().filter(each -> EncryptFeatureDefinition.PLAN_TOOL_NAME.equals(each.getName())).findFirst().orElseThrow();
     }
     
     private void assertCompletionTargetArguments(final String promptName, final String... expectedArguments) {

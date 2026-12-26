@@ -45,9 +45,7 @@ public final class PipelineMetaDataNode {
     }
     
     private static String getMetaDataRootPath(final String jobType) {
-        return null == jobType
-                ? String.join("/", PipelineNodePath.DATA_PIPELINE_ROOT, "metadata")
-                : String.join("/", PipelineNodePath.DATA_PIPELINE_ROOT, jobType.toLowerCase(), "metadata");
+        return null == jobType ? String.join("/", PipelineNodePath.DATA_PIPELINE_ROOT, "metadata") : String.join("/", PipelineNodePath.DATA_PIPELINE_ROOT, jobType.toLowerCase(), "metadata");
     }
     
     /**

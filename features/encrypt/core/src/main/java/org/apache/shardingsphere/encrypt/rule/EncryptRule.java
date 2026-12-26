@@ -175,15 +175,14 @@ public final class EncryptRule implements DatabaseRule, PartialRuleUpdateSupport
         if (!toBeRemovedTableNames.isEmpty()) {
             toBeRemovedTableNames.forEach(tables::remove);
         }
-        for (EncryptTableRuleConfiguration encryptTableRuleConfiguration : toBeUpdatedRuleConfig.getTables()) {
-            tables.put(encryptTableRuleConfiguration.getName(), new EncryptTable(encryptTableRuleConfiguration, encryptors));
+        for (EncryptTableRuleConfiguration each : toBeUpdatedRuleConfig.getTables()) {
+            tables.put(each.getName(), new EncryptTable(each, encryptors));
             attributes.set(buildRuleAttributes());
         }
         return true;
     }
     
-    private Map<String, EncryptAlgorithm> createToBeUpdatedEncryptors(final EncryptRuleConfiguration toBeUpdatedRuleConfig,
-                                                                      final Map<String, AlgorithmConfiguration> currentEncryptorConfigs) {
+    private Map<String, EncryptAlgorithm> createToBeUpdatedEncryptors(final EncryptRuleConfiguration toBeUpdatedRuleConfig, final Map<String, AlgorithmConfiguration> currentEncryptorConfigs) {
         Map<String, EncryptAlgorithm> result = new CaseInsensitiveMap<>(encryptors);
         for (Entry<String, AlgorithmConfiguration> entry : toBeUpdatedRuleConfig.getEncryptors().entrySet()) {
             if (!entry.getValue().equals(currentEncryptorConfigs.get(entry.getKey()))) {

@@ -85,8 +85,7 @@ class ModShardingAlgorithmTest {
     @SuppressWarnings("unchecked")
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertRangeDoShardingWithAllTargetsArguments")
-    void assertRangeDoShardingWithAllTargets(final String name,
-                                             final ModShardingAlgorithm algorithm, final Collection<String> availableTargetNames, final Range<?> range, final int expectedSize) {
+    void assertRangeDoShardingWithAllTargets(final String name, final ModShardingAlgorithm algorithm, final Collection<String> availableTargetNames, final Range<?> range, final int expectedSize) {
         assertThat(algorithm.doSharding(availableTargetNames, new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, (Range<Comparable<?>>) range)).size(), is(expectedSize));
     }
     

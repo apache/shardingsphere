@@ -69,24 +69,20 @@ class MCPToolDescriptorValidationUtilsTest {
     void assertValidateRequiredWorkflowPlanOutputFieldsRejectsOptionalContractField() {
         MCPToolDescriptor descriptor = createDescriptor(WORKFLOW_PLAN_OUTPUT_FIELDS, REQUIRED_WORKFLOW_PLAN_SCHEMA_FIELDS.stream()
                 .filter(each -> !MCPPayloadFieldNames.NEXT_ACTIONS.equals(each)).toList(), createWorkflowPlanMeta());
-        IllegalStateException actual = assertThrows(IllegalStateException.class,
-                () -> MCPToolDescriptorValidationUtils.validateRequiredWorkflowPlanOutputFields(descriptor));
+        IllegalStateException actual = assertThrows(IllegalStateException.class, () -> MCPToolDescriptorValidationUtils.validateRequiredWorkflowPlanOutputFields(descriptor));
         assertThat(actual.getMessage(), is("Tool `fixture_tool` outputSchema must require `next_actions`."));
     }
     
     @Test
     void assertValidateRequiredOutputFieldsRejectsNonObjectField() {
-        MCPToolDescriptor descriptor = new MCPToolDescriptor("fixture_tool", "Fixture Tool", "Fixture tool.", Map.of(),
-                Map.of("properties", Map.of("status", "ready")), createAnnotations(), Map.of());
-        IllegalStateException actual = assertThrows(IllegalStateException.class,
-                () -> MCPToolDescriptorValidationUtils.validateRequiredOutputFields(descriptor, List.of("status")));
+        MCPToolDescriptor descriptor = new MCPToolDescriptor("fixture_tool", "Fixture Tool", "Fixture tool.", Map.of(), Map.of("properties", Map.of("status", "ready")), createAnnotations(), Map.of());
+        IllegalStateException actual = assertThrows(IllegalStateException.class, () -> MCPToolDescriptorValidationUtils.validateRequiredOutputFields(descriptor, List.of("status")));
         assertThat(actual.getMessage(), is("Tool `fixture_tool` outputSchema property `status` must be an object."));
     }
     
     @Test
     void assertFindToolInputProperty() {
-        MCPToolDescriptor descriptor = createDescriptor(
-                Map.of("properties", Map.of("database", Map.of("type", "string"))), Map.of());
+        MCPToolDescriptor descriptor = createDescriptor(Map.of("properties", Map.of("database", Map.of("type", "string"))), Map.of());
         Optional<Map<?, ?>> actual = MCPToolDescriptorValidationUtils.findToolInputProperty(descriptor, "database");
         assertTrue(actual.isPresent());
         assertThat(actual.get().get("type"), is("string"));
@@ -94,8 +90,7 @@ class MCPToolDescriptorValidationUtilsTest {
     
     @Test
     void assertFindToolOutputProperty() {
-        MCPToolDescriptor descriptor = createDescriptor(
-                Map.of(), Map.of("properties", Map.of("response_mode", Map.of("enum", List.of("validation")))));
+        MCPToolDescriptor descriptor = createDescriptor(Map.of(), Map.of("properties", Map.of("response_mode", Map.of("enum", List.of("validation")))));
         Optional<Map<?, ?>> actual = MCPToolDescriptorValidationUtils.findToolOutputProperty(descriptor, "response_mode");
         assertTrue(actual.isPresent());
         assertThat(actual.get().get("enum"), is(List.of("validation")));
@@ -103,8 +98,7 @@ class MCPToolDescriptorValidationUtilsTest {
     
     @Test
     void assertIsRequiredToolInput() {
-        MCPToolDescriptor descriptor = createDescriptor(
-                Map.of("required", List.of("database"), "properties", Map.of("database", Map.of("type", "string"))), Map.of());
+        MCPToolDescriptor descriptor = createDescriptor(Map.of("required", List.of("database"), "properties", Map.of("database", Map.of("type", "string"))), Map.of());
         boolean actual = MCPToolDescriptorValidationUtils.isRequiredToolInput(descriptor, "database");
         assertTrue(actual);
     }
@@ -118,8 +112,7 @@ class MCPToolDescriptorValidationUtilsTest {
     @Test
     void assertValidateRequiredMetaFieldsRejectsMissingField() {
         MCPToolDescriptor descriptor = createDescriptor(WORKFLOW_PLAN_OUTPUT_FIELDS, Map.of("fixture/meta", "value"));
-        IllegalStateException actual = assertThrows(IllegalStateException.class,
-                () -> MCPToolDescriptorValidationUtils.validateRequiredMetaFields(descriptor, List.of("fixture/missing")));
+        IllegalStateException actual = assertThrows(IllegalStateException.class, () -> MCPToolDescriptorValidationUtils.validateRequiredMetaFields(descriptor, List.of("fixture/missing")));
         assertThat(actual.getMessage(), is("Tool `fixture_tool` metadata must declare `fixture/missing`."));
     }
     

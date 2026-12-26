@@ -73,8 +73,7 @@ class MetadataResourcePayloadMapperTest {
     void assertMapSchemaDetailWithoutSequenceSupport() {
         MCPResourceURIVariables uriVariables = new MCPResourceURIVariables(Map.of("database", "logic_db"));
         MCPMetadataQueryFacade metadataQueryFacade = mock(MCPMetadataQueryFacade.class);
-        List<?> actual = new MetadataResourcePayloadMapper(metadataQueryFacade, uriVariables, true)
-                .map(createMetadata("schema"), List.of(createSchemaMetadata()));
+        List<?> actual = new MetadataResourcePayloadMapper(metadataQueryFacade, uriVariables, true).map(createMetadata("schema"), List.of(createSchemaMetadata()));
         assertThat(((Map<?, ?>) actual.getFirst()).get("sequences"), is(List.of()));
         verify(metadataQueryFacade, never()).querySequences("logic_db", "public");
     }
@@ -82,8 +81,7 @@ class MetadataResourcePayloadMapperTest {
     @Test
     void assertMapSequence() {
         MCPSequenceMetadata sequence = new MCPSequenceMetadata("logic_db", "public", "order_seq");
-        List<?> actual = new MetadataResourcePayloadMapper(mock(MCPMetadataQueryFacade.class), new MCPResourceURIVariables(Map.of()), false)
-                .map(createMetadata("sequence"), List.of(sequence));
+        List<?> actual = new MetadataResourcePayloadMapper(mock(MCPMetadataQueryFacade.class), new MCPResourceURIVariables(Map.of()), false).map(createMetadata("sequence"), List.of(sequence));
         assertThat(actual, is(List.of(Map.of("database", "logic_db", "schema", "public", "sequence", "order_seq"))));
     }
     
@@ -93,8 +91,7 @@ class MetadataResourcePayloadMapperTest {
         MCPMetadataQueryFacade metadataQueryFacade = mock(MCPMetadataQueryFacade.class);
         when(metadataQueryFacade.queryTableColumns("logic_db", "public", "orders")).thenReturn(createColumns("orders"));
         when(metadataQueryFacade.queryIndexes("logic_db", "public", "orders")).thenReturn(createIndexes());
-        List<?> actual = new MetadataResourcePayloadMapper(metadataQueryFacade, uriVariables, true)
-                .map(createMetadata("table"), List.of(createTable("orders", TableType.TABLE)));
+        List<?> actual = new MetadataResourcePayloadMapper(metadataQueryFacade, uriVariables, true).map(createMetadata("table"), List.of(createTable("orders", TableType.TABLE)));
         Map<?, ?> actualTable = (Map<?, ?>) actual.getFirst();
         assertThat(actualTable.get("database"), is("logic_db"));
         assertThat(actualTable.get("schema"), is("public"));
@@ -116,8 +113,7 @@ class MetadataResourcePayloadMapperTest {
         MCPResourceURIVariables uriVariables = new MCPResourceURIVariables(Map.of("database", "logic_db", "schema", "public"));
         MCPMetadataQueryFacade metadataQueryFacade = mock(MCPMetadataQueryFacade.class);
         when(metadataQueryFacade.queryViewColumns("logic_db", "public", "active_orders")).thenReturn(createColumns("active_orders"));
-        List<?> actual = new MetadataResourcePayloadMapper(metadataQueryFacade, uriVariables, true)
-                .map(createMetadata("view"), List.of(createTable("active_orders", TableType.VIEW)));
+        List<?> actual = new MetadataResourcePayloadMapper(metadataQueryFacade, uriVariables, true).map(createMetadata("view"), List.of(createTable("active_orders", TableType.VIEW)));
         Map<?, ?> actualView = (Map<?, ?>) actual.getFirst();
         assertThat(actualView.get("database"), is("logic_db"));
         assertThat(actualView.get("schema"), is("public"));

@@ -41,14 +41,12 @@ class PipelinePrepareSQLBuilderTest {
     
     @Test
     void assertBuildEstimatedCountSQLWithActualIdentifiers() {
-        assertThat(sqlBuilder.buildEstimatedCountSQL("foo_catalog", "TEST", "T_ORDER"),
-                is(Optional.of("SELECT reltuples::integer FROM pg_class WHERE oid='\"TEST\".\"T_ORDER\"'::regclass::oid;")));
+        assertThat(sqlBuilder.buildEstimatedCountSQL("foo_catalog", "TEST", "T_ORDER"), is(Optional.of("SELECT reltuples::integer FROM pg_class WHERE oid='\"TEST\".\"T_ORDER\"'::regclass::oid;")));
     }
     
     @Test
     void assertBuildUniqueKeyMinMaxValuesSQLWithActualIdentifiers() {
-        assertThat(sqlBuilder.buildUniqueKeyMinMaxValuesSQL("TEST", "T_ORDER", "ID"),
-                is("SELECT MIN(\"ID\"), MAX(\"ID\") FROM \"TEST\".\"T_ORDER\""));
+        assertThat(sqlBuilder.buildUniqueKeyMinMaxValuesSQL("TEST", "T_ORDER", "ID"), is("SELECT MIN(\"ID\"), MAX(\"ID\") FROM \"TEST\".\"T_ORDER\""));
     }
     
     @Test

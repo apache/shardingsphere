@@ -32,8 +32,7 @@ import static org.hamcrest.Matchers.is;
 
 class PipelineInventoryCalculateSQLBuilderTest {
     
-    private final PipelineInventoryCalculateSQLBuilder sqlBuilder =
-            new PipelineInventoryCalculateSQLBuilder(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
+    private final PipelineInventoryCalculateSQLBuilder sqlBuilder = new PipelineInventoryCalculateSQLBuilder(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
     
     @Test
     void assertBuildRangeQueryOrderingSQLWithActualIdentifiers() {

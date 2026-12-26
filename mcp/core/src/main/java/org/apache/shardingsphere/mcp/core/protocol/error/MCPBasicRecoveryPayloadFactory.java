@@ -63,8 +63,7 @@ final class MCPBasicRecoveryPayloadFactory {
     }
     
     static Map<String, Object> createToolCallLimitRecovery(final MCPToolCallLimitExceededException cause) {
-        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery(
-                "tool_call_limit_exceeded", "Stop the current loop, summarize progress, or start a new MCP session before retrying.");
+        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery("tool_call_limit_exceeded", "Stop the current loop, summarize progress, or start a new MCP session before retrying.");
         result.put("identity_scope", "mcp_session");
         result.put("session_id", cause.getSessionId());
         result.put("tool_name", cause.getToolName());
@@ -76,8 +75,7 @@ final class MCPBasicRecoveryPayloadFactory {
     }
     
     static Map<String, Object> createInvalidToolArgumentRecovery(final MCPInvalidToolArgumentException cause) {
-        return createInvalidIntegerArgumentRecovery(cause.getArgumentPath(), cause.getSuggestedValue(), cause.getSourceTool(), cause.getTargetTool(), cause.getMinimumValue(),
-                cause.getMaximumValue());
+        return createInvalidIntegerArgumentRecovery(cause.getArgumentPath(), cause.getSuggestedValue(), cause.getSourceTool(), cause.getTargetTool(), cause.getMinimumValue(), cause.getMaximumValue());
     }
     
     static Map<String, Object> createToolArgumentContractViolationRecovery(final MCPToolArgumentContractViolationException cause) {

@@ -86,9 +86,7 @@ public final class SQLServerMetaDataLoader implements DialectMetaDataLoader {
     
     private Collection<String> loadViewNames(final DataSource dataSource, final Collection<String> tableNames) throws SQLException {
         Collection<String> result = new LinkedList<>();
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(getViewMetaDataSQL(tableNames))) {
+        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(getViewMetaDataSQL(tableNames))) {
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 while (resultSet.next()) {
                     result.add(resultSet.getString("TABLE_NAME"));
@@ -104,9 +102,7 @@ public final class SQLServerMetaDataLoader implements DialectMetaDataLoader {
     
     private Map<String, Collection<ColumnMetaData>> loadColumnMetaDataMap(final DataSource dataSource, final Collection<String> tables) throws SQLException {
         Map<String, Collection<ColumnMetaData>> result = new HashMap<>();
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(getTableMetaDataSQL(tables, connection.getMetaData()))) {
+        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(getTableMetaDataSQL(tables, connection.getMetaData()))) {
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 while (resultSet.next()) {
                     String tableName = resultSet.getString("TABLE_NAME");
@@ -148,9 +144,7 @@ public final class SQLServerMetaDataLoader implements DialectMetaDataLoader {
     
     private Map<String, Collection<IndexMetaData>> loadIndexMetaData(final DataSource dataSource, final Collection<String> tableNames) throws SQLException {
         Map<String, Map<String, IndexMetaData>> tableToIndex = new HashMap<>();
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(getIndexMetaDataSQL(tableNames))) {
+        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(getIndexMetaDataSQL(tableNames))) {
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 while (resultSet.next()) {
                     String indexName = resultSet.getString("INDEX_NAME");
@@ -170,8 +164,8 @@ public final class SQLServerMetaDataLoader implements DialectMetaDataLoader {
             }
         }
         Map<String, Collection<IndexMetaData>> result = new HashMap<>(tableToIndex.size(), 1F);
-        for (Entry<String, Map<String, IndexMetaData>> each : tableToIndex.entrySet()) {
-            result.put(each.getKey(), each.getValue().values());
+        for (Entry<String, Map<String, IndexMetaData>> entry : tableToIndex.entrySet()) {
+            result.put(entry.getKey(), entry.getValue().values());
         }
         return result;
     }

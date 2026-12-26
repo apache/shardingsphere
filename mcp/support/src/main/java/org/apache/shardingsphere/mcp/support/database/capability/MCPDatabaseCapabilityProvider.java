@@ -61,8 +61,7 @@ public final class MCPDatabaseCapabilityProvider implements MCPFeatureCapability
     private Map<String, MCPDatabaseCapability> createDatabaseCapabilities(final Map<String, RuntimeDatabaseProfile> databaseProfiles) {
         Map<String, MCPDatabaseCapability> result = new LinkedHashMap<>(databaseProfiles.size(), 1F);
         for (RuntimeDatabaseProfile each : databaseProfiles.values()) {
-            TypedSPILoader.findService(MCPDatabaseCapabilityOption.class, each.getDatabaseType())
-                    .ifPresent(option -> result.put(each.getDatabase(), new MCPDatabaseCapability(each, option)));
+            TypedSPILoader.findService(MCPDatabaseCapabilityOption.class, each.getDatabaseType()).ifPresent(optional -> result.put(each.getDatabase(), new MCPDatabaseCapability(each, optional)));
         }
         return result;
     }

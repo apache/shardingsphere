@@ -44,8 +44,7 @@ public final class ReadwriteSplittingAlgorithmPropertyTemplateService {
         }
         for (String each : readStorageUnits) {
             if (!Objects.toString(each, "").trim().isEmpty()) {
-                result.add(new AlgorithmPropertyRequirement("primary", each, true, false,
-                        "Relative read traffic weight for this read storage unit.", ""));
+                result.add(new AlgorithmPropertyRequirement("primary", each, true, false, "Relative read traffic weight for this read storage unit.", ""));
             }
         }
         return result;

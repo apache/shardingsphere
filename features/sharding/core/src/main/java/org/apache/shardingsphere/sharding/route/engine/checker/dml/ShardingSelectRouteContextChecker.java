@@ -61,8 +61,7 @@ public final class ShardingSelectRouteContextChecker implements ShardingRouteCon
         if (!"openGauss".equals(databaseType)) {
             return;
         }
-        ShardingSpherePreconditions.checkState(!containsCube(selectStatement),
-                () -> new UnsupportedSQLOperationException("openGauss CUBE query across multiple data nodes"));
+        ShardingSpherePreconditions.checkState(!containsCube(selectStatement), () -> new UnsupportedSQLOperationException("openGauss CUBE query across multiple data nodes"));
         ShardingSpherePreconditions.checkState(!containsAggregationWithNamedWindow(selectStatement),
                 () -> new UnsupportedSQLOperationException("openGauss aggregate query with a named window across multiple data nodes"));
         ShardingSpherePreconditions.checkState(!selectStatement.getHaving().isPresent(),

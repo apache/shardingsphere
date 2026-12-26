@@ -61,8 +61,8 @@ public final class MySQLLoadIndexInfoStatementAssert {
     
     private static void assertIndexes(final SQLCaseAssertContext assertContext, final LoadTableIndexSegment actual, final ExpectedLoadTableIndex expected) {
         int count = 0;
-        for (IndexSegment index : actual.getIndexes()) {
-            IndexAssert.assertIs(assertContext, index, expected.getIndexNames().get(count));
+        for (IndexSegment each : actual.getIndexes()) {
+            IndexAssert.assertIs(assertContext, each, expected.getIndexNames().get(count));
             count++;
         }
     }

@@ -90,8 +90,7 @@ public final class SingleTableDataNodeLoader {
         Map<DatabaseType, Boolean> schemaAvailability = new HashMap<>(validStorageTypes.size() + 1, 1F);
         checkConfiguredDataNodeTiers(splitTables, validStorageTypes, schemaAvailability);
         Collection<DataNode> configuredDataNodes = getConfiguredDataNodes(databaseName, protocolType, splitTables, validDataSources, validStorageTypes);
-        Collection<String> includedTables = getIncludedTables(
-                dataSourceMap, validStorageTypes, schemaAvailability, splitTables, configuredDataNodes, featureRequiredSingleTables);
+        Collection<String> includedTables = getIncludedTables(dataSourceMap, validStorageTypes, schemaAvailability, splitTables, configuredDataNodes, featureRequiredSingleTables);
         Map<String, Collection<DataNode>> actualDataNodes = load(databaseName, validDataSources, includedTables, excludedTables, validStorageTypes);
         Map<String, Map<String, Collection<String>>> configuredTableMap = getConfiguredTableMap(configuredDataNodes);
         Map<String, Collection<DataNode>> result = loadSpecifiedDataNodes(actualDataNodes, featureRequiredSingleTables, configuredTableMap);
@@ -113,8 +112,7 @@ public final class SingleTableDataNodeLoader {
                                                          final Collection<String> excludedTables, final Map<String, DatabaseType> validStorageTypes) {
         Map<String, Collection<DataNode>> result = new LinkedHashMap<>(dataSourceMap.size(), 1F);
         for (Entry<String, DataSource> entry : dataSourceMap.entrySet()) {
-            Map<String, Collection<DataNode>> dataNodeMap =
-                    load(databaseName, validStorageTypes.get(entry.getKey()), entry.getKey(), entry.getValue(), includedTables, excludedTables);
+            Map<String, Collection<DataNode>> dataNodeMap = load(databaseName, validStorageTypes.get(entry.getKey()), entry.getKey(), entry.getValue(), includedTables, excludedTables);
             for (Entry<String, Collection<DataNode>> each : dataNodeMap.entrySet()) {
                 Collection<DataNode> addedDataNodes = each.getValue();
                 Collection<DataNode> existDataNodes = result.getOrDefault(each.getKey(), new LinkedHashSet<>(addedDataNodes.size(), 1F));
@@ -142,7 +140,7 @@ public final class SingleTableDataNodeLoader {
     private static void warnIfSingleTableLoadedFromMultipleDataSources(final String databaseName, final Map<String, Collection<DataNode>> dataNodes) {
         for (Entry<String, Collection<DataNode>> entry : dataNodes.entrySet()) {
             Collection<String> dataSourceNames = entry.getValue().stream().map(DataNode::getDataSourceName).collect(Collectors.toCollection(LinkedHashSet::new));
-            if (1 < dataSourceNames.size()) {
+            if (dataSourceNames.size() > 1) {
                 log.warn("Single table '{}' is loaded from multiple storage units {} in database '{}'.", entry.getKey(), dataSourceNames, databaseName);
             }
         }
@@ -167,8 +165,7 @@ public final class SingleTableDataNodeLoader {
         return dataNode.substring(0, dataNode.indexOf(DELIMITER));
     }
     
-    private static void checkConfiguredDataNodeTiers(final Collection<String> configuredTables, final Map<String, DatabaseType> storageTypes,
-                                                     final Map<DatabaseType, Boolean> schemaAvailability) {
+    private static void checkConfiguredDataNodeTiers(final Collection<String> configuredTables, final Map<String, DatabaseType> storageTypes, final Map<DatabaseType, Boolean> schemaAvailability) {
         for (String each : configuredTables) {
             Collection<String> segments = Splitter.on(DELIMITER).splitToList(each);
             ShardingSpherePreconditions.checkState(segments.size() <= 3
@@ -176,15 +173,13 @@ public final class SingleTableDataNodeLoader {
         }
     }
     
-    private static boolean isDottedTableNameSupported(final Map<String, DatabaseType> storageTypes, final Map<DatabaseType, Boolean> schemaAvailability,
-                                                      final String dataSourceName) {
+    private static boolean isDottedTableNameSupported(final Map<String, DatabaseType> storageTypes, final Map<DatabaseType, Boolean> schemaAvailability, final String dataSourceName) {
         DatabaseType storageType = storageTypes.get(dataSourceName);
         return null != storageType && !isSchemaAvailable(storageType, schemaAvailability);
     }
     
     private static boolean isSchemaAvailable(final DatabaseType databaseType, final Map<DatabaseType, Boolean> schemaAvailability) {
-        return schemaAvailability.computeIfAbsent(databaseType,
-                each -> new DatabaseTypeRegistry(each).getDialectDatabaseMetaData().getSchemaOption().isSchemaAvailable());
+        return schemaAvailability.computeIfAbsent(databaseType, each -> new DatabaseTypeRegistry(each).getDialectDatabaseMetaData().getSchemaOption().isSchemaAvailable());
     }
     
     private static Collection<DataNode> getConfiguredDataNodes(final String databaseName, final DatabaseType protocolType, final Collection<String> configuredTables,
@@ -214,8 +209,7 @@ public final class SingleTableDataNodeLoader {
                                                         final Map<DatabaseType, Boolean> schemaAvailability, final Collection<String> configuredTables,
                                                         final Collection<DataNode> configuredDataNodes,
                                                         final Collection<String> featureRequiredSingleTables) {
-        if (!isSafeToFilterBeforeLoad(storageTypes, schemaAvailability, configuredTables)
-                || !isSingleDataSource(dataSourceMap) && !featureRequiredSingleTables.isEmpty()) {
+        if (!isSafeToFilterBeforeLoad(storageTypes, schemaAvailability, configuredTables) || !isSingleDataSource(dataSourceMap) && !featureRequiredSingleTables.isEmpty()) {
             return Collections.emptySet();
         }
         Collection<String> result = new CaseInsensitiveSet<>(configuredDataNodes.size() + featureRequiredSingleTables.size(), 1F);
@@ -226,12 +220,10 @@ public final class SingleTableDataNodeLoader {
         return result;
     }
     
-    private static boolean isSafeToFilterBeforeLoad(final Map<String, DatabaseType> storageTypes, final Map<DatabaseType, Boolean> schemaAvailability,
-                                                    final Collection<String> configuredTables) {
+    private static boolean isSafeToFilterBeforeLoad(final Map<String, DatabaseType> storageTypes, final Map<DatabaseType, Boolean> schemaAvailability, final Collection<String> configuredTables) {
         for (String each : configuredTables) {
             List<String> segments = Splitter.on(DELIMITER).splitToList(each);
-            if (3 == segments.size() && !SingleTableConstants.ASTERISK.equals(segments.get(1))
-                    && !isDottedTableNameSupported(storageTypes, schemaAvailability, segments.get(0))) {
+            if (3 == segments.size() && !SingleTableConstants.ASTERISK.equals(segments.get(1)) && !isDottedTableNameSupported(storageTypes, schemaAvailability, segments.get(0))) {
                 return false;
             }
         }
@@ -267,8 +259,7 @@ public final class SingleTableDataNodeLoader {
                 continue;
             }
             Collection<String> configuredTablesForAllSchemas = configuredTablesForDataSource.get(SingleTableConstants.ASTERISK);
-            if (null != configuredTablesForAllSchemas
-                    && (configuredTablesForAllSchemas.contains(SingleTableConstants.ASTERISK) || configuredTablesForAllSchemas.contains(each.getTableName()))) {
+            if (null != configuredTablesForAllSchemas && (configuredTablesForAllSchemas.contains(SingleTableConstants.ASTERISK) || configuredTablesForAllSchemas.contains(each.getTableName()))) {
                 result.add(each);
                 continue;
             }
@@ -288,12 +279,12 @@ public final class SingleTableDataNodeLoader {
             return Collections.emptyMap();
         }
         Map<String, Map<String, Collection<String>>> result = new LinkedHashMap<>(configuredDataNodes.size(), 1F);
-        for (DataNode dataNode : configuredDataNodes) {
-            Map<String, Collection<String>> schemaTables = result.getOrDefault(dataNode.getDataSourceName(), new LinkedHashMap<>());
-            Collection<String> tables = schemaTables.computeIfAbsent(dataNode.getSchemaName(),
-                    ignored -> SingleTableConstants.ASTERISK.equals(dataNode.getSchemaName()) ? new CaseInsensitiveSet<>() : new LinkedHashSet<>());
-            tables.add(dataNode.getTableName());
-            result.putIfAbsent(dataNode.getDataSourceName(), schemaTables);
+        for (DataNode each : configuredDataNodes) {
+            Map<String, Collection<String>> schemaTables = result.getOrDefault(each.getDataSourceName(), new LinkedHashMap<>());
+            Collection<String> tables = schemaTables.computeIfAbsent(each.getSchemaName(),
+                    ignored -> SingleTableConstants.ASTERISK.equals(each.getSchemaName()) ? new CaseInsensitiveSet<>() : new LinkedHashSet<>());
+            tables.add(each.getTableName());
+            result.putIfAbsent(each.getDataSourceName(), schemaTables);
         }
         return result;
     }

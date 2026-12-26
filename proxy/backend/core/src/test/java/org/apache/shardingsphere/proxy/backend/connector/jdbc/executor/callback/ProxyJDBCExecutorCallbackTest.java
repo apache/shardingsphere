@@ -333,11 +333,7 @@ class ProxyJDBCExecutorCallbackTest {
     }
     
     private static Stream<Arguments> getSignedGeneratedKeys() {
-        return Stream.of(
-                Arguments.of(Types.SMALLINT, 7L),
-                Arguments.of(Types.INTEGER, 99L),
-                Arguments.of(Types.BIGINT, Long.MAX_VALUE),
-                Arguments.of(Types.BIGINT, -1L));
+        return Stream.of(Arguments.of(Types.SMALLINT, 7L), Arguments.of(Types.INTEGER, 99L), Arguments.of(Types.BIGINT, Long.MAX_VALUE), Arguments.of(Types.BIGINT, -1L));
     }
     
     @Test

@@ -31,24 +31,21 @@ class IdentifierCasePolicyResolverTest {
     
     @Test
     void assertResolveWithAutoPostgreSQLRule() {
-        IdentifierCasePolicy actual = IdentifierCasePolicyResolver.resolveProtocol(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"))
-                .getPolicy(IdentifierScope.TABLE);
+        IdentifierCasePolicy actual = IdentifierCasePolicyResolver.resolveProtocol(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL")).getPolicy(IdentifierScope.TABLE);
         assertTrue(actual.matches("foo", "FOO", QuoteCharacter.NONE));
         assertFalse(actual.matches("Foo", "foo", QuoteCharacter.NONE));
     }
     
     @Test
     void assertResolveWithAutoOracleRule() {
-        IdentifierCasePolicy actual = IdentifierCasePolicyResolver.resolveProtocol(TypedSPILoader.getService(DatabaseType.class, "Oracle"))
-                .getPolicy(IdentifierScope.TABLE);
+        IdentifierCasePolicy actual = IdentifierCasePolicyResolver.resolveProtocol(TypedSPILoader.getService(DatabaseType.class, "Oracle")).getPolicy(IdentifierScope.TABLE);
         assertTrue(actual.matches("FOO", "foo", QuoteCharacter.NONE));
         assertFalse(actual.matches("Foo", "foo", QuoteCharacter.NONE));
     }
     
     @Test
     void assertResolveWithAutoMySQLRule() {
-        IdentifierCasePolicy actual = IdentifierCasePolicyResolver.resolveProtocol(TypedSPILoader.getService(DatabaseType.class, "MySQL"))
-                .getPolicy(IdentifierScope.TABLE);
+        IdentifierCasePolicy actual = IdentifierCasePolicyResolver.resolveProtocol(TypedSPILoader.getService(DatabaseType.class, "MySQL")).getPolicy(IdentifierScope.TABLE);
         assertTrue(actual.matches("Foo", "foo", QuoteCharacter.NONE));
         assertTrue(actual.matches("Foo", "foo", QuoteCharacter.BACK_QUOTE));
     }

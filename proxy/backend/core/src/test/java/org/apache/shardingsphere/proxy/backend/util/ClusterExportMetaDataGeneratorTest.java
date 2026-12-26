@@ -137,8 +137,7 @@ class ClusterExportMetaDataGeneratorTest {
     }
     
     private Map<String, StorageUnit> mockStorageUnits(final Map<String, DataSourcePoolProperties> props) {
-        return props.entrySet().stream().collect(Collectors.toMap(
-                Entry::getKey, entry -> new StorageUnit(new StorageNode(entry.getKey()), entry.getValue(), mock(DataSource.class))));
+        return props.entrySet().stream().collect(Collectors.toMap(Entry::getKey, entry -> new StorageUnit(new StorageNode(entry.getKey()), entry.getValue(), mock(DataSource.class))));
     }
     
     private DataSourcePoolProperties createDataSourcePoolProperties() {

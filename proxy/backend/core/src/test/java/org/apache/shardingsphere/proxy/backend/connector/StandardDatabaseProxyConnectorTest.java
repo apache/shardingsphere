@@ -763,10 +763,7 @@ class StandardDatabaseProxyConnectorTest {
     }
     
     private static Stream<Arguments> getQueryResultProtocolAttributeExecutions() {
-        return Stream.of(
-                Arguments.of("ordinary-disabled", false, false),
-                Arguments.of("ordinary-federation-pushdown", true, false),
-                Arguments.of("advanced-disabled", false, true));
+        return Stream.of(Arguments.of("ordinary-disabled", false, false), Arguments.of("ordinary-federation-pushdown", true, false), Arguments.of("advanced-disabled", false, true));
     }
     
     @Test
@@ -1145,8 +1142,7 @@ class StandardDatabaseProxyConnectorTest {
                 MockedConstruction<PushDownMetaDataRefreshEngine> mockedPushDownMetaDataRefreshEngine = mockConstruction(PushDownMetaDataRefreshEngine.class,
                         (mock, context) -> when(mock.isNeedRefresh()).thenReturn(true));
                 MockedStatic<ShardingSphereServiceLoader> serviceLoader = mockStatic(ShardingSphereServiceLoader.class)) {
-            serviceLoader.when(() -> ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class))
-                    .thenReturn(Collections.singleton(advancedProxySQLExecutor));
+            serviceLoader.when(() -> ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class)).thenReturn(Collections.singleton(advancedProxySQLExecutor));
             
             UpdateResponseHeader actual = (UpdateResponseHeader) engine.execute();
             assertThat(actual.getUpdateCount(), is(1L));

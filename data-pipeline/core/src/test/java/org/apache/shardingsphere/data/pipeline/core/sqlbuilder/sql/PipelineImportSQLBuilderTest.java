@@ -128,8 +128,7 @@ class PipelineImportSQLBuilderTest {
     @MethodSource("getActualTableSchemas")
     void assertBuildInsertSQLWithActualTableSchema(final String name, final String schemaName, final String expectedTableName) {
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
-        when((Object) DatabaseTypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType))
-                .thenReturn(TypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType));
+        when((Object) DatabaseTypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType)).thenReturn(TypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType));
         when((Object) DatabaseTypedSPILoader.getService(DialectPipelineSQLBuilder.class, databaseType)).thenReturn(mock(DialectPipelineSQLBuilder.class));
         PipelineImportSQLBuilder builder = new PipelineImportSQLBuilder(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"),
                 new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newLowerCasePolicySet()), true);
