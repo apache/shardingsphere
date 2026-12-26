@@ -32,6 +32,7 @@ import org.mockito.quality.Strictness;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Optional;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -56,5 +57,10 @@ class PostgreSQLResultSetMapperTest {
     void assertGetDateValue() throws SQLException {
         when(resultSet.getDate(1)).thenReturn(new Date(0L));
         assertThat(dialectResultSetMapper.getDateValue(resultSet, 1), is(new Date(0L)));
+    }
+    
+    @Test
+    void assertGetBinaryCharacterStreamText() {
+        assertThat(dialectResultSetMapper.getBinaryCharacterStreamText(new byte[]{(byte) 0xCA, (byte) 0xFE}), is(Optional.of("\\xcafe")));
     }
 }

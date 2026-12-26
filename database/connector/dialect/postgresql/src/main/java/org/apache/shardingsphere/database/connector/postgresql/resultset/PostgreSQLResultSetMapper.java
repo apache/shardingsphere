@@ -17,10 +17,12 @@
 
 package org.apache.shardingsphere.database.connector.postgresql.resultset;
 
+import com.google.common.io.BaseEncoding;
 import org.apache.shardingsphere.database.connector.core.resultset.DialectResultSetMapper;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Optional;
 
 /**
  * Result set mapper of PostgreSQL.
@@ -35,6 +37,11 @@ public final class PostgreSQLResultSetMapper implements DialectResultSetMapper {
     @Override
     public Object getDateValue(final ResultSet resultSet, final int columnIndex) throws SQLException {
         return resultSet.getDate(columnIndex);
+    }
+    
+    @Override
+    public Optional<String> getBinaryCharacterStreamText(final byte[] value) {
+        return Optional.of("\\x" + BaseEncoding.base16().lowerCase().encode(value));
     }
     
     @Override

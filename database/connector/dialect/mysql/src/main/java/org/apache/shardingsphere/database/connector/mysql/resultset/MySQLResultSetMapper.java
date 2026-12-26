@@ -23,6 +23,7 @@ import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.Optional;
 
 /**
@@ -53,6 +54,11 @@ public final class MySQLResultSetMapper implements DialectResultSetMapper {
     @HighFrequencyInvocation
     public Optional<ResultSetTimeValueReader> createTimeValueReader() {
         return Optional.of(new MySQLTimeValueReader());
+    }
+    
+    @Override
+    public boolean isDriverCharacterStreamRequired(final int columnType) {
+        return Types.CHAR == columnType || Types.VARCHAR == columnType || Types.LONGVARCHAR == columnType;
     }
     
     @Override
