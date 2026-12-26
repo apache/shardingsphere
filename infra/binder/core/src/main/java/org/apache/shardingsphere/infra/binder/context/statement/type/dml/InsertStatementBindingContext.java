@@ -67,11 +67,11 @@ public final class InsertStatementBindingContext implements SQLStatementContext 
     
     public InsertStatementBindingContext(final InsertStatementBaseContext baseContext, final List<Object> params, final ShardingSphereMetaData metaData, final String currentDatabaseName) {
         this.baseContext = baseContext;
-        AtomicInteger parametersOffset = new AtomicInteger(getInsertValuesParametersOffset(params));
-        insertValueContexts = getInsertValueContexts(params, parametersOffset, baseContext.getValueExpressions());
-        insertSelectContext = getInsertSelectContext(params, parametersOffset, metaData, currentDatabaseName).orElse(null);
-        parametersOffset.addAndGet(getOnConflictTargetParameterCount());
-        onDuplicateKeyUpdateValueContext = getOnDuplicateKeyUpdateValueContext(params, parametersOffset).orElse(null);
+        AtomicInteger paramsOffset = new AtomicInteger(getInsertValuesParametersOffset(params));
+        insertValueContexts = getInsertValueContexts(params, paramsOffset, baseContext.getValueExpressions());
+        insertSelectContext = getInsertSelectContext(params, paramsOffset, metaData, currentDatabaseName).orElse(null);
+        paramsOffset.addAndGet(getOnConflictTargetParameterCount());
+        onDuplicateKeyUpdateValueContext = getOnDuplicateKeyUpdateValueContext(params, paramsOffset).orElse(null);
         generatedKeyContext = new GeneratedKeyContextEngine(baseContext.getSqlStatement(), baseContext.getSchema())
                 .createGenerateKeyContext(baseContext.getInsertColumnNamesAndIndexes(), insertValueContexts, params).orElse(null);
     }
@@ -184,14 +184,14 @@ public final class InsertStatementBindingContext implements SQLStatementContext 
         }
     }
     
-    private Optional<OnDuplicateUpdateContext> getOnDuplicateKeyUpdateValueContext(final List<Object> params, final AtomicInteger parametersOffset) {
+    private Optional<OnDuplicateUpdateContext> getOnDuplicateKeyUpdateValueContext(final List<Object> params, final AtomicInteger paramsOffset) {
         Optional<OnDuplicateKeyColumnsSegment> onDuplicateKeyColumnsSegment = baseContext.getSqlStatement().getOnDuplicateKeyColumns();
         if (!onDuplicateKeyColumnsSegment.isPresent()) {
             return Optional.empty();
         }
         Collection<ColumnAssignmentSegment> onDuplicateKeyColumns = onDuplicateKeyColumnsSegment.get().getColumns();
-        OnDuplicateUpdateContext onDuplicateUpdateContext = new OnDuplicateUpdateContext(onDuplicateKeyColumns, params, parametersOffset.get(), baseContext.getSqlStatement().getParameterMarkers());
-        parametersOffset.addAndGet(onDuplicateUpdateContext.getParameterCount());
+        OnDuplicateUpdateContext onDuplicateUpdateContext = new OnDuplicateUpdateContext(onDuplicateKeyColumns, params, paramsOffset.get(), baseContext.getSqlStatement().getParameterMarkers());
+        paramsOffset.addAndGet(onDuplicateUpdateContext.getParameterCount());
         return Optional.of(onDuplicateUpdateContext);
     }
     

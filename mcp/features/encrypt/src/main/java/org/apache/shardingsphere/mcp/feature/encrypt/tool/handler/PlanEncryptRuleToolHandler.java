@@ -93,25 +93,25 @@ public final class PlanEncryptRuleToolHandler implements MCPToolHandler<MCPFeatu
         return snapshot.getPropertyRequirements();
     }
     
-    private void bindFeatureArguments(final EncryptWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArguments) {
-        request.setAlgorithmType(workflowPlanningArguments.getStringArgument(WorkflowFieldNames.ALGORITHM_TYPE));
-        request.getOptions().setAssistedQueryAlgorithmType(workflowPlanningArguments.getStringArgument(WorkflowFieldNames.ASSISTED_QUERY_ALGORITHM_TYPE));
-        request.getOptions().setLikeQueryAlgorithmType(workflowPlanningArguments.getStringArgument(WorkflowFieldNames.LIKE_QUERY_ALGORITHM_TYPE));
-        request.getOptions().setCipherColumnName(workflowPlanningArguments.getStringArgument(WorkflowFieldNames.CIPHER_COLUMN_NAME));
-        request.getOptions().setAssistedQueryColumnName(workflowPlanningArguments.getStringArgument(WorkflowFieldNames.ASSISTED_QUERY_COLUMN_NAME));
-        request.getOptions().setLikeQueryColumnName(workflowPlanningArguments.getStringArgument(WorkflowFieldNames.LIKE_QUERY_COLUMN_NAME));
-        request.getOptions().setRequiresDecrypt(workflowPlanningArguments.getBooleanArgument(WorkflowFieldNames.REQUIRES_DECRYPT));
-        request.getOptions().setRequiresEqualityFilter(workflowPlanningArguments.getBooleanArgument(WorkflowFieldNames.REQUIRES_EQUALITY_FILTER));
-        request.getOptions().setRequiresLikeQuery(workflowPlanningArguments.getBooleanArgument(WorkflowFieldNames.REQUIRES_LIKE_QUERY));
+    private void bindFeatureArguments(final EncryptWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArgs) {
+        request.setAlgorithmType(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.ALGORITHM_TYPE));
+        request.getOptions().setAssistedQueryAlgorithmType(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.ASSISTED_QUERY_ALGORITHM_TYPE));
+        request.getOptions().setLikeQueryAlgorithmType(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.LIKE_QUERY_ALGORITHM_TYPE));
+        request.getOptions().setCipherColumnName(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.CIPHER_COLUMN_NAME));
+        request.getOptions().setAssistedQueryColumnName(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.ASSISTED_QUERY_COLUMN_NAME));
+        request.getOptions().setLikeQueryColumnName(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.LIKE_QUERY_COLUMN_NAME));
+        request.getOptions().setRequiresDecrypt(workflowPlanningArgs.getBooleanArgument(WorkflowFieldNames.REQUIRES_DECRYPT));
+        request.getOptions().setRequiresEqualityFilter(workflowPlanningArgs.getBooleanArgument(WorkflowFieldNames.REQUIRES_EQUALITY_FILTER));
+        request.getOptions().setRequiresLikeQuery(workflowPlanningArgs.getBooleanArgument(WorkflowFieldNames.REQUIRES_LIKE_QUERY));
         request.getPrimaryAlgorithmProperties().putAll(
-                workflowPlanningArguments.getAlgorithmPropertyMapArgument(WorkflowFieldNames.PRIMARY_ALGORITHM_PROPERTIES, EncryptFeatureDefinition.ALGORITHM_ROLE_PRIMARY));
-        request.getPrimaryAlgorithmSecretReferences().putAll(workflowPlanningArguments.getSecretReferenceMapArgument(WorkflowFieldNames.PRIMARY_ALGORITHM_PROPERTIES));
-        request.getOptions().getAssistedQueryAlgorithmProperties().putAll(workflowPlanningArguments.getAlgorithmPropertyMapArgument(
-                WorkflowFieldNames.ASSISTED_QUERY_ALGORITHM_PROPERTIES, EncryptFeatureDefinition.ALGORITHM_ROLE_ASSISTED_QUERY));
-        request.getOptions().getAssistedQueryAlgorithmSecretReferences().putAll(workflowPlanningArguments.getSecretReferenceMapArgument(WorkflowFieldNames.ASSISTED_QUERY_ALGORITHM_PROPERTIES));
-        request.getOptions().getLikeQueryAlgorithmProperties().putAll(workflowPlanningArguments.getAlgorithmPropertyMapArgument(
-                WorkflowFieldNames.LIKE_QUERY_ALGORITHM_PROPERTIES, EncryptFeatureDefinition.ALGORITHM_ROLE_LIKE_QUERY));
-        request.getOptions().getLikeQueryAlgorithmSecretReferences().putAll(workflowPlanningArguments.getSecretReferenceMapArgument(WorkflowFieldNames.LIKE_QUERY_ALGORITHM_PROPERTIES));
+                workflowPlanningArgs.getAlgorithmPropertyMapArgument(WorkflowFieldNames.PRIMARY_ALGORITHM_PROPERTIES, EncryptFeatureDefinition.ALGORITHM_ROLE_PRIMARY));
+        request.getPrimaryAlgorithmSecretReferences().putAll(workflowPlanningArgs.getSecretReferenceMapArgument(WorkflowFieldNames.PRIMARY_ALGORITHM_PROPERTIES));
+        request.getOptions().getAssistedQueryAlgorithmProperties().putAll(workflowPlanningArgs.getAlgorithmPropertyMapArgument(WorkflowFieldNames.ASSISTED_QUERY_ALGORITHM_PROPERTIES,
+                EncryptFeatureDefinition.ALGORITHM_ROLE_ASSISTED_QUERY));
+        request.getOptions().getAssistedQueryAlgorithmSecretReferences().putAll(workflowPlanningArgs.getSecretReferenceMapArgument(WorkflowFieldNames.ASSISTED_QUERY_ALGORITHM_PROPERTIES));
+        request.getOptions().getLikeQueryAlgorithmProperties().putAll(workflowPlanningArgs.getAlgorithmPropertyMapArgument(WorkflowFieldNames.LIKE_QUERY_ALGORITHM_PROPERTIES,
+                EncryptFeatureDefinition.ALGORITHM_ROLE_LIKE_QUERY));
+        request.getOptions().getLikeQueryAlgorithmSecretReferences().putAll(workflowPlanningArgs.getSecretReferenceMapArgument(WorkflowFieldNames.LIKE_QUERY_ALGORITHM_PROPERTIES));
     }
     
 }

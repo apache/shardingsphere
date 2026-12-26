@@ -365,25 +365,17 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
         return ctx.dataNode().stream().map(this::getIdentifierValueForDataNodes).collect(Collectors.toList());
     }
     
-    @Override
-    public ASTNode visitAlgorithmDefinition(final AlgorithmDefinitionContext ctx) {
-        return new AlgorithmSegment(IdentifierValueUtils.getValue(ctx.algorithmTypeName()), getProperties(ctx.propertiesDefinition()));
-    }
-    
-    private String getKeyGeneratorName(final KeyGenerateAlgorithmDefinitionContext ctx) {
-        return null == ctx.keyGeneratorName() ? null : IdentifierValueUtils.getValue(ctx.keyGeneratorName());
-    }
-    
-    private AlgorithmSegment getAlgorithmSegment(final KeyGenerateAlgorithmDefinitionContext ctx) {
-        return null == ctx.algorithmDefinition() ? null : (AlgorithmSegment) visit(ctx.algorithmDefinition());
-    }
-    
     private String getIdentifierValueForDataNodes(final ParseTree context) {
         if (null == context) {
             return null;
         }
         String value = new IdentifierValue(context.getText()).getValue();
         return value.startsWith("'") ? value.substring(1, value.length() - 1) : value.trim();
+    }
+    
+    @Override
+    public ASTNode visitAlgorithmDefinition(final AlgorithmDefinitionContext ctx) {
+        return new AlgorithmSegment(IdentifierValueUtils.getValue(ctx.algorithmTypeName()), getProperties(ctx.propertiesDefinition()));
     }
     
     private Properties getProperties(final PropertiesDefinitionContext ctx) {
@@ -395,6 +387,14 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
             result.setProperty(QuoteCharacter.unwrapText(each.key.getText()), QuoteCharacter.unwrapText(each.value.getText()));
         }
         return result;
+    }
+    
+    private String getKeyGeneratorName(final KeyGenerateAlgorithmDefinitionContext ctx) {
+        return null == ctx.keyGeneratorName() ? null : IdentifierValueUtils.getValue(ctx.keyGeneratorName());
+    }
+    
+    private AlgorithmSegment getAlgorithmSegment(final KeyGenerateAlgorithmDefinitionContext ctx) {
+        return null == ctx.algorithmDefinition() ? null : (AlgorithmSegment) visit(ctx.algorithmDefinition());
     }
     
     @Override

@@ -96,6 +96,11 @@ class OpenGaussPacketCodecEngineTest {
         assertThat(getStartupPhase(codecEngine), is(expectedStartupPhase));
     }
     
+    @SneakyThrows(ReflectiveOperationException.class)
+    private boolean getStartupPhase(final OpenGaussPacketCodecEngine codecEngine) {
+        return (boolean) Plugins.getMemberAccessor().get(OpenGaussPacketCodecEngine.class.getDeclaredField("startupPhase"), codecEngine);
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("decodeWithPreparedStateCases")
     void assertDecodeWithPreparedState(final String name, final ByteBuf packet, final int initialPendingMessages, final int expectedOutSize,
@@ -149,13 +154,6 @@ class OpenGaussPacketCodecEngineTest {
         }
     }
     
-    @Test
-    void assertCreatePacketPayload() {
-        OpenGaussPacketCodecEngine codecEngine = new OpenGaussPacketCodecEngine();
-        ByteBuf message = Unpooled.buffer();
-        assertThat(codecEngine.createPacketPayload(message, StandardCharsets.UTF_8).getByteBuf(), is(message));
-    }
-    
     private DatabasePacket createPacket(final boolean identifierPacket) {
         if (identifierPacket) {
             PostgreSQLIdentifierPacket result = mock(PostgreSQLIdentifierPacket.class);
@@ -165,14 +163,16 @@ class OpenGaussPacketCodecEngineTest {
         return mock(DatabasePacket.class);
     }
     
-    @SneakyThrows(ReflectiveOperationException.class)
-    private void setStartupPhase(final OpenGaussPacketCodecEngine codecEngine, final boolean startupPhase) {
-        Plugins.getMemberAccessor().set(OpenGaussPacketCodecEngine.class.getDeclaredField("startupPhase"), codecEngine, startupPhase);
+    @Test
+    void assertCreatePacketPayload() {
+        OpenGaussPacketCodecEngine codecEngine = new OpenGaussPacketCodecEngine();
+        ByteBuf message = Unpooled.buffer();
+        assertThat(codecEngine.createPacketPayload(message, StandardCharsets.UTF_8).getByteBuf(), is(message));
     }
     
     @SneakyThrows(ReflectiveOperationException.class)
-    private boolean getStartupPhase(final OpenGaussPacketCodecEngine codecEngine) {
-        return (boolean) Plugins.getMemberAccessor().get(OpenGaussPacketCodecEngine.class.getDeclaredField("startupPhase"), codecEngine);
+    private void setStartupPhase(final OpenGaussPacketCodecEngine codecEngine, final boolean startupPhase) {
+        Plugins.getMemberAccessor().set(OpenGaussPacketCodecEngine.class.getDeclaredField("startupPhase"), codecEngine, startupPhase);
     }
     
     @SuppressWarnings("unchecked")

@@ -18,7 +18,6 @@
 package org.apache.shardingsphere.mcp.support.database.metadata.jdbc;
 
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.TableType;
@@ -479,7 +478,7 @@ abstract class AbstractMCPJdbcMetadataLoaderTest {
         }
     }
     
-    @AllArgsConstructor(access = AccessLevel.PROTECTED)
+    @RequiredArgsConstructor(access = AccessLevel.PROTECTED)
     protected static final class MockDriver implements Driver {
         
         private final String jdbcUrl;

@@ -85,9 +85,7 @@ public final class RouteSQLRewriteEngine {
             if (isNeedAggregateRewrite(sqlRewriteContext.getSqlStatementContext(), routeUnits, maxUnionSizePerDataSource)) {
                 createAggregatedRewriteUnits(sqlRewriteContext, routeContext, routeUnits, maxUnionSizePerDataSource, result);
             } else {
-                for (RouteUnit each : routeUnits) {
-                    result.put(each, createSQLRewriteUnit(sqlRewriteContext, routeContext, each));
-                }
+                createIndividualRewriteUnits(sqlRewriteContext, routeContext, routeUnits, result);
             }
         }
         return result;
@@ -135,6 +133,13 @@ public final class RouteSQLRewriteEngine {
             result.add(routeUnits.subList(i, Math.min(i + batchSize, routeUnits.size())));
         }
         return result;
+    }
+    
+    private void createIndividualRewriteUnits(final SQLRewriteContext sqlRewriteContext, final RouteContext routeContext, final Collection<RouteUnit> routeUnits,
+                                              final Map<RouteUnit, SQLRewriteUnit> sqlRewriteUnits) {
+        for (RouteUnit each : routeUnits) {
+            sqlRewriteUnits.put(each, createSQLRewriteUnit(sqlRewriteContext, routeContext, each));
+        }
     }
     
     private SQLRewriteUnit createSQLRewriteUnit(final SQLRewriteContext sqlRewriteContext, final RouteContext routeContext, final Collection<RouteUnit> routeUnits) {
@@ -204,11 +209,11 @@ public final class RouteSQLRewriteEngine {
         for (Entry<RouteUnit, SQLRewriteUnit> entry : sqlRewriteUnits.entrySet()) {
             DatabaseType storageType = storageUnits.get(entry.getKey().getDataSourceMapper().getActualName()).getStorageType();
             String sql = entry.getValue().getSql();
-            List<Object> parameters = entry.getValue().getParameters();
-            Optional<SQLTranslatorContext> sqlTranslatorContext = translatorRule.translate(sql, parameters, queryContext, storageType, database, globalRuleMetaData);
+            List<Object> params = entry.getValue().getParameters();
+            Optional<SQLTranslatorContext> sqlTranslatorContext = translatorRule.translate(sql, params, queryContext, storageType, database, globalRuleMetaData);
             String translatedSQL = sqlTranslatorContext.isPresent() ? sqlTranslatorContext.get().getSql() : sql;
-            List<Object> translatedParameters = sqlTranslatorContext.isPresent() ? sqlTranslatorContext.get().getParameters() : parameters;
-            SQLRewriteUnit sqlRewriteUnit = new SQLRewriteUnit(translatedSQL, translatedParameters);
+            List<Object> translatedParams = sqlTranslatorContext.isPresent() ? sqlTranslatorContext.get().getParameters() : params;
+            SQLRewriteUnit sqlRewriteUnit = new SQLRewriteUnit(translatedSQL, translatedParams);
             result.put(entry.getKey(), sqlRewriteUnit);
         }
         return result;

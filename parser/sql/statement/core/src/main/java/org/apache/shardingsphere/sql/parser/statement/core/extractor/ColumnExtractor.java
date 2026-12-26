@@ -82,69 +82,69 @@ public final class ColumnExtractor {
         return result;
     }
     
-    private static void extract(final ExpressionSegment expression, final Collection<ColumnSegment> result) {
+    private static void extract(final ExpressionSegment expression, final Collection<ColumnSegment> columns) {
         if (expression instanceof ColumnSegment) {
-            result.add((ColumnSegment) expression);
+            columns.add((ColumnSegment) expression);
             return;
         }
         if (expression instanceof BinaryOperationExpression) {
-            extractColumnsInBinaryOperationExpression((BinaryOperationExpression) expression, result);
+            extractColumnsInBinaryOperationExpression((BinaryOperationExpression) expression, columns);
             return;
         }
         if (expression instanceof InExpression) {
-            extractColumnsInInExpression((InExpression) expression, result);
+            extractColumnsInInExpression((InExpression) expression, columns);
             return;
         }
         if (expression instanceof BetweenExpression) {
-            extractColumnsInBetweenExpression((BetweenExpression) expression, result);
+            extractColumnsInBetweenExpression((BetweenExpression) expression, columns);
             return;
         }
         if (expression instanceof AggregationProjectionSegment) {
-            extractColumnsInAggregationProjectionSegment((AggregationProjectionSegment) expression, result);
+            extractColumnsInAggregationProjectionSegment((AggregationProjectionSegment) expression, columns);
             return;
         }
         if (expression instanceof FunctionSegment) {
-            extractColumnsInFunctionSegment((FunctionSegment) expression, result);
+            extractColumnsInFunctionSegment((FunctionSegment) expression, columns);
             return;
         }
         if (expression instanceof XmlElementFunctionSegment) {
-            extractColumnsInXmlElementFunctionSegment((XmlElementFunctionSegment) expression, result);
+            extractColumnsInXmlElementFunctionSegment((XmlElementFunctionSegment) expression, columns);
             return;
         }
         if (expression instanceof XmlSerializeFunctionSegment) {
-            extract(((XmlSerializeFunctionSegment) expression).getParameter(), result);
+            extract(((XmlSerializeFunctionSegment) expression).getParameter(), columns);
             return;
         }
         if (expression instanceof CaseWhenExpression) {
-            extractColumnsInCaseWhenExpression((CaseWhenExpression) expression, result);
+            extractColumnsInCaseWhenExpression((CaseWhenExpression) expression, columns);
             return;
         }
         if (expression instanceof NotExpression) {
-            extract(((NotExpression) expression).getExpression(), result);
+            extract(((NotExpression) expression).getExpression(), columns);
             return;
         }
         if (expression instanceof UnaryOperationExpression) {
-            extract(((UnaryOperationExpression) expression).getExpression(), result);
+            extract(((UnaryOperationExpression) expression).getExpression(), columns);
             return;
         }
         if (expression instanceof TypeCastExpression) {
-            extract(((TypeCastExpression) expression).getExpression(), result);
+            extract(((TypeCastExpression) expression).getExpression(), columns);
             return;
         }
         if (expression instanceof CommonExpressionSegment) {
-            ((CommonExpressionSegment) expression).getChildren().forEach(each -> extract(each, result));
+            ((CommonExpressionSegment) expression).getChildren().forEach(each -> extract(each, columns));
             return;
         }
         if (expression instanceof CollateExpression) {
-            ((CollateExpression) expression).getExpr().ifPresent(optional -> extract(optional, result));
+            ((CollateExpression) expression).getExpr().ifPresent(optional -> extract(optional, columns));
             return;
         }
         if (expression instanceof RowExpression) {
-            extractColumnsInRowExpression((RowExpression) expression, result);
+            extractColumnsInRowExpression((RowExpression) expression, columns);
             return;
         }
         if (expression instanceof ListExpression) {
-            extractColumnsInListExpression((ListExpression) expression, result);
+            extractColumnsInListExpression((ListExpression) expression, columns);
         }
     }
     
@@ -168,33 +168,33 @@ public final class ColumnExtractor {
         return result;
     }
     
-    private static void extractReturnedColumnsInCaseWhenExpression(final CaseWhenExpression expression, final Collection<ColumnSegment> result) {
+    private static void extractReturnedColumnsInCaseWhenExpression(final CaseWhenExpression expression, final Collection<ColumnSegment> columns) {
         if (null != expression.getThenExprs()) {
             for (ExpressionSegment each : expression.getThenExprs()) {
-                result.addAll(extractIncludeColumnSegment(each));
+                columns.addAll(extractIncludeColumnSegment(each));
             }
         }
         if (null != expression.getElseExpr()) {
-            result.addAll(extractIncludeColumnSegment(expression.getElseExpr()));
+            columns.addAll(extractIncludeColumnSegment(expression.getElseExpr()));
         }
     }
     
-    private static void extractColumnsInCaseWhenExpression(final CaseWhenExpression expression, final Collection<ColumnSegment> result) {
+    private static void extractColumnsInCaseWhenExpression(final CaseWhenExpression expression, final Collection<ColumnSegment> columns) {
         if (null != expression.getCaseExpr()) {
-            extract(expression.getCaseExpr(), result);
+            extract(expression.getCaseExpr(), columns);
         }
         if (null != expression.getWhenExprs()) {
             for (ExpressionSegment each : expression.getWhenExprs()) {
-                extract(each, result);
+                extract(each, columns);
             }
         }
         if (null != expression.getThenExprs()) {
             for (ExpressionSegment each : expression.getThenExprs()) {
-                extract(each, result);
+                extract(each, columns);
             }
         }
         if (null != expression.getElseExpr()) {
-            extract(expression.getElseExpr(), result);
+            extract(expression.getElseExpr(), columns);
         }
     }
     
@@ -208,125 +208,125 @@ public final class ColumnExtractor {
         return result;
     }
     
-    private static void extractColumnsInInExpression(final InExpression expression, final Collection<ColumnSegment> result) {
+    private static void extractColumnsInInExpression(final InExpression expression, final Collection<ColumnSegment> columns) {
         if (expression.getLeft() instanceof ColumnSegment) {
-            result.add((ColumnSegment) expression.getLeft());
+            columns.add((ColumnSegment) expression.getLeft());
         }
         if (expression.getLeft() instanceof RowExpression) {
-            extractColumnsInRowExpression((RowExpression) expression.getLeft(), result);
+            extractColumnsInRowExpression((RowExpression) expression.getLeft(), columns);
         }
         if (expression.getLeft() instanceof FunctionSegment) {
-            extractColumnsInFunctionSegment((FunctionSegment) expression.getLeft(), result);
+            extractColumnsInFunctionSegment((FunctionSegment) expression.getLeft(), columns);
         }
-        extract(expression.getRight(), result);
+        extract(expression.getRight(), columns);
     }
     
-    private static void extractColumnsInBinaryOperationExpression(final BinaryOperationExpression expression, final Collection<ColumnSegment> result) {
+    private static void extractColumnsInBinaryOperationExpression(final BinaryOperationExpression expression, final Collection<ColumnSegment> columns) {
         if (expression.getLeft() instanceof ColumnSegment) {
-            result.add((ColumnSegment) expression.getLeft());
+            columns.add((ColumnSegment) expression.getLeft());
         }
         if (expression.getRight() instanceof ColumnSegment) {
-            result.add((ColumnSegment) expression.getRight());
+            columns.add((ColumnSegment) expression.getRight());
         }
         if (expression.getLeft() instanceof OuterJoinExpression) {
-            result.add(((OuterJoinExpression) expression.getLeft()).getColumnName());
+            columns.add(((OuterJoinExpression) expression.getLeft()).getColumnName());
         }
         if (expression.getRight() instanceof OuterJoinExpression) {
-            result.add(((OuterJoinExpression) expression.getRight()).getColumnName());
+            columns.add(((OuterJoinExpression) expression.getRight()).getColumnName());
         }
-        extract(expression.getLeft(), result);
-        extract(expression.getRight(), result);
+        extract(expression.getLeft(), columns);
+        extract(expression.getRight(), columns);
     }
     
-    private static void extractColumnsInBetweenExpression(final BetweenExpression expression, final Collection<ColumnSegment> result) {
+    private static void extractColumnsInBetweenExpression(final BetweenExpression expression, final Collection<ColumnSegment> columns) {
         if (expression.getLeft() instanceof ColumnSegment) {
-            result.add((ColumnSegment) expression.getLeft());
+            columns.add((ColumnSegment) expression.getLeft());
         }
         if (expression.getBetweenExpr() instanceof ColumnSegment) {
-            result.add((ColumnSegment) expression.getBetweenExpr());
+            columns.add((ColumnSegment) expression.getBetweenExpr());
         }
         if (expression.getAndExpr() instanceof ColumnSegment) {
-            result.add((ColumnSegment) expression.getAndExpr());
+            columns.add((ColumnSegment) expression.getAndExpr());
         }
-        extract(expression.getLeft(), result);
-        extract(expression.getBetweenExpr(), result);
-        extract(expression.getAndExpr(), result);
+        extract(expression.getLeft(), columns);
+        extract(expression.getBetweenExpr(), columns);
+        extract(expression.getAndExpr(), columns);
     }
     
-    private static void extractColumnsInRowExpression(final RowExpression expression, final Collection<ColumnSegment> result) {
+    private static void extractColumnsInRowExpression(final RowExpression expression, final Collection<ColumnSegment> columns) {
         for (ExpressionSegment each : expression.getItems()) {
             if (each instanceof ColumnSegment) {
-                result.add((ColumnSegment) each);
+                columns.add((ColumnSegment) each);
             } else {
-                extract(each, result);
+                extract(each, columns);
             }
         }
     }
     
-    private static void extractColumnsInListExpression(final ListExpression expression, final Collection<ColumnSegment> result) {
+    private static void extractColumnsInListExpression(final ListExpression expression, final Collection<ColumnSegment> columns) {
         for (ExpressionSegment each : expression.getItems()) {
             if (each instanceof ColumnSegment) {
-                result.add((ColumnSegment) each);
+                columns.add((ColumnSegment) each);
             } else {
-                extract(each, result);
+                extract(each, columns);
             }
         }
     }
     
-    private static void extractColumnsInAggregationProjectionSegment(final AggregationProjectionSegment expression, final Collection<ColumnSegment> result) {
+    private static void extractColumnsInAggregationProjectionSegment(final AggregationProjectionSegment expression, final Collection<ColumnSegment> columns) {
         for (ExpressionSegment each : expression.getParameters()) {
             if (each instanceof ColumnSegment) {
-                result.add((ColumnSegment) each);
+                columns.add((ColumnSegment) each);
             } else {
-                extract(each, result);
+                extract(each, columns);
             }
         }
-        expression.getWindow().ifPresent(optional -> extractColumnsInWindowItemSegment(optional, result));
+        expression.getWindow().ifPresent(optional -> extractColumnsInWindowItemSegment(optional, columns));
     }
     
-    private static void extractColumnsInFunctionSegment(final FunctionSegment expression, final Collection<ColumnSegment> result) {
+    private static void extractColumnsInFunctionSegment(final FunctionSegment expression, final Collection<ColumnSegment> columns) {
         for (ExpressionSegment each : expression.getParameters()) {
             if (each instanceof ColumnSegment) {
-                result.add((ColumnSegment) each);
+                columns.add((ColumnSegment) each);
             } else {
-                extract(each, result);
+                extract(each, columns);
             }
         }
-        expression.getFilter().ifPresent(optional -> extract(optional, result));
-        expression.getWindow().ifPresent(optional -> extractColumnsInWindowItemSegment(optional, result));
+        expression.getFilter().ifPresent(optional -> extract(optional, columns));
+        expression.getWindow().ifPresent(optional -> extractColumnsInWindowItemSegment(optional, columns));
     }
     
-    private static void extractColumnsInWindowItemSegment(final WindowItemSegment windowItemSegment, final Collection<ColumnSegment> result) {
+    private static void extractColumnsInWindowItemSegment(final WindowItemSegment windowItemSegment, final Collection<ColumnSegment> columns) {
         if (null != windowItemSegment.getPartitionListSegments()) {
             for (ExpressionSegment each : windowItemSegment.getPartitionListSegments()) {
-                extract(each, result);
+                extract(each, columns);
             }
         }
         if (null != windowItemSegment.getOrderBySegment()) {
-            extractColumnsInOrderBySegment(windowItemSegment.getOrderBySegment(), result);
+            extractColumnsInOrderBySegment(windowItemSegment.getOrderBySegment(), columns);
         }
         if (null != windowItemSegment.getFrameClause()) {
-            extract(windowItemSegment.getFrameClause(), result);
+            extract(windowItemSegment.getFrameClause(), columns);
         }
     }
     
-    private static void extractColumnsInOrderBySegment(final OrderBySegment orderBySegment, final Collection<ColumnSegment> result) {
+    private static void extractColumnsInOrderBySegment(final OrderBySegment orderBySegment, final Collection<ColumnSegment> columns) {
         for (OrderByItemSegment each : orderBySegment.getOrderByItems()) {
             if (each instanceof ColumnOrderByItemSegment) {
-                result.add(((ColumnOrderByItemSegment) each).getColumn());
+                columns.add(((ColumnOrderByItemSegment) each).getColumn());
             }
             if (each instanceof ExpressionOrderByItemSegment) {
-                extract(((ExpressionOrderByItemSegment) each).getExpr(), result);
+                extract(((ExpressionOrderByItemSegment) each).getExpr(), columns);
             }
         }
     }
     
-    private static void extractColumnsInXmlElementFunctionSegment(final XmlElementFunctionSegment expression, final Collection<ColumnSegment> result) {
+    private static void extractColumnsInXmlElementFunctionSegment(final XmlElementFunctionSegment expression, final Collection<ColumnSegment> columns) {
         for (ExpressionSegment each : expression.getParameters()) {
-            extract(each, result);
+            extract(each, columns);
         }
         for (ExpressionSegment each : expression.getXmlAttributes()) {
-            extract(each, result);
+            extract(each, columns);
         }
     }
     
@@ -339,11 +339,15 @@ public final class ColumnExtractor {
     public static Collection<ColumnSegment> extractColumnSegments(final Collection<WhereSegment> whereSegments) {
         Collection<ColumnSegment> result = new LinkedList<>();
         for (WhereSegment each : whereSegments) {
-            for (ExpressionSegment expression : ExpressionExtractor.extractAllExpressions(each.getExpr())) {
-                result.addAll(extract(expression));
-            }
+            extractFromWhereSegment(result, each);
         }
         return result;
+    }
+    
+    private static void extractFromWhereSegment(final Collection<ColumnSegment> columnSegments, final WhereSegment whereSegment) {
+        for (ExpressionSegment each : ExpressionExtractor.extractAllExpressions(whereSegment.getExpr())) {
+            columnSegments.addAll(extract(each));
+        }
     }
     
     /**
@@ -389,9 +393,7 @@ public final class ColumnExtractor {
                 columnSegments.add(((ColumnProjectionSegment) each).getColumn());
             }
             if (each instanceof AggregationProjectionSegment) {
-                for (ExpressionSegment parameter : ((AggregationProjectionSegment) each).getParameters()) {
-                    columnSegments.addAll(ExpressionExtractor.extractColumns(parameter, containsSubQuery));
-                }
+                extractFromAggregation(columnSegments, (AggregationProjectionSegment) each, containsSubQuery);
             }
             if (each instanceof DatetimeProjectionSegment) {
                 columnSegments.addAll(ExpressionExtractor.extractColumns(((DatetimeProjectionSegment) each).getLeft(), containsSubQuery));
@@ -411,6 +413,12 @@ public final class ColumnExtractor {
             if (each instanceof SubqueryProjectionSegment && containsSubQuery) {
                 extractFromSelectStatement(columnSegments, ((SubqueryProjectionSegment) each).getSubquery().getSelect(), true);
             }
+        }
+    }
+    
+    private static void extractFromAggregation(final Collection<ColumnSegment> columnSegments, final AggregationProjectionSegment projection, final boolean containsSubQuery) {
+        for (ExpressionSegment each : projection.getParameters()) {
+            columnSegments.addAll(ExpressionExtractor.extractColumns(each, containsSubQuery));
         }
     }
     

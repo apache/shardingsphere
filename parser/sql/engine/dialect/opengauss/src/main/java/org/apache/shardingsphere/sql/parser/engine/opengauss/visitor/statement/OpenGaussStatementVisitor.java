@@ -581,6 +581,15 @@ public abstract class OpenGaussStatementVisitor extends OpenGaussStatementParser
         return result;
     }
     
+    private WindowItemSegment createWindowItem(final WindowSpecificationContext ctx) {
+        WindowItemSegment result = new WindowItemSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
+        if (null != ctx.existingWindowName()) {
+            result.setWindowName(new IdentifierValue(ctx.existingWindowName().colId().getText()));
+        }
+        setWindowSpecification(ctx, result);
+        return result;
+    }
+    
     @Override
     public ASTNode visitFunctionExprCommonSubexpr(final FunctionExprCommonSubexprContext ctx) {
         if (null != ctx.CAST()) {
@@ -623,26 +632,29 @@ public abstract class OpenGaussStatementVisitor extends OpenGaussStatementParser
     
     @Override
     public ASTNode visitAexprConst(final AexprConstContext ctx) {
-        LiteralValue<?> value;
-        if (null != ctx.numberConst()) {
-            value = new NumberLiteralValue(ctx.numberConst().getText());
-        } else if (null != ctx.STRING_()) {
-            value = new StringLiteralValue(ctx.STRING_().getText());
-        } else if (null != ctx.FALSE()) {
-            value = new BooleanLiteralValue(ctx.FALSE().getText());
-        } else if (null != ctx.TRUE()) {
-            value = new BooleanLiteralValue(ctx.TRUE().getText());
-        } else if (null != ctx.NULL()) {
-            value = new NullLiteralValue(ctx.getText());
-        } else {
-            value = new OtherLiteralValue(ctx.getText());
-        }
+        LiteralValue<?> value = createLiteralValue(ctx);
         if (null != ctx.constTypeName() || null != ctx.funcName() && null == ctx.LP_()) {
             LiteralExpressionSegment expression = new LiteralExpressionSegment(ctx.STRING_().getSymbol().getStartIndex(), ctx.STRING_().getSymbol().getStopIndex(), value.getValue().toString());
             String dataType = null == ctx.constTypeName() ? ctx.funcName().getText() : ctx.constTypeName().getText();
             return new TypeCastExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.getText(), expression, dataType);
         }
         return SQLUtils.createLiteralExpression(value, ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.getText());
+    }
+    
+    private LiteralValue<?> createLiteralValue(final AexprConstContext ctx) {
+        if (null != ctx.numberConst()) {
+            return new NumberLiteralValue(ctx.numberConst().getText());
+        }
+        if (null != ctx.STRING_()) {
+            return new StringLiteralValue(ctx.STRING_().getText());
+        }
+        if (null != ctx.FALSE()) {
+            return new BooleanLiteralValue(ctx.FALSE().getText());
+        }
+        if (null != ctx.TRUE()) {
+            return new BooleanLiteralValue(ctx.TRUE().getText());
+        }
+        return null == ctx.NULL() ? new OtherLiteralValue(ctx.getText()) : new NullLiteralValue(ctx.getText());
     }
     
     @Override
@@ -878,6 +890,11 @@ public abstract class OpenGaussStatementVisitor extends OpenGaussStatementParser
         return result;
     }
     
+    private OwnerSegment createTableOwner(final IndirectionContext ctx) {
+        AttrNameContext attrName = ctx.indirectionEl().attrName();
+        return new OwnerSegment(attrName.start.getStartIndex(), attrName.stop.getStopIndex(), new IdentifierValue(attrName.getText()));
+    }
+    
     @SuppressWarnings("unchecked")
     @Override
     public ASTNode visitInsertRest(final InsertRestContext ctx) {
@@ -1077,6 +1094,18 @@ public abstract class OpenGaussStatementVisitor extends OpenGaussStatementParser
         return selectStatementBuilder.build();
     }
     
+    private SelectStatement.SelectStatementBuilder createSelectStatementBuilder(final SelectStatement selectStatement) {
+        return SelectStatement.builder().databaseType(selectStatement.getDatabaseType()).projections(selectStatement.getProjections())
+                .from(selectStatement.getFrom().orElse(null)).where(selectStatement.getWhere().orElse(null))
+                .hierarchicalQuery(selectStatement.getHierarchicalQuery().orElse(null)).groupBy(selectStatement.getGroupBy().orElse(null))
+                .having(selectStatement.getHaving().orElse(null)).orderBy(selectStatement.getOrderBy().orElse(null))
+                .combine(selectStatement.getCombine().orElse(null)).with(selectStatement.getWith().orElse(null))
+                .subqueryType(selectStatement.getSubqueryType().orElse(null)).limit(selectStatement.getLimit().orElse(null))
+                .lock(selectStatement.getLock().orElse(null)).window(selectStatement.getWindow().orElse(null))
+                .into(selectStatement.getInto().orElse(null)).model(selectStatement.getModel().orElse(null))
+                .outfile(selectStatement.getOutfile().orElse(null)).withTableHint(selectStatement.getWithTableHint().orElse(null));
+    }
+    
     @Override
     public ASTNode visitWithClause(final WithClauseContext ctx) {
         Collection<CommonTableExpressionSegment> commonTableExpressions = new LinkedList<>();
@@ -1216,27 +1245,19 @@ public abstract class OpenGaussStatementVisitor extends OpenGaussStatementParser
         return result;
     }
     
-    private WindowItemSegment createWindowItem(final WindowSpecificationContext ctx) {
-        WindowItemSegment result = new WindowItemSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
-        if (null != ctx.existingWindowName()) {
-            result.setWindowName(new IdentifierValue(ctx.existingWindowName().colId().getText()));
-        }
-        setWindowSpecification(ctx, result);
-        return result;
-    }
-    
     @SuppressWarnings("unchecked")
-    private void setWindowSpecification(final WindowSpecificationContext ctx, final WindowItemSegment result) {
+    private void setWindowSpecification(final WindowSpecificationContext ctx, final WindowItemSegment windowItem) {
         if (null != ctx.partitionClause()) {
             CollectionValue<ExpressionSegment> value = (CollectionValue<ExpressionSegment>) visit(ctx.partitionClause().exprList());
-            result.setPartitionListSegments(value.getValue());
+            windowItem.setPartitionListSegments(value.getValue());
         }
         if (null != ctx.sortClause()) {
             OrderBySegment orderBySegment = (OrderBySegment) visit(ctx.sortClause());
-            result.setOrderBySegment(orderBySegment);
+            windowItem.setOrderBySegment(orderBySegment);
         }
         if (null != ctx.frameClause()) {
-            result.setFrameClause(new CommonExpressionSegment(ctx.frameClause().start.getStartIndex(), ctx.frameClause().stop.getStopIndex(), ctx.frameClause().getText(), Collections.emptyList()));
+            windowItem.setFrameClause(new CommonExpressionSegment(ctx.frameClause().start.getStartIndex(), ctx.frameClause().stop.getStopIndex(), ctx.frameClause().getText(),
+                    Collections.emptyList()));
         }
     }
     
@@ -1411,35 +1432,6 @@ public abstract class OpenGaussStatementVisitor extends OpenGaussStatementParser
         return result;
     }
     
-    private FunctionTableSegment getFunctionTableSegment(final TableReferenceContext ctx) {
-        FunctionSegment functionSegment = (FunctionSegment) visit(ctx.functionTable().functionExprWindowless().funcApplication());
-        FunctionTableSegment result = new FunctionTableSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), functionSegment);
-        if (null != ctx.funcAliasClause() && null != ctx.funcAliasClause().aliasClause()) {
-            AliasClauseContext aliasClause = ctx.funcAliasClause().aliasClause();
-            result.setAlias(new AliasSegment(aliasClause.colId().start.getStartIndex(), aliasClause.colId().stop.getStopIndex(), new IdentifierValue(aliasClause.colId().getText())));
-            if (null != aliasClause.nameList()) {
-                result.getColumns().addAll(generateUsingColumn(aliasClause.nameList()));
-            }
-        }
-        return result;
-    }
-    
-    @Override
-    public ASTNode visitFuncApplication(final FuncApplicationContext ctx) {
-        Collection<ExpressionSegment> expressionSegments = getExpressionSegments(getTargetRuleContextFromParseTree(ctx, AExprContext.class));
-        FuncNameContext funcNameContext = ctx.funcName();
-        String functionName = null == funcNameContext.typeFunctionName() ? funcNameContext.indirection().indirectionEl().attrName().getText() : funcNameContext.typeFunctionName().getText();
-        if (AggregationType.isAggregationType(functionName)) {
-            return createAggregationSegment(ctx, functionName, expressionSegments);
-        }
-        FunctionSegment result = new FunctionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), functionName, getOriginalText(ctx));
-        if (null != funcNameContext.colId()) {
-            result.setOwner(new OwnerSegment(funcNameContext.colId().start.getStartIndex(), funcNameContext.colId().stop.getStopIndex(), new IdentifierValue(funcNameContext.colId().getText())));
-        }
-        result.getParameters().addAll(expressionSegments);
-        return result;
-    }
-    
     private void visitJoinedTable(final JoinedTableContext ctx, final JoinTableSegment tableSegment) {
         TableSegment right = (TableSegment) visit(ctx.tableReference());
         tableSegment.setRight(right);
@@ -1499,6 +1491,35 @@ public abstract class OpenGaussStatementVisitor extends OpenGaussStatementParser
         }
     }
     
+    private FunctionTableSegment getFunctionTableSegment(final TableReferenceContext ctx) {
+        FunctionSegment functionSegment = (FunctionSegment) visit(ctx.functionTable().functionExprWindowless().funcApplication());
+        FunctionTableSegment result = new FunctionTableSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), functionSegment);
+        if (null != ctx.funcAliasClause() && null != ctx.funcAliasClause().aliasClause()) {
+            AliasClauseContext aliasClause = ctx.funcAliasClause().aliasClause();
+            result.setAlias(new AliasSegment(aliasClause.colId().start.getStartIndex(), aliasClause.colId().stop.getStopIndex(), new IdentifierValue(aliasClause.colId().getText())));
+            if (null != aliasClause.nameList()) {
+                result.getColumns().addAll(generateUsingColumn(aliasClause.nameList()));
+            }
+        }
+        return result;
+    }
+    
+    @Override
+    public ASTNode visitFuncApplication(final FuncApplicationContext ctx) {
+        Collection<ExpressionSegment> expressionSegments = getExpressionSegments(getTargetRuleContextFromParseTree(ctx, AExprContext.class));
+        FuncNameContext funcNameContext = ctx.funcName();
+        String functionName = null == funcNameContext.typeFunctionName() ? funcNameContext.indirection().indirectionEl().attrName().getText() : funcNameContext.typeFunctionName().getText();
+        if (AggregationType.isAggregationType(functionName)) {
+            return createAggregationSegment(ctx, functionName, expressionSegments);
+        }
+        FunctionSegment result = new FunctionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), functionName, getOriginalText(ctx));
+        if (null != funcNameContext.colId()) {
+            result.setOwner(new OwnerSegment(funcNameContext.colId().start.getStartIndex(), funcNameContext.colId().stop.getStopIndex(), new IdentifierValue(funcNameContext.colId().getText())));
+        }
+        result.getParameters().addAll(expressionSegments);
+        return result;
+    }
+    
     private List<ColumnSegment> generateUsingColumn(final NameListContext ctx) {
         List<ColumnSegment> result = new ArrayList<>();
         if (null != ctx.nameList()) {
@@ -1519,11 +1540,6 @@ public abstract class OpenGaussStatementVisitor extends OpenGaussStatementParser
             aliasName.append(ctx.RP_().getText());
         }
         return new AliasSegment(ctx.colId().start.getStartIndex(), ctx.stop.getStopIndex(), new IdentifierValue(aliasName.toString()));
-    }
-    
-    private OwnerSegment createTableOwner(final IndirectionContext ctx) {
-        AttrNameContext attrName = ctx.indirectionEl().attrName();
-        return new OwnerSegment(attrName.start.getStartIndex(), attrName.stop.getStopIndex(), new IdentifierValue(attrName.getText()));
     }
     
     @Override
@@ -1619,18 +1635,6 @@ public abstract class OpenGaussStatementVisitor extends OpenGaussStatementParser
         }
         LimitValueSegment offset = (LimitValueSegment) visit(ctx.offsetClause().selectOffsetValue());
         return new LimitSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), offset, null);
-    }
-    
-    private SelectStatement.SelectStatementBuilder createSelectStatementBuilder(final SelectStatement selectStatement) {
-        return SelectStatement.builder().databaseType(selectStatement.getDatabaseType()).projections(selectStatement.getProjections())
-                .from(selectStatement.getFrom().orElse(null)).where(selectStatement.getWhere().orElse(null))
-                .hierarchicalQuery(selectStatement.getHierarchicalQuery().orElse(null)).groupBy(selectStatement.getGroupBy().orElse(null))
-                .having(selectStatement.getHaving().orElse(null)).orderBy(selectStatement.getOrderBy().orElse(null))
-                .combine(selectStatement.getCombine().orElse(null)).with(selectStatement.getWith().orElse(null))
-                .subqueryType(selectStatement.getSubqueryType().orElse(null)).limit(selectStatement.getLimit().orElse(null))
-                .lock(selectStatement.getLock().orElse(null)).window(selectStatement.getWindow().orElse(null))
-                .into(selectStatement.getInto().orElse(null)).model(selectStatement.getModel().orElse(null))
-                .outfile(selectStatement.getOutfile().orElse(null)).withTableHint(selectStatement.getWithTableHint().orElse(null));
     }
     
     @Override

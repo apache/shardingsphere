@@ -23,6 +23,9 @@ import org.apache.shardingsphere.infra.algorithm.keygen.snowflake.TimeService;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * Time service with a fixed clock.
+ */
 @RequiredArgsConstructor
 public final class FixedTimeService extends TimeService {
     

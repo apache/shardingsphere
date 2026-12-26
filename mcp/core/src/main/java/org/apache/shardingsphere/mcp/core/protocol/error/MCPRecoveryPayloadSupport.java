@@ -44,14 +44,6 @@ final class MCPRecoveryPayloadSupport {
         return result;
     }
     
-    static Map<String, Object> getSuggestedArguments(final Map<String, Object> suggestedArguments, final Map<String, Object> defaultArguments) {
-        return suggestedArguments.isEmpty() ? defaultArguments : suggestedArguments;
-    }
-    
-    static List<Map<String, Object>> createResourceHintList(final String uri, final String resourceKind, final String reason) {
-        return List.of(MCPResourceHintUtils.create(uri, resourceKind, "read_first", reason, MCPPayloadFieldNames.RESOURCES_TO_READ));
-    }
-    
     private static String normalizeRecoveryCategory(final String category) {
         if (isRuntimeRecoveryCategory(category)) {
             return "unavailable_runtime";
@@ -96,5 +88,13 @@ final class MCPRecoveryPayloadSupport {
             default:
                 return false;
         }
+    }
+    
+    static Map<String, Object> getSuggestedArguments(final Map<String, Object> suggestedArguments, final Map<String, Object> defaultArguments) {
+        return suggestedArguments.isEmpty() ? defaultArguments : suggestedArguments;
+    }
+    
+    static List<Map<String, Object>> createResourceHintList(final String uri, final String resourceKind, final String reason) {
+        return List.of(MCPResourceHintUtils.create(uri, resourceKind, "read_first", reason, MCPPayloadFieldNames.RESOURCES_TO_READ));
     }
 }

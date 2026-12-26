@@ -102,6 +102,14 @@ class MySQLPacketCodecEngineTest {
         assertThat(((ByteBuf) actual.get(0)).readableBytes(), is(1 << 24));
     }
     
+    private List<ByteBuf> preparePacketMoreThan16MB() {
+        byte[] firstPacketData = new byte[4 + (1 << 24) - 1];
+        firstPacketData[0] = firstPacketData[1] = firstPacketData[2] = (byte) 0xff;
+        firstPacketData[3] = (byte) 0;
+        byte[] secondPacketData = new byte[]{0x00, 0x00, 0x00, 0x01};
+        return Arrays.asList(Unpooled.wrappedBuffer(firstPacketData), Unpooled.wrappedBuffer(secondPacketData));
+    }
+    
     @Test
     void assertDecodePacketMoreThan32MB() {
         MySQLPacketCodecEngine engine = new MySQLPacketCodecEngine();
@@ -113,14 +121,6 @@ class MySQLPacketCodecEngineTest {
         engine.decode(context, packets.get(2), actual);
         assertThat(actual.size(), is(1));
         assertThat(((ByteBuf) actual.get(0)).readableBytes(), is(1 << 25));
-    }
-    
-    private List<ByteBuf> preparePacketMoreThan16MB() {
-        byte[] firstPacketData = new byte[4 + (1 << 24) - 1];
-        firstPacketData[0] = firstPacketData[1] = firstPacketData[2] = (byte) 0xff;
-        firstPacketData[3] = (byte) 0;
-        byte[] secondPacketData = new byte[]{0x00, 0x00, 0x00, 0x01};
-        return Arrays.asList(Unpooled.wrappedBuffer(firstPacketData), Unpooled.wrappedBuffer(secondPacketData));
     }
     
     private List<ByteBuf> preparePacketMoreThan32MB() {

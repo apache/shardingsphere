@@ -44,6 +44,18 @@ public final class ShardingInspectionService {
         return queryFacade.queryWithAnyDatabase("SHOW SHARDING ALGORITHM PLUGINS").stream().map(this::appendShardingAlgorithmGuidance).toList();
     }
     
+    private Map<String, Object> appendShardingAlgorithmGuidance(final Map<String, Object> row) {
+        Map<String, Object> result = new LinkedHashMap<>(row);
+        result.putIfAbsent("property_guidance", resolveShardingAlgorithmGuidance(String.valueOf(row.getOrDefault("type", row.getOrDefault("name", "")))));
+        return result;
+    }
+    
+    private String resolveShardingAlgorithmGuidance(final String algorithmType) {
+        Collection<String> requiredProps = algorithmPropertyTemplateService.findAlgorithmRequirements(algorithmType).stream().filter(AlgorithmPropertyRequirement::isRequired)
+                .map(AlgorithmPropertyRequirement::getPropertyKey).toList();
+        return requiredProps.isEmpty() ? "Read the plugin documentation for required properties before planning." : String.format("Usually requires %s.", String.join(", ", requiredProps));
+    }
+    
     /**
      * Query DistSQL-visible key generate algorithm plugins.
      *
@@ -52,6 +64,23 @@ public final class ShardingInspectionService {
      */
     public List<Map<String, Object>> queryKeyGenerateAlgorithmPlugins(final MCPFeatureQueryFacade queryFacade) {
         return queryFacade.queryWithAnyDatabase("SHOW KEY GENERATE ALGORITHM PLUGINS").stream().map(this::appendKeyGeneratorGuidance).toList();
+    }
+    
+    private Map<String, Object> appendKeyGeneratorGuidance(final Map<String, Object> row) {
+        Map<String, Object> result = new LinkedHashMap<>(row);
+        result.putIfAbsent("property_guidance", resolveKeyGeneratorGuidance(String.valueOf(row.getOrDefault("type", row.getOrDefault("name", "")))));
+        return result;
+    }
+    
+    private String resolveKeyGeneratorGuidance(final String algorithmType) {
+        String actualType = algorithmType.trim().toUpperCase(Locale.ENGLISH);
+        if ("SNOWFLAKE".equals(actualType)) {
+            return "Optional worker-id properties may be supplied when required by deployment.";
+        }
+        if ("UUID".equals(actualType)) {
+            return "No required properties.";
+        }
+        return "Read the plugin documentation for required properties before planning.";
     }
     
     /**
@@ -284,34 +313,5 @@ public final class ShardingInspectionService {
     
     private String format(final String value) {
         return WorkflowSQLUtils.formatDistSQLIdentifier(value);
-    }
-    
-    private Map<String, Object> appendShardingAlgorithmGuidance(final Map<String, Object> row) {
-        Map<String, Object> result = new LinkedHashMap<>(row);
-        result.putIfAbsent("property_guidance", resolveShardingAlgorithmGuidance(String.valueOf(row.getOrDefault("type", row.getOrDefault("name", "")))));
-        return result;
-    }
-    
-    private Map<String, Object> appendKeyGeneratorGuidance(final Map<String, Object> row) {
-        Map<String, Object> result = new LinkedHashMap<>(row);
-        result.putIfAbsent("property_guidance", resolveKeyGeneratorGuidance(String.valueOf(row.getOrDefault("type", row.getOrDefault("name", "")))));
-        return result;
-    }
-    
-    private String resolveShardingAlgorithmGuidance(final String algorithmType) {
-        Collection<String> requiredProperties = algorithmPropertyTemplateService.findAlgorithmRequirements(algorithmType).stream()
-                .filter(AlgorithmPropertyRequirement::isRequired).map(AlgorithmPropertyRequirement::getPropertyKey).toList();
-        return requiredProperties.isEmpty() ? "Read the plugin documentation for required properties before planning." : String.format("Usually requires %s.", String.join(", ", requiredProperties));
-    }
-    
-    private String resolveKeyGeneratorGuidance(final String algorithmType) {
-        String actualType = algorithmType.trim().toUpperCase(Locale.ENGLISH);
-        if ("SNOWFLAKE".equals(actualType)) {
-            return "Optional worker-id properties may be supplied when required by deployment.";
-        }
-        if ("UUID".equals(actualType)) {
-            return "No required properties.";
-        }
-        return "Read the plugin documentation for required properties before planning.";
     }
 }

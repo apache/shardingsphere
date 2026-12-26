@@ -34,6 +34,9 @@ import java.io.IOException;
 import java.util.Collection;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Embedded ZooKeeper server for pipeline tests.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 @Slf4j
 public final class EmbedTestingServer {
@@ -85,6 +88,10 @@ public final class EmbedTestingServer {
         }
     }
     
+    private static boolean isIgnoredException(final Throwable cause) {
+        return cause instanceof ConnectionLossException || cause instanceof NoNodeException || cause instanceof NodeExistsException;
+    }
+    
     private static void waitTestingServerReady() {
         int maxRetries = 60;
         try (CuratorFramework client = buildCuratorClient()) {
@@ -119,10 +126,6 @@ public final class EmbedTestingServer {
         builder.sessionTimeoutMs(60 * 1000);
         builder.connectionTimeoutMs(500);
         return builder.build();
-    }
-    
-    private static boolean isIgnoredException(final Throwable cause) {
-        return cause instanceof ConnectionLossException || cause instanceof NoNodeException || cause instanceof NodeExistsException;
     }
     
     /**

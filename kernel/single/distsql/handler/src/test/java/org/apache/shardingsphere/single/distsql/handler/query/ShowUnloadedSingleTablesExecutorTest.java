@@ -163,6 +163,44 @@ class ShowUnloadedSingleTablesExecutorTest {
         assertTrue(executor.getRows(new ShowUnloadedSingleTablesStatement(null, null, null), mock(ContextManager.class)).isEmpty());
     }
     
+    private DataSource mockDataSource(final String dataSourceName, final String schemaName, final String url, final List<String> tableNames) throws SQLException {
+        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
+        lenient().when(connection.getCatalog()).thenReturn(dataSourceName);
+        lenient().when(connection.getMetaData().getURL()).thenReturn(url);
+        ResultSet tableResultSet = mockTableResultSet(tableNames);
+        if (null == schemaName) {
+            when(connection.getMetaData().getTables(dataSourceName, null, null, new String[]{"TABLE", "PARTITIONED TABLE", "VIEW", "SYSTEM TABLE", "SYSTEM VIEW"}))
+                    .thenReturn(tableResultSet);
+        } else {
+            ResultSet schemaResultSet = mockSchemaResultSet(schemaName);
+            when(connection.getMetaData().getSchemas()).thenReturn(schemaResultSet);
+            when(connection.getMetaData().getTables(dataSourceName, schemaName, null, new String[]{"TABLE", "PARTITIONED TABLE", "VIEW", "SYSTEM TABLE", "SYSTEM VIEW"}))
+                    .thenReturn(tableResultSet);
+        }
+        return new MockedDataSource(connection);
+    }
+    
+    private ResultSet mockTableResultSet(final List<String> tableNames) throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        Collection<String> remainTableNames = tableNames.subList(1, tableNames.size());
+        Collection<Boolean> remainNextResults = new LinkedList<>();
+        for (int i = 0; i < remainTableNames.size(); i++) {
+            remainNextResults.add(true);
+        }
+        remainNextResults.add(false);
+        String firstTableName = tableNames.get(0);
+        lenient().when(result.next()).thenReturn(true, remainNextResults.toArray(new Boolean[tableNames.size()]));
+        lenient().when(result.getString("TABLE_NAME")).thenReturn(firstTableName, remainTableNames.toArray(new String[tableNames.size() - 1]));
+        return result;
+    }
+    
+    private ResultSet mockSchemaResultSet(final String schemaName) throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, false);
+        when(result.getString("TABLE_SCHEM")).thenReturn(schemaName);
+        return result;
+    }
+    
     private void mockRowsDependencies(final Map<String, Collection<DataNode>> actualDataNodes, final Map<String, Collection<DataNode>> loadedDataNodes) {
         when(database.getName()).thenReturn("foo_db");
         when(database.getProtocolType()).thenReturn(databaseType);
@@ -195,44 +233,6 @@ class ShowUnloadedSingleTablesExecutorTest {
         DialectDatabaseMetaData dialectDatabaseMetaData = mock(DialectDatabaseMetaData.class, RETURNS_DEEP_STUBS);
         when(dialectDatabaseMetaData.getSchemaOption().isSchemaAvailable()).thenReturn(true);
         return mockConstruction(DatabaseTypeRegistry.class, (mock, context) -> when(mock.getDialectDatabaseMetaData()).thenReturn(dialectDatabaseMetaData));
-    }
-    
-    private DataSource mockDataSource(final String dataSourceName, final String schemaName, final String url, final List<String> tableNames) throws SQLException {
-        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
-        lenient().when(connection.getCatalog()).thenReturn(dataSourceName);
-        lenient().when(connection.getMetaData().getURL()).thenReturn(url);
-        ResultSet tableResultSet = mockTableResultSet(tableNames);
-        if (null == schemaName) {
-            when(connection.getMetaData().getTables(dataSourceName, null, null, new String[]{"TABLE", "PARTITIONED TABLE", "VIEW", "SYSTEM TABLE", "SYSTEM VIEW"}))
-                    .thenReturn(tableResultSet);
-        } else {
-            ResultSet schemaResultSet = mockSchemaResultSet(schemaName);
-            when(connection.getMetaData().getSchemas()).thenReturn(schemaResultSet);
-            when(connection.getMetaData().getTables(dataSourceName, schemaName, null, new String[]{"TABLE", "PARTITIONED TABLE", "VIEW", "SYSTEM TABLE", "SYSTEM VIEW"}))
-                    .thenReturn(tableResultSet);
-        }
-        return new MockedDataSource(connection);
-    }
-    
-    private ResultSet mockSchemaResultSet(final String schemaName) throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, false);
-        when(result.getString("TABLE_SCHEM")).thenReturn(schemaName);
-        return result;
-    }
-    
-    private ResultSet mockTableResultSet(final List<String> tableNames) throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        Collection<String> remainTableNames = tableNames.subList(1, tableNames.size());
-        Collection<Boolean> remainNextResults = new LinkedList<>();
-        for (int i = 0; i < remainTableNames.size(); i++) {
-            remainNextResults.add(true);
-        }
-        remainNextResults.add(false);
-        String firstTableName = tableNames.get(0);
-        lenient().when(result.next()).thenReturn(true, remainNextResults.toArray(new Boolean[tableNames.size()]));
-        lenient().when(result.getString("TABLE_NAME")).thenReturn(firstTableName, remainTableNames.toArray(new String[tableNames.size() - 1]));
-        return result;
     }
     
     @Test

@@ -65,21 +65,13 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         byte[] bytes = new byte[data.remaining()];
         data.get(bytes);
         String dataText = new String(bytes, StandardCharsets.UTF_8);
-        if (decodeWithTX) {
-            result = decodeDataWithTX(dataText);
-        } else {
-            result = decodeDataIgnoreTX(dataText);
-        }
+        result = decodeWithTX ? decodeDataWithTX(dataText) : decodeDataIgnoreTX(dataText);
         result.setLogSequenceNumber(logSequenceNumber);
         return result;
     }
     
     private AbstractWALEvent decodeDataWithTX(final String dataText) {
-        if (decodeParallelly) {
-            return decodeParallelly(dataText);
-        } else {
-            return decodeSerially(dataText);
-        }
+        return decodeParallelly ? decodeParallelly(dataText) : decodeSerially(dataText);
     }
     
     private AbstractWALEvent decodeSerially(final String dataText) {
@@ -125,7 +117,7 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         try {
             type = PipelineSQLOperationType.valueOf(rowEventType);
         } catch (final IllegalArgumentException ex) {
-            throw new IngestException("Unknown rowEventType: " + rowEventType);
+            throw new IngestException(new StringBuilder("Unknown rowEventType: ").append(rowEventType).toString());
         }
         AbstractRowEvent result;
         switch (type) {
@@ -139,7 +131,7 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
                 result = readDeleteRowEvent(mppTableData);
                 break;
             default:
-                throw new IngestException("Unknown rowEventType: " + rowEventType);
+                throw new IngestException(new StringBuilder("Unknown rowEventType: ").append(rowEventType).toString());
         }
         String[] tableMetaData = mppTableData.getTableName().split("\\.");
         result.setSchemaName(tableMetaData[0]);
@@ -165,18 +157,18 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         return result;
     }
     
-    private List<Object> getColumnDataFromMppDataEvent(final MppTableData data) {
-        List<Object> result = new ArrayList<>(data.getColumnsType().length);
-        for (int i = 0; i < data.getColumnsType().length; i++) {
-            result.add(readColumnData(data.getColumnsVal()[i], data.getColumnsType()[i]));
-        }
-        return result;
-    }
-    
     private List<Object> getDeleteColumnDataFromMppDataEvent(final MppTableData data) {
         List<Object> result = new ArrayList<>(data.getOldKeysType().length);
         for (int i = 0; i < data.getOldKeysType().length; i++) {
             result.add(readColumnData(data.getOldKeysVal()[i], data.getOldKeysType()[i]));
+        }
+        return result;
+    }
+    
+    private List<Object> getColumnDataFromMppDataEvent(final MppTableData data) {
+        List<Object> result = new ArrayList<>(data.getColumnsType().length);
+        for (int i = 0; i < data.getColumnsType().length; i++) {
+            result.add(readColumnData(data.getColumnsVal()[i], data.getColumnsType()[i]));
         }
         return result;
     }

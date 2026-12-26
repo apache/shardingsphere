@@ -64,6 +64,9 @@ public final class CDCJobConfiguration implements PipelineJobConfiguration {
         return jobShardingDataNodes.size();
     }
     
+    /**
+     * CDC sink type and properties.
+     */
     @RequiredArgsConstructor
     @Getter
     public static class SinkConfiguration {

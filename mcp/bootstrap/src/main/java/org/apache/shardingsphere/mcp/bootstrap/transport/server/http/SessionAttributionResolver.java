@@ -18,8 +18,8 @@
 package org.apache.shardingsphere.mcp.bootstrap.transport.server.http;
 
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.mcp.api.session.MCPSessionIdentity;
 import org.apache.shardingsphere.mcp.bootstrap.config.SessionAttributionSourceConfiguration;
 
@@ -36,7 +36,7 @@ import java.util.function.UnaryOperator;
 /**
  * Session attribution resolver.
  */
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Getter
 public final class SessionAttributionResolver {
     

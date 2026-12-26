@@ -107,6 +107,10 @@ class ConvertYamlConfigurationExecutorTest {
         assertThat(actual.getMessage(), is(expectedMessage));
     }
     
+    private String resolveFilePath(final String filePath, final boolean classPathResource) {
+        return classPathResource ? Objects.requireNonNull(ConvertYamlConfigurationExecutorTest.class.getResource(filePath)).getPath() : filePath;
+    }
+    
     private void assertRowData(final Collection<LocalDataQueryResultRow> data, final String expectedRow) {
         assertThat(data.size(), is(1));
         LocalDataQueryResultRow actual = data.iterator().next();
@@ -124,10 +128,6 @@ class ConvertYamlConfigurationExecutorTest {
         URL url = Objects.requireNonNull(ConvertYamlConfigurationExecutorTest.class.getResource(expectedFilePath));
         return Files.readAllLines(Paths.get(url.toURI())).stream().filter(each -> !each.startsWith("#")).collect(Collectors.joining(System.lineSeparator()))
                 + System.lineSeparator() + System.lineSeparator();
-    }
-    
-    private String resolveFilePath(final String filePath, final boolean classPathResource) {
-        return classPathResource ? Objects.requireNonNull(ConvertYamlConfigurationExecutorTest.class.getResource(filePath)).getPath() : filePath;
     }
     
     private static Stream<Arguments> resourceExpectedCases() {

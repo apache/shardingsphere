@@ -104,15 +104,16 @@ public enum FirebirdArchType {
                 default:
                     ARCHITECTURE = ARCH_DARWIN_X64;
             }
-        } else if (SystemUtils.IS_OS_WINDOWS && "amd64".equalsIgnoreCase(SystemUtils.OS_ARCH)) {
-            ARCHITECTURE = ARCH_WINNT_64;
-        } else if ("i386".equalsIgnoreCase(SystemUtils.OS_ARCH)) {
-            ARCHITECTURE = ARCH_INTEL_32;
-        } else if (Stream.of("arm", "aarch64", "aarch32").anyMatch(SystemUtils.OS_ARCH::equalsIgnoreCase)) {
-            ARCHITECTURE = ARCH_ARM;
         } else {
-            ARCHITECTURE = ARCH_GENERIC;
+            ARCHITECTURE = SystemUtils.IS_OS_WINDOWS && "amd64".equalsIgnoreCase(SystemUtils.OS_ARCH) ? ARCH_WINNT_64 : getDefaultArchitecture();
         }
+    }
+    
+    private static FirebirdArchType getDefaultArchitecture() {
+        if ("i386".equalsIgnoreCase(SystemUtils.OS_ARCH)) {
+            return ARCH_INTEL_32;
+        }
+        return Stream.of("arm", "aarch64", "aarch32").anyMatch(SystemUtils.OS_ARCH::equalsIgnoreCase) ? ARCH_ARM : ARCH_GENERIC;
     }
     
     /**

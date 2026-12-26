@@ -88,6 +88,10 @@ class ServerCapabilitiesHandlerTest {
                 is("shardingsphere://guidance complements MCP list methods with ShardingSphere domain guidance, workflow guidance, and side-effect notes."));
     }
     
+    private Map<String, Object> createOfficialDiscoveryMethods() {
+        return Map.of("tools", "tools/list", "resources", "resources/list", "resource_templates", "resources/templates/list", "prompts", "prompts/list");
+    }
+    
     private void assertModelContract(final Map<String, Object> capabilities) {
         Map<?, ?> actual = (Map<?, ?>) capabilities.get("model_contract");
         assertThat(actual.get("metadata_first_resource"), is("shardingsphere://databases"));
@@ -141,9 +145,5 @@ class ServerCapabilitiesHandlerTest {
     
     private Map<?, ?> findByKey(final List<?> values, final String key, final String expectedValue) {
         return values.stream().map(each -> (Map<?, ?>) each).filter(each -> expectedValue.equals(each.get(key))).findFirst().orElseThrow();
-    }
-    
-    private Map<String, Object> createOfficialDiscoveryMethods() {
-        return Map.of("tools", "tools/list", "resources", "resources/list", "resource_templates", "resources/templates/list", "prompts", "prompts/list");
     }
 }

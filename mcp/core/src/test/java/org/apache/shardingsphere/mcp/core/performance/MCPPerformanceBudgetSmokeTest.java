@@ -110,11 +110,11 @@ class MCPPerformanceBudgetSmokeTest {
         try (RequestContextFixture requestContextFixture = ResourceTestDataFactory.createRequestContextFixture(runtimeContext, databaseMetadata)) {
             MCPFeatureRuntimeRequestContext requestContext = requestContextFixture.getRequestContext();
             SearchMetadataToolHandler handler = new SearchMetadataToolHandler();
-            Map<String, Object> arguments = Map.of("database", "scale_db", "schema", "public", "query", "target", "object_types", List.of("table"));
-            assertDoesNotThrow(() -> handler.handle(requestContext, arguments));
+            Map<String, Object> args = Map.of("database", "scale_db", "schema", "public", "query", "target", "object_types", List.of("table"));
+            assertDoesNotThrow(() -> handler.handle(requestContext, args));
             long elapsedMillis = measureElapsedMillis(() -> {
                 for (int i = 0; i < METADATA_SEARCH_ITERATIONS; i++) {
-                    handler.handle(requestContext, arguments).toPayload();
+                    handler.handle(requestContext, args).toPayload();
                 }
             });
             assertWithinBudget(String.format("metadata search across %d tables", METADATA_SEARCH_TABLE_COUNT), elapsedMillis, METADATA_SEARCH_BUDGET_MILLIS);

@@ -412,13 +412,13 @@ class MCPRegistryMetadataCommandTest {
         return (List<Map<String, Object>>) server.get("packages");
     }
     
+    private Map<String, Object> getConfigEnvironmentVariable(final Map<String, Object> server) {
+        return getEnvironmentVariables(server, 0).stream().filter(each -> "SHARDINGSPHERE_MCP_CONFIG".equals(each.get("name"))).findFirst().orElseThrow();
+    }
+    
     @SuppressWarnings("unchecked")
     private List<Map<String, Object>> getEnvironmentVariables(final Map<String, Object> server, final int packageIndex) {
         return (List<Map<String, Object>>) getPackages(server).get(packageIndex).get("environmentVariables");
-    }
-    
-    private Map<String, Object> getConfigEnvironmentVariable(final Map<String, Object> server) {
-        return getEnvironmentVariables(server, 0).stream().filter(each -> "SHARDINGSPHERE_MCP_CONFIG".equals(each.get("name"))).findFirst().orElseThrow();
     }
     
     @SuppressWarnings("unchecked")

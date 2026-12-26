@@ -237,9 +237,7 @@ public final class AlterTableStatement extends DDLStatement {
             result.add(getReplaceTable().get().getReplaceTable());
         }
         for (AddColumnDefinitionSegment each : addColumnDefinitions) {
-            for (ColumnDefinitionSegment columnDefinition : each.getColumnDefinitions()) {
-                result.addAll(columnDefinition.getReferencedTables());
-            }
+            addReferencedTables(each.getColumnDefinitions(), result);
         }
         for (ModifyColumnDefinitionSegment each : modifyColumnDefinitions) {
             result.addAll(each.getColumnDefinition().getReferencedTables());
@@ -248,11 +246,15 @@ public final class AlterTableStatement extends DDLStatement {
             each.getConstraintDefinition().getReferencedTable().ifPresent(result::add);
         }
         for (ReplaceColumnDefinitionSegment each : replaceColumnDefinitions) {
-            for (ColumnDefinitionSegment columnDefinition : each.getColumnDefinitions()) {
-                result.addAll(columnDefinition.getReferencedTables());
-            }
+            addReferencedTables(each.getColumnDefinitions(), result);
         }
         return result;
+    }
+    
+    private void addReferencedTables(final Collection<ColumnDefinitionSegment> columnDefinitions, final Collection<SimpleTableSegment> tables) {
+        for (ColumnDefinitionSegment each : columnDefinitions) {
+            tables.addAll(each.getReferencedTables());
+        }
     }
     
     /**

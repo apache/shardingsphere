@@ -128,6 +128,14 @@ class FirebirdPacketCodecEngineTest {
         assertThat(((ByteBuf) out.get(0)).readableBytes(), is(packetLength));
     }
     
+    private ByteBuf createCommandPackets(final FirebirdCommandPacketType commandType, final int packetLength, final int packetCount) {
+        ByteBuf result = Unpooled.buffer(packetLength * packetCount);
+        for (int i = 0; i < packetCount; i++) {
+            result.writeBytes(createCommandPacket(commandType, packetLength));
+        }
+        return result;
+    }
+    
     @Test
     void assertDecodeWithIncompleteHeader() {
         ByteBuf pendingMessage = Unpooled.wrappedBuffer(new byte[]{1, 2});
@@ -619,14 +627,6 @@ class FirebirdPacketCodecEngineTest {
         result.writeByte(0).writeInt(3);
         result.writeCharSequence("def", StandardCharsets.UTF_8);
         result.writeByte(0).writeInt(42);
-        return result;
-    }
-    
-    private ByteBuf createCommandPackets(final FirebirdCommandPacketType commandType, final int packetLength, final int packetCount) {
-        ByteBuf result = Unpooled.buffer(packetLength * packetCount);
-        for (int i = 0; i < packetCount; i++) {
-            result.writeBytes(createCommandPacket(commandType, packetLength));
-        }
         return result;
     }
     

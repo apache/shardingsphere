@@ -38,12 +38,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.LinkedList;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -87,18 +85,20 @@ class MySQLSelectWithoutFromAdminExecutorFactoryTest {
     }
     
     @ParameterizedTest(name = "{0}")
-    @ValueSource(ints = {1, 2})
-    void assertCreateNoResourceExecutorWhenEmptyResource(final int projectionCount) {
-        Collection<ProjectionSegment> projections = new LinkedList<>();
-        for (int i = 0; i < projectionCount; i++) {
-            projections.add(new ExpressionProjectionSegment(0, 0, "col" + i));
-        }
+    @MethodSource("emptyResourceProjections")
+    void assertCreateNoResourceExecutorWhenEmptyResource(final String scenario, final Collection<ProjectionSegment> projections) {
         SelectStatement selectStatement = createSelectStatement(projections);
         ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class);
-        when(metaData.getAllDatabases()).thenReturn(Collections.emptyList());
         Optional<DatabaseAdminExecutor> actual = MySQLSelectWithoutFromAdminExecutorFactory.newInstance(mockSelectStatementContext(selectStatement), "", null, metaData);
-        assertTrue(actual.isPresent());
+        assertTrue(actual.isPresent(), scenario);
         assertThat(actual.get(), isA(NoResourceShowExecutor.class));
+    }
+    
+    private static Stream<Arguments> emptyResourceProjections() {
+        return Stream.of(
+                Arguments.of("single expression", Collections.singletonList(new ExpressionProjectionSegment(0, 0, "col0"))),
+                Arguments.of("multiple expressions", Arrays.asList(new ExpressionProjectionSegment(0, 0, "col0"), new ExpressionProjectionSegment(0, 0, "col1"))),
+                Arguments.of("non-expression projection", Collections.singletonList(mock(ProjectionSegment.class))));
     }
     
     @Test

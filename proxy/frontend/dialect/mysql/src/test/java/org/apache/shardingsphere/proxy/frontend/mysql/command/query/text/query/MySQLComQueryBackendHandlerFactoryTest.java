@@ -105,6 +105,37 @@ class MySQLComQueryBackendHandlerFactoryTest {
         mockProxyContext();
     }
     
+    private void mockProxyContext() {
+        ContextManager contextManager = mock(ContextManager.class);
+        MetaDataContexts metaDataContexts = mockMetaDataContexts();
+        when(contextManager.getMetaDataContexts()).thenReturn(metaDataContexts);
+        when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
+    }
+    
+    private MetaDataContexts mockMetaDataContexts() {
+        MetaDataContexts result = mock(MetaDataContexts.class, RETURNS_DEEP_STUBS);
+        ShardingSphereDatabase database = createDatabase();
+        when(result.getMetaData().getDatabase("foo_db")).thenReturn(database);
+        when(result.getMetaData().getDatabase(new IdentifierValue("foo_db"))).thenReturn(database);
+        RuleMetaData globalRuleMetaData = new RuleMetaData(
+                Arrays.asList(new SQLParserRule(new DefaultSQLParserRuleConfigurationBuilder().build()), new SQLTranslatorRule(new DefaultSQLTranslatorRuleConfigurationBuilder().build())));
+        when(result.getMetaData().getGlobalRuleMetaData()).thenReturn(globalRuleMetaData);
+        Properties props = new Properties();
+        props.setProperty(ConfigurationPropertyKey.KERNEL_EXECUTOR_SIZE.getKey(), "1");
+        when(result.getMetaData().getProps()).thenReturn(new ConfigurationProperties(props));
+        when(result.getMetaData().containsDatabase("foo_db")).thenReturn(true);
+        when(result.getMetaData().containsDatabase(new IdentifierValue("foo_db"))).thenReturn(true);
+        return result;
+    }
+    
+    private ShardingSphereDatabase createDatabase() {
+        ShardingSphereTable table = new ShardingSphereTable("t", Arrays.asList(new ShardingSphereColumn("id", Types.BIGINT, true, false, false, false, true, false),
+                new ShardingSphereColumn("v", Types.INTEGER, false, false, false, false, true, false)), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", databaseType, Collections.singleton(table), Collections.emptyList());
+        return new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), Collections.singleton(schema),
+                new ConfigurationProperties(new Properties()));
+    }
+    
     @Test
     void assertCreateStandardSQLHandler() throws SQLException {
         String sql = "SELECT 1";
@@ -206,36 +237,5 @@ class MySQLComQueryBackendHandlerFactoryTest {
         result[prefixBytes.length] = content;
         System.arraycopy(suffixBytes, 0, result, prefixBytes.length + 1, suffixBytes.length);
         return result;
-    }
-    
-    private void mockProxyContext() {
-        ContextManager contextManager = mock(ContextManager.class);
-        MetaDataContexts metaDataContexts = mockMetaDataContexts();
-        when(contextManager.getMetaDataContexts()).thenReturn(metaDataContexts);
-        when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-    }
-    
-    private MetaDataContexts mockMetaDataContexts() {
-        MetaDataContexts result = mock(MetaDataContexts.class, RETURNS_DEEP_STUBS);
-        ShardingSphereDatabase database = createDatabase();
-        when(result.getMetaData().getDatabase("foo_db")).thenReturn(database);
-        when(result.getMetaData().getDatabase(new IdentifierValue("foo_db"))).thenReturn(database);
-        RuleMetaData globalRuleMetaData = new RuleMetaData(
-                Arrays.asList(new SQLParserRule(new DefaultSQLParserRuleConfigurationBuilder().build()), new SQLTranslatorRule(new DefaultSQLTranslatorRuleConfigurationBuilder().build())));
-        when(result.getMetaData().getGlobalRuleMetaData()).thenReturn(globalRuleMetaData);
-        Properties props = new Properties();
-        props.setProperty(ConfigurationPropertyKey.KERNEL_EXECUTOR_SIZE.getKey(), "1");
-        when(result.getMetaData().getProps()).thenReturn(new ConfigurationProperties(props));
-        when(result.getMetaData().containsDatabase("foo_db")).thenReturn(true);
-        when(result.getMetaData().containsDatabase(new IdentifierValue("foo_db"))).thenReturn(true);
-        return result;
-    }
-    
-    private ShardingSphereDatabase createDatabase() {
-        ShardingSphereTable table = new ShardingSphereTable("t", Arrays.asList(new ShardingSphereColumn("id", Types.BIGINT, true, false, false, false, true, false),
-                new ShardingSphereColumn("v", Types.INTEGER, false, false, false, false, true, false)), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", databaseType, Collections.singleton(table), Collections.emptyList());
-        return new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), Collections.singleton(schema),
-                new ConfigurationProperties(new Properties()));
     }
 }

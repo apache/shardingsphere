@@ -108,14 +108,14 @@ public final class MetadataResourceResponseFactory {
         return result;
     }
     
-    private String createListSummary(final ShardingSphereMCPResourceMetadata metadata, final int totalCount, final int returnedCount) {
-        return String.format("Returned %d of %d %s metadata entries.", returnedCount, totalCount, resolveSummaryScope(metadata));
-    }
-    
     private String createDetailSummary(final ShardingSphereMCPResourceMetadata metadata, final List<?> items) {
         return items.isEmpty()
                 ? String.format("No %s detail item matched this resource URI.", resolveSummaryScope(metadata))
                 : String.format("Returned %s detail for this resource URI.", resolveSummaryScope(metadata));
+    }
+    
+    private String createListSummary(final ShardingSphereMCPResourceMetadata metadata, final int totalCount, final int returnedCount) {
+        return String.format("Returned %d of %d %s metadata entries.", returnedCount, totalCount, resolveSummaryScope(metadata));
     }
     
     private String resolveSummaryScope(final ShardingSphereMCPResourceMetadata metadata) {

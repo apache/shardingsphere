@@ -73,11 +73,7 @@ public final class PostgreSQLColumnPropertiesAppender {
         Collection<Map<String, Object>> typeAndInheritedColumns = getTypeAndInheritedColumns(context);
         Collection<Map<String, Object>> allColumns = templateExecutor.executeByTemplate(context, "component/columns/%s/properties.ftl");
         for (Map<String, Object> each : allColumns) {
-            for (Map<String, Object> column : typeAndInheritedColumns) {
-                if (each.get("name").equals(column.get("name"))) {
-                    each.put(getInheritedFromTableOrType(context), column.get("inheritedfrom"));
-                }
-            }
+            appendInheritedColumnProperties(context, each, typeAndInheritedColumns);
         }
         if (!allColumns.isEmpty()) {
             Map<String, Collection<String>> editTypes = getEditTypes(allColumns);
@@ -120,6 +116,14 @@ public final class PostgreSQLColumnPropertiesAppender {
             }
         }
         return result;
+    }
+    
+    private void appendInheritedColumnProperties(final Map<String, Object> context, final Map<String, Object> target, final Collection<Map<String, Object>> typeAndInheritedColumns) {
+        for (Map<String, Object> each : typeAndInheritedColumns) {
+            if (target.get("name").equals(each.get("name"))) {
+                target.put(getInheritedFromTableOrType(context), each.get("inheritedfrom"));
+            }
+        }
     }
     
     private String getInheritedFromTableOrType(final Map<String, Object> context) {

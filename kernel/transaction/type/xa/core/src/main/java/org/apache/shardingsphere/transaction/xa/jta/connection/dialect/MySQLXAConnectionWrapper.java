@@ -41,6 +41,11 @@ public final class MySQLXAConnectionWrapper implements XAConnectionWrapper {
         return createXAConnection(xaDataSource, connection.unwrap(jdbcConnectionClass));
     }
     
+    @SneakyThrows(ReflectiveOperationException.class)
+    private XAConnection createXAConnection(final XADataSource xaDataSource, final Connection connection) {
+        return (XAConnection) xaConnectionCreatorMethod.invoke(xaDataSource, connection);
+    }
+    
     @Override
     public void init(final Properties props) {
         loadReflection();
@@ -76,11 +81,6 @@ public final class MySQLXAConnectionWrapper implements XAConnectionWrapper {
         } catch (final ClassNotFoundException ignored) {
             return (Class<XADataSource>) Class.forName("com.mysql.cj.jdbc.MysqlXADataSource");
         }
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    private XAConnection createXAConnection(final XADataSource xaDataSource, final Connection connection) {
-        return (XAConnection) xaConnectionCreatorMethod.invoke(xaDataSource, connection);
     }
     
     @Override

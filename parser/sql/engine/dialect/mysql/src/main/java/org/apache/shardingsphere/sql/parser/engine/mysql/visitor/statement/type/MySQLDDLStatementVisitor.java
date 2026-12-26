@@ -1095,11 +1095,7 @@ public final class MySQLDDLStatementVisitor extends MySQLStatementVisitor implem
     
     @Override
     public ASTNode visitAlterTablespace(final AlterTablespaceContext ctx) {
-        if (null != ctx.alterTablespaceInnodb()) {
-            return visit(ctx.alterTablespaceInnodb());
-        } else {
-            return visit(ctx.alterTablespaceNdb());
-        }
+        return null == ctx.alterTablespaceInnodb() ? visit(ctx.alterTablespaceNdb()) : visit(ctx.alterTablespaceInnodb());
     }
     
     @Override

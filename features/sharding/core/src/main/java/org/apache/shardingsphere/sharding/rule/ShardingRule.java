@@ -233,9 +233,7 @@ public final class ShardingRule implements DatabaseRule {
         Map<String, BindingTableRule> result = new LinkedHashMap<>();
         for (ShardingTableReferenceRuleConfiguration each : bindingTableGroups) {
             BindingTableRule bindingTableRule = createBindingTableRule(each.getReference());
-            for (String logicTable : bindingTableRule.getAllLogicTables()) {
-                result.put(logicTable, bindingTableRule);
-            }
+            registerBindingTableRule(result, bindingTableRule);
         }
         return result;
     }
@@ -246,6 +244,12 @@ public final class ShardingRule implements DatabaseRule {
         BindingTableRule result = new BindingTableRule();
         result.getShardingTables().putAll(shardingTables);
         return result;
+    }
+    
+    private void registerBindingTableRule(final Map<String, BindingTableRule> bindingTableRules, final BindingTableRule bindingTableRule) {
+        for (String each : bindingTableRule.getAllLogicTables()) {
+            bindingTableRules.put(each, bindingTableRule);
+        }
     }
     
     private Map<String, ColumnKeyGenerateStrategiesRuleConfiguration> getColumnKeyGenerateStrategiesConfiguration(final ShardingRuleConfiguration ruleConfig) {
@@ -382,6 +386,64 @@ public final class ShardingRule implements DatabaseRule {
         }
         SelectStatementContext select = (SelectStatementContext) sqlStatementContext;
         return isJoinConditionContainsShardingColumns(logicTableNames, select.getWhereSegments());
+    }
+    
+    private boolean isJoinConditionContainsShardingColumns(final Collection<String> tableNames, final Collection<WhereSegment> whereSegments) {
+        Collection<String> databaseJoinConditionTables = new CaseInsensitiveSet<>(tableNames.size(), 1F);
+        Collection<String> tableJoinConditionTables = new CaseInsensitiveSet<>(tableNames.size(), 1F);
+        for (WhereSegment each : whereSegments) {
+            Collection<AndPredicate> andPredicates = ExpressionExtractor.extractAndPredicates(each.getExpr());
+            if (andPredicates.size() > 1) {
+                return false;
+            }
+            collectJoinConditionTables(andPredicates, databaseJoinConditionTables, tableJoinConditionTables);
+        }
+        ShardingTable shardingTable = getShardingTable(tableNames.iterator().next());
+        boolean containsDatabaseShardingColumns = !(getDatabaseShardingStrategyConfiguration(shardingTable) instanceof StandardShardingStrategyConfiguration)
+                || databaseJoinConditionTables.containsAll(tableNames);
+        boolean containsTableShardingColumns =
+                !(getTableShardingStrategyConfiguration(shardingTable) instanceof StandardShardingStrategyConfiguration) || tableJoinConditionTables.containsAll(tableNames);
+        return containsDatabaseShardingColumns && containsTableShardingColumns;
+    }
+    
+    private void collectJoinConditionTables(final Collection<AndPredicate> andPredicates, final Collection<String> databaseJoinConditionTables, final Collection<String> tableJoinConditionTables) {
+        for (AndPredicate each : andPredicates) {
+            databaseJoinConditionTables.addAll(getJoinConditionTables(each.getPredicates(), true));
+            tableJoinConditionTables.addAll(getJoinConditionTables(each.getPredicates(), false));
+        }
+    }
+    
+    private Collection<String> getJoinConditionTables(final Collection<ExpressionSegment> predicates, final boolean isDatabaseJoinCondition) {
+        Collection<String> result = new LinkedList<>();
+        for (ExpressionSegment each : predicates) {
+            if (!isJoinConditionExpression(each)) {
+                continue;
+            }
+            ColumnSegment leftColumn = (ColumnSegment) ((BinaryOperationExpression) each).getLeft();
+            ColumnSegment rightColumn = (ColumnSegment) ((BinaryOperationExpression) each).getRight();
+            Optional<ShardingTable> leftShardingTable = findShardingTable(leftColumn.getColumnBoundInfo().getOriginalTable().getValue());
+            Optional<ShardingTable> rightShardingTable = findShardingTable(rightColumn.getColumnBoundInfo().getOriginalTable().getValue());
+            if (!leftShardingTable.isPresent() || !rightShardingTable.isPresent()) {
+                continue;
+            }
+            ShardingStrategyConfiguration leftConfig =
+                    isDatabaseJoinCondition ? getDatabaseShardingStrategyConfiguration(leftShardingTable.get()) : getTableShardingStrategyConfiguration(leftShardingTable.get());
+            ShardingStrategyConfiguration rightConfig =
+                    isDatabaseJoinCondition ? getDatabaseShardingStrategyConfiguration(rightShardingTable.get()) : getTableShardingStrategyConfiguration(rightShardingTable.get());
+            if (findShardingColumn(leftConfig, leftColumn.getIdentifier().getValue()).isPresent() && findShardingColumn(rightConfig, rightColumn.getIdentifier().getValue()).isPresent()) {
+                result.add(leftColumn.getColumnBoundInfo().getOriginalTable().getValue());
+                result.add(rightColumn.getColumnBoundInfo().getOriginalTable().getValue());
+            }
+        }
+        return result;
+    }
+    
+    private boolean isJoinConditionExpression(final ExpressionSegment expression) {
+        if (!(expression instanceof BinaryOperationExpression)) {
+            return false;
+        }
+        BinaryOperationExpression binaryExpression = (BinaryOperationExpression) expression;
+        return binaryExpression.getLeft() instanceof ColumnSegment && binaryExpression.getRight() instanceof ColumnSegment && "=".equals(binaryExpression.getOperator());
     }
     
     private Optional<BindingTableRule> findBindingTableRule(final Collection<String> logicTableNames) {
@@ -601,60 +663,6 @@ public final class ShardingRule implements DatabaseRule {
                                                                        final String logicTable, final String actualTable, final Collection<String> availableLogicBindingTables) {
         return findBindingTableRule(logicTable).map(optional -> optional.getLogicAndActualTables(dataSourceName, logicTable, actualTable, availableLogicBindingTables))
                 .orElseGet(Collections::emptyMap);
-    }
-    
-    private boolean isJoinConditionContainsShardingColumns(final Collection<String> tableNames, final Collection<WhereSegment> whereSegments) {
-        Collection<String> databaseJoinConditionTables = new CaseInsensitiveSet<>(tableNames.size(), 1F);
-        Collection<String> tableJoinConditionTables = new CaseInsensitiveSet<>(tableNames.size(), 1F);
-        for (WhereSegment each : whereSegments) {
-            Collection<AndPredicate> andPredicates = ExpressionExtractor.extractAndPredicates(each.getExpr());
-            if (andPredicates.size() > 1) {
-                return false;
-            }
-            for (AndPredicate andPredicate : andPredicates) {
-                databaseJoinConditionTables.addAll(getJoinConditionTables(andPredicate.getPredicates(), true));
-                tableJoinConditionTables.addAll(getJoinConditionTables(andPredicate.getPredicates(), false));
-            }
-        }
-        ShardingTable shardingTable = getShardingTable(tableNames.iterator().next());
-        boolean containsDatabaseShardingColumns = !(getDatabaseShardingStrategyConfiguration(shardingTable) instanceof StandardShardingStrategyConfiguration)
-                || databaseJoinConditionTables.containsAll(tableNames);
-        boolean containsTableShardingColumns =
-                !(getTableShardingStrategyConfiguration(shardingTable) instanceof StandardShardingStrategyConfiguration) || tableJoinConditionTables.containsAll(tableNames);
-        return containsDatabaseShardingColumns && containsTableShardingColumns;
-    }
-    
-    private Collection<String> getJoinConditionTables(final Collection<ExpressionSegment> predicates, final boolean isDatabaseJoinCondition) {
-        Collection<String> result = new LinkedList<>();
-        for (ExpressionSegment each : predicates) {
-            if (!isJoinConditionExpression(each)) {
-                continue;
-            }
-            ColumnSegment leftColumn = (ColumnSegment) ((BinaryOperationExpression) each).getLeft();
-            ColumnSegment rightColumn = (ColumnSegment) ((BinaryOperationExpression) each).getRight();
-            Optional<ShardingTable> leftShardingTable = findShardingTable(leftColumn.getColumnBoundInfo().getOriginalTable().getValue());
-            Optional<ShardingTable> rightShardingTable = findShardingTable(rightColumn.getColumnBoundInfo().getOriginalTable().getValue());
-            if (!leftShardingTable.isPresent() || !rightShardingTable.isPresent()) {
-                continue;
-            }
-            ShardingStrategyConfiguration leftConfig =
-                    isDatabaseJoinCondition ? getDatabaseShardingStrategyConfiguration(leftShardingTable.get()) : getTableShardingStrategyConfiguration(leftShardingTable.get());
-            ShardingStrategyConfiguration rightConfig =
-                    isDatabaseJoinCondition ? getDatabaseShardingStrategyConfiguration(rightShardingTable.get()) : getTableShardingStrategyConfiguration(rightShardingTable.get());
-            if (findShardingColumn(leftConfig, leftColumn.getIdentifier().getValue()).isPresent() && findShardingColumn(rightConfig, rightColumn.getIdentifier().getValue()).isPresent()) {
-                result.add(leftColumn.getColumnBoundInfo().getOriginalTable().getValue());
-                result.add(rightColumn.getColumnBoundInfo().getOriginalTable().getValue());
-            }
-        }
-        return result;
-    }
-    
-    private boolean isJoinConditionExpression(final ExpressionSegment expression) {
-        if (!(expression instanceof BinaryOperationExpression)) {
-            return false;
-        }
-        BinaryOperationExpression binaryExpression = (BinaryOperationExpression) expression;
-        return binaryExpression.getLeft() instanceof ColumnSegment && binaryExpression.getRight() instanceof ColumnSegment && "=".equals(binaryExpression.getOperator());
     }
     
     @Override

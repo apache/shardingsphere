@@ -130,9 +130,9 @@ final class MCPSQLRecoveryPayloadFactory {
         result.put("statement_type", cause.getStatementType());
         List<Map<String, Object>> resourcesToRead = createMetadataIntrospectionResources(cause.getStatementType());
         result.put(MCPPayloadFieldNames.RESOURCES_TO_READ, resourcesToRead);
-        Map<String, Object> suggestedArguments = createMetadataSearchArguments(cause.getStatementType());
-        result.put("suggested_arguments", suggestedArguments);
-        result.put(MCPPayloadFieldNames.NEXT_ACTIONS, createMetadataIntrospectionNextActions(resourcesToRead, suggestedArguments));
+        Map<String, Object> suggestedArgs = createMetadataSearchArguments(cause.getStatementType());
+        result.put("suggested_arguments", suggestedArgs);
+        result.put(MCPPayloadFieldNames.NEXT_ACTIONS, createMetadataIntrospectionNextActions(resourcesToRead, suggestedArgs));
         return result;
     }
     
@@ -165,17 +165,19 @@ final class MCPSQLRecoveryPayloadFactory {
                 : Map.of("object_types", List.of("database"));
     }
     
-    private static List<Map<String, Object>> createMetadataIntrospectionNextActions(final List<Map<String, Object>> resourcesToRead, final Map<String, Object> suggestedArguments) {
+    private static List<Map<String, Object>> createMetadataIntrospectionNextActions(final List<Map<String, Object>> resourcesToRead, final Map<String, Object> suggestedArgs) {
         Map<String, Object> resource = resourcesToRead.getFirst();
         Map<String, Object> readResource = MCPNextActionUtils.readResource(String.valueOf(resource.get(MCPPayloadFieldNames.URI)), String.valueOf(resource.get(MCPPayloadFieldNames.REASON)));
-        if (List.of("storage_unit").equals(suggestedArguments.get("object_types"))) {
-            return MCPNextActionUtils.ordered(readResource,
+        if (List.of("storage_unit").equals(suggestedArgs.get("object_types"))) {
+            return MCPNextActionUtils.ordered(
+                    readResource,
                     MCPNextActionUtils.dependsOn(MCPNextActionUtils.callTool(CoreToolNames.SEARCH_METADATA,
-                            "Search storage units with an explicit database or query scope instead of executing metadata SQL.", suggestedArguments), 1));
+                            "Search storage units with an explicit database or query scope instead of executing metadata SQL.", suggestedArgs), 1));
         }
-        return MCPNextActionUtils.ordered(readResource,
+        return MCPNextActionUtils.ordered(
+                readResource,
                 MCPNextActionUtils.dependsOn(MCPNextActionUtils.callTool(CoreToolNames.SEARCH_METADATA,
-                        "Search metadata with an explicit database, schema, query, or object_types scope instead of executing metadata SQL.", suggestedArguments), 1));
+                        "Search metadata with an explicit database, schema, query, or object_types scope instead of executing metadata SQL.", suggestedArgs), 1));
     }
     
     private static Map<String, Object> createResourceHint(final String uri, final String resourceKind, final String reason) {

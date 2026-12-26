@@ -244,16 +244,24 @@ public final class OracleMetaDataLoader implements DialectMetaDataLoader {
             try (PreparedStatement preparedStatement = connection.prepareStatement(String.format(INDEX_COLUMN_META_DATA_SQL, Joiner.on(",").join(each)))) {
                 preparedStatement.setString(1, connection.getSchema());
                 ResultSet resultSet = preparedStatement.executeQuery();
-                while (resultSet.next()) {
-                    Collection<String> columns = indexColumnsMap.computeIfAbsent(resultSet.getString("INDEX_NAME"), key -> new LinkedList<>());
-                    columns.add(resultSet.getString("COLUMN_NAME"));
-                }
+                collectIndexColumnNames(resultSet, indexColumnsMap);
             }
         }
         for (Entry<String, Collection<IndexMetaData>> entry : tableIndexMetaDataMap.entrySet()) {
-            for (IndexMetaData each : entry.getValue()) {
-                Optional.ofNullable(indexColumnsMap.get(each.getName())).ifPresent(each::setColumns);
-            }
+            setIndexColumns(entry.getValue(), indexColumnsMap);
+        }
+    }
+    
+    private void collectIndexColumnNames(final ResultSet resultSet, final Map<String, Collection<String>> indexColumnsMap) throws SQLException {
+        while (resultSet.next()) {
+            Collection<String> columns = indexColumnsMap.computeIfAbsent(resultSet.getString("INDEX_NAME"), key -> new LinkedList<>());
+            columns.add(resultSet.getString("COLUMN_NAME"));
+        }
+    }
+    
+    private void setIndexColumns(final Collection<IndexMetaData> indexes, final Map<String, Collection<String>> indexColumnsMap) {
+        for (IndexMetaData each : indexes) {
+            Optional.ofNullable(indexColumnsMap.get(each.getName())).ifPresent(each::setColumns);
         }
     }
     

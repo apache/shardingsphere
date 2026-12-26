@@ -63,6 +63,9 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Base for DQL end-to-end tests.
+ */
 @Getter(AccessLevel.PROTECTED)
 public abstract class BaseDQLE2EIT implements SQLE2EIT {
     
@@ -121,6 +124,10 @@ public abstract class BaseDQLE2EIT implements SQLE2EIT {
         return null == result ? getFirstExpectedDataSource(expectedDataSourceMap.values()) : result;
     }
     
+    private DataSource getFirstExpectedDataSource(final Collection<DataSource> dataSources) {
+        return dataSources.isEmpty() ? null : dataSources.iterator().next();
+    }
+    
     private void fillDataOnlyOnce(final AssertionTestParameter testParam) {
         String cacheKey = testParam.getKey() + "-" + System.identityHashCode(getEnvironmentEngine().getActualDataSourceMap());
         if (FILLED_SUITES.contains(cacheKey)) {
@@ -137,10 +144,6 @@ public abstract class BaseDQLE2EIT implements SQLE2EIT {
                     getEnvironmentEngine().getExpectedDataSourceMap(), testParam.getDatabaseType()).fillData(Collections.emptyList());
             FILLED_SUITES.add(cacheKey);
         }
-    }
-    
-    private DataSource getFirstExpectedDataSource(final Collection<DataSource> dataSources) {
-        return dataSources.isEmpty() ? null : dataSources.iterator().next();
     }
     
     protected final void assertResultSet(final ResultSet actualResultSet, final ResultSet expectedResultSet, final AssertionTestParameter testParam) throws SQLException {
@@ -261,13 +264,13 @@ public abstract class BaseDQLE2EIT implements SQLE2EIT {
         }
     }
     
-    private String formatTimestamp(final Timestamp timestamp) {
-        return null == timestamp ? null : timestamp.toLocalDateTime().format(DateTimeFormatterFactory.getDatetimeFormatter());
-    }
-    
     private void assertObjectValue(final ResultSet actual, final int columnIndex, final String columnLabel, final String expected) throws SQLException {
         assertThat(String.valueOf(actual.getObject(columnIndex)).trim(), is(expected));
         assertThat(String.valueOf(actual.getObject(columnLabel)).trim(), is(expected));
+    }
+    
+    private String formatTimestamp(final Timestamp timestamp) {
+        return null == timestamp ? null : timestamp.toLocalDateTime().format(DateTimeFormatterFactory.getDatetimeFormatter());
     }
     
     /**

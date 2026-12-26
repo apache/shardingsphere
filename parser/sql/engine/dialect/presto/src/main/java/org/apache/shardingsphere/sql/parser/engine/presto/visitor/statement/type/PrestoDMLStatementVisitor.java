@@ -232,12 +232,7 @@ public final class PrestoDMLStatementVisitor extends PrestoStatementVisitor impl
     
     @Override
     public ASTNode visitQueryExpression(final QueryExpressionContext ctx) {
-        SelectStatement result;
-        if (null != ctx.queryExpressionBody()) {
-            result = (SelectStatement) visit(ctx.queryExpressionBody());
-        } else {
-            result = (SelectStatement) visit(ctx.queryExpressionParens());
-        }
+        SelectStatement result = null == ctx.queryExpressionBody() ? (SelectStatement) visit(ctx.queryExpressionParens()) : (SelectStatement) visit(ctx.queryExpressionBody());
         SelectStatement.SelectStatementBuilder selectStatementBuilder = createSelectStatementBuilder(result);
         if (null != ctx.orderByClause()) {
             selectStatementBuilder.orderBy((OrderBySegment) visit(ctx.orderByClause()));
@@ -281,15 +276,17 @@ public final class PrestoDMLStatementVisitor extends PrestoStatementVisitor impl
     }
     
     private CombineSegment createCombineSegment(final CombineClauseContext ctx, final SubquerySegment left) {
-        CombineType combineType;
-        if (null != ctx.EXCEPT()) {
-            combineType = CombineType.EXCEPT;
-        } else {
-            combineType = null == ctx.combineOption() || null == ctx.combineOption().ALL() ? CombineType.UNION : CombineType.UNION_ALL;
-        }
+        CombineType combineType = getCombineType(ctx);
         ParserRuleContext ruleContext = null == ctx.queryPrimary() ? ctx.queryExpressionParens() : ctx.queryPrimary();
         SubquerySegment right = new SubquerySegment(ruleContext.start.getStartIndex(), ruleContext.stop.getStopIndex(), (SelectStatement) visit(ruleContext), getOriginalText(ruleContext));
         return new CombineSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), left, combineType, right);
+    }
+    
+    private CombineType getCombineType(final CombineClauseContext ctx) {
+        if (null != ctx.EXCEPT()) {
+            return CombineType.EXCEPT;
+        }
+        return null == ctx.combineOption() || null == ctx.combineOption().ALL() ? CombineType.UNION : CombineType.UNION_ALL;
     }
     
     @Override
@@ -323,6 +320,15 @@ public final class PrestoDMLStatementVisitor extends PrestoStatementVisitor impl
             selectStatementBuilder.window((WindowSegment) visit(ctx.windowClause()));
         }
         return selectStatementBuilder.build();
+    }
+    
+    private boolean isDistinct(final QuerySpecificationContext ctx) {
+        for (SelectSpecificationContext each : ctx.selectSpecification()) {
+            if (((BooleanLiteralValue) visit(each)).getValue()) {
+                return true;
+            }
+        }
+        return false;
     }
     
     @Override
@@ -444,23 +450,6 @@ public final class PrestoDMLStatementVisitor extends PrestoStatementVisitor impl
                 : new ExpressionProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), getOriginalText(ctx));
     }
     
-    @Override
-    public ASTNode visitJsonFunction(final JsonFunctionContext ctx) {
-        JsonFunctionNameContext functionNameContext = ctx.jsonFunctionName();
-        String functionName;
-        if (null != functionNameContext) {
-            functionName = functionNameContext.getText();
-            for (ExprContext each : ctx.expr()) {
-                visit(each);
-            }
-        } else if (null != ctx.JSON_SEPARATOR()) {
-            functionName = ctx.JSON_SEPARATOR().getText();
-        } else {
-            functionName = ctx.JSON_UNQUOTED_SEPARATOR().getText();
-        }
-        return new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), functionName, getOriginalText(ctx));
-    }
-    
     private ASTNode createAggregationSegment(final AggregationFunctionContext ctx, final String aggregationType) {
         AggregationType type = AggregationType.valueOf(aggregationType.toUpperCase());
         String innerExpression = ctx.start.getInputStream().getText(new Interval(ctx.LP_().getSymbol().getStartIndex(), ctx.stop.getStopIndex()));
@@ -475,6 +464,14 @@ public final class PrestoDMLStatementVisitor extends PrestoStatementVisitor impl
         return result;
     }
     
+    private String getDistinctExpression(final AggregationFunctionContext ctx) {
+        StringBuilder result = new StringBuilder();
+        for (int i = 3; i < ctx.getChildCount() - 1; i++) {
+            result.append(ctx.getChild(i).getText());
+        }
+        return result.toString();
+    }
+    
     private Collection<ExpressionSegment> getExpressions(final AggregationFunctionContext ctx) {
         if (null == ctx.expr()) {
             return Collections.emptyList();
@@ -486,12 +483,19 @@ public final class PrestoDMLStatementVisitor extends PrestoStatementVisitor impl
         return result;
     }
     
-    private String getDistinctExpression(final AggregationFunctionContext ctx) {
-        StringBuilder result = new StringBuilder();
-        for (int i = 3; i < ctx.getChildCount() - 1; i++) {
-            result.append(ctx.getChild(i).getText());
+    @Override
+    public ASTNode visitJsonFunction(final JsonFunctionContext ctx) {
+        JsonFunctionNameContext functionNameContext = ctx.jsonFunctionName();
+        String functionName;
+        if (null != functionNameContext) {
+            functionName = functionNameContext.getText();
+            for (ExprContext each : ctx.expr()) {
+                visit(each);
+            }
+        } else {
+            functionName = null == ctx.JSON_SEPARATOR() ? ctx.JSON_UNQUOTED_SEPARATOR().getText() : ctx.JSON_SEPARATOR().getText();
         }
-        return result.toString();
+        return new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), functionName, getOriginalText(ctx));
     }
     
     @Override
@@ -774,37 +778,29 @@ public final class PrestoDMLStatementVisitor extends PrestoStatementVisitor impl
     
     @Override
     public ASTNode visitOrderByItem(final OrderByItemContext ctx) {
-        OrderDirection orderDirection;
-        if (null != ctx.direction()) {
-            orderDirection = null == ctx.direction().DESC() ? OrderDirection.ASC : OrderDirection.DESC;
-        } else {
-            orderDirection = OrderDirection.ASC;
-        }
+        OrderDirection orderDirection = null != ctx.direction() && null != ctx.direction().DESC() ? OrderDirection.DESC : OrderDirection.ASC;
         if (null != ctx.numberLiterals()) {
             return new IndexOrderByItemSegment(ctx.numberLiterals().getStart().getStartIndex(), ctx.numberLiterals().getStop().getStopIndex(),
                     SQLUtils.getExactlyNumber(ctx.numberLiterals().getText(), 10).intValue(), orderDirection, null);
         } else {
             ASTNode expr = visitExpr(ctx.expr());
-            if (expr instanceof ColumnSegment) {
-                return new ColumnOrderByItemSegment((ColumnSegment) expr, orderDirection, null);
-            } else {
-                return new ExpressionOrderByItemSegment(ctx.expr().getStart().getStartIndex(),
-                        ctx.expr().getStop().getStopIndex(), getOriginalText(ctx.expr()), orderDirection, null, (ExpressionSegment) expr);
-            }
+            return expr instanceof ColumnSegment
+                    ? new ColumnOrderByItemSegment((ColumnSegment) expr, orderDirection, null)
+                    : new ExpressionOrderByItemSegment(ctx.expr().getStart().getStartIndex(), ctx.expr().getStop().getStopIndex(), getOriginalText(ctx.expr()), orderDirection, null,
+                            (ExpressionSegment) expr);
         }
     }
     
     @Override
     public ASTNode visitInsert(final InsertContext ctx) {
         // TODO :FIXME, since there is no segment for insertValuesClause, InsertStatement is created by sub rule.
-        InsertStatement insertStatement;
-        if (null != ctx.insertValuesClause()) {
-            insertStatement = (InsertStatement) visit(ctx.insertValuesClause());
-        } else if (null != ctx.insertSelectClause()) {
-            insertStatement = (InsertStatement) visit(ctx.insertSelectClause());
-        } else {
-            insertStatement = InsertStatement.builder().databaseType(getDatabaseType()).setAssignment((SetAssignmentSegment) visit(ctx.setAssignmentsClause())).build();
+        ParserRuleContext insertClause = ctx.insertValuesClause();
+        if (null == insertClause) {
+            insertClause = ctx.insertSelectClause();
         }
+        InsertStatement insertStatement = null == insertClause
+                ? InsertStatement.builder().databaseType(getDatabaseType()).setAssignment((SetAssignmentSegment) visit(ctx.setAssignmentsClause())).build()
+                : (InsertStatement) visit(insertClause);
         InsertStatement result = InsertStatement.builder().databaseType(getDatabaseType()).table((SimpleTableSegment) visit(ctx.tableName()))
                 .insertColumns(insertStatement.getInsertColumns().orElse(null)).insertSelect(insertStatement.getInsertSelect().orElse(null))
                 .setAssignment(insertStatement.getSetAssignment().orElse(null))
@@ -827,11 +823,9 @@ public final class PrestoDMLStatementVisitor extends PrestoStatementVisitor impl
     public ASTNode visitInsertSelectClause(final InsertSelectClauseContext ctx) {
         InsertColumnsSegment insertColumns;
         if (null != ctx.LP_()) {
-            if (null != ctx.fields()) {
-                insertColumns = new InsertColumnsSegment(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex(), createInsertColumns(ctx.fields()));
-            } else {
-                insertColumns = new InsertColumnsSegment(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex(), Collections.emptyList());
-            }
+            FieldsContext fields = ctx.fields();
+            insertColumns = new InsertColumnsSegment(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex(),
+                    null == fields ? Collections.emptyList() : createInsertColumns(fields));
         } else {
             insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex() - 1, ctx.start.getStartIndex() - 1, Collections.emptyList());
         }
@@ -847,11 +841,9 @@ public final class PrestoDMLStatementVisitor extends PrestoStatementVisitor impl
     public ASTNode visitInsertValuesClause(final InsertValuesClauseContext ctx) {
         InsertColumnsSegment insertColumns;
         if (null != ctx.LP_()) {
-            if (null != ctx.fields()) {
-                insertColumns = new InsertColumnsSegment(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex(), createInsertColumns(ctx.fields()));
-            } else {
-                insertColumns = new InsertColumnsSegment(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex(), Collections.emptyList());
-            }
+            FieldsContext fields = ctx.fields();
+            insertColumns = new InsertColumnsSegment(ctx.LP_().getSymbol().getStartIndex(), ctx.RP_().getSymbol().getStopIndex(),
+                    null == fields ? Collections.emptyList() : createInsertColumns(fields));
         } else {
             insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex() - 1, ctx.start.getStartIndex() - 1, Collections.emptyList());
         }
@@ -936,11 +928,7 @@ public final class PrestoDMLStatementVisitor extends PrestoStatementVisitor impl
         ExprContext expr = ctx.expr();
         if (null != expr) {
             ASTNode result = visit(expr);
-            if (result instanceof ColumnSegment) {
-                return new CommonExpressionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.getText(), Collections.emptyList());
-            } else {
-                return result;
-            }
+            return result instanceof ColumnSegment ? new CommonExpressionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.getText(), Collections.emptyList()) : result;
         }
         return new CommonExpressionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.getText(), Collections.emptyList());
     }
@@ -1007,22 +995,11 @@ public final class PrestoDMLStatementVisitor extends PrestoStatementVisitor impl
             if (null != ctx.lockClauseList()) {
                 result = createSelectStatementBuilder(result).lock((LockSegment) visit(ctx.lockClauseList())).build();
             }
-        } else if (null != ctx.selectWithInto()) {
-            result = (SelectStatement) visit(ctx.selectWithInto());
         } else {
-            result = (SelectStatement) visit(ctx.getChild(0));
+            result = null == ctx.selectWithInto() ? (SelectStatement) visit(ctx.getChild(0)) : (SelectStatement) visit(ctx.selectWithInto());
         }
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
-    }
-    
-    private boolean isDistinct(final QuerySpecificationContext ctx) {
-        for (SelectSpecificationContext each : ctx.selectSpecification()) {
-            if (((BooleanLiteralValue) visit(each)).getValue()) {
-                return true;
-            }
-        }
-        return false;
     }
     
     @Override
@@ -1279,22 +1256,19 @@ public final class PrestoDMLStatementVisitor extends PrestoStatementVisitor impl
     private String getNaturalJoinType(final NaturalJoinTypeContext ctx) {
         if (null != ctx.LEFT()) {
             return JoinType.LEFT.name();
-        } else if (null != ctx.RIGHT()) {
-            return JoinType.RIGHT.name();
-        } else {
-            return JoinType.INNER.name();
         }
+        return null == ctx.RIGHT() ? JoinType.INNER.name() : JoinType.RIGHT.name();
     }
     
-    private JoinTableSegment visitJoinSpecification(final JoinSpecificationContext ctx, final JoinTableSegment result) {
+    private JoinTableSegment visitJoinSpecification(final JoinSpecificationContext ctx, final JoinTableSegment joinTable) {
         if (null != ctx.expr()) {
             ExpressionSegment condition = (ExpressionSegment) visit(ctx.expr());
-            result.setCondition(condition);
+            joinTable.setCondition(condition);
         }
         if (null != ctx.USING()) {
-            result.setUsing(ctx.columnNames().columnName().stream().map(each -> (ColumnSegment) visit(each)).collect(Collectors.toList()));
+            joinTable.setUsing(ctx.columnNames().columnName().stream().map(each -> (ColumnSegment) visit(each)).collect(Collectors.toList()));
         }
-        return result;
+        return joinTable;
     }
     
     @Override

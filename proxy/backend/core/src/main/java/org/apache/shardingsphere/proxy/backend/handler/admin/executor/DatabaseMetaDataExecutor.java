@@ -111,22 +111,26 @@ public class DatabaseMetaDataExecutor implements DatabaseAdminQueryExecutor {
     private void handleResultSet(final ShardingSphereDatabase database, final ResultSet resultSet) throws SQLException {
         ResultSetMetaData resultSetMetaData = resultSet.getMetaData();
         while (resultSet.next()) {
-            int columnCount = resultSetMetaData.getColumnCount();
-            Map<String, Object> rowMap = new LinkedHashMap<>(columnCount, 1F);
-            Map<String, String> aliasMap = new LinkedHashMap<>(columnCount, 1F);
-            for (int i = 1; i < columnCount + 1; i++) {
-                aliasMap.put(resultSetMetaData.getColumnName(i), resultSetMetaData.getColumnLabel(i));
-                rowMap.put(resultSetMetaData.getColumnLabel(i), resultSet.getString(i));
-            }
-            preProcess(database, rowMap, aliasMap);
-            if (!rowMap.isEmpty()) {
-                rows.add(rowMap);
-            }
+            handleRow(database, resultSet, resultSetMetaData);
         }
         if (rows.isEmpty()) {
             for (int i = 1; i < resultSetMetaData.getColumnCount() + 1; i++) {
                 labels.add(resultSetMetaData.getColumnLabel(i));
             }
+        }
+    }
+    
+    private void handleRow(final ShardingSphereDatabase database, final ResultSet resultSet, final ResultSetMetaData resultSetMetaData) throws SQLException {
+        int columnCount = resultSetMetaData.getColumnCount();
+        Map<String, Object> rowMap = new LinkedHashMap<>(columnCount, 1F);
+        Map<String, String> aliasMap = new LinkedHashMap<>(columnCount, 1F);
+        for (int i = 1; i < columnCount + 1; i++) {
+            aliasMap.put(resultSetMetaData.getColumnName(i), resultSetMetaData.getColumnLabel(i));
+            rowMap.put(resultSetMetaData.getColumnLabel(i), resultSet.getString(i));
+        }
+        preProcess(database, rowMap, aliasMap);
+        if (!rowMap.isEmpty()) {
+            rows.add(rowMap);
         }
     }
     

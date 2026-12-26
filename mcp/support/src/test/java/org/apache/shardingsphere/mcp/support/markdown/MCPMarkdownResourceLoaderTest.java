@@ -18,7 +18,7 @@
 package org.apache.shardingsphere.mcp.support.markdown;
 
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
@@ -85,7 +85,7 @@ class MCPMarkdownResourceLoaderTest {
         }
     }
     
-    @AllArgsConstructor(access = AccessLevel.PRIVATE)
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     private static final class FixtureResourceClassLoader extends ClassLoader {
         
         private final String resourceName;

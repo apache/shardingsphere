@@ -110,9 +110,15 @@ public final class WorkflowSecretReferenceUtils {
             return result;
         }
         for (Entry<String, Map<String, SecretReferenceValue>> entry : request.getSecretReferences().entrySet()) {
-            for (String each : entry.getValue().keySet()) {
-                result = result.replace(SecretReferenceValue.createPlaceholder(entry.getKey(), each), SecretReferenceValue.createManualPlaceholder(entry.getKey(), each));
-            }
+            result = replaceSecretPlaceholders(result, entry.getKey(), entry.getValue());
+        }
+        return result;
+    }
+    
+    private static String replaceSecretPlaceholders(final String sql, final String algorithmRole, final Map<String, SecretReferenceValue> references) {
+        String result = sql;
+        for (String each : references.keySet()) {
+            result = result.replace(SecretReferenceValue.createPlaceholder(algorithmRole, each), SecretReferenceValue.createManualPlaceholder(algorithmRole, each));
         }
         return result;
     }

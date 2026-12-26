@@ -76,17 +76,17 @@ public final class MCPResourceDescriptorValidator {
             ShardingSpherePreconditions.checkState(registeredTemplateVariables.add(each),
                     () -> new IllegalStateException(String.format("Duplicate URI template variable `%s` in resource descriptor `%s`.", each, descriptor.getUriTemplate())));
         }
-        Map<String, MCPUriVariableDescriptor> declaredParameters = new LinkedHashMap<>(uriVariables.size(), 1F);
+        Map<String, MCPUriVariableDescriptor> declaredParams = new LinkedHashMap<>(uriVariables.size(), 1F);
         for (MCPUriVariableDescriptor each : uriVariables) {
             ShardingSpherePreconditions.checkState(each.isRequired(), () -> new IllegalStateException(
                     String.format("Resource parameter `%s.%s` must be required because URI template variables are required.", descriptor.getUriTemplate(), each.getName())));
-            ShardingSpherePreconditions.checkState(registeredTemplateVariables.contains(each.getName()),
+            ShardingSpherePreconditions.checkContains(registeredTemplateVariables, each.getName(),
                     () -> new IllegalStateException(String.format("Resource descriptor `%s` declares non-template parameter `%s`.", descriptor.getUriTemplate(), each.getName())));
-            ShardingSpherePreconditions.checkState(null == declaredParameters.putIfAbsent(each.getName(), each),
+            ShardingSpherePreconditions.checkState(null == declaredParams.putIfAbsent(each.getName(), each),
                     () -> new IllegalStateException(String.format("Duplicate MCP resource parameter `%s.%s`.", descriptor.getUriTemplate(), each.getName())));
         }
         for (String each : templateVariables) {
-            ShardingSpherePreconditions.checkState(declaredParameters.containsKey(each),
+            ShardingSpherePreconditions.checkContainsKey(declaredParams, each,
                     () -> new IllegalStateException(String.format("Resource descriptor `%s` must describe URI template variable `%s`.", descriptor.getUriTemplate(), each)));
         }
     }

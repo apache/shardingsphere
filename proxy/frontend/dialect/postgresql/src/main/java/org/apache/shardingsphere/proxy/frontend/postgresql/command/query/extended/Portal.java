@@ -172,10 +172,8 @@ public final class Portal {
         result.add(new PostgreSQLCommandCompletePacket("SET", 0L));
         for (VariableAssignSegment each : sqlStatement.getVariableAssigns()) {
             String variableName = each.getVariable().getVariable();
-            String variableValue;
-            if (isClientEncodingVariable(variableName)) {
-                variableValue = UTF8;
-            } else {
+            String variableValue = UTF8;
+            if (!isClientEncodingVariable(variableName)) {
                 variableValue = null == each.getAssignValue() ? null : QuoteCharacter.unwrapText(each.getAssignValue());
             }
             result.add(new PostgreSQLParameterStatusPacket(variableName, variableValue));

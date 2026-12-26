@@ -18,8 +18,8 @@
 package org.apache.shardingsphere.mcp.support.database.tool.result;
 
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.mcp.support.database.capability.SupportedMCPStatement;
 
 import java.util.List;
@@ -27,7 +27,7 @@ import java.util.List;
 /**
  * SQL execution result.
  */
-@AllArgsConstructor(access = AccessLevel.PRIVATE)
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 @Getter
 public final class SQLExecutionResult {
     

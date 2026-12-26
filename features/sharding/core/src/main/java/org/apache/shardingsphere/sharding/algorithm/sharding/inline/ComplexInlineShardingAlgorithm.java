@@ -97,11 +97,7 @@ public final class ComplexInlineShardingAlgorithm implements ComplexKeysSharding
         Collection<Map<String, Comparable<?>>> result = new LinkedList<>();
         for (Entry<String, Collection<Comparable<?>>> entry : columnNameAndShardingValuesMap.entrySet()) {
             if (result.isEmpty()) {
-                for (Comparable<?> each : entry.getValue()) {
-                    Map<String, Comparable<?>> item = new HashMap<>();
-                    item.put(entry.getKey(), each);
-                    result.add(item);
-                }
+                appendInitialValues(result, entry.getKey(), entry.getValue());
             } else {
                 result = flatten(result, entry.getKey(), entry.getValue());
             }
@@ -113,14 +109,27 @@ public final class ComplexInlineShardingAlgorithm implements ComplexKeysSharding
                                                            final String columnName, final Collection<Comparable<?>> shardingValues) {
         Collection<Map<String, Comparable<?>>> result = new LinkedList<>();
         for (Map<String, Comparable<?>> each : columnNameAndShardingValueMaps) {
-            for (Comparable<?> value : shardingValues) {
-                Map<String, Comparable<?>> item = new HashMap<>();
-                item.put(columnName, value);
-                item.putAll(each);
-                result.add(item);
-            }
+            appendCombinations(result, each, columnName, shardingValues);
         }
         return result;
+    }
+    
+    private void appendInitialValues(final Collection<Map<String, Comparable<?>>> combinations, final String columnName, final Collection<Comparable<?>> shardingValues) {
+        for (Comparable<?> each : shardingValues) {
+            Map<String, Comparable<?>> item = new HashMap<>();
+            item.put(columnName, each);
+            combinations.add(item);
+        }
+    }
+    
+    private void appendCombinations(final Collection<Map<String, Comparable<?>>> combinations, final Map<String, Comparable<?>> values, final String columnName,
+                                    final Collection<Comparable<?>> shardingValues) {
+        for (Comparable<?> each : shardingValues) {
+            Map<String, Comparable<?>> item = new HashMap<>();
+            item.put(columnName, each);
+            item.putAll(values);
+            combinations.add(item);
+        }
     }
     
     @Override

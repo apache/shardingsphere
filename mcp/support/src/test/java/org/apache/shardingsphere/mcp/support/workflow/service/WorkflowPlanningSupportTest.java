@@ -78,33 +78,46 @@ class WorkflowPlanningSupportTest {
         assertThat(actual.getInferredValues().containsKey(WorkflowFieldNames.OPERATION_TYPE), is(expectedInferred));
     }
     
-    @ParameterizedTest(name = "{0}")
-    @CsvSource({
-            "explicit operation, drop, '', drop, false",
-            "fixed default with natural-language intent, '', 'remove unused algorithms', drop, true"
-    })
-    void assertCreateFixedOperationIntent(final String name, final String operationType, final String naturalLanguageIntent, final String expectedOperationType, final boolean expectedInferred) {
+    @Test
+    void assertCreateFixedOperationIntentWithExplicitOperation() {
         WorkflowRequest request = new WorkflowRequest();
-        request.setOperationType(operationType);
-        request.setNaturalLanguageIntent(naturalLanguageIntent);
+        request.setOperationType(WorkflowLifecycle.OPERATION_DROP);
         ClarifiedIntent actual = planningSupport.createFixedOperationIntent(request, WorkflowLifecycle.OPERATION_DROP);
-        assertThat(actual.getOperationType(), is(expectedOperationType));
-        assertThat(actual.getInferredValues().containsKey(WorkflowFieldNames.OPERATION_TYPE), is(expectedInferred));
+        assertThat(actual.getOperationType(), is("drop"));
+        assertFalse(actual.getInferredValues().containsKey(WorkflowFieldNames.OPERATION_TYPE));
     }
     
-    @ParameterizedTest(name = "{0}")
-    @CsvSource({
-            "failed planning, failed, failed",
-            "clarifying planning, clarifying, clarifying"
-    })
-    void assertPersistPlanningInterruption(final String name, final String status, final String expectedCurrentStep) {
-        WorkflowContextSnapshot snapshot = new WorkflowContextSnapshot();
-        snapshot.setPlanId("plan-1");
-        snapshot.setStatus(status);
-        snapshot.setInteractionPlan(new InteractionPlan());
+    @Test
+    void assertCreateFixedOperationIntentWithNaturalLanguageIntent() {
+        WorkflowRequest request = new WorkflowRequest();
+        request.setNaturalLanguageIntent("remove unused algorithms");
+        ClarifiedIntent actual = planningSupport.createFixedOperationIntent(request, WorkflowLifecycle.OPERATION_DROP);
+        assertThat(actual.getOperationType(), is("drop"));
+        assertTrue(actual.getInferredValues().containsKey(WorkflowFieldNames.OPERATION_TYPE));
+    }
+    
+    @Test
+    void assertPersistPlanningInterruptionWithFailedStatus() {
+        WorkflowContextSnapshot snapshot = createInterruptedSnapshot("failed");
         WorkflowContextSnapshot actual = planningSupport.persistPlanningInterruption(new TestWorkflowSessionContext(), snapshot);
-        assertThat(actual.getStatus(), is(status));
-        assertThat(actual.getInteractionPlan().getCurrentStep(), is(expectedCurrentStep));
+        assertThat(actual.getStatus(), is("failed"));
+        assertThat(actual.getInteractionPlan().getCurrentStep(), is("failed"));
+    }
+    
+    private WorkflowContextSnapshot createInterruptedSnapshot(final String status) {
+        WorkflowContextSnapshot result = new WorkflowContextSnapshot();
+        result.setPlanId("plan-1");
+        result.setStatus(status);
+        result.setInteractionPlan(new InteractionPlan());
+        return result;
+    }
+    
+    @Test
+    void assertPersistPlanningInterruptionWithClarifyingStatus() {
+        WorkflowContextSnapshot snapshot = createInterruptedSnapshot("clarifying");
+        WorkflowContextSnapshot actual = planningSupport.persistPlanningInterruption(new TestWorkflowSessionContext(), snapshot);
+        assertThat(actual.getStatus(), is("clarifying"));
+        assertThat(actual.getInteractionPlan().getCurrentStep(), is("clarifying"));
     }
     
     @Test

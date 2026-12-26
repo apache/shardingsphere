@@ -97,6 +97,11 @@ class PostgreSQLPacketCodecEngineTest {
         assertThat(getStartupPhase(codecEngine), is(expectedStartupPhase));
     }
     
+    @SneakyThrows(ReflectiveOperationException.class)
+    private boolean getStartupPhase(final PostgreSQLPacketCodecEngine codecEngine) {
+        return (boolean) Plugins.getMemberAccessor().get(PostgreSQLPacketCodecEngine.class.getDeclaredField("startupPhase"), codecEngine);
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("decodeWithoutPendingMessagesCases")
     void assertDecodeWithoutPendingMessages(final String name, final char commandType) {
@@ -150,13 +155,6 @@ class PostgreSQLPacketCodecEngineTest {
         }
     }
     
-    @Test
-    void assertCreatePacketPayload() {
-        PostgreSQLPacketCodecEngine codecEngine = new PostgreSQLPacketCodecEngine();
-        ByteBuf message = Unpooled.buffer();
-        assertThat(codecEngine.createPacketPayload(message, StandardCharsets.UTF_8).getByteBuf(), is(message));
-    }
-    
     private DatabasePacket createPacket(final boolean identifierPacket) {
         if (identifierPacket) {
             PostgreSQLIdentifierPacket result = mock(PostgreSQLIdentifierPacket.class);
@@ -166,14 +164,16 @@ class PostgreSQLPacketCodecEngineTest {
         return mock(DatabasePacket.class);
     }
     
-    @SneakyThrows(ReflectiveOperationException.class)
-    private void setStartupPhase(final PostgreSQLPacketCodecEngine codecEngine, final boolean startupPhase) {
-        Plugins.getMemberAccessor().set(PostgreSQLPacketCodecEngine.class.getDeclaredField("startupPhase"), codecEngine, startupPhase);
+    @Test
+    void assertCreatePacketPayload() {
+        PostgreSQLPacketCodecEngine codecEngine = new PostgreSQLPacketCodecEngine();
+        ByteBuf message = Unpooled.buffer();
+        assertThat(codecEngine.createPacketPayload(message, StandardCharsets.UTF_8).getByteBuf(), is(message));
     }
     
     @SneakyThrows(ReflectiveOperationException.class)
-    private boolean getStartupPhase(final PostgreSQLPacketCodecEngine codecEngine) {
-        return (boolean) Plugins.getMemberAccessor().get(PostgreSQLPacketCodecEngine.class.getDeclaredField("startupPhase"), codecEngine);
+    private void setStartupPhase(final PostgreSQLPacketCodecEngine codecEngine, final boolean startupPhase) {
+        Plugins.getMemberAccessor().set(PostgreSQLPacketCodecEngine.class.getDeclaredField("startupPhase"), codecEngine, startupPhase);
     }
     
     @SuppressWarnings("unchecked")

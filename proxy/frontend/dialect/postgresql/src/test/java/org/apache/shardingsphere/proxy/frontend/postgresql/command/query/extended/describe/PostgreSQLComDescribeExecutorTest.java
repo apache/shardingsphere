@@ -816,6 +816,16 @@ class PostgreSQLComDescribeExecutorTest {
         when(connectionSession.getDatabaseConnectionManager()).thenReturn(databaseConnectionManager);
     }
     
+    private ResultSetMetaData prepareResultSetMetaData() throws SQLException {
+        ResultSetMetaData result = mock(ResultSetMetaData.class);
+        when(result.getColumnCount()).thenReturn(4);
+        when(result.getColumnName(anyInt())).thenReturn("id", "k", "c", "pad");
+        when(result.getColumnType(anyInt())).thenReturn(Types.INTEGER, Types.INTEGER, Types.CHAR, Types.CHAR);
+        when(result.getColumnDisplaySize(anyInt())).thenReturn(11, 11, 60, 120);
+        when(result.getColumnTypeName(anyInt())).thenReturn("int4", "int4", "char", "char");
+        return result;
+    }
+    
     private void prepareJDBCBackendConnectionWithNullMetaData(final String sql) throws SQLException {
         ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
         Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
@@ -864,16 +874,6 @@ class PostgreSQLComDescribeExecutorTest {
         ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
         when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any(ConnectionMode.class))).thenReturn(Collections.singletonList(connection));
         when(connectionSession.getDatabaseConnectionManager()).thenReturn(databaseConnectionManager);
-    }
-    
-    private ResultSetMetaData prepareResultSetMetaData() throws SQLException {
-        ResultSetMetaData result = mock(ResultSetMetaData.class);
-        when(result.getColumnCount()).thenReturn(4);
-        when(result.getColumnName(anyInt())).thenReturn("id", "k", "c", "pad");
-        when(result.getColumnType(anyInt())).thenReturn(Types.INTEGER, Types.INTEGER, Types.CHAR, Types.CHAR);
-        when(result.getColumnDisplaySize(anyInt())).thenReturn(11, 11, 60, 120);
-        when(result.getColumnTypeName(anyInt())).thenReturn("int4", "int4", "char", "char");
-        return result;
     }
     
     private ResultSetMetaData prepareResultSetMetaDataForSingleColumn() throws SQLException {

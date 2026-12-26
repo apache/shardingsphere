@@ -153,9 +153,13 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
     
     private void executeAddBatch(final ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext) throws SQLException {
         for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
-            for (JDBCExecutionUnit unit : each.getInputs()) {
-                unit.getStorageResource().addBatch(unit.getExecutionUnit().getSqlUnit().getSql());
-            }
+            addBatch(each);
+        }
+    }
+    
+    private void addBatch(final ExecutionGroup<JDBCExecutionUnit> group) throws SQLException {
+        for (JDBCExecutionUnit each : group.getInputs()) {
+            each.getStorageResource().addBatch(each.getExecutionUnit().getSqlUnit().getSql());
         }
     }
     

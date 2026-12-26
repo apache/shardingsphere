@@ -52,7 +52,7 @@ public final class MCPPromptDescriptorValidator {
         Map<String, MCPPromptTemplateBinding> bindings = templateBindings.stream().collect(Collectors.toMap(MCPPromptTemplateBinding::getPromptName, each -> each));
         for (MCPPromptDescriptor each : descriptors) {
             MCPPromptTemplateBinding binding = bindings.get(each.getName());
-            ShardingSpherePreconditions.checkState(null != binding, () -> new IllegalStateException(String.format("Prompt `%s` must declare an internal template binding.", each.getName())));
+            ShardingSpherePreconditions.checkNotNull(binding, () -> new IllegalStateException(String.format("Prompt `%s` must declare an internal template binding.", each.getName())));
             ShardingSpherePreconditions.checkState(null == registered.putIfAbsent(each.getName(), each),
                     () -> new IllegalStateException(String.format("Duplicate MCP prompt descriptor `%s`.", each.getName())));
             validatePromptTemplate(each, binding);
@@ -62,13 +62,13 @@ public final class MCPPromptDescriptorValidator {
     private static void validatePromptTemplate(final MCPPromptDescriptor descriptor, final MCPPromptTemplateBinding binding) {
         String template = MCPPromptTemplateLoader.load(binding.getTemplateResource());
         validateNoUnsupportedModelFacingPlaceholders(binding, template);
-        Set<String> declaredArguments = descriptor.getArguments().stream().map(MCPPromptArgumentDescriptor::getName).collect(Collectors.toSet());
-        Set<String> renderedArguments = MCPPromptTemplateLoader.extractPlaceholders(template);
-        for (String each : renderedArguments) {
-            ShardingSpherePreconditions.checkState(declaredArguments.contains(each),
+        Set<String> declaredArgs = descriptor.getArguments().stream().map(MCPPromptArgumentDescriptor::getName).collect(Collectors.toSet());
+        Set<String> renderedArgs = MCPPromptTemplateLoader.extractPlaceholders(template);
+        for (String each : renderedArgs) {
+            ShardingSpherePreconditions.checkContains(declaredArgs, each,
                     () -> new IllegalStateException(String.format("Prompt template `%s` has undeclared placeholder `%s`.", binding.getTemplateResource(), each)));
         }
-        validateDeclaredPromptArgumentsRendered(descriptor, binding, declaredArguments, renderedArguments);
+        validateDeclaredPromptArgumentsRendered(descriptor, binding, declaredArgs, renderedArgs);
     }
     
     private static void validateNoUnsupportedModelFacingPlaceholders(final MCPPromptTemplateBinding binding, final String template) {
@@ -102,13 +102,13 @@ public final class MCPPromptDescriptorValidator {
         return 0;
     }
     
-    private static void validateDeclaredPromptArgumentsRendered(final MCPPromptDescriptor descriptor, final MCPPromptTemplateBinding binding,
-                                                                final Set<String> declaredArguments, final Set<String> renderedArguments) {
-        Set<String> clientFormOnlyArguments = getClientFormOnlyArguments(descriptor);
-        for (String each : declaredArguments) {
-            ShardingSpherePreconditions.checkState(renderedArguments.contains(each) || clientFormOnlyArguments.contains(each),
-                    () -> new IllegalStateException(String.format("Prompt `%s` declares argument `%s` but template `%s` does not render it.",
-                            descriptor.getName(), each, binding.getTemplateResource())));
+    private static void validateDeclaredPromptArgumentsRendered(final MCPPromptDescriptor descriptor, final MCPPromptTemplateBinding binding, final Set<String> declaredArgs,
+                                                                final Set<String> renderedArgs) {
+        Set<String> clientFormOnlyArgs = getClientFormOnlyArguments(descriptor);
+        for (String each : declaredArgs) {
+            ShardingSpherePreconditions.checkState(renderedArgs.contains(each) || clientFormOnlyArgs.contains(each),
+                    () -> new IllegalStateException(String.format("Prompt `%s` declares argument `%s` but template `%s` does not render it.", descriptor.getName(), each,
+                            binding.getTemplateResource())));
         }
     }
     

@@ -181,8 +181,7 @@ public final class MCPRegistryMetadataCommand {
         }
         Map<String, Object> transport = asMap(packageMetadata.get("transport"), "MCP Registry package transport must be an object.");
         String transportType = String.valueOf(transport.get("type"));
-        ShardingSpherePreconditions.checkState(SUPPORTED_TRANSPORTS.contains(transportType),
-                () -> new IllegalArgumentException("MCP Registry package transport type must be stdio or streamable-http."));
+        ShardingSpherePreconditions.checkContains(SUPPORTED_TRANSPORTS, transportType, () -> new IllegalArgumentException("MCP Registry package transport type must be stdio or streamable-http."));
         if ("streamable-http".equals(transportType)) {
             validateHttpUrl(transport.get("url"));
             validateStreamableHttpRuntime(packageMetadata);
@@ -195,10 +194,10 @@ public final class MCPRegistryMetadataCommand {
     private static void validateStreamableHttpRuntime(final Map<String, Object> packageMetadata) {
         ShardingSpherePreconditions.checkState(STREAMABLE_HTTP_RUNTIME_HINT.equals(packageMetadata.get("runtimeHint")),
                 () -> new IllegalArgumentException("streamable-http OCI package runtimeHint must be docker."));
-        Object runtimeArguments = packageMetadata.get("runtimeArguments");
-        ShardingSpherePreconditions.checkState(runtimeArguments instanceof List<?> && 1 == ((List<?>) runtimeArguments).size(),
+        Object runtimeArgs = packageMetadata.get("runtimeArguments");
+        ShardingSpherePreconditions.checkState(runtimeArgs instanceof List<?> && 1 == ((List<?>) runtimeArgs).size(),
                 () -> new IllegalArgumentException("streamable-http OCI package must define one Docker port runtime argument."));
-        Map<String, Object> portArgument = asMap(((List<?>) runtimeArguments).get(0), "streamable-http OCI package runtime argument must be an object.");
+        Map<String, Object> portArgument = asMap(((List<?>) runtimeArgs).get(0), "streamable-http OCI package runtime argument must be an object.");
         ShardingSpherePreconditions.checkState("named".equals(portArgument.get("type")) && "-p".equals(portArgument.get("name")) && STREAMABLE_HTTP_PORT_ARGUMENT.equals(portArgument.get("value")),
                 () -> new IllegalArgumentException("streamable-http OCI package must expose Docker port 18088 on 127.0.0.1."));
     }

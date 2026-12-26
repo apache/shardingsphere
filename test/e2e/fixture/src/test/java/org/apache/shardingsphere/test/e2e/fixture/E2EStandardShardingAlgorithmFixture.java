@@ -25,6 +25,9 @@ import java.math.BigInteger;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 
+/**
+ * End-to-end standard sharding algorithm fixture.
+ */
 public final class E2EStandardShardingAlgorithmFixture implements StandardShardingAlgorithm<Comparable<?>> {
     
     @Override
@@ -49,13 +52,17 @@ public final class E2EStandardShardingAlgorithmFixture implements StandardShardi
             return availableTargetNames;
         }
         for (int i = begin; i <= range; i += 1) {
-            for (String each : availableTargetNames) {
-                if (each.endsWith(String.valueOf(i))) {
-                    result.add(each);
-                }
-            }
+            addMatchingTargets(availableTargetNames, i, result);
         }
         return result;
+    }
+    
+    private void addMatchingTargets(final Collection<String> availableTargetNames, final int value, final Collection<String> matches) {
+        for (String each : availableTargetNames) {
+            if (each.endsWith(String.valueOf(value))) {
+                matches.add(each);
+            }
+        }
     }
     
     @Override

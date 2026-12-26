@@ -43,15 +43,9 @@ public final class DistSQLStringEscapeDecoder {
                 result.append(value.charAt(index++));
                 continue;
             }
-            int backslashEndIndex = index;
-            while (backslashEndIndex < value.length() && '\\' == value.charAt(backslashEndIndex)) {
-                backslashEndIndex++;
-            }
+            int backslashEndIndex = findBackslashEnd(value, index);
             int backslashCount = backslashEndIndex - index;
-            int backslashPairCount = backslashCount / 2;
-            while (backslashPairCount-- > 0) {
-                result.append('\\');
-            }
+            appendBackslashPairs(backslashCount, result);
             if (0 != backslashCount % 2) {
                 if (backslashEndIndex < value.length() && appendStandardEscape(value.charAt(backslashEndIndex), result)) {
                     backslashEndIndex++;
@@ -64,29 +58,44 @@ public final class DistSQLStringEscapeDecoder {
         return result.toString();
     }
     
-    private static boolean appendStandardEscape(final char value, final StringBuilder result) {
+    private static int findBackslashEnd(final String value, final int index) {
+        int result = index;
+        while (result < value.length() && '\\' == value.charAt(result)) {
+            result++;
+        }
+        return result;
+    }
+    
+    private static void appendBackslashPairs(final int backslashCount, final StringBuilder decoded) {
+        int backslashPairCount = backslashCount / 2;
+        while (backslashPairCount-- > 0) {
+            decoded.append('\\');
+        }
+    }
+    
+    private static boolean appendStandardEscape(final char value, final StringBuilder builder) {
         switch (value) {
             case 'b':
-                result.append('\b');
+                builder.append('\b');
                 break;
             case 't':
-                result.append('\t');
+                builder.append('\t');
                 break;
             case 'n':
-                result.append('\n');
+                builder.append('\n');
                 break;
             case 'f':
-                result.append('\f');
+                builder.append('\f');
                 break;
             case 'r':
-                result.append('\r');
+                builder.append('\r');
                 break;
             case 's':
-                result.append(' ');
+                builder.append(' ');
                 break;
             case '"':
             case '\'':
-                result.append(value);
+                builder.append(value);
                 break;
             default:
                 return false;

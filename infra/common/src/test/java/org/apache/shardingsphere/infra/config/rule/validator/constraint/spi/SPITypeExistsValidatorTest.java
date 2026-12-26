@@ -363,6 +363,9 @@ class SPITypeExistsValidatorTest {
         private final Map<String, ?> providers;
     }
     
+    /**
+     * SPI configuration.
+     */
     @RequiredArgsConstructor
     @Getter
     public static final class SPIConfiguration {
@@ -370,6 +373,9 @@ class SPITypeExistsValidatorTest {
         private final String type;
     }
     
+    /**
+     * Object SPI configuration.
+     */
     @RequiredArgsConstructor
     @Getter
     public static final class ObjectSPIConfiguration {
@@ -383,6 +389,9 @@ class SPITypeExistsValidatorTest {
         private final String type = "FIXTURE";
     }
     
+    /**
+     * Throwing SPI configuration.
+     */
     public static final class ThrowingSPIConfiguration {
         
         public String getType() {

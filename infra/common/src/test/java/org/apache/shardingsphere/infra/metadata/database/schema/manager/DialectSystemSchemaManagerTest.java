@@ -90,11 +90,6 @@ class DialectSystemSchemaManagerTest {
         assertThat(actual.get(0).trim(), is("resource-content"));
     }
     
-    @Test
-    void assertEmptyInputStreamListForAbsentResource() {
-        assertThat(new DialectSystemSchemaManager().getAllInputStreams("absent"), is(Collections.emptyList()));
-    }
-    
     @SneakyThrows(IOException.class)
     private String readString(final InputStream inputStream) {
         try (InputStream in = inputStream; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -105,5 +100,10 @@ class DialectSystemSchemaManagerTest {
             }
             return new String(out.toByteArray(), StandardCharsets.UTF_8);
         }
+    }
+    
+    @Test
+    void assertEmptyInputStreamListForAbsentResource() {
+        assertThat(new DialectSystemSchemaManager().getAllInputStreams("absent"), is(Collections.emptyList()));
     }
 }

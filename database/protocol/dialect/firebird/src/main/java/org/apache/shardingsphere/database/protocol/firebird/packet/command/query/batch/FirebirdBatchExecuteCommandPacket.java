@@ -21,6 +21,9 @@ import lombok.Getter;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 
+/**
+ * Firebird batch execution command packet.
+ */
 @Getter
 public class FirebirdBatchExecuteCommandPacket extends FirebirdCommandPacket {
     

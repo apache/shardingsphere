@@ -97,17 +97,19 @@ class JakartaNamespaceTransformationIT {
     
     private static int indexOf(final byte[] haystack, final byte[] needle, final int from) {
         for (int i = from; i <= haystack.length - needle.length; i++) {
-            boolean match = true;
-            for (int j = 0; j < needle.length; j++) {
-                if (haystack[i + j] != needle[j]) {
-                    match = false;
-                    break;
-                }
-            }
-            if (match) {
+            if (matchesAt(haystack, needle, i)) {
                 return i;
             }
         }
         return -1;
+    }
+    
+    private static boolean matchesAt(final byte[] haystack, final byte[] needle, final int offset) {
+        for (int j = 0; j < needle.length; j++) {
+            if (haystack[offset + j] != needle[j]) {
+                return false;
+            }
+        }
+        return true;
     }
 }

@@ -80,7 +80,7 @@ public final class MCPToolDescriptorValidationUtils {
         ShardingSpherePreconditions.checkState(required instanceof Collection,
                 () -> new IllegalStateException(String.format("Tool `%s` outputSchema must declare required workflow fields.", descriptor.getName())));
         for (String each : REQUIRED_WORKFLOW_PLAN_SCHEMA_FIELDS) {
-            ShardingSpherePreconditions.checkState(((Collection<?>) required).contains(each),
+            ShardingSpherePreconditions.checkContains((Collection<?>) required, each,
                     () -> new IllegalStateException(String.format("Tool `%s` outputSchema must require `%s`.", descriptor.getName(), each)));
         }
     }
@@ -92,11 +92,10 @@ public final class MCPToolDescriptorValidationUtils {
      * @param requiredFields required fields
      */
     public static void validateRequiredOutputFields(final MCPToolDescriptor descriptor, final Collection<String> requiredFields) {
-        Map<?, ?> properties = (Map<?, ?>) descriptor.getOutputSchema().get("properties");
+        Map<?, ?> props = (Map<?, ?>) descriptor.getOutputSchema().get("properties");
         for (String each : requiredFields) {
-            ShardingSpherePreconditions.checkState(properties.containsKey(each),
-                    () -> new IllegalStateException(String.format("Tool `%s` outputSchema must declare `%s`.", descriptor.getName(), each)));
-            Object property = properties.get(each);
+            ShardingSpherePreconditions.checkContainsKey(props, each, () -> new IllegalStateException(String.format("Tool `%s` outputSchema must declare `%s`.", descriptor.getName(), each)));
+            Object property = props.get(each);
             ShardingSpherePreconditions.checkState(property instanceof Map,
                     () -> new IllegalStateException(String.format("Tool `%s` outputSchema property `%s` must be an object.", descriptor.getName(), each)));
             Object description = ((Map<?, ?>) property).get("description");
@@ -127,11 +126,11 @@ public final class MCPToolDescriptorValidationUtils {
     }
     
     private static Optional<Map<?, ?>> findToolSchemaProperty(final Map<String, Object> schema, final String fieldName) {
-        Object properties = schema.get("properties");
-        if (!(properties instanceof Map)) {
+        Object props = schema.get("properties");
+        if (!(props instanceof Map)) {
             return Optional.empty();
         }
-        Object property = ((Map<?, ?>) properties).get(fieldName);
+        Object property = ((Map<?, ?>) props).get(fieldName);
         return property instanceof Map ? Optional.of((Map<?, ?>) property) : Optional.empty();
     }
     
@@ -210,7 +209,7 @@ public final class MCPToolDescriptorValidationUtils {
     public static void validateRequiredMetaFields(final MCPToolDescriptor descriptor, final Collection<String> requiredFields) {
         Map<String, Object> meta = descriptor.getMeta();
         for (String each : requiredFields) {
-            ShardingSpherePreconditions.checkState(meta.containsKey(each), () -> new IllegalStateException(String.format("Tool `%s` metadata must declare `%s`.", descriptor.getName(), each)));
+            ShardingSpherePreconditions.checkContainsKey(meta, each, () -> new IllegalStateException(String.format("Tool `%s` metadata must declare `%s`.", descriptor.getName(), each)));
         }
     }
     

@@ -93,9 +93,9 @@ class HttpProxyMaskWorkflowE2EIT extends AbstractHttpProxyWorkflowE2EIT {
             assertThat(String.valueOf(actualPayload.get("status")), is("planned"));
             assertThat(String.valueOf(actualPayload.get("current_step")), is("review"));
             Map<String, Object> maskedPropertyPreview = MCPInteractionPayloads.getRequiredObject(actualPayload, "masked_property_preview");
-            Map<String, Object> primaryProperties = MCPInteractionPayloads.getRequiredObject(maskedPropertyPreview, "primary");
-            assertThat(String.valueOf(primaryProperties.get("from-x")), is("1"));
-            assertThat(String.valueOf(primaryProperties.get("to-y")), is("3"));
+            Map<String, Object> primaryProps = MCPInteractionPayloads.getRequiredObject(maskedPropertyPreview, "primary");
+            assertThat(String.valueOf(primaryProps.get("from-x")), is("1"));
+            assertThat(String.valueOf(primaryProps.get("to-y")), is("3"));
             assertElicitationRequest(actualElicitationRequests);
         }
     }
@@ -126,12 +126,12 @@ class HttpProxyMaskWorkflowE2EIT extends AbstractHttpProxyWorkflowE2EIT {
         Map<String, Object> actualRequestedSchema = actual.requestedSchema();
         assertThat(actualRequestedSchema.get("type"), is("object"));
         assertFalse((Boolean) actualRequestedSchema.get("additionalProperties"));
-        Map<String, Object> actualProperties = MCPInteractionPayloads.getRequiredObject(actualRequestedSchema, "properties");
-        assertTrue(actualProperties.containsKey("field_1"));
-        assertTrue(actualProperties.containsKey("field_2"));
-        assertThat(String.valueOf(MCPInteractionPayloads.getRequiredObject(actualProperties, "field_1").get("description")), is("Please provide property `from-x`."));
-        assertThat(String.valueOf(MCPInteractionPayloads.getRequiredObject(actualProperties, "field_2").get("description")), is("Please provide property `to-y`."));
-        assertFalse(actualProperties.keySet().stream().map(String::valueOf).anyMatch(each -> each.contains("secret") || each.contains("password") || each.contains("token")));
+        Map<String, Object> actualProps = MCPInteractionPayloads.getRequiredObject(actualRequestedSchema, "properties");
+        assertTrue(actualProps.containsKey("field_1"));
+        assertTrue(actualProps.containsKey("field_2"));
+        assertThat(String.valueOf(MCPInteractionPayloads.getRequiredObject(actualProps, "field_1").get("description")), is("Please provide property `from-x`."));
+        assertThat(String.valueOf(MCPInteractionPayloads.getRequiredObject(actualProps, "field_2").get("description")), is("Please provide property `to-y`."));
+        assertFalse(actualProps.keySet().stream().map(String::valueOf).anyMatch(each -> each.contains("secret") || each.contains("password") || each.contains("token")));
         assertThat(getRequiredStringList(actualRequestedSchema.get("required")), hasItems("field_1", "field_2"));
     }
     

@@ -38,6 +38,9 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+/**
+ * Base for JDBC encryption tests.
+ */
 public abstract class AbstractEncryptDriverTest extends AbstractDriverTest {
     
     private static ShardingSphereDataSource queryWithCipherDataSource;

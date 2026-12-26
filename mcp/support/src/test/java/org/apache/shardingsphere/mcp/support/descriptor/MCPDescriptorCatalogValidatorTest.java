@@ -28,8 +28,6 @@ import org.apache.shardingsphere.mcp.support.protocol.MCPPayloadFieldNames;
 import org.apache.shardingsphere.mcp.support.workflow.descriptor.WorkflowToolDescriptors;
 import org.apache.shardingsphere.mcp.support.workflow.model.WorkflowFieldNames;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -195,12 +193,20 @@ class MCPDescriptorCatalogValidatorTest {
         assertDestructiveToolValidationError(true, List.of("preview", "auto-execute"), true, "Destructive tool `database_gateway_test_tool` execution_mode must not expose auto-execute.");
     }
     
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"preview", "auto-execute"})
-    void assertValidateRejectsNonDestructiveExecutionMode(final String executionMode) {
-        MCPToolDescriptor descriptor = createExecutionModeTool(false, true, List.of(executionMode), true);
-        assertValidationError(createToolRuntimeCatalog(List.of(), List.of(descriptor), List.of()),
-                String.format("Non-destructive tool `database_gateway_test_tool` execution_mode must not expose %s.", executionMode));
+    @Test
+    void assertValidateRejectsNonDestructiveToolWithPreview() {
+        MCPToolDescriptor descriptor = createExecutionModeTool(false, true, List.of("preview"), true);
+        MCPDescriptorCatalog catalog = createToolRuntimeCatalog(List.of(), List.of(descriptor), List.of());
+        IllegalStateException actual = assertThrows(IllegalStateException.class, () -> MCPDescriptorCatalogValidator.validate(catalog));
+        assertThat(actual.getMessage(), is("Non-destructive tool `database_gateway_test_tool` execution_mode must not expose preview."));
+    }
+    
+    @Test
+    void assertValidateRejectsNonDestructiveToolWithAutoExecute() {
+        MCPToolDescriptor descriptor = createExecutionModeTool(false, true, List.of("auto-execute"), true);
+        MCPDescriptorCatalog catalog = createToolRuntimeCatalog(List.of(), List.of(descriptor), List.of());
+        IllegalStateException actual = assertThrows(IllegalStateException.class, () -> MCPDescriptorCatalogValidator.validate(catalog));
+        assertThat(actual.getMessage(), is("Non-destructive tool `database_gateway_test_tool` execution_mode must not expose auto-execute."));
     }
     
     @Test
@@ -242,11 +248,18 @@ class MCPDescriptorCatalogValidatorTest {
                 "Tool `database_gateway_search_metadata` outputSchema must declare `response_mode`.");
     }
     
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"columns", "rows"})
-    void assertValidateRejectsExecuteUpdateDescriptorWithoutResultSetField(final String fieldName) {
-        assertValidationError(createCatalog(List.of(), List.of(createExecuteUpdateDescriptorWithout(fieldName))),
-                String.format("Tool `database_gateway_execute_update` outputSchema must declare `%s`.", fieldName));
+    @Test
+    void assertValidateRejectsExecuteUpdateDescriptorWithoutColumns() {
+        MCPDescriptorCatalog catalog = createCatalog(List.of(), List.of(createExecuteUpdateDescriptorWithout("columns")));
+        IllegalStateException actual = assertThrows(IllegalStateException.class, () -> MCPDescriptorCatalogValidator.validate(catalog));
+        assertThat(actual.getMessage(), is("Tool `database_gateway_execute_update` outputSchema must declare `columns`."));
+    }
+    
+    @Test
+    void assertValidateRejectsExecuteUpdateDescriptorWithoutRows() {
+        MCPDescriptorCatalog catalog = createCatalog(List.of(), List.of(createExecuteUpdateDescriptorWithout("rows")));
+        IllegalStateException actual = assertThrows(IllegalStateException.class, () -> MCPDescriptorCatalogValidator.validate(catalog));
+        assertThat(actual.getMessage(), is("Tool `database_gateway_execute_update` outputSchema must declare `rows`."));
     }
     
     @Test
@@ -254,9 +267,9 @@ class MCPDescriptorCatalogValidatorTest {
     void assertValidateRejectsApplyDescriptorWithoutSecretReferenceSummary() {
         MCPToolDescriptor descriptor = MCPDescriptorCatalogIndex.getRequiredToolDescriptor(WorkflowToolDescriptors.APPLY_TOOL_NAME);
         Map<String, Object> outputSchema = new LinkedHashMap<>(descriptor.getOutputSchema());
-        Map<String, Object> properties = new LinkedHashMap<>((Map<String, Object>) outputSchema.get("properties"));
-        properties.remove("secret_reference_summary");
-        outputSchema.put("properties", properties);
+        Map<String, Object> props = new LinkedHashMap<>((Map<String, Object>) outputSchema.get("properties"));
+        props.remove("secret_reference_summary");
+        outputSchema.put("properties", props);
         assertValidationError(createCatalog(List.of(), List.of(new MCPToolDescriptor(
                 descriptor.getName(), descriptor.getTitle(), descriptor.getDescription(), descriptor.getInputSchema(), outputSchema, descriptor.getAnnotations(), descriptor.getMeta()))),
                 "Tool `database_gateway_apply_workflow` outputSchema must declare `secret_reference_summary`.");
@@ -320,12 +333,10 @@ class MCPDescriptorCatalogValidatorTest {
     }
     
     private MCPToolDescriptor createExecutionModeTool(final boolean destructive, final boolean executionModePresent, final List<String> executionModes, final boolean executionModeRequired) {
-        Map<String, Object> properties = executionModePresent
-                ? Map.of(MCPPayloadFieldNames.EXECUTION_MODE, Map.of("type", "string", "description", "Execution mode.", "enum", executionModes))
-                : Map.of();
+        Map<String, Object> props = executionModePresent ? Map.of(MCPPayloadFieldNames.EXECUTION_MODE, Map.of("type", "string", "description", "Execution mode.", "enum", executionModes)) : Map.of();
         List<String> required = executionModeRequired ? List.of(MCPPayloadFieldNames.EXECUTION_MODE) : List.of();
         MCPToolAnnotations annotations = MCPToolAnnotations.builder().title("Test Tool").readOnlyHint(false).destructiveHint(destructive).idempotentHint(false).openWorldHint(true).build();
-        return new MCPToolDescriptor("database_gateway_test_tool", "Test Tool", "Run a test tool.", createInputSchema(properties, required), createOutputSchema(), annotations, Map.of());
+        return new MCPToolDescriptor("database_gateway_test_tool", "Test Tool", "Run a test tool.", createInputSchema(props, required), createOutputSchema(), annotations, Map.of());
     }
     
     private MCPDescriptorCatalog createCatalog(final List<MCPResourceDescriptor> resourceDescriptors, final List<MCPToolDescriptor> toolDescriptors) {
@@ -380,23 +391,23 @@ class MCPDescriptorCatalogValidatorTest {
     }
     
     private MCPToolDescriptor createExecuteUpdateDescriptorWithout(final String fieldName) {
-        Map<String, Object> outputProperties = new LinkedHashMap<>();
+        Map<String, Object> outputProps = new LinkedHashMap<>();
         for (String each : List.of("response_mode", "result_kind", "statement_class", "statement_type", "status")) {
-            outputProperties.put(each, Map.of("type", "string", "description", "Execution result field."));
+            outputProps.put(each, Map.of("type", "string", "description", "Execution result field."));
         }
         for (String each : List.of("columns", "rows")) {
-            outputProperties.put(each, Map.of("type", "array", "description", "Result-set field."));
+            outputProps.put(each, Map.of("type", "array", "description", "Result-set field."));
         }
         for (String each : List.of("returned_row_count", "applied_max_rows", "applied_timeout_ms")) {
-            outputProperties.put(each, Map.of("type", "integer", "description", "Execution limit field."));
+            outputProps.put(each, Map.of("type", "integer", "description", "Execution limit field."));
         }
-        outputProperties.put("suggested_arguments", Map.of("type", "object", "description", "Suggested execution arguments."));
-        outputProperties.put(MCPPayloadFieldNames.NEXT_ACTIONS, createNextActionsSchema());
-        outputProperties.remove(fieldName);
+        outputProps.put("suggested_arguments", Map.of("type", "object", "description", "Suggested execution arguments."));
+        outputProps.put(MCPPayloadFieldNames.NEXT_ACTIONS, createNextActionsSchema());
+        outputProps.remove(fieldName);
         Map<String, Object> inputSchema = createInputSchema(Map.of(MCPPayloadFieldNames.EXECUTION_MODE,
                 Map.of("type", "string", "description", "Execution mode.", "enum", List.of("execute", "preview"))), List.of(MCPPayloadFieldNames.EXECUTION_MODE));
         return new MCPToolDescriptor("database_gateway_execute_update", "Execute Update", "Execute a side-effecting statement.", inputSchema,
-                createOutputSchema(outputProperties, List.of(Map.of("response_mode", "preview"))), createReadOnlyToolAnnotations("Execute Update"), Map.of());
+                createOutputSchema(outputProps, List.of(Map.of("response_mode", "preview"))), createReadOnlyToolAnnotations("Execute Update"), Map.of());
     }
     
     private MCPToolAnnotations createPlanningToolAnnotations() {
@@ -436,16 +447,16 @@ class MCPDescriptorCatalogValidatorTest {
     }
     
     private Map<String, Object> createWorkflowPlanOutputSchema() {
-        Map<String, Object> properties = new LinkedHashMap<>();
+        Map<String, Object> props = new LinkedHashMap<>();
         for (String each : List.of(
                 "response_mode", MCPPayloadFieldNames.SUMMARY, WorkflowFieldNames.PLAN_ID, "workflow_kind", "status", "missing_required_inputs", "clarification_questions",
                 "elicitation_support", "fallback_reason", "issues", "global_steps", "current_step", "algorithm_recommendations", "property_requirements", "validation_strategy",
                 "delivery_mode", "execution_mode", "intent_inference", "argument_provenance", "review_focus", "proxy_topology_hint", "distsql_artifacts",
                 MCPPayloadFieldNames.RESOURCES_TO_READ)) {
-            properties.put(each, Map.of("type", "object", "description", "Workflow plan field."));
+            props.put(each, Map.of("type", "object", "description", "Workflow plan field."));
         }
-        properties.put(MCPPayloadFieldNames.NEXT_ACTIONS, createNextActionsSchema());
-        Map<String, Object> result = new LinkedHashMap<>(createOutputSchema(properties, List.of(Map.of("response_mode", "planning"))));
+        props.put(MCPPayloadFieldNames.NEXT_ACTIONS, createNextActionsSchema());
+        Map<String, Object> result = new LinkedHashMap<>(createOutputSchema(props, List.of(Map.of("response_mode", "planning"))));
         result.put("required", List.of(
                 "response_mode", WorkflowFieldNames.PLAN_ID, "workflow_kind", "status", "missing_required_inputs",
                 MCPPayloadFieldNames.RESOURCES_TO_READ, MCPPayloadFieldNames.NEXT_ACTIONS));
@@ -472,15 +483,15 @@ class MCPDescriptorCatalogValidatorTest {
     }
     
     private Map<String, Object> createNextActionsSchema(final String additionalFieldName) {
-        Map<String, Object> actionProperties = new LinkedHashMap<>();
-        actionProperties.put("order", Map.of("type", "integer", "description", "1-based action order."));
-        actionProperties.put("type", Map.of("type", "string", "description", "Canonical action type."));
-        actionProperties.put("title", Map.of("type", "string", "description", "Action title."));
-        actionProperties.put("tool_name", Map.of("type", "string", "description", "Canonical tool name."));
-        actionProperties.put("arguments", Map.of("type", "object", "description", "Canonical tool arguments."));
+        Map<String, Object> actionProps = new LinkedHashMap<>();
+        actionProps.put("order", Map.of("type", "integer", "description", "1-based action order."));
+        actionProps.put("type", Map.of("type", "string", "description", "Canonical action type."));
+        actionProps.put("title", Map.of("type", "string", "description", "Action title."));
+        actionProps.put("tool_name", Map.of("type", "string", "description", "Canonical tool name."));
+        actionProps.put("arguments", Map.of("type", "object", "description", "Canonical tool arguments."));
         if (!additionalFieldName.isEmpty()) {
-            actionProperties.put(additionalFieldName, Map.of("type", "string", "description", "Unsupported field."));
+            actionProps.put(additionalFieldName, Map.of("type", "string", "description", "Unsupported field."));
         }
-        return Map.of("type", "array", "description", "Structured follow-up actions.", "items", Map.of("type", "object", "properties", actionProperties));
+        return Map.of("type", "array", "description", "Structured follow-up actions.", "items", Map.of("type", "object", "properties", actionProps));
     }
 }

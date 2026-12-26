@@ -104,11 +104,15 @@ public final class WorkflowProxyQueryService implements MCPFeatureQueryFacade {
         ResultSetMetaData resultSetMetaData = resultSet.getMetaData();
         List<Map<String, Object>> result = new LinkedList<>();
         while (resultSet.next()) {
-            Map<String, Object> row = new LinkedHashMap<>(resultSetMetaData.getColumnCount(), 1F);
-            for (int index = 1; index <= resultSetMetaData.getColumnCount(); index++) {
-                row.put(resultSetMetaData.getColumnLabel(index).toLowerCase(Locale.ENGLISH), resultSet.getObject(index));
-            }
-            result.add(row);
+            result.add(extractRow(resultSet, resultSetMetaData));
+        }
+        return result;
+    }
+    
+    private Map<String, Object> extractRow(final ResultSet resultSet, final ResultSetMetaData resultSetMetaData) throws SQLException {
+        Map<String, Object> result = new LinkedHashMap<>(resultSetMetaData.getColumnCount(), 1F);
+        for (int index = 1; index <= resultSetMetaData.getColumnCount(); index++) {
+            result.put(resultSetMetaData.getColumnLabel(index).toLowerCase(Locale.ENGLISH), resultSet.getObject(index));
         }
         return result;
     }

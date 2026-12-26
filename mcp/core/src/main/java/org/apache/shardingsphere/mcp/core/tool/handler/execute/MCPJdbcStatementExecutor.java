@@ -229,6 +229,10 @@ public final class MCPJdbcStatementExecutor {
         }
     }
     
+    private int resolveStatementMaxRows(final int maxRows) {
+        return Integer.MAX_VALUE == maxRows ? Integer.MAX_VALUE : maxRows + 1;
+    }
+    
     private SQLExecutionResult executeStatement(final Statement statement, final SQLExecutionRequest executionRequest, final ClassificationResult classificationResult) throws SQLException {
         boolean hasResultSet = statement.execute(classificationResult.getNormalizedSql());
         switch (classificationResult.getStatementClass()) {
@@ -265,18 +269,18 @@ public final class MCPJdbcStatementExecutor {
                 truncated = true;
                 break;
             }
-            LinkedList<Object> row = new LinkedList<>();
-            for (int index = 1; index <= resultSetMetaData.getColumnCount(); index++) {
-                row.add(resultSet.getObject(index));
-            }
-            rows.add(row);
+            rows.add(readRow(resultSet, resultSetMetaData));
         }
         return SQLExecutionResult.resultSet(classificationResult.getStatementClass(), classificationResult.getStatementType(), columns, rows, truncated,
                 executionRequest.getMaxRows(), executionRequest.getTimeoutMs(), classificationResult.getNormalizedSql());
     }
     
-    private int resolveStatementMaxRows(final int maxRows) {
-        return Integer.MAX_VALUE == maxRows ? Integer.MAX_VALUE : maxRows + 1;
+    private List<Object> readRow(final ResultSet resultSet, final ResultSetMetaData resultSetMetaData) throws SQLException {
+        List<Object> result = new LinkedList<>();
+        for (int index = 1; index <= resultSetMetaData.getColumnCount(); index++) {
+            result.add(resultSet.getObject(index));
+        }
+        return result;
     }
     
     private Connection openConnection(final String databaseName) throws SQLException {

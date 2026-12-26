@@ -121,6 +121,27 @@ public final class LLMChatModelClient {
         return requestPayload;
     }
     
+    private List<Map<String, Object>> createMessages(final List<LLMChatMessage> messages) {
+        List<Map<String, Object>> result = new LinkedList<>();
+        for (LLMChatMessage each : messages) {
+            Map<String, Object> message = new LinkedHashMap<>(8, 1F);
+            message.put("role", each.getRole());
+            if (!each.getToolCallId().isEmpty()) {
+                message.put("tool_call_id", each.getToolCallId());
+            }
+            if (!each.getContent().isEmpty()) {
+                message.put("content", each.getContent());
+            } else if (each.getToolCalls().isEmpty()) {
+                message.put("content", "");
+            }
+            if (!each.getToolCalls().isEmpty()) {
+                message.put("tool_calls", createToolCalls(each.getToolCalls()));
+            }
+            result.add(message);
+        }
+        return result;
+    }
+    
     private HttpResponse<String> sendCompletionRequest(final Map<String, Object> requestPayload, final int timeoutSeconds) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(URI.create(config.getChatCompletionsUrl()))
                 .timeout(Duration.ofSeconds(timeoutSeconds))
@@ -170,27 +191,6 @@ public final class LLMChatModelClient {
                                 "type", "object",
                                 "properties", Map.of("uri", Map.of("type", "string")),
                                 "required", List.of("uri")))));
-    }
-    
-    private List<Map<String, Object>> createMessages(final List<LLMChatMessage> messages) {
-        List<Map<String, Object>> result = new LinkedList<>();
-        for (LLMChatMessage each : messages) {
-            Map<String, Object> message = new LinkedHashMap<>(8, 1F);
-            message.put("role", each.getRole());
-            if (!each.getToolCallId().isEmpty()) {
-                message.put("tool_call_id", each.getToolCallId());
-            }
-            if (!each.getContent().isEmpty()) {
-                message.put("content", each.getContent());
-            } else if (each.getToolCalls().isEmpty()) {
-                message.put("content", "");
-            }
-            if (!each.getToolCalls().isEmpty()) {
-                message.put("tool_calls", createToolCalls(each.getToolCalls()));
-            }
-            result.add(message);
-        }
-        return result;
     }
     
     private List<Map<String, Object>> createToolCalls(final List<LLMToolCall> toolCalls) {

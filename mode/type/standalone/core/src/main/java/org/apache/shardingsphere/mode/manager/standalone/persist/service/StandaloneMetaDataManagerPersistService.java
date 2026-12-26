@@ -283,9 +283,13 @@ public final class StandaloneMetaDataManagerPersistService implements MetaDataMa
     
     private void alterSchemaTables(final ShardingSphereDatabase database, final Map<String, Collection<ShardingSphereTable>> schemaAndTablesMap) {
         for (Entry<String, Collection<ShardingSphereTable>> entry : schemaAndTablesMap.entrySet()) {
-            for (ShardingSphereTable each : entry.getValue()) {
-                metaDataContextManager.getDatabaseMetaDataManager().alterTable(database.getName(), entry.getKey(), each);
-            }
+            updateSchemaTables(database, entry.getKey(), entry.getValue());
+        }
+    }
+    
+    private void updateSchemaTables(final ShardingSphereDatabase database, final String schemaName, final Collection<ShardingSphereTable> tables) {
+        for (ShardingSphereTable each : tables) {
+            metaDataContextManager.getDatabaseMetaDataManager().alterTable(database.getName(), schemaName, each);
         }
     }
     

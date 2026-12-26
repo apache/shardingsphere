@@ -82,18 +82,20 @@ class IntervalShardingAlgorithmTest {
     private void initShardStrategyByQuarter() {
         shardingAlgorithmByQuarter = createAlgorithm("yyyy-MM-dd HH:mm:ss", "2016-01-01 00:00:00", "2021-12-31 00:00:00", "yyyyQQ", 3, "Months");
         for (int i = 2016; i <= 2020; i++) {
-            for (int j = 1; j <= 4; j++) {
-                availableTablesForQuarterDataSources.add(String.format("t_order_%04d%02d", i, j));
-            }
+            addTablesForYear(availableTablesForQuarterDataSources, i, 4);
+        }
+    }
+    
+    private void addTablesForYear(final Collection<String> tables, final int year, final int periods) {
+        for (int j = 1; j <= periods; j++) {
+            tables.add(String.format("t_order_%04d%02d", year, j));
         }
     }
     
     private void initShardStrategyByMonth() {
         shardingAlgorithmByMonth = createAlgorithm("yyyy-MM-dd HH:mm:ss", "2016-01-01 00:00:00", "2021-12-31 00:00:00", "yyyyMM", 1, "Months");
         for (int i = 2016; i <= 2020; i++) {
-            for (int j = 1; j <= 12; j++) {
-                availableTablesForMonthDataSources.add(String.format("t_order_%04d%02d", i, j));
-            }
+            addTablesForYear(availableTablesForMonthDataSources, i, 12);
         }
     }
     
@@ -101,9 +103,13 @@ class IntervalShardingAlgorithmTest {
         int stepAmount = 2;
         shardingAlgorithmByDay = createAlgorithm("yyyy-MM-dd HH:mm:ss", "2021-06-01 00:00:00", "2021-07-31 00:00:00", "yyyyMMdd", stepAmount, null);
         for (int j = 6; j <= 7; j++) {
-            for (int i = 1; 6 == j ? i <= 30 : i <= 31; i = i + stepAmount) {
-                availableTablesForDayDataSources.add(String.format("t_order_%04d%02d%02d", 2021, j, i));
-            }
+            addTablesForMonth(availableTablesForDayDataSources, j, stepAmount);
+        }
+    }
+    
+    private void addTablesForMonth(final Collection<String> tables, final int month, final int stepAmount) {
+        for (int i = 1; 6 == month ? i <= 30 : i <= 31; i = i + stepAmount) {
+            tables.add(String.format("t_order_%04d%02d%02d", 2021, month, i));
         }
     }
     
@@ -217,9 +223,7 @@ class IntervalShardingAlgorithmTest {
         IntervalShardingAlgorithm algorithm = createAlgorithm("yyyy-MM-dd HH:mm:ss.SSS", "2021-06-01 00:00:00.000", "2021-07-31 00:00:00.000", "yyyyMMdd", stepAmount, "DAYS");
         Collection<String> availableTargetNames = new LinkedList<>();
         for (int j = 6; j <= 7; j++) {
-            for (int i = 1; 6 == j ? i <= 30 : i <= 31; i = i + stepAmount) {
-                availableTargetNames.add(String.format("t_order_%04d%02d%02d", 2021, j, i));
-            }
+            addTablesForMonth(availableTargetNames, j, stepAmount);
         }
         LocalDateTime lower = LocalDateTime.of(2021, 6, 15, 2, 25, 27, 0);
         LocalDateTime upper = LocalDateTime.of(2021, 7, 31, 2, 25, 27, 0);
@@ -256,9 +260,7 @@ class IntervalShardingAlgorithmTest {
         int stepAmount = 2;
         Collection<String> availableTargetNames = new LinkedList<>();
         for (int j = 6; j <= 7; j++) {
-            for (int i = 1; 6 == j ? i <= 30 : i <= 31; i = i + stepAmount) {
-                availableTargetNames.add(String.format("t_order_%04d%02d%02d", 2021, j, i));
-            }
+            addTablesForMonth(availableTargetNames, j, stepAmount);
         }
         Collection<String> actualAsLocalDate = createAlgorithm("yyyy-MM-dd", "2021-06-01",
                 "2021-07-31", "yyyyMMdd", stepAmount, null)
@@ -297,9 +299,7 @@ class IntervalShardingAlgorithmTest {
     void assertRangeDoShardingByYearsInYearMonth() {
         Collection<String> availableTargetNames = new LinkedList<>();
         for (int i = 2016; i <= 2021; i++) {
-            for (int j = 1; j <= 12; j++) {
-                availableTargetNames.add(String.format("t_order_%04d%02d", i, j));
-            }
+            addTablesForYear(availableTargetNames, i, 12);
         }
         Collection<String> actualAsYearMonth = createAlgorithm("yyyy-MM", "2016-01",
                 "2021-12", "yyyyMM", 2, "Years")

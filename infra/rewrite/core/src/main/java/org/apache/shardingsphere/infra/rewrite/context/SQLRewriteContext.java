@@ -76,6 +76,13 @@ public final class SQLRewriteContext {
         return containsInsertValues(sqlStatementContext);
     }
     
+    private boolean containsInsertValues(final SQLStatementContext sqlStatementContext) {
+        if (!(sqlStatementContext instanceof InsertStatementContext)) {
+            return false;
+        }
+        return null == ((InsertStatementContext) sqlStatementContext).getInsertSelectContext();
+    }
+    
     private GroupedParameterBuilder buildGroupedParameterBuilder(final SQLStatementContext sqlStatementContext) {
         List<List<Object>> groupedParams = new ArrayList<>();
         List<Object> beforeGenericParams = new ArrayList<>();
@@ -129,13 +136,6 @@ public final class SQLRewriteContext {
                 afterGenericParams.add(parameters.get(each.getParameterIndex()));
             }
         }
-    }
-    
-    private boolean containsInsertValues(final SQLStatementContext sqlStatementContext) {
-        if (!(sqlStatementContext instanceof InsertStatementContext)) {
-            return false;
-        }
-        return null == ((InsertStatementContext) sqlStatementContext).getInsertSelectContext();
     }
     
     /**

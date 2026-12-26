@@ -45,6 +45,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+/**
+ * Sharding rule configuration checker.
+ */
 @RequiredArgsConstructor
 public class ShardingRuleChecker {
     
@@ -87,10 +90,14 @@ public class ShardingRuleChecker {
             if (bindingTables.size() <= 1) {
                 continue;
             }
-            for (String logicTable : bindingTables) {
-                ShardingSpherePreconditions.checkState(hasValidNumericSuffix(getShardingTable(logicTable, shardingTables)),
-                        () -> new InvalidBindingTablesException(String.format("Alphabetical table suffixes are not supported in binding tables '%s'.", each.getReference())));
-            }
+            checkNumericSuffix(each, bindingTables, shardingTables);
+        }
+    }
+    
+    private void checkNumericSuffix(final ShardingTableReferenceRuleConfiguration bindingGroup, final Collection<String> bindingTables, final Map<String, ShardingTable> shardingTables) {
+        for (String each : bindingTables) {
+            ShardingSpherePreconditions.checkState(hasValidNumericSuffix(getShardingTable(each, shardingTables)),
+                    () -> new InvalidBindingTablesException(String.format("Alphabetical table suffixes are not supported in binding tables '%s'.", bindingGroup.getReference())));
         }
     }
     
@@ -142,16 +149,23 @@ public class ShardingRuleChecker {
             if (bindingTables.size() <= 1) {
                 continue;
             }
-            Iterator<String> iterator = bindingTables.iterator();
-            ShardingTable sampleShardingTable = getShardingTable(iterator.next(), shardingTables);
-            while (iterator.hasNext()) {
-                ShardingTable shardingTable = getShardingTable(iterator.next(), shardingTables);
-                if (!isValidActualDataSourceName(sampleShardingTable, shardingTable) || !isValidActualTableName(sampleShardingTable, shardingTable)) {
-                    return false;
-                }
-                if (!isBindingShardingAlgorithm(sampleShardingTable, shardingTable, true, checkedConfig) || !isBindingShardingAlgorithm(sampleShardingTable, shardingTable, false, checkedConfig)) {
-                    return false;
-                }
+            if (!isValidBindingTableGroup(bindingTables, shardingTables, checkedConfig)) {
+                return false;
+            }
+        }
+        return true;
+    }
+    
+    private boolean isValidBindingTableGroup(final Collection<String> bindingTables, final Map<String, ShardingTable> shardingTables, final BindingTableCheckedConfiguration checkedConfig) {
+        Iterator<String> iterator = bindingTables.iterator();
+        ShardingTable sampleShardingTable = getShardingTable(iterator.next(), shardingTables);
+        while (iterator.hasNext()) {
+            ShardingTable shardingTable = getShardingTable(iterator.next(), shardingTables);
+            if (!isValidActualDataSourceName(sampleShardingTable, shardingTable) || !isValidActualTableName(sampleShardingTable, shardingTable)) {
+                return false;
+            }
+            if (!isBindingShardingAlgorithm(sampleShardingTable, shardingTable, true, checkedConfig) || !isBindingShardingAlgorithm(sampleShardingTable, shardingTable, false, checkedConfig)) {
+                return false;
             }
         }
         return true;

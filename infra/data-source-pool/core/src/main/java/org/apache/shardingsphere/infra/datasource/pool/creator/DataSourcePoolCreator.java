@@ -150,19 +150,19 @@ public final class DataSourcePoolCreator {
     @SuppressWarnings("unchecked")
     private static void appendJdbcUrlProperties(final CustomDataSourcePoolProperties customPoolProps, final DataSource targetDataSource, final DataSourcePoolMetaData poolMetaData,
                                                 final DataSourcePoolReflection dataSourcePoolReflection) {
-        String jdbcUrlPropertiesFieldName = poolMetaData.getFieldMetaData().getJdbcUrlPropertiesFieldName();
-        if (null != jdbcUrlPropertiesFieldName && customPoolProps.getProperties().containsKey(jdbcUrlPropertiesFieldName)) {
-            Map<String, Object> jdbcUrlProps = (Map<String, Object>) customPoolProps.getProperties().get(jdbcUrlPropertiesFieldName);
+        String jdbcUrlPropsFieldName = poolMetaData.getFieldMetaData().getJdbcUrlPropertiesFieldName();
+        if (null != jdbcUrlPropsFieldName && customPoolProps.getProperties().containsKey(jdbcUrlPropsFieldName)) {
+            Map<String, Object> jdbcUrlProps = (Map<String, Object>) customPoolProps.getProperties().get(jdbcUrlPropsFieldName);
             DataSourcePoolMetaDataReflection dataSourcePoolMetaDataReflection = new DataSourcePoolMetaDataReflection(targetDataSource, poolMetaData.getFieldMetaData());
-            dataSourcePoolMetaDataReflection.getJdbcConnectionProperties().ifPresent(optional -> setJdbcUrlProperties(dataSourcePoolReflection, optional, jdbcUrlProps, jdbcUrlPropertiesFieldName));
+            dataSourcePoolMetaDataReflection.getJdbcConnectionProperties().ifPresent(optional -> setJdbcUrlProperties(dataSourcePoolReflection, optional, jdbcUrlProps, jdbcUrlPropsFieldName));
         }
     }
     
     private static void setJdbcUrlProperties(final DataSourcePoolReflection dataSourcePoolReflection, final Properties jdbcConnectionProps, final Map<String, Object> customProps,
-                                             final String jdbcUrlPropertiesFieldName) {
+                                             final String jdbcUrlPropsFieldName) {
         for (Entry<String, Object> entry : customProps.entrySet()) {
             jdbcConnectionProps.setProperty(entry.getKey(), entry.getValue().toString());
         }
-        dataSourcePoolReflection.setField(jdbcUrlPropertiesFieldName, jdbcConnectionProps);
+        dataSourcePoolReflection.setField(jdbcUrlPropsFieldName, jdbcConnectionProps);
     }
 }

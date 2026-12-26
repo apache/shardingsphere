@@ -850,6 +850,15 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return result;
     }
     
+    private WindowItemSegment createWindowItem(final WindowSpecificationContext ctx) {
+        WindowItemSegment result = new WindowItemSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
+        if (null != ctx.existingWindowName()) {
+            result.setWindowName(createIdentifierValue(ctx.existingWindowName().colId().getText()));
+        }
+        setWindowSpecification(ctx, result);
+        return result;
+    }
+    
     @Override
     public ASTNode visitFunctionExprCommonSubexpr(final FunctionExprCommonSubexprContext ctx) {
         if (null != ctx.jsonFunction()) {
@@ -965,34 +974,32 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     
     @Override
     public ASTNode visitAexprConst(final AexprConstContext ctx) {
-        LiteralValue<?> value;
-        if (null != ctx.numberConst()) {
-            value = createNumberLiteralValue(ctx.numberConst().getText());
-        } else if (null != ctx.STRING_()) {
-            value = createStringLiteralValue(ctx.STRING_().getText(), null != ctx.UNICODE_ESCAPE(), ctx.uescape());
-        } else if (null != ctx.FALSE()) {
-            value = new BooleanLiteralValue(ctx.FALSE().getText());
-        } else if (null != ctx.TRUE()) {
-            value = new BooleanLiteralValue(ctx.TRUE().getText());
-        } else if (null != ctx.NULL()) {
-            value = new NullLiteralValue(ctx.getText());
-        } else {
-            value = new OtherLiteralValue(ctx.getText());
-        }
+        LiteralValue<?> value = createLiteralValue(ctx);
         if (null != ctx.INTERVAL() || null != ctx.constTypeName() || null != ctx.funcName() && null == ctx.LP_()) {
             LiteralExpressionSegment expression = new LiteralExpressionSegment(ctx.STRING_().getSymbol().getStartIndex(), ctx.STRING_().getSymbol().getStopIndex(), value.getValue().toString());
-            String dataType;
-            if (null != ctx.INTERVAL()) {
-                dataType = ctx.INTERVAL().getText();
-            } else {
-                dataType = null == ctx.constTypeName() ? ctx.funcName().getText() : ctx.constTypeName().getText();
-            }
+            String dataType = getLiteralDataType(ctx);
             if ("DATE".equalsIgnoreCase(dataType) || "TIME".equalsIgnoreCase(dataType) || "TIMESTAMP".equalsIgnoreCase(dataType)) {
                 return new TemporalLiteralExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), value.getValue(), getOriginalText(ctx), dataType);
             }
             return new TypeCastExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.getText(), expression, dataType);
         }
         return SQLUtils.createLiteralExpression(value, ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.getText());
+    }
+    
+    private LiteralValue<?> createLiteralValue(final AexprConstContext ctx) {
+        if (null != ctx.numberConst()) {
+            return createNumberLiteralValue(ctx.numberConst().getText());
+        }
+        if (null != ctx.STRING_()) {
+            return createStringLiteralValue(ctx.STRING_().getText(), null != ctx.UNICODE_ESCAPE(), ctx.uescape());
+        }
+        if (null != ctx.FALSE()) {
+            return new BooleanLiteralValue(ctx.FALSE().getText());
+        }
+        if (null != ctx.TRUE()) {
+            return new BooleanLiteralValue(ctx.TRUE().getText());
+        }
+        return null == ctx.NULL() ? new OtherLiteralValue(ctx.getText()) : new NullLiteralValue(ctx.getText());
     }
     
     private NumberLiteralValue createNumberLiteralValue(final String text) {
@@ -1020,6 +1027,13 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             text = "'" + decodeUnicode(text.substring(1, text.length() - 1), escape) + "'";
         }
         return new StringLiteralValue(text);
+    }
+    
+    private String getLiteralDataType(final AexprConstContext ctx) {
+        if (null != ctx.INTERVAL()) {
+            return ctx.INTERVAL().getText();
+        }
+        return null == ctx.constTypeName() ? ctx.funcName().getText() : ctx.constTypeName().getText();
     }
     
     @Override
@@ -1361,6 +1375,11 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return new SimpleTableSegment(new TableNameSegment(ctx.colId().start.getStartIndex(), ctx.colId().stop.getStopIndex(), createIdentifierValue(ctx.colId().getText())));
     }
     
+    private OwnerSegment createTableOwner(final IndirectionContext ctx) {
+        AttrNameContext attrName = ctx.indirectionEl().attrName();
+        return new OwnerSegment(attrName.start.getStartIndex(), attrName.stop.getStopIndex(), createIdentifierValue(attrName.getText()));
+    }
+    
     @SuppressWarnings("unchecked")
     @Override
     public ASTNode visitInsertRest(final InsertRestContext ctx) {
@@ -1681,6 +1700,19 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return selectStatementBuilder.build();
     }
     
+    private SelectStatement.SelectStatementBuilder createSelectStatementBuilder(final SelectStatement selectStatement) {
+        return SelectStatement.builder().databaseType(selectStatement.getDatabaseType()).projections(selectStatement.getProjections())
+                .from(selectStatement.getFrom().orElse(null)).where(selectStatement.getWhere().orElse(null))
+                .hierarchicalQuery(selectStatement.getHierarchicalQuery().orElse(null)).groupBy(selectStatement.getGroupBy().orElse(null))
+                .having(selectStatement.getHaving().orElse(null)).orderBy(selectStatement.getOrderBy().orElse(null))
+                .combine(selectStatement.getCombine().orElse(null)).with(selectStatement.getWith().orElse(null))
+                .subqueryType(selectStatement.getSubqueryType().orElse(null)).limit(selectStatement.getLimit().orElse(null))
+                .lock(selectStatement.getLock().orElse(null)).window(selectStatement.getWindow().orElse(null))
+                .into(selectStatement.getInto().orElse(null)).model(selectStatement.getModel().orElse(null))
+                .outfile(selectStatement.getOutfile().orElse(null)).withTableHint(selectStatement.getWithTableHint().orElse(null))
+                .values(selectStatement.getValues());
+    }
+    
     @Override
     public ASTNode visitWithClause(final WithClauseContext ctx) {
         Collection<CommonTableExpressionSegment> commonTableExpressions = new LinkedList<>();
@@ -1866,29 +1898,20 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return result;
     }
     
-    private WindowItemSegment createWindowItem(final WindowSpecificationContext ctx) {
-        WindowItemSegment result = new WindowItemSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex());
-        if (null != ctx.existingWindowName()) {
-            result.setWindowName(createIdentifierValue(ctx.existingWindowName().colId().getText()));
-        }
-        setWindowSpecification(ctx, result);
-        return result;
-    }
-    
     @SuppressWarnings("unchecked")
-    private void setWindowSpecification(final WindowSpecificationContext ctx, final WindowItemSegment result) {
+    private void setWindowSpecification(final WindowSpecificationContext ctx, final WindowItemSegment windowItem) {
         if (null != ctx.partitionClause()) {
             CollectionValue<ExpressionSegment> value = (CollectionValue<ExpressionSegment>) visit(ctx.partitionClause().exprList());
-            result.setPartitionListSegments(value.getValue());
+            windowItem.setPartitionListSegments(value.getValue());
         }
         if (null != ctx.sortClause()) {
             OrderBySegment orderBySegment = (OrderBySegment) visit(ctx.sortClause());
-            result.setOrderBySegment(orderBySegment);
+            windowItem.setOrderBySegment(orderBySegment);
         }
         if (null != ctx.frameClause()) {
             Collection<ExpressionSegment> children = new LinkedList<>();
             collectFunctionParameters(ctx.frameClause(), children);
-            result.setFrameClause(new CommonExpressionSegment(ctx.frameClause().start.getStartIndex(), ctx.frameClause().stop.getStopIndex(), ctx.frameClause().getText(), children));
+            windowItem.setFrameClause(new CommonExpressionSegment(ctx.frameClause().start.getStartIndex(), ctx.frameClause().stop.getStopIndex(), ctx.frameClause().getText(), children));
         }
     }
     
@@ -2134,6 +2157,68 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return result;
     }
     
+    private void visitJoinedTable(final JoinedTableContext ctx, final JoinTableSegment tableSegment) {
+        TableSegment right = (TableSegment) visit(ctx.tableReference());
+        tableSegment.setRight(right);
+        tableSegment.setJoinType(getJoinType(ctx));
+        tableSegment.setNatural(null != ctx.naturalJoinType());
+        if (null != ctx.joinQual()) {
+            visitJoinQual(ctx.joinQual(), tableSegment);
+        }
+    }
+    
+    private String getJoinType(final JoinedTableContext ctx) {
+        if (null != ctx.crossJoinType()) {
+            return JoinType.CROSS.name();
+        }
+        if (null != ctx.innerJoinType()) {
+            return JoinType.INNER.name();
+        }
+        if (null != ctx.outerJoinType()) {
+            return getOutJoinType(ctx.outerJoinType());
+        }
+        if (null != ctx.naturalJoinType()) {
+            return getNaturalJoinType(ctx.naturalJoinType());
+        }
+        return JoinType.COMMA.name();
+    }
+    
+    private static String getOutJoinType(final OuterJoinTypeContext ctx) {
+        if (null == ctx.FULL()) {
+            return null == ctx.LEFT() ? JoinType.RIGHT.name() : JoinType.LEFT.name();
+        }
+        return JoinType.FULL.name();
+    }
+    
+    private static String getNaturalJoinType(final NaturalJoinTypeContext ctx) {
+        if (null != ctx.INNER()) {
+            return JoinType.INNER.name();
+        }
+        if (null != ctx.FULL()) {
+            return JoinType.FULL.name();
+        }
+        if (null != ctx.LEFT()) {
+            return JoinType.LEFT.name();
+        }
+        if (null != ctx.RIGHT()) {
+            return JoinType.RIGHT.name();
+        }
+        return JoinType.INNER.name();
+    }
+    
+    private void visitJoinQual(final JoinQualContext ctx, final JoinTableSegment joinTableSource) {
+        if (null != ctx.aExpr()) {
+            ExpressionSegment condition = (ExpressionSegment) visit(ctx.aExpr());
+            joinTableSource.setCondition(condition);
+        }
+        if (null != ctx.USING()) {
+            joinTableSource.setUsing(generateUsingColumn(ctx.nameList()));
+            if (null != ctx.colId()) {
+                joinTableSource.setUsingAlias(new AliasSegment(ctx.colId().start.getStartIndex(), ctx.colId().stop.getStopIndex(), createIdentifierValue(ctx.colId().getText())));
+            }
+        }
+    }
+    
     private FunctionTableSegment getFunctionTableSegment(final TableReferenceContext ctx) {
         ExpressionSegment expression;
         Collection<ColumnSegment> columns = new LinkedList<>();
@@ -2283,68 +2368,6 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return result;
     }
     
-    private void visitJoinedTable(final JoinedTableContext ctx, final JoinTableSegment tableSegment) {
-        TableSegment right = (TableSegment) visit(ctx.tableReference());
-        tableSegment.setRight(right);
-        tableSegment.setJoinType(getJoinType(ctx));
-        tableSegment.setNatural(null != ctx.naturalJoinType());
-        if (null != ctx.joinQual()) {
-            visitJoinQual(ctx.joinQual(), tableSegment);
-        }
-    }
-    
-    private String getJoinType(final JoinedTableContext ctx) {
-        if (null != ctx.crossJoinType()) {
-            return JoinType.CROSS.name();
-        }
-        if (null != ctx.innerJoinType()) {
-            return JoinType.INNER.name();
-        }
-        if (null != ctx.outerJoinType()) {
-            return getOutJoinType(ctx.outerJoinType());
-        }
-        if (null != ctx.naturalJoinType()) {
-            return getNaturalJoinType(ctx.naturalJoinType());
-        }
-        return JoinType.COMMA.name();
-    }
-    
-    private static String getNaturalJoinType(final NaturalJoinTypeContext ctx) {
-        if (null != ctx.INNER()) {
-            return JoinType.INNER.name();
-        }
-        if (null != ctx.FULL()) {
-            return JoinType.FULL.name();
-        }
-        if (null != ctx.LEFT()) {
-            return JoinType.LEFT.name();
-        }
-        if (null != ctx.RIGHT()) {
-            return JoinType.RIGHT.name();
-        }
-        return JoinType.INNER.name();
-    }
-    
-    private static String getOutJoinType(final OuterJoinTypeContext ctx) {
-        if (null == ctx.FULL()) {
-            return null == ctx.LEFT() ? JoinType.RIGHT.name() : JoinType.LEFT.name();
-        }
-        return JoinType.FULL.name();
-    }
-    
-    private void visitJoinQual(final JoinQualContext ctx, final JoinTableSegment joinTableSource) {
-        if (null != ctx.aExpr()) {
-            ExpressionSegment condition = (ExpressionSegment) visit(ctx.aExpr());
-            joinTableSource.setCondition(condition);
-        }
-        if (null != ctx.USING()) {
-            joinTableSource.setUsing(generateUsingColumn(ctx.nameList()));
-            if (null != ctx.colId()) {
-                joinTableSource.setUsingAlias(new AliasSegment(ctx.colId().start.getStartIndex(), ctx.colId().stop.getStopIndex(), createIdentifierValue(ctx.colId().getText())));
-            }
-        }
-    }
-    
     private List<ColumnSegment> generateUsingColumn(final NameListContext ctx) {
         List<ColumnSegment> result = new ArrayList<>();
         if (null != ctx.nameList()) {
@@ -2374,11 +2397,6 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             result.add(createIdentifierValue(ctx.name().getText()));
         }
         return result;
-    }
-    
-    private OwnerSegment createTableOwner(final IndirectionContext ctx) {
-        AttrNameContext attrName = ctx.indirectionEl().attrName();
-        return new OwnerSegment(attrName.start.getStartIndex(), attrName.stop.getStopIndex(), createIdentifierValue(attrName.getText()));
     }
     
     @Override
@@ -2469,19 +2487,6 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         }
         LimitValueSegment offset = (LimitValueSegment) visit(ctx.offsetClause().selectOffsetValue());
         return new LimitSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), offset, null);
-    }
-    
-    private SelectStatement.SelectStatementBuilder createSelectStatementBuilder(final SelectStatement selectStatement) {
-        return SelectStatement.builder().databaseType(selectStatement.getDatabaseType()).projections(selectStatement.getProjections())
-                .from(selectStatement.getFrom().orElse(null)).where(selectStatement.getWhere().orElse(null))
-                .hierarchicalQuery(selectStatement.getHierarchicalQuery().orElse(null)).groupBy(selectStatement.getGroupBy().orElse(null))
-                .having(selectStatement.getHaving().orElse(null)).orderBy(selectStatement.getOrderBy().orElse(null))
-                .combine(selectStatement.getCombine().orElse(null)).with(selectStatement.getWith().orElse(null))
-                .subqueryType(selectStatement.getSubqueryType().orElse(null)).limit(selectStatement.getLimit().orElse(null))
-                .lock(selectStatement.getLock().orElse(null)).window(selectStatement.getWindow().orElse(null))
-                .into(selectStatement.getInto().orElse(null)).model(selectStatement.getModel().orElse(null))
-                .outfile(selectStatement.getOutfile().orElse(null)).withTableHint(selectStatement.getWithTableHint().orElse(null))
-                .values(selectStatement.getValues());
     }
     
     @SuppressWarnings("unchecked")

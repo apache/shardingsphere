@@ -69,6 +69,11 @@ public final class PostgreSQLAndOpenGaussTransactionContinueAfterSavepointTestCa
         executeUpdateWithLog(connection, "INSERT INTO account (id, balance, transaction_id) VALUES (2, 2, 2)");
     }
     
+    private void assertTransactionAborted(final Connection connection, final String sql) {
+        SQLException actualException = assertThrows(SQLException.class, () -> executeUpdateWithLog(connection, sql));
+        assertThat(actualException.getClass(), is(SQLFeatureNotSupportedException.class));
+    }
+    
     private void assertContinueWithPreparedStatement() throws SQLException {
         prepareAccount();
         try (
@@ -98,11 +103,6 @@ public final class PostgreSQLAndOpenGaussTransactionContinueAfterSavepointTestCa
             executeWithLog(connection, "DELETE FROM account");
             executeWithLog(connection, "INSERT INTO account (id, balance, transaction_id) VALUES (1, 1, 1)");
         }
-    }
-    
-    private void assertTransactionAborted(final Connection connection, final String sql) {
-        SQLException actualException = assertThrows(SQLException.class, () -> executeUpdateWithLog(connection, sql));
-        assertThat(actualException.getClass(), is(SQLFeatureNotSupportedException.class));
     }
     
     private void setAccount(final PreparedStatement insertStatement, final int id, final int balance) throws SQLException {

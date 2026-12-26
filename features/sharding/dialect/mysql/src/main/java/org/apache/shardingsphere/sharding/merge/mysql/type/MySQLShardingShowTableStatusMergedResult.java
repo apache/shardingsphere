@@ -48,20 +48,24 @@ public final class MySQLShardingShowTableStatusMergedResult extends MemoryMerged
                                               final SQLStatementContext sqlStatementContext, final List<QueryResult> queryResults) throws SQLException {
         Map<String, MemoryQueryResultRow> memoryQueryResultRows = new LinkedHashMap<>();
         for (QueryResult each : queryResults) {
-            while (each.next()) {
-                MemoryQueryResultRow memoryResultSetRow = new MemoryQueryResultRow(each);
-                String actualTableName = memoryResultSetRow.getCell(1).toString();
-                Optional<ShardingTable> shardingTable = shardingRule.findShardingTableByActualTable(actualTableName);
-                shardingTable.ifPresent(optional -> memoryResultSetRow.setCell(1, optional.getLogicTable()));
-                String tableName = memoryResultSetRow.getCell(1).toString();
-                if (memoryQueryResultRows.containsKey(tableName)) {
-                    merge(memoryQueryResultRows.get(tableName), memoryResultSetRow);
-                } else {
-                    memoryQueryResultRows.put(tableName, memoryResultSetRow);
-                }
-            }
+            mergeTableStatusRows(shardingRule, each, memoryQueryResultRows);
         }
         return new LinkedList<>(memoryQueryResultRows.values());
+    }
+    
+    private void mergeTableStatusRows(final ShardingRule shardingRule, final QueryResult queryResult, final Map<String, MemoryQueryResultRow> memoryQueryResultRows) throws SQLException {
+        while (queryResult.next()) {
+            MemoryQueryResultRow memoryResultSetRow = new MemoryQueryResultRow(queryResult);
+            String actualTableName = memoryResultSetRow.getCell(1).toString();
+            Optional<ShardingTable> shardingTable = shardingRule.findShardingTableByActualTable(actualTableName);
+            shardingTable.ifPresent(optional -> memoryResultSetRow.setCell(1, optional.getLogicTable()));
+            String tableName = memoryResultSetRow.getCell(1).toString();
+            if (memoryQueryResultRows.containsKey(tableName)) {
+                merge(memoryQueryResultRows.get(tableName), memoryResultSetRow);
+            } else {
+                memoryQueryResultRows.put(tableName, memoryResultSetRow);
+            }
+        }
     }
     
     private void merge(final MemoryQueryResultRow row, final MemoryQueryResultRow newRow) {

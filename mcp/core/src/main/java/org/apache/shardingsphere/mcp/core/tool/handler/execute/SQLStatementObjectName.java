@@ -28,7 +28,6 @@ import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.Iden
 import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
@@ -56,9 +55,9 @@ final class SQLStatementObjectName {
         return new SQLStatementObjectName(objectName, objectName, QuoteCharacter.NONE, false, true);
     }
     
-    static SQLStatementObjectName from(final Optional<OwnerSegment> owner, final IdentifierValue identifier) {
+    static SQLStatementObjectName from(final OwnerSegment owner, final IdentifierValue identifier) {
         List<IdentifierValue> identifiers = new LinkedList<>();
-        owner.ifPresent(optional -> addOwnerIdentifiers(optional, identifiers));
+        addOwnerIdentifiers(owner, identifiers);
         identifiers.add(identifier);
         return from(identifiers);
     }
@@ -81,8 +80,8 @@ final class SQLStatementObjectName {
         return new SQLStatementObjectName(identifier.getValue(), identifier.getValue(), identifier.getQuoteCharacter(), false, true);
     }
     
-    private static void addOwnerIdentifiers(final OwnerSegment owner, final Collection<IdentifierValue> result) {
-        owner.getOwner().ifPresent(optional -> addOwnerIdentifiers(optional, result));
-        result.add(owner.getIdentifier());
+    private static void addOwnerIdentifiers(final OwnerSegment owner, final Collection<IdentifierValue> identifiers) {
+        owner.getOwner().ifPresent(optional -> addOwnerIdentifiers(optional, identifiers));
+        identifiers.add(owner.getIdentifier());
     }
 }

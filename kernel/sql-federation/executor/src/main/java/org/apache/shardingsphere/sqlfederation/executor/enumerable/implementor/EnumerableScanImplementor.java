@@ -184,19 +184,27 @@ public final class EnumerableScanImplementor implements ScanImplementor {
     private Collection<Statement> getStatements(final Collection<ExecutionGroup<JDBCExecutionUnit>> inputGroups) {
         Collection<Statement> result = new LinkedList<>();
         for (ExecutionGroup<JDBCExecutionUnit> each : inputGroups) {
-            for (JDBCExecutionUnit executionUnit : each.getInputs()) {
-                result.add(executionUnit.getStorageResource());
-            }
+            collectStatements(result, each);
         }
         return result;
     }
     
+    private void collectStatements(final Collection<Statement> statements, final ExecutionGroup<JDBCExecutionUnit> group) {
+        for (JDBCExecutionUnit each : group.getInputs()) {
+            statements.add(each.getStorageResource());
+        }
+    }
+    
     private void setParameters(final Collection<ExecutionGroup<JDBCExecutionUnit>> inputGroups) {
         for (ExecutionGroup<JDBCExecutionUnit> each : inputGroups) {
-            for (JDBCExecutionUnit executionUnit : each.getInputs()) {
-                if (executionUnit.getStorageResource() instanceof PreparedStatement) {
-                    setParameters((PreparedStatement) executionUnit.getStorageResource(), executionUnit.getExecutionUnit().getSqlUnit().getParameters());
-                }
+            setParameters(each);
+        }
+    }
+    
+    private void setParameters(final ExecutionGroup<JDBCExecutionUnit> group) {
+        for (JDBCExecutionUnit each : group.getInputs()) {
+            if (each.getStorageResource() instanceof PreparedStatement) {
+                setParameters((PreparedStatement) each.getStorageResource(), each.getExecutionUnit().getSqlUnit().getParameters());
             }
         }
     }

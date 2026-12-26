@@ -193,12 +193,7 @@ public final class CDCJob implements PipelineJob {
         Collection<CompletableFuture<?>> futures = new LinkedList<>();
         for (CDCJobItemContext each : jobItemContexts) {
             updateJobItemStatus(each, JobStatus.EXECUTE_INVENTORY_TASK, jobItemManager);
-            for (PipelineTask task : each.getInventoryTasks()) {
-                if (task.getTaskProgress().getPosition() instanceof IngestFinishedPosition) {
-                    continue;
-                }
-                futures.addAll(task.start());
-            }
+            startUnfinishedTasks(each.getInventoryTasks(), futures);
         }
         if (futures.isEmpty()) {
             return;
@@ -206,23 +201,27 @@ public final class CDCJob implements PipelineJob {
         PipelineExecuteEngine.trigger(futures, new CDCExecuteCallback("inventory", jobItemContexts.iterator().next()));
     }
     
+    private void updateJobItemStatus(final CDCJobItemContext jobItemContext, final JobStatus jobStatus, final PipelineJobItemManager<TransmissionJobItemProgress> jobItemManager) {
+        jobItemContext.setStatus(jobStatus);
+        jobItemManager.updateStatus(jobItemContext.getJobId(), jobItemContext.getShardingItem(), jobStatus);
+    }
+    
+    private void startUnfinishedTasks(final Collection<PipelineTask> tasks, final Collection<CompletableFuture<?>> futures) {
+        for (PipelineTask each : tasks) {
+            if (each.getTaskProgress().getPosition() instanceof IngestFinishedPosition) {
+                continue;
+            }
+            futures.addAll(each.start());
+        }
+    }
+    
     private void executeIncrementalTasks(final Collection<CDCJobItemContext> jobItemContexts, final PipelineJobItemManager<TransmissionJobItemProgress> jobItemManager) {
         Collection<CompletableFuture<?>> futures = new LinkedList<>();
         for (CDCJobItemContext each : jobItemContexts) {
             updateJobItemStatus(each, JobStatus.EXECUTE_INCREMENTAL_TASK, jobItemManager);
-            for (PipelineTask task : each.getIncrementalTasks()) {
-                if (task.getTaskProgress().getPosition() instanceof IngestFinishedPosition) {
-                    continue;
-                }
-                futures.addAll(task.start());
-            }
+            startUnfinishedTasks(each.getIncrementalTasks(), futures);
         }
         PipelineExecuteEngine.trigger(futures, new CDCExecuteCallback("incremental", jobItemContexts.iterator().next()));
-    }
-    
-    private void updateJobItemStatus(final CDCJobItemContext jobItemContext, final JobStatus jobStatus, final PipelineJobItemManager<TransmissionJobItemProgress> jobItemManager) {
-        jobItemContext.setStatus(jobStatus);
-        jobItemManager.updateStatus(jobItemContext.getJobId(), jobItemContext.getShardingItem(), jobStatus);
     }
     
     @RequiredArgsConstructor

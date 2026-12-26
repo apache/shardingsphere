@@ -98,30 +98,30 @@ public final class PostgreSQLDCLStatementVisitor extends PostgreSQLStatementVisi
         return ((CollectionValue<SimpleTableSegment>) visit(ctx.onObjectClause().privilegeLevel().tableNames())).getValue();
     }
     
-    private void fillPrivilegeObjects(final Collection<PrivilegeObjectSegment> result, final PrivilegeClauseContext ctx) {
+    private void fillPrivilegeObjects(final Collection<PrivilegeObjectSegment> privilegeObjects, final PrivilegeClauseContext ctx) {
         if (null == ctx || null == ctx.onObjectClause()) {
             return;
         }
         OnObjectClauseContext onObjectClause = ctx.onObjectClause();
         String objectType = getObjectType(onObjectClause);
         if (null != onObjectClause.nameList()) {
-            fillNamePrivilegeObjects(result, objectType, onObjectClause.nameList());
+            fillNamePrivilegeObjects(privilegeObjects, objectType, onObjectClause.nameList());
         } else if (null != onObjectClause.anyNameList()) {
             for (AnyNameContext each : onObjectClause.anyNameList().anyName()) {
-                addPrivilegeObject(result, objectType, each, getAnyNameIdentifiers(each));
+                addPrivilegeObject(privilegeObjects, objectType, each, getAnyNameIdentifiers(each));
             }
         } else if (null != onObjectClause.functionWithArgtypesList()) {
             for (FunctionWithArgtypesContext each : onObjectClause.functionWithArgtypesList().functionWithArgtypes()) {
-                addPrivilegeObject(result, objectType, each, getFunctionIdentifiers(each));
+                addPrivilegeObject(privilegeObjects, objectType, each, getFunctionIdentifiers(each));
             }
         } else if (null != onObjectClause.numericOnlyList()) {
             for (NumericOnlyContext each : onObjectClause.numericOnlyList().numericOnly()) {
-                addPrivilegeObject(result, objectType, each, Collections.singletonList(new IdentifierValue(each.getText())));
+                addPrivilegeObject(privilegeObjects, objectType, each, Collections.singletonList(new IdentifierValue(each.getText())));
             }
         } else if (null != onObjectClause.qualifiedNameList()) {
-            fillQualifiedNamePrivilegeObjects(result, objectType, onObjectClause.qualifiedNameList());
+            fillQualifiedNamePrivilegeObjects(privilegeObjects, objectType, onObjectClause.qualifiedNameList());
         } else {
-            fillPrivilegeLevelObjects(result, objectType, onObjectClause.privilegeLevel());
+            fillPrivilegeLevelObjects(privilegeObjects, objectType, onObjectClause.privilegeLevel());
         }
     }
     
@@ -165,12 +165,12 @@ public final class PostgreSQLDCLStatementVisitor extends PostgreSQLStatementVisi
         return "TABLE";
     }
     
-    private void fillNamePrivilegeObjects(final Collection<PrivilegeObjectSegment> result, final String objectType, final NameListContext ctx) {
+    private void fillNamePrivilegeObjects(final Collection<PrivilegeObjectSegment> privilegeObjects, final String objectType, final NameListContext ctx) {
         if (null != ctx.nameList()) {
-            fillNamePrivilegeObjects(result, objectType, ctx.nameList());
+            fillNamePrivilegeObjects(privilegeObjects, objectType, ctx.nameList());
         }
         NameContext name = ctx.name();
-        addPrivilegeObject(result, objectType, name, Collections.singletonList(createIdentifierValue(name.getText())));
+        addPrivilegeObject(privilegeObjects, objectType, name, Collections.singletonList(createIdentifierValue(name.getText())));
     }
     
     private List<IdentifierValue> getAnyNameIdentifiers(final AnyNameContext ctx) {
@@ -182,11 +182,11 @@ public final class PostgreSQLDCLStatementVisitor extends PostgreSQLStatementVisi
         return result;
     }
     
-    private void fillAttrsIdentifiers(final Collection<IdentifierValue> result, final AttrsContext ctx) {
+    private void fillAttrsIdentifiers(final Collection<IdentifierValue> identifiers, final AttrsContext ctx) {
         if (null != ctx.attrs()) {
-            fillAttrsIdentifiers(result, ctx.attrs());
+            fillAttrsIdentifiers(identifiers, ctx.attrs());
         }
-        result.add(createIdentifierValue(ctx.attrName().getText()));
+        identifiers.add(createIdentifierValue(ctx.attrName().getText()));
     }
     
     private List<IdentifierValue> getFunctionIdentifiers(final FunctionWithArgtypesContext ctx) {
@@ -217,31 +217,31 @@ public final class PostgreSQLDCLStatementVisitor extends PostgreSQLStatementVisi
         return result;
     }
     
-    private void fillIndirectionIdentifiers(final Collection<IdentifierValue> result, final IndirectionContext ctx) {
+    private void fillIndirectionIdentifiers(final Collection<IdentifierValue> identifiers, final IndirectionContext ctx) {
         if (null == ctx) {
             return;
         }
         if (null != ctx.indirection()) {
-            fillIndirectionIdentifiers(result, ctx.indirection());
+            fillIndirectionIdentifiers(identifiers, ctx.indirection());
         }
         if (null != ctx.indirectionEl().attrName()) {
-            result.add(createIdentifierValue(ctx.indirectionEl().attrName().getText()));
+            identifiers.add(createIdentifierValue(ctx.indirectionEl().attrName().getText()));
         }
     }
     
-    private void fillQualifiedNamePrivilegeObjects(final Collection<PrivilegeObjectSegment> result, final String objectType, final QualifiedNameListContext ctx) {
+    private void fillQualifiedNamePrivilegeObjects(final Collection<PrivilegeObjectSegment> privilegeObjects, final String objectType, final QualifiedNameListContext ctx) {
         if (null != ctx.qualifiedNameList()) {
-            fillQualifiedNamePrivilegeObjects(result, objectType, ctx.qualifiedNameList());
+            fillQualifiedNamePrivilegeObjects(privilegeObjects, objectType, ctx.qualifiedNameList());
         }
         QualifiedNameContext qualifiedName = ctx.qualifiedName();
-        addSimpleTablePrivilegeObject(result, objectType, (SimpleTableSegment) visit(qualifiedName));
+        addSimpleTablePrivilegeObject(privilegeObjects, objectType, (SimpleTableSegment) visit(qualifiedName));
     }
     
     @SuppressWarnings("unchecked")
-    private void fillPrivilegeLevelObjects(final Collection<PrivilegeObjectSegment> result, final String objectType, final PrivilegeLevelContext ctx) {
+    private void fillPrivilegeLevelObjects(final Collection<PrivilegeObjectSegment> privilegeObjects, final String objectType, final PrivilegeLevelContext ctx) {
         if (null != ctx.tableNames()) {
             for (SimpleTableSegment each : ((CollectionValue<SimpleTableSegment>) visit(ctx.tableNames())).getValue()) {
-                addSimpleTablePrivilegeObject(result, objectType, each);
+                addSimpleTablePrivilegeObject(privilegeObjects, objectType, each);
             }
             return;
         }
@@ -258,27 +258,27 @@ public final class PostgreSQLDCLStatementVisitor extends PostgreSQLStatementVisi
                 identifiers.add(new IdentifierValue("*"));
             }
         }
-        addPrivilegeObject(result, objectType, ctx, identifiers);
+        addPrivilegeObject(privilegeObjects, objectType, ctx, identifiers);
     }
     
-    private void addSimpleTablePrivilegeObject(final Collection<PrivilegeObjectSegment> result, final String objectType, final SimpleTableSegment table) {
+    private void addSimpleTablePrivilegeObject(final Collection<PrivilegeObjectSegment> privilegeObjects, final String objectType, final SimpleTableSegment table) {
         List<IdentifierValue> identifiers = new LinkedList<>();
         table.getOwner().ifPresent(optional -> fillOwnerIdentifiers(identifiers, optional));
         identifiers.add(table.getTableName().getIdentifier());
         PrivilegeObjectSegment privilegeObject = new PrivilegeObjectSegment(table.getStartIndex(), table.getStopIndex(), objectType);
         privilegeObject.getIdentifiers().addAll(identifiers);
-        result.add(privilegeObject);
+        privilegeObjects.add(privilegeObject);
     }
     
-    private void fillOwnerIdentifiers(final Collection<IdentifierValue> result, final OwnerSegment owner) {
-        owner.getOwner().ifPresent(optional -> fillOwnerIdentifiers(result, optional));
-        result.add(owner.getIdentifier());
+    private void fillOwnerIdentifiers(final Collection<IdentifierValue> identifiers, final OwnerSegment owner) {
+        owner.getOwner().ifPresent(optional -> fillOwnerIdentifiers(identifiers, optional));
+        identifiers.add(owner.getIdentifier());
     }
     
-    private void addPrivilegeObject(final Collection<PrivilegeObjectSegment> result, final String objectType, final ParserRuleContext ctx, final Collection<IdentifierValue> identifiers) {
+    private void addPrivilegeObject(final Collection<PrivilegeObjectSegment> privilegeObjects, final String objectType, final ParserRuleContext ctx, final Collection<IdentifierValue> identifiers) {
         PrivilegeObjectSegment privilegeObject = new PrivilegeObjectSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), objectType);
         privilegeObject.getIdentifiers().addAll(identifiers);
-        result.add(privilegeObject);
+        privilegeObjects.add(privilegeObject);
     }
     
     @Override

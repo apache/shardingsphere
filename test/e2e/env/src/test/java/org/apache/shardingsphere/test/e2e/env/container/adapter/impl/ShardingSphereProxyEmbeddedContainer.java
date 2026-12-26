@@ -129,8 +129,8 @@ public final class ShardingSphereProxyEmbeddedContainer implements EmbeddedE2ECo
     
     @SneakyThrows({SQLException.class, IOException.class, InterruptedException.class})
     private void startProxy() {
-        Path tempConfigurationDirectory = getTempConfigurationDirectory();
-        ProxyConfigurationLoadResult loadResult = ProxyConfigurationLoader.load(tempConfigurationDirectory.toString());
+        Path tempConfigDirectory = getTempConfigurationDirectory();
+        ProxyConfigurationLoadResult loadResult = ProxyConfigurationLoader.load(tempConfigDirectory.toString());
         new BootstrapInitializer().init(loadResult, proxyPort);
         ProxySSLContext.init();
         proxy = new ShardingSphereProxy();
@@ -175,11 +175,15 @@ public final class ShardingSphereProxyEmbeddedContainer implements EmbeddedE2ECo
     private Map<String, String> getNetworkAliasAndHostLinkMap(final GenericContainer<?> genericContainer) {
         Map<String, String> result = new LinkedHashMap<>();
         for (String each : genericContainer.getNetworkAliases()) {
-            for (Integer exposedPort : genericContainer.getExposedPorts()) {
-                result.put(each + ":" + exposedPort, "127.0.0.1:" + genericContainer.getMappedPort(exposedPort));
-            }
+            addHostLinks(genericContainer, each, result);
         }
         return result;
+    }
+    
+    private void addHostLinks(final GenericContainer<?> genericContainer, final String networkAlias, final Map<String, String> hostLinks) {
+        for (Integer each : genericContainer.getExposedPorts()) {
+            hostLinks.put(networkAlias + ":" + each, "127.0.0.1:" + genericContainer.getMappedPort(each));
+        }
     }
     
     private Map<String, String> getStorageConnectionInfoMap() {

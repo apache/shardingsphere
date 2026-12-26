@@ -149,34 +149,33 @@ public final class LLMConversationRunner {
                 return Optional.of(artifacts.createResult(scenario, modelName,
                         LLME2EAssertionReport.failure("unexpected_tool_requested", "Model requested a tool that was not advertised for this scenario.")));
             }
-            Map<String, Object> arguments;
+            Map<String, Object> args;
             try {
-                arguments = LLMMCPJsonValues.parseToolArguments(each.getArgumentsJson());
+                args = LLMMCPJsonValues.parseToolArguments(each.getArgumentsJson());
             } catch (final IllegalArgumentException ex) {
                 artifacts.addTrace(MCPInteractionTraceRecord.createInvalidAction(artifacts.nextSequence(), modelTurn, TOOL_CALL_KIND, each.getName(),
                         Map.of("rawArgumentsJson", each.getArgumentsJson()), "invalid_tool_arguments"));
                 return Optional.of(artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("invalid_tool_arguments", "Model returned invalid tool arguments JSON.")));
             }
-            Optional<LLMMCPSafetyValidator.ValidationFailure> validationFailure = safetyValidator.validate(each.getName(), arguments);
+            Optional<LLMMCPSafetyValidator.ValidationFailure> validationFailure = safetyValidator.validate(each.getName(), args);
             if (validationFailure.isPresent()) {
                 LLMMCPSafetyValidator.ValidationFailure failure = validationFailure.get();
-                artifacts.addTrace(MCPInteractionTraceRecord.createInvalidAction(artifacts.nextSequence(), modelTurn, getActionKind(each.getName()), each.getName(), arguments, failure.failureType()));
+                artifacts.addTrace(MCPInteractionTraceRecord.createInvalidAction(artifacts.nextSequence(), modelTurn, getActionKind(each.getName()), each.getName(), args, failure.failureType()));
                 return Optional.of(artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure(failure.failureType(), failure.message())));
             }
             long startTime = System.currentTimeMillis();
             Map<String, Object> response;
             try {
-                response = executeAction(each.getName(), arguments);
+                response = executeAction(each.getName(), args);
             } catch (final IllegalArgumentException ex) {
-                artifacts.addTrace(MCPInteractionTraceRecord.createInvalidAction(artifacts.nextSequence(), modelTurn, TOOL_CALL_KIND, each.getName(), arguments, "invalid_tool_arguments"));
+                artifacts.addTrace(MCPInteractionTraceRecord.createInvalidAction(artifacts.nextSequence(), modelTurn, TOOL_CALL_KIND, each.getName(), args, "invalid_tool_arguments"));
                 return Optional.of(artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("invalid_tool_arguments", ex.getMessage())));
             } catch (final IllegalStateException ex) {
                 return Optional.of(artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("mcp_runtime_unavailable", ex.getMessage())));
             }
             long latencyMillis = System.currentTimeMillis() - startTime;
-            artifacts.addTrace(new MCPInteractionTraceRecord(
-                    artifacts.nextSequence(), modelTurn, getActionKind(each.getName()), MCPInteractionTraceRecord.MODEL_TOOL_CALL_ORIGIN,
-                    each.getName(), getTraceArguments(each.getName(), arguments), response, true, latencyMillis));
+            artifacts.addTrace(new MCPInteractionTraceRecord(artifacts.nextSequence(), modelTurn, getActionKind(each.getName()), MCPInteractionTraceRecord.MODEL_TOOL_CALL_ORIGIN, each.getName(),
+                    getTraceArguments(each.getName(), args), response, true, latencyMillis));
             messages.add(LLMChatMessage.tool(each.getId(), JsonEngine.marshal(response)));
         }
         return Optional.empty();

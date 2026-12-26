@@ -87,11 +87,11 @@ public final class ShadowWorkflowValidationService implements MCPWorkflowRuntime
                 || actualSQL.startsWith("CREATE DEFAULT SHADOW ALGORITHM") || actualSQL.startsWith("ALTER DEFAULT SHADOW ALGORITHM");
     }
     
-    private void addShadowAlgorithmIssue(final List<Map<String, Object>> issues, final String algorithmType, final Map<String, String> properties, final String displaySql) {
+    private void addShadowAlgorithmIssue(final List<Map<String, Object>> issues, final String algorithmType, final Map<String, String> props, final String displaySql) {
         if (algorithmType.isEmpty()) {
             return;
         }
-        if (!WorkflowAlgorithmUtils.isAlgorithmServiceAvailable(ShadowAlgorithm.class, algorithmType, properties)) {
+        if (!WorkflowAlgorithmUtils.isAlgorithmServiceAvailable(ShadowAlgorithm.class, algorithmType, props)) {
             issues.add(validationSupport.createSQLExecutabilityIssue(String.format("Generated shadow DistSQL references algorithm `%s`, but it cannot be loaded or initialized by ShadowAlgorithm SPI.",
                     algorithmType), displaySql));
         }
@@ -182,9 +182,9 @@ public final class ShadowWorkflowValidationService implements MCPWorkflowRuntime
             addMismatch(validationReport, "shadow_rule.algorithm_type", request.getAlgorithmType(), actualAlgorithmType, "Shadow algorithm type differs from the planned artifact.");
             return false;
         }
-        Map<String, String> actualAlgorithmProperties = WorkflowAlgorithmUtils.createPropertyMap(rule.get("algorithm_props"));
-        if (!actualAlgorithmProperties.equals(request.getAlgorithmProperties())) {
-            addMismatch(validationReport, "shadow_rule.algorithm_properties", request.getAlgorithmProperties().toString(), actualAlgorithmProperties.toString(),
+        Map<String, String> actualAlgorithmProps = WorkflowAlgorithmUtils.createPropertyMap(rule.get("algorithm_props"));
+        if (!actualAlgorithmProps.equals(request.getAlgorithmProperties())) {
+            addMismatch(validationReport, "shadow_rule.algorithm_properties", request.getAlgorithmProperties().toString(), actualAlgorithmProps.toString(),
                     "Shadow algorithm properties differ from the planned artifact.");
             return false;
         }

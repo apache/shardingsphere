@@ -97,9 +97,13 @@ public final class MySQLShardingShowCreateTableMergedResult extends MySQLShardin
             if (!shardingTable.isPresent()) {
                 continue;
             }
-            for (DataNode dataNode : shardingTable.get().getActualDataNodes()) {
-                memoryResultSetRow.setCell(2, memoryResultSetRow.getCell(2).toString().replace(dataNode.getTableName(), each.getReferencedTableName()));
-            }
+            replaceReferencedTableNames(memoryResultSetRow, each, shardingTable.get());
+        }
+    }
+    
+    private void replaceReferencedTableNames(final MemoryQueryResultRow memoryResultSetRow, final ShardingSphereConstraint constraint, final ShardingTable shardingTable) {
+        for (DataNode each : shardingTable.getActualDataNodes()) {
+            memoryResultSetRow.setCell(2, memoryResultSetRow.getCell(2).toString().replace(each.getTableName(), constraint.getReferencedTableName()));
         }
     }
 }

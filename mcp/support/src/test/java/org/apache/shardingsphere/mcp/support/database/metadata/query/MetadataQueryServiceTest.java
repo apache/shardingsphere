@@ -53,6 +53,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -428,19 +429,21 @@ class MetadataQueryServiceTest {
     private static List<Map<String, Object>> createTableRows(final DatabaseFixture databaseMetadata) {
         List<Map<String, Object>> result = new LinkedList<>();
         for (SchemaFixture each : databaseMetadata.schemas()) {
-            for (TableFixture table : each.tables()) {
-                result.add(Map.of("TABLE_SCHEM", each.schema(), "TABLE_CAT", "", "TABLE_NAME", table.name()));
-            }
+            appendRelationRows(result, each.schema(), each.tables());
         }
         return result;
+    }
+    
+    private static void appendRelationRows(final Collection<Map<String, Object>> rows, final String schema, final Collection<TableFixture> relations) {
+        for (TableFixture each : relations) {
+            rows.add(Map.of("TABLE_SCHEM", schema, "TABLE_CAT", "", "TABLE_NAME", each.name()));
+        }
     }
     
     private static List<Map<String, Object>> createViewRows(final DatabaseFixture databaseMetadata) {
         List<Map<String, Object>> result = new LinkedList<>();
         for (SchemaFixture each : databaseMetadata.schemas()) {
-            for (TableFixture view : each.views()) {
-                result.add(Map.of("TABLE_SCHEM", each.schema(), "TABLE_CAT", "", "TABLE_NAME", view.name()));
-            }
+            appendRelationRows(result, each.schema(), each.views());
         }
         return result;
     }
@@ -458,11 +461,20 @@ class MetadataQueryServiceTest {
     private static void appendColumnRows(final List<Map<String, Object>> result, final List<TableFixture> relations, final String relationName) {
         for (TableFixture each : relations) {
             if (relationName.isEmpty() || each.name().equals(relationName)) {
-                for (int i = 0; i < each.columns().size(); i++) {
-                    result.add(createColumnRow(each.name(), each.columns().get(i), i + 1));
-                }
+                appendColumnRows(result, each);
             }
         }
+    }
+    
+    private static void appendColumnRows(final Collection<Map<String, Object>> rows, final TableFixture relation) {
+        for (int i = 0; i < relation.columns().size(); i++) {
+            rows.add(createColumnRow(relation.name(), relation.columns().get(i), i + 1));
+        }
+    }
+    
+    private static Map<String, Object> createColumnRow(final String relationName, final String columnName, final int ordinalPosition) {
+        return Map.of("TABLE_NAME", relationName, "COLUMN_NAME", columnName, "ORDINAL_POSITION", ordinalPosition,
+                "DATA_TYPE", Types.INTEGER, "TYPE_NAME", "INT", "NULLABLE", DatabaseMetaData.columnNullable);
     }
     
     private static String unescapePattern(final String value) {
@@ -481,34 +493,41 @@ class MetadataQueryServiceTest {
         return escaped ? result.append('\\').toString() : result.toString();
     }
     
-    private static Map<String, Object> createColumnRow(final String relationName, final String columnName, final int ordinalPosition) {
-        return Map.of("TABLE_NAME", relationName, "COLUMN_NAME", columnName, "ORDINAL_POSITION", ordinalPosition,
-                "DATA_TYPE", Types.INTEGER, "TYPE_NAME", "INT", "NULLABLE", DatabaseMetaData.columnNullable);
-    }
-    
     private static List<Map<String, Object>> createIndexRows(final DatabaseFixture databaseMetadata, final String tableName) {
         List<Map<String, Object>> result = new LinkedList<>();
         for (SchemaFixture each : databaseMetadata.schemas()) {
-            for (TableFixture table : each.tables()) {
-                if (table.name().equals(tableName)) {
-                    for (String index : table.indexes()) {
-                        result.add(Map.of("INDEX_NAME", index, "TYPE", DatabaseMetaData.tableIndexOther, "NON_UNIQUE", false,
-                                "ORDINAL_POSITION", 1, "COLUMN_NAME", table.columns().isEmpty() ? "" : table.columns().getFirst()));
-                    }
-                }
-            }
+            appendSchemaIndexRows(result, each, tableName);
         }
         return result;
+    }
+    
+    private static void appendSchemaIndexRows(final Collection<Map<String, Object>> rows, final SchemaFixture schema, final String tableName) {
+        for (TableFixture each : schema.tables()) {
+            if (each.name().equals(tableName)) {
+                appendTableIndexRows(rows, each);
+            }
+        }
+    }
+    
+    private static void appendTableIndexRows(final Collection<Map<String, Object>> rows, final TableFixture table) {
+        for (String each : table.indexes()) {
+            rows.add(Map.of("INDEX_NAME", each, "TYPE", DatabaseMetaData.tableIndexOther, "NON_UNIQUE", false, "ORDINAL_POSITION", 1, "COLUMN_NAME",
+                    table.columns().isEmpty() ? "" : table.columns().getFirst()));
+        }
     }
     
     private static List<Map<String, Object>> createSequenceRows(final DatabaseFixture databaseMetadata) {
         List<Map<String, Object>> result = new LinkedList<>();
         for (SchemaFixture each : databaseMetadata.schemas()) {
-            for (String sequence : each.sequences()) {
-                result.add(Map.of("SEQUENCE_SCHEMA", each.schema(), "SEQUENCE_NAME", sequence));
-            }
+            appendSequenceRows(result, each);
         }
         return result;
+    }
+    
+    private static void appendSequenceRows(final Collection<Map<String, Object>> rows, final SchemaFixture schema) {
+        for (String each : schema.sequences()) {
+            rows.add(Map.of("SEQUENCE_SCHEMA", schema.schema(), "SEQUENCE_NAME", each));
+        }
     }
     
     private static ResultSet createResultSet(final List<Map<String, Object>> rows) throws SQLException {

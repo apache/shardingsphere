@@ -89,7 +89,7 @@ public final class MCPUriTemplate {
             ShardingSpherePreconditions.checkNotEmpty(variableName, () -> new IllegalArgumentException(String.format("URI template variable is required in `%s`.", template)));
             ShardingSpherePreconditions.checkState(!containsTemplateMarker(variableName),
                     () -> new IllegalArgumentException(String.format("Invalid URI template variable `%s` in `%s`.", variableName, template)));
-            ShardingSpherePreconditions.checkState(!result.contains(variableName),
+            ShardingSpherePreconditions.checkNotContains(result, variableName,
                     () -> new IllegalArgumentException(String.format("Duplicate URI template variable `%s` in `%s`.", variableName, template)));
             result.add(variableName);
         }

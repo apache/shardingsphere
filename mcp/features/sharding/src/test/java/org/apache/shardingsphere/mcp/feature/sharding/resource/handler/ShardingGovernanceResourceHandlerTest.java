@@ -55,6 +55,13 @@ class ShardingGovernanceResourceHandlerTest {
         }
     }
     
+    private static void stubInspectionService(final ShardingInspectionService inspectionService, final List<Map<String, Object>> rows) {
+        when(inspectionService.queryAuditors(any(), eq("logic_db"))).thenReturn(rows);
+        when(inspectionService.queryUnusedAuditors(any(), eq("logic_db"))).thenReturn(rows);
+        when(inspectionService.queryTableRulesUsedAuditor(any(), eq("logic_db"), eq("dml_auditor"))).thenReturn(rows);
+        when(inspectionService.queryRuleCount(any(), eq("logic_db"))).thenReturn(rows);
+    }
+    
     private static Stream<Arguments> assertHandleArguments() {
         List<Map<String, Object>> rows = List.of(Map.of("name", "dml_auditor"));
         return Stream.of(
@@ -72,12 +79,5 @@ class ShardingGovernanceResourceHandlerTest {
     private static Arguments createArguments(final String name, final Supplier<ShardingGovernanceResourceHandler> handlerSupplier,
                                              final Map<String, String> uriVariables, final List<Map<String, Object>> rows, final String expectedSelfUri) {
         return Arguments.of(name, handlerSupplier, new MCPResourceURIVariables(uriVariables), rows, expectedSelfUri);
-    }
-    
-    private static void stubInspectionService(final ShardingInspectionService inspectionService, final List<Map<String, Object>> rows) {
-        when(inspectionService.queryAuditors(any(), eq("logic_db"))).thenReturn(rows);
-        when(inspectionService.queryUnusedAuditors(any(), eq("logic_db"))).thenReturn(rows);
-        when(inspectionService.queryTableRulesUsedAuditor(any(), eq("logic_db"), eq("dml_auditor"))).thenReturn(rows);
-        when(inspectionService.queryRuleCount(any(), eq("logic_db"))).thenReturn(rows);
     }
 }

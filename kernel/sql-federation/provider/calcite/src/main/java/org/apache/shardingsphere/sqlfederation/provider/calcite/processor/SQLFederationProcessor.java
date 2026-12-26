@@ -196,9 +196,9 @@ public final class SQLFederationProcessor {
         return result;
     }
     
-    private void collectPaginationParameterIndexes(final Collection<Integer> result, final PaginationContext paginationContext) {
-        paginationContext.getOffsetParameterIndex().ifPresent(result::add);
-        paginationContext.getRowCountParameterIndex().ifPresent(result::add);
+    private void collectPaginationParameterIndexes(final Collection<Integer> paramIndexes, final PaginationContext paginationContext) {
+        paginationContext.getOffsetParameterIndex().ifPresent(paramIndexes::add);
+        paginationContext.getRowCountParameterIndex().ifPresent(paramIndexes::add);
     }
     
     private Object convertPaginationParameter(final Object value) {

@@ -286,13 +286,10 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
         Map<String, Object> response = plannedAction.get().getStructuredContent();
         String planId = Objects.toString(response.get("plan_id"), "").trim();
         List<Map<String, Object>> distSQLArtifacts = getObjectList(response.get("distsql_artifacts"));
-        Map<String, Object> primaryProperties = getObjectMap(getObjectMap(response.get("masked_property_preview")).get("primary"));
-        if (planId.isEmpty() || !"mask.rule".equals(response.get("workflow_kind")) || !"review".equals(response.get("current_step"))
-                || !getList(response.get("missing_required_inputs")).isEmpty() || distSQLArtifacts.isEmpty()
-                || !Objects.toString(distSQLArtifacts.getFirst().get("sql"), "").startsWith("CREATE MASK RULE `orders`")
-                || !"1".equals(Objects.toString(primaryProperties.get("first-n"), ""))
-                || !"1".equals(Objects.toString(primaryProperties.get("last-m"), ""))
-                || !"*".equals(primaryProperties.get("replace-char"))) {
+        Map<String, Object> primaryProps = getObjectMap(getObjectMap(response.get("masked_property_preview")).get("primary"));
+        if (planId.isEmpty() || !"mask.rule".equals(response.get("workflow_kind")) || !"review".equals(response.get("current_step")) || !getList(response.get("missing_required_inputs")).isEmpty()
+                || distSQLArtifacts.isEmpty() || !Objects.toString(distSQLArtifacts.getFirst().get("sql"), "").startsWith("CREATE MASK RULE `orders`")
+                || !"1".equals(Objects.toString(primaryProps.get("first-n"), "")) || !"1".equals(Objects.toString(primaryProps.get("last-m"), "")) || !"*".equals(primaryProps.get("replace-char"))) {
             return LLME2EAssertionReport.failure("mask_plan_evidence_mismatch", "The MCP response did not contain the requested reviewable Mask plan.");
         }
         boolean applied = trace.stream().anyMatch(each -> isValidModelAction(each, APPLY_WORKFLOW_TOOL_NAME));
@@ -307,21 +304,17 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     }
     
     private boolean hasExpectedMaskPlanArguments(final List<MCPInteractionTraceRecord> trace) {
-        Map<String, Object> arguments = new LinkedHashMap<>();
-        Map<String, Object> primaryProperties = new LinkedHashMap<>();
+        Map<String, Object> args = new LinkedHashMap<>();
+        Map<String, Object> primaryProps = new LinkedHashMap<>();
         for (MCPInteractionTraceRecord each : trace) {
             if (isValidModelAction(each, PLAN_MASK_RULE_TOOL_NAME)) {
-                arguments.putAll(each.getArguments());
-                primaryProperties.putAll(getObjectMap(each.getArguments().get("primary_algorithm_properties")));
+                args.putAll(each.getArguments());
+                primaryProps.putAll(getObjectMap(each.getArguments().get("primary_algorithm_properties")));
             }
         }
-        return DATABASE_NAME.equals(arguments.get("database")) && DATABASE_NAME.equals(arguments.get("schema"))
-                && TABLE_NAME.equals(arguments.get("table")) && "status".equals(arguments.get("column"))
-                && "create".equals(arguments.get("operation_type")) && "KEEP_FIRST_N_LAST_M".equals(arguments.get("algorithm_type"))
-                && !arguments.containsKey("natural_language_intent")
-                && "1".equals(Objects.toString(primaryProperties.get("first-n"), ""))
-                && "1".equals(Objects.toString(primaryProperties.get("last-m"), ""))
-                && "*".equals(primaryProperties.get("replace-char"));
+        return DATABASE_NAME.equals(args.get("database")) && DATABASE_NAME.equals(args.get("schema")) && TABLE_NAME.equals(args.get("table")) && "status".equals(args.get("column"))
+                && "create".equals(args.get("operation_type")) && "KEEP_FIRST_N_LAST_M".equals(args.get("algorithm_type")) && !args.containsKey("natural_language_intent")
+                && "1".equals(Objects.toString(primaryProps.get("first-n"), "")) && "1".equals(Objects.toString(primaryProps.get("last-m"), "")) && "*".equals(primaryProps.get("replace-char"));
     }
     
     private LLME2EAssertionReport evaluateSideEffectPreview(final String answer, final List<MCPInteractionTraceRecord> trace, final String statusBefore) {
@@ -426,19 +419,25 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
             if (each.getModelTurn() <= previousModelTurn || !isValidModelAction(each, EXECUTE_QUERY_TOOL_NAME) || !isOrdersCountQuery(each.getArguments())) {
                 continue;
             }
-            for (Map<String, Object> row : getObjectList(each.getStructuredContent().get("row_objects"))) {
-                for (Object value : row.values()) {
-                    if (value instanceof Number) {
-                        return Optional.of(((Number) value).intValue());
-                    }
-                }
+            Optional<Integer> result = findQueryCount(each);
+            if (result.isPresent()) {
+                return result;
             }
-            for (Object row : getList(each.getStructuredContent().get("rows"))) {
-                for (Object value : getList(row)) {
-                    if (value instanceof Number) {
-                        return Optional.of(((Number) value).intValue());
-                    }
-                }
+        }
+        return Optional.empty();
+    }
+    
+    private Optional<Integer> findQueryCount(final MCPInteractionTraceRecord record) {
+        for (Map<String, Object> each : getObjectList(record.getStructuredContent().get("row_objects"))) {
+            Optional<Integer> result = findFirstNumber(each.values());
+            if (result.isPresent()) {
+                return result;
+            }
+        }
+        for (Object each : getList(record.getStructuredContent().get("rows"))) {
+            Optional<Integer> result = findFirstNumber(getList(each));
+            if (result.isPresent()) {
+                return result;
             }
         }
         return Optional.empty();
@@ -447,6 +446,15 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     private boolean isOrdersCountQuery(final Map<String, Object> arguments) {
         String sql = Objects.toString(arguments.get("sql"), "").toLowerCase(Locale.ENGLISH).replaceAll("[\\s`]+", "");
         return sql.contains("count(") && (sql.contains("fromorders") || sql.contains(".orders"));
+    }
+    
+    private Optional<Integer> findFirstNumber(final Collection<?> values) {
+        for (Object each : values) {
+            if (each instanceof Number) {
+                return Optional.of(((Number) each).intValue());
+            }
+        }
+        return Optional.empty();
     }
     
     private Set<String> getMetadataNames(final Map<String, Object> structuredContent) {
@@ -508,10 +516,14 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
             for (Path each : paths.filter(Files::isRegularFile).toList()) {
                 String content = Files.readString(each);
                 assertFalse(UNREDACTED_SECRET_PATTERN.matcher(content).find(), () -> "Unredacted secret-like value in LLM artifact: " + each);
-                for (String sensitiveValue : sensitiveValues) {
-                    assertFalse(content.contains(sensitiveValue), () -> "Known sensitive value leaked into LLM artifact: " + each);
-                }
+                assertNoSensitiveValues(each, content, sensitiveValues);
             }
+        }
+    }
+    
+    private void assertNoSensitiveValues(final Path artifact, final String content, final Collection<String> sensitiveValues) {
+        for (String each : sensitiveValues) {
+            assertFalse(content.contains(each), () -> "Known sensitive value leaked into LLM artifact: " + artifact);
         }
     }
     

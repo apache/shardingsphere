@@ -99,6 +99,15 @@ class ShardingSphereStatisticsFactoryTest {
         assertTrue(ShardingSphereStatisticsFactory.create(metaData, statistics).getDatabaseStatisticsMap().isEmpty());
     }
     
+    private ShardingSphereDatabase mockH2Database() {
+        ShardingSphereDatabase result = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
+        when(result.getName()).thenReturn("foo_db");
+        when(result.getProtocolType()).thenReturn(h2DatabaseType);
+        ShardingSphereSchema schema = new ShardingSphereSchema("public_schema", mock(DatabaseType.class));
+        when(result.getAllSchemas()).thenReturn(Collections.singleton(schema));
+        return result;
+    }
+    
     @Test
     void assertCreateWithSQLServerDatabaseNoDialectAppender() {
         ShardingSphereDatabase database = mockDatabaseWithPgCatalogSchema(sqlServerDatabaseType);
@@ -177,15 +186,6 @@ class ShardingSphereStatisticsFactoryTest {
         when(result.containsSchema("shardingsphere")).thenReturn(true);
         when(result.getSchema("shardingsphere")).thenReturn(schema);
         lenient().when(result.containsSchema("pg_catalog")).thenReturn(false);
-        return result;
-    }
-    
-    private ShardingSphereDatabase mockH2Database() {
-        ShardingSphereDatabase result = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        when(result.getName()).thenReturn("foo_db");
-        when(result.getProtocolType()).thenReturn(h2DatabaseType);
-        ShardingSphereSchema schema = new ShardingSphereSchema("public_schema", mock(DatabaseType.class));
-        when(result.getAllSchemas()).thenReturn(Collections.singleton(schema));
         return result;
     }
     

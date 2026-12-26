@@ -61,7 +61,7 @@ final class MCPToolClarificationPolicy {
         if (!(clarificationQuestions instanceof List<?> questions) || questions.isEmpty()) {
             return Optional.empty();
         }
-        Map<String, Object> properties = new LinkedHashMap<>(questions.size(), 1F);
+        Map<String, Object> props = new LinkedHashMap<>(questions.size(), 1F);
         List<String> required = new LinkedList<>();
         Map<String, ArgumentBinding> fieldBindings = new LinkedHashMap<>(questions.size(), 1F);
         int questionIndex = 1;
@@ -74,12 +74,12 @@ final class MCPToolClarificationPolicy {
                 return Optional.empty();
             }
             ArgumentBinding argumentBinding = binding.get();
-            properties.put(argumentBinding.formPropertyName(), createRequestedPropertySchema(question, argumentBinding));
+            props.put(argumentBinding.formPropertyName(), createRequestedPropertySchema(question, argumentBinding));
             required.add(argumentBinding.formPropertyName());
             fieldBindings.put(argumentBinding.formPropertyName(), argumentBinding);
             questionIndex++;
         }
-        return Optional.of(new ClarificationForm(createObjectSchema(properties, required), fieldBindings, planId));
+        return Optional.of(new ClarificationForm(createObjectSchema(props, required), fieldBindings, planId));
     }
     
     boolean hasSensitiveClarificationQuestions(final Map<String, Object> payload) {
@@ -127,10 +127,10 @@ final class MCPToolClarificationPolicy {
         return result;
     }
     
-    private Map<String, Object> createObjectSchema(final Map<String, Object> properties, final List<String> required) {
+    private Map<String, Object> createObjectSchema(final Map<String, Object> props, final List<String> required) {
         Map<String, Object> result = new LinkedHashMap<>(4, 1F);
         result.put(TYPE_FIELD, "object");
-        result.put(PROPERTIES_FIELD, properties);
+        result.put(PROPERTIES_FIELD, props);
         result.put("required", required);
         result.put("additionalProperties", false);
         return result;
@@ -180,9 +180,9 @@ final class MCPToolClarificationPolicy {
     }
     
     private void putNestedArgument(final Map<String, Object> args, final String argumentName, final String fieldName, final Object value) {
-        Map<String, Object> nestedArguments = createNestedArguments(args.get(argumentName));
-        nestedArguments.put(fieldName, value);
-        args.put(argumentName, nestedArguments);
+        Map<String, Object> nestedArgs = createNestedArguments(args.get(argumentName));
+        nestedArgs.put(fieldName, value);
+        args.put(argumentName, nestedArgs);
     }
     
     private Map<String, Object> createNestedArguments(final Object rawValue) {
@@ -239,23 +239,23 @@ final class MCPToolClarificationPolicy {
         if (!(value instanceof Map<?, ?> objectProperty) || !"object".equals(objectProperty.get(TYPE_FIELD))) {
             return false;
         }
-        Object properties = objectProperty.get(PROPERTIES_FIELD);
-        return properties instanceof Map<?, ?> propertyMap && propertyMap.containsKey(fieldName);
+        Object props = objectProperty.get(PROPERTIES_FIELD);
+        return props instanceof Map<?, ?> propertyMap && propertyMap.containsKey(fieldName);
     }
     
     private boolean acceptsObjectProperty(final Object value, final String fieldName) {
         if (!(value instanceof Map<?, ?> objectProperty) || !"object".equals(objectProperty.get(TYPE_FIELD))) {
             return false;
         }
-        Object properties = objectProperty.get(PROPERTIES_FIELD);
-        boolean hasDeclaredProperty = properties instanceof Map<?, ?> propertyMap && propertyMap.containsKey(fieldName);
+        Object props = objectProperty.get(PROPERTIES_FIELD);
+        boolean hasDeclaredProperty = props instanceof Map<?, ?> propertyMap && propertyMap.containsKey(fieldName);
         return hasDeclaredProperty || Boolean.TRUE.equals(objectProperty.get(ADDITIONAL_PROPERTIES_FIELD));
     }
     
     @SuppressWarnings("unchecked")
     private Map<String, Object> getInputProperties(final MCPToolDescriptor toolDescriptor) {
-        Object properties = toolDescriptor.getInputSchema().get(PROPERTIES_FIELD);
-        return properties instanceof Map<?, ?> ? (Map<String, Object>) properties : Map.of();
+        Object props = toolDescriptor.getInputSchema().get(PROPERTIES_FIELD);
+        return props instanceof Map<?, ?> ? (Map<String, Object>) props : Map.of();
     }
     
     private String getField(final Map<?, ?> question) {

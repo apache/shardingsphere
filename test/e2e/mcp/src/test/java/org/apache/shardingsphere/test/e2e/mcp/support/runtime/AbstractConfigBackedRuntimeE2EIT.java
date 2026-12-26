@@ -42,6 +42,9 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Base for MCP runtime tests backed by configuration files.
+ */
 public abstract class AbstractConfigBackedRuntimeE2EIT {
     
     private static final String LOOPBACK_BIND_HOST = "127.0.0.1";

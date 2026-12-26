@@ -190,14 +190,18 @@ public final class ShadowDistSQLStatementVisitor extends ShadowDistSQLStatementB
     private void buildShadowRuleSegment(final Collection<ShadowRuleSegment> collection, final ShadowRuleSegment shadowRuleSegment) {
         Map<String, Collection<ShadowAlgorithmSegment>> shadowTableRules = new LinkedHashMap<>(shadowRuleSegment.getShadowTableRules().size(), 1F);
         for (Entry<String, Collection<ShadowAlgorithmSegment>> entry : shadowRuleSegment.getShadowTableRules().entrySet()) {
-            int index = 0;
-            Collection<ShadowAlgorithmSegment> shadowAlgorithmSegments = new LinkedList<>();
-            for (ShadowAlgorithmSegment each : entry.getValue()) {
-                shadowAlgorithmSegments.add(buildShadowAlgorithmSegment(shadowRuleSegment.getRuleName(), entry.getKey(), index++, each));
-            }
-            shadowTableRules.put(entry.getKey(), shadowAlgorithmSegments);
+            shadowTableRules.put(entry.getKey(), buildShadowAlgorithmSegments(shadowRuleSegment, entry.getKey(), entry.getValue()));
         }
         collection.add(new ShadowRuleSegment(shadowRuleSegment.getRuleName(), shadowRuleSegment.getSource(), shadowRuleSegment.getShadow(), shadowTableRules));
+    }
+    
+    private Collection<ShadowAlgorithmSegment> buildShadowAlgorithmSegments(final ShadowRuleSegment shadowRuleSegment, final String tableName, final Collection<ShadowAlgorithmSegment> algorithms) {
+        int index = 0;
+        Collection<ShadowAlgorithmSegment> result = new LinkedList<>();
+        for (ShadowAlgorithmSegment each : algorithms) {
+            result.add(buildShadowAlgorithmSegment(shadowRuleSegment.getRuleName(), tableName, index++, each));
+        }
+        return result;
     }
     
     private ShadowAlgorithmSegment buildShadowAlgorithmSegment(final String ruleName, final String tableName, final int index, final ShadowAlgorithmSegment shadowAlgorithmSegment) {

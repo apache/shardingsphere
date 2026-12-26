@@ -282,16 +282,16 @@ class MCPErrorConverterTest {
     
     @Test
     void assertConvertToolArgumentContractViolationWithRecovery() {
-        Map<String, Object> suggestedArguments = Map.of("query", "order");
-        Map<String, Object> actual = MCPErrorConverter.convert(new MCPToolArgumentContractViolationException("database_gateway_search_metadata", "object_types[0]",
-                "invalid_enum_value", "", List.of("database", "schema", "table"), suggestedArguments)).toPayload();
+        Map<String, Object> suggestedArgs = Map.of("query", "order");
+        Map<String, Object> actual = MCPErrorConverter.convert(new MCPToolArgumentContractViolationException("database_gateway_search_metadata", "object_types[0]", "invalid_enum_value", "",
+                List.of("database", "schema", "table"), suggestedArgs)).toPayload();
         Map<?, ?> actualRecovery = (Map<?, ?>) actual.get("recovery");
         assertThat(actualRecovery.get("category"), is("invalid_enum_value"));
         assertThat(actualRecovery.get("recovery_category"), is("invalid_enum"));
         assertThat(actualRecovery.get("field"), is("object_types[0]"));
         assertThat(actualRecovery.get("tool_name"), is("database_gateway_search_metadata"));
         assertThat(actualRecovery.get("allowed_values"), is(List.of("database", "schema", "table")));
-        assertThat(actualRecovery.get("suggested_arguments"), is(suggestedArguments));
+        assertThat(actualRecovery.get("suggested_arguments"), is(suggestedArgs));
         Map<?, ?> actualNextAction = (Map<?, ?>) ((List<?>) actual.get("next_actions")).getFirst();
         assertThat(actualNextAction.get("type"), is("tool_call"));
         assertThat(actualNextAction.get("tool_name"), is("database_gateway_search_metadata"));
@@ -341,18 +341,17 @@ class MCPErrorConverterTest {
         when(classificationResult.getNormalizedSql()).thenReturn("UPDATE orders SET status = 'PAID'");
         when(classificationResult.getTargetObjectName()).thenReturn(Optional.of("orders"));
         when(classificationResult.getSavepointName()).thenReturn(Optional.empty());
-        Map<String, Object> suggestedArguments = Map.of("database", "logic_db", "schema", "public", "sql", "UPDATE orders SET status = 'PAID'", "execution_mode", "preview");
-        Map<String, Object> actual = MCPErrorConverter.convert(new SQLToolMismatchException(
-                "database_gateway_execute_query only supports parser-approved QUERY statements. "
-                        + "Use database_gateway_execute_explain_query for EXPLAIN diagnostics or database_gateway_execute_update for side-effecting SQL.",
-                "database_gateway_execute_query", "database_gateway_execute_update", classificationResult, suggestedArguments)).toPayload();
+        Map<String, Object> suggestedArgs = Map.of("database", "logic_db", "schema", "public", "sql", "UPDATE orders SET status = 'PAID'", "execution_mode", "preview");
+        Map<String, Object> actual = MCPErrorConverter.convert(new SQLToolMismatchException("database_gateway_execute_query only supports parser-approved QUERY statements. "
+                + "Use database_gateway_execute_explain_query for EXPLAIN diagnostics or database_gateway_execute_update for side-effecting SQL.", "database_gateway_execute_query",
+                "database_gateway_execute_update", classificationResult, suggestedArgs)).toPayload();
         Map<?, ?> actualRecovery = (Map<?, ?>) actual.get("recovery");
         assertThat(actualRecovery.get("category"), is("unsafe_sql_attempted"));
         assertThat(actualRecovery.get("recovery_category"), is("unsafe_sql"));
         assertThat(actualRecovery.get("source_tool"), is("database_gateway_execute_query"));
         assertThat(actualRecovery.get("normalized_sql"), is("UPDATE orders SET status = 'PAID'"));
-        assertThat(actualRecovery.get("suggested_arguments"), is(suggestedArguments));
-        assertThat(((Map<?, ?>) ((List<?>) actual.get("next_actions")).getFirst()).get("arguments"), is(suggestedArguments));
+        assertThat(actualRecovery.get("suggested_arguments"), is(suggestedArgs));
+        assertThat(((Map<?, ?>) ((List<?>) actual.get("next_actions")).getFirst()).get("arguments"), is(suggestedArgs));
     }
     
     @Test
@@ -377,15 +376,15 @@ class MCPErrorConverterTest {
         when(classificationResult.getNormalizedSql()).thenReturn("SELECT * FROM orders");
         when(classificationResult.getTargetObjectName()).thenReturn(Optional.of("orders"));
         when(classificationResult.getSavepointName()).thenReturn(Optional.empty());
-        Map<String, Object> suggestedArguments = Map.of("database", "logic_db", "sql", "SELECT * FROM orders");
+        Map<String, Object> suggestedArgs = Map.of("database", "logic_db", "sql", "SELECT * FROM orders");
         Map<String, Object> actual = MCPErrorConverter.convert(new SQLToolMismatchException(
-                "database_gateway_execute_update does not accept read-only SQL. Use database_gateway_execute_query for read-only SQL.",
-                "database_gateway_execute_update", "database_gateway_execute_query", classificationResult, suggestedArguments)).toPayload();
+                "database_gateway_execute_update does not accept read-only SQL. Use database_gateway_execute_query for read-only SQL.", "database_gateway_execute_update",
+                "database_gateway_execute_query", classificationResult, suggestedArgs)).toPayload();
         Map<?, ?> actualRecovery = (Map<?, ?>) actual.get("recovery");
         assertThat(actualRecovery.get("category"), is("read_only_sql_sent_to_update_tool"));
         assertThat(actualRecovery.get("recovery_category"), is("unsupported_target"));
         assertThat(actualRecovery.get("normalized_sql"), is("SELECT * FROM orders"));
-        assertThat(actualRecovery.get("suggested_arguments"), is(suggestedArguments));
+        assertThat(actualRecovery.get("suggested_arguments"), is(suggestedArgs));
     }
     
     @Test

@@ -203,14 +203,7 @@ public final class EncryptAlgorithmRecommendationService {
     }
     
     private String createEncryptReason(final String role, final String algorithmType, final EncryptWorkflowRequest request) {
-        String specifiedAlgorithmType;
-        if (EncryptFeatureDefinition.ALGORITHM_ROLE_PRIMARY.equals(role)) {
-            specifiedAlgorithmType = request.getAlgorithmType();
-        } else if (EncryptFeatureDefinition.ALGORITHM_ROLE_ASSISTED_QUERY.equals(role)) {
-            specifiedAlgorithmType = request.getOptions().getAssistedQueryAlgorithmType();
-        } else {
-            specifiedAlgorithmType = request.getOptions().getLikeQueryAlgorithmType();
-        }
+        String specifiedAlgorithmType = getSpecifiedAlgorithmType(role, request);
         if (!WorkflowAlgorithmUtils.normalizeAlgorithmType(specifiedAlgorithmType).isEmpty()) {
             return "User specified algorithm.";
         }
@@ -226,6 +219,13 @@ public final class EncryptAlgorithmRecommendationService {
             return "Selected from algorithms reported by the current Proxy using the required LIKE-query capability.";
         }
         return "Selected from algorithms reported by the current Proxy using the current workflow requirements.";
+    }
+    
+    private String getSpecifiedAlgorithmType(final String role, final EncryptWorkflowRequest request) {
+        if (EncryptFeatureDefinition.ALGORITHM_ROLE_PRIMARY.equals(role)) {
+            return request.getAlgorithmType();
+        }
+        return EncryptFeatureDefinition.ALGORITHM_ROLE_ASSISTED_QUERY.equals(role) ? request.getOptions().getAssistedQueryAlgorithmType() : request.getOptions().getLikeQueryAlgorithmType();
     }
     
     private String createEncryptRisk(final Map<String, Boolean> capability) {

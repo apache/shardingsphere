@@ -23,6 +23,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dcl.Privilege
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.index.IndexSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonTableExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.WithSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.DeleteMultiTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.JoinTableSegment;
@@ -59,6 +60,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.Iden
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -82,7 +84,7 @@ final class SQLStatementObjectExtractor {
         return result;
     }
     
-    private void extractDCLTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> result) {
+    private void extractDCLTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
         Collection<PrivilegeObjectSegment> privilegeObjects;
         if (sqlStatement instanceof GrantStatement grant) {
             privilegeObjects = grant.getPrivilegeObjects();
@@ -93,98 +95,98 @@ final class SQLStatementObjectExtractor {
         }
         for (PrivilegeObjectSegment each : privilegeObjects) {
             if (!each.getIdentifiers().isEmpty()) {
-                result.add(NAMESPACE_PRIVILEGE_OBJECT_TYPES.contains(each.getObjectType())
+                objectNames.add(NAMESPACE_PRIVILEGE_OBJECT_TYPES.contains(each.getObjectType())
                         ? SQLStatementObjectName.fromNamespace(each.getIdentifiers())
                         : SQLStatementObjectName.from(each.getIdentifiers()));
             }
         }
     }
     
-    private void extractQualifiedFunctions(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> result) {
+    private void extractQualifiedFunctions(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
         new SQLStatementTreeWalker(each -> {
         }, expression -> {
             if (expression instanceof FunctionSegment function && null != function.getOwner()) {
-                result.add(SQLStatementObjectName.from(Optional.of(function.getOwner()), new IdentifierValue(function.getFunctionName())));
+                objectNames.add(SQLStatementObjectName.from(function.getOwner(), new IdentifierValue(function.getFunctionName())));
             }
         }).walk(sqlStatement);
     }
     
-    private void extractDirectTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> result) {
+    private void extractDirectTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
         if (sqlStatement instanceof InsertStatement insert) {
-            insert.getTable().ifPresent(optional -> addTable(optional, result));
+            insert.getTable().ifPresent(optional -> addTable(optional, objectNames));
         } else if (sqlStatement instanceof UpdateStatement update) {
-            addTableSegment(update.getTable(), result);
+            addTableSegment(update.getTable(), objectNames);
         } else if (sqlStatement instanceof DeleteStatement delete) {
-            addTableSegment(delete.getTable(), result);
+            addTableSegment(delete.getTable(), objectNames);
         } else if (sqlStatement instanceof MergeStatement merge) {
-            addTableSegment(merge.getTarget(), result);
+            addTableSegment(merge.getTarget(), objectNames);
         } else if (sqlStatement instanceof CreateTableStatement createTableStatement) {
-            addTable(createTableStatement.getTable(), result);
-            createTableStatement.getLikeTable().ifPresent(optional -> addTable(optional, result));
-            createTableStatement.getSelectStatement().ifPresent(optional -> addSelectTables(optional, result));
+            addTable(createTableStatement.getTable(), objectNames);
+            createTableStatement.getLikeTable().ifPresent(optional -> addTable(optional, objectNames));
+            createTableStatement.getSelectStatement().ifPresent(optional -> addSelectTables(optional, objectNames));
         } else if (sqlStatement instanceof AlterTableStatement alterTableStatement) {
-            addTable(alterTableStatement.getTable(), result);
+            addTable(alterTableStatement.getTable(), objectNames);
         } else if (sqlStatement instanceof CreateViewStatement createViewStatement) {
-            addTable(createViewStatement.getView(), result);
+            addTable(createViewStatement.getView(), objectNames);
         } else if (sqlStatement instanceof AlterViewStatement alterViewStatement) {
-            addTable(alterViewStatement.getView(), result);
-            alterViewStatement.getRenameView().ifPresent(optional -> addTable(optional, result));
-            alterViewStatement.getSelect().ifPresent(optional -> addSelectTables(optional, result));
+            addTable(alterViewStatement.getView(), objectNames);
+            alterViewStatement.getRenameView().ifPresent(optional -> addTable(optional, objectNames));
+            alterViewStatement.getSelect().ifPresent(optional -> addSelectTables(optional, objectNames));
         }
-        extractIndexTargets(sqlStatement, result);
-        extractDatabaseTargets(sqlStatement, result);
-        extractSchemaTargets(sqlStatement, result);
-        extractSequenceTargets(sqlStatement, result);
+        extractIndexTargets(sqlStatement, objectNames);
+        extractDatabaseTargets(sqlStatement, objectNames);
+        extractSchemaTargets(sqlStatement, objectNames);
+        extractSequenceTargets(sqlStatement, objectNames);
     }
     
-    private void extractIndexTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> result) {
+    private void extractIndexTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
         if (sqlStatement instanceof CreateIndexStatement createIndexStatement) {
-            addIndex(createIndexStatement.getIndex(), result);
+            addIndex(createIndexStatement.getIndex(), objectNames);
         } else if (sqlStatement instanceof AlterIndexStatement alterIndexStatement) {
-            alterIndexStatement.getIndex().ifPresent(optional -> addIndex(optional, result));
-            alterIndexStatement.getRenameIndex().ifPresent(optional -> addIndex(optional, result));
+            alterIndexStatement.getIndex().ifPresent(optional -> addIndex(optional, objectNames));
+            alterIndexStatement.getRenameIndex().ifPresent(optional -> addIndex(optional, objectNames));
         } else if (sqlStatement instanceof DropIndexStatement dropIndexStatement) {
             for (IndexSegment each : dropIndexStatement.getIndexes()) {
-                addIndex(each, result);
+                addIndex(each, objectNames);
             }
         }
     }
     
-    private void extractDatabaseTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> result) {
+    private void extractDatabaseTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
         if (sqlStatement instanceof CreateDatabaseStatement createDatabaseStatement) {
-            addNamespaceName(createDatabaseStatement.getDatabaseName(), result);
+            addNamespaceName(createDatabaseStatement.getDatabaseName(), objectNames);
         } else if (sqlStatement instanceof AlterDatabaseStatement alterDatabaseStatement) {
-            addNamespaceName(alterDatabaseStatement.getDatabaseName(), result);
-            alterDatabaseStatement.getRenameDatabaseName().ifPresent(optional -> addNamespaceName(optional, result));
+            addNamespaceName(alterDatabaseStatement.getDatabaseName(), objectNames);
+            alterDatabaseStatement.getRenameDatabaseName().ifPresent(optional -> addNamespaceName(optional, objectNames));
         } else if (sqlStatement instanceof DropDatabaseStatement dropDatabaseStatement) {
-            addNamespaceName(dropDatabaseStatement.getDatabaseName(), result);
+            addNamespaceName(dropDatabaseStatement.getDatabaseName(), objectNames);
         }
     }
     
-    private void extractSchemaTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> result) {
+    private void extractSchemaTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
         if (sqlStatement instanceof CreateSchemaStatement createSchemaStatement) {
-            createSchemaStatement.getSchemaName().ifPresent(optional -> addNamespaceIdentifier(optional, result));
+            createSchemaStatement.getSchemaName().ifPresent(optional -> addNamespaceIdentifier(optional, objectNames));
         } else if (sqlStatement instanceof AlterSchemaStatement alterSchemaStatement) {
-            addNamespaceIdentifier(alterSchemaStatement.getSchemaName(), result);
-            alterSchemaStatement.getRenameSchema().ifPresent(optional -> addNamespaceIdentifier(optional, result));
+            addNamespaceIdentifier(alterSchemaStatement.getSchemaName(), objectNames);
+            alterSchemaStatement.getRenameSchema().ifPresent(optional -> addNamespaceIdentifier(optional, objectNames));
         } else if (sqlStatement instanceof DropSchemaStatement dropSchemaStatement) {
             for (IdentifierValue each : dropSchemaStatement.getSchemaNames()) {
-                addNamespaceIdentifier(each, result);
+                addNamespaceIdentifier(each, objectNames);
             }
         }
     }
     
-    private void extractSequenceTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> result) {
+    private void extractSequenceTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
         if (sqlStatement instanceof CreateSequenceStatement createSequenceStatement) {
-            addName(createSequenceStatement.getSequenceName(), result);
+            addName(createSequenceStatement.getSequenceName(), objectNames);
         } else if (sqlStatement instanceof AlterSequenceStatement alterSequenceStatement) {
-            addName(alterSequenceStatement.getSequenceName(), result);
+            addName(alterSequenceStatement.getSequenceName(), objectNames);
         } else if (sqlStatement instanceof DropSequenceStatement dropSequenceStatement) {
             for (Object each : dropSequenceStatement.getSequenceNames()) {
                 if (each instanceof String sequenceName) {
-                    addName(sequenceName, result);
+                    addName(sequenceName, objectNames);
                 } else if (each instanceof SimpleTableSegment simpleTable) {
-                    addTable(simpleTable, result);
+                    addTable(simpleTable, objectNames);
                 } else {
                     throw new MCPUnsupportedSQLStatementException();
                 }
@@ -192,26 +194,26 @@ final class SQLStatementObjectExtractor {
         }
     }
     
-    private void extractMergeTables(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> result) {
+    private void extractMergeTables(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
         if (sqlStatement instanceof MergeStatement merge) {
-            addTableSegment(merge.getSource(), result);
+            addTableSegment(merge.getSource(), objectNames);
         }
     }
     
-    private void extractCommonTableExpressionTables(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> result) {
+    private void extractCommonTableExpressionTables(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
         findWithSegment(sqlStatement).ifPresent(optional -> {
             for (CommonTableExpressionSegment each : optional.getCommonTableExpressions()) {
                 TableExtractor extractor = new TableExtractor();
                 extractor.extractTablesFromSelect(each.getSubquery().getSelect());
-                addTableSegments(extractor.getTableContext(), result);
+                addTableSegments(extractor.getTableContext(), objectNames);
             }
         });
     }
     
-    private void addSelectTables(final SelectStatement selectStatement, final Collection<SQLStatementObjectName> result) {
+    private void addSelectTables(final SelectStatement selectStatement, final Collection<SQLStatementObjectName> objectNames) {
         TableExtractor extractor = new TableExtractor();
         extractor.extractTablesFromSelect(selectStatement);
-        addTableSegments(extractor.getTableContext(), result);
+        addTableSegments(extractor.getTableContext(), objectNames);
     }
     
     private void removeCommonTableExpressionAliases(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
@@ -220,19 +222,20 @@ final class SQLStatementObjectExtractor {
         objectNames.removeIf(each -> !each.isQualified() && aliases.contains(each.getObjectName().toUpperCase(Locale.ENGLISH)));
     }
     
-    private void collectCommonTableExpressionAliases(final SQLStatement sqlStatement, final Collection<String> result) {
-        findWithSegment(sqlStatement).ifPresent(optional -> {
-            for (CommonTableExpressionSegment each : optional.getCommonTableExpressions()) {
-                each.getAliasName().ifPresent(alias -> result.add(alias.toUpperCase(Locale.ENGLISH)));
-                collectCommonTableExpressionAliases(each.getSubquery().getSelect(), result);
+    private void collectCommonTableExpressionAliases(final SQLStatement sqlStatement, final Collection<String> aliases) {
+        Optional<WithSegment> withSegment = findWithSegment(sqlStatement);
+        if (withSegment.isPresent()) {
+            for (CommonTableExpressionSegment each : withSegment.get().getCommonTableExpressions()) {
+                each.getAliasName().ifPresent(optional -> aliases.add(optional.toUpperCase(Locale.ENGLISH)));
+                collectCommonTableExpressionAliases(each.getSubquery().getSelect(), aliases);
             }
-        });
+        }
         if (sqlStatement instanceof CreateTableStatement createTableStatement) {
-            createTableStatement.getSelectStatement().ifPresent(optional -> collectCommonTableExpressionAliases(optional, result));
+            createTableStatement.getSelectStatement().ifPresent(optional -> collectCommonTableExpressionAliases(optional, aliases));
         } else if (sqlStatement instanceof CreateViewStatement createViewStatement) {
-            collectCommonTableExpressionAliases(createViewStatement.getSelect(), result);
+            collectCommonTableExpressionAliases(createViewStatement.getSelect(), aliases);
         } else if (sqlStatement instanceof AlterViewStatement alterViewStatement) {
-            alterViewStatement.getSelect().ifPresent(optional -> collectCommonTableExpressionAliases(optional, result));
+            alterViewStatement.getSelect().ifPresent(optional -> collectCommonTableExpressionAliases(optional, aliases));
         }
     }
     
@@ -252,60 +255,64 @@ final class SQLStatementObjectExtractor {
         return sqlStatement instanceof MergeStatement merge ? merge.getWith() : Optional.empty();
     }
     
-    private void addTableSegment(final TableSegment tableSegment, final Collection<SQLStatementObjectName> result) {
+    private void addTableSegment(final TableSegment tableSegment, final Collection<SQLStatementObjectName> objectNames) {
         if (tableSegment instanceof SimpleTableSegment simpleTable) {
-            addTable(simpleTable, result);
+            addTable(simpleTable, objectNames);
         } else if (tableSegment instanceof JoinTableSegment joinTable) {
-            addTableSegment(joinTable.getLeft(), result);
-            addTableSegment(joinTable.getRight(), result);
+            addTableSegment(joinTable.getLeft(), objectNames);
+            addTableSegment(joinTable.getRight(), objectNames);
         } else if (tableSegment instanceof SubqueryTableSegment subqueryTable) {
             TableExtractor extractor = new TableExtractor();
             extractor.extractTablesFromSelect(subqueryTable.getSubquery().getSelect());
-            addTableSegments(extractor.getTableContext(), result);
+            addTableSegments(extractor.getTableContext(), objectNames);
         } else if (tableSegment instanceof DeleteMultiTableSegment deleteMultiTable) {
-            addTables(deleteMultiTable.getActualDeleteTables(), result);
-            addTableSegment(deleteMultiTable.getRelationTable(), result);
+            addTables(deleteMultiTable.getActualDeleteTables(), objectNames);
+            addTableSegment(deleteMultiTable.getRelationTable(), objectNames);
         }
     }
     
-    private void addTableSegments(final Collection<TableSegment> tableSegments, final Collection<SQLStatementObjectName> result) {
+    private void addTableSegments(final Collection<TableSegment> tableSegments, final Collection<SQLStatementObjectName> objectNames) {
         for (TableSegment each : tableSegments) {
-            addTableSegment(each, result);
+            addTableSegment(each, objectNames);
         }
     }
     
-    private void addTables(final Collection<SimpleTableSegment> tables, final Collection<SQLStatementObjectName> result) {
+    private void addTables(final Collection<SimpleTableSegment> tables, final Collection<SQLStatementObjectName> objectNames) {
         for (SimpleTableSegment each : tables) {
-            addTable(each, result);
+            addTable(each, objectNames);
         }
     }
     
-    private void addTable(final SimpleTableSegment table, final Collection<SQLStatementObjectName> result) {
+    private void addTable(final SimpleTableSegment table, final Collection<SQLStatementObjectName> objectNames) {
         if (null == table) {
             return;
         }
-        result.add(SQLStatementObjectName.from(table.getOwner(), table.getTableName().getIdentifier()));
+        Optional<OwnerSegment> owner = table.getOwner();
+        IdentifierValue tableName = table.getTableName().getIdentifier();
+        objectNames.add(owner.isPresent() ? SQLStatementObjectName.from(owner.get(), tableName) : SQLStatementObjectName.from(List.of(tableName)));
     }
     
-    private void addIndex(final IndexSegment index, final Collection<SQLStatementObjectName> result) {
-        result.add(SQLStatementObjectName.from(index.getOwner(), index.getIndexName().getIdentifier()));
+    private void addIndex(final IndexSegment index, final Collection<SQLStatementObjectName> objectNames) {
+        Optional<OwnerSegment> owner = index.getOwner();
+        IdentifierValue indexName = index.getIndexName().getIdentifier();
+        objectNames.add(owner.isPresent() ? SQLStatementObjectName.from(owner.get(), indexName) : SQLStatementObjectName.from(List.of(indexName)));
     }
     
-    private void addName(final String name, final Collection<SQLStatementObjectName> result) {
+    private void addName(final String name, final Collection<SQLStatementObjectName> objectNames) {
         if (null != name && !name.isEmpty()) {
-            result.add(SQLStatementObjectName.fromNormalizedName(name));
+            objectNames.add(SQLStatementObjectName.fromNormalizedName(name));
         }
     }
     
-    private void addNamespaceName(final String name, final Collection<SQLStatementObjectName> result) {
+    private void addNamespaceName(final String name, final Collection<SQLStatementObjectName> objectNames) {
         if (null != name && !name.isEmpty()) {
-            result.add(SQLStatementObjectName.fromNormalizedNamespaceName(name));
+            objectNames.add(SQLStatementObjectName.fromNormalizedNamespaceName(name));
         }
     }
     
-    private void addNamespaceIdentifier(final IdentifierValue identifier, final Collection<SQLStatementObjectName> result) {
+    private void addNamespaceIdentifier(final IdentifierValue identifier, final Collection<SQLStatementObjectName> objectNames) {
         if (null != identifier) {
-            result.add(SQLStatementObjectName.fromNamespace(identifier));
+            objectNames.add(SQLStatementObjectName.fromNamespace(identifier));
         }
     }
 }

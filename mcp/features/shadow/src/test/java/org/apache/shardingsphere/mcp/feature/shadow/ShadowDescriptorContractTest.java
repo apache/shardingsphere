@@ -56,9 +56,9 @@ class ShadowDescriptorContractTest {
     @SuppressWarnings("unchecked")
     @Test
     void assertDefaultAlgorithmTypeContract() {
-        Map<String, Object> properties = (Map<String, Object>) findTool(MCPDescriptorCatalogLoader.load(), ShadowFeatureDefinition.PLAN_DEFAULT_ALGORITHM_TOOL_NAME).getInputSchema().get("properties");
-        assertThat(((Map<String, Object>) properties.get("algorithm_type")).get("enum"), is(List.of("SQL_HINT")));
-        assertFalse(properties.containsKey("structured_intent_evidence"));
+        Map<String, Object> props = (Map<String, Object>) findTool(MCPDescriptorCatalogLoader.load(), ShadowFeatureDefinition.PLAN_DEFAULT_ALGORITHM_TOOL_NAME).getInputSchema().get("properties");
+        assertThat(((Map<String, Object>) props.get("algorithm_type")).get("enum"), is(List.of("SQL_HINT")));
+        assertFalse(props.containsKey("structured_intent_evidence"));
     }
     
     @Test
@@ -67,12 +67,12 @@ class ShadowDescriptorContractTest {
         assertThat(findResourceMetadata(catalog, "shardingsphere://features/shadow/databases/{database}/algorithms").getObjectScope(), is("algorithm"));
     }
     
-    private MCPToolDescriptor findTool(final MCPDescriptorCatalog catalog, final String toolName) {
-        return catalog.getProtocolDescriptors().getToolDescriptors().stream().filter(each -> toolName.equals(each.getName())).findFirst().orElseThrow();
-    }
-    
     private ShardingSphereMCPResourceMetadata findResourceMetadata(final MCPDescriptorCatalog catalog, final String uriTemplate) {
         return catalog.getShardingSphereDescriptors().getResourceMetadata().stream().filter(each -> uriTemplate.equals(each.getUriTemplate())).findFirst().orElseThrow();
+    }
+    
+    private MCPToolDescriptor findTool(final MCPDescriptorCatalog catalog, final String toolName) {
+        return catalog.getProtocolDescriptors().getToolDescriptors().stream().filter(each -> toolName.equals(each.getName())).findFirst().orElseThrow();
     }
     
     private void assertCompletionTargetArguments(final MCPDescriptorCatalog catalog, final String promptName, final String... expectedArguments) {

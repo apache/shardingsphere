@@ -61,9 +61,9 @@ public final class FirebirdErrorSegmentResolver {
     }
     
     private static List<Segment> buildSegments(final int code, final String message, final String sqlState, final List<Object> messageArgs) {
-        List<String> parameters = recoverParameters(code, message);
-        if (null != parameters) {
-            return buildTemplatedSegments(code, parameters, message, messageArgs);
+        List<String> params = recoverParameters(code, message);
+        if (null != params) {
+            return buildTemplatedSegments(code, params, message, messageArgs);
         }
         if (GDSExceptionHelper.getMessage(code).getParamCount() >= 2) {
             return Collections.singletonList(new Segment(ISCConstants.isc_random, toArguments(message), Strings.emptyToNull(sqlState)));
@@ -71,10 +71,10 @@ public final class FirebirdErrorSegmentResolver {
         return Collections.singletonList(new Segment(code, toArguments(message), null));
     }
     
-    private static List<Segment> buildTemplatedSegments(final int code, final List<String> parameters, final String message, final List<Object> messageArgs) {
+    private static List<Segment> buildTemplatedSegments(final int code, final List<String> params, final String message, final List<Object> messageArgs) {
         List<Segment> result = new ArrayList<>();
-        result.add(new Segment(code, toTypedArguments(parameters, messageArgs), null));
-        String remainder = stripSeparator(message.substring(render(code, parameters).length()));
+        result.add(new Segment(code, toTypedArguments(params, messageArgs), null));
+        String remainder = stripSeparator(message.substring(render(code, params).length()));
         if (!remainder.isEmpty()) {
             result.add(new Segment(ISCConstants.isc_random, Collections.singletonList(remainder), null));
         }
@@ -110,9 +110,9 @@ public final class FirebirdErrorSegmentResolver {
         return message.startsWith(render(code, result)) ? result : null;
     }
     
-    private static String render(final int code, final List<String> parameters) {
+    private static String render(final int code, final List<String> params) {
         GDSMessage template = GDSExceptionHelper.getMessage(code);
-        template.setParameters(parameters);
+        template.setParameters(params);
         return template.toString();
     }
     

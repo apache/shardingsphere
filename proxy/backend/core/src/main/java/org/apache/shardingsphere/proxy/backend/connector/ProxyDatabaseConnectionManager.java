@@ -200,10 +200,14 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
     
     private void executeSetSessionVariables(final List<Connection> connections, final List<String> setSQLs) throws SQLException {
         for (Connection each : connections) {
-            try (Statement statement = each.createStatement()) {
-                for (String eachSetSQL : setSQLs) {
-                    statement.execute(eachSetSQL);
-                }
+            executeSessionVariableStatements(each, setSQLs);
+        }
+    }
+    
+    private void executeSessionVariableStatements(final Connection connection, final Collection<String> statements) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            for (String each : statements) {
+                statement.execute(each);
             }
         }
     }
@@ -441,11 +445,7 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
                 if (resetSQLs.isEmpty()) {
                     continue;
                 }
-                try (Statement statement = each.createStatement()) {
-                    for (String eachResetSQL : resetSQLs) {
-                        statement.execute(eachResetSQL);
-                    }
-                }
+                executeSessionVariableStatements(each, resetSQLs);
             } catch (final SQLException ex) {
                 exceptions.add(ex);
             }

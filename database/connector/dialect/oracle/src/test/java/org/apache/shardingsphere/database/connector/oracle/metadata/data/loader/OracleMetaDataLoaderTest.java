@@ -400,10 +400,14 @@ class OracleMetaDataLoaderTest {
             expectedPrimaryKeys.add(tables.get(i) + "." + columns.get(i));
         }
         for (TableMetaData each : actualTables) {
-            for (ColumnMetaData column : each.getColumns()) {
-                boolean expectedPrimaryKey = expectedPrimaryKeys.contains(each.getName() + "." + column.getName());
-                assertThat(column.isPrimaryKey(), is(expectedPrimaryKey));
-            }
+            assertTablePrimaryKeys(each, expectedPrimaryKeys);
+        }
+    }
+    
+    private void assertTablePrimaryKeys(final TableMetaData table, final Collection<String> expectedPrimaryKeys) {
+        for (ColumnMetaData each : table.getColumns()) {
+            boolean expectedPrimaryKey = expectedPrimaryKeys.contains(table.getName() + "." + each.getName());
+            assertThat(each.isPrimaryKey(), is(expectedPrimaryKey));
         }
     }
     

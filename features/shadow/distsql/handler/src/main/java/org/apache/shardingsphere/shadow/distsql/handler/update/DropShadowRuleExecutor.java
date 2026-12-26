@@ -89,6 +89,11 @@ public final class DropShadowRuleExecutor implements DatabaseRuleDropExecutor<Dr
         return result;
     }
     
+    private void dropRule(final String ruleName) {
+        Optional<ShadowDataSourceConfiguration> dataSourceRuleConfig = rule.getConfiguration().getDataSources().stream().filter(each -> ruleName.equals(each.getName())).findAny();
+        dataSourceRuleConfig.ifPresent(optional -> rule.getConfiguration().getDataSources().remove(optional));
+    }
+    
     @Override
     public ShadowRuleConfiguration buildToBeAlteredRuleConfiguration(final DropShadowRuleStatement sqlStatement) {
         Map<String, ShadowTableConfiguration> tables = new LinkedHashMap<>();
@@ -103,11 +108,6 @@ public final class DropShadowRuleExecutor implements DatabaseRuleDropExecutor<Dr
         ShadowRuleConfiguration result = new ShadowRuleConfiguration();
         result.setTables(tables);
         return result;
-    }
-    
-    private void dropRule(final String ruleName) {
-        Optional<ShadowDataSourceConfiguration> dataSourceRuleConfig = rule.getConfiguration().getDataSources().stream().filter(each -> ruleName.equals(each.getName())).findAny();
-        dataSourceRuleConfig.ifPresent(optional -> rule.getConfiguration().getDataSources().remove(optional));
     }
     
     @Override

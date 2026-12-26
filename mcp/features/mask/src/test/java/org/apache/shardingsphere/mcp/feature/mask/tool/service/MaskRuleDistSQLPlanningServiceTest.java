@@ -84,6 +84,12 @@ class MaskRuleDistSQLPlanningServiceTest {
         assertThat(actualException.getMessage(), is("column `bad\ncolumn` contains unsupported characters that cannot be rendered as a reviewable SQL identifier."));
     }
     
+    private WorkflowRequest createRequestWithColumn(final String columnName) {
+        WorkflowRequest result = createRequest("create");
+        result.setColumn(columnName);
+        return result;
+    }
+    
     @Test
     void assertPlanMaskDropRuleWithoutRemainingColumns() {
         RuleArtifact actual = service.planMaskDropRule(createRequest("drop"));
@@ -100,12 +106,6 @@ class MaskRuleDistSQLPlanningServiceTest {
         result.getPrimaryAlgorithmProperties().put("from-x", "4");
         result.getPrimaryAlgorithmProperties().put("to-y", "7");
         result.getPrimaryAlgorithmProperties().put("replace-char", "*");
-        return result;
-    }
-    
-    private WorkflowRequest createRequestWithColumn(final String columnName) {
-        WorkflowRequest result = createRequest("create");
-        result.setColumn(columnName);
         return result;
     }
 }

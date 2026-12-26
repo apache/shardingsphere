@@ -55,6 +55,14 @@ class ShardingAlgorithmResourceHandlerTest {
         }
     }
     
+    private static void stubInspectionService(final ShardingInspectionService inspectionService, final List<Map<String, Object>> rows) {
+        when(inspectionService.queryAlgorithmPlugins(any())).thenReturn(rows);
+        when(inspectionService.queryKeyGenerateAlgorithmPlugins(any())).thenReturn(rows);
+        when(inspectionService.queryAlgorithms(any(), eq("logic_db"))).thenReturn(rows);
+        when(inspectionService.queryUnusedAlgorithms(any(), eq("logic_db"))).thenReturn(rows);
+        when(inspectionService.queryTableRulesUsedAlgorithm(any(), eq("logic_db"), eq("inline_algorithm"))).thenReturn(rows);
+    }
+    
     private static Stream<Arguments> assertHandleArguments() {
         List<Map<String, Object>> rows = List.of(Map.of("name", "inline_algorithm"));
         return Stream.of(
@@ -74,13 +82,5 @@ class ShardingAlgorithmResourceHandlerTest {
     private static Arguments createArguments(final String name, final Supplier<ShardingAlgorithmResourceHandler> handlerSupplier,
                                              final Map<String, String> uriVariables, final List<Map<String, Object>> rows, final String expectedSelfUri) {
         return Arguments.of(name, handlerSupplier, new MCPResourceURIVariables(uriVariables), rows, expectedSelfUri);
-    }
-    
-    private static void stubInspectionService(final ShardingInspectionService inspectionService, final List<Map<String, Object>> rows) {
-        when(inspectionService.queryAlgorithmPlugins(any())).thenReturn(rows);
-        when(inspectionService.queryKeyGenerateAlgorithmPlugins(any())).thenReturn(rows);
-        when(inspectionService.queryAlgorithms(any(), eq("logic_db"))).thenReturn(rows);
-        when(inspectionService.queryUnusedAlgorithms(any(), eq("logic_db"))).thenReturn(rows);
-        when(inspectionService.queryTableRulesUsedAlgorithm(any(), eq("logic_db"), eq("inline_algorithm"))).thenReturn(rows);
     }
 }

@@ -104,7 +104,7 @@ final class MCPToolElicitationHandler {
         return Map.of(MCPShardingSphereMetadataKeys.TOOL, toolName, MCPShardingSphereMetadataKeys.PLAN_ID, clarificationForm.planId(), MCPShardingSphereMetadataKeys.FORM_REQUEST_ID, formRequestId);
     }
     
-    private Optional<MCPSuccessPayload> continueOrFallback(final McpSyncServerExchange exchange, final MCPToolDefinition toolDefinition, final Map<String, Object> arguments,
+    private Optional<MCPSuccessPayload> continueOrFallback(final McpSyncServerExchange exchange, final MCPToolDefinition toolDefinition, final Map<String, Object> args,
                                                            final Map<String, Object> payload, final MCPToolClarificationPolicy.ClarificationForm clarificationForm,
                                                            final FormContinuationContext continuationContext, final McpSchema.ElicitResult elicitedResult,
                                                            final MCPClientElicitationCapabilities clientCapabilities) {
@@ -117,22 +117,21 @@ final class MCPToolElicitationHandler {
         if (null == elicitedResult.content()) {
             return Optional.of(fallbackResponseFactory.create(payload, MCPToolElicitationFallbackReason.MALFORMED_ELICITATION_RESULT, clientCapabilities));
         }
-        if (!continuationContext.isActive(activeTransport, clock, exchange, toolDefinition.getDescriptor(), arguments, clarificationForm)) {
+        if (!continuationContext.isActive(activeTransport, clock, exchange, toolDefinition.getDescriptor(), args, clarificationForm)) {
             return Optional.of(fallbackResponseFactory.create(payload, MCPToolElicitationFallbackReason.STALE_ELICITATION, clientCapabilities));
         }
         if (!clarificationPolicy.isValidElicitedContent(clarificationForm, elicitedResult.content())) {
             return Optional.of(fallbackResponseFactory.create(payload, MCPToolElicitationFallbackReason.INVALID_ELICITED_CONTENT, clientCapabilities));
         }
-        return Optional.of(toolController.handle(exchange.sessionId(), toolDefinition, clarificationPolicy.mergeArguments(arguments, clarificationForm, elicitedResult.content())));
+        return Optional.of(toolController.handle(exchange.sessionId(), toolDefinition, clarificationPolicy.mergeArguments(args, clarificationForm, elicitedResult.content())));
     }
     
     private record FormContinuationContext(String toolName, String sessionId, String planId, int argumentsHashCode, Instant expiresAt, String formRequestId) {
 
         private boolean isActive(final MCPTransportType activeTransport, final Clock clock, final McpSyncServerExchange exchange, final MCPToolDescriptor toolDescriptor,
-                                 final Map<String, Object> arguments, final MCPToolClarificationPolicy.ClarificationForm clarificationForm) {
-            return MCPTransportType.STDIO == activeTransport && sessionId.equals(exchange.sessionId())
-                    && toolName.equals(toolDescriptor.getName()) && planId.equals(clarificationForm.planId())
-                    && argumentsHashCode == arguments.hashCode() && clock.instant().isBefore(expiresAt);
+                                 final Map<String, Object> args, final MCPToolClarificationPolicy.ClarificationForm clarificationForm) {
+            return MCPTransportType.STDIO == activeTransport && sessionId.equals(exchange.sessionId()) && toolName.equals(toolDescriptor.getName()) && planId.equals(clarificationForm.planId())
+                    && argumentsHashCode == args.hashCode() && clock.instant().isBefore(expiresAt);
         }
     }
 }

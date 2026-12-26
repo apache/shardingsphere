@@ -99,6 +99,15 @@ public final class MCPHttpInteractionClient extends AbstractMCPInteractionClient
         return MCPInteractionPayloads.parseJsonPayload(sendPostRequest(requestId, method, params).body());
     }
     
+    private HttpResponse<String> sendPostRequest(final String requestId, final String method, final Map<String, Object> params) throws IOException, InterruptedException {
+        HttpRequest request = createSessionRequestBuilder().POST(HttpRequest.BodyPublishers.ofString(MCPInteractionProtocolSupport.createJsonRpcRequestBody(requestId, method, params))).build();
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        if (200 != response.statusCode()) {
+            throw new IllegalStateException("MCP request failed with status " + response.statusCode() + ".");
+        }
+        return response;
+    }
+    
     @Override
     protected void sendNotification(final String method, final Map<String, Object> params) throws IOException, InterruptedException {
         HttpRequest request = createSessionRequestBuilder().POST(HttpRequest.BodyPublishers.ofString(MCPInteractionProtocolSupport.createJsonRpcNotificationBody(method, params))).build();
@@ -117,14 +126,5 @@ public final class MCPHttpInteractionClient extends AbstractMCPInteractionClient
     
     private HttpRequest.Builder createJsonRequestBuilder() {
         return HttpRequest.newBuilder(endpointUri).timeout(REQUEST_TIMEOUT).header("Content-Type", CONTENT_TYPE).header("Accept", ACCEPT);
-    }
-    
-    private HttpResponse<String> sendPostRequest(final String requestId, final String method, final Map<String, Object> params) throws IOException, InterruptedException {
-        HttpRequest request = createSessionRequestBuilder().POST(HttpRequest.BodyPublishers.ofString(MCPInteractionProtocolSupport.createJsonRpcRequestBody(requestId, method, params))).build();
-        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-        if (200 != response.statusCode()) {
-            throw new IllegalStateException("MCP request failed with status " + response.statusCode() + ".");
-        }
-        return response;
     }
 }

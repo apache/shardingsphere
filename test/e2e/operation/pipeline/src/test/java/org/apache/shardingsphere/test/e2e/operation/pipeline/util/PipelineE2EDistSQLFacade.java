@@ -29,6 +29,7 @@ import org.apache.shardingsphere.test.e2e.operation.pipeline.cases.PipelineConta
 import org.awaitility.Awaitility;
 
 import java.sql.SQLException;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedList;
@@ -43,6 +44,9 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * DistSQL operations for pipeline end-to-end tests.
+ */
 @Getter
 @Slf4j
 public final class PipelineE2EDistSQLFacade {
@@ -250,12 +254,7 @@ public final class PipelineE2EDistSQLFacade {
             log.info("Wait job incremental stage finished, job status records: {}", jobStatusRecords);
             Set<String> statusSet = new HashSet<>(jobStatusRecords.size(), 1F);
             List<Integer> incrementalIdleSecondsList = new LinkedList<>();
-            for (Map<String, Object> each : jobStatusRecords) {
-                assertTrue(Strings.isNullOrEmpty((String) each.get("error_message")), "error_message: `" + each.get("error_message") + "`");
-                statusSet.add(each.get("status").toString());
-                String incrementalIdleSeconds = (String) each.get("incremental_idle_seconds");
-                incrementalIdleSecondsList.add(Strings.isNullOrEmpty(incrementalIdleSeconds) ? 0 : Integer.parseInt(incrementalIdleSeconds));
-            }
+            collectJobStatus(jobStatusRecords, statusSet, incrementalIdleSecondsList);
             if (Collections.min(incrementalIdleSecondsList) <= 5) {
                 containerComposer.sleepSeconds(3);
                 continue;
@@ -265,6 +264,15 @@ public final class PipelineE2EDistSQLFacade {
             }
         }
         return Collections.emptyList();
+    }
+    
+    private void collectJobStatus(final Collection<Map<String, Object>> jobStatusRecords, final Set<String> statusSet, final Collection<Integer> incrementalIdleSecondsList) {
+        for (Map<String, Object> each : jobStatusRecords) {
+            assertTrue(Strings.isNullOrEmpty((String) each.get("error_message")), "error_message: `" + each.get("error_message") + "`");
+            statusSet.add(each.get("status").toString());
+            String incrementalIdleSeconds = (String) each.get("incremental_idle_seconds");
+            incrementalIdleSecondsList.add(Strings.isNullOrEmpty(incrementalIdleSeconds) ? 0 : Integer.parseInt(incrementalIdleSeconds));
+        }
     }
     
     private String buildShowJobStatusDistSQL(final String jobId) {

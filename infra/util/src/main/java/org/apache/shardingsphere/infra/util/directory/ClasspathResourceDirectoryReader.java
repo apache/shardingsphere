@@ -110,13 +110,9 @@ public final class ClasspathResourceDirectoryReader {
     @SneakyThrows(IOException.class)
     public static Stream<String> read(final ClassLoader classLoader, final String directory) {
         Enumeration<URL> directoryUrlEnumeration = classLoader.getResources(directory);
-        return Collections.list(directoryUrlEnumeration).stream().flatMap(directoryUrl -> {
-            if (JAR_URL_PROTOCOLS.contains(directoryUrl.getProtocol())) {
-                return readDirectoryInJar(directory, directoryUrl);
-            } else {
-                return readDirectoryInFileSystem(directory, directoryUrl);
-            }
-        });
+        return Collections.list(directoryUrlEnumeration).stream().flatMap(directoryUrl -> JAR_URL_PROTOCOLS.contains(directoryUrl.getProtocol())
+                ? readDirectoryInJar(directory, directoryUrl)
+                : readDirectoryInFileSystem(directory, directoryUrl));
     }
     
     private static Stream<String> readDirectoryInJar(final String directory, final URL directoryUrl) {

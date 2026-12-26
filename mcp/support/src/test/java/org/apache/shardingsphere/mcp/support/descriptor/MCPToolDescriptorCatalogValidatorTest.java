@@ -25,7 +25,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -38,21 +37,20 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class MCPToolDescriptorCatalogValidatorTest {
     
-    @Test
-    void assertValidateWithUnsupportedCompositionField() {
-        Map<String, Object> inputSchema = new LinkedHashMap<>(createInputSchema());
-        inputSchema.put("oneOf", List.of(Map.of("required", List.of("query"))));
-        IllegalStateException actual = assertThrows(IllegalStateException.class, () -> MCPToolDescriptorCatalogValidator.validate(createCatalog(inputSchema)));
-        assertThat(actual.getMessage(), is("Tool `database_gateway_test_tool` inputSchema contains unsupported top-level field `oneOf`."));
-    }
-    
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"$defs", "definitions"})
-    void assertValidateWithUnsupportedDefinitionField(final String fieldName) {
+    @MethodSource("unsupportedTopLevelFields")
+    void assertValidateWithUnsupportedTopLevelField(final String fieldName, final Object fieldValue) {
         Map<String, Object> inputSchema = new LinkedHashMap<>(createInputSchema());
-        inputSchema.put(fieldName, Map.of("query", Map.of("type", "string")));
+        inputSchema.put(fieldName, fieldValue);
         IllegalStateException actual = assertThrows(IllegalStateException.class, () -> MCPToolDescriptorCatalogValidator.validate(createCatalog(inputSchema)));
         assertThat(actual.getMessage(), is(String.format("Tool `database_gateway_test_tool` inputSchema contains unsupported top-level field `%s`.", fieldName)));
+    }
+    
+    private static Collection<Arguments> unsupportedTopLevelFields() {
+        return List.of(
+                Arguments.of("oneOf", List.of(Map.of("required", List.of("query")))),
+                Arguments.of("$defs", Map.of("query", Map.of("type", "string"))),
+                Arguments.of("definitions", Map.of("query", Map.of("type", "string"))));
     }
     
     @Test

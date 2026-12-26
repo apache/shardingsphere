@@ -55,10 +55,6 @@ public final class ShardingWorkflowValidationService implements MCPWorkflowRunti
         return result;
     }
     
-    private String normalizeStrategyType(final ShardingWorkflowRequest request) {
-        return request.getStrategyType().isEmpty() ? "standard" : request.getStrategyType().toLowerCase(Locale.ENGLISH);
-    }
-    
     private ValidationSection validateByWorkflowKind(final WorkflowContextSnapshot snapshot, final MCPFeatureQueryFacade queryFacade, final ValidationReport validationReport) {
         ShardingWorkflowRequest request = (ShardingWorkflowRequest) snapshot.getRequest();
         queryFacade.checkDatabaseCapability(request.getDatabase());
@@ -153,6 +149,11 @@ public final class ShardingWorkflowValidationService implements MCPWorkflowRunti
         String allowHintDisable = request.getAllowHintDisable().isEmpty() ? "false" : request.getAllowHintDisable();
         return matchesValues(WorkflowRuleValueUtils.getRuleValue(row, "auditor_types"), request.getAuditorNames())
                 && WorkflowRuleValueUtils.getRuleValue(row, "allow_hint_disable").equalsIgnoreCase(allowHintDisable);
+    }
+    
+    private boolean matchesValues(final String actualValues, final Collection<String> expectedValues) {
+        List<String> actual = splitValues(actualValues);
+        return actual.size() == expectedValues.size() && expectedValues.stream().allMatch(expected -> actual.stream().anyMatch(expected::equalsIgnoreCase));
     }
     
     private boolean matchesTableReferenceRule(final List<Map<String, Object>> rows, final MCPFeatureQueryFacade queryFacade, final ShardingWorkflowRequest request) {
@@ -256,6 +257,10 @@ public final class ShardingWorkflowValidationService implements MCPWorkflowRunti
         }
     }
     
+    private String normalizeStrategyType(final ShardingWorkflowRequest request) {
+        return request.getStrategyType().isEmpty() ? "standard" : request.getStrategyType().toLowerCase(Locale.ENGLISH);
+    }
+    
     private boolean containsNamedRow(final List<Map<String, Object>> rows, final MCPFeatureQueryFacade queryFacade, final String databaseName, final String fieldName, final String expected) {
         return rows.stream().anyMatch(each -> queryFacade.isSameIdentifier(databaseName, IdentifierScope.TABLE, expected, WorkflowRuleValueUtils.getRuleValue(each, fieldName)));
     }
@@ -265,11 +270,6 @@ public final class ShardingWorkflowValidationService implements MCPWorkflowRunti
         List<String> actual = splitValues(actualValues);
         return actual.size() == expectedValues.size() && expectedValues.stream().allMatch(expected -> actual.stream()
                 .anyMatch(each -> queryFacade.isSameIdentifier(databaseName, identifierScope, expected, each)));
-    }
-    
-    private boolean matchesValues(final String actualValues, final Collection<String> expectedValues) {
-        List<String> actual = splitValues(actualValues);
-        return actual.size() == expectedValues.size() && expectedValues.stream().allMatch(expected -> actual.stream().anyMatch(expected::equalsIgnoreCase));
     }
     
     private List<String> splitValues(final String values) {

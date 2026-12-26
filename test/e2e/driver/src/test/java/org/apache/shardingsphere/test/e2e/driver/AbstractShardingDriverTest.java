@@ -37,6 +37,9 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+/**
+ * Base for JDBC sharding tests.
+ */
 public abstract class AbstractShardingDriverTest extends AbstractDriverTest {
     
     private static ShardingSphereDataSource dataSource;

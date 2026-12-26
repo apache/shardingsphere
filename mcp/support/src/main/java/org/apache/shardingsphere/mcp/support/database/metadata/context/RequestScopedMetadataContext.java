@@ -159,9 +159,9 @@ public final class RequestScopedMetadataContext {
     }
     
     private Optional<RuntimeDatabaseBinding> findRuntimeDatabaseBinding(final String databaseName) {
-        RuntimeDatabaseConfiguration configuration = runtimeDatabases.get(databaseName);
+        RuntimeDatabaseConfiguration config = runtimeDatabases.get(databaseName);
         Optional<RuntimeDatabaseProfile> profile = databaseCapabilityProvider.findDatabaseProfile(databaseName);
-        return null == configuration || profile.isEmpty() ? Optional.empty() : Optional.of(new RuntimeDatabaseBinding(configuration, profile.get()));
+        return null == config || profile.isEmpty() ? Optional.empty() : Optional.of(new RuntimeDatabaseBinding(config, profile.get()));
     }
     
     private record SchemaKey(String databaseName, String schemaName) {

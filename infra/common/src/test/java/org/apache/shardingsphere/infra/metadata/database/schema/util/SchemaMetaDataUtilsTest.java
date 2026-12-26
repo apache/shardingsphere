@@ -40,8 +40,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -163,31 +163,18 @@ class SchemaMetaDataUtilsTest {
         assertThat(new ArrayList<>(actual.get(1).getActualTableNames()), is(Collections.singletonList("foo_tbl_2")));
     }
     
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(booleans = {true, false})
-    void assertGetMetaDataLoaderMaterialsPreservesActualTableNameFromDataNode(final boolean checkMetaDataEnabled) {
-        Map<String, StorageUnit> storageUnits = new LinkedHashMap<>(1, 1F);
-        storageUnits.put("ds_0", mockStorageUnit(ORACLE_DATABASE_TYPE, mock(DataSource.class)));
-        ConfigurationProperties props = createIdentifierCaseProperties(checkMetaDataEnabled);
-        GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(storageUnits,
-                Collections.singleton(mockStorageLoadedDataNodeRule(Collections.singleton(new DataNode("ds_0.t_user")))), props, "foo_db",
-                DatabaseIdentifierContextFactory.create(MYSQL_DATABASE_TYPE, new ResourceMetaData(Collections.emptyMap(), storageUnits), props));
-        List<MetaDataLoaderMaterial> actual = new ArrayList<>(SchemaMetaDataUtils.getMetaDataLoaderMaterials(Collections.singleton("foo_tbl"), MYSQL_DATABASE_TYPE, material));
-        assertThat(actual.size(), is(1));
-        assertThat(new ArrayList<>(actual.get(0).getActualTableNames()), is(Collections.singletonList("t_user")));
-    }
-    
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(booleans = {true, false})
-    void assertGetMetaDataLoaderMaterialsNormalizesConfiguredDataNodeTableName(final boolean checkMetaDataEnabled) {
+    @ParameterizedTest(name = "loaded from storage={0}, check metadata={1}")
+    @CsvSource({"true,true,t_user", "true,false,t_user", "false,true,T_USER", "false,false,T_USER"})
+    void assertGetMetaDataLoaderMaterialsWithDataNodeTableName(final boolean loadedFromStorage, final boolean checkMetaDataEnabled, final String expectedTableName) {
         Map<String, StorageUnit> storageUnits = Collections.singletonMap("ds_0", mockStorageUnit(ORACLE_DATABASE_TYPE, mock(DataSource.class)));
         ConfigurationProperties props = createIdentifierCaseProperties(checkMetaDataEnabled);
-        GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(storageUnits,
-                Collections.singleton(mockDataNodeRule(Collections.singleton(new DataNode("ds_0.t_user")))), props, "foo_db",
+        Collection<DataNode> dataNodes = Collections.singleton(new DataNode("ds_0.t_user"));
+        ShardingSphereRule rule = loadedFromStorage ? mockStorageLoadedDataNodeRule(dataNodes) : mockDataNodeRule(dataNodes);
+        GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(storageUnits, Collections.singleton(rule), props, "foo_db",
                 DatabaseIdentifierContextFactory.create(MYSQL_DATABASE_TYPE, new ResourceMetaData(Collections.emptyMap(), storageUnits), props));
         List<MetaDataLoaderMaterial> actual = new ArrayList<>(SchemaMetaDataUtils.getMetaDataLoaderMaterials(Collections.singleton("foo_tbl"), MYSQL_DATABASE_TYPE, material));
         assertThat(actual.size(), is(1));
-        assertThat(new ArrayList<>(actual.get(0).getActualTableNames()), is(Collections.singletonList("T_USER")));
+        assertThat(new ArrayList<>(actual.get(0).getActualTableNames()), is(Collections.singletonList(expectedTableName)));
     }
     
     @Test

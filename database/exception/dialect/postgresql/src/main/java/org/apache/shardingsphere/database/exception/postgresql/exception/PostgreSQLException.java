@@ -44,6 +44,9 @@ public final class PostgreSQLException extends SQLException {
         this.serverErrorMessage = serverErrorMessage;
     }
     
+    /**
+     * Fields of a PostgreSQL server error.
+     */
     @Getter
     public static class ServerErrorMessage implements Serializable {
         

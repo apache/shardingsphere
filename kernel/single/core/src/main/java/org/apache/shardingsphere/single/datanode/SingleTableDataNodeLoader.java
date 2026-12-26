@@ -113,12 +113,7 @@ public final class SingleTableDataNodeLoader {
         Map<String, Collection<DataNode>> result = new LinkedHashMap<>(dataSourceMap.size(), 1F);
         for (Entry<String, DataSource> entry : dataSourceMap.entrySet()) {
             Map<String, Collection<DataNode>> dataNodeMap = load(databaseName, validStorageTypes.get(entry.getKey()), entry.getKey(), entry.getValue(), includedTables, excludedTables);
-            for (Entry<String, Collection<DataNode>> each : dataNodeMap.entrySet()) {
-                Collection<DataNode> addedDataNodes = each.getValue();
-                Collection<DataNode> existDataNodes = result.getOrDefault(each.getKey(), new LinkedHashSet<>(addedDataNodes.size(), 1F));
-                existDataNodes.addAll(addedDataNodes);
-                result.putIfAbsent(each.getKey(), existDataNodes);
-            }
+            mergeDataNodes(result, dataNodeMap);
         }
         return result;
     }
@@ -128,13 +123,26 @@ public final class SingleTableDataNodeLoader {
         Map<String, Collection<String>> schemaTableNames = loadSchemaTableNames(databaseName, storageType, dataSource, dataSourceName, includedTables, excludedTables);
         Map<String, Collection<DataNode>> result = new LinkedHashMap<>(schemaTableNames.size(), 1F);
         for (Entry<String, Collection<String>> entry : schemaTableNames.entrySet()) {
-            for (String each : entry.getValue()) {
-                Collection<DataNode> dataNodes = result.getOrDefault(each, new LinkedList<>());
-                dataNodes.add(new DataNode(dataSourceName, entry.getKey(), each));
-                result.putIfAbsent(each, dataNodes);
-            }
+            appendDataNodes(result, dataSourceName, entry.getKey(), entry.getValue());
         }
         return result;
+    }
+    
+    private static void mergeDataNodes(final Map<String, Collection<DataNode>> dataNodes, final Map<String, Collection<DataNode>> dataNodeMap) {
+        for (Entry<String, Collection<DataNode>> entry : dataNodeMap.entrySet()) {
+            Collection<DataNode> addedDataNodes = entry.getValue();
+            Collection<DataNode> existDataNodes = dataNodes.getOrDefault(entry.getKey(), new LinkedHashSet<>(addedDataNodes.size(), 1F));
+            existDataNodes.addAll(addedDataNodes);
+            dataNodes.putIfAbsent(entry.getKey(), existDataNodes);
+        }
+    }
+    
+    private static void appendDataNodes(final Map<String, Collection<DataNode>> dataNodeMap, final String dataSourceName, final String schemaName, final Collection<String> tableNames) {
+        for (String each : tableNames) {
+            Collection<DataNode> dataNodes = dataNodeMap.getOrDefault(each, new LinkedList<>());
+            dataNodes.add(new DataNode(dataSourceName, schemaName, each));
+            dataNodeMap.putIfAbsent(each, dataNodes);
+        }
     }
     
     private static void warnIfSingleTableLoadedFromMultipleDataSources(final String databaseName, final Map<String, Collection<DataNode>> dataNodes) {

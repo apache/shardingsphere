@@ -32,6 +32,7 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -72,9 +73,7 @@ public final class PipelineNativeContainerComposer extends PipelineBaseContainer
         QuoteCharacter quoteCharacter = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getQuoteCharacter();
         try (Statement statement = connection.createStatement()) {
             for (Entry<String, List<String>> entry : schemaAndTableMapper.entrySet()) {
-                for (String each : entry.getValue()) {
-                    statement.executeUpdate(String.format("DROP TABLE %s.%s", quoteCharacter.wrap(entry.getKey()), quoteCharacter.wrap(each)));
-                }
+                dropSchemaTables(statement, quoteCharacter, entry.getKey(), entry.getValue());
             }
             Optional<String> dropSchemaSQL = dropTableOption.getDropSchemaSQL();
             if (dropSchemaSQL.isPresent()) {
@@ -92,6 +91,12 @@ public final class PipelineNativeContainerComposer extends PipelineBaseContainer
             }
         }
         return result;
+    }
+    
+    private void dropSchemaTables(final Statement statement, final QuoteCharacter quoteCharacter, final String schemaName, final Collection<String> tableNames) throws SQLException {
+        for (String each : tableNames) {
+            statement.executeUpdate(String.format("DROP TABLE %s.%s", quoteCharacter.wrap(schemaName), quoteCharacter.wrap(each)));
+        }
     }
     
     @Override

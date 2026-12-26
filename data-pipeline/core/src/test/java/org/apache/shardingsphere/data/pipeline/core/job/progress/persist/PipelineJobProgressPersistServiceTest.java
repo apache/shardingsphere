@@ -19,7 +19,9 @@ package org.apache.shardingsphere.data.pipeline.core.job.progress.persist;
 
 import lombok.SneakyThrows;
 import org.apache.shardingsphere.data.pipeline.core.context.PipelineJobItemContext;
+import org.apache.shardingsphere.data.pipeline.core.job.PipelineJob;
 import org.apache.shardingsphere.data.pipeline.core.job.PipelineJobRegistry;
+import org.apache.shardingsphere.data.pipeline.core.job.engine.PipelineJobRunnerManager;
 import org.apache.shardingsphere.data.pipeline.core.job.id.PipelineJobIdUtils;
 import org.apache.shardingsphere.data.pipeline.core.job.service.PipelineJobItemManager;
 import org.apache.shardingsphere.data.pipeline.core.job.type.PipelineJobOption;
@@ -28,8 +30,6 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.test.infra.framework.extension.log.LogCaptureAssertion;
 import org.apache.shardingsphere.test.infra.framework.extension.log.LogCaptureExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.log.LogCaptureSettings;
-import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
-import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,7 +37,6 @@ import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.mockito.internal.configuration.plugins.Plugins;
 
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.Optional;
@@ -48,25 +47,23 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@ExtendWith({AutoMockExtension.class, LogCaptureExtension.class})
+@ExtendWith(LogCaptureExtension.class)
 @LogCaptureSettings(suppressOutput = true)
-@StaticMockSettings(PipelineJobRegistry.class)
 class PipelineJobProgressPersistServiceTest {
     
     @SuppressWarnings("unchecked")
     @AfterEach
     void tearDown() {
         getJobProgressPersistMap().clear();
-        clearInvocations(PipelineJobRegistry.class);
     }
     
     @SuppressWarnings("unchecked")
@@ -105,37 +102,22 @@ class PipelineJobProgressPersistServiceTest {
         assertDoesNotThrow(() -> PipelineJobProgressPersistService.persistNow("foo_id", 1));
     }
     
-    @SuppressWarnings("rawtypes")
-    @SneakyThrows(ReflectiveOperationException.class)
     @Test
-    void assertPersistJobContextRunnableIteratesEntries() {
+    void assertNotifyPersistSchedulesPendingItem() {
         String jobId = "foo_scheduler_job";
         int shardingItem = 2;
-        PipelineJobItemContext jobItemContext = mock(PipelineJobItemContext.class);
-        when(PipelineJobRegistry.getItemContext(jobId, shardingItem)).thenReturn(Optional.of(jobItemContext));
-        PipelineJobType<?> jobType = mock(PipelineJobType.class);
-        PipelineJobOption jobOption = mock(PipelineJobOption.class);
-        when(jobOption.getYamlJobItemProgressSwapper()).thenReturn(null);
-        when(jobType.getOption()).thenReturn(jobOption);
-        when(jobType.getType()).thenReturn("TEST");
-        try (
-                MockedStatic<PipelineJobIdUtils> jobIdUtilsMock = mockStatic(PipelineJobIdUtils.class);
-                MockedStatic<TypedSPILoader> typedSpiLoaderStatic = mockStatic(TypedSPILoader.class);
-                MockedConstruction<PipelineJobItemManager> mockedConstruction = mockConstruction(PipelineJobItemManager.class,
-                        (mock, context) -> doNothing().when(mock).updateProgress(jobItemContext))) {
-            jobIdUtilsMock.when(() -> PipelineJobIdUtils.parseJobType(jobId)).thenReturn(jobType);
-            typedSpiLoaderStatic.when(() -> TypedSPILoader.getService(PipelineJobType.class, "TEST")).thenReturn(jobType);
+        PipelineJob job = mock(PipelineJob.class);
+        PipelineJobRunnerManager runnerManager = mock(PipelineJobRunnerManager.class);
+        when(job.getJobRunnerManager()).thenReturn(runnerManager);
+        PipelineJobRegistry.add(jobId, job);
+        try {
             PipelineJobProgressPersistService.add(jobId, shardingItem);
             PipelineJobProgressPersistService.notifyPersist(jobId, shardingItem);
-            Class<?> runnableClass = Class.forName(PipelineJobProgressPersistService.class.getName() + "$PersistJobContextRunnable");
-            Constructor<?> constructor = runnableClass.getDeclaredConstructor();
-            constructor.setAccessible(true);
-            Runnable runnable = (Runnable) constructor.newInstance();
-            assertDoesNotThrow(runnable::run);
-            assertThat(getJobProgressPersistMap().get(jobId).get(shardingItem).getUnhandledEventCount().get(), is(0L));
-            verify(mockedConstruction.constructed().get(0)).updateProgress(jobItemContext);
+            verify(runnerManager, timeout(5000L).atLeastOnce()).getTasksRunner(shardingItem);
+            assertThat(getJobProgressPersistMap().get(jobId).get(shardingItem).getUnhandledEventCount().get(), is(1L));
         } finally {
             PipelineJobProgressPersistService.remove(jobId);
+            PipelineJobRegistry.stop(jobId);
         }
     }
     
@@ -147,17 +129,18 @@ class PipelineJobProgressPersistServiceTest {
         PipelineJobProgressPersistService.add(jobId, shardingItem);
         PipelineJobProgressPersistService.notifyPersist(jobId, shardingItem);
         PipelineJobItemContext jobItemContext = mock(PipelineJobItemContext.class);
-        when(PipelineJobRegistry.getItemContext(jobId, shardingItem)).thenReturn(Optional.of(jobItemContext));
         PipelineJobType<?> jobType = mock(PipelineJobType.class);
         PipelineJobOption jobOption = mock(PipelineJobOption.class);
         when(jobOption.getYamlJobItemProgressSwapper()).thenReturn(null);
         when(jobType.getOption()).thenReturn(jobOption);
         when(jobType.getType()).thenReturn("TEST");
         try (
+                MockedStatic<PipelineJobRegistry> jobRegistry = mockStatic(PipelineJobRegistry.class);
                 MockedStatic<PipelineJobIdUtils> jobIdUtilsMock = mockStatic(PipelineJobIdUtils.class);
                 MockedStatic<TypedSPILoader> typedSpiLoaderStatic = mockStatic(TypedSPILoader.class);
                 MockedConstruction<PipelineJobItemManager> mockedConstruction = mockConstruction(PipelineJobItemManager.class,
                         (mock, context) -> doNothing().when(mock).updateProgress(jobItemContext))) {
+            jobRegistry.when(() -> PipelineJobRegistry.getItemContext(jobId, shardingItem)).thenReturn(Optional.of(jobItemContext));
             jobIdUtilsMock.when(() -> PipelineJobIdUtils.parseJobType(jobId)).thenReturn(jobType);
             typedSpiLoaderStatic.when(() -> TypedSPILoader.getService(PipelineJobType.class, "TEST")).thenReturn(jobType);
             PipelineJobProgressPersistService.persistNow(jobId, shardingItem);
@@ -172,7 +155,6 @@ class PipelineJobProgressPersistServiceTest {
         int shardingItem = 1;
         PipelineJobProgressPersistService.add(jobId, shardingItem);
         PipelineJobProgressPersistService.notifyPersist(jobId, shardingItem);
-        when(PipelineJobRegistry.getItemContext(jobId, shardingItem)).thenReturn(Optional.empty());
         PipelineJobProgressPersistService.persistNow(jobId, shardingItem);
         assertThat(getJobProgressPersistMap().get(jobId).get(shardingItem).getUnhandledEventCount().get(), is(1L));
     }
@@ -186,7 +168,6 @@ class PipelineJobProgressPersistServiceTest {
             PipelineJobProgressPersistContext persistContext = getJobProgressPersistMap().get(jobId).get(shardingItem);
             try {
                 persistContext.getUnhandledEventCount().set(-1L);
-                when(PipelineJobRegistry.getItemContext(jobId, shardingItem)).thenReturn(Optional.empty());
                 assertDoesNotThrow(() -> PipelineJobProgressPersistService.persistNow(jobId, shardingItem));
                 logCaptureAssertion.assertErrorLog(actualException -> {
                     assertThat(actualException.getClassName(), is(IllegalStateException.class.getName()));

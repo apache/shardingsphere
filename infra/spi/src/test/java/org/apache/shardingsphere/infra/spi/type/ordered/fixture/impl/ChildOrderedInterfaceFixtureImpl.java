@@ -17,5 +17,8 @@
 
 package org.apache.shardingsphere.infra.spi.type.ordered.fixture.impl;
 
+/**
+ * Child ordered interface fixture.
+ */
 public final class ChildOrderedInterfaceFixtureImpl extends ParentOrderedInterfaceFixtureImpl {
 }

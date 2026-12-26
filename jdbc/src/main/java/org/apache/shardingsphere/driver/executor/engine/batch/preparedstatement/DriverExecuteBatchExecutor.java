@@ -139,10 +139,14 @@ public final class DriverExecuteBatchExecutor {
     
     private void setBatchParameters(final PreparedStatementParametersReplayCallback replayCallback) throws SQLException {
         for (Statement each : batchPreparedStatementExecutor.getStatements()) {
-            for (List<Object> eachParams : batchPreparedStatementExecutor.getParameterSet(each)) {
-                replayCallback.replay((PreparedStatement) each, eachParams);
-                ((PreparedStatement) each).addBatch();
-            }
+            replayBatchParameters(replayCallback, each);
+        }
+    }
+    
+    private void replayBatchParameters(final PreparedStatementParametersReplayCallback replayCallback, final Statement statement) throws SQLException {
+        for (List<Object> each : batchPreparedStatementExecutor.getParameterSet(statement)) {
+            replayCallback.replay((PreparedStatement) statement, each);
+            ((PreparedStatement) statement).addBatch();
         }
     }
     

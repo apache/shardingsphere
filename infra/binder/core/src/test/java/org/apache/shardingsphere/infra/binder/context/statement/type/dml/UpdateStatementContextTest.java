@@ -77,6 +77,15 @@ class UpdateStatementContextTest {
                 is(Arrays.asList("tbl_1", "tbl_2", "tbl_2")));
     }
     
+    private UpdateStatement createUpdateStatement(final TableNameSegment tableNameSegment1, final TableNameSegment tableNameSegment2) {
+        SimpleTableSegment table1 = new SimpleTableSegment(tableNameSegment1);
+        SimpleTableSegment table2 = new SimpleTableSegment(tableNameSegment2);
+        JoinTableSegment joinTableSegment = new JoinTableSegment();
+        joinTableSegment.setLeft(table1);
+        joinTableSegment.setRight(table2);
+        return UpdateStatement.builder().databaseType(databaseType).table(joinTableSegment).where(whereSegment).setAssignment(new SetAssignmentSegment(0, 0, Collections.emptyList())).build();
+    }
+    
     @Test
     void assertGetTableNamesWithSQLServerUpdateAliasTargetExcludesAlias() {
         SimpleTableSegment scrapReason = new SimpleTableSegment(new TableNameSegment(50, 65, new IdentifierValue("ScrapReason")));
@@ -107,14 +116,5 @@ class UpdateStatementContextTest {
         UpdateStatementContext actual = new UpdateStatementContext(updateStatement);
         assertThat(actual.getTablesContext().getTableNames(), is(new HashSet<>(Arrays.asList("ScrapReason", "WorkOrder"))));
         assertFalse(actual.getTablesContext().getTableNames().contains("sr"));
-    }
-    
-    private UpdateStatement createUpdateStatement(final TableNameSegment tableNameSegment1, final TableNameSegment tableNameSegment2) {
-        SimpleTableSegment table1 = new SimpleTableSegment(tableNameSegment1);
-        SimpleTableSegment table2 = new SimpleTableSegment(tableNameSegment2);
-        JoinTableSegment joinTableSegment = new JoinTableSegment();
-        joinTableSegment.setLeft(table1);
-        joinTableSegment.setRight(table2);
-        return UpdateStatement.builder().databaseType(databaseType).table(joinTableSegment).where(whereSegment).setAssignment(new SetAssignmentSegment(0, 0, Collections.emptyList())).build();
     }
 }

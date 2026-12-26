@@ -78,40 +78,6 @@ class ShardingTableRuleStatementConverterTest {
         assertThat(config.getAuditors().get("sharding_key_required_auditor").getType(), is("DML_SHARDING_CONDITIONS"));
     }
     
-    @Test
-    void assertConvertWithNoneStrategyType() {
-        ShardingRuleConfiguration config = ShardingTableRuleStatementConverter.convert(createNoneStrategyTypeTableRuleSegment());
-        assertThat(config.getTables().size(), is(1));
-        ShardingTableRuleConfiguration tableRule = config.getTables().iterator().next();
-        assertThat(tableRule.getLogicTable(), is("t_order"));
-        assertThat(tableRule.getActualDataNodes(), is("ds0,ds1"));
-        assertThat(tableRule.getDatabaseShardingStrategy().getType(), is(""));
-        assertThat(config.getKeyGenerateStrategies().get("t_order_order_id").getKeyGeneratorName(), is("t_order_snowflake"));
-    }
-    
-    @Test
-    void assertConvertWithoutKeyGenerateStrategy() {
-        ShardingRuleConfiguration config = ShardingTableRuleStatementConverter.convert(createTableRuleSegmentWithoutKeyGenerateStrategy());
-        assertTrue(config.getKeyGenerators().isEmpty());
-        assertTrue(config.getKeyGenerateStrategies().isEmpty());
-    }
-    
-    @Test
-    void assertConvertWithReferencedKeyGenerator() {
-        ShardingRuleConfiguration config = ShardingTableRuleStatementConverter.convert(createTableRuleSegmentWithReferencedKeyGenerator());
-        assertTrue(config.getKeyGenerators().isEmpty());
-        assertThat(config.getKeyGenerateStrategies().get("t_order_order_id").getKeyGeneratorName(), is("existing_snowflake"));
-    }
-    
-    private Collection<AbstractTableRuleSegment> createNoneStrategyTypeTableRuleSegment() {
-        TableRuleSegment tableRuleSegment = new TableRuleSegment("t_order", Arrays.asList("ds0", "ds1"),
-                new KeyGenerateStrategySegment("order_id", new AlgorithmSegment("snowflake", PropertiesBuilder.build(new Property("", "")))),
-                new AuditStrategySegment(Collections.singleton(new ShardingAuditorSegment("sharding_key_required_auditor",
-                        new AlgorithmSegment("DML_SHARDING_CONDITIONS", new Properties()))), true));
-        tableRuleSegment.setDatabaseStrategySegment(new ShardingStrategySegment("none", null, null));
-        return Collections.singleton(tableRuleSegment);
-    }
-    
     private Collection<AbstractTableRuleSegment> createTableRuleSegment1() {
         AutoTableRuleSegment autoTableRuleSegment1 = new AutoTableRuleSegment("t_order", Arrays.asList("ds0", "ds1"), null, null);
         autoTableRuleSegment1.setShardingColumn("order_id");
@@ -135,10 +101,44 @@ class ShardingTableRuleStatementConverterTest {
         return result;
     }
     
+    @Test
+    void assertConvertWithNoneStrategyType() {
+        ShardingRuleConfiguration config = ShardingTableRuleStatementConverter.convert(createNoneStrategyTypeTableRuleSegment());
+        assertThat(config.getTables().size(), is(1));
+        ShardingTableRuleConfiguration tableRule = config.getTables().iterator().next();
+        assertThat(tableRule.getLogicTable(), is("t_order"));
+        assertThat(tableRule.getActualDataNodes(), is("ds0,ds1"));
+        assertThat(tableRule.getDatabaseShardingStrategy().getType(), is(""));
+        assertThat(config.getKeyGenerateStrategies().get("t_order_order_id").getKeyGeneratorName(), is("t_order_snowflake"));
+    }
+    
+    private Collection<AbstractTableRuleSegment> createNoneStrategyTypeTableRuleSegment() {
+        TableRuleSegment tableRuleSegment = new TableRuleSegment("t_order", Arrays.asList("ds0", "ds1"),
+                new KeyGenerateStrategySegment("order_id", new AlgorithmSegment("snowflake", PropertiesBuilder.build(new Property("", "")))),
+                new AuditStrategySegment(Collections.singleton(new ShardingAuditorSegment("sharding_key_required_auditor",
+                        new AlgorithmSegment("DML_SHARDING_CONDITIONS", new Properties()))), true));
+        tableRuleSegment.setDatabaseStrategySegment(new ShardingStrategySegment("none", null, null));
+        return Collections.singleton(tableRuleSegment);
+    }
+    
+    @Test
+    void assertConvertWithoutKeyGenerateStrategy() {
+        ShardingRuleConfiguration config = ShardingTableRuleStatementConverter.convert(createTableRuleSegmentWithoutKeyGenerateStrategy());
+        assertTrue(config.getKeyGenerators().isEmpty());
+        assertTrue(config.getKeyGenerateStrategies().isEmpty());
+    }
+    
     private Collection<AbstractTableRuleSegment> createTableRuleSegmentWithoutKeyGenerateStrategy() {
         TableRuleSegment tableRuleSegment = new TableRuleSegment("t_order", Arrays.asList("ds0", "ds1"), null, null);
         tableRuleSegment.setTableStrategySegment(new ShardingStrategySegment("standard", "order_id", new AlgorithmSegment("order_id_algorithm", new Properties())));
         return Collections.singleton(tableRuleSegment);
+    }
+    
+    @Test
+    void assertConvertWithReferencedKeyGenerator() {
+        ShardingRuleConfiguration config = ShardingTableRuleStatementConverter.convert(createTableRuleSegmentWithReferencedKeyGenerator());
+        assertTrue(config.getKeyGenerators().isEmpty());
+        assertThat(config.getKeyGenerateStrategies().get("t_order_order_id").getKeyGeneratorName(), is("existing_snowflake"));
     }
     
     private Collection<AbstractTableRuleSegment> createTableRuleSegmentWithReferencedKeyGenerator() {

@@ -394,14 +394,14 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             result.setQuotaValue(parseQuotaNumber(ctx.NUMBER_()));
         }
         if (null != ctx.PROPERTIES() && null != ctx.properties()) {
-            PropertiesSegment propertiesSegment = new PropertiesSegment(ctx.properties().getStart().getStartIndex(), ctx.properties().getStop().getStopIndex());
+            PropertiesSegment propsSegment = new PropertiesSegment(ctx.properties().getStart().getStartIndex(), ctx.properties().getStop().getStopIndex());
             for (int i = 0; i < ctx.properties().property().size(); i++) {
                 String key = getPropertyKey(ctx.properties().property(i));
                 String value = SQLUtils.getExactlyValue(ctx.properties().property(i).literals().getText());
                 PropertySegment propertySegment = new PropertySegment(ctx.properties().property(i).getStart().getStartIndex(), ctx.properties().property(i).getStop().getStopIndex(), key, value);
-                propertiesSegment.getProperties().add(propertySegment);
+                propsSegment.getProperties().add(propertySegment);
             }
-            result.setProperties(propertiesSegment);
+            result.setProperties(propsSegment);
         }
         return result;
     }
@@ -590,11 +590,11 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     @Override
     public ASTNode visitBinlogDescription(final BinlogDescriptionContext ctx) {
         BinlogDescriptionSegment result = new BinlogDescriptionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex());
-        PropertiesSegment propertiesSegment = new PropertiesSegment(ctx.properties().start.getStartIndex(), ctx.properties().stop.getStopIndex());
+        PropertiesSegment propsSegment = new PropertiesSegment(ctx.properties().start.getStartIndex(), ctx.properties().stop.getStopIndex());
         for (PropertyContext each : ctx.properties().property()) {
-            propertiesSegment.getProperties().add(createPropertySegment(each));
+            propsSegment.getProperties().add(createPropertySegment(each));
         }
-        result.setProperties(propertiesSegment);
+        result.setProperties(propsSegment);
         return result;
     }
     
@@ -613,6 +613,28 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             result.setComment(new JobCommentSegment(ctx.COMMENT().getSymbol().getStartIndex(), ctx.string_().stop.getStopIndex(), SQLUtils.getExactlyValue(ctx.string_().getText())));
         }
         result.setInsertStatement((InsertStatement) visit(ctx.insert()));
+        return result;
+    }
+    
+    private JobScheduleSegment createJobScheduleSegment(final JobScheduleExpressionContext ctx) {
+        boolean everySchedule = null == ctx.AT();
+        JobScheduleSegment result = new JobScheduleSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), everySchedule);
+        if (!everySchedule) {
+            result.setAtTimestamp(
+                    new JobScheduleTimestampSegment(ctx.timestampValue(0).start.getStartIndex(), ctx.timestampValue(0).stop.getStopIndex(), SQLUtils.getExactlyValue(ctx.timestampValue(0).getText())));
+        } else {
+            result.setInterval(new JobScheduleIntervalSegment(ctx.intervalValue().start.getStartIndex(), ctx.intervalValue().stop.getStopIndex(), Long.parseLong(ctx.intervalValue().expr().getText()),
+                    ctx.intervalValue().intervalUnit().getText()));
+            if (null != ctx.STARTS()) {
+                result.setStartsTimestamp(new JobScheduleTimestampSegment(ctx.timestampValue(0).start.getStartIndex(), ctx.timestampValue(0).stop.getStopIndex(),
+                        SQLUtils.getExactlyValue(ctx.timestampValue(0).getText())));
+            }
+            if (null != ctx.ENDS()) {
+                int endsTimestampIndex = null == ctx.STARTS() ? 0 : 1;
+                result.setEndsTimestamp(new JobScheduleTimestampSegment(ctx.timestampValue(endsTimestampIndex).start.getStartIndex(), ctx.timestampValue(endsTimestampIndex).stop.getStopIndex(),
+                        SQLUtils.getExactlyValue(ctx.timestampValue(endsTimestampIndex).getText())));
+            }
+        }
         return result;
     }
     
@@ -652,28 +674,6 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         long taskId = Long.parseLong(ctx.numberLiterals().getText());
         String mvName = ctx.tableName().getText();
         return new DorisCancelMaterializedViewTaskStatement(getDatabaseType(), taskId, mvName);
-    }
-    
-    private JobScheduleSegment createJobScheduleSegment(final JobScheduleExpressionContext ctx) {
-        boolean everySchedule = null == ctx.AT();
-        JobScheduleSegment result = new JobScheduleSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), everySchedule);
-        if (!everySchedule) {
-            result.setAtTimestamp(
-                    new JobScheduleTimestampSegment(ctx.timestampValue(0).start.getStartIndex(), ctx.timestampValue(0).stop.getStopIndex(), SQLUtils.getExactlyValue(ctx.timestampValue(0).getText())));
-        } else {
-            result.setInterval(new JobScheduleIntervalSegment(ctx.intervalValue().start.getStartIndex(), ctx.intervalValue().stop.getStopIndex(), Long.parseLong(ctx.intervalValue().expr().getText()),
-                    ctx.intervalValue().intervalUnit().getText()));
-            if (null != ctx.STARTS()) {
-                result.setStartsTimestamp(new JobScheduleTimestampSegment(ctx.timestampValue(0).start.getStartIndex(), ctx.timestampValue(0).stop.getStopIndex(),
-                        SQLUtils.getExactlyValue(ctx.timestampValue(0).getText())));
-            }
-            if (null != ctx.ENDS()) {
-                int endsTimestampIndex = null == ctx.STARTS() ? 0 : 1;
-                result.setEndsTimestamp(new JobScheduleTimestampSegment(ctx.timestampValue(endsTimestampIndex).start.getStartIndex(), ctx.timestampValue(endsTimestampIndex).stop.getStopIndex(),
-                        SQLUtils.getExactlyValue(ctx.timestampValue(endsTimestampIndex).getText())));
-            }
-        }
-        return result;
     }
     
     @SuppressWarnings("unchecked")
@@ -816,8 +816,8 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             }
         }
         if (null != ctx.SET() && null != ctx.properties()) {
-            PropertiesSegment properties = extractPropertiesSegmentFromPropertiesContext(ctx.properties());
-            statement.setPropertiesDefinition(properties);
+            PropertiesSegment props = extractPropertiesSegmentFromPropertiesContext(ctx.properties());
+            statement.setPropertiesDefinition(props);
         }
         if (null != ctx.ENABLE() && null != ctx.FEATURE() && null != ctx.string_()) {
             int stopIndex = ctx.string_().getStop().getStopIndex();
@@ -1508,11 +1508,11 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         if (null != ctx.propertiesClause()) {
             result.setProperties(extractPropertiesSegment(ctx.propertiesClause()));
         } else if (null != ctx.properties()) {
-            PropertiesSegment propertiesSegment = new PropertiesSegment(ctx.properties().start.getStartIndex(), ctx.properties().stop.getStopIndex());
+            PropertiesSegment propsSegment = new PropertiesSegment(ctx.properties().start.getStartIndex(), ctx.properties().stop.getStopIndex());
             for (PropertyContext each : ctx.properties().property()) {
-                propertiesSegment.getProperties().add(createPropertySegment(each));
+                propsSegment.getProperties().add(createPropertySegment(each));
             }
-            result.setProperties(propertiesSegment);
+            result.setProperties(propsSegment);
         }
         if (null != ctx.distributedbyClause()) {
             DistributedbyClauseContext distCtx = ctx.distributedbyClause();
@@ -1534,23 +1534,24 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             if (null != ctx.MAXVALUE()) {
                 result.setMaxValue(true);
             } else if (!ctx.partitionValueList().isEmpty()) {
-                PartitionValueListContext valueListCtx = ctx.partitionValueList(0);
-                for (int i = 0; i < valueListCtx.expr().size(); i++) {
-                    result.getValues().add((ExpressionSegment) visit(valueListCtx.expr(i)));
-                }
+                addPartitionValues(ctx.partitionValueList(0), result);
             }
             return result;
         }
         if (null != ctx.VALUES() && null != ctx.LBT_()) {
             PartitionValuesSegment result = new PartitionValuesSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), PartitionValuesSegment.PartitionValuesType.VALUES_RANGE);
             for (PartitionValueListContext each : ctx.partitionValueList()) {
-                for (int i = 0; i < each.expr().size(); i++) {
-                    result.getValues().add((ExpressionSegment) visit(each.expr(i)));
-                }
+                addPartitionValues(each, result);
             }
             return result;
         }
         return null;
+    }
+    
+    private void addPartitionValues(final PartitionValueListContext valueList, final PartitionValuesSegment partition) {
+        for (int i = 0; i < valueList.expr().size(); i++) {
+            partition.getValues().add((ExpressionSegment) visit(valueList.expr(i)));
+        }
     }
     
     private AddPartitionsSegment visitAddPartitionsDoris(final AlterPartitionContext ctx) {
@@ -1568,14 +1569,14 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     }
     
     private ModifyPartitionDefinitionSegment visitModifyPartitionDoris(final AlterPartitionContext ctx) {
-        PropertiesSegment properties = new PropertiesSegment(ctx.properties().start.getStartIndex(), ctx.properties().stop.getStopIndex());
+        PropertiesSegment props = new PropertiesSegment(ctx.properties().start.getStartIndex(), ctx.properties().stop.getStopIndex());
         for (PropertyContext each : ctx.properties().property()) {
-            properties.getProperties().add(createPropertySegment(each));
+            props.getProperties().add(createPropertySegment(each));
         }
         if (null != ctx.ASTERISK_()) {
-            return new ModifyPartitionDefinitionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), properties, true);
+            return new ModifyPartitionDefinitionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), props, true);
         }
-        ModifyPartitionDefinitionSegment result = new ModifyPartitionDefinitionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), properties, false);
+        ModifyPartitionDefinitionSegment result = new ModifyPartitionDefinitionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), props, false);
         if (null != ctx.identifier() && null == ctx.identifierList()) {
             PartitionSegment partition = new PartitionSegment(ctx.identifier().start.getStartIndex(), ctx.identifier().stop.getStopIndex(), (IdentifierValue) visit(ctx.identifier()));
             result.getPartitions().add(partition);
@@ -1592,8 +1593,8 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     public ASTNode visitAlterStoragePolicy(final AlterStoragePolicyContext ctx) {
         IdentifierValue identifier = (IdentifierValue) visit(ctx.identifier());
         PolicyNameSegment policyNameSegment = new PolicyNameSegment(ctx.identifier().getStart().getStartIndex(), ctx.identifier().getStop().getStopIndex(), identifier);
-        PropertiesSegment propertiesSegment = extractPropertiesSegment(ctx.propertiesClause());
-        return new DorisAlterStoragePolicyStatement(getDatabaseType(), policyNameSegment, propertiesSegment);
+        PropertiesSegment propsSegment = extractPropertiesSegment(ctx.propertiesClause());
+        return new DorisAlterStoragePolicyStatement(getDatabaseType(), policyNameSegment, propsSegment);
     }
     
     @Override
@@ -1604,16 +1605,16 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             groupSegment
                     .setOwner(new OwnerSegment(ctx.databaseName().getStart().getStartIndex(), ctx.databaseName().getStop().getStopIndex(), (IdentifierValue) visit(ctx.databaseName().identifier())));
         }
-        PropertiesSegment propertiesSegment = extractPropertiesSegmentFromPropertiesContext(ctx.properties());
-        return new DorisAlterColocateGroupStatement(getDatabaseType(), groupSegment, propertiesSegment);
+        PropertiesSegment propsSegment = extractPropertiesSegmentFromPropertiesContext(ctx.properties());
+        return new DorisAlterColocateGroupStatement(getDatabaseType(), groupSegment, propsSegment);
     }
     
     @Override
     public ASTNode visitAlterWorkloadGroup(final AlterWorkloadGroupContext ctx) {
         IdentifierValue identifier = (IdentifierValue) visit(ctx.identifier());
         WorkloadGroupNameSegment workloadGroupNameSegment = new WorkloadGroupNameSegment(ctx.identifier().getStart().getStartIndex(), ctx.identifier().getStop().getStopIndex(), identifier);
-        PropertiesSegment propertiesSegment = extractPropertiesSegment(ctx.propertiesClause());
-        return new DorisAlterWorkloadGroupStatement(getDatabaseType(), workloadGroupNameSegment, propertiesSegment);
+        PropertiesSegment propsSegment = extractPropertiesSegment(ctx.propertiesClause());
+        return new DorisAlterWorkloadGroupStatement(getDatabaseType(), workloadGroupNameSegment, propsSegment);
     }
     
     private PropertiesSegment extractPropertiesSegment(final PropertiesClauseContext ctx) {
@@ -1988,11 +1989,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitAlterTablespace(final AlterTablespaceContext ctx) {
-        if (null != ctx.alterTablespaceInnodb()) {
-            return visit(ctx.alterTablespaceInnodb());
-        } else {
-            return visit(ctx.alterTablespaceNdb());
-        }
+        return null == ctx.alterTablespaceInnodb() ? visit(ctx.alterTablespaceNdb()) : visit(ctx.alterTablespaceInnodb());
     }
     
     @Override

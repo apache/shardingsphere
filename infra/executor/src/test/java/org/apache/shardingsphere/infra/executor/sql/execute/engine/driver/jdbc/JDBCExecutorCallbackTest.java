@@ -30,8 +30,6 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.Se
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockedConstruction;
@@ -49,6 +47,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -70,15 +69,22 @@ class JDBCExecutorCallbackTest {
         SQLExecutorExceptionHandler.setExceptionThrown(true);
     }
     
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(booleans = {true, false})
-    void assertExecuteWithSaneResult(final boolean isTrunkThread) throws SQLException {
-        Object saneResult = new Object();
+    @Test
+    void assertExecuteWithSaneResultOnTrunkThread() throws SQLException {
+        Object expected = new Object();
         SQLException expectedException = new SQLException("foo_failure");
         ResourceMetaData resourceMetaData = mock(ResourceMetaData.class, RETURNS_DEEP_STUBS);
+        JDBCExecutorCallback<Object> callback = createFailingCallback(resourceMetaData, expectedException, expected);
+        try (MockedConstruction<SPISQLExecutionHook> mocked = mockConstruction(SPISQLExecutionHook.class)) {
+            assertThat(callback.execute(units, true, "foo_process"), is(Collections.singletonList(expected)));
+            verifyFailure(mocked, resourceMetaData, true, expectedException);
+        }
+    }
+    
+    private JDBCExecutorCallback<Object> createFailingCallback(final ResourceMetaData resourceMetaData, final SQLException expectedException, final Object saneResult) {
         when(resourceMetaData.getStorageUnits().containsKey("ds")).thenReturn(true);
         when(resourceMetaData.getStorageUnits().get("ds").getStorageType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
-        JDBCExecutorCallback<Object> callback = new JDBCExecutorCallback<Object>(mock(DatabaseType.class), resourceMetaData, mock(SelectStatement.class), true) {
+        return new JDBCExecutorCallback<Object>(mock(DatabaseType.class), resourceMetaData, mock(SelectStatement.class), true) {
             
             @Override
             protected Object executeSQL(final String sql, final Statement statement, final ConnectionMode connectionMode, final DatabaseType storageType) throws SQLException {
@@ -90,14 +96,25 @@ class JDBCExecutorCallbackTest {
                 return Optional.of(saneResult);
             }
         };
+    }
+    
+    private void verifyFailure(final MockedConstruction<SPISQLExecutionHook> mocked, final ResourceMetaData resourceMetaData, final boolean isTrunkThread, final SQLException expectedException) {
+        assertThat(mocked.constructed().size(), is(1));
+        SPISQLExecutionHook sqlExecutionHook = mocked.constructed().get(0);
+        InOrder inOrder = inOrder(sqlExecutionHook);
+        inOrder.verify(sqlExecutionHook).start("ds", "SELECT now()", Collections.emptyList(), resourceMetaData.getStorageUnits().get("ds").getConnectionProperties(), isTrunkThread);
+        inOrder.verify(sqlExecutionHook).finishFailure(expectedException);
+        verifyNoMoreInteractions(sqlExecutionHook);
+    }
+    
+    @Test
+    void assertExecuteWithSaneResultOnWorkerThread() throws SQLException {
+        SQLException expectedException = new SQLException("foo_failure");
+        ResourceMetaData resourceMetaData = mock(ResourceMetaData.class, RETURNS_DEEP_STUBS);
+        JDBCExecutorCallback<Object> callback = createFailingCallback(resourceMetaData, expectedException, new Object());
         try (MockedConstruction<SPISQLExecutionHook> mocked = mockConstruction(SPISQLExecutionHook.class)) {
-            assertThat(callback.execute(units, isTrunkThread, "foo_process"), is(isTrunkThread ? Collections.singletonList(saneResult) : Collections.emptyList()));
-            assertThat(mocked.constructed().size(), is(1));
-            SPISQLExecutionHook sqlExecutionHook = mocked.constructed().get(0);
-            InOrder inOrder = inOrder(sqlExecutionHook);
-            inOrder.verify(sqlExecutionHook).start("ds", "SELECT now()", Collections.emptyList(), resourceMetaData.getStorageUnits().get("ds").getConnectionProperties(), isTrunkThread);
-            inOrder.verify(sqlExecutionHook).finishFailure(expectedException);
-            verifyNoMoreInteractions(sqlExecutionHook);
+            assertTrue(callback.execute(units, false, "foo_process").isEmpty());
+            verifyFailure(mocked, resourceMetaData, false, expectedException);
         }
     }
     

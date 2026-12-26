@@ -195,14 +195,14 @@ public final class MaskWorkflowValidationService implements MCPWorkflowRuntimeHa
     }
     
     private void addPropertyMismatch(final List<Map<String, Object>> mismatches, final WorkflowContextSnapshot snapshot, final Object expected, final Object actual) {
-        Map<String, String> expectedProperties = WorkflowAlgorithmUtils.createPropertyMap(expected);
-        Map<String, String> actualProperties = WorkflowAlgorithmUtils.createPropertyMap(actual);
-        if (WorkflowSecretReferenceUtils.matchesManualPlaceholderProperties(expectedProperties, actualProperties, snapshot.getRequest(), "primary")) {
+        Map<String, String> expectedProps = WorkflowAlgorithmUtils.createPropertyMap(expected);
+        Map<String, String> actualProps = WorkflowAlgorithmUtils.createPropertyMap(actual);
+        if (WorkflowSecretReferenceUtils.matchesManualPlaceholderProperties(expectedProps, actualProps, snapshot.getRequest(), "primary")) {
             return;
         }
         mismatches.add(validationSupport.createMismatch(WorkflowIssueCode.RULE_STATE_MISMATCH, "rule",
-                formatFieldValue("algorithm_props", WorkflowArtifactMaskUtils.maskPropertyMap(expectedProperties, snapshot.getPropertyRequirements(), snapshot.getRequest(), "primary")),
-                formatFieldValue("algorithm_props", WorkflowArtifactMaskUtils.maskPropertyMap(actualProperties, snapshot.getPropertyRequirements(), snapshot.getRequest(), "primary")),
+                formatFieldValue("algorithm_props", WorkflowArtifactMaskUtils.maskPropertyMap(expectedProps, snapshot.getPropertyRequirements(), snapshot.getRequest(), "primary")),
+                formatFieldValue("algorithm_props", WorkflowArtifactMaskUtils.maskPropertyMap(actualProps, snapshot.getPropertyRequirements(), snapshot.getRequest(), "primary")),
                 "Mask algorithm properties do not match.", "Re-apply the intended mask rule."));
     }
     

@@ -124,18 +124,18 @@ class DataSourcePoolCreatorTest {
     void assertCreateWithJdbcUrlProperties() {
         DataSourcePoolMetaData metaData = mockDataSourcePoolMetaData(MockedDataSource.class.getName(), "jdbcUrlProperties", true);
         DatabaseType databaseType = mock(DatabaseType.class);
-        ConnectionProperties connectionProperties = mock(ConnectionProperties.class);
-        ConnectionPropertiesParser connectionPropertiesParser = mock(ConnectionPropertiesParser.class);
-        Properties queryProperties = new Properties();
-        when(connectionProperties.getQueryProperties()).thenReturn(queryProperties);
-        when(connectionPropertiesParser.parse("jdbc:mock://127.0.0.1/foo_ds", null, null)).thenReturn(connectionProperties);
+        ConnectionProperties connectionProps = mock(ConnectionProperties.class);
+        ConnectionPropertiesParser connectionPropsParser = mock(ConnectionPropertiesParser.class);
+        Properties queryProps = new Properties();
+        when(connectionProps.getQueryProperties()).thenReturn(queryProps);
+        when(connectionPropsParser.parse("jdbc:mock://127.0.0.1/foo_ds", null, null)).thenReturn(connectionProps);
         try (
                 MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class);
                 MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader = mockStatic(DatabaseTypedSPILoader.class);
                 MockedStatic<DatabaseTypeFactory> databaseTypeFactory = mockStatic(DatabaseTypeFactory.class)) {
             typedSPILoader.when(() -> TypedSPILoader.findService(DataSourcePoolMetaData.class, MockedDataSource.class.getName())).thenReturn(Optional.of(metaData));
             databaseTypeFactory.when(() -> DatabaseTypeFactory.get("jdbc:mock://127.0.0.1/foo_ds")).thenReturn(databaseType);
-            databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.getService(ConnectionPropertiesParser.class, databaseType)).thenReturn(connectionPropertiesParser);
+            databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.getService(ConnectionPropertiesParser.class, databaseType)).thenReturn(connectionPropsParser);
             databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.findService(DialectDefaultQueryPropertiesProvider.class, databaseType)).thenReturn(Optional.empty());
             Map<String, Object> props = createMockedDataSourceProperties();
             props.put("jdbcUrlProperties.socketTimeout", 30);
@@ -218,16 +218,16 @@ class DataSourcePoolCreatorTest {
         when(fieldMetaData.getJdbcUrlFieldName()).thenReturn("url");
         when(fieldMetaData.getJdbcUrlPropertiesFieldName()).thenReturn(jdbcUrlPropertiesFieldName);
         DataSourcePoolMetaData result = mock(DataSourcePoolMetaData.class);
-        Map<String, Object> defaultProperties = new LinkedHashMap<>(2, 1F);
-        defaultProperties.put("maxPoolSize", 100);
+        Map<String, Object> defaultProps = new LinkedHashMap<>(2, 1F);
+        defaultProps.put("maxPoolSize", 100);
         if (withDefaultJdbcUrlProperties) {
-            defaultProperties.put("jdbcUrlProperties", new Properties());
+            defaultProps.put("jdbcUrlProperties", new Properties());
         }
-        when(result.getDefaultProperties()).thenReturn(defaultProperties);
-        Map<String, Object> skippedProperties = new LinkedHashMap<>(2, 1F);
-        skippedProperties.put("maxPoolSize", -1);
-        skippedProperties.put("minPoolSize", -1);
-        when(result.getSkippedProperties()).thenReturn(skippedProperties);
+        when(result.getDefaultProperties()).thenReturn(defaultProps);
+        Map<String, Object> skippedProps = new LinkedHashMap<>(2, 1F);
+        skippedProps.put("maxPoolSize", -1);
+        skippedProps.put("minPoolSize", -1);
+        when(result.getSkippedProperties()).thenReturn(skippedProps);
         when(result.getPropertySynonyms()).thenReturn(Collections.emptyMap());
         when(result.getTransientFieldNames()).thenReturn(Collections.emptyList());
         when(result.getFieldMetaData()).thenReturn(fieldMetaData);

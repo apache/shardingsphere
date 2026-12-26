@@ -476,11 +476,15 @@ public final class PipelineContainerComposer implements AutoCloseable {
         int columnCount = resultSetMetaData.getColumnCount();
         List<Map<String, Object>> result = new ArrayList<>();
         while (resultSet.next()) {
-            Map<String, Object> row = new HashMap<>(columnCount, 1F);
-            for (int i = 1; i <= columnCount; i++) {
-                row.put(resultSetMetaData.getColumnLabel(i).toLowerCase(), resultSet.getObject(i));
-            }
-            result.add(row);
+            result.add(readRow(resultSet, resultSetMetaData, columnCount));
+        }
+        return result;
+    }
+    
+    private Map<String, Object> readRow(final ResultSet resultSet, final ResultSetMetaData resultSetMetaData, final int columnCount) throws SQLException {
+        Map<String, Object> result = new HashMap<>(columnCount, 1F);
+        for (int i = 1; i <= columnCount; i++) {
+            result.put(resultSetMetaData.getColumnLabel(i).toLowerCase(), resultSet.getObject(i));
         }
         return result;
     }
@@ -503,12 +507,9 @@ public final class PipelineContainerComposer implements AutoCloseable {
      * @param orderId order id
      */
     public void assertRecordExists(final DataSource dataSource, final String tableName, final Object orderId) {
-        String sql;
-        if (orderId instanceof String) {
-            sql = String.format("SELECT 1 FROM %s WHERE order_id = '%s' AND user_id>0", tableName, orderId);
-        } else {
-            sql = String.format("SELECT 1 FROM %s WHERE order_id = %s AND user_id>0", tableName, orderId);
-        }
+        String sql = orderId instanceof String
+                ? String.format("SELECT 1 FROM %s WHERE order_id = '%s' AND user_id>0", tableName, orderId)
+                : String.format("SELECT 1 FROM %s WHERE order_id = %s AND user_id>0", tableName, orderId);
         assertRecordExists(dataSource, sql);
     }
     

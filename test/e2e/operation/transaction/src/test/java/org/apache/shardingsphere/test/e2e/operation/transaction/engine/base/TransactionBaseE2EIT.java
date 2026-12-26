@@ -74,6 +74,9 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Base for transaction end-to-end tests.
+ */
 @Getter
 @Slf4j
 public abstract class TransactionBaseE2EIT {
@@ -117,23 +120,11 @@ public abstract class TransactionBaseE2EIT {
                     alterTransactionRule(each, "", containerComposer);
                     doCallTestCases(testParam, each, "", containerComposer);
                 } else if (TransactionType.XA == each) {
-                    for (String eachProvider : testParam.getProviders()) {
-                        log.info("Call transaction IT {}, alter transaction rule {}.", testParam, eachProvider);
-                        alterTransactionRule(each, eachProvider, containerComposer);
-                        doCallTestCases(testParam, each, eachProvider, containerComposer);
-                    }
+                    callXATestCases(testParam, each, containerComposer);
                 }
             }
         } else {
             doCallTestCases(testParam, containerComposer);
-        }
-    }
-    
-    @SneakyThrows(Exception.class)
-    private static void closeDataSource(final TransactionContainerComposer containerComposer) {
-        DataSource dataSource = containerComposer.getDataSource();
-        if (dataSource instanceof AutoCloseable) {
-            ((AutoCloseable) dataSource).close();
         }
     }
     
@@ -177,6 +168,22 @@ public abstract class TransactionBaseE2EIT {
                 throw new RuntimeException(ex);
             }
             log.info("Call transaction IT {} -> {} -> {} -> {} test end.", testParam, transactionType, provider, each.getSimpleName());
+        }
+    }
+    
+    private void callXATestCases(final TransactionTestParameter testParam, final TransactionType transactionType, final TransactionContainerComposer containerComposer) throws SQLException {
+        for (String each : testParam.getProviders()) {
+            log.info("Call transaction IT {}, alter transaction rule {}.", testParam, each);
+            alterTransactionRule(transactionType, each, containerComposer);
+            doCallTestCases(testParam, transactionType, each, containerComposer);
+        }
+    }
+    
+    @SneakyThrows(Exception.class)
+    private static void closeDataSource(final TransactionContainerComposer containerComposer) {
+        DataSource dataSource = containerComposer.getDataSource();
+        if (dataSource instanceof AutoCloseable) {
+            ((AutoCloseable) dataSource).close();
         }
     }
     
@@ -228,6 +235,20 @@ public abstract class TransactionBaseE2EIT {
                 && Objects.equals(transactionRuleMap.get(TransactionTestConstants.PROVIDER_TYPE), expectedProviderType);
     }
     
+    private Map<String, String> executeShowTransactionRule(final Connection connection) throws SQLException {
+        Statement statement = connection.createStatement();
+        ResultSet resultSet = statement.executeQuery("SHOW TRANSACTION RULE;");
+        Map<String, String> result = new HashMap<>();
+        while (resultSet.next()) {
+            String defaultType = resultSet.getString(TransactionTestConstants.DEFAULT_TYPE);
+            String providerType = resultSet.getString(TransactionTestConstants.PROVIDER_TYPE);
+            result.put(TransactionTestConstants.DEFAULT_TYPE, defaultType);
+            result.put(TransactionTestConstants.PROVIDER_TYPE, providerType);
+        }
+        statement.close();
+        return result;
+    }
+    
     private boolean waitExpectedTransactionRule(final TransactionType expectedTransType, final String expectedProviderType, final TransactionContainerComposer containerComposer) throws SQLException {
         Awaitility.await().pollDelay(5L, TimeUnit.SECONDS).until(() -> true);
         try (Connection connection = containerComposer.getDataSource().getConnection()) {
@@ -241,20 +262,6 @@ public abstract class TransactionBaseE2EIT {
             } while (waitTimes <= 3);
             return false;
         }
-    }
-    
-    private Map<String, String> executeShowTransactionRule(final Connection connection) throws SQLException {
-        Statement statement = connection.createStatement();
-        ResultSet resultSet = statement.executeQuery("SHOW TRANSACTION RULE;");
-        Map<String, String> result = new HashMap<>();
-        while (resultSet.next()) {
-            String defaultType = resultSet.getString(TransactionTestConstants.DEFAULT_TYPE);
-            String providerType = resultSet.getString(TransactionTestConstants.PROVIDER_TYPE);
-            result.put(TransactionTestConstants.DEFAULT_TYPE, defaultType);
-            result.put(TransactionTestConstants.PROVIDER_TYPE, providerType);
-        }
-        statement.close();
-        return result;
     }
     
     /**
@@ -311,11 +318,7 @@ public abstract class TransactionBaseE2EIT {
             int retryNumber = 0;
             while (retryNumber <= 3) {
                 try (Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
-                    int result = 0;
-                    while (resultSet.next()) {
-                        result++;
-                    }
-                    return result;
+                    return countRows(resultSet);
                 } catch (final SQLException ex) {
                     log.error("Data access error.", ex);
                 }
@@ -324,6 +327,14 @@ public abstract class TransactionBaseE2EIT {
             }
         }
         throw new RuntimeException("Can't get result from proxy.");
+    }
+    
+    private int countRows(final ResultSet resultSet) throws SQLException {
+        int result = 0;
+        while (resultSet.next()) {
+            result++;
+        }
+        return result;
     }
     
     private static boolean isEnabled() {

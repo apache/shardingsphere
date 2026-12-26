@@ -33,6 +33,9 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+/**
+ * Base for JDBC read/write splitting tests.
+ */
 public abstract class AbstractReadwriteSplittingDriverTest extends AbstractDriverTest {
     
     private static ShardingSphereDataSource dataSource;

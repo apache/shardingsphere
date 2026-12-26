@@ -80,6 +80,14 @@ public final class MCPSessionManager {
         return getRequiredSessionState(sessionId).identity;
     }
     
+    private SessionState getRequiredSessionState(final String sessionId) {
+        SessionState result = sessions.get(sessionId);
+        if (null == result) {
+            throw new MCPSessionNotExistedException();
+        }
+        return result;
+    }
+    
     /**
      * Determine whether a session exists.
      *
@@ -122,6 +130,12 @@ public final class MCPSessionManager {
         }
     }
     
+    private void notifySessionCloseListeners(final String sessionId) {
+        for (Consumer<String> each : sessionCloseListeners) {
+            each.accept(sessionId);
+        }
+    }
+    
     ReentrantLock findExecutionLock(final String sessionId) {
         SessionState sessionState = sessions.get(sessionId);
         return null == sessionState ? null : sessionState.executionLock;
@@ -137,20 +151,6 @@ public final class MCPSessionManager {
     
     Set<String> getSessionIds() {
         return new LinkedHashSet<>(sessions.keySet());
-    }
-    
-    private SessionState getRequiredSessionState(final String sessionId) {
-        SessionState result = sessions.get(sessionId);
-        if (null == result) {
-            throw new MCPSessionNotExistedException();
-        }
-        return result;
-    }
-    
-    private void notifySessionCloseListeners(final String sessionId) {
-        for (Consumer<String> each : sessionCloseListeners) {
-            each.accept(sessionId);
-        }
     }
     
     @RequiredArgsConstructor

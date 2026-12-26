@@ -126,6 +126,24 @@ class MCPToolControllerTest {
         }
     }
     
+    private MCPToolController createController(final int maxToolCallsPerSession) {
+        String previous = System.getProperty(MCPRuntimeProtectionPolicy.MAX_TOOL_CALLS_PER_SESSION_PROPERTY);
+        try {
+            System.setProperty(MCPRuntimeProtectionPolicy.MAX_TOOL_CALLS_PER_SESSION_PROPERTY, String.valueOf(maxToolCallsPerSession));
+            return new MCPToolController(createRuntimeContext());
+        } finally {
+            resetMaxToolCallsPerSessionProperty(previous);
+        }
+    }
+    
+    private void resetMaxToolCallsPerSessionProperty(final String previous) {
+        if (null == previous) {
+            System.clearProperty(MCPRuntimeProtectionPolicy.MAX_TOOL_CALLS_PER_SESSION_PROPERTY);
+        } else {
+            System.setProperty(MCPRuntimeProtectionPolicy.MAX_TOOL_CALLS_PER_SESSION_PROPERTY, previous);
+        }
+    }
+    
     @Test
     void assertCloseWaitsForToolHandler() throws InterruptedException, ExecutionException {
         MCPRuntimeContext runtimeContext = createRuntimeContext();
@@ -161,24 +179,6 @@ class MCPToolControllerTest {
         } finally {
             releaseHandler.countDown();
             executorService.shutdownNow();
-        }
-    }
-    
-    private MCPToolController createController(final int maxToolCallsPerSession) {
-        String previous = System.getProperty(MCPRuntimeProtectionPolicy.MAX_TOOL_CALLS_PER_SESSION_PROPERTY);
-        try {
-            System.setProperty(MCPRuntimeProtectionPolicy.MAX_TOOL_CALLS_PER_SESSION_PROPERTY, String.valueOf(maxToolCallsPerSession));
-            return new MCPToolController(createRuntimeContext());
-        } finally {
-            resetMaxToolCallsPerSessionProperty(previous);
-        }
-    }
-    
-    private void resetMaxToolCallsPerSessionProperty(final String previous) {
-        if (null == previous) {
-            System.clearProperty(MCPRuntimeProtectionPolicy.MAX_TOOL_CALLS_PER_SESSION_PROPERTY);
-        } else {
-            System.setProperty(MCPRuntimeProtectionPolicy.MAX_TOOL_CALLS_PER_SESSION_PROPERTY, previous);
         }
     }
     

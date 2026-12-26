@@ -59,21 +59,21 @@ class ZookeeperCoordinatorRegistryCenterProviderTest {
         props.setProperty("operationTimeoutMilliseconds", "800");
         props.setProperty("digest", "digest");
         ClusterPersistRepositoryConfiguration repositoryConfig = new ClusterPersistRepositoryConfiguration("ZooKeeper", "namespace", "127.0.0.1:2181", props);
-        AtomicReference<ZookeeperConfiguration> configuration = new AtomicReference<>();
+        AtomicReference<ZookeeperConfiguration> config = new AtomicReference<>();
         try (
                 MockedConstruction<ZookeeperRegistryCenter> construction = mockConstruction(ZookeeperRegistryCenter.class,
-                        (mock, context) -> configuration.set((ZookeeperConfiguration) context.arguments().get(0)))) {
+                        (mock, context) -> config.set((ZookeeperConfiguration) context.arguments().get(0)))) {
             CoordinatorRegistryCenter actual = TypedSPILoader.getService(CoordinatorRegistryCenterProvider.class, repositoryConfig.getType()).create(repositoryConfig, "/jobs");
             assertThat(actual, sameInstance(construction.constructed().get(0)));
             verify(actual).init();
-            assertThat(configuration.get().getServerLists(), is("127.0.0.1:2181"));
-            assertThat(configuration.get().getNamespace(), is("namespace/jobs"));
-            assertThat(configuration.get().getBaseSleepTimeMilliseconds(), is(200));
-            assertThat(configuration.get().getMaxRetries(), is(4));
-            assertThat(configuration.get().getMaxSleepTimeMilliseconds(), is(800));
-            assertThat(configuration.get().getSessionTimeoutMilliseconds(), is(5000));
-            assertThat(configuration.get().getConnectionTimeoutMilliseconds(), is(800));
-            assertThat(configuration.get().getDigest(), is("digest"));
+            assertThat(config.get().getServerLists(), is("127.0.0.1:2181"));
+            assertThat(config.get().getNamespace(), is("namespace/jobs"));
+            assertThat(config.get().getBaseSleepTimeMilliseconds(), is(200));
+            assertThat(config.get().getMaxRetries(), is(4));
+            assertThat(config.get().getMaxSleepTimeMilliseconds(), is(800));
+            assertThat(config.get().getSessionTimeoutMilliseconds(), is(5000));
+            assertThat(config.get().getConnectionTimeoutMilliseconds(), is(800));
+            assertThat(config.get().getDigest(), is("digest"));
             actual.close();
             verify(actual).close();
         }
@@ -85,18 +85,18 @@ class ZookeeperCoordinatorRegistryCenterProviderTest {
         props.setProperty("timeToLiveSeconds", "0");
         props.setProperty("operationTimeoutMilliseconds", "0");
         ClusterPersistRepositoryConfiguration repositoryConfig = new ClusterPersistRepositoryConfiguration("ZooKeeper", "namespace", "127.0.0.1:2181", props);
-        AtomicReference<ZookeeperConfiguration> configuration = new AtomicReference<>();
+        AtomicReference<ZookeeperConfiguration> config = new AtomicReference<>();
         try (
                 MockedConstruction<ZookeeperRegistryCenter> ignored = mockConstruction(ZookeeperRegistryCenter.class,
-                        (mock, context) -> configuration.set((ZookeeperConfiguration) context.arguments().get(0)))) {
+                        (mock, context) -> config.set((ZookeeperConfiguration) context.arguments().get(0)))) {
             TypedSPILoader.getService(CoordinatorRegistryCenterProvider.class, repositoryConfig.getType()).create(repositoryConfig, null);
-            assertThat(configuration.get().getNamespace(), is("namespace"));
-            assertThat(configuration.get().getBaseSleepTimeMilliseconds(), is(500));
-            assertThat(configuration.get().getMaxRetries(), is(3));
-            assertThat(configuration.get().getMaxSleepTimeMilliseconds(), is(1500));
-            assertThat(configuration.get().getSessionTimeoutMilliseconds(), is(0));
-            assertThat(configuration.get().getConnectionTimeoutMilliseconds(), is(0));
-            assertThat(configuration.get().getDigest(), is(""));
+            assertThat(config.get().getNamespace(), is("namespace"));
+            assertThat(config.get().getBaseSleepTimeMilliseconds(), is(500));
+            assertThat(config.get().getMaxRetries(), is(3));
+            assertThat(config.get().getMaxSleepTimeMilliseconds(), is(1500));
+            assertThat(config.get().getSessionTimeoutMilliseconds(), is(0));
+            assertThat(config.get().getConnectionTimeoutMilliseconds(), is(0));
+            assertThat(config.get().getDigest(), is(""));
         }
     }
     

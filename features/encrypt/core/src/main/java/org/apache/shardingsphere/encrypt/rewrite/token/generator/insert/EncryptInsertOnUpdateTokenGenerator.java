@@ -153,18 +153,18 @@ public final class EncryptInsertOnUpdateTokenGenerator implements CollectionSQLT
             EncryptColumn encryptValueColumn = encryptTable.getEncryptColumn(valueColumn);
             String cipherColumn = encryptColumn.getCipher().getName();
             String cipherValueColumn = encryptValueColumn.getCipher().getName();
-            result.addAssignment(cipherColumn, "VALUES(" + cipherValueColumn + ")");
+            result.addAssignment(cipherColumn, getValuesExpression(cipherValueColumn));
             Optional<AssistedQueryColumnItem> assistedQueryColumn = encryptColumn.getAssistedQuery();
             Optional<AssistedQueryColumnItem> valueAssistedQueryColumn = encryptValueColumn.getAssistedQuery();
             if (assistedQueryColumn.isPresent() && valueAssistedQueryColumn.isPresent()) {
-                result.addAssignment(assistedQueryColumn.get().getName(), "VALUES(" + valueAssistedQueryColumn.get().getName() + ")");
+                result.addAssignment(assistedQueryColumn.get().getName(), getValuesExpression(valueAssistedQueryColumn.get().getName()));
             } else if (assistedQueryColumn.isPresent() != valueAssistedQueryColumn.isPresent()) {
                 throw new UnsupportedEncryptSQLException(String.format("%s=VALUES(%s)", column, valueColumn));
             }
             Optional<LikeQueryColumnItem> likeQueryColumn = encryptColumn.getLikeQuery();
             Optional<LikeQueryColumnItem> valueLikeQueryColumn = encryptValueColumn.getLikeQuery();
             if (likeQueryColumn.isPresent() && valueLikeQueryColumn.isPresent()) {
-                result.addAssignment(likeQueryColumn.get().getName(), "VALUES(" + valueLikeQueryColumn.get().getName() + ")");
+                result.addAssignment(likeQueryColumn.get().getName(), getValuesExpression(valueLikeQueryColumn.get().getName()));
             } else if (likeQueryColumn.isPresent() != valueLikeQueryColumn.isPresent()) {
                 throw new UnsupportedEncryptSQLException(String.format("%s=VALUES(%s)", column, valueColumn));
             }
@@ -173,6 +173,10 @@ public final class EncryptInsertOnUpdateTokenGenerator implements CollectionSQLT
         }
         ShardingSpherePreconditions.checkState(!result.isAssignmentsEmpty(), () -> new UnsupportedEncryptSQLException(String.format("%s=VALUES(%s)", column, valueColumn)));
         return result;
+    }
+    
+    private String getValuesExpression(final String columnName) {
+        return new StringBuilder("VALUES(").append(columnName).append(')').toString();
     }
     
     private void addCipherAssignment(final String schemaName, final String tableName, final EncryptColumn encryptColumn,

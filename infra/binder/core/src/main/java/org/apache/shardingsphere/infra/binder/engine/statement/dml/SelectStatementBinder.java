@@ -216,6 +216,13 @@ public final class SelectStatementBinder implements SQLStatementBinder<SelectSta
         }
     }
     
+    private Optional<String> getModelColumnName(final ModelColumnSegment modelColumn) {
+        if (modelColumn.getAlias().isPresent()) {
+            return Optional.of(modelColumn.getAlias().get().getValue());
+        }
+        return modelColumn.getExpression() instanceof ColumnSegment ? Optional.of(((ColumnSegment) modelColumn.getExpression()).getIdentifier().getValue()) : Optional.empty();
+    }
+    
     private void appendModelCellAssignmentColumnNames(final Collection<ColumnSegment> modelColumns, final Collection<String> appendedColumnNames, final SQLStatementBinderContext binderContext) {
         for (ColumnSegment each : modelColumns) {
             String columnName = each.getIdentifier().getValue();
@@ -223,13 +230,6 @@ public final class SelectStatementBinder implements SQLStatementBinder<SelectSta
                 appendedColumnNames.add(columnName);
             }
         }
-    }
-    
-    private Optional<String> getModelColumnName(final ModelColumnSegment modelColumn) {
-        if (modelColumn.getAlias().isPresent()) {
-            return Optional.of(modelColumn.getAlias().get().getValue());
-        }
-        return modelColumn.getExpression() instanceof ColumnSegment ? Optional.of(((ColumnSegment) modelColumn.getExpression()).getIdentifier().getValue()) : Optional.empty();
     }
     
     private Multimap<CaseInsensitiveString, TableSegmentBinderContext> createCurrentTableBinderContexts(final SelectStatement sqlStatement, final SQLStatementBinderContext binderContext,

@@ -47,7 +47,6 @@ import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 /**
  * Sharding projections token generator.
@@ -91,7 +90,7 @@ public final class ShardingProjectionsTokenGenerator implements OptionalSQLToken
         Collection<String> result = new LinkedList<>();
         for (Projection each : selectStatementContext.getProjectionsContext().getProjections()) {
             if (each instanceof AggregationProjection) {
-                result.addAll(((AggregationProjection) each).getDerivedAggregationProjections().stream().map(this::getDerivedProjectionText).collect(Collectors.toList()));
+                appendDerivedProjectionTexts((AggregationProjection) each, result);
             } else if (each instanceof DerivedProjection && ((DerivedProjection) each).getDerivedProjectionSegment() instanceof ColumnOrderByItemSegment) {
                 TableExtractor tableExtractor = new TableExtractor();
                 tableExtractor.extractTablesFromSelect(selectStatementContext.getSqlStatement());
@@ -103,10 +102,16 @@ public final class ShardingProjectionsTokenGenerator implements OptionalSQLToken
         return result;
     }
     
+    private void appendDerivedProjectionTexts(final AggregationProjection projection, final Collection<String> projectionTexts) {
+        for (AggregationProjection each : projection.getDerivedAggregationProjections()) {
+            projectionTexts.add(getDerivedProjectionText(each));
+        }
+    }
+    
     private String getDerivedProjectionText(final Projection projection) {
         Preconditions.checkState(projection.getAlias().isPresent());
         String projectionExpression = projection instanceof AggregationDistinctProjection ? ((AggregationDistinctProjection) projection).getDistinctInnerExpression() : projection.getExpression();
-        return projectionExpression + " AS " + projection.getAlias().get().getValue() + " ";
+        return new StringBuilder().append(projectionExpression).append(" AS ").append(projection.getAlias().get().getValue()).append(' ').toString();
     }
     
     private String getDerivedProjectionText(final DerivedProjection projection, final TableExtractor tableExtractor, final RouteUnit routeUnit, final DatabaseType databaseType) {
@@ -114,7 +119,7 @@ public final class ShardingProjectionsTokenGenerator implements OptionalSQLToken
         Preconditions.checkState(projection.getDerivedProjectionSegment() instanceof ColumnOrderByItemSegment);
         ColumnOrderByItemSegment columnOrderByItemSegment = (ColumnOrderByItemSegment) projection.getDerivedProjectionSegment();
         ColumnOrderByItemSegment newColumnOrderByItem = generateNewColumnOrderByItem(columnOrderByItemSegment, routeUnit, tableExtractor, databaseType);
-        return newColumnOrderByItem.getText() + " AS " + projection.getAlias().get().getValue() + " ";
+        return new StringBuilder().append(newColumnOrderByItem.getText()).append(" AS ").append(projection.getAlias().get().getValue()).append(' ').toString();
     }
     
     private ColumnOrderByItemSegment generateNewColumnOrderByItem(final ColumnOrderByItemSegment old, final RouteUnit routeUnit, final TableExtractor tableExtractor, final DatabaseType databaseType) {

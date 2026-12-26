@@ -363,14 +363,14 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             return;
         }
         Collection<ColumnSegment> affectedColumns = findAffectedColumns(sqlStatementContext);
-        int parametersCount = sqlStatementContext.getSqlStatement().getParameterMarkers().size();
+        int paramsCount = sqlStatementContext.getSqlStatement().getParameterMarkers().size();
         int columnCount = 0;
         for (ColumnSegment each : affectedColumns) {
             ShardingSphereTable table = getTable(each.getColumnBoundInfo().getOriginalTable().getValue(), database, schema);
             ShardingSphereColumn column = table.getColumn(each.getColumnBoundInfo().getOriginalColumn().getValue());
             processColumn(describeColumns, requestedItems, table, column, each.getOwner().map(OwnerSegment::getIdentifier).orElse(null), each.getIdentifier(), ++columnCount);
         }
-        for (int i = 0; i < parametersCount - affectedColumns.size(); i++) {
+        for (int i = 0; i < paramsCount - affectedColumns.size(); i++) {
             processCustomColumn(null, null, null, 12, describeColumns, requestedItems, ++columnCount);
         }
     }
@@ -386,10 +386,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         int columnCount = 0;
         for (String each : tableNames) {
             ShardingSphereTable table = getTable(each, database, schema);
-            for (String columnName : affectedColumns) {
-                ShardingSphereColumn column = table.getColumn(columnName);
-                processColumn(describeColumns, requestedItems, table, column, null, null, ++columnCount);
-            }
+            columnCount = processInsertColumns(describeColumns, requestedItems, table, affectedColumns, columnCount);
         }
     }
     
@@ -399,6 +396,16 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             if (valueContext.getValueExpressions().get(i) instanceof ParameterMarkerExpressionSegment) {
                 result.add(context.getColumnNames().get(i));
             }
+        }
+        return result;
+    }
+    
+    private int processInsertColumns(final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems, final ShardingSphereTable table,
+                                     final Collection<String> affectedColumns, final int offset) {
+        int result = offset;
+        for (String each : affectedColumns) {
+            ShardingSphereColumn column = table.getColumn(each);
+            processColumn(describeColumns, requestedItems, table, column, null, null, ++result);
         }
         return result;
     }

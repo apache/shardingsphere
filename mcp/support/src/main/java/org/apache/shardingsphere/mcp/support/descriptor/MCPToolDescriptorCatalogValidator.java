@@ -114,24 +114,24 @@ public final class MCPToolDescriptorCatalogValidator {
     
     private static void validateSearchMetadataDescriptor(final MCPToolDescriptor descriptor) {
         MCPToolDescriptorValidationUtils.validateRequiredOutputFields(descriptor, List.of("response_mode", MCPPayloadFieldNames.ITEMS, "count", "search_context", "total_match_count"));
-        Map<?, ?> properties = (Map<?, ?>) descriptor.getOutputSchema().get("properties");
-        Object items = properties.get(MCPPayloadFieldNames.ITEMS);
+        Map<?, ?> props = (Map<?, ?>) descriptor.getOutputSchema().get("properties");
+        Object items = props.get(MCPPayloadFieldNames.ITEMS);
         ShardingSpherePreconditions.checkState(items instanceof Map, () -> new IllegalStateException("Tool `database_gateway_search_metadata` outputSchema property `items` must be an object."));
         Object itemSchema = ((Map<?, ?>) items).get("items");
         ShardingSpherePreconditions.checkState(itemSchema instanceof Map,
                 () -> new IllegalStateException("Tool `database_gateway_search_metadata` outputSchema property `items.items` must be an object."));
-        Object itemProperties = ((Map<?, ?>) itemSchema).get("properties");
-        ShardingSpherePreconditions.checkState(itemProperties instanceof Map && !((Map<?, ?>) itemProperties).isEmpty(),
+        Object itemProps = ((Map<?, ?>) itemSchema).get("properties");
+        ShardingSpherePreconditions.checkState(itemProps instanceof Map && !((Map<?, ?>) itemProps).isEmpty(),
                 () -> new IllegalStateException("Tool `database_gateway_search_metadata` outputSchema property `items.items.properties` must declare properties."));
-        validateSearchMetadataItemFields((Map<?, ?>) itemProperties);
+        validateSearchMetadataItemFields((Map<?, ?>) itemProps);
     }
     
-    private static void validateSearchMetadataItemFields(final Map<?, ?> properties) {
+    private static void validateSearchMetadataItemFields(final Map<?, ?> props) {
         for (String each : List.of("database", "schema", "objectType", "table", "view", "name", MCPPayloadFieldNames.RESOURCE, MCPPayloadFieldNames.PARENT_RESOURCE,
                 MCPPayloadFieldNames.NEXT_RESOURCES, "derivation_status", "match_kind", "matched_fields", "matched_value")) {
-            ShardingSpherePreconditions.checkState(properties.containsKey(each),
+            ShardingSpherePreconditions.checkContainsKey(props, each,
                     () -> new IllegalStateException(String.format("Tool `database_gateway_search_metadata` outputSchema item must declare `%s`.", each)));
-            Object property = properties.get(each);
+            Object property = props.get(each);
             ShardingSpherePreconditions.checkState(property instanceof Map,
                     () -> new IllegalStateException(String.format("Tool `database_gateway_search_metadata` outputSchema item property `%s` must be an object.", each)));
             Object description = ((Map<?, ?>) property).get("description");
@@ -190,18 +190,18 @@ public final class MCPToolDescriptorCatalogValidator {
     }
     
     private static void validateRuntimeDatabaseChecks(final MCPToolDescriptor descriptor) {
-        Map<?, ?> properties = (Map<?, ?>) descriptor.getOutputSchema().get("properties");
-        Object checks = properties.get("checks");
+        Map<?, ?> props = (Map<?, ?>) descriptor.getOutputSchema().get("properties");
+        Object checks = props.get("checks");
         ShardingSpherePreconditions.checkState(checks instanceof Map,
                 () -> new IllegalStateException("Tool `database_gateway_validate_runtime_database` outputSchema property `checks` must be an object."));
         Object checkItemSchema = ((Map<?, ?>) checks).get("items");
         ShardingSpherePreconditions.checkState(checkItemSchema instanceof Map,
                 () -> new IllegalStateException("Tool `database_gateway_validate_runtime_database` outputSchema property `checks.items` must be an object."));
-        Object checkItemProperties = ((Map<?, ?>) checkItemSchema).get("properties");
-        ShardingSpherePreconditions.checkState(checkItemProperties instanceof Map && !((Map<?, ?>) checkItemProperties).isEmpty(),
+        Object checkItemProps = ((Map<?, ?>) checkItemSchema).get("properties");
+        ShardingSpherePreconditions.checkState(checkItemProps instanceof Map && !((Map<?, ?>) checkItemProps).isEmpty(),
                 () -> new IllegalStateException("Tool `database_gateway_validate_runtime_database` outputSchema property `checks.items.properties` must declare properties."));
         for (String each : List.of("name", "status", "category", "message")) {
-            ShardingSpherePreconditions.checkState(((Map<?, ?>) checkItemProperties).containsKey(each),
+            ShardingSpherePreconditions.checkContainsKey((Map<?, ?>) checkItemProps, each,
                     () -> new IllegalStateException(String.format("Tool `database_gateway_validate_runtime_database` outputSchema check item must declare `%s`.", each)));
         }
     }
@@ -218,8 +218,8 @@ public final class MCPToolDescriptorCatalogValidator {
     }
     
     private static void validatePlanningWorkflowDescriptor(final MCPToolDescriptor descriptor) {
-        Map<?, ?> properties = (Map<?, ?>) descriptor.getOutputSchema().get("properties");
-        if (properties.containsKey("masked_property_preview") || properties.containsKey("secret_reference_summary")) {
+        Map<?, ?> props = (Map<?, ?>) descriptor.getOutputSchema().get("properties");
+        if (props.containsKey("masked_property_preview") || props.containsKey("secret_reference_summary")) {
             MCPToolDescriptorValidationUtils.validateRequiredWorkflowPlanOutputFields(descriptor, SECRET_WORKFLOW_OUTPUT_FIELDS);
         } else {
             MCPToolDescriptorValidationUtils.validateRequiredWorkflowPlanOutputFields(descriptor);
@@ -236,12 +236,12 @@ public final class MCPToolDescriptorCatalogValidator {
                 () -> new IllegalStateException(String.format("Tool `%s` metadata `%s` must be a list.", descriptor.getName(), MCPShardingSphereMetadataKeys.RELATED_RESOURCE_URIS)));
         for (Object each : (Collection<?>) value) {
             String uri = String.valueOf(each);
-            ShardingSpherePreconditions.checkState(resourceIdentifiers.contains(uri),
-                    () -> new IllegalStateException(String.format("Tool `%s` metadata `%s` references unknown resource `%s`.",
-                            descriptor.getName(), MCPShardingSphereMetadataKeys.RELATED_RESOURCE_URIS, uri)));
-            ShardingSpherePreconditions.checkState(shardingSphereResourceIdentifiers.contains(uri),
-                    () -> new IllegalStateException(String.format("Tool `%s` metadata `%s` references resource `%s` without ShardingSphere metadata.",
-                            descriptor.getName(), MCPShardingSphereMetadataKeys.RELATED_RESOURCE_URIS, uri)));
+            ShardingSpherePreconditions.checkContains(resourceIdentifiers, uri,
+                    () -> new IllegalStateException(String.format("Tool `%s` metadata `%s` references unknown resource `%s`.", descriptor.getName(),
+                            MCPShardingSphereMetadataKeys.RELATED_RESOURCE_URIS, uri)));
+            ShardingSpherePreconditions.checkContains(shardingSphereResourceIdentifiers, uri,
+                    () -> new IllegalStateException(String.format("Tool `%s` metadata `%s` references resource `%s` without ShardingSphere metadata.", descriptor.getName(),
+                            MCPShardingSphereMetadataKeys.RELATED_RESOURCE_URIS, uri)));
         }
     }
     
@@ -252,7 +252,7 @@ public final class MCPToolDescriptorCatalogValidator {
                 continue;
             }
             MCPToolDescriptor descriptor = descriptors.get(each.getToolName());
-            ShardingSpherePreconditions.checkState(null != descriptor,
+            ShardingSpherePreconditions.checkNotNull(descriptor,
                     () -> new IllegalStateException(String.format("Planning runtime tool `%s` must reference a registered tool descriptor.", each.getToolName())));
             Object workflowKind = descriptor.getMeta().get(MCPShardingSphereMetadataKeys.WORKFLOW_KIND);
             ShardingSpherePreconditions.checkState(null != workflowKind && !workflowKind.toString().isBlank(),
@@ -282,9 +282,9 @@ public final class MCPToolDescriptorCatalogValidator {
         ShardingSpherePreconditions.checkState(MCPToolDescriptorValidationUtils.isRequiredToolInput(descriptor, MCPPayloadFieldNames.EXECUTION_MODE),
                 () -> new IllegalStateException(String.format("Destructive tool `%s` execution_mode must be required.", descriptor.getName())));
         Collection<?> executionModes = executionMode.get("enum") instanceof Collection ? (Collection<?>) executionMode.get("enum") : List.of();
-        ShardingSpherePreconditions.checkState(executionModes.contains("preview"),
+        ShardingSpherePreconditions.checkContains(executionModes, "preview",
                 () -> new IllegalStateException(String.format("Destructive tool `%s` execution_mode must allow preview.", descriptor.getName())));
-        ShardingSpherePreconditions.checkState(!executionModes.contains("auto-execute"),
+        ShardingSpherePreconditions.checkNotContains(executionModes, "auto-execute",
                 () -> new IllegalStateException(String.format("Destructive tool `%s` execution_mode must not expose auto-execute.", descriptor.getName())));
     }
     
@@ -297,9 +297,9 @@ public final class MCPToolDescriptorCatalogValidator {
             return;
         }
         Collection<?> executionModes = executionMode.get().get("enum") instanceof Collection ? (Collection<?>) executionMode.get().get("enum") : List.of();
-        ShardingSpherePreconditions.checkState(!executionModes.contains("preview"),
+        ShardingSpherePreconditions.checkNotContains(executionModes, "preview",
                 () -> new IllegalStateException(String.format("Non-destructive tool `%s` execution_mode must not expose preview.", descriptor.getName())));
-        ShardingSpherePreconditions.checkState(!executionModes.contains("auto-execute"),
+        ShardingSpherePreconditions.checkNotContains(executionModes, "auto-execute",
                 () -> new IllegalStateException(String.format("Non-destructive tool `%s` execution_mode must not expose auto-execute.", descriptor.getName())));
     }
     

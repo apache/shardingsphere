@@ -120,6 +120,10 @@ class MCPJdbcTransactionStatementExecutorTest {
         assertThat(actual.getMessage(), is("Savepoint is not supported."));
     }
     
+    private MCPDatabaseCapability createCapabilityWithoutSavepoint() {
+        return createCapability(TransactionCapability.LOCAL);
+    }
+    
     @Test
     void assertExecuteWithInvalidCommand() {
         MCPSessionManager sessionManager = new MCPSessionManager(Collections.emptyMap());
@@ -173,10 +177,6 @@ class MCPJdbcTransactionStatementExecutorTest {
         when(result.supportsTransactionControl()).thenReturn(TransactionCapability.NONE != transactionCapability);
         when(result.supportsSavepoint()).thenReturn(TransactionCapability.LOCAL_WITH_SAVEPOINT == transactionCapability);
         return result;
-    }
-    
-    private MCPDatabaseCapability createCapabilityWithoutSavepoint() {
-        return createCapability(TransactionCapability.LOCAL);
     }
     
     private void prepareTransactionState(final String sql, final MCPSessionManager sessionManager, final Connection connection, final Savepoint savepoint) throws SQLException {

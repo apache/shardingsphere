@@ -881,12 +881,10 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
     
     @Override
     public ASTNode visitModifyConstraintClause(final ModifyConstraintClauseContext ctx) {
-        if (null != ctx.constraintOption().constraintWithName()) {
-            return new ModifyConstraintDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
-                    (ConstraintSegment) visit(ctx.constraintOption().constraintWithName().constraintName()));
-        } else {
-            return new ModifyConstraintDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), null);
-        }
+        return null == ctx.constraintOption().constraintWithName()
+                ? new ModifyConstraintDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), null)
+                : new ModifyConstraintDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
+                        (ConstraintSegment) visit(ctx.constraintOption().constraintWithName().constraintName()));
     }
     
     @Override
@@ -1267,6 +1265,16 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         return result;
     }
     
+    private OwnerSegment getTriggerOwner(final PlsqlTriggerSourceContext ctx, final TriggerNameContext triggerNameContext) {
+        if (null != ctx.schemaName()) {
+            return new OwnerSegment(ctx.schemaName().start.getStartIndex(), ctx.schemaName().stop.getStopIndex(), (IdentifierValue) visit(ctx.schemaName().identifier()));
+        }
+        return null == triggerNameContext.owner()
+                ? null
+                : new OwnerSegment(triggerNameContext.owner().start.getStartIndex(), triggerNameContext.owner().stop.getStopIndex(),
+                        (IdentifierValue) visit(triggerNameContext.owner().identifier()));
+    }
+    
     private FunctionNameSegment createTriggerNameSegment(final TriggerNameContext ctx) {
         IdentifierValue triggerName = (IdentifierValue) visit(ctx.name().identifier());
         if (null == ctx.owner()) {
@@ -1276,16 +1284,6 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         FunctionNameSegment result = new FunctionNameSegment(ctx.owner().start.getStartIndex(), ctx.name().stop.getStopIndex(), triggerName);
         result.setOwner(owner);
         return result;
-    }
-    
-    private OwnerSegment getTriggerOwner(final PlsqlTriggerSourceContext ctx, final TriggerNameContext triggerNameContext) {
-        if (null != ctx.schemaName()) {
-            return new OwnerSegment(ctx.schemaName().start.getStartIndex(), ctx.schemaName().stop.getStopIndex(), (IdentifierValue) visit(ctx.schemaName().identifier()));
-        }
-        return null == triggerNameContext.owner()
-                ? null
-                : new OwnerSegment(triggerNameContext.owner().start.getStartIndex(), triggerNameContext.owner().stop.getStopIndex(),
-                        (IdentifierValue) visit(triggerNameContext.owner().identifier()));
     }
     
     @Override

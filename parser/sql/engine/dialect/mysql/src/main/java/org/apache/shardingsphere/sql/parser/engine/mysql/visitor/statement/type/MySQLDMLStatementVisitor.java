@@ -136,28 +136,24 @@ public final class MySQLDMLStatementVisitor extends MySQLStatementVisitor implem
                 indexStopIndices.add(each.getStop().getStopIndex());
             });
         }
-        String useType;
-        if (null != ctx.USE()) {
-            useType = ctx.USE().getText();
-        } else if (null != ctx.IGNORE()) {
-            useType = ctx.IGNORE().getText();
-        } else {
-            useType = ctx.FORCE().getText();
-        }
+        String useType = getIndexHintType(ctx);
         IndexHintSegment result = new IndexHintSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), indexNames, indexStartIndices, indexStopIndices, useType,
                 null == ctx.INDEX() ? ctx.KEY().getText() : ctx.INDEX().getText(), getOriginalText(ctx));
         if (null != ctx.indexHintClause().FOR()) {
-            String hintScope;
-            if (null != ctx.indexHintClause().JOIN()) {
-                hintScope = "JOIN";
-            } else if (null != ctx.indexHintClause().ORDER()) {
-                hintScope = "ORDER BY";
-            } else {
-                hintScope = "GROUP BY";
+            String hintScope = "JOIN";
+            if (null == ctx.indexHintClause().JOIN()) {
+                hintScope = null == ctx.indexHintClause().ORDER() ? "GROUP BY" : "ORDER BY";
             }
             result.setHintScope(hintScope);
         }
         return result;
+    }
+    
+    private String getIndexHintType(final IndexHintContext ctx) {
+        if (null != ctx.USE()) {
+            return ctx.USE().getText();
+        }
+        return null == ctx.IGNORE() ? ctx.FORCE().getText() : ctx.IGNORE().getText();
     }
     
     @Override
@@ -232,22 +228,21 @@ public final class MySQLDMLStatementVisitor extends MySQLStatementVisitor implem
         return result;
     }
     
-    private void appendWindowFunctionLeadLagParameters(final Collection<ExpressionSegment> parameters, final LeadLagInfoContext ctx) {
+    private void appendWindowFunctionLeadLagParameters(final Collection<ExpressionSegment> params, final LeadLagInfoContext ctx) {
         if (null == ctx) {
             return;
         }
         if (null != ctx.NUMBER_()) {
-            parameters.add(
-                    new LiteralExpressionSegment(ctx.NUMBER_().getSymbol().getStartIndex(), ctx.NUMBER_().getSymbol().getStopIndex(), new NumberLiteralValue(ctx.NUMBER_().getText()).getValue()));
+            params.add(new LiteralExpressionSegment(ctx.NUMBER_().getSymbol().getStartIndex(), ctx.NUMBER_().getSymbol().getStopIndex(), new NumberLiteralValue(ctx.NUMBER_().getText()).getValue()));
         } else {
             int startIndex = ctx.QUESTION_().getSymbol().getStartIndex();
             int stopIndex = ctx.QUESTION_().getSymbol().getStopIndex();
             ParameterMarkerExpressionSegment parameterMarker = new ParameterMarkerExpressionSegment(startIndex, stopIndex, getParameterMarkerSegments().size());
             getParameterMarkerSegments().add(parameterMarker);
-            parameters.add(parameterMarker);
+            params.add(parameterMarker);
         }
         if (null != ctx.expr()) {
-            parameters.add((ExpressionSegment) visit(ctx.expr()));
+            params.add((ExpressionSegment) visit(ctx.expr()));
         }
     }
     

@@ -131,16 +131,6 @@ public final class EncryptAlterTableTokenGenerator implements CollectionSQLToken
         return isContainsParenthesesOnColumnsClause(databaseType) ? "(" + columnName : columnName;
     }
     
-    private String createDerivedAddColumnName(final DatabaseType databaseType, final String columnName) {
-        return createDerivedAddColumnOperationType(databaseType) + " " + columnName;
-    }
-    
-    private String createDerivedAddColumnOperationType(final DatabaseType databaseType) {
-        String prefix = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getAlterTableOption()
-                .flatMap(DialectAlterTableOption::getAddColumnOption).map(DialectAddColumnOption::getBeforeEachAddColumn).orElse("ADD COLUMN ").trim();
-        return prefix.isEmpty() ? "," : ", " + prefix;
-    }
-    
     private Optional<SQLToken> createAddColumnClauseCloseToken(final DatabaseType databaseType, final AddColumnDefinitionSegment addColumnDefinitionSegment) {
         return isContainsParenthesesOnColumnsClause(databaseType)
                 ? Optional.of(new EncryptColumnToken(addColumnDefinitionSegment.getStopIndex() + 1, addColumnDefinitionSegment.getStopIndex(), ")", null))
@@ -159,10 +149,20 @@ public final class EncryptAlterTableTokenGenerator implements CollectionSQLToken
         return new EncryptColumnToken(addColumnDefinitionSegment.getStopIndex() + 1, addColumnDefinitionSegment.getStopIndex(), createDerivedAddColumnName(databaseType, columnName), dataType);
     }
     
-    private void addAssistedQueryAddColumnToken(final Collection<SQLToken> result, final EncryptColumn encryptColumn, final AddColumnDefinitionSegment addColumnDefinitionSegment,
+    private String createDerivedAddColumnName(final DatabaseType databaseType, final String columnName) {
+        return createDerivedAddColumnOperationType(databaseType) + " " + columnName;
+    }
+    
+    private String createDerivedAddColumnOperationType(final DatabaseType databaseType) {
+        String prefix = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getAlterTableOption()
+                .flatMap(DialectAlterTableOption::getAddColumnOption).map(DialectAddColumnOption::getBeforeEachAddColumn).orElse("ADD COLUMN ").trim();
+        return prefix.isEmpty() ? "," : ", " + prefix;
+    }
+    
+    private void addAssistedQueryAddColumnToken(final Collection<SQLToken> sqlTokens, final EncryptColumn encryptColumn, final AddColumnDefinitionSegment addColumnDefinitionSegment,
                                                 final ColumnDefinitionSegment columnDefinitionSegment, final String tableName, final DatabaseType databaseType) {
-        encryptColumn.getAssistedQuery().ifPresent(optional -> result.add(createDerivedAddColumnToken(
-                addColumnDefinitionSegment, optional.getName(), getAssistedQueryAddColumnDefinition(optional, columnDefinitionSegment, tableName), databaseType)));
+        encryptColumn.getAssistedQuery().ifPresent(optional -> sqlTokens.add(createDerivedAddColumnToken(addColumnDefinitionSegment, optional.getName(),
+                getAssistedQueryAddColumnDefinition(optional, columnDefinitionSegment, tableName), databaseType)));
     }
     
     private String getAssistedQueryAddColumnDefinition(final AssistedQueryColumnItem item, final ColumnDefinitionSegment columnDefinitionSegment, final String tableName) {
@@ -170,10 +170,10 @@ public final class EncryptAlterTableTokenGenerator implements CollectionSQLToken
         return appendEncryptedDefault(dataType, columnDefinitionSegment, plainValue -> item.encrypt("", "", tableName, columnDefinitionSegment.getColumnName().getIdentifier().getValue(), plainValue));
     }
     
-    private void addLikeQueryAddColumnToken(final Collection<SQLToken> result, final EncryptColumn encryptColumn, final AddColumnDefinitionSegment addColumnDefinitionSegment,
+    private void addLikeQueryAddColumnToken(final Collection<SQLToken> sqlTokens, final EncryptColumn encryptColumn, final AddColumnDefinitionSegment addColumnDefinitionSegment,
                                             final ColumnDefinitionSegment columnDefinitionSegment, final String tableName, final DatabaseType databaseType) {
-        encryptColumn.getLikeQuery().ifPresent(optional -> result.add(createDerivedAddColumnToken(
-                addColumnDefinitionSegment, optional.getName(), getLikeQueryAddColumnDefinition(optional, columnDefinitionSegment, tableName), databaseType)));
+        encryptColumn.getLikeQuery().ifPresent(optional -> sqlTokens.add(createDerivedAddColumnToken(addColumnDefinitionSegment, optional.getName(),
+                getLikeQueryAddColumnDefinition(optional, columnDefinitionSegment, tableName), databaseType)));
     }
     
     private String getLikeQueryAddColumnDefinition(final LikeQueryColumnItem item, final ColumnDefinitionSegment columnDefinitionSegment, final String tableName) {

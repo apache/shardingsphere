@@ -41,6 +41,9 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Service for sharded order and address operations in tests.
+ */
 @Getter
 public final class TestShardingService {
     

@@ -101,13 +101,13 @@ public final class WorkflowPlanPayloadBuilder {
         return WorkflowLifecycle.STATUS_FAILED.equals(snapshot.getStatus()) ? "terminal" : "planning";
     }
     
-    private static void appendSecretReferenceSummary(final Map<String, Object> result, final WorkflowContextSnapshot snapshot) {
+    private static void appendSecretReferenceSummary(final Map<String, Object> payload, final WorkflowContextSnapshot snapshot) {
         if (null == snapshot.getRequest()) {
             return;
         }
         Map<String, Object> summary = WorkflowArtifactMaskUtils.createSecretReferenceSummary(snapshot.getRequest());
         if ((Boolean) summary.get("required")) {
-            result.put("secret_reference_summary", summary);
+            payload.put("secret_reference_summary", summary);
         }
     }
     

@@ -688,13 +688,9 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
     }
     
     private void fillPasswordRequire(final PasswordOrLockOptionSegment segment, final AccountLockPasswordExpireOptionContext ctx) {
-        ACLAttributeType aclAttributeType;
-        if (null != ctx.DEFAULT()) {
-            aclAttributeType = ACLAttributeType.DEFAULT;
-        } else if (null != ctx.OPTIONAL()) {
-            aclAttributeType = ACLAttributeType.NO;
-        } else {
-            aclAttributeType = ACLAttributeType.YES;
+        ACLAttributeType aclAttributeType = ACLAttributeType.DEFAULT;
+        if (null == ctx.DEFAULT()) {
+            aclAttributeType = null == ctx.OPTIONAL() ? ACLAttributeType.YES : ACLAttributeType.NO;
         }
         segment.setUpdatePasswordRequireCurrent(aclAttributeType);
     }

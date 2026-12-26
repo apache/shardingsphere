@@ -172,6 +172,12 @@ public final class IndexMetaDataUtils {
         return Optional.of(actualIndexName);
     }
     
+    private static boolean isProvablyGeneratedActualIndexName(final String actualIndexName, final String generatedLogicIndexName, final String actualTableName) {
+        return !generatedLogicIndexName.equals(actualIndexName) && (getLegacyActualIndexName(generatedLogicIndexName, actualTableName).equals(actualIndexName)
+                || getShortenedActualIndexName(generatedLogicIndexName, actualTableName).equals(actualIndexName)
+                || (generatedLogicIndexName + getHashedActualIndexNameSuffix(generatedLogicIndexName, actualTableName)).equals(actualIndexName));
+    }
+    
     /**
      * Check whether actual index name matches generated format of the logic index.
      *
@@ -219,6 +225,18 @@ public final class IndexMetaDataUtils {
         return Strings.isNullOrEmpty(actualTableName) ? "" : SHORTENED_INDEX_SUFFIX_PREFIX + shortenActualTableName(actualTableName);
     }
     
+    private static String shortenActualTableName(final String actualTableName) {
+        return toVariableLengthRadixHash(digest(actualTableName));
+    }
+    
+    private static String toVariableLengthRadixHash(final byte[] digest) {
+        long result = 0L;
+        for (int i = 0; i < SHORTENED_INDEX_SUFFIX_HASH_BYTES; i++) {
+            result = result << Byte.SIZE | digest[i] & 0xFF;
+        }
+        return Long.toString(result, Character.MAX_RADIX);
+    }
+    
     private static String getHashedActualIndexNameSuffix(final String logicIndexName, final String actualTableName) {
         return HASHED_INDEX_SUFFIX_PREFIX + shortenIndexIdentity(logicIndexName, actualTableName);
     }
@@ -233,20 +251,8 @@ public final class IndexMetaDataUtils {
                 : actualIndexName.substring(0, actualIndexName.length() - indexNameSuffix.length());
     }
     
-    private static String shortenActualTableName(final String actualTableName) {
-        return toVariableLengthRadixHash(digest(actualTableName));
-    }
-    
     private static String shortenIndexIdentity(final String logicIndexName, final String actualTableName) {
         return toFixedLengthRadixHash(digest(logicIndexName + '\0' + actualTableName));
-    }
-    
-    private static String toVariableLengthRadixHash(final byte[] digest) {
-        long result = 0L;
-        for (int i = 0; i < SHORTENED_INDEX_SUFFIX_HASH_BYTES; i++) {
-            result = result << Byte.SIZE | digest[i] & 0xFF;
-        }
-        return Long.toString(result, Character.MAX_RADIX);
     }
     
     private static String toFixedLengthRadixHash(final byte[] digest) {
@@ -265,12 +271,6 @@ public final class IndexMetaDataUtils {
         }
         String actualPrefix = actualIndexName.substring(0, actualIndexName.length() - suffix.length());
         return actualPrefix.equals(truncateToUtf8Bytes(logicIndexName, getUtf8Length(actualPrefix)));
-    }
-    
-    private static boolean isProvablyGeneratedActualIndexName(final String actualIndexName, final String generatedLogicIndexName, final String actualTableName) {
-        return !generatedLogicIndexName.equals(actualIndexName) && (getLegacyActualIndexName(generatedLogicIndexName, actualTableName).equals(actualIndexName)
-                || getShortenedActualIndexName(generatedLogicIndexName, actualTableName).equals(actualIndexName)
-                || (generatedLogicIndexName + getHashedActualIndexNameSuffix(generatedLogicIndexName, actualTableName)).equals(actualIndexName));
     }
     
     private static int getIndexNameMaxLength(final DatabaseType databaseType) {

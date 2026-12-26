@@ -185,6 +185,17 @@ class ReadwriteSplittingRuleStatementCheckerTest {
         assertThrows(InvalidRuleConfigurationException.class, () -> ReadwriteSplittingRuleStatementChecker.checkCreation(database, Collections.singleton(segment), currentRuleConfig, true));
     }
     
+    private RuleMetaData mockRuleMetaDataWithLogicDataSources(final Class<? extends ShardingSphereRule> ruleClass, final Collection<String> logicDataSourceNames) {
+        ShardingSphereRule rule = mock(ruleClass);
+        Map<String, Collection<String>> dataSourceMapper = new LinkedHashMap<>(logicDataSourceNames.size(), 1F);
+        for (String each : logicDataSourceNames) {
+            dataSourceMapper.put(each, Collections.singleton("actual_ds_0"));
+        }
+        DataSourceMapperRuleAttribute ruleAttribute = () -> dataSourceMapper;
+        lenient().when(rule.getAttributes()).thenReturn(new RuleAttributes(ruleAttribute));
+        return new RuleMetaData(Collections.singleton(rule));
+    }
+    
     @Test
     void assertCheckCreationWithIfNotExistsWhenRuleNameExistsInOwnLogicDataSources() {
         RuleMetaData ruleMetaData = mockRuleMetaDataWithLogicDataSource(ReadwriteSplittingRule.class, "foo_rule_0");
@@ -250,17 +261,6 @@ class ReadwriteSplittingRuleStatementCheckerTest {
                 new ReadwriteSplittingDataSourceGroupRuleConfiguration("bar_rule_0", "write_ds_9", Collections.singletonList("read_ds_9"), "RANDOM"));
         ReadwriteSplittingRuleConfiguration currentRuleConfig = new ReadwriteSplittingRuleConfiguration(dataSourceGroups, Collections.emptyMap());
         assertThrows(MissingRequiredRuleException.class, () -> ReadwriteSplittingRuleStatementChecker.checkAlteration(database, Collections.singleton(segment), currentRuleConfig));
-    }
-    
-    private RuleMetaData mockRuleMetaDataWithLogicDataSources(final Class<? extends ShardingSphereRule> ruleClass, final Collection<String> logicDataSourceNames) {
-        ShardingSphereRule rule = mock(ruleClass);
-        Map<String, Collection<String>> dataSourceMapper = new LinkedHashMap<>(logicDataSourceNames.size(), 1F);
-        for (String each : logicDataSourceNames) {
-            dataSourceMapper.put(each, Collections.singleton("actual_ds_0"));
-        }
-        DataSourceMapperRuleAttribute ruleAttribute = () -> dataSourceMapper;
-        lenient().when(rule.getAttributes()).thenReturn(new RuleAttributes(ruleAttribute));
-        return new RuleMetaData(Collections.singleton(rule));
     }
     
     private RuleMetaData mockRuleMetaDataWithLogicDataSource(final Class<? extends ShardingSphereRule> ruleClass, final String logicDataSourceName) {

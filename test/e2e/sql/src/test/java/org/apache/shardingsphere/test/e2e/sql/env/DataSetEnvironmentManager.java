@@ -204,11 +204,16 @@ public final class DataSetEnvironmentManager {
             DatabaseType databaseType = getDatabaseType(entry.getKey(), dataSource);
             IdentifierCasePolicy tableIdentifierPolicy = tableIdentifierPolicies.computeIfAbsent(dataSource,
                     unused -> IdentifierNormalizeEngine.resolvePolicy(databaseType, dataSource, IdentifierScope.TABLE));
-            Collection<String> truncateSQLs = new LinkedList<>();
-            for (String each : entry.getValue()) {
-                truncateSQLs.add(getTruncateSQL(IdentifierNormalizeEngine.normalize(tableIdentifierPolicy, each), databaseType));
-            }
+            Collection<String> truncateSQLs = createTruncateSQLs(entry.getValue(), tableIdentifierPolicy, databaseType);
             result.add(new DeleteTask(dataSource, truncateSQLs));
+        }
+        return result;
+    }
+    
+    private Collection<String> createTruncateSQLs(final Collection<String> tableNames, final IdentifierCasePolicy tableIdentifierPolicy, final DatabaseType databaseType) {
+        Collection<String> result = new LinkedList<>();
+        for (String each : tableNames) {
+            result.add(getTruncateSQL(IdentifierNormalizeEngine.normalize(tableIdentifierPolicy, each), databaseType));
         }
         return result;
     }
@@ -247,24 +252,9 @@ public final class DataSetEnvironmentManager {
             if (!isMatchedMetaData(each, tableNames)) {
                 continue;
             }
-            for (String dataNodeText : InlineExpressionParserFactory.newInstance(each.getDataNodes()).splitAndEvaluate()) {
-                DataNode dataNode = new DataNode(dataNodeText);
-                result.put(dataNode, each);
-                addTableName(tableNamesByDataSourceName, dataNode);
-            }
+            registerDataNodes(result, each, tableNamesByDataSourceName);
         }
         return result;
-    }
-    
-    private void addTableName(final Map<String, Collection<String>> tableNamesByDataSourceName, final DataNode dataNode) {
-        if (!tableNamesByDataSourceName.containsKey(dataNode.getDataSourceName())) {
-            tableNamesByDataSourceName.put(dataNode.getDataSourceName(), new LinkedList<>());
-        }
-        tableNamesByDataSourceName.get(dataNode.getDataSourceName()).add(dataNode.getTableName());
-    }
-    
-    private Collection<String> getEffectiveTableNames(final Collection<String> tableNames) {
-        return tableNames.stream().filter(each -> null != each && !each.isEmpty()).map(each -> each.toLowerCase(Locale.ENGLISH)).collect(Collectors.toSet());
     }
     
     private boolean isMatchedMetaData(final DataSetMetaData dataSetMetaData, final Collection<String> tableNames) {
@@ -280,6 +270,25 @@ public final class DataSetEnvironmentManager {
             }
         }
         return false;
+    }
+    
+    private void registerDataNodes(final Map<DataNode, DataSetMetaData> metaDataMap, final DataSetMetaData metaData, final Map<String, Collection<String>> tableNamesByDataSourceName) {
+        for (String each : InlineExpressionParserFactory.newInstance(metaData.getDataNodes()).splitAndEvaluate()) {
+            DataNode dataNode = new DataNode(each);
+            metaDataMap.put(dataNode, metaData);
+            addTableName(tableNamesByDataSourceName, dataNode);
+        }
+    }
+    
+    private void addTableName(final Map<String, Collection<String>> tableNamesByDataSourceName, final DataNode dataNode) {
+        if (!tableNamesByDataSourceName.containsKey(dataNode.getDataSourceName())) {
+            tableNamesByDataSourceName.put(dataNode.getDataSourceName(), new LinkedList<>());
+        }
+        tableNamesByDataSourceName.get(dataNode.getDataSourceName()).add(dataNode.getTableName());
+    }
+    
+    private Collection<String> getEffectiveTableNames(final Collection<String> tableNames) {
+        return tableNames.stream().filter(each -> null != each && !each.isEmpty()).map(each -> each.toLowerCase(Locale.ENGLISH)).collect(Collectors.toSet());
     }
     
     private boolean containsMatchedMetaData(final Collection<String> tableNames) {

@@ -71,7 +71,7 @@ public final class MCPLaunchConfiguration {
      * @return HTTP transport configuration
      */
     public HttpTransportConfiguration getHttpTransport() {
-        ShardingSpherePreconditions.checkState(null != httpTransport, () -> new IllegalStateException("HTTP transport configuration is unavailable for STDIO transport."));
+        ShardingSpherePreconditions.checkNotNull(httpTransport, () -> new IllegalStateException("HTTP transport configuration is unavailable for STDIO transport."));
         return httpTransport;
     }
 }

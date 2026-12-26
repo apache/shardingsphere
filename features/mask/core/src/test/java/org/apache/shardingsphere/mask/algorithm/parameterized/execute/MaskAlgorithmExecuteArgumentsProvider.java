@@ -27,6 +27,9 @@ import java.util.Collection;
 import java.util.Properties;
 import java.util.stream.Stream;
 
+/**
+ * Arguments for mask algorithm execution tests.
+ */
 @RequiredArgsConstructor
 public abstract class MaskAlgorithmExecuteArgumentsProvider implements ArgumentsProvider {
     

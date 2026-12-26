@@ -332,6 +332,9 @@ public final class MySQLRuntimeTestSupport {
         }
     }
     
+    /**
+     * LLM MySQL runtime fixture.
+     */
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static final class LLMMySQLRuntimeFixture implements AutoCloseable {
         

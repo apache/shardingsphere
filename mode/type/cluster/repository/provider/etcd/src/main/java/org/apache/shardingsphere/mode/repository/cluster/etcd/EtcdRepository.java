@@ -92,14 +92,14 @@ public final class EtcdRepository implements ClusterPersistRepository {
         return keyValues.stream().map(each -> getSubNodeKeyName(prefix, each.getKey().toString(StandardCharsets.UTF_8))).distinct().collect(Collectors.toList());
     }
     
-    @Override
-    public boolean isExisted(final String key) {
-        return false;
-    }
-    
     private String getSubNodeKeyName(final String prefix, final String fullPath) {
         String pathWithoutPrefix = fullPath.substring(prefix.length());
         return pathWithoutPrefix.contains(PATH_SEPARATOR) ? pathWithoutPrefix.substring(0, pathWithoutPrefix.indexOf(PATH_SEPARATOR)) : pathWithoutPrefix;
+    }
+    
+    @Override
+    public boolean isExisted(final String key) {
+        return false;
     }
     
     @SneakyThrows({InterruptedException.class, ExecutionException.class})

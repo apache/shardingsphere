@@ -65,8 +65,8 @@ public final class PlanMaskRuleToolHandler implements MCPToolHandler<MCPFeatureR
     private Map<String, Object> buildPlanResponse(final WorkflowContextSnapshot snapshot) {
         WorkflowRequest request = snapshot.getRequest();
         Map<String, Object> result = WorkflowPlanPayloadBuilder.buildWithArtifacts(snapshot, request);
-        Map<String, String> maskedProperties = WorkflowArtifactMaskUtils.maskPropertyMap(request.getAlgorithmProperties("primary"), createPropertyRequirements(snapshot, request), request, "primary");
-        result.put("masked_property_preview", Map.of("primary", maskedProperties));
+        Map<String, String> maskedProps = WorkflowArtifactMaskUtils.maskPropertyMap(request.getAlgorithmProperties("primary"), createPropertyRequirements(snapshot, request), request, "primary");
+        result.put("masked_property_preview", Map.of("primary", maskedProps));
         return result;
     }
     
@@ -76,10 +76,10 @@ public final class PlanMaskRuleToolHandler implements MCPToolHandler<MCPFeatureR
                 : snapshot.getPropertyRequirements().stream().filter(each -> "primary".equals(each.getAlgorithmRole())).toList();
     }
     
-    private void bindFeatureArguments(final WorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArguments) {
-        request.setAlgorithmType(workflowPlanningArguments.getStringArgument(WorkflowFieldNames.ALGORITHM_TYPE));
-        request.getPrimaryAlgorithmProperties().putAll(workflowPlanningArguments.getAlgorithmPropertyMapArgument(WorkflowFieldNames.PRIMARY_ALGORITHM_PROPERTIES, "primary"));
-        request.getPrimaryAlgorithmSecretReferences().putAll(workflowPlanningArguments.getSecretReferenceMapArgument(WorkflowFieldNames.PRIMARY_ALGORITHM_PROPERTIES));
+    private void bindFeatureArguments(final WorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArgs) {
+        request.setAlgorithmType(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.ALGORITHM_TYPE));
+        request.getPrimaryAlgorithmProperties().putAll(workflowPlanningArgs.getAlgorithmPropertyMapArgument(WorkflowFieldNames.PRIMARY_ALGORITHM_PROPERTIES, "primary"));
+        request.getPrimaryAlgorithmSecretReferences().putAll(workflowPlanningArgs.getSecretReferenceMapArgument(WorkflowFieldNames.PRIMARY_ALGORITHM_PROPERTIES));
     }
     
 }

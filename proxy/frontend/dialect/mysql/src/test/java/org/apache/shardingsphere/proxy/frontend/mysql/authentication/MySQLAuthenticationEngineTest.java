@@ -133,9 +133,9 @@ class MySQLAuthenticationEngineTest {
     }
     
     private void assertBadHandshakeError(final MySQLErrPacket mock, final Context mockContext) {
-        List<?> arguments = mockContext.arguments();
-        assertThat(arguments.get(0), is(MySQLVendorError.ER_HANDSHAKE_ERROR));
-        assertThat(arguments.get(1), is(new Object[0]));
+        List<?> args = mockContext.arguments();
+        assertThat(args.get(0), is(MySQLVendorError.ER_HANDSHAKE_ERROR));
+        assertThat(args.get(1), is(new Object[0]));
     }
     
     @Test
@@ -366,6 +366,19 @@ class MySQLAuthenticationEngineTest {
         return result;
     }
     
+    private Channel getChannel() {
+        Channel result = mock(Channel.class);
+        doReturn(getRemoteAddress()).when(result).remoteAddress();
+        mockAttributes(result);
+        return result;
+    }
+    
+    private SocketAddress getRemoteAddress() {
+        SocketAddress result = mock(SocketAddress.class);
+        when(result.toString()).thenReturn("127.0.0.1");
+        return result;
+    }
+    
     private ChannelHandlerContext mockDomainSocketChannelHandlerContext() {
         EpollDomainSocketChannel channel = mock(EpollDomainSocketChannel.class, RETURNS_DEEP_STUBS);
         Channel parentChannel = mock(Channel.class);
@@ -379,22 +392,9 @@ class MySQLAuthenticationEngineTest {
         return result;
     }
     
-    private Channel getChannel() {
-        Channel result = mock(Channel.class);
-        doReturn(getRemoteAddress()).when(result).remoteAddress();
-        mockAttributes(result);
-        return result;
-    }
-    
     private void mockAttributes(final Channel channel) {
         DefaultAttributeMap attributes = new DefaultAttributeMap();
         when(channel.attr(any())).thenAnswer(invocation -> attributes.attr(invocation.getArgument(0)));
-    }
-    
-    private SocketAddress getRemoteAddress() {
-        SocketAddress result = mock(SocketAddress.class);
-        when(result.toString()).thenReturn("127.0.0.1");
-        return result;
     }
     
     @SneakyThrows(ReflectiveOperationException.class)

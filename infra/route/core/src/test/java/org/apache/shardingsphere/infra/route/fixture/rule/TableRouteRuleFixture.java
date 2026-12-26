@@ -22,6 +22,9 @@ import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * Table route rule fixture.
+ */
 public final class TableRouteRuleFixture implements ShardingSphereRule {
     
     @Override

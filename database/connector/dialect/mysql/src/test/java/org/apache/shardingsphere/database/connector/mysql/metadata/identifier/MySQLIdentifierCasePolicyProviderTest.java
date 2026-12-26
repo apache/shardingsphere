@@ -18,7 +18,7 @@
 package org.apache.shardingsphere.database.connector.mysql.metadata.identifier;
 
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicy;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicyProvider;
@@ -162,7 +162,7 @@ class MySQLIdentifierCasePolicyProviderTest {
         return null;
     }
     
-    @AllArgsConstructor(access = AccessLevel.PRIVATE)
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     private static final class FixtureDataSource implements DataSource {
         
         private final boolean hasResultSetRow;

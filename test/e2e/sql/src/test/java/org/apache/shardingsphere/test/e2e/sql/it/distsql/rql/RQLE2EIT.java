@@ -153,10 +153,10 @@ class RQLE2EIT implements SQLE2EIT {
     
     private JsonNode getExpectedAttributes(final String value, final String jdbcUrl) {
         ObjectNode result = (ObjectNode) JsonEngine.unmarshal(value, JsonNode.class);
-        ObjectNode queryProperties = result.putObject("queryProperties");
+        ObjectNode queryProps = result.putObject("queryProperties");
         for (String each : Splitter.on("&").split(URI.create(jdbcUrl.substring("jdbc:".length())).getQuery())) {
             String[] property = each.split("=", 2);
-            queryProperties.put(property[0], property[1]);
+            queryProps.put(property[0], property[1]);
         }
         return result;
     }

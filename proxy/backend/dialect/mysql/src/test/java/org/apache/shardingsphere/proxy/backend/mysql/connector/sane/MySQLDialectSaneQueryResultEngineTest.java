@@ -34,8 +34,6 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.Se
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.apache.shardingsphere.sql.parser.statement.mysql.dal.show.MySQLShowOtherStatement;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import java.sql.SQLException;
 import java.util.Collections;
@@ -63,17 +61,9 @@ class MySQLDialectSaneQueryResultEngineTest {
         assertThat(new MySQLDialectSaneQueryResultEngine().getSaneQueryResult(selectStatement, new SQLException("")), is(Optional.empty()));
     }
     
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"expression_projections", "unsupported_projection"})
-    void assertGetSaneQueryResultForSelectStatementWithoutFrom(final String scenario) {
-        SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).build();
-        selectStatement.getProjections().getProjections().add(new ExpressionProjectionSegment(0, 0, "@@session.transaction_read_only", new VariableSegment(0, 0, "transaction_read_only")));
-        selectStatement.getProjections().getProjections().add(new ExpressionProjectionSegment(0, 0, "unknown_variable"));
-        if ("unsupported_projection".equals(scenario)) {
-            selectStatement.getProjections().getProjections().add(new ShorthandProjectionSegment(0, 0));
-            assertThat(new MySQLDialectSaneQueryResultEngine().getSaneQueryResult(selectStatement, new SQLException("")), is(Optional.empty()));
-            return;
-        }
+    @Test
+    void assertGetSaneQueryResultWithExpressionProjections() {
+        SelectStatement selectStatement = createSelectWithExpressionProjections();
         Optional<ExecuteResult> actual = new MySQLDialectSaneQueryResultEngine().getSaneQueryResult(selectStatement, new SQLException(""));
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(RawMemoryQueryResult.class));
@@ -83,6 +73,20 @@ class MySQLDialectSaneQueryResultEngineTest {
         assertThat(actualResult.getValue(1, String.class), is("0"));
         assertThat(actualResult.getValue(2, String.class), is("1"));
         assertFalse(actualResult.next());
+    }
+    
+    private SelectStatement createSelectWithExpressionProjections() {
+        SelectStatement result = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).build();
+        result.getProjections().getProjections().add(new ExpressionProjectionSegment(0, 0, "@@session.transaction_read_only", new VariableSegment(0, 0, "transaction_read_only")));
+        result.getProjections().getProjections().add(new ExpressionProjectionSegment(0, 0, "unknown_variable"));
+        return result;
+    }
+    
+    @Test
+    void assertGetSaneQueryResultWithUnsupportedProjection() {
+        SelectStatement selectStatement = createSelectWithExpressionProjections();
+        selectStatement.getProjections().getProjections().add(new ShorthandProjectionSegment(0, 0));
+        assertThat(new MySQLDialectSaneQueryResultEngine().getSaneQueryResult(selectStatement, new SQLException("")), is(Optional.empty()));
     }
     
     @Test

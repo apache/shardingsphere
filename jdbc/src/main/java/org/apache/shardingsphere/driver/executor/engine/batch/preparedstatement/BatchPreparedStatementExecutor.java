@@ -164,10 +164,16 @@ public final class BatchPreparedStatementExecutor {
         int[] result = new int[batchCount];
         int count = 0;
         for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
-            for (JDBCExecutionUnit eachUnit : each.getInputs()) {
-                accumulate(executeResults.get(count), result, eachUnit);
-                count++;
-            }
+            count = accumulate(each, executeResults, result, count);
+        }
+        return result;
+    }
+    
+    private int accumulate(final ExecutionGroup<JDBCExecutionUnit> group, final List<int[]> executeResults, final int[] batchCounts, final int offset) {
+        int result = offset;
+        for (JDBCExecutionUnit each : group.getInputs()) {
+            accumulate(executeResults.get(result), batchCounts, each);
+            result++;
         }
         return result;
     }
@@ -201,12 +207,15 @@ public final class BatchPreparedStatementExecutor {
     public List<Statement> getStatements() {
         List<Statement> result = new LinkedList<>();
         for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
-            for (JDBCExecutionUnit eachUnit : each.getInputs()) {
-                Statement storageResource = eachUnit.getStorageResource();
-                result.add(storageResource);
-            }
+            addStatements(each, result);
         }
         return result;
+    }
+    
+    private void addStatements(final ExecutionGroup<JDBCExecutionUnit> group, final Collection<Statement> statements) {
+        for (JDBCExecutionUnit each : group.getInputs()) {
+            statements.add(each.getStorageResource());
+        }
     }
     
     /**

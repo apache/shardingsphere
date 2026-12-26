@@ -83,6 +83,15 @@ public final class ShardingTableBroadcastRouteEngine implements ShardingRouteEng
         return result;
     }
     
+    private Collection<RouteUnit> getAllRouteUnits(final ShardingRule shardingRule, final String logicTableName) {
+        Collection<RouteUnit> result = new LinkedList<>();
+        ShardingTable shardingTable = shardingRule.getShardingTable(logicTableName);
+        for (DataNode each : shardingTable.getActualDataNodes()) {
+            result.add(new RouteUnit(new RouteMapper(each.getDataSourceName(), each.getDataSourceName()), Collections.singletonList(new RouteMapper(logicTableName, each.getTableName()))));
+        }
+        return result;
+    }
+    
     private Collection<RouteUnit> getBindingTableRouteUnits(final ShardingRule shardingRule, final Collection<String> tableNames) {
         String primaryTableName = tableNames.iterator().next();
         Collection<RouteUnit> result = new LinkedList<>();
@@ -120,15 +129,6 @@ public final class ShardingTableBroadcastRouteEngine implements ShardingRouteEng
         Collection<RouteUnit> result = new LinkedList<>();
         for (String each : shardingRule.getDataSourceNames()) {
             result.add(new RouteUnit(new RouteMapper(each, each), Collections.singletonList(new RouteMapper(broadcastTableName, broadcastTableName))));
-        }
-        return result;
-    }
-    
-    private Collection<RouteUnit> getAllRouteUnits(final ShardingRule shardingRule, final String logicTableName) {
-        Collection<RouteUnit> result = new LinkedList<>();
-        ShardingTable shardingTable = shardingRule.getShardingTable(logicTableName);
-        for (DataNode each : shardingTable.getActualDataNodes()) {
-            result.add(new RouteUnit(new RouteMapper(each.getDataSourceName(), each.getDataSourceName()), Collections.singletonList(new RouteMapper(logicTableName, each.getTableName()))));
         }
         return result;
     }

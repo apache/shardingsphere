@@ -283,6 +283,14 @@ public final class ShardingValueTypeConvertUtils {
         return Time.valueOf(parseLocalTime(value.toString()));
     }
     
+    private static LocalTime parseLocalTime(final String value) {
+        try {
+            return LocalTime.parse(value);
+        } catch (final DateTimeParseException ignored) {
+            return LocalDateTime.parse(value).toLocalTime();
+        }
+    }
+    
     private static Timestamp convertToTimestamp(final Comparable<?> value) {
         if (value instanceof Timestamp) {
             return (Timestamp) value;
@@ -324,6 +332,14 @@ public final class ShardingValueTypeConvertUtils {
         return parseLocalDate(value.toString());
     }
     
+    private static LocalDate parseLocalDate(final String value) {
+        try {
+            return LocalDate.parse(value);
+        } catch (final DateTimeParseException ignored) {
+            return LocalDateTime.parse(value).toLocalDate();
+        }
+    }
+    
     private static LocalTime convertToLocalTime(final Comparable<?> value) {
         if (value instanceof LocalTime) {
             return (LocalTime) value;
@@ -363,6 +379,14 @@ public final class ShardingValueTypeConvertUtils {
             return Instant.ofEpochMilli(((Number) value).longValue()).atZone(ZoneId.systemDefault()).toLocalDateTime();
         }
         return parseLocalDateTime(value.toString());
+    }
+    
+    private static LocalDateTime parseLocalDateTime(final String value) {
+        try {
+            return LocalDateTime.parse(value);
+        } catch (final DateTimeParseException ignored) {
+            return Instant.parse(value).atZone(ZoneId.systemDefault()).toLocalDateTime();
+        }
     }
     
     private static Instant convertToInstant(final Comparable<?> value) {
@@ -436,30 +460,6 @@ public final class ShardingValueTypeConvertUtils {
             return LocalDateTime.parse(value).atZone(ZoneId.systemDefault()).toInstant();
         } catch (final DateTimeException ignored) {
             return LocalDate.parse(value).atStartOfDay(ZoneId.systemDefault()).toInstant();
-        }
-    }
-    
-    private static LocalDate parseLocalDate(final String value) {
-        try {
-            return LocalDate.parse(value);
-        } catch (final DateTimeParseException ignored) {
-            return LocalDateTime.parse(value).toLocalDate();
-        }
-    }
-    
-    private static LocalDateTime parseLocalDateTime(final String value) {
-        try {
-            return LocalDateTime.parse(value);
-        } catch (final DateTimeParseException ignored) {
-            return Instant.parse(value).atZone(ZoneId.systemDefault()).toLocalDateTime();
-        }
-    }
-    
-    private static LocalTime parseLocalTime(final String value) {
-        try {
-            return LocalTime.parse(value);
-        } catch (final DateTimeParseException ignored) {
-            return LocalDateTime.parse(value).toLocalTime();
         }
     }
     

@@ -33,19 +33,15 @@ class WorkflowSecretReferenceUtilsTest {
     
     @Test
     void assertCreateAlgorithmProperties() {
-        Map<String, Object> rawProperties = Map.of(
-                "aes-key-value", Map.of("secret_ref", "placeholder://secret-value-1", "label", "user label"),
-                "digest-algorithm-name", "SHA-256");
-        Map<String, String> actual = WorkflowSecretReferenceUtils.createAlgorithmProperties(rawProperties, "primary");
+        Map<String, Object> rawProps = Map.of("aes-key-value", Map.of("secret_ref", "placeholder://secret-value-1", "label", "user label"), "digest-algorithm-name", "SHA-256");
+        Map<String, String> actual = WorkflowSecretReferenceUtils.createAlgorithmProperties(rawProps, "primary");
         assertThat(actual, is(Map.of("aes-key-value", "secret_reference:primary.aes-key-value", "digest-algorithm-name", "SHA-256")));
     }
     
     @Test
     void assertCreateSecretReferences() {
-        Map<String, Object> rawProperties = Map.of(
-                "aes-key-value", Map.of("secret_ref", " placeholder://secret-value-1 ", "label", "user label"),
-                "digest-algorithm-name", "SHA-256");
-        Map<String, SecretReferenceValue> actual = WorkflowSecretReferenceUtils.createSecretReferences(rawProperties);
+        Map<String, Object> rawProps = Map.of("aes-key-value", Map.of("secret_ref", " placeholder://secret-value-1 ", "label", "user label"), "digest-algorithm-name", "SHA-256");
+        Map<String, SecretReferenceValue> actual = WorkflowSecretReferenceUtils.createSecretReferences(rawProps);
         assertThat(actual.size(), is(1));
         assertFalse(actual.get("aes-key-value").isMalformed());
         assertFalse(String.valueOf(actual).contains("placeholder://secret-value-1"));

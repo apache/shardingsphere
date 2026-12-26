@@ -55,6 +55,15 @@ final class MCPGuidancePayloadBuilder {
         return result;
     }
     
+    private static Map<String, Object> createOfficialDiscoveryMethods() {
+        Map<String, Object> result = new LinkedHashMap<>(4, 1F);
+        result.put("tools", "tools/list");
+        result.put("resources", "resources/list");
+        result.put("resource_templates", "resources/templates/list");
+        result.put("prompts", "prompts/list");
+        return result;
+    }
+    
     static Map<String, Object> createModelContract() {
         Map<String, Object> result = new LinkedHashMap<>(12, 1F);
         result.put("metadata_first_resource", "shardingsphere://databases");
@@ -131,15 +140,6 @@ final class MCPGuidancePayloadBuilder {
         result.put("runtime_protection", MCPRuntimeProtectionPolicy.createRuntimeProtectionPayload());
         result.put("abuse_guard", "Every tool call is counted before dispatch, including invalid calls, so runaway model loops stop at the session quota.");
         result.put("external_model_boundary", "The MCP runtime never calls external model providers; live LLM E2E clients call configured endpoints outside the server.");
-        return result;
-    }
-    
-    private static Map<String, Object> createOfficialDiscoveryMethods() {
-        Map<String, Object> result = new LinkedHashMap<>(4, 1F);
-        result.put("tools", "tools/list");
-        result.put("resources", "resources/list");
-        result.put("resource_templates", "resources/templates/list");
-        result.put("prompts", "prompts/list");
         return result;
     }
     

@@ -280,7 +280,7 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
                         ? pipelineSQLBuilder.buildPointQuerySQL(param.getTable(), columnNames, param.getUniqueKeysNames(), param.getShardingColumnsNames())
                         : pipelineSQLBuilder.buildPointRangeQuerySQL(param.getTable(), columnNames, orderByUniqueKeys, param.getShardingColumnsNames());
             default:
-                throw new UnsupportedOperationException("Query type: " + param.getQueryType());
+                throw new UnsupportedOperationException(new StringBuilder("Query type: ").append(param.getQueryType()).toString());
         }
     }
     
@@ -320,7 +320,7 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
             }
             return;
         }
-        throw new UnsupportedOperationException("Query type: " + queryType);
+        throw new UnsupportedOperationException(new StringBuilder("Query type: ").append(queryType).toString());
     }
     
     private void setParameter(final PreparedStatement preparedStatement, final int parameterIndex, final Object value) throws SQLException {

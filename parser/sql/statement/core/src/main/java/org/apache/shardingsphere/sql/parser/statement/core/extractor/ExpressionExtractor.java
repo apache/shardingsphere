@@ -86,32 +86,32 @@ public final class ExpressionExtractor {
         return result;
     }
     
-    private static void extractAndPredicates(final Collection<AndPredicate> result, final ExpressionSegment expression) {
+    private static void extractAndPredicates(final Collection<AndPredicate> andPredicates, final ExpressionSegment expression) {
         if (!(expression instanceof BinaryOperationExpression)) {
-            result.add(createAndPredicate(expression));
+            andPredicates.add(createAndPredicate(expression));
             return;
         }
         BinaryOperationExpression binaryExpression = (BinaryOperationExpression) expression;
         Optional<LogicalOperator> logicalOperator = LogicalOperator.valueFrom(binaryExpression.getOperator());
         if (logicalOperator.isPresent() && LogicalOperator.OR == logicalOperator.get()) {
-            extractAndPredicates(result, binaryExpression.getLeft());
-            extractAndPredicates(result, binaryExpression.getRight());
+            extractAndPredicates(andPredicates, binaryExpression.getLeft());
+            extractAndPredicates(andPredicates, binaryExpression.getRight());
         } else if (logicalOperator.isPresent() && LogicalOperator.AND == logicalOperator.get()) {
             Collection<AndPredicate> predicates = extractAndPredicates(binaryExpression.getRight());
             for (AndPredicate each : extractAndPredicates(binaryExpression.getLeft())) {
-                extractCombinedAndPredicates(result, each, predicates);
+                extractCombinedAndPredicates(andPredicates, each, predicates);
             }
         } else {
-            result.add(createAndPredicate(expression));
+            andPredicates.add(createAndPredicate(expression));
         }
     }
     
-    private static void extractCombinedAndPredicates(final Collection<AndPredicate> result, final AndPredicate current, final Collection<AndPredicate> predicates) {
+    private static void extractCombinedAndPredicates(final Collection<AndPredicate> andPredicates, final AndPredicate current, final Collection<AndPredicate> predicates) {
         for (AndPredicate each : predicates) {
             AndPredicate predicate = new AndPredicate();
             predicate.getPredicates().addAll(current.getPredicates());
             predicate.getPredicates().addAll(each.getPredicates());
-            result.add(predicate);
+            andPredicates.add(predicate);
         }
     }
     
@@ -426,96 +426,96 @@ public final class ExpressionExtractor {
         return result;
     }
     
-    private static void extractSubqueryCompareExpressionsFromProjections(final Collection<ExpressionSegment> result, final SelectStatement selectStatement) {
+    private static void extractSubqueryCompareExpressionsFromProjections(final Collection<ExpressionSegment> expressions, final SelectStatement selectStatement) {
         for (ProjectionSegment each : selectStatement.getProjections().getProjections()) {
             if (each instanceof ExpressionProjectionSegment) {
-                extractSubqueryCompareExpressionsFromExpression(result, ((ExpressionProjectionSegment) each).getExpr());
+                extractSubqueryCompareExpressionsFromExpression(expressions, ((ExpressionProjectionSegment) each).getExpr());
             }
         }
     }
     
-    private static void extractSubqueryCompareExpressionsFromWhere(final Collection<ExpressionSegment> result, final SelectStatement selectStatement) {
+    private static void extractSubqueryCompareExpressionsFromWhere(final Collection<ExpressionSegment> expressions, final SelectStatement selectStatement) {
         if (selectStatement.getWhere().isPresent()) {
-            extractSubqueryCompareExpressionsFromExpression(result, selectStatement.getWhere().get().getExpr());
+            extractSubqueryCompareExpressionsFromExpression(expressions, selectStatement.getWhere().get().getExpr());
         }
     }
     
-    private static void extractSubqueryCompareExpressionsFromHaving(final Collection<ExpressionSegment> result, final SelectStatement selectStatement) {
+    private static void extractSubqueryCompareExpressionsFromHaving(final Collection<ExpressionSegment> expressions, final SelectStatement selectStatement) {
         if (selectStatement.getHaving().isPresent()) {
-            extractSubqueryCompareExpressionsFromExpression(result, selectStatement.getHaving().get().getExpr());
+            extractSubqueryCompareExpressionsFromExpression(expressions, selectStatement.getHaving().get().getExpr());
         }
     }
     
-    private static void extractSubqueryCompareExpressionsFromJoin(final Collection<ExpressionSegment> result, final SelectStatement selectStatement) {
+    private static void extractSubqueryCompareExpressionsFromJoin(final Collection<ExpressionSegment> expressions, final SelectStatement selectStatement) {
         if (selectStatement.getFrom().isPresent() && selectStatement.getFrom().get() instanceof JoinTableSegment) {
-            extractSubqueryCompareExpressionsFromJoinTableSegment(result, (JoinTableSegment) selectStatement.getFrom().get());
+            extractSubqueryCompareExpressionsFromJoinTableSegment(expressions, (JoinTableSegment) selectStatement.getFrom().get());
         }
     }
     
-    private static void extractSubqueryCompareExpressionsFromJoinTableSegment(final Collection<ExpressionSegment> result, final JoinTableSegment joinTableSegment) {
+    private static void extractSubqueryCompareExpressionsFromJoinTableSegment(final Collection<ExpressionSegment> expressions, final JoinTableSegment joinTableSegment) {
         if (null != joinTableSegment.getCondition()) {
-            extractSubqueryCompareExpressionsFromExpression(result, joinTableSegment.getCondition());
+            extractSubqueryCompareExpressionsFromExpression(expressions, joinTableSegment.getCondition());
         }
         if (joinTableSegment.getLeft() instanceof JoinTableSegment) {
-            extractSubqueryCompareExpressionsFromJoinTableSegment(result, (JoinTableSegment) joinTableSegment.getLeft());
+            extractSubqueryCompareExpressionsFromJoinTableSegment(expressions, (JoinTableSegment) joinTableSegment.getLeft());
         }
         if (joinTableSegment.getRight() instanceof JoinTableSegment) {
-            extractSubqueryCompareExpressionsFromJoinTableSegment(result, (JoinTableSegment) joinTableSegment.getRight());
+            extractSubqueryCompareExpressionsFromJoinTableSegment(expressions, (JoinTableSegment) joinTableSegment.getRight());
         }
     }
     
-    private static void extractSubqueryCompareExpressionsFromExpression(final Collection<ExpressionSegment> result, final ExpressionSegment expressionSegment) {
+    private static void extractSubqueryCompareExpressionsFromExpression(final Collection<ExpressionSegment> expressions, final ExpressionSegment expressionSegment) {
         if (expressionSegment instanceof BinaryOperationExpression) {
             BinaryOperationExpression binaryExpression = (BinaryOperationExpression) expressionSegment;
             if (containsSubquery(binaryExpression)) {
-                result.add(binaryExpression);
+                expressions.add(binaryExpression);
             }
-            extractSubqueryCompareExpressionsFromExpression(result, binaryExpression.getLeft());
-            extractSubqueryCompareExpressionsFromExpression(result, binaryExpression.getRight());
+            extractSubqueryCompareExpressionsFromExpression(expressions, binaryExpression.getLeft());
+            extractSubqueryCompareExpressionsFromExpression(expressions, binaryExpression.getRight());
         }
         if (expressionSegment instanceof FunctionSegment) {
             for (ExpressionSegment each : ((FunctionSegment) expressionSegment).getParameters()) {
-                extractSubqueryCompareExpressionsFromExpression(result, each);
+                extractSubqueryCompareExpressionsFromExpression(expressions, each);
             }
-            ((FunctionSegment) expressionSegment).getFilter().ifPresent(optional -> extractSubqueryCompareExpressionsFromExpression(result, optional));
+            ((FunctionSegment) expressionSegment).getFilter().ifPresent(optional -> extractSubqueryCompareExpressionsFromExpression(expressions, optional));
         }
         if (expressionSegment instanceof CaseWhenExpression) {
             CaseWhenExpression caseWhenExpression = (CaseWhenExpression) expressionSegment;
-            extractSubqueryCompareExpressionsFromExpression(result, caseWhenExpression.getCaseExpr());
-            caseWhenExpression.getWhenExprs().forEach(each -> extractSubqueryCompareExpressionsFromExpression(result, each));
-            caseWhenExpression.getThenExprs().forEach(each -> extractSubqueryCompareExpressionsFromExpression(result, each));
-            extractSubqueryCompareExpressionsFromExpression(result, caseWhenExpression.getElseExpr());
+            extractSubqueryCompareExpressionsFromExpression(expressions, caseWhenExpression.getCaseExpr());
+            caseWhenExpression.getWhenExprs().forEach(each -> extractSubqueryCompareExpressionsFromExpression(expressions, each));
+            caseWhenExpression.getThenExprs().forEach(each -> extractSubqueryCompareExpressionsFromExpression(expressions, each));
+            extractSubqueryCompareExpressionsFromExpression(expressions, caseWhenExpression.getElseExpr());
         }
         if (expressionSegment instanceof BetweenExpression) {
             BetweenExpression betweenExpression = (BetweenExpression) expressionSegment;
             if (containsSubqueryInBetween(betweenExpression)) {
-                result.add(betweenExpression);
+                expressions.add(betweenExpression);
             }
-            extractSubqueryCompareExpressionsFromExpression(result, betweenExpression.getLeft());
-            extractSubqueryCompareExpressionsFromExpression(result, betweenExpression.getBetweenExpr());
-            extractSubqueryCompareExpressionsFromExpression(result, betweenExpression.getAndExpr());
+            extractSubqueryCompareExpressionsFromExpression(expressions, betweenExpression.getLeft());
+            extractSubqueryCompareExpressionsFromExpression(expressions, betweenExpression.getBetweenExpr());
+            extractSubqueryCompareExpressionsFromExpression(expressions, betweenExpression.getAndExpr());
         }
         if (expressionSegment instanceof InExpression) {
             InExpression inExpression = (InExpression) expressionSegment;
             if (containsSubqueryInIn(inExpression)) {
-                result.add(inExpression);
+                expressions.add(inExpression);
             }
-            extractSubqueryCompareExpressionsFromExpression(result, inExpression.getLeft());
-            extractSubqueryCompareExpressionsFromExpression(result, inExpression.getRight());
+            extractSubqueryCompareExpressionsFromExpression(expressions, inExpression.getLeft());
+            extractSubqueryCompareExpressionsFromExpression(expressions, inExpression.getRight());
         }
         if (expressionSegment instanceof NotExpression) {
-            extractSubqueryCompareExpressionsFromExpression(result, ((NotExpression) expressionSegment).getExpression());
+            extractSubqueryCompareExpressionsFromExpression(expressions, ((NotExpression) expressionSegment).getExpression());
         }
         if (expressionSegment instanceof ListExpression) {
             for (ExpressionSegment each : ((ListExpression) expressionSegment).getItems()) {
-                extractSubqueryCompareExpressionsFromExpression(result, each);
+                extractSubqueryCompareExpressionsFromExpression(expressions, each);
             }
         }
         if (expressionSegment instanceof CollateExpression) {
-            ((CollateExpression) expressionSegment).getExpr().ifPresent(optional -> extractSubqueryCompareExpressionsFromExpression(result, optional));
+            ((CollateExpression) expressionSegment).getExpr().ifPresent(optional -> extractSubqueryCompareExpressionsFromExpression(expressions, optional));
         }
         if (expressionSegment instanceof TypeCastExpression) {
-            extractSubqueryCompareExpressionsFromExpression(result, ((TypeCastExpression) expressionSegment).getExpression());
+            extractSubqueryCompareExpressionsFromExpression(expressions, ((TypeCastExpression) expressionSegment).getExpression());
         }
     }
     

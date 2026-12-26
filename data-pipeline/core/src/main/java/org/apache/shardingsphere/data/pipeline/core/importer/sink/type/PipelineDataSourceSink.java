@@ -48,7 +48,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.stream.Collectors;
 
 /**
  * Pipeline data source sink.
@@ -97,7 +96,13 @@ public final class PipelineDataSourceSink implements PipelineSink {
             batchWrite(each.getInsertDataRecords());
             batchWrite(each.getUpdateDataRecords());
         }
-        return new PipelineJobUpdateProgress((int) dataRecords.stream().filter(each -> PipelineSQLOperationType.INSERT == each.getType()).count());
+        int insertCount = 0;
+        for (DataRecord each : dataRecords) {
+            if (PipelineSQLOperationType.INSERT == each.getType()) {
+                insertCount++;
+            }
+        }
+        return new PipelineJobUpdateProgress(insertCount);
     }
     
     private void sequentialWrite(final List<DataRecord> buffer) {
@@ -172,9 +177,7 @@ public final class PipelineDataSourceSink implements PipelineSink {
         }
         preparedStatement.setQueryTimeout(30);
         for (DataRecord each : dataRecords) {
-            for (int i = 0; i < each.getColumnCount(); i++) {
-                preparedStatement.setObject(i + 1, each.getColumn(i).getValue());
-            }
+            setInsertParameters(preparedStatement, each);
             preparedStatement.addBatch();
         }
         preparedStatement.executeBatch();
@@ -183,11 +186,15 @@ public final class PipelineDataSourceSink implements PipelineSink {
         }
     }
     
+    private void setInsertParameters(final PreparedStatement preparedStatement, final DataRecord dataRecord) throws SQLException {
+        for (int i = 0; i < dataRecord.getColumnCount(); i++) {
+            preparedStatement.setObject(i + 1, dataRecord.getColumn(i).getValue());
+        }
+    }
+    
     private void retryBatchInsert(final PreparedStatement preparedStatement, final Collection<DataRecord> dataRecords) throws SQLException {
         for (DataRecord each : dataRecords) {
-            for (int i = 0; i < each.getColumnCount(); i++) {
-                preparedStatement.setObject(i + 1, each.getColumn(i).getValue());
-            }
+            setInsertParameters(preparedStatement, each);
             preparedStatement.executeUpdate();
         }
     }
@@ -210,7 +217,12 @@ public final class PipelineDataSourceSink implements PipelineSink {
     private void executeUpdate(final Connection connection, final DataRecord dataRecord) throws SQLException {
         Collection<String> shardingColumns = importerConfig.getShardingColumns(dataRecord.getTableName());
         List<Column> conditionColumns = RecordUtils.extractConditionColumns(dataRecord, shardingColumns);
-        List<Column> setColumns = dataRecord.getColumns().stream().filter(Column::isUpdated).collect(Collectors.toList());
+        List<Column> setColumns = new ArrayList<>();
+        for (Column each : dataRecord.getColumns()) {
+            if (each.isUpdated()) {
+                setColumns.add(each);
+            }
+        }
         String sql = importSQLBuilder.buildUpdateSQL(importerConfig.findSchemaName(dataRecord.getTableName()).orElse(null), dataRecord, conditionColumns);
         try (PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
             runningStatement.set(preparedStatement);
@@ -262,19 +274,23 @@ public final class PipelineDataSourceSink implements PipelineSink {
             runningStatement.set(preparedStatement);
             preparedStatement.setQueryTimeout(30);
             for (DataRecord each : dataRecords) {
-                List<Column> conditionColumns = RecordUtils.extractConditionColumns(each, importerConfig.getShardingColumns(each.getTableName()));
-                for (int i = 0; i < conditionColumns.size(); i++) {
-                    Object oldValue = conditionColumns.get(i).getOldValue();
-                    if (null == oldValue) {
-                        log.warn("Record old value is null, record: {}", each);
-                    }
-                    preparedStatement.setObject(i + 1, oldValue);
-                }
+                setDeleteParameters(preparedStatement, each);
                 preparedStatement.addBatch();
             }
             preparedStatement.executeBatch();
         } finally {
             runningStatement.set(null);
+        }
+    }
+    
+    private void setDeleteParameters(final PreparedStatement preparedStatement, final DataRecord dataRecord) throws SQLException {
+        List<Column> conditionColumns = RecordUtils.extractConditionColumns(dataRecord, importerConfig.getShardingColumns(dataRecord.getTableName()));
+        for (int i = 0; i < conditionColumns.size(); i++) {
+            Object oldValue = conditionColumns.get(i).getOldValue();
+            if (null == oldValue) {
+                log.warn("Record old value is null, record: {}", dataRecord);
+            }
+            preparedStatement.setObject(i + 1, oldValue);
         }
     }
     

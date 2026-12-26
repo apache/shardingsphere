@@ -454,6 +454,15 @@ class ShardingSphereDatabaseTest {
         assertTrue(database.getSchema("test_db").containsTable("t_order"));
     }
     
+    private ResourceMetaData createOracleResourceMetaData() {
+        Map<String, Object> props = new LinkedHashMap<>(2, 1F);
+        props.put("url", "jdbc:oracle:thin:@localhost:1521:xe");
+        props.put("username", "root");
+        Map<String, StorageUnit> storageUnits = new LinkedHashMap<>(1, 1F);
+        storageUnits.put("ds_0", new StorageUnit(new StorageNode("ds_0"), new DataSourcePoolProperties("com.zaxxer.hikari.HikariDataSource", props), new FixtureDataSource()));
+        return new ResourceMetaData(Collections.emptyMap(), storageUnits);
+    }
+    
     @Test
     void assertAttachIdentifierContextToSchema() {
         ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgresqlDatabaseType,
@@ -502,15 +511,6 @@ class ShardingSphereDatabaseTest {
     
     private ShardingSphereSchema createSchema(final String schemaName, final DatabaseType databaseType) {
         return new ShardingSphereSchema(schemaName, databaseType);
-    }
-    
-    private ResourceMetaData createOracleResourceMetaData() {
-        Map<String, Object> props = new LinkedHashMap<>(2, 1F);
-        props.put("url", "jdbc:oracle:thin:@localhost:1521:xe");
-        props.put("username", "root");
-        Map<String, StorageUnit> storageUnits = new LinkedHashMap<>(1, 1F);
-        storageUnits.put("ds_0", new StorageUnit(new StorageNode("ds_0"), new DataSourcePoolProperties("com.zaxxer.hikari.HikariDataSource", props), new FixtureDataSource()));
-        return new ResourceMetaData(Collections.emptyMap(), storageUnits);
     }
     
     private static final class FixtureDataSource implements DataSource {

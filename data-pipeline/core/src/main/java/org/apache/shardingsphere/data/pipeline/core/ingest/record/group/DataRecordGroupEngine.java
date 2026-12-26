@@ -78,8 +78,7 @@ public final class DataRecordGroupEngine {
      */
     public List<GroupedDataRecord> group(final List<DataRecord> dataRecords) {
         DataRecord firstDataRecord = dataRecords.get(0);
-        ShardingSpherePreconditions.checkState(!firstDataRecord.getUniqueKeyValue().isEmpty(),
-                () -> new IllegalArgumentException(firstDataRecord.getTableName() + " must have primary key or unique key"));
+        ShardingSpherePreconditions.checkNotEmpty(firstDataRecord.getUniqueKeyValue(), () -> new IllegalArgumentException(firstDataRecord.getTableName() + " must have primary key or unique key"));
         List<GroupedDataRecord> result = new ArrayList<>(100);
         Map<String, List<DataRecord>> tableGroup = merge(dataRecords).stream().collect(Collectors.groupingBy(DataRecord::getTableName));
         for (Entry<String, List<DataRecord>> entry : tableGroup.entrySet()) {

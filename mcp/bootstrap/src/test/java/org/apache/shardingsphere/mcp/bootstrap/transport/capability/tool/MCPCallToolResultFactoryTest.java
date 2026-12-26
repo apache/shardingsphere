@@ -321,11 +321,20 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
     void assertToolOutputSchemaExamplesMatchSchemas() {
         JsonSchemaValidator validator = new DefaultJsonSchemaValidator();
         for (MCPToolDescriptor each : ToolDefinitionRegistry.getSupportedToolDescriptors()) {
-            for (Map<String, Object> example : getOutputSchemaExamples(each)) {
-                ValidationResponse actual = validator.validate(each.getOutputSchema(), example);
-                assertTrue(actual.valid(), () -> String.format("Invalid outputSchema example for `%s`: %s", each.getName(), actual.errorMessage()));
-            }
+            assertOutputSchemaExamples(validator, each);
         }
+    }
+    
+    private void assertOutputSchemaExamples(final JsonSchemaValidator validator, final MCPToolDescriptor descriptor) {
+        for (Map<String, Object> each : getOutputSchemaExamples(descriptor)) {
+            ValidationResponse actual = validator.validate(descriptor.getOutputSchema(), each);
+            assertTrue(actual.valid(), () -> String.format("Invalid outputSchema example for `%s`: %s", descriptor.getName(), actual.errorMessage()));
+        }
+    }
+    
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> getOutputSchemaExamples(final MCPToolDescriptor toolDescriptor) {
+        return toolDescriptor.getOutputSchema().containsKey("examples") ? (List<Map<String, Object>>) toolDescriptor.getOutputSchema().get("examples") : List.of();
     }
     
     private CallToolResult createRealDescriptorCallToolResult(final String toolName, final MCPSuccessPayload response) {
@@ -395,10 +404,5 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
         result.setDeliveryMode("interactive");
         result.setExecutionMode("review-then-execute");
         return result;
-    }
-    
-    @SuppressWarnings("unchecked")
-    private List<Map<String, Object>> getOutputSchemaExamples(final MCPToolDescriptor toolDescriptor) {
-        return toolDescriptor.getOutputSchema().containsKey("examples") ? (List<Map<String, Object>>) toolDescriptor.getOutputSchema().get("examples") : List.of();
     }
 }

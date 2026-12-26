@@ -132,6 +132,9 @@ class ConfigurationReferenceExistsValidatorTest {
         assertThrows(ValidationException.class, () -> VALIDATOR.validate(new InvalidPoolConfiguration("not a map")));
     }
     
+    /**
+     * Direct configuration.
+     */
     @RequiredArgsConstructor
     @Getter
     @ConfigurationReferenceExists(referencePaths = "providerName", pool = "providers")
@@ -142,6 +145,9 @@ class ConfigurationReferenceExistsValidatorTest {
         private final Map<String, String> providers;
     }
     
+    /**
+     * Nested configuration.
+     */
     @RequiredArgsConstructor
     @Getter
     @ConfigurationReferenceExists(referencePaths = {"groups.items.primary.name", "groups.items.secondary.name"}, pool = "algorithms", allowEmpty = true)
@@ -152,6 +158,9 @@ class ConfigurationReferenceExistsValidatorTest {
         private final Map<String, String> algorithms;
     }
     
+    /**
+     * Group of items for configuration reference validation.
+     */
     @RequiredArgsConstructor
     @Getter
     public static final class Group {
@@ -159,6 +168,9 @@ class ConfigurationReferenceExistsValidatorTest {
         private final Collection<Item> items;
     }
     
+    /**
+     * Item with primary and secondary configuration references.
+     */
     @RequiredArgsConstructor
     @Getter
     public static final class Item {
@@ -172,6 +184,9 @@ class ConfigurationReferenceExistsValidatorTest {
         }
     }
     
+    /**
+     * Named configuration reference.
+     */
     @RequiredArgsConstructor
     @Getter
     public static final class Reference {
@@ -179,6 +194,9 @@ class ConfigurationReferenceExistsValidatorTest {
         private final String name;
     }
     
+    /**
+     * Invalid reference configuration.
+     */
     @RequiredArgsConstructor
     @Getter
     @ConfigurationReferenceExists(referencePaths = "missing", pool = "providers")
@@ -187,6 +205,9 @@ class ConfigurationReferenceExistsValidatorTest {
         private final Map<String, String> providers;
     }
     
+    /**
+     * Invalid pool configuration.
+     */
     @RequiredArgsConstructor
     @Getter
     @ConfigurationReferenceExists(referencePaths = "pool", pool = "pool")

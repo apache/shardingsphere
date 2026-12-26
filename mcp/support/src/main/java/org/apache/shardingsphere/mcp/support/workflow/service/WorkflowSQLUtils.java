@@ -176,14 +176,14 @@ public final class WorkflowSQLUtils {
         return createAlgorithmFragmentWithType(trimToEmpty(algorithmType), properties);
     }
     
-    private static String createAlgorithmFragmentWithType(final String algorithmType, final Map<String, String> properties) {
+    private static String createAlgorithmFragmentWithType(final String algorithmType, final Map<String, String> props) {
         if (algorithmType.isEmpty()) {
             return "";
         }
-        Properties actualProperties = WorkflowAlgorithmUtils.createProperties(properties);
-        return actualProperties.isEmpty()
+        Properties actualProps = WorkflowAlgorithmUtils.createProperties(props);
+        return actualProps.isEmpty()
                 ? String.format("TYPE(NAME='%s')", escapeLiteral(algorithmType))
-                : String.format("TYPE(NAME='%s', PROPERTIES(%s))", escapeLiteral(algorithmType), createPropertiesFragment(actualProperties));
+                : String.format("TYPE(NAME='%s', PROPERTIES(%s))", escapeLiteral(algorithmType), createPropertiesFragment(actualProps));
     }
     
     private static String createPropertiesFragment(final Properties props) {

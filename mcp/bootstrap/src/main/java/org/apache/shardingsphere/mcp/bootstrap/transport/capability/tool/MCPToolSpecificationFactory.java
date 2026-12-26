@@ -94,10 +94,10 @@ public final class MCPToolSpecificationFactory {
     
     private McpSchema.CallToolResult handle(final McpSyncServerExchange exchange, final McpSchema.CallToolRequest request) {
         try {
-            Map<String, Object> arguments = Optional.ofNullable(request.arguments()).orElse(Collections.emptyMap());
+            Map<String, Object> args = Optional.ofNullable(request.arguments()).orElse(Collections.emptyMap());
             MCPToolDefinition definition = ToolDefinitionRegistry.getToolDefinition(request.name());
-            MCPSuccessPayload payload = controller.handle(exchange.sessionId(), definition, arguments);
-            return callToolResultFactory.create(definition.getDescriptor(), getEffectivePayload(exchange, payload, definition, arguments));
+            MCPSuccessPayload payload = controller.handle(exchange.sessionId(), definition, args);
+            return callToolResultFactory.create(definition.getDescriptor(), getEffectivePayload(exchange, payload, definition, args));
         } catch (final ShardingSphereMCPException | RuntimeDatabaseConnectionException ex) {
             return callToolResultFactory.create(MCPErrorConverter.convert(ex));
             // CHECKSTYLE:OFF
@@ -107,9 +107,8 @@ public final class MCPToolSpecificationFactory {
         }
     }
     
-    private MCPSuccessPayload getEffectivePayload(final McpSyncServerExchange exchange, final MCPSuccessPayload successPayload, final MCPToolDefinition definition,
-                                                  final Map<String, Object> arguments) {
+    private MCPSuccessPayload getEffectivePayload(final McpSyncServerExchange exchange, final MCPSuccessPayload successPayload, final MCPToolDefinition definition, final Map<String, Object> args) {
         Map<String, Object> payload = successPayload.toPayload();
-        return elicitationHandler.shouldHandle(definition.getDescriptor(), payload) ? elicitationHandler.handle(exchange, definition, arguments, payload).orElse(successPayload) : successPayload;
+        return elicitationHandler.shouldHandle(definition.getDescriptor(), payload) ? elicitationHandler.handle(exchange, definition, args, payload).orElse(successPayload) : successPayload;
     }
 }

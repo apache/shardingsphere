@@ -79,7 +79,7 @@ public final class CommonTableExpressionSegmentBinder {
                 () -> new UnsupportedSQLOperationException("Data-modifying common table expressions"));
         boolean cteNameShadowingSupported = isCTENameShadowingSupported(binderContext);
         if (!cteNameShadowingSupported && segment.getAliasName().isPresent()) {
-            ShardingSpherePreconditions.checkState(!binderContext.getCommonTableExpressionsSegmentsUniqueAliases().contains(segment.getAliasName().get()),
+            ShardingSpherePreconditions.checkNotContains(binderContext.getCommonTableExpressionsSegmentsUniqueAliases(), segment.getAliasName().get(),
                     () -> new DuplicateCommonTableExpressionAliasException(segment.getAliasName().get()));
             binderContext.getCommonTableExpressionsSegmentsUniqueAliases().add(segment.getAliasName().get());
         }

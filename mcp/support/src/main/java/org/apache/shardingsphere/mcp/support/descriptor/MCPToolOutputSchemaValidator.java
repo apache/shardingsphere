@@ -50,18 +50,22 @@ public final class MCPToolOutputSchemaValidator {
         Map<String, Object> outputSchema = descriptor.getOutputSchema();
         ShardingSpherePreconditions.checkState("object".equals(outputSchema.get("type")),
                 () -> new IllegalStateException(String.format("Tool `%s` outputSchema must be an object.", descriptor.getName())));
-        Object properties = outputSchema.get("properties");
-        ShardingSpherePreconditions.checkState(properties instanceof Map && !((Map<?, ?>) properties).isEmpty(),
+        Object props = outputSchema.get("properties");
+        ShardingSpherePreconditions.checkState(props instanceof Map && !((Map<?, ?>) props).isEmpty(),
                 () -> new IllegalStateException(String.format("Tool `%s` outputSchema must declare properties.", descriptor.getName())));
         MCPToolDescriptorValidationUtils.validateModelFacingSchemaFields(descriptor, outputSchema);
         validateOutputExamples(descriptor, outputSchema);
         validateOutputExampleContractValues(descriptor, outputSchema);
-        validateModelCriticalOutputHints(descriptor, (Map<?, ?>) properties);
+        validateModelCriticalOutputHints(descriptor, (Map<?, ?>) props);
     }
     
     private static void validateOutputExamples(final MCPToolDescriptor descriptor, final Map<String, Object> outputSchema) {
         ShardingSpherePreconditions.checkState(isNonEmptyCollection(outputSchema.get("examples")),
                 () -> new IllegalStateException(String.format("Tool `%s` outputSchema must declare examples.", descriptor.getName())));
+    }
+    
+    private static boolean isNonEmptyCollection(final Object value) {
+        return value instanceof Collection && !((Collection<?>) value).isEmpty();
     }
     
     private static void validateOutputExampleContractValues(final MCPToolDescriptor descriptor, final Map<String, Object> outputSchema) {
@@ -92,12 +96,12 @@ public final class MCPToolOutputSchemaValidator {
         }
         Object continuationMode = value.get("continuation_mode");
         if (null != continuationMode) {
-            ShardingSpherePreconditions.checkState(CONTINUATION_MODES.contains(continuationMode.toString()),
+            ShardingSpherePreconditions.checkContains(CONTINUATION_MODES, continuationMode.toString(),
                     () -> new IllegalStateException(String.format("Tool `%s` output example uses unknown continuation_mode `%s`.", descriptor.getName(), continuationMode)));
         }
         Object recoveryCategory = value.get("recovery_category");
         if (null != recoveryCategory) {
-            ShardingSpherePreconditions.checkState(RECOVERY_CATEGORIES.contains(recoveryCategory.toString()),
+            ShardingSpherePreconditions.checkContains(RECOVERY_CATEGORIES, recoveryCategory.toString(),
                     () -> new IllegalStateException(String.format("Tool `%s` output example uses unknown recovery_category `%s`.", descriptor.getName(), recoveryCategory)));
         }
         for (Object each : value.values()) {
@@ -120,21 +124,20 @@ public final class MCPToolOutputSchemaValidator {
     private static void validateConcreteNextAction(final MCPToolDescriptor descriptor, final Map<?, ?> action) {
         String type = String.valueOf(action.get("type"));
         Collection<String> allowedFields = MCPModelFacingPayloadContract.getNextActionAllowedFields(type);
-        ShardingSpherePreconditions.checkState(!allowedFields.isEmpty(),
-                () -> new IllegalStateException(String.format("Tool `%s` next_actions example uses unknown type `%s`.", descriptor.getName(), type)));
+        ShardingSpherePreconditions.checkNotEmpty(allowedFields, () -> new IllegalStateException(String.format("Tool `%s` next_actions example uses unknown type `%s`.", descriptor.getName(), type)));
         for (String each : MCPModelFacingPayloadContract.getNextActionRequiredFields(type)) {
-            ShardingSpherePreconditions.checkState(action.containsKey(each),
+            ShardingSpherePreconditions.checkContainsKey(action, each,
                     () -> new IllegalStateException(String.format("Tool `%s` next_actions example `%s` must contain `%s`.", descriptor.getName(), type, each)));
         }
         for (Object each : action.keySet()) {
             String fieldName = String.valueOf(each);
-            ShardingSpherePreconditions.checkState(allowedFields.contains(fieldName),
+            ShardingSpherePreconditions.checkContains(allowedFields, fieldName,
                     () -> new IllegalStateException(String.format("Tool `%s` next_actions example `%s` contains unsupported field `%s`.", descriptor.getName(), type, fieldName)));
         }
     }
     
-    private static void validateModelCriticalOutputHints(final MCPToolDescriptor descriptor, final Map<?, ?> properties) {
-        for (Entry<?, ?> entry : properties.entrySet()) {
+    private static void validateModelCriticalOutputHints(final MCPToolDescriptor descriptor, final Map<?, ?> props) {
+        for (Entry<?, ?> entry : props.entrySet()) {
             String fieldName = String.valueOf(entry.getKey());
             if (MCPModelFacingPayloadContract.getModelCriticalFieldNames().contains(fieldName)) {
                 validateModelCriticalOutputHint(descriptor, fieldName, entry.getValue());
@@ -147,9 +150,9 @@ public final class MCPToolOutputSchemaValidator {
         if (!(value instanceof Map)) {
             return;
         }
-        Object properties = ((Map<?, ?>) value).get("properties");
-        if (properties instanceof Map) {
-            validateModelCriticalOutputHints(descriptor, (Map<?, ?>) properties);
+        Object props = ((Map<?, ?>) value).get("properties");
+        if (props instanceof Map) {
+            validateModelCriticalOutputHints(descriptor, (Map<?, ?>) props);
         }
         Object items = ((Map<?, ?>) value).get("items");
         if (items instanceof Map) {
@@ -171,27 +174,22 @@ public final class MCPToolOutputSchemaValidator {
         ShardingSpherePreconditions.checkState("array".equals(property.get("type")), () -> new IllegalStateException(String.format("Tool `%s` next_actions must be an array.", descriptor.getName())));
         Object items = property.get("items");
         ShardingSpherePreconditions.checkState(items instanceof Map, () -> new IllegalStateException(String.format("Tool `%s` next_actions items must be an object.", descriptor.getName())));
-        Object properties = ((Map<?, ?>) items).get("properties");
-        ShardingSpherePreconditions.checkState(properties instanceof Map,
-                () -> new IllegalStateException(String.format("Tool `%s` next_actions items must declare properties.", descriptor.getName())));
+        Object props = ((Map<?, ?>) items).get("properties");
+        ShardingSpherePreconditions.checkState(props instanceof Map, () -> new IllegalStateException(String.format("Tool `%s` next_actions items must declare properties.", descriptor.getName())));
         for (String each : List.of("order", "type", "title")) {
-            ShardingSpherePreconditions.checkState(((Map<?, ?>) properties).containsKey(each),
+            ShardingSpherePreconditions.checkContainsKey((Map<?, ?>) props, each,
                     () -> new IllegalStateException(String.format("Tool `%s` next_actions item must declare `%s`.", descriptor.getName(), each)));
-            Object field = ((Map<?, ?>) properties).get(each);
+            Object field = ((Map<?, ?>) props).get(each);
             ShardingSpherePreconditions.checkState(field instanceof Map,
                     () -> new IllegalStateException(String.format("Tool `%s` next_actions item field `%s` must be an object.", descriptor.getName(), each)));
             Object description = ((Map<?, ?>) field).get("description");
             checkDescription(null == description ? "" : description.toString(), String.format("Tool next_actions item field `%s.%s` description", descriptor.getName(), each));
         }
-        for (Object each : ((Map<?, ?>) properties).keySet()) {
+        for (Object each : ((Map<?, ?>) props).keySet()) {
             String fieldName = String.valueOf(each);
-            ShardingSpherePreconditions.checkState(MCPModelFacingPayloadContract.getNextActionSchemaAllowedFields().contains(fieldName),
+            ShardingSpherePreconditions.checkContains(MCPModelFacingPayloadContract.getNextActionSchemaAllowedFields(), fieldName,
                     () -> new IllegalStateException(String.format("Tool `%s` next_actions item contains unsupported field `%s`.", descriptor.getName(), fieldName)));
         }
-    }
-    
-    private static boolean isNonEmptyCollection(final Object value) {
-        return value instanceof Collection && !((Collection<?>) value).isEmpty();
     }
     
     private static void checkDescription(final String value, final String label) {

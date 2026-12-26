@@ -185,8 +185,8 @@ public final class ShardingDistSQLPlanningService {
         return createAlgorithmFragment(request.getKeyGeneratorType(), request.getKeyGeneratorProperties());
     }
     
-    private String createAlgorithmFragment(final String algorithmType, final Map<String, String> properties) {
-        return WorkflowSQLUtils.createAlgorithmFragment(algorithmType, properties);
+    private String createAlgorithmFragment(final String algorithmType, final Map<String, String> props) {
+        return WorkflowSQLUtils.createAlgorithmFragment(algorithmType, props);
     }
     
     private String createAuditAlgorithms(final Collection<String> auditorNames) {

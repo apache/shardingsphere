@@ -74,6 +74,11 @@ class ShardingWorkflowPlanningServiceTest {
         assertRuleDistSQLOnlyPayloadDoesNotExpose(actual, "replace");
     }
     
+    private void assertRuleDistSQLOnlyPayloadDoesNotExpose(final WorkflowContextSnapshot snapshot, final String term) {
+        Map<String, Object> actualPayload = WorkflowPlanPayloadBuilder.buildWithArtifacts(snapshot, snapshot.getRequest());
+        assertFalse(String.valueOf(actualPayload).toLowerCase(Locale.ENGLISH).contains(term));
+    }
+    
     @Test
     void assertPlanTableRuleContinuesAfterOperationClarification() {
         TestWorkflowSessionContext sessionContext = new TestWorkflowSessionContext();
@@ -694,10 +699,5 @@ class ShardingWorkflowPlanningServiceTest {
                 Arguments.of("algorithm", "algorithm", "inline_algorithm", "DROP SHARDING ALGORITHM `inline_algorithm`"),
                 Arguments.of("key generator", "key-generator", "snowflake_generator", "DROP SHARDING KEY GENERATOR `snowflake_generator`"),
                 Arguments.of("auditor", "auditor", "dml_auditor", "DROP SHARDING AUDITOR `dml_auditor`"));
-    }
-    
-    private void assertRuleDistSQLOnlyPayloadDoesNotExpose(final WorkflowContextSnapshot snapshot, final String term) {
-        Map<String, Object> actualPayload = WorkflowPlanPayloadBuilder.buildWithArtifacts(snapshot, snapshot.getRequest());
-        assertFalse(String.valueOf(actualPayload).toLowerCase(Locale.ENGLISH).contains(term));
     }
 }

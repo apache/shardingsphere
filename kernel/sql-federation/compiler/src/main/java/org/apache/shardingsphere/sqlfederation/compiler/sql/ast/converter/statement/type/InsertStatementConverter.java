@@ -59,11 +59,8 @@ public final class InsertStatementConverter implements SQLStatementConverter<Ins
     private SqlNode convertSource(final InsertStatement insertStatement) {
         if (insertStatement.getInsertSelect().isPresent()) {
             return new SelectStatementConverter().convert(insertStatement.getInsertSelect().get().getSelect());
-        } else if (insertStatement.getSetAssignment().isPresent()) {
-            return convertSetAssignment(insertStatement.getSetAssignment().get());
-        } else {
-            return convertValues(insertStatement.getValues());
         }
+        return insertStatement.getSetAssignment().isPresent() ? convertSetAssignment(insertStatement.getSetAssignment().get()) : convertValues(insertStatement.getValues());
     }
     
     private SqlNode convertSetAssignment(final SetAssignmentSegment setAssignment) {
@@ -79,13 +76,17 @@ public final class InsertStatementConverter implements SQLStatementConverter<Ins
     private SqlNode convertValues(final Collection<InsertValuesSegment> insertValuesSegments) {
         List<SqlNode> operands = new ArrayList<>();
         for (InsertValuesSegment each : insertValuesSegments) {
-            List<SqlNode> values = new ArrayList<>();
-            for (ExpressionSegment value : each.getValues()) {
-                values.add(convertExpression(value));
-            }
-            operands.add(new SqlBasicCall(new SqlRowOperator("ROW"), values, SqlParserPos.ZERO));
+            operands.add(convertRow(each));
         }
         return new SqlBasicCall(new SqlValuesOperator(), operands, SqlParserPos.ZERO);
+    }
+    
+    private SqlNode convertRow(final InsertValuesSegment row) {
+        List<SqlNode> values = new ArrayList<>(row.getValues().size());
+        for (ExpressionSegment each : row.getValues()) {
+            values.add(convertExpression(each));
+        }
+        return new SqlBasicCall(new SqlRowOperator("ROW"), values, SqlParserPos.ZERO);
     }
     
     private SqlNodeList convertColumn(final InsertStatement insertStatement) {
@@ -100,11 +101,15 @@ public final class InsertStatementConverter implements SQLStatementConverter<Ins
     private Collection<SqlNode> convertSetAssignmentColumns(final SetAssignmentSegment setAssignment) {
         List<SqlNode> result = new ArrayList<>();
         for (ColumnAssignmentSegment each : setAssignment.getAssignments()) {
-            for (ColumnSegment column : each.getColumns()) {
-                result.add(ColumnConverter.convert(column));
-            }
+            addAssignmentColumns(each, result);
         }
         return result;
+    }
+    
+    private void addAssignmentColumns(final ColumnAssignmentSegment assignment, final Collection<SqlNode> columns) {
+        for (ColumnSegment each : assignment.getColumns()) {
+            columns.add(ColumnConverter.convert(each));
+        }
     }
     
     private SqlNode convertExpression(final ExpressionSegment expressionSegment) {

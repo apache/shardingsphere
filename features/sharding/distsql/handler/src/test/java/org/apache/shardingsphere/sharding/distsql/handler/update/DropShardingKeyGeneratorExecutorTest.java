@@ -89,6 +89,10 @@ class DropShardingKeyGeneratorExecutorTest {
         assertThrows(InUsedAlgorithmException.class, () -> executor.checkBeforeUpdate(sqlStatement));
     }
     
+    private ShardingAutoTableRuleConfiguration createShardingAutoTableRuleConfiguration() {
+        return new ShardingAutoTableRuleConfiguration("auto_table", null);
+    }
+    
     @Test
     void assertExecuteWithUsedByKeyGenerateStrategy() {
         ShardingRuleConfiguration currentRuleConfig = new ShardingRuleConfiguration();
@@ -99,9 +103,5 @@ class DropShardingKeyGeneratorExecutorTest {
         executor.setRule(rule);
         DropShardingKeyGeneratorStatement sqlStatement = new DropShardingKeyGeneratorStatement(false, Collections.singleton("uuid_key_generator"));
         assertThrows(InUsedAlgorithmException.class, () -> executor.checkBeforeUpdate(sqlStatement));
-    }
-    
-    private ShardingAutoTableRuleConfiguration createShardingAutoTableRuleConfiguration() {
-        return new ShardingAutoTableRuleConfiguration("auto_table", null);
     }
 }

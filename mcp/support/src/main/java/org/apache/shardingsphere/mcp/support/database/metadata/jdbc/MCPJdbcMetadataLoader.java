@@ -71,66 +71,6 @@ public final class MCPJdbcMetadataLoader {
         }
     }
     
-    /**
-     * Load columns for one relation.
-     *
-     * @param databaseName database name
-     * @param runtimeDatabaseConfig runtime database configuration
-     * @param databaseProfile runtime database profile
-     * @param schemaName schema name
-     * @param relationName table or view name
-     * @return column metadata
-     * @throws RuntimeDatabaseConnectionException when metadata loading fails
-     */
-    public List<MCPColumnMetadata> loadColumns(final String databaseName, final RuntimeDatabaseConfiguration runtimeDatabaseConfig,
-                                               final RuntimeDatabaseProfile databaseProfile, final String schemaName, final String relationName) {
-        try (Connection connection = runtimeDatabaseConfig.openConnection(databaseName)) {
-            DatabaseMetaData databaseMetaData = connection.getMetaData();
-            return loadColumnMetadata(connection, databaseMetaData, databaseProfile, schemaName, escapePattern(databaseMetaData, relationName));
-        } catch (final SQLException ex) {
-            throw RuntimeDatabaseConnectionException.connectionFailed(databaseName, databaseProfile.getDatabaseType(), ex);
-        }
-    }
-    
-    /**
-     * Load all columns in one schema.
-     *
-     * @param databaseName database name
-     * @param runtimeDatabaseConfig runtime database configuration
-     * @param databaseProfile runtime database profile
-     * @param schemaName schema name
-     * @return column metadata
-     * @throws RuntimeDatabaseConnectionException when metadata loading fails
-     */
-    public List<MCPColumnMetadata> loadSchemaColumns(final String databaseName, final RuntimeDatabaseConfiguration runtimeDatabaseConfig,
-                                                     final RuntimeDatabaseProfile databaseProfile, final String schemaName) {
-        try (Connection connection = runtimeDatabaseConfig.openConnection(databaseName)) {
-            return loadColumnMetadata(connection, connection.getMetaData(), databaseProfile, schemaName, "%");
-        } catch (final SQLException ex) {
-            throw RuntimeDatabaseConnectionException.connectionFailed(databaseName, databaseProfile.getDatabaseType(), ex);
-        }
-    }
-    
-    /**
-     * Load indexes for one table.
-     *
-     * @param databaseName database name
-     * @param runtimeDatabaseConfig runtime database configuration
-     * @param databaseProfile runtime database profile
-     * @param schemaName schema name
-     * @param tableName table name
-     * @return index metadata
-     * @throws RuntimeDatabaseConnectionException when metadata loading fails
-     */
-    public List<ShardingSphereIndex> loadIndexes(final String databaseName, final RuntimeDatabaseConfiguration runtimeDatabaseConfig,
-                                                 final RuntimeDatabaseProfile databaseProfile, final String schemaName, final String tableName) {
-        try (Connection connection = runtimeDatabaseConfig.openConnection(databaseName)) {
-            return loadIndexMetadata(connection, connection.getMetaData(), databaseProfile, schemaName, tableName);
-        } catch (final SQLException ex) {
-            throw RuntimeDatabaseConnectionException.connectionFailed(databaseName, databaseProfile.getDatabaseType(), ex);
-        }
-    }
-    
     private MCPMetadataSnapshot loadMetadata(final String databaseName, final RuntimeDatabaseProfile databaseProfile,
                                              final Connection connection, final DatabaseMetaData databaseMetaData) throws SQLException {
         DatabaseType protocolType = TypedSPILoader.getService(DatabaseType.class, databaseProfile.getDatabaseType());
@@ -199,6 +139,88 @@ public final class MCPJdbcMetadataLoader {
         }
     }
     
+    /**
+     * Load columns for one relation.
+     *
+     * @param databaseName database name
+     * @param runtimeDatabaseConfig runtime database configuration
+     * @param databaseProfile runtime database profile
+     * @param schemaName schema name
+     * @param relationName table or view name
+     * @return column metadata
+     * @throws RuntimeDatabaseConnectionException when metadata loading fails
+     */
+    public List<MCPColumnMetadata> loadColumns(final String databaseName, final RuntimeDatabaseConfiguration runtimeDatabaseConfig,
+                                               final RuntimeDatabaseProfile databaseProfile, final String schemaName, final String relationName) {
+        try (Connection connection = runtimeDatabaseConfig.openConnection(databaseName)) {
+            DatabaseMetaData databaseMetaData = connection.getMetaData();
+            return loadColumnMetadata(connection, databaseMetaData, databaseProfile, schemaName, escapePattern(databaseMetaData, relationName));
+        } catch (final SQLException ex) {
+            throw RuntimeDatabaseConnectionException.connectionFailed(databaseName, databaseProfile.getDatabaseType(), ex);
+        }
+    }
+    
+    /**
+     * Load all columns in one schema.
+     *
+     * @param databaseName database name
+     * @param runtimeDatabaseConfig runtime database configuration
+     * @param databaseProfile runtime database profile
+     * @param schemaName schema name
+     * @return column metadata
+     * @throws RuntimeDatabaseConnectionException when metadata loading fails
+     */
+    public List<MCPColumnMetadata> loadSchemaColumns(final String databaseName, final RuntimeDatabaseConfiguration runtimeDatabaseConfig,
+                                                     final RuntimeDatabaseProfile databaseProfile, final String schemaName) {
+        try (Connection connection = runtimeDatabaseConfig.openConnection(databaseName)) {
+            return loadColumnMetadata(connection, connection.getMetaData(), databaseProfile, schemaName, "%");
+        } catch (final SQLException ex) {
+            throw RuntimeDatabaseConnectionException.connectionFailed(databaseName, databaseProfile.getDatabaseType(), ex);
+        }
+    }
+    
+    /**
+     * Load indexes for one table.
+     *
+     * @param databaseName database name
+     * @param runtimeDatabaseConfig runtime database configuration
+     * @param databaseProfile runtime database profile
+     * @param schemaName schema name
+     * @param tableName table name
+     * @return index metadata
+     * @throws RuntimeDatabaseConnectionException when metadata loading fails
+     */
+    public List<ShardingSphereIndex> loadIndexes(final String databaseName, final RuntimeDatabaseConfiguration runtimeDatabaseConfig,
+                                                 final RuntimeDatabaseProfile databaseProfile, final String schemaName, final String tableName) {
+        try (Connection connection = runtimeDatabaseConfig.openConnection(databaseName)) {
+            return loadIndexMetadata(connection, connection.getMetaData(), databaseProfile, schemaName, tableName);
+        } catch (final SQLException ex) {
+            throw RuntimeDatabaseConnectionException.connectionFailed(databaseName, databaseProfile.getDatabaseType(), ex);
+        }
+    }
+    
+    private List<ShardingSphereIndex> loadIndexMetadata(final Connection connection, final DatabaseMetaData databaseMetaData, final RuntimeDatabaseProfile databaseProfile,
+                                                        final String schemaName, final String tableName) throws SQLException {
+        Map<String, IndexMetadataAccumulator> result = new LinkedHashMap<>(16, 1F);
+        DialectSchemaSemantics schemaSemantics = MCPDatabaseDialect.of(databaseProfile.getDatabaseType()).getDefaultSchemaSemantics();
+        String catalogName = DialectSchemaSemantics.DATABASE_AS_SCHEMA == schemaSemantics ? resolveCatalogName(connection, schemaName) : null;
+        String jdbcSchemaName = DialectSchemaSemantics.NATIVE_SCHEMA == schemaSemantics ? trimToNull(schemaName) : null;
+        try (ResultSet indexes = databaseMetaData.getIndexInfo(catalogName, jdbcSchemaName, tableName, false, false)) {
+            while (indexes.next()) {
+                String indexName = Objects.toString(indexes.getString("INDEX_NAME"), "").trim();
+                if (indexName.isEmpty() || DatabaseMetaData.tableIndexStatistic == indexes.getShort("TYPE")) {
+                    continue;
+                }
+                boolean unique = !indexes.getBoolean("NON_UNIQUE");
+                IndexMetadataAccumulator accumulator = result.computeIfAbsent(indexName, ignored -> new IndexMetadataAccumulator(unique));
+                accumulator.addColumn(indexes.getInt("ORDINAL_POSITION"), Objects.toString(indexes.getString("COLUMN_NAME"), "").trim());
+            }
+        } catch (final SQLFeatureNotSupportedException ignored) {
+            return Collections.emptyList();
+        }
+        return result.entrySet().stream().map(each -> each.getValue().build(each.getKey())).toList();
+    }
+    
     private List<MCPColumnMetadata> loadColumnMetadata(final Connection connection, final DatabaseMetaData databaseMetaData, final RuntimeDatabaseProfile databaseProfile,
                                                        final String schemaName, final String relationNamePattern) throws SQLException {
         DialectSchemaSemantics schemaSemantics = MCPDatabaseDialect.of(databaseProfile.getDatabaseType()).getDefaultSchemaSemantics();
@@ -227,28 +249,6 @@ public final class MCPJdbcMetadataLoader {
             }
         }
         return result;
-    }
-    
-    private List<ShardingSphereIndex> loadIndexMetadata(final Connection connection, final DatabaseMetaData databaseMetaData, final RuntimeDatabaseProfile databaseProfile,
-                                                        final String schemaName, final String tableName) throws SQLException {
-        Map<String, IndexMetadataAccumulator> result = new LinkedHashMap<>(16, 1F);
-        DialectSchemaSemantics schemaSemantics = MCPDatabaseDialect.of(databaseProfile.getDatabaseType()).getDefaultSchemaSemantics();
-        String catalogName = DialectSchemaSemantics.DATABASE_AS_SCHEMA == schemaSemantics ? resolveCatalogName(connection, schemaName) : null;
-        String jdbcSchemaName = DialectSchemaSemantics.NATIVE_SCHEMA == schemaSemantics ? trimToNull(schemaName) : null;
-        try (ResultSet indexes = databaseMetaData.getIndexInfo(catalogName, jdbcSchemaName, tableName, false, false)) {
-            while (indexes.next()) {
-                String indexName = Objects.toString(indexes.getString("INDEX_NAME"), "").trim();
-                if (indexName.isEmpty() || DatabaseMetaData.tableIndexStatistic == indexes.getShort("TYPE")) {
-                    continue;
-                }
-                boolean unique = !indexes.getBoolean("NON_UNIQUE");
-                IndexMetadataAccumulator accumulator = result.computeIfAbsent(indexName, ignored -> new IndexMetadataAccumulator(unique));
-                accumulator.addColumn(indexes.getInt("ORDINAL_POSITION"), Objects.toString(indexes.getString("COLUMN_NAME"), "").trim());
-            }
-        } catch (final SQLFeatureNotSupportedException ignored) {
-            return Collections.emptyList();
-        }
-        return result.entrySet().stream().map(each -> each.getValue().build(each.getKey())).toList();
     }
     
     private String resolveCatalogName(final Connection connection, final String schemaName) throws SQLException {

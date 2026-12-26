@@ -108,9 +108,10 @@ public final class CDCRequestHandler extends ChannelInboundHandlerAdapter {
         responseFuture.ifPresent(ResponseFuture::countDown);
     }
     
-    private void processDataRecords(final ChannelHandlerContext ctx, final DataRecordResult result) {
-        consumer.accept(result.getRecordList());
-        ctx.channel().writeAndFlush(CDCRequest.newBuilder().setType(Type.ACK_STREAMING).setAckStreamingRequestBody(AckStreamingRequestBody.newBuilder().setAckId(result.getAckId()).build()).build());
+    private void processDataRecords(final ChannelHandlerContext ctx, final DataRecordResult recordResult) {
+        consumer.accept(recordResult.getRecordList());
+        ctx.channel().writeAndFlush(CDCRequest.newBuilder().setType(Type.ACK_STREAMING)
+                .setAckStreamingRequestBody(AckStreamingRequestBody.newBuilder().setAckId(recordResult.getAckId()).build()).build());
     }
     
     @Override

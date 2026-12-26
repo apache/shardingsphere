@@ -120,11 +120,6 @@ class EtcdRepositoryTest {
         Plugins.getMemberAccessor().set(EtcdRepository.class.getDeclaredField("client"), repository, client);
     }
     
-    @SneakyThrows(ReflectiveOperationException.class)
-    private void setProperties() {
-        Plugins.getMemberAccessor().set(EtcdRepository.class.getDeclaredField("etcdProps"), repository, new EtcdProperties(new Properties()));
-    }
-    
     @SuppressWarnings("unchecked")
     @SneakyThrows({InterruptedException.class, ExecutionException.class})
     private void mockClient() {
@@ -139,6 +134,11 @@ class EtcdRepositoryTest {
         when(leaseFuture.get()).thenReturn(leaseGrantResponse);
         when(leaseGrantResponse.getID()).thenReturn(123L);
         when(client.getWatchClient()).thenReturn(watch);
+    }
+    
+    @SneakyThrows(ReflectiveOperationException.class)
+    private void setProperties() {
+        Plugins.getMemberAccessor().set(EtcdRepository.class.getDeclaredField("etcdProps"), repository, new EtcdProperties(new Properties()));
     }
     
     @Test

@@ -32,6 +32,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Transaction read operation test case.
+ */
 @TransactionTestCase
 public final class TransactionReadOperationTestCase extends BaseTransactionTestCase {
     

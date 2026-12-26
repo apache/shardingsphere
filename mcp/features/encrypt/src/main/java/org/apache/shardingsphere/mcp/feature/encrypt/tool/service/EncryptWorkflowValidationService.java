@@ -196,18 +196,15 @@ public final class EncryptWorkflowValidationService implements MCPWorkflowRuntim
     
     private void addPropertyMismatch(final List<Map<String, Object>> mismatches, final WorkflowContextSnapshot snapshot, final String fieldName,
                                      final Object expected, final Object actual, final String impact) {
-        Map<String, String> expectedProperties = WorkflowAlgorithmUtils.createPropertyMap(expected);
-        Map<String, String> actualProperties = WorkflowAlgorithmUtils.createPropertyMap(actual);
+        Map<String, String> expectedProps = WorkflowAlgorithmUtils.createPropertyMap(expected);
+        Map<String, String> actualProps = WorkflowAlgorithmUtils.createPropertyMap(actual);
         String algorithmRole = getAlgorithmRole(fieldName);
-        if (WorkflowSecretReferenceUtils.matchesManualPlaceholderProperties(expectedProperties, actualProperties, snapshot.getRequest(), algorithmRole)) {
+        if (WorkflowSecretReferenceUtils.matchesManualPlaceholderProperties(expectedProps, actualProps, snapshot.getRequest(), algorithmRole)) {
             return;
         }
         mismatches.add(validationSupport.createMismatch(WorkflowIssueCode.RULE_STATE_MISMATCH, "rule",
-                formatFieldValue(fieldName, WorkflowArtifactMaskUtils.maskPropertyMap(expectedProperties, snapshot.getPropertyRequirements(), snapshot.getRequest(),
-                        algorithmRole)),
-                formatFieldValue(fieldName, WorkflowArtifactMaskUtils.maskPropertyMap(actualProperties, snapshot.getPropertyRequirements(), snapshot.getRequest(),
-                        algorithmRole)),
-                impact,
+                formatFieldValue(fieldName, WorkflowArtifactMaskUtils.maskPropertyMap(expectedProps, snapshot.getPropertyRequirements(), snapshot.getRequest(), algorithmRole)),
+                formatFieldValue(fieldName, WorkflowArtifactMaskUtils.maskPropertyMap(actualProps, snapshot.getPropertyRequirements(), snapshot.getRequest(), algorithmRole)), impact,
                 "Re-apply the intended encrypt rule."));
     }
     

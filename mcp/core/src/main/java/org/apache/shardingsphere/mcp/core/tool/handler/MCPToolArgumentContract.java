@@ -79,19 +79,19 @@ final class MCPToolArgumentContract {
         validateObject(arguments, inputSchema, "", arguments);
     }
     
-    private void validateObject(final Map<?, ?> arguments, final Map<?, ?> schema, final String path, final Map<String, Object> rootArguments) {
-        validateRequiredArguments(arguments, schema, path, rootArguments);
-        for (Entry<?, ?> entry : arguments.entrySet()) {
+    private void validateObject(final Map<?, ?> args, final Map<?, ?> schema, final String path, final Map<String, Object> rootArgs) {
+        validateRequiredArguments(args, schema, path, rootArgs);
+        for (Entry<?, ?> entry : args.entrySet()) {
             String argumentName = Objects.toString(entry.getKey(), "");
-            validatePropertyArgument(entry.getValue(), schema, appendPath(path, argumentName), rootArguments, argumentName);
+            validatePropertyArgument(entry.getValue(), schema, appendPath(path, argumentName), rootArgs, argumentName);
         }
     }
     
-    private void validateRequiredArguments(final Map<?, ?> arguments, final Map<?, ?> schema, final String path, final Map<String, Object> rootArguments) {
+    private void validateRequiredArguments(final Map<?, ?> args, final Map<?, ?> schema, final String path, final Map<String, Object> rootArgs) {
         for (String each : getRequiredArgumentNames(schema)) {
-            ShardingSpherePreconditions.checkState(arguments.containsKey(each), () -> createMissingArgumentException(rootArguments, appendPath(path, each)));
+            ShardingSpherePreconditions.checkContainsKey(args, each, () -> createMissingArgumentException(rootArgs, appendPath(path, each)));
             if (isStringArgument(schema, each)) {
-                checkRequiredTextArgument(arguments, rootArguments, appendPath(path, each), each);
+                checkRequiredTextArgument(args, rootArgs, appendPath(path, each), each);
             }
         }
     }
@@ -105,40 +105,40 @@ final class MCPToolArgumentContract {
         return STRING.equals(findProperty(schema, argumentName).get(TYPE));
     }
     
-    private void checkRequiredTextArgument(final Map<?, ?> arguments, final Map<String, Object> rootArguments, final String path, final String argumentName) {
-        String actualValue = Objects.toString(arguments.get(argumentName), "").trim();
-        ShardingSpherePreconditions.checkState(!actualValue.isEmpty(), () -> createMissingArgumentException(rootArguments, path));
+    private void checkRequiredTextArgument(final Map<?, ?> args, final Map<String, Object> rootArgs, final String path, final String argumentName) {
+        String actualValue = Objects.toString(args.get(argumentName), "").trim();
+        ShardingSpherePreconditions.checkState(!actualValue.isEmpty(), () -> createMissingArgumentException(rootArgs, path));
     }
     
-    private void validatePropertyArgument(final Object value, final Map<?, ?> schema, final String argumentPath, final Map<String, Object> rootArguments, final String argumentName) {
+    private void validatePropertyArgument(final Object value, final Map<?, ?> schema, final String argumentPath, final Map<String, Object> rootArgs, final String argumentName) {
         Map<?, ?> property = findProperty(schema, argumentName);
         if (!property.isEmpty()) {
-            validateArgument(value, property, argumentPath, rootArguments);
+            validateArgument(value, property, argumentPath, rootArgs);
             return;
         }
-        Object additionalProperties = schema.get(ADDITIONAL_PROPERTIES);
-        if (Boolean.FALSE.equals(additionalProperties)) {
-            throw createContractViolationException(rootArguments, argumentPath, "unknown_argument", "", List.of());
+        Object additionalProps = schema.get(ADDITIONAL_PROPERTIES);
+        if (Boolean.FALSE.equals(additionalProps)) {
+            throw createContractViolationException(rootArgs, argumentPath, "unknown_argument", "", List.of());
         }
-        if (additionalProperties instanceof Map<?, ?>) {
-            validateArgument(value, (Map<?, ?>) additionalProperties, argumentPath, rootArguments);
+        if (additionalProps instanceof Map<?, ?>) {
+            validateArgument(value, (Map<?, ?>) additionalProps, argumentPath, rootArgs);
         }
     }
     
-    private void validateArgument(final Object value, final Map<?, ?> schema, final String path, final Map<String, Object> rootArguments) {
+    private void validateArgument(final Object value, final Map<?, ?> schema, final String path, final Map<String, Object> rootArgs) {
         String expectedType = Objects.toString(schema.get(TYPE), "");
         if (!expectedType.isEmpty()) {
-            ShardingSpherePreconditions.checkState(isValidType(value, expectedType), () -> createContractViolationException(rootArguments, path, "invalid_argument_type", expectedType, List.of()));
+            ShardingSpherePreconditions.checkState(isValidType(value, expectedType), () -> createContractViolationException(rootArgs, path, "invalid_argument_type", expectedType, List.of()));
         }
         if (INTEGER.equals(expectedType)) {
             validateIntegerRange(value, schema, path);
         }
-        validateEnumValue(value, schema, path, rootArguments);
+        validateEnumValue(value, schema, path, rootArgs);
         if (ARRAY.equals(expectedType)) {
-            validateArrayArgument((Collection<?>) value, schema, path, rootArguments);
+            validateArrayArgument((Collection<?>) value, schema, path, rootArgs);
         }
         if (OBJECT.equals(expectedType)) {
-            validateObject((Map<?, ?>) value, schema, path, rootArguments);
+            validateObject((Map<?, ?>) value, schema, path, rootArgs);
         }
     }
     
@@ -202,88 +202,53 @@ final class MCPToolArgumentContract {
         return value.compareTo(minimumValue) >= 0 && value.compareTo(maximumValue) <= 0;
     }
     
-    private void validateEnumValue(final Object value, final Map<?, ?> schema, final String path, final Map<String, Object> rootArguments) {
+    private void validateEnumValue(final Object value, final Map<?, ?> schema, final String path, final Map<String, Object> rootArgs) {
         Object enumValues = schema.get(ENUM);
         if (enumValues instanceof Collection<?> && !((Collection<?>) enumValues).contains(value)) {
-            throw createInvalidEnumException(rootArguments, path, getEnumValues(schema));
+            throw createInvalidEnumException(rootArgs, path, getEnumValues(schema));
         }
     }
     
-    private void validateArrayArgument(final Collection<?> values, final Map<?, ?> schema, final String path, final Map<String, Object> rootArguments) {
+    private void validateArrayArgument(final Collection<?> values, final Map<?, ?> schema, final String path, final Map<String, Object> rootArgs) {
         if (!(schema.get(ITEMS) instanceof Map<?, ?>)) {
             return;
         }
         int index = 0;
         for (Object each : values) {
-            validateArgument(each, (Map<?, ?>) schema.get(ITEMS), path + "[" + index + "]", rootArguments);
+            validateArgument(each, (Map<?, ?>) schema.get(ITEMS), path + "[" + index + "]", rootArgs);
             index++;
         }
     }
     
-    private RuntimeException createMissingArgumentException(final Map<String, Object> arguments, final String argumentName) {
+    private RuntimeException createMissingArgumentException(final Map<String, Object> args, final String argumentName) {
         if (!MCPPayloadFieldNames.EXECUTION_MODE.equals(argumentName)) {
             return new MCPMissingToolArgumentException(argumentName);
         }
         List<String> allowedValues = getEnumValues(findProperty(inputSchema, MCPPayloadFieldNames.EXECUTION_MODE));
-        return new MCPExecutionModeRequiredException(toolName, allowedValues, createExecutionModeSuggestedArguments(arguments, allowedValues));
+        return new MCPExecutionModeRequiredException(toolName, allowedValues, createExecutionModeSuggestedArguments(args, allowedValues));
     }
     
-    private RuntimeException createInvalidEnumException(final Map<String, Object> arguments, final String argumentName, final List<String> allowedValues) {
+    private RuntimeException createInvalidEnumException(final Map<String, Object> args, final String argumentName, final List<String> allowedValues) {
         if (MCPPayloadFieldNames.EXECUTION_MODE.equals(argumentName)) {
-            return new MCPInvalidExecutionModeException(toolName, allowedValues, createExecutionModeSuggestedArguments(arguments, allowedValues));
+            return new MCPInvalidExecutionModeException(toolName, allowedValues, createExecutionModeSuggestedArguments(args, allowedValues));
         }
         if (argumentName.startsWith(WorkflowFieldNames.APPROVED_STEPS + "[")) {
-            return new MCPInvalidApprovedStepsException(allowedValues, createApprovedStepsSuggestedArguments(arguments));
+            return new MCPInvalidApprovedStepsException(allowedValues, createApprovedStepsSuggestedArguments(args));
         }
-        return createContractViolationException(arguments, argumentName, "invalid_enum_value", "", allowedValues);
+        return createContractViolationException(args, argumentName, "invalid_enum_value", "", allowedValues);
     }
     
-    private RuntimeException createContractViolationException(final Map<String, Object> arguments, final String argumentName, final String category, final String expectedType,
+    private RuntimeException createContractViolationException(final Map<String, Object> args, final String argumentName, final String category, final String expectedType,
                                                               final List<String> allowedValues) {
-        return new MCPToolArgumentContractViolationException(toolName, argumentName, category, expectedType, allowedValues, createSuggestedArguments(arguments, argumentName));
+        return new MCPToolArgumentContractViolationException(toolName, argumentName, category, expectedType, allowedValues, createSuggestedArguments(args, argumentName));
     }
     
-    private List<String> getEnumValues(final Map<?, ?> schema) {
-        Object enumValues = schema.get(ENUM);
-        return enumValues instanceof Collection<?> ? ((Collection<?>) enumValues).stream().filter(String.class::isInstance).map(String.class::cast).toList() : List.of();
-    }
-    
-    private Map<String, Object> createExecutionModeSuggestedArguments(final Map<String, Object> arguments, final List<String> allowedValues) {
-        Map<String, Object> result = new LinkedHashMap<>(arguments);
-        result.remove(MCPPayloadFieldNames.EXECUTION_MODE);
-        String suggestedExecutionMode = findSafestExecutionMode(allowedValues);
-        if (!suggestedExecutionMode.isEmpty()) {
-            result.put(MCPPayloadFieldNames.EXECUTION_MODE, suggestedExecutionMode);
-        }
-        return result;
-    }
-    
-    private String findSafestExecutionMode(final List<String> allowedValues) {
-        if (allowedValues.contains("preview")) {
-            return "preview";
-        }
-        if (allowedValues.contains("manual-only")) {
-            return "manual-only";
-        }
-        return allowedValues.isEmpty() ? "" : allowedValues.get(0);
-    }
-    
-    private Map<String, Object> createApprovedStepsSuggestedArguments(final Map<String, Object> arguments) {
-        Map<String, Object> result = new LinkedHashMap<>(arguments);
-        result.remove(WorkflowFieldNames.APPROVED_STEPS);
-        String suggestedExecutionMode = findSafestExecutionMode(getEnumValues(findProperty(inputSchema, MCPPayloadFieldNames.EXECUTION_MODE)));
-        if (!suggestedExecutionMode.isEmpty()) {
-            result.put(MCPPayloadFieldNames.EXECUTION_MODE, suggestedExecutionMode);
-        }
-        return result;
-    }
-    
-    private Map<String, Object> createSuggestedArguments(final Map<String, Object> arguments, final String argumentPath) {
+    private Map<String, Object> createSuggestedArguments(final Map<String, Object> args, final String argumentPath) {
         String argumentName = getRootArgumentName(argumentPath);
         if (getRequiredArgumentNames(inputSchema).contains(argumentName)) {
             return Map.of();
         }
-        Map<String, Object> result = new LinkedHashMap<>(arguments);
+        Map<String, Object> result = new LinkedHashMap<>(args);
         result.remove(argumentName);
         return result;
     }
@@ -305,12 +270,47 @@ final class MCPToolArgumentContract {
         return Math.min(dotIndex, arrayIndex);
     }
     
+    private List<String> getEnumValues(final Map<?, ?> schema) {
+        Object enumValues = schema.get(ENUM);
+        return enumValues instanceof Collection<?> ? ((Collection<?>) enumValues).stream().filter(String.class::isInstance).map(String.class::cast).toList() : List.of();
+    }
+    
+    private Map<String, Object> createExecutionModeSuggestedArguments(final Map<String, Object> args, final List<String> allowedValues) {
+        Map<String, Object> result = new LinkedHashMap<>(args);
+        result.remove(MCPPayloadFieldNames.EXECUTION_MODE);
+        String suggestedExecutionMode = findSafestExecutionMode(allowedValues);
+        if (!suggestedExecutionMode.isEmpty()) {
+            result.put(MCPPayloadFieldNames.EXECUTION_MODE, suggestedExecutionMode);
+        }
+        return result;
+    }
+    
+    private String findSafestExecutionMode(final List<String> allowedValues) {
+        if (allowedValues.contains("preview")) {
+            return "preview";
+        }
+        if (allowedValues.contains("manual-only")) {
+            return "manual-only";
+        }
+        return allowedValues.isEmpty() ? "" : allowedValues.get(0);
+    }
+    
+    private Map<String, Object> createApprovedStepsSuggestedArguments(final Map<String, Object> args) {
+        Map<String, Object> result = new LinkedHashMap<>(args);
+        result.remove(WorkflowFieldNames.APPROVED_STEPS);
+        String suggestedExecutionMode = findSafestExecutionMode(getEnumValues(findProperty(inputSchema, MCPPayloadFieldNames.EXECUTION_MODE)));
+        if (!suggestedExecutionMode.isEmpty()) {
+            result.put(MCPPayloadFieldNames.EXECUTION_MODE, suggestedExecutionMode);
+        }
+        return result;
+    }
+    
     private Map<?, ?> findProperty(final Map<?, ?> schema, final String argumentName) {
-        Object properties = schema.get(PROPERTIES);
-        if (!(properties instanceof Map<?, ?>) || !(((Map<?, ?>) properties).get(argumentName) instanceof Map<?, ?>)) {
+        Object props = schema.get(PROPERTIES);
+        if (!(props instanceof Map<?, ?>) || !(((Map<?, ?>) props).get(argumentName) instanceof Map<?, ?>)) {
             return Map.of();
         }
-        return (Map<?, ?>) ((Map<?, ?>) properties).get(argumentName);
+        return (Map<?, ?>) ((Map<?, ?>) props).get(argumentName);
     }
     
     private String appendPath(final String path, final String argumentName) {

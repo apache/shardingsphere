@@ -106,6 +106,12 @@ class RouteSQLRewriteEngineTest {
         return result;
     }
     
+    private Map<String, StorageUnit> mockStorageUnits(final DatabaseType databaseType) {
+        StorageUnit result = mock(StorageUnit.class, RETURNS_DEEP_STUBS);
+        when(result.getStorageType()).thenReturn(databaseType);
+        return Collections.singletonMap("ds_0", result);
+    }
+    
     @Test
     void assertRewriteWithStandardParameterBuilderWhenNeedAggregateRewrite() {
         SelectStatementContext statementContext = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
@@ -244,12 +250,6 @@ class RouteSQLRewriteEngineTest {
         assertThat(actual.getSqlRewriteUnits().size(), is(1));
         assertThat(actual.getSqlRewriteUnits().get(routeUnit).getSql(), is("INSERT INTO tbl VALUES (?)"));
         assertTrue(actual.getSqlRewriteUnits().get(routeUnit).getParameters().isEmpty());
-    }
-    
-    private Map<String, StorageUnit> mockStorageUnits(final DatabaseType databaseType) {
-        StorageUnit result = mock(StorageUnit.class, RETURNS_DEEP_STUBS);
-        when(result.getStorageType()).thenReturn(databaseType);
-        return Collections.singletonMap("ds_0", result);
     }
     
     @Test

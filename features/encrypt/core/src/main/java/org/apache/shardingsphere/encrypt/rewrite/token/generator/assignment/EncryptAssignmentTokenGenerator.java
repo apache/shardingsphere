@@ -17,7 +17,7 @@
 
 package org.apache.shardingsphere.encrypt.rewrite.token.generator.assignment;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
@@ -54,7 +54,7 @@ import java.util.Optional;
  * Assignment generator for encrypt.
  */
 @HighFrequencyInvocation
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Slf4j
 public final class EncryptAssignmentTokenGenerator {
     
@@ -150,12 +150,12 @@ public final class EncryptAssignmentTokenGenerator {
     }
     
     private void addLiteralSQLToken(final String schemaName, final String tableName, final EncryptColumn encryptColumn, final String targetColumnName, final EncryptDerivedColumnSuffix suffix,
-                                    final EncryptLiteralAssignmentToken result, final Object literalValue) {
+                                    final EncryptLiteralAssignmentToken assignmentToken, final Object literalValue) {
         if (null == suffix) {
-            result.addAssignment(targetColumnName, literalValue);
+            assignmentToken.addAssignment(targetColumnName, literalValue);
         } else {
             Object encryptValue = encrypt(encryptColumn, suffix, database.getName(), schemaName, tableName, encryptColumn.getName(), literalValue);
-            result.addAssignment(targetColumnName, encryptValue);
+            assignmentToken.addAssignment(targetColumnName, encryptValue);
         }
     }
     

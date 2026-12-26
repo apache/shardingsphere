@@ -44,14 +44,20 @@ class EncryptDescriptorContractTest {
     @Test
     void assertPlanningOutputDeclaresSummary() {
         Map<?, ?> actualOutputSchema = findToolDescriptor().getOutputSchema();
-        Map<?, ?> actualProperties = (Map<?, ?>) actualOutputSchema.get("properties");
-        assertTrue(actualProperties.containsKey("summary"));
+        Map<?, ?> actualProps = (Map<?, ?>) actualOutputSchema.get("properties");
+        assertTrue(actualProps.containsKey("summary"));
     }
     
     @Test
     void assertPromptCompletionArguments() {
         assertCompletionTargetArguments(EncryptFeatureDefinition.PLAN_PROMPT_NAME, "database", "schema", "table", "column", "algorithm_type", "assisted_query_algorithm_type",
                 "like_query_algorithm_type", "plan_id");
+    }
+    
+    private void assertCompletionTargetArguments(final String promptName, final String... expectedArguments) {
+        MCPCompletionTargetDescriptor actual = MCPDescriptorCatalogLoader.load().getShardingSphereDescriptors().getCompletionTargetDescriptors().stream()
+                .filter(each -> "prompt".equals(each.getReferenceType()) && promptName.equals(each.getReference())).findFirst().orElseThrow();
+        assertThat(actual.getArguments(), is(List.of(expectedArguments)));
     }
     
     @Test
@@ -82,12 +88,6 @@ class EncryptDescriptorContractTest {
     private MCPToolDescriptor findToolDescriptor() {
         MCPDescriptorCatalog catalog = MCPDescriptorCatalogLoader.load();
         return catalog.getProtocolDescriptors().getToolDescriptors().stream().filter(each -> EncryptFeatureDefinition.PLAN_TOOL_NAME.equals(each.getName())).findFirst().orElseThrow();
-    }
-    
-    private void assertCompletionTargetArguments(final String promptName, final String... expectedArguments) {
-        MCPCompletionTargetDescriptor actual = MCPDescriptorCatalogLoader.load().getShardingSphereDescriptors().getCompletionTargetDescriptors().stream()
-                .filter(each -> "prompt".equals(each.getReferenceType()) && promptName.equals(each.getReference())).findFirst().orElseThrow();
-        assertThat(actual.getArguments(), is(List.of(expectedArguments)));
     }
     
     private void assertEncryptDistSQLExampleValue(final Object value) {

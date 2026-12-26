@@ -24,6 +24,9 @@ import org.apache.shardingsphere.proxy.backend.response.header.query.QueryHeader
 
 import java.sql.Types;
 
+/**
+ * Query header builder fixture.
+ */
 public final class QueryHeaderBuilderFixture implements QueryHeaderBuilder {
     
     @Override

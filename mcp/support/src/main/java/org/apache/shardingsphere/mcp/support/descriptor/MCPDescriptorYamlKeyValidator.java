@@ -155,14 +155,14 @@ final class MCPDescriptorYamlKeyValidator {
     }
     
     private static void validateToolAnnotations(final String resourceName, final String path, final Object annotations) {
-        ShardingSpherePreconditions.checkState(null != annotations, () -> new IllegalArgumentException(String.format("MCP descriptor resource `%s` must declare `%s`.", resourceName, path)));
+        ShardingSpherePreconditions.checkNotNull(annotations, () -> new IllegalArgumentException(String.format("MCP descriptor resource `%s` must declare `%s`.", resourceName, path)));
         Map<?, ?> annotationMap = validateAnnotationMap(resourceName, path, annotations, TOOL_ANNOTATION_KEYS);
         if (annotationMap.containsKey("title")) {
             ShardingSpherePreconditions.checkState(annotationMap.get("title") instanceof String,
                     () -> new IllegalArgumentException(String.format("MCP descriptor resource `%s` expects string at `%s.title`.", resourceName, path)));
         }
         for (String each : REQUIRED_TOOL_ANNOTATION_HINT_KEYS) {
-            ShardingSpherePreconditions.checkState(annotationMap.containsKey(each),
+            ShardingSpherePreconditions.checkContainsKey(annotationMap, each,
                     () -> new IllegalArgumentException(String.format("MCP descriptor resource `%s` must declare `%s.%s`.", resourceName, path, each)));
             ShardingSpherePreconditions.checkState(annotationMap.get(each) instanceof Boolean,
                     () -> new IllegalArgumentException(String.format("MCP descriptor resource `%s` expects boolean at `%s.%s`.", resourceName, path, each)));
@@ -180,9 +180,9 @@ final class MCPDescriptorYamlKeyValidator {
         }
     }
     
-    private static void validatePromptArguments(final String resourceName, final String path, final Object arguments) {
+    private static void validatePromptArguments(final String resourceName, final String path, final Object args) {
         int index = 0;
-        for (Object each : asList(resourceName, path, arguments)) {
+        for (Object each : asList(resourceName, path, args)) {
             validateKeys(resourceName, path + "[" + index + "]", asMap(resourceName, path + "[" + index + "]", each), PROMPT_ARGUMENT_KEYS);
             index++;
         }
@@ -213,8 +213,7 @@ final class MCPDescriptorYamlKeyValidator {
     private static Map<?, ?> validateAnnotationMap(final String resourceName, final String path, final Object value, final Collection<String> allowedKeys) {
         Map<?, ?> result = asMap(resourceName, path, value);
         validateKeys(resourceName, path, result, allowedKeys);
-        ShardingSpherePreconditions.checkState(!result.isEmpty(),
-                () -> new IllegalArgumentException(String.format("MCP descriptor resource `%s` must omit empty annotations at `%s`.", resourceName, path)));
+        ShardingSpherePreconditions.checkNotEmpty(result, () -> new IllegalArgumentException(String.format("MCP descriptor resource `%s` must omit empty annotations at `%s`.", resourceName, path)));
         return result;
     }
     

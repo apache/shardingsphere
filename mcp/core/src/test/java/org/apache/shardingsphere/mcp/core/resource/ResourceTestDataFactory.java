@@ -44,6 +44,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -62,6 +63,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+/**
+ * Resource test data factory.
+ */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ResourceTestDataFactory {
     
@@ -179,6 +183,13 @@ public final class ResourceTestDataFactory {
         return new RequestContextFixture(new MCPFeatureRuntimeRequestContext(runtimeContext, new MCPSessionIdentity("session-1", "", "", Map.of())), metadataSPIMocks);
     }
     
+    private static MetadataSPIMocks mockMetadataSPI(final List<DatabaseMetadataFixture> databaseMetadataList) {
+        MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class, CALLS_REAL_METHODS);
+        MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader = mockStatic(DatabaseTypedSPILoader.class);
+        mockDatabaseTypes(createSequenceSupportByDatabaseType(databaseMetadataList), typedSPILoader, databaseTypedSPILoader);
+        return new MetadataSPIMocks(typedSPILoader, databaseTypedSPILoader);
+    }
+    
     private static MCPDatabaseCapabilityProvider createDatabaseCapabilityProvider(final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases,
                                                                                   final List<DatabaseMetadataFixture> databaseMetadataList) {
         try (
@@ -188,13 +199,6 @@ public final class ResourceTestDataFactory {
             mockDatabaseTypes(createSequenceSupportByDatabaseType(databaseMetadataList), typedSPILoader, databaseTypedSPILoader);
             return new MCPDatabaseCapabilityProvider(runtimeDatabases);
         }
-    }
-    
-    private static MetadataSPIMocks mockMetadataSPI(final List<DatabaseMetadataFixture> databaseMetadataList) {
-        MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class, CALLS_REAL_METHODS);
-        MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader = mockStatic(DatabaseTypedSPILoader.class);
-        mockDatabaseTypes(createSequenceSupportByDatabaseType(databaseMetadataList), typedSPILoader, databaseTypedSPILoader);
-        return new MetadataSPIMocks(typedSPILoader, databaseTypedSPILoader);
     }
     
     private static Map<String, Boolean> createSequenceSupportByDatabaseType(final List<DatabaseMetadataFixture> databaseMetadataList) {
@@ -300,19 +304,21 @@ public final class ResourceTestDataFactory {
     private static List<Map<String, String>> createTableRows(final DatabaseMetadataFixture databaseMetadata) {
         List<Map<String, String>> result = new LinkedList<>();
         for (SchemaMetadataFixture each : databaseMetadata.schemas) {
-            for (TableMetadataFixture table : each.tables) {
-                result.add(Map.of("TABLE_SCHEM", each.schema, "TABLE_CAT", "", "TABLE_NAME", table.name));
-            }
+            appendRelationRows(result, each.schema, each.tables);
         }
         return result;
+    }
+    
+    private static void appendRelationRows(final Collection<Map<String, String>> rows, final String schema, final Collection<TableMetadataFixture> relations) {
+        for (TableMetadataFixture each : relations) {
+            rows.add(Map.of("TABLE_SCHEM", schema, "TABLE_CAT", "", "TABLE_NAME", each.name));
+        }
     }
     
     private static List<Map<String, String>> createViewRows(final DatabaseMetadataFixture databaseMetadata) {
         List<Map<String, String>> result = new LinkedList<>();
         for (SchemaMetadataFixture each : databaseMetadata.schemas) {
-            for (TableMetadataFixture view : each.views) {
-                result.add(Map.of("TABLE_SCHEM", each.schema, "TABLE_CAT", "", "TABLE_NAME", view.name));
-            }
+            appendRelationRows(result, each.schema, each.views);
         }
         return result;
     }
@@ -330,37 +336,53 @@ public final class ResourceTestDataFactory {
     private static void appendColumnRows(final List<Map<String, Object>> result, final List<TableMetadataFixture> objects, final String relationName) {
         for (TableMetadataFixture each : objects) {
             if (relationName.isEmpty() || each.name.equals(relationName)) {
-                for (int i = 0; i < each.columns.size(); i++) {
-                    result.add(Map.of("TABLE_NAME", each.name, "COLUMN_NAME", each.columns.get(i), "ORDINAL_POSITION", i + 1,
-                            "DATA_TYPE", Types.VARCHAR, "TYPE_NAME", "VARCHAR", "NULLABLE", DatabaseMetaData.columnNullable));
-                }
+                appendTableColumnRows(result, each);
             }
+        }
+    }
+    
+    private static void appendTableColumnRows(final Collection<Map<String, Object>> rows, final TableMetadataFixture table) {
+        for (int i = 0; i < table.columns.size(); i++) {
+            rows.add(Map.of("TABLE_NAME", table.name, "COLUMN_NAME", table.columns.get(i), "ORDINAL_POSITION", i + 1, "DATA_TYPE", Types.VARCHAR, "TYPE_NAME", "VARCHAR", "NULLABLE",
+                    DatabaseMetaData.columnNullable));
         }
     }
     
     private static List<Map<String, Object>> createIndexRows(final DatabaseMetadataFixture databaseMetadata, final String tableName) {
         List<Map<String, Object>> result = new LinkedList<>();
         for (SchemaMetadataFixture each : databaseMetadata.schemas) {
-            for (TableMetadataFixture table : each.tables) {
-                if (table.name.equals(tableName)) {
-                    for (String index : table.indexes) {
-                        result.add(Map.of("INDEX_NAME", index, "TYPE", DatabaseMetaData.tableIndexOther, "NON_UNIQUE", false,
-                                "ORDINAL_POSITION", 1, "COLUMN_NAME", table.columns.isEmpty() ? "" : table.columns.getFirst()));
-                    }
-                }
-            }
+            appendTableIndexRows(result, each.tables, tableName);
         }
         return result;
+    }
+    
+    private static void appendTableIndexRows(final Collection<Map<String, Object>> rows, final Collection<TableMetadataFixture> tables, final String tableName) {
+        for (TableMetadataFixture each : tables) {
+            if (each.name.equals(tableName)) {
+                appendIndexRows(rows, each);
+            }
+        }
+    }
+    
+    private static void appendIndexRows(final Collection<Map<String, Object>> rows, final TableMetadataFixture table) {
+        for (String each : table.indexes) {
+            rows.add(Map.of("INDEX_NAME", each, "TYPE", DatabaseMetaData.tableIndexOther, "NON_UNIQUE", false, "ORDINAL_POSITION", 1, "COLUMN_NAME",
+                    table.columns.isEmpty() ? "" : table.columns.getFirst()));
+        }
     }
     
     private static List<Map<String, String>> createSequenceRows(final DatabaseMetadataFixture databaseMetadata) {
         List<Map<String, String>> result = new LinkedList<>();
         for (SchemaMetadataFixture each : databaseMetadata.schemas) {
-            for (String sequence : each.sequences) {
-                result.add(Map.of("SEQUENCE_SCHEMA", each.schema, "SEQUENCE_NAME", sequence));
-            }
+            appendSequenceRows(result, each);
         }
         return result;
+    }
+    
+    private static void appendSequenceRows(final Collection<Map<String, String>> rows, final SchemaMetadataFixture schema) {
+        for (String each : schema.sequences) {
+            rows.add(Map.of("SEQUENCE_SCHEMA", schema.schema, "SEQUENCE_NAME", each));
+        }
     }
     
     private static String unescapePattern(final String value) {
@@ -398,6 +420,9 @@ public final class ResourceTestDataFactory {
         return value instanceof Number ? (Number) value : 0;
     }
     
+    /**
+     * Request context fixture.
+     */
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static final class RequestContextFixture implements AutoCloseable {
         
@@ -426,6 +451,9 @@ public final class ResourceTestDataFactory {
         }
     }
     
+    /**
+     * Database metadata fixture.
+     */
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static final class DatabaseMetadataFixture {
         
@@ -438,6 +466,9 @@ public final class ResourceTestDataFactory {
         private final List<SchemaMetadataFixture> schemas;
     }
     
+    /**
+     * Schema metadata fixture.
+     */
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static final class SchemaMetadataFixture {
         
@@ -450,6 +481,9 @@ public final class ResourceTestDataFactory {
         private final List<String> sequences;
     }
     
+    /**
+     * Table metadata fixture.
+     */
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static final class TableMetadataFixture {
         

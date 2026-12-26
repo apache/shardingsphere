@@ -179,11 +179,9 @@ class MCPDatabaseCapabilityProviderTest {
     
     private RuntimeDatabaseProfile createDatabaseProfile(final String databaseName, final String databaseType, final CapabilityFixture capabilityFixture,
                                                          final IdentifierCasePolicySet identifierCasePolicySet) {
-        TransactionCapability transactionCapability;
+        TransactionCapability transactionCapability = TransactionCapability.NONE;
         if (capabilityFixture.transactionSupported) {
             transactionCapability = capabilityFixture.savepointSupported ? TransactionCapability.LOCAL_WITH_SAVEPOINT : TransactionCapability.LOCAL;
-        } else {
-            transactionCapability = TransactionCapability.NONE;
         }
         return new RuntimeDatabaseProfile(databaseName, databaseType, "", transactionCapability, new DatabaseIdentifierContext(identifierCasePolicySet));
     }

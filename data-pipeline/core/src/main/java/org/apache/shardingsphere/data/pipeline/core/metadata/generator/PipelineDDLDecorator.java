@@ -18,7 +18,7 @@
 package org.apache.shardingsphere.data.pipeline.core.metadata.generator;
 
 import com.google.common.base.Strings;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.data.pipeline.core.sqlbuilder.segment.PipelineSQLSegmentBuilder;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
@@ -58,7 +58,7 @@ import java.util.stream.Collectors;
 /**
  * Pipeline DDL decorator.
  */
-@AllArgsConstructor
+@RequiredArgsConstructor
 public final class PipelineDDLDecorator {
     
     private static final String SET_SEARCH_PATH_PREFIX = "set search_path";

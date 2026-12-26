@@ -170,10 +170,6 @@ public final class WorkflowExecutionService {
                 List.of(new WorkflowIssue(issueCode, "error", WorkflowLifecycle.STEP_REVIEW, message, userAction, false, Map.of()).toMap()));
     }
     
-    private String resolveSnapshotExecutionMode(final WorkflowContextSnapshot snapshot) {
-        return null == snapshot.getRequest() ? "" : snapshot.getRequest().getExecutionMode();
-    }
-    
     private boolean isManualOnly(final String executionMode) {
         return WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY.equalsIgnoreCase(executionMode);
     }
@@ -208,6 +204,10 @@ public final class WorkflowExecutionService {
         return WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY.equalsIgnoreCase(resolveSnapshotExecutionMode(snapshot))
                 ? WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY
                 : WorkflowLifecycle.EXECUTION_MODE_REVIEW_THEN_EXECUTE;
+    }
+    
+    private String resolveSnapshotExecutionMode(final WorkflowContextSnapshot snapshot) {
+        return null == snapshot.getRequest() ? "" : snapshot.getRequest().getExecutionMode();
     }
     
     private Map<String, Object> applyManualOnly(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot, final WorkflowApplyOutcome applyOutcome) {

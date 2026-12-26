@@ -122,7 +122,7 @@ public final class ContextManager implements AutoCloseable {
         ShardingSpherePreconditions.checkNotEmpty(name, NoDatabaseSelectedException::new);
         ShardingSphereMetaData metaData = metaDataContexts.getMetaData();
         ShardingSphereDatabase result = metaData.getDatabase(name);
-        ShardingSpherePreconditions.checkState(null != result, () -> new UnknownDatabaseException(name));
+        ShardingSpherePreconditions.checkNotNull(result, () -> new UnknownDatabaseException(name));
         return result;
     }
     

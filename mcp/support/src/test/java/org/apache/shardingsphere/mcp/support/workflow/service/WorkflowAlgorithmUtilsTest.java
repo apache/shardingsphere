@@ -74,8 +74,8 @@ class WorkflowAlgorithmUtilsTest {
     
     @Test
     void assertCreatePropertiesTrimsValues() {
-        Properties actualProperties = WorkflowAlgorithmUtils.createProperties(Map.of("aes-key-value", " 123456 "));
-        assertThat(actualProperties.getProperty("aes-key-value"), is("123456"));
+        Properties actualProps = WorkflowAlgorithmUtils.createProperties(Map.of("aes-key-value", " 123456 "));
+        assertThat(actualProps.getProperty("aes-key-value"), is("123456"));
     }
     
     @Test

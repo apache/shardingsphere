@@ -98,19 +98,7 @@ public final class StandardPipelineTableMetaDataLoader implements PipelineTableM
             Map<ShardingSphereIdentifier, Collection<ShardingSphereIdentifier>> uniqueKeys = loadUniqueKeys(connection, schemaName, each);
             Map<ShardingSphereIdentifier, PipelineColumnMetaData> columnMetaDataMap = new LinkedHashMap<>();
             try (ResultSet resultSet = connection.getMetaData().getColumns(connection.getCatalog(), schemaName, each, "%")) {
-                while (resultSet.next()) {
-                    int ordinalPosition = resultSet.getInt("ORDINAL_POSITION");
-                    ShardingSphereIdentifier columnName = new ShardingSphereIdentifier(resultSet.getString("COLUMN_NAME"));
-                    if (columnMetaDataMap.containsKey(columnName)) {
-                        continue;
-                    }
-                    int dataType = resultSet.getInt("DATA_TYPE");
-                    String dataTypeName = resultSet.getString("TYPE_NAME");
-                    boolean primaryKey = primaryKeys.contains(columnName);
-                    boolean isNullable = "YES".equals(resultSet.getString("IS_NULLABLE"));
-                    boolean isUniqueKey = uniqueKeys.values().stream().anyMatch(names -> names.contains(columnName));
-                    columnMetaDataMap.put(columnName, new PipelineColumnMetaData(ordinalPosition, columnName.toString(), dataType, dataTypeName, isNullable, primaryKey, isUniqueKey));
-                }
+                loadColumnMetaData(resultSet, primaryKeys, uniqueKeys, columnMetaDataMap);
             }
             Collection<PipelineIndexMetaData> uniqueIndexMetaData = uniqueKeys.entrySet().stream()
                     .map(entry -> new PipelineIndexMetaData(entry.getKey(), entry.getValue().stream().map(columnMetaDataMap::get).collect(Collectors.toList()),
@@ -150,6 +138,24 @@ public final class StandardPipelineTableMetaDataLoader implements PipelineTableM
             columnNames.addAll(entry.getValue().values());
         }
         return result;
+    }
+    
+    private void loadColumnMetaData(final ResultSet resultSet, final Collection<ShardingSphereIdentifier> primaryKeys,
+                                    final Map<ShardingSphereIdentifier, Collection<ShardingSphereIdentifier>> uniqueKeys,
+                                    final Map<ShardingSphereIdentifier, PipelineColumnMetaData> columnMetaDataMap) throws SQLException {
+        while (resultSet.next()) {
+            int ordinalPosition = resultSet.getInt("ORDINAL_POSITION");
+            ShardingSphereIdentifier columnName = new ShardingSphereIdentifier(resultSet.getString("COLUMN_NAME"));
+            if (columnMetaDataMap.containsKey(columnName)) {
+                continue;
+            }
+            int dataType = resultSet.getInt("DATA_TYPE");
+            String dataTypeName = resultSet.getString("TYPE_NAME");
+            boolean primaryKey = primaryKeys.contains(columnName);
+            boolean isNullable = "YES".equals(resultSet.getString("IS_NULLABLE"));
+            boolean isUniqueKey = uniqueKeys.values().stream().anyMatch(names -> names.contains(columnName));
+            columnMetaDataMap.put(columnName, new PipelineColumnMetaData(ordinalPosition, columnName.toString(), dataType, dataTypeName, isNullable, primaryKey, isUniqueKey));
+        }
     }
     
     private String getQualifiedSchemaName(final String schemaName, final DatabaseTypeRegistry databaseTypeRegistry) {

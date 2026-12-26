@@ -163,8 +163,8 @@ public final class WorkflowAlgorithmUtils {
         }
     }
     
-    private static boolean hasSecretReference(final Map<String, String> properties) {
-        return properties.values().stream().anyMatch(each -> SecretReferenceValue.isPlaceholder(Objects.toString(each, "")));
+    private static boolean hasSecretReference(final Map<String, String> props) {
+        return props.values().stream().anyMatch(each -> SecretReferenceValue.isPlaceholder(Objects.toString(each, "")));
     }
     
     private static Map<String, String> parsePropertyString(final String value) {

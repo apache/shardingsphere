@@ -47,6 +47,9 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
+/**
+ * Consumer that applies pipeline records to a test data source.
+ */
 @Slf4j
 public final class DataSourceRecordConsumer implements Consumer<List<Record>> {
     
@@ -101,14 +104,31 @@ public final class DataSourceRecordConsumer implements Consumer<List<Record>> {
         String insertSQL = SQLBuilderUtils.buildInsertSQL(columnNames, tableName);
         try (PreparedStatement preparedStatement = connection.prepareStatement(insertSQL)) {
             for (Record each : records) {
-                List<TableColumn> tableColumns = each.getAfterList();
-                for (int i = 0; i < tableColumns.size(); i++) {
-                    preparedStatement.setObject(i + 1, convertValueFromAny(tableMetaData, tableColumns.get(i)));
-                }
-                preparedStatement.addBatch();
+                addRecordToBatch(preparedStatement, tableMetaData, each.getAfterList());
             }
             preparedStatement.executeBatch();
         }
+    }
+    
+    private PipelineTableMetaData loadTableMetaData(final String schemaName, final String tableName) {
+        PipelineTableMetaData result = tableMetaDataMap.get(buildTableNameWithSchema(schemaName, tableName));
+        if (null != result) {
+            return result;
+        }
+        result = loader.getTableMetaData(Strings.emptyToNull(schemaName), tableName);
+        tableMetaDataMap.put(buildTableNameWithSchema(schemaName, tableName), result);
+        return result;
+    }
+    
+    private String buildTableNameWithSchema(final String schema, final String tableName) {
+        return schema.isEmpty() ? tableName : String.join(".", schema, tableName);
+    }
+    
+    private void addRecordToBatch(final PreparedStatement preparedStatement, final PipelineTableMetaData tableMetaData, final List<TableColumn> tableColumns) throws SQLException {
+        for (int i = 0; i < tableColumns.size(); i++) {
+            preparedStatement.setObject(i + 1, convertValueFromAny(tableMetaData, tableColumns.get(i)));
+        }
+        preparedStatement.addBatch();
     }
     
     private void write(final Record ingestedRecord, final Connection connection, final boolean printSQL) throws SQLException {
@@ -152,20 +172,6 @@ public final class DataSourceRecordConsumer implements Consumer<List<Record>> {
                 default:
             }
         }
-    }
-    
-    private PipelineTableMetaData loadTableMetaData(final String schemaName, final String tableName) {
-        PipelineTableMetaData result = tableMetaDataMap.get(buildTableNameWithSchema(schemaName, tableName));
-        if (null != result) {
-            return result;
-        }
-        result = loader.getTableMetaData(Strings.emptyToNull(schemaName), tableName);
-        tableMetaDataMap.put(buildTableNameWithSchema(schemaName, tableName), result);
-        return result;
-    }
-    
-    private String buildTableNameWithSchema(final String schema, final String tableName) {
-        return schema.isEmpty() ? tableName : String.join(".", schema, tableName);
     }
     
     private String buildSQL(final Record ingestedRecord) {

@@ -33,6 +33,7 @@ import org.apache.shardingsphere.mcp.support.database.metadata.model.MCPSequence
 import org.apache.shardingsphere.mcp.support.database.spi.MCPFeatureQueryFacade;
 import org.apache.shardingsphere.mcp.support.database.spi.MCPMetadataQueryFacade;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -134,17 +135,21 @@ final class MetadataSearchCollector {
         List<MetadataSearchHit> result = new LinkedList<>();
         List<String> schemaNames = schemaName.isEmpty() ? metadataQueryFacade.querySchemas(databaseName).stream().map(ShardingSphereSchema::getName).toList() : List.of(schemaName);
         for (String each : schemaNames) {
-            Map<String, TableType> relationTypes = createRelationTypes(databaseName, each);
-            for (MCPColumnMetadata column : metadataQueryFacade.querySchemaColumns(databaseName, each)) {
-                TableType relationType = relationTypes.get(column.getRelationName());
-                if (TableType.TABLE == relationType) {
-                    result.add(createColumnSearchHit(databaseName, each, column.getRelationName(), "", column));
-                } else if (TableType.VIEW == relationType) {
-                    result.add(createColumnSearchHit(databaseName, each, "", column.getRelationName(), column));
-                }
-            }
+            addColumnSearchHits(databaseName, each, result);
         }
         return result;
+    }
+    
+    private void addColumnSearchHits(final String databaseName, final String schemaName, final Collection<MetadataSearchHit> hits) {
+        Map<String, TableType> relationTypes = createRelationTypes(databaseName, schemaName);
+        for (MCPColumnMetadata each : metadataQueryFacade.querySchemaColumns(databaseName, schemaName)) {
+            TableType relationType = relationTypes.get(each.getRelationName());
+            if (TableType.TABLE == relationType) {
+                hits.add(createColumnSearchHit(databaseName, schemaName, each.getRelationName(), "", each));
+            } else if (TableType.VIEW == relationType) {
+                hits.add(createColumnSearchHit(databaseName, schemaName, "", each.getRelationName(), each));
+            }
+        }
     }
     
     private Map<String, TableType> createRelationTypes(final String databaseName, final String schemaName) {

@@ -130,6 +130,18 @@ public class IntervalInlineExpressionParser implements InlineExpressionParser {
         return DateTimeFormatter.ofPattern(suffix).withChronology(chronology);
     }
     
+    private Chronology getChronology(final Map<String, String> props) {
+        if (props.containsKey(CHRONOLOGY_KEY)) {
+            String chronology = props.get(CHRONOLOGY_KEY);
+            return Chronology.getAvailableChronologies()
+                    .stream()
+                    .filter(chronologyInstance -> chronologyInstance.getId().equals(chronology))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException(String.format("Cannot find chronology for specified %s property: `%s`", CHRONOLOGY_KEY, chronology)));
+        }
+        return IsoChronology.INSTANCE;
+    }
+    
     private int getStepAmount(final Map<String, String> props) {
         ShardingSpherePreconditions.checkContainsKey(props, INTERVAL_AMOUNT_KEY, () -> new RuntimeException(String.format("%s can not be null.", INTERVAL_AMOUNT_KEY)));
         return Integer.parseInt(props.get(INTERVAL_AMOUNT_KEY));
@@ -142,18 +154,6 @@ public class IntervalInlineExpressionParser implements InlineExpressionParser {
                 .filter(chronoUnit -> chronoUnit.toString().equals(stepUnit))
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException(String.format("Cannot find step unit for specified %s property: `%s`", INTERVAL_UNIT_KEY, stepUnit)));
-    }
-    
-    private Chronology getChronology(final Map<String, String> props) {
-        if (props.containsKey(CHRONOLOGY_KEY)) {
-            String chronology = props.get(CHRONOLOGY_KEY);
-            return Chronology.getAvailableChronologies()
-                    .stream()
-                    .filter(chronologyInstance -> chronologyInstance.getId().equals(chronology))
-                    .findFirst()
-                    .orElseThrow(() -> new RuntimeException(String.format("Cannot find chronology for specified %s property: `%s`", CHRONOLOGY_KEY, chronology)));
-        }
-        return IsoChronology.INSTANCE;
     }
     
     @Override

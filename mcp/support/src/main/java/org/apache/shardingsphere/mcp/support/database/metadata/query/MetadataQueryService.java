@@ -158,6 +158,10 @@ public final class MetadataQueryService implements MCPMetadataQueryFacade {
                 : metadataContext.loadIndexes(databaseName, schemaName, tableName).map(this::sortIndexes).orElse(Collections.emptyList());
     }
     
+    private List<ShardingSphereIndex> sortIndexes(final Collection<ShardingSphereIndex> indexes) {
+        return indexes.stream().sorted(Comparator.comparing(ShardingSphereIndex::getName)).toList();
+    }
+    
     @Override
     public Optional<ShardingSphereIndex> queryIndex(final String databaseName, final String schemaName, final String tableName, final String indexName) {
         ShardingSpherePreconditions.checkState(isSupportedMetadataObjectType(databaseName, SupportedMCPMetadataObjectType.INDEX),
@@ -165,8 +169,8 @@ public final class MetadataQueryService implements MCPMetadataQueryFacade {
         return findIndex(queryIndexes(databaseName, schemaName, tableName), indexName);
     }
     
-    private List<ShardingSphereIndex> sortIndexes(final Collection<ShardingSphereIndex> indexes) {
-        return indexes.stream().sorted(Comparator.comparing(ShardingSphereIndex::getName)).toList();
+    private Optional<ShardingSphereIndex> findIndex(final Collection<ShardingSphereIndex> indexes, final String indexName) {
+        return indexes.stream().filter(each -> indexName.equals(each.getName())).findFirst();
     }
     
     @Override
@@ -176,6 +180,10 @@ public final class MetadataQueryService implements MCPMetadataQueryFacade {
         return metadataContext.loadSequences(databaseName, schemaName).map(this::sortSequences).orElse(Collections.emptyList());
     }
     
+    private List<MCPSequenceMetadata> sortSequences(final Collection<MCPSequenceMetadata> sequences) {
+        return sequences.stream().sorted(Comparator.comparing(MCPSequenceMetadata::getSequence)).toList();
+    }
+    
     @Override
     public Optional<MCPSequenceMetadata> querySequence(final String databaseName, final String schemaName, final String sequenceName) {
         ShardingSpherePreconditions.checkState(isSupportedMetadataObjectType(databaseName, SupportedMCPMetadataObjectType.SEQUENCE),
@@ -183,8 +191,8 @@ public final class MetadataQueryService implements MCPMetadataQueryFacade {
         return findSequence(querySequences(databaseName, schemaName), sequenceName);
     }
     
-    private List<MCPSequenceMetadata> sortSequences(final Collection<MCPSequenceMetadata> sequences) {
-        return sequences.stream().sorted(Comparator.comparing(MCPSequenceMetadata::getSequence)).toList();
+    private Optional<MCPSequenceMetadata> findSequence(final Collection<MCPSequenceMetadata> sequences, final String sequenceName) {
+        return sequences.stream().filter(each -> sequenceName.equals(each.getSequence())).findFirst();
     }
     
     private Optional<ShardingSphereSchema> findSchema(final String databaseName, final String schemaName) {
@@ -197,14 +205,6 @@ public final class MetadataQueryService implements MCPMetadataQueryFacade {
     
     private Optional<MCPColumnMetadata> findColumn(final Collection<MCPColumnMetadata> columns, final String columnName) {
         return columns.stream().filter(each -> columnName.equals(each.getName())).findFirst();
-    }
-    
-    private Optional<ShardingSphereIndex> findIndex(final Collection<ShardingSphereIndex> indexes, final String indexName) {
-        return indexes.stream().filter(each -> indexName.equals(each.getName())).findFirst();
-    }
-    
-    private Optional<MCPSequenceMetadata> findSequence(final Collection<MCPSequenceMetadata> sequences, final String sequenceName) {
-        return sequences.stream().filter(each -> sequenceName.equals(each.getSequence())).findFirst();
     }
     
     @Override

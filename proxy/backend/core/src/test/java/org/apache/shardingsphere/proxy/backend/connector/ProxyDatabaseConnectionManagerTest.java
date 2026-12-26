@@ -214,6 +214,14 @@ class ProxyDatabaseConnectionManagerTest {
         assertTrue(connectionSession.getTransactionStatus().isInTransaction());
     }
     
+    @SneakyThrows(ReflectiveOperationException.class)
+    private void setConnectionPostProcessors() {
+        ConnectionPostProcessor connectionPostProcessor = mock(ConnectionPostProcessor.class);
+        Collection<ConnectionPostProcessor> connectionPostProcessors = new LinkedList<>();
+        connectionPostProcessors.add(connectionPostProcessor);
+        Plugins.getMemberAccessor().set(ProxyDatabaseConnectionManager.class.getDeclaredField("connectionPostProcessors"), databaseConnectionManager, connectionPostProcessors);
+    }
+    
     @Test
     void assertGetConnectionWithTransactionHook() throws SQLException {
         connectionSession.getTransactionStatus().setInTransaction(true);
@@ -223,6 +231,11 @@ class ProxyDatabaseConnectionManagerTest {
         when(backendDataSource.getConnections(anyString(), anyString(), eq(1), any(), any())).thenReturn(MockConnectionUtils.mockNewConnections(1));
         databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.MEMORY_STRICTLY);
         verify(transactionHook).afterCreateConnections(eq(rule), any(), anyList(), any());
+    }
+    
+    @SneakyThrows(ReflectiveOperationException.class)
+    private void setTransactionHooks(final Map<ShardingSphereRule, TransactionHook> transactionHooks) {
+        Plugins.getMemberAccessor().set(ProxyDatabaseConnectionManager.class.getDeclaredField("transactionHooks"), databaseConnectionManager, transactionHooks);
     }
     
     @Test
@@ -237,19 +250,6 @@ class ProxyDatabaseConnectionManagerTest {
         databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.MEMORY_STRICTLY);
         verify(connection).setReadOnly(true);
         verify(connection).setTransactionIsolation(anyInt());
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    private void setConnectionPostProcessors() {
-        ConnectionPostProcessor connectionPostProcessor = mock(ConnectionPostProcessor.class);
-        Collection<ConnectionPostProcessor> connectionPostProcessors = new LinkedList<>();
-        connectionPostProcessors.add(connectionPostProcessor);
-        Plugins.getMemberAccessor().set(ProxyDatabaseConnectionManager.class.getDeclaredField("connectionPostProcessors"), databaseConnectionManager, connectionPostProcessors);
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    private void setTransactionHooks(final Map<ShardingSphereRule, TransactionHook> transactionHooks) {
-        Plugins.getMemberAccessor().set(ProxyDatabaseConnectionManager.class.getDeclaredField("transactionHooks"), databaseConnectionManager, transactionHooks);
     }
     
     @SuppressWarnings("unchecked")

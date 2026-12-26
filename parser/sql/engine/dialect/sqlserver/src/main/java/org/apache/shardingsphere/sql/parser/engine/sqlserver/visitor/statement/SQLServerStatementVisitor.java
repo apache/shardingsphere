@@ -316,11 +316,7 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     
     @Override
     public final ASTNode visitStringLiterals(final StringLiteralsContext ctx) {
-        if (null != ctx.STRING_()) {
-            return new StringLiteralValue(ctx.getText());
-        } else {
-            return new StringLiteralValue(ctx.getText().substring(1));
-        }
+        return null == ctx.STRING_() ? new StringLiteralValue(ctx.getText().substring(1)) : new StringLiteralValue(ctx.getText());
     }
     
     @Override
@@ -412,12 +408,9 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     
     @Override
     public final ASTNode visitColumnName(final ColumnNameContext ctx) {
-        ColumnSegment result;
-        if (null != ctx.name()) {
-            result = new ColumnSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), (IdentifierValue) visit(ctx.name()));
-        } else {
-            result = new ColumnSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), (IdentifierValue) visit(ctx.scriptVariableName()));
-        }
+        ColumnSegment result = null == ctx.name()
+                ? new ColumnSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), (IdentifierValue) visit(ctx.scriptVariableName()))
+                : new ColumnSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), (IdentifierValue) visit(ctx.name()));
         OwnerContext owner = ctx.owner();
         if (null != owner) {
             OwnerSegment ownerSegment = new OwnerSegment(owner.getStart().getStartIndex(), owner.getStop().getStopIndex(), (IdentifierValue) visit(owner.identifier()));
@@ -544,12 +537,7 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     
     private ASTNode createCompareSegment(final BooleanPrimaryContext ctx) {
         ExpressionSegment left = (ExpressionSegment) visit(ctx.booleanPrimary());
-        ExpressionSegment right;
-        if (null != ctx.predicate()) {
-            right = (ExpressionSegment) visit(ctx.predicate());
-        } else {
-            right = (ExpressionSegment) visit(ctx.subquery());
-        }
+        ExpressionSegment right = null == ctx.predicate() ? (ExpressionSegment) visit(ctx.subquery()) : (ExpressionSegment) visit(ctx.predicate());
         String operator = null == ctx.SAFE_EQ_() ? ctx.comparisonOperator().getText() : ctx.SAFE_EQ_().getText();
         String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
         return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, text);
@@ -682,11 +670,6 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
         return visitRemainSimpleExpr(ctx);
     }
     
-    @Override
-    public ASTNode visitNextValueFor(final NextValueForContext ctx) {
-        return new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), "NEXT VALUE FOR", getOriginalText(ctx));
-    }
-    
     private ASTNode visitRemainSimpleExpr(final SimpleExprContext ctx) {
         if (null != ctx.caseExpression()) {
             return visit(ctx.caseExpression());
@@ -699,6 +682,11 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
         }
         String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
         return new CommonExpressionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), text, Collections.emptyList());
+    }
+    
+    @Override
+    public ASTNode visitNextValueFor(final NextValueForContext ctx) {
+        return new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), "NEXT VALUE FOR", getOriginalText(ctx));
     }
     
     @Override
@@ -888,12 +876,9 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     
     @Override
     public ASTNode visitXmlMethodCall(final XmlMethodCallContext ctx) {
-        String fullMethodName;
-        if (null == ctx.alias()) {
-            fullMethodName = ctx.columnName().getText() + "." + ctx.xmlMethodName().getText();
-        } else {
-            fullMethodName = ctx.alias().getText() + "." + ctx.columnName().getText() + "." + ctx.xmlMethodName().getText();
-        }
+        String fullMethodName = null == ctx.alias()
+                ? ctx.columnName().getText() + "." + ctx.xmlMethodName().getText()
+                : ctx.alias().getText() + "." + ctx.columnName().getText() + "." + ctx.xmlMethodName().getText();
         FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), fullMethodName, getOriginalText(ctx));
         if (null == ctx.alias()) {
             OwnerSegment owner = new OwnerSegment(ctx.columnName().getStart().getStartIndex(), ctx.columnName().getStop().getStopIndex(), new IdentifierValue(ctx.columnName().getText()));
@@ -1014,8 +999,8 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     @Override
     public final ASTNode visitLagLeadFunction(final LagLeadFunctionContext ctx) {
         FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.funcName.getText(), getOriginalText(ctx));
-        Collection<ExpressionSegment> parameters = getLagLeadFunctionParameters(ctx);
-        result.getParameters().addAll(parameters);
+        Collection<ExpressionSegment> params = getLagLeadFunctionParameters(ctx);
+        result.getParameters().addAll(params);
         return result;
     }
     
@@ -1486,16 +1471,7 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     
     @Override
     public ASTNode visitInsert(final InsertContext ctx) {
-        InsertStatement insertStatement;
-        if (null != ctx.insertDefaultValue()) {
-            insertStatement = (InsertStatement) visit(ctx.insertDefaultValue());
-        } else if (null != ctx.insertValuesClause()) {
-            insertStatement = (InsertStatement) visit(ctx.insertValuesClause());
-        } else if (null != ctx.insertExecClause()) {
-            insertStatement = (InsertStatement) visit(ctx.insertExecClause());
-        } else {
-            insertStatement = (InsertStatement) visit(ctx.insertSelectClause());
-        }
+        InsertStatement insertStatement = getInsertStatement(ctx);
         InsertStatement.InsertStatementBuilder result = InsertStatement.builder()
                 .databaseType(insertStatement.getDatabaseType())
                 .table(insertStatement.getTable().orElse(null))
@@ -1538,17 +1514,25 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
         return actual;
     }
     
+    private InsertStatement getInsertStatement(final InsertContext ctx) {
+        if (null != ctx.insertDefaultValue()) {
+            return (InsertStatement) visit(ctx.insertDefaultValue());
+        }
+        if (null != ctx.insertValuesClause()) {
+            return (InsertStatement) visit(ctx.insertValuesClause());
+        }
+        return (InsertStatement) visit(null == ctx.insertExecClause() ? ctx.insertSelectClause() : ctx.insertExecClause());
+    }
+    
     @Override
     public ASTNode visitRowSetFunction(final RowSetFunctionContext ctx) {
         if (null != ctx.openRowSetFunction()) {
             return visit(ctx.openRowSetFunction());
-        } else if (null != ctx.openQueryFunction()) {
-            return visit(ctx.openQueryFunction());
-        } else if (null != ctx.predictFunction()) {
-            return visit(ctx.predictFunction());
-        } else {
-            return visit(ctx.openDatasourceFunction());
         }
+        if (null != ctx.openQueryFunction()) {
+            return visit(ctx.openQueryFunction());
+        }
+        return visit(null == ctx.predictFunction() ? ctx.openDatasourceFunction() : ctx.predictFunction());
     }
     
     @Override
@@ -1946,32 +1930,6 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
         return createProjection(ctx, alias);
     }
     
-    @Override
-    public ASTNode visitTop(final TopContext ctx) {
-        int startIndex = ctx.topNum().getStart().getStartIndex();
-        int stopIndex = ctx.topNum().getStop().getStopIndex();
-        ASTNode topNum = visit(ctx.topNum());
-        String alias = null == ctx.alias() ? null : ((AliasSegment) visit(ctx.alias())).getIdentifier().getValue();
-        if (topNum instanceof NumberLiteralValue) {
-            NumberLiteralRowNumberValueSegment rowNumberSegment = new NumberLiteralRowNumberValueSegment(startIndex, stopIndex, ((NumberLiteralValue) topNum).getValue().longValue(), false);
-            return new TopProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), rowNumberSegment, alias);
-        }
-        ParameterMarkerSegment parameterSegment = new ParameterMarkerRowNumberValueSegment(startIndex, stopIndex, ((ParameterMarkerValue) topNum).getValue(), false);
-        parameterMarkerSegments.add(parameterSegment);
-        return new TopProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), (RowNumberValueSegment) parameterSegment, alias);
-    }
-    
-    @Override
-    public ASTNode visitAlias(final AliasContext ctx) {
-        if (null != ctx.identifier()) {
-            return new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (IdentifierValue) visit(ctx.identifier()));
-        }
-        if (null != ctx.NCHAR_TEXT()) {
-            return new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), new IdentifierValue(ctx.NCHAR_TEXT().getText().substring(1)));
-        }
-        return new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), new IdentifierValue(ctx.STRING_().getText()));
-    }
-    
     private ASTNode createProjection(final ProjectionContext ctx, final AliasSegment alias) {
         ASTNode projection = visit(ctx.expr());
         if (projection instanceof AggregationProjectionSegment) {
@@ -2035,6 +1993,32 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     }
     
     @Override
+    public ASTNode visitTop(final TopContext ctx) {
+        int startIndex = ctx.topNum().getStart().getStartIndex();
+        int stopIndex = ctx.topNum().getStop().getStopIndex();
+        ASTNode topNum = visit(ctx.topNum());
+        String alias = null == ctx.alias() ? null : ((AliasSegment) visit(ctx.alias())).getIdentifier().getValue();
+        if (topNum instanceof NumberLiteralValue) {
+            NumberLiteralRowNumberValueSegment rowNumberSegment = new NumberLiteralRowNumberValueSegment(startIndex, stopIndex, ((NumberLiteralValue) topNum).getValue().longValue(), false);
+            return new TopProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), rowNumberSegment, alias);
+        }
+        ParameterMarkerSegment parameterSegment = new ParameterMarkerRowNumberValueSegment(startIndex, stopIndex, ((ParameterMarkerValue) topNum).getValue(), false);
+        parameterMarkerSegments.add(parameterSegment);
+        return new TopProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), (RowNumberValueSegment) parameterSegment, alias);
+    }
+    
+    @Override
+    public ASTNode visitAlias(final AliasContext ctx) {
+        if (null != ctx.identifier()) {
+            return new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (IdentifierValue) visit(ctx.identifier()));
+        }
+        if (null != ctx.NCHAR_TEXT()) {
+            return new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), new IdentifierValue(ctx.NCHAR_TEXT().getText().substring(1)));
+        }
+        return new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), new IdentifierValue(ctx.STRING_().getText()));
+    }
+    
+    @Override
     public ASTNode visitIntoClause(final IntoClauseContext ctx) {
         return visit(ctx.tableName());
     }
@@ -2056,6 +2040,48 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
         }
         result = left;
         return result;
+    }
+    
+    private JoinTableSegment visitJoinedTable(final JoinedTableContext ctx, final TableSegment tableSegment) {
+        JoinTableSegment result = new JoinTableSegment();
+        result.setLeft(tableSegment);
+        result.setStartIndex(tableSegment.getStartIndex());
+        result.setStopIndex(ctx.stop.getStopIndex());
+        TableSegment right = (TableSegment) visit(ctx.tableFactor());
+        result.setRight(right);
+        result.setJoinType(getJoinType(ctx));
+        if (null != ctx.joinSpecification()) {
+            visitJoinSpecification(ctx.joinSpecification(), result);
+        }
+        if (null != ctx.joinHint()) {
+            result.setJoinHint(ctx.joinHint().getChild(0).getText());
+        }
+        return result;
+    }
+    
+    private String getJoinType(final JoinedTableContext ctx) {
+        if (null != ctx.LEFT()) {
+            return JoinType.LEFT.name();
+        } else if (null != ctx.RIGHT()) {
+            return JoinType.RIGHT.name();
+        } else if (null != ctx.FULL()) {
+            return JoinType.FULL.name();
+        } else if (null != ctx.INNER()) {
+            return JoinType.INNER.name();
+        } else if (null != ctx.CROSS()) {
+            return JoinType.CROSS.name();
+        }
+        return JoinType.INNER.name();
+    }
+    
+    private void visitJoinSpecification(final JoinSpecificationContext ctx, final JoinTableSegment joinTableSource) {
+        if (null != ctx.expr()) {
+            ExpressionSegment condition = (ExpressionSegment) visit(ctx.expr());
+            joinTableSource.setCondition(condition);
+        }
+        if (null != ctx.USING()) {
+            joinTableSource.setUsing(ctx.columnNames().columnName().stream().map(each -> (ColumnSegment) visit(each)).collect(Collectors.toList()));
+        }
     }
     
     @Override
@@ -2170,48 +2196,6 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
             return visit(ctx.expr());
         }
         return new LiteralExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx));
-    }
-    
-    private JoinTableSegment visitJoinedTable(final JoinedTableContext ctx, final TableSegment tableSegment) {
-        JoinTableSegment result = new JoinTableSegment();
-        result.setLeft(tableSegment);
-        result.setStartIndex(tableSegment.getStartIndex());
-        result.setStopIndex(ctx.stop.getStopIndex());
-        TableSegment right = (TableSegment) visit(ctx.tableFactor());
-        result.setRight(right);
-        result.setJoinType(getJoinType(ctx));
-        if (null != ctx.joinSpecification()) {
-            visitJoinSpecification(ctx.joinSpecification(), result);
-        }
-        if (null != ctx.joinHint()) {
-            result.setJoinHint(ctx.joinHint().getChild(0).getText());
-        }
-        return result;
-    }
-    
-    private String getJoinType(final JoinedTableContext ctx) {
-        if (null != ctx.LEFT()) {
-            return JoinType.LEFT.name();
-        } else if (null != ctx.RIGHT()) {
-            return JoinType.RIGHT.name();
-        } else if (null != ctx.FULL()) {
-            return JoinType.FULL.name();
-        } else if (null != ctx.INNER()) {
-            return JoinType.INNER.name();
-        } else if (null != ctx.CROSS()) {
-            return JoinType.CROSS.name();
-        }
-        return JoinType.INNER.name();
-    }
-    
-    private void visitJoinSpecification(final JoinSpecificationContext ctx, final JoinTableSegment joinTableSource) {
-        if (null != ctx.expr()) {
-            ExpressionSegment condition = (ExpressionSegment) visit(ctx.expr());
-            joinTableSource.setCondition(condition);
-        }
-        if (null != ctx.USING()) {
-            joinTableSource.setUsing(ctx.columnNames().columnName().stream().map(each -> (ColumnSegment) visit(each)).collect(Collectors.toList()));
-        }
     }
     
     @Override
@@ -2390,13 +2374,7 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     
     @Override
     public ASTNode visitMergeInsertClause(final MergeInsertClauseContext ctx) {
-        InsertStatement result;
-        if (null != ctx.insertDefaultValue()) {
-            result = (InsertStatement) visit(ctx.insertDefaultValue());
-        } else {
-            result = (InsertStatement) visit(ctx.insertValuesClause());
-        }
-        return result;
+        return null == ctx.insertDefaultValue() ? (InsertStatement) visit(ctx.insertValuesClause()) : (InsertStatement) visit(ctx.insertDefaultValue());
     }
     
     @Override

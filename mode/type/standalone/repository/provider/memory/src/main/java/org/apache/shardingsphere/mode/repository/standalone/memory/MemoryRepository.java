@@ -40,22 +40,13 @@ public final class MemoryRepository implements StandalonePersistRepository {
     
     @Override
     public synchronized List<String> getChildrenKeys(final String key) {
-        String searchPrefix;
-        if (key.endsWith("/")) {
-            searchPrefix = key;
-        } else {
-            searchPrefix = key + "/";
-        }
+        String searchPrefix = key.endsWith("/") ? key : key + "/";
         String endBound = key + Character.MAX_VALUE;
         return metaDataSortedMap.subMap(searchPrefix, true, endBound, false).keySet().stream()
                 .map(each -> {
                     String remainder = each.substring(searchPrefix.length());
                     int nextSlashIndex = remainder.indexOf('/');
-                    if (-1 == nextSlashIndex) {
-                        return remainder;
-                    } else {
-                        return remainder.substring(0, nextSlashIndex);
-                    }
+                    return -1 == nextSlashIndex ? remainder : remainder.substring(0, nextSlashIndex);
                 })
                 .filter(node -> !node.isEmpty())
                 .distinct()

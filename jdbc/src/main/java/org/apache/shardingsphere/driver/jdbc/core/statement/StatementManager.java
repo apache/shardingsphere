@@ -80,16 +80,12 @@ public final class StatementManager implements ExecutorJDBCStatementManager, Aut
     }
     
     private PreparedStatement prepareStatement(final ExecutionUnit executionUnit, final Connection connection, final StatementOption option) throws SQLException {
-        PreparedStatement result;
         String sql = executionUnit.getSqlUnit().getSql();
-        if (option.isReturnGeneratedKeys()) {
-            result = null == option.getColumns() || 0 == option.getColumns().length
-                    ? connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)
-                    : connection.prepareStatement(sql, option.getColumns());
-        } else {
-            result = prepareStatement(connection, sql, option.getResultSetType(), option.getResultSetConcurrency(), option.getResultSetHoldability());
+        if (!option.isReturnGeneratedKeys()) {
+            return prepareStatement(connection, sql, option.getResultSetType(), option.getResultSetConcurrency(), option.getResultSetHoldability());
         }
-        return result;
+        String[] columns = option.getColumns();
+        return null == columns || 0 == columns.length ? connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS) : connection.prepareStatement(sql, columns);
     }
     
     private PreparedStatement prepareStatement(final Connection connection, final String sql, final int resultSetType, final int resultSetConcurrency,

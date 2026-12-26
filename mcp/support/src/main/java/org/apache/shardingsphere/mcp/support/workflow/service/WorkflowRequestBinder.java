@@ -43,10 +43,10 @@ public final class WorkflowRequestBinder {
      */
     public static <T extends WorkflowRequest> T bindPlanningRequest(final Supplier<T> requestSupplier, final Map<String, Object> arguments,
                                                                     final BiConsumer<T, WorkflowPlanningArguments> featureArgumentBinder) {
-        WorkflowPlanningArguments workflowPlanningArguments = new WorkflowPlanningArguments(arguments);
+        WorkflowPlanningArguments workflowPlanningArgs = new WorkflowPlanningArguments(arguments);
         T result = requestSupplier.get();
-        bindCommonPlanningFields(result, workflowPlanningArguments);
-        featureArgumentBinder.accept(result, workflowPlanningArguments);
+        bindCommonPlanningFields(result, workflowPlanningArgs);
+        featureArgumentBinder.accept(result, workflowPlanningArgs);
         return result;
     }
     
@@ -61,16 +61,16 @@ public final class WorkflowRequestBinder {
         return bindPlanningRequest(WorkflowRequest::new, arguments, featureArgumentBinder);
     }
     
-    private static void bindCommonPlanningFields(final WorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArguments) {
-        request.setPlanId(workflowPlanningArguments.getStringArgument(WorkflowFieldNames.PLAN_ID));
-        request.setDatabase(workflowPlanningArguments.getStringArgument(WorkflowFieldNames.DATABASE));
-        request.setSchema(workflowPlanningArguments.getStringArgument(WorkflowFieldNames.SCHEMA));
-        request.setTable(workflowPlanningArguments.getStringArgument(WorkflowFieldNames.TABLE));
-        request.setColumn(workflowPlanningArguments.getStringArgument(WorkflowFieldNames.COLUMN));
-        request.setOperationType(workflowPlanningArguments.getStringArgument(WorkflowFieldNames.OPERATION_TYPE));
-        request.setNaturalLanguageIntent(workflowPlanningArguments.getStringArgument(WorkflowFieldNames.NATURAL_LANGUAGE_INTENT));
-        request.setDeliveryMode(workflowPlanningArguments.getStringArgument(WorkflowFieldNames.DELIVERY_MODE));
-        request.setExecutionMode(workflowPlanningArguments.getStringArgument(WorkflowFieldNames.EXECUTION_MODE));
+    private static void bindCommonPlanningFields(final WorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArgs) {
+        request.setPlanId(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.PLAN_ID));
+        request.setDatabase(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.DATABASE));
+        request.setSchema(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.SCHEMA));
+        request.setTable(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.TABLE));
+        request.setColumn(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.COLUMN));
+        request.setOperationType(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.OPERATION_TYPE));
+        request.setNaturalLanguageIntent(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.NATURAL_LANGUAGE_INTENT));
+        request.setDeliveryMode(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.DELIVERY_MODE));
+        request.setExecutionMode(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.EXECUTION_MODE));
     }
     
 }

@@ -101,14 +101,18 @@ public final class Process {
     private Map<Integer, Statement> createProcessStatements(final ExecutionGroupContext<? extends SQLExecutionUnit> executionGroupContext) {
         Map<Integer, Statement> result = new LinkedHashMap<>();
         for (ExecutionGroup<? extends SQLExecutionUnit> each : executionGroupContext.getInputGroups()) {
-            for (SQLExecutionUnit executionUnit : each.getInputs()) {
-                if (executionUnit instanceof JDBCExecutionUnit) {
-                    JDBCExecutionUnit jdbcExecutionUnit = (JDBCExecutionUnit) executionUnit;
-                    result.put(System.identityHashCode(jdbcExecutionUnit.getExecutionUnit()), jdbcExecutionUnit.getStorageResource());
-                }
-            }
+            addProcessStatements(each, result);
         }
         return result;
+    }
+    
+    private void addProcessStatements(final ExecutionGroup<? extends SQLExecutionUnit> group, final Map<Integer, Statement> statements) {
+        for (SQLExecutionUnit each : group.getInputs()) {
+            if (each instanceof JDBCExecutionUnit) {
+                JDBCExecutionUnit jdbcExecutionUnit = (JDBCExecutionUnit) each;
+                statements.put(System.identityHashCode(jdbcExecutionUnit.getExecutionUnit()), jdbcExecutionUnit.getStorageResource());
+            }
+        }
     }
     
     /**
