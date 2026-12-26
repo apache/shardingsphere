@@ -65,6 +65,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.da
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
 import org.firebirdsql.gds.ISCConstants;
+import org.firebirdsql.jdbc.JaybirdTypeCodes;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -144,6 +145,8 @@ class FirebirdPrepareStatementCommandExecutorTest {
         FirebirdFetchStatementCache.getInstance().unregisterConnection(CONNECTION_ID);
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl_0", Collections.emptyMap());
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "decfloat_tbl", Collections.emptyMap());
         FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "octets_tbl", Collections.emptyMap());
     }
     
@@ -153,7 +156,10 @@ class FirebirdPrepareStatementCommandExecutorTest {
         ShardingSphereColumn column = new ShardingSphereColumn("id", Types.INTEGER, false, false, true, true, false, true);
         ShardingSphereColumn blobColumn = new ShardingSphereColumn("content", Types.BLOB, false, false, true, true, false, true);
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Arrays.asList(column, blobColumn), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", databaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereColumn decfloat16Column = new ShardingSphereColumn("decfloat16_col", JaybirdTypeCodes.DECFLOAT, false, false, true, true, false, true);
+        ShardingSphereColumn decfloat34Column = new ShardingSphereColumn("decfloat34_col", JaybirdTypeCodes.DECFLOAT, false, false, true, true, false, true);
+        ShardingSphereTable decfloatTable = new ShardingSphereTable("decfloat_tbl", Arrays.asList(decfloat16Column, decfloat34Column), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", databaseType, Arrays.asList(table, decfloatTable), Collections.emptyList());
         ShardingSphereDatabase database = spy(new ShardingSphereDatabase(
                 "foo_db", databaseType, new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), Collections.singleton(schema),
                 new ConfigurationProperties(new Properties())));
@@ -208,6 +214,22 @@ class FirebirdPrepareStatementCommandExecutorTest {
         assertThat(actual.getDescribeBind().size(), is(2));
         assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.BLOB);
         assertParameterType(actual.getDescribeBind().get(1), FirebirdBinaryColumnType.LONG);
+    }
+
+    @Test
+    void assertDescribeDecfloat16InsertParameter() throws Exception {
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "decfloat_tbl", Collections.singletonMap("decfloat16_col", 16));
+        FirebirdPrepareStatementReturnPacket actual = describeBind("INSERT INTO decfloat_tbl (decfloat16_col) VALUES (?)");
+        assertThat(actual.getDescribeBind().size(), is(1));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.DEC16);
+    }
+
+    @Test
+    void assertDescribeDecfloat34InsertParameter() throws Exception {
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "decfloat_tbl", Collections.singletonMap("decfloat34_col", 34));
+        FirebirdPrepareStatementReturnPacket actual = describeBind("INSERT INTO decfloat_tbl (decfloat34_col) VALUES (?)");
+        assertThat(actual.getDescribeBind().size(), is(1));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.DEC34);
     }
     
     private FirebirdPrepareStatementReturnPacket describeBind(final String sql) throws Exception {
