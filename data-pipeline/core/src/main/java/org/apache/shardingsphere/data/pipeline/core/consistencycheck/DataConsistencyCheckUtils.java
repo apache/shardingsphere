@@ -123,11 +123,18 @@ public final class DataConsistencyCheckUtils {
         if (isInteger(one) && isInteger(another)) {
             return one.longValue() == another.longValue();
         }
+        if (isNonFinite(one) || isNonFinite(another)) {
+            return isNonFinite(one) && isNonFinite(another) && 0 == Double.compare(one.doubleValue(), another.doubleValue());
+        }
         return isBigDecimalEquals(convertToBigDecimal(one), convertToBigDecimal(another));
     }
     
     private static boolean isInteger(final Number value) {
         return value instanceof Long || value instanceof Integer || value instanceof Short || value instanceof Byte;
+    }
+    
+    private static boolean isNonFinite(final Number value) {
+        return (value instanceof Float || value instanceof Double) && !Double.isFinite(value.doubleValue());
     }
     
     /**
