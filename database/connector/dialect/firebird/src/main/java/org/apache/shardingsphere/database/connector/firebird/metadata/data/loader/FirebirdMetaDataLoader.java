@@ -23,6 +23,8 @@ import org.apache.shardingsphere.database.connector.core.metadata.data.loader.ty
 import org.apache.shardingsphere.database.connector.core.metadata.data.model.SchemaMetaData;
 import org.apache.shardingsphere.database.connector.core.metadata.data.model.TableMetaData;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdInt128Column;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdInt128ColumnRegistry;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
 
 import java.sql.SQLException;
@@ -44,6 +46,7 @@ public final class FirebirdMetaDataLoader implements DialectMetaDataLoader {
         }
         loadBlobColumns(material);
         loadNonFixedLengthColumnSizes(material);
+        loadInt128Columns(material);
         return Collections.singleton(new SchemaMetaData(material.getDefaultSchemaName(), tableMetaData));
     }
     
@@ -58,6 +61,13 @@ public final class FirebirdMetaDataLoader implements DialectMetaDataLoader {
         Map<String, Map<String, Integer>> nonFixedColumnSizes = new FirebirdNonFixedLengthColumnSizeLoader(material).load();
         for (String each : material.getActualTableNames()) {
             FirebirdNonFixedLengthColumnSizeRegistry.refreshTable(material.getDefaultSchemaName(), each, nonFixedColumnSizes.getOrDefault(each, Collections.emptyMap()));
+        }
+    }
+    
+    private void loadInt128Columns(final MetaDataLoaderMaterial material) throws SQLException {
+        Map<String, Map<String, FirebirdInt128Column>> int128Columns = new FirebirdInt128ColumnLoader(material).load();
+        for (String each : material.getActualTableNames()) {
+            FirebirdInt128ColumnRegistry.refreshTable(material.getDefaultSchemaName(), each, int128Columns.getOrDefault(each, Collections.emptyMap()));
         }
     }
     

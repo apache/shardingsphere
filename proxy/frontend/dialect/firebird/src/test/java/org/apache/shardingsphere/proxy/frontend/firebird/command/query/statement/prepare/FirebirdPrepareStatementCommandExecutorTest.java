@@ -19,6 +19,8 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.statemen
 
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdInt128Column;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdInt128ColumnRegistry;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.NoDatabaseSelectedException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.UnknownDatabaseException;
@@ -145,6 +147,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl_0", Collections.emptyMap());
         FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "octets_tbl", Collections.emptyMap());
+        FirebirdInt128ColumnRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
     }
     
     private MetaDataContexts createMetaDataContexts() {
@@ -238,6 +241,51 @@ class FirebirdPrepareStatementCommandExecutorTest {
         assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.LONG);
         assertParameterType(actual.getDescribeBind().get(1), FirebirdBinaryColumnType.BLOB);
         assertParameterType(actual.getDescribeBind().get(2), FirebirdBinaryColumnType.LONG);
+    }
+    
+    @Test
+    void assertDescribeInt128BindParameter() throws Exception {
+        FirebirdInt128ColumnRegistry.refreshTable("foo_db", "foo_tbl", Collections.singletonMap("id", FirebirdInt128Column.of(0, 0)));
+        FirebirdPrepareStatementReturnPacket actual = describeBind("SELECT id FROM foo_tbl WHERE id = ?");
+        assertThat(actual.getDescribeBind().size(), is(1));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.INT128);
+    }
+    
+    @Test
+    void assertDescribeInt128Numeric38BindParameter() throws Exception {
+        FirebirdInt128ColumnRegistry.refreshTable("foo_db", "foo_tbl", Collections.singletonMap("id", FirebirdInt128Column.of(1, 4)));
+        when(packet.getSQL()).thenReturn("SELECT id FROM foo_tbl WHERE id = ?");
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(
+                FirebirdSQLInfoPacketType.STMT_TYPE,
+                FirebirdSQLInfoPacketType.BIND,
+                FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.SUB_TYPE,
+                FirebirdSQLInfoPacketType.SUB_TYPE,
+                FirebirdSQLInfoPacketType.SCALE,
+                FirebirdSQLInfoPacketType.SCALE,
+                FirebirdSQLInfoPacketType.LENGTH,
+                FirebirdSQLInfoPacketType.LENGTH,
+                FirebirdSQLInfoPacketType.DESCRIBE_END,
+                FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actual = executeAndGetReturnPacket();
+        assertThat(actual.getDescribeBind().size(), is(1));
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        actual.getDescribeBind().get(0).write(payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.INT128.getValue() + 1);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.INT128.getLength());
+        verify(payload).writeInt4LE(1);
+        verify(payload).writeInt4LE(-4);
+    }
+    
+    @Test
+    void assertDescribeInt128SelectProjectionUnchanged() throws Exception {
+        FirebirdInt128ColumnRegistry.refreshTable("foo_db", "foo_tbl", Collections.singletonMap("id", FirebirdInt128Column.of(0, 0)));
+        FirebirdReturnColumnPacket columnPacket = describeSingleColumn("SELECT id FROM foo_tbl");
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        columnPacket.write(payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue() + 1);
     }
     
     @Test
