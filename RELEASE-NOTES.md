@@ -22,6 +22,7 @@
 
 1. Proxy: Reject Firebird batch creation for SELECT statements - [#40404](https://github.com/apache/shardingsphere/issues/40404)
 1. Proxy: Return the original error instead of placeholder values when no backend connection can be obtained - [#40555](https://github.com/apache/shardingsphere/issues/40555)
+1. Proxy: Describe Firebird INT128 and NUMERIC(38,x) input parameters with 16-byte precision - [#40411](https://github.com/apache/shardingsphere/issues/40411)
 1. Infra: Avoid retaining transient multi-object lookup keys in `OrderedSPILoader` - [#38980](https://github.com/apache/shardingsphere/pull/38980)
 1. Infra: Fix invalid target selection after counter overflow in `RoundRobinLoadBalanceAlgorithm` - [#39339](https://github.com/apache/shardingsphere/pull/39339)
 1. Infra: Reject incomplete WEIGHT load balancer properties during rule configuration validation - [#39378](https://github.com/apache/shardingsphere/pull/39378)
