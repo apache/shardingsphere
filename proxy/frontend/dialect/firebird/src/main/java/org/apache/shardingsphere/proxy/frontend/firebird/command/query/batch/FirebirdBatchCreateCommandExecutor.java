@@ -36,6 +36,7 @@ import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdServerPreparedStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 
 import java.util.Collection;
@@ -76,12 +77,14 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
         ShardingSpherePreconditions.checkNotNull(preparedStatement, () -> new InvalidStatementHandleException(statementId));
         int connectionId = connectionSession.getConnectionId();
         ShardingSpherePreconditions.checkState(null == FirebirdBatchStatementManager.getInstance().getBatchStatement(connectionId, statementId), () -> new BatchAlreadyOpenedException(statementId));
-        if (preparedStatement.getSqlStatementContext().getSqlStatement() instanceof SelectStatement) {
-            ByteBuf batchBlr = packet.getBatchBlr();
-            validateMessageLength(FirebirdParseBatchBlr.parseForFraming(batchBlr, batchBlr.readableBytes()).getMessageLength());
-            FirebirdBatchRegistry.getInstance().registerRejectedBatchFormat(connectionId, statementId, batchBlr);
-            BatchParameters.validateWireParameters(packet.getBatchParametersBuffer());
+        SQLStatement sqlStatement = preparedStatement.getSqlStatementContext().getSqlStatement();
+        if (sqlStatement instanceof SelectStatement) {
+            preflightRejectedBatch(connectionId, statementId);
             throw new InvalidBatchStatementTypeException();
+        }
+        if (0 == sqlStatement.getParameterCount()) {
+            preflightRejectedBatch(connectionId, statementId);
+            throw new BatchParametersRequiredException(statementId);
         }
         ByteBuf batchBlr = packet.getBatchBlr();
         FirebirdParseBatchBlr messageFormat = FirebirdParseBatchBlr.parse(batchBlr, batchBlr.readableBytes());
@@ -91,6 +94,13 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
         FirebirdBatchStatementManager.getInstance().registerBatchStatement(
                 connectionId, statementId, messageFormat.getFields(), batchParameters.getBufferSize(), batchParameters.isRecordCounts(), batchParameters.isMultiError());
         return Collections.singleton(new FirebirdGenericResponsePacket().setHandle(statementId));
+    }
+    
+    private void preflightRejectedBatch(final int connectionId, final int statementId) {
+        ByteBuf batchBlr = packet.getBatchBlr();
+        validateMessageLength(FirebirdParseBatchBlr.parseForFraming(batchBlr, batchBlr.readableBytes()).getMessageLength());
+        FirebirdBatchRegistry.getInstance().registerRejectedBatchFormat(connectionId, statementId, batchBlr);
+        BatchParameters.validateWireParameters(packet.getBatchParametersBuffer());
     }
     
     private void validateMessageLength(final int expectedMessageLength) {

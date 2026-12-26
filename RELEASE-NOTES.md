@@ -21,6 +21,7 @@
 ### Bug Fixes
 
 1. Proxy: Reject Firebird batch creation for SELECT statements - [#40404](https://github.com/apache/shardingsphere/issues/40404)
+1. Proxy: Reject Firebird batch creation for statements without parameters - [#40406](https://github.com/apache/shardingsphere/issues/40406)
 1. Proxy: Return the original error instead of placeholder values when no backend connection can be obtained - [#40555](https://github.com/apache/shardingsphere/issues/40555)
 1. Infra: Avoid retaining transient multi-object lookup keys in `OrderedSPILoader` - [#38980](https://github.com/apache/shardingsphere/pull/38980)
 1. Infra: Fix invalid target selection after counter overflow in `RoundRobinLoadBalanceAlgorithm` - [#39339](https://github.com/apache/shardingsphere/pull/39339)

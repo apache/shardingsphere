@@ -157,6 +157,7 @@ class FirebirdBatchExecuteCommandExecutorTest {
         when(createPacket.getBatchMessageLength()).thenReturn(6L);
         when(createPacket.getBatchParametersBuffer()).thenReturn(Unpooled.EMPTY_BUFFER);
         when(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(STATEMENT_ID)).thenReturn(preparedStatement);
+        when(preparedStatement.getSqlStatementContext().getSqlStatement().getParameterCount()).thenReturn(1);
         FirebirdBatchRegistry.getInstance().registerConnection(CONNECTION_ID);
         try {
             new FirebirdBatchCreateCommandExecutor(createPacket, connectionSession).execute();
