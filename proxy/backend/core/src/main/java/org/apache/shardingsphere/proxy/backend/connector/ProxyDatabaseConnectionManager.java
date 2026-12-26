@@ -226,11 +226,11 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
     
     @SuppressWarnings("MagicConstant")
     private void replayTransactionOptions(final Connection connection) throws SQLException {
-        if (connectionSession.isReadOnly()) {
-            connection.setReadOnly(true);
-        }
         if (connectionSession.getIsolationLevel().isPresent()) {
             connection.setTransactionIsolation(TransactionUtils.getTransactionIsolationLevel(connectionSession.getIsolationLevel().get()));
+        }
+        if (connectionSession.isReadOnly()) {
+            connection.setReadOnly(true);
         }
     }
     
