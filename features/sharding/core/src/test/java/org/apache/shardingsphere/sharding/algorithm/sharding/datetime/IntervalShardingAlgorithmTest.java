@@ -44,6 +44,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.UnsupportedTemporalTypeException;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
@@ -51,6 +52,7 @@ import java.util.LinkedList;
 import java.util.Properties;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -321,6 +323,38 @@ class IntervalShardingAlgorithmTest {
         assertThat(actualAsMonthString.size(), is(4));
         Collection<String> actualAsString = shardingAlgorithmByMonth.doSharding(availableTablesForMonthDataSources, createShardingValue("2019-10-15 10:59:08", "2020-04-08 10:59:08"));
         assertThat(actualAsString.size(), is(7));
+    }
+    
+    @Test
+    void assertPreciseDoShardingWithLastMonth() {
+        IntervalShardingAlgorithm algorithm = createAlgorithm("MM", "01", "12", "MM", 1, "Months");
+        assertThat(algorithm.doSharding(Collections.singleton("t_order_12"), new PreciseShardingValue<>("t_order", "create_time", DATA_NODE_INFO, "12")), is("t_order_12"));
+    }
+    
+    @Test
+    void assertRangeDoShardingWithLastMonth() {
+        IntervalShardingAlgorithm algorithm = createAlgorithm("MM", "01", "12", "MM", 1, "Months");
+        Collection<String> actual = algorithm.doSharding(Arrays.asList("t_order_09", "t_order_10", "t_order_11", "t_order_12"), createShardingValue("10", "12"));
+        assertThat(actual, containsInAnyOrder("t_order_10", "t_order_11", "t_order_12"));
+    }
+    
+    @Test
+    void assertPreciseDoShardingWithLastMonthStep() {
+        IntervalShardingAlgorithm algorithm = createAlgorithm("MM", "01", "12", "MM", 3, "Months");
+        assertThat(algorithm.doSharding(Collections.singleton("t_order_10"), new PreciseShardingValue<>("t_order", "create_time", DATA_NODE_INFO, "10")), is("t_order_10"));
+    }
+    
+    @Test
+    void assertPreciseDoShardingWithLastHourOfDay() {
+        IntervalShardingAlgorithm algorithm = createAlgorithm("HH:mm:ss", "00:00:00", "23:59:59", "HH", 1, "Hours");
+        assertThat(algorithm.doSharding(Collections.singleton("t_order_23"), new PreciseShardingValue<>("t_order", "create_time", DATA_NODE_INFO, "23:30:00")), is("t_order_23"));
+    }
+    
+    @Test
+    void assertRangeDoShardingWithLastHourOfDay() {
+        IntervalShardingAlgorithm algorithm = createAlgorithm("HH:mm:ss", "00:00:00", "23:59:59", "HH", 1, "Hours");
+        Collection<String> actual = algorithm.doSharding(Arrays.asList("t_order_21", "t_order_22", "t_order_23"), createShardingValue("22:00:00", "23:59:59"));
+        assertThat(actual, containsInAnyOrder("t_order_22", "t_order_23"));
     }
     
     private IntervalShardingAlgorithm createAlgorithm(final String datetimePattern, final String datetimeLower,
