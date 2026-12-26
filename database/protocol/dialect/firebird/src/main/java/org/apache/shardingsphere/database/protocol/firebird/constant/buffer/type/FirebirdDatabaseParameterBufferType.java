@@ -141,7 +141,9 @@ public enum FirebirdDatabaseParameterBufferType implements FirebirdParameterBuff
     
     // Firebird 5 constants
     PARALLEL_WORKERS(100, FirebirdValueFormat.INT),
-    WORKER_ATTACH(101, FirebirdValueFormat.BOOLEAN);
+    WORKER_ATTACH(101, FirebirdValueFormat.BOOLEAN),
+    MAX_BLOB_CACHE_SIZE(103, FirebirdValueFormat.INT),
+    MAX_INLINE_BLOB_SIZE(104, FirebirdValueFormat.INT);
     
     private static final Map<Integer, FirebirdDatabaseParameterBufferType> FIREBIRD_DPB_TYPE_CACHE = new HashMap<>();
     
@@ -184,9 +186,11 @@ public enum FirebirdDatabaseParameterBufferType implements FirebirdParameterBuff
     /**
      * Creates parameter buffer of this type.
      *
+     * <p>Unknown DPB items are skipped when parsing the buffer.</p>
+     *
      * @return Firebird database parameter buffer
      */
     public static FirebirdParameterBuffer createBuffer() {
-        return new FirebirdParameterBuffer(FirebirdDatabaseParameterBufferType::valueOf, FirebirdDatabaseParameterBufferType::isTraditionalType);
+        return new FirebirdParameterBuffer(FIREBIRD_DPB_TYPE_CACHE::get, FirebirdDatabaseParameterBufferType::isTraditionalType);
     }
 }
