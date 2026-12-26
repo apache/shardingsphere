@@ -101,11 +101,29 @@ class FirebirdReturnColumnPacketTest {
         }
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("assertWriteTypeNullabilityArguments")
+    void assertWriteTypeNullability(final String name, final boolean nullable, final int expectedType) {
+        createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.TYPE), Types.INTEGER, null, false, null, nullable).write(payload);
+        verify(payload).writeInt4LE(expectedType);
+    }
+    
     private FirebirdReturnColumnPacket createPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int dataType, final Integer columnLength,
                                                     final boolean blobColumn, final Integer blobSubType) {
-        ShardingSphereColumn column = new ShardingSphereColumn("col", dataType, false, false, false, true, false, true);
+        return createPacket(requestedItems, dataType, columnLength, blobColumn, blobSubType, true);
+    }
+    
+    private FirebirdReturnColumnPacket createPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int dataType, final Integer columnLength,
+                                                    final boolean blobColumn, final Integer blobSubType, final boolean nullable) {
+        ShardingSphereColumn column = new ShardingSphereColumn("col", dataType, false, false, false, true, false, nullable);
         ShardingSphereTable table = new ShardingSphereTable("tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
         return new FirebirdReturnColumnPacket(requestedItems, 1, table, column, "t", "c", "o", columnLength, blobColumn, blobSubType);
+    }
+    
+    private static Stream<Arguments> assertWriteTypeNullabilityArguments() {
+        return Stream.of(
+                Arguments.of("nullable_column_sets_nullable_bit", true, FirebirdBinaryColumnType.LONG.getValue() + 1),
+                Arguments.of("not_null_column_keeps_plain_type", false, FirebirdBinaryColumnType.LONG.getValue()));
     }
     
     private static Stream<Arguments> assertWriteLengthArguments() {
