@@ -516,7 +516,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     @HighFrequencyInvocation
     private void processLiteralColumn(@Nullable final Object value, @Nullable final IdentifierValue columnAlias, final int dataType, final Collection<FirebirdReturnColumnPacket> describeColumns,
                                       final Collection<FirebirdSQLInfoPacketType> requestedItems, final int columnCount) {
-        ShardingSphereColumn column = new ShardingSphereColumn("CONSTANT", dataType, false, false, true, true, false, false);
+        ShardingSphereColumn column = new ShardingSphereColumn("CONSTANT", dataType, false, false, true, true, false, true);
         String columnAliasString = null == columnAlias ? column.getName() : columnAlias.getValue();
         String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
         Integer columnLength = value instanceof String ? getStringLiteralLength((String) value) : null;
@@ -531,7 +531,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     private void processCustomColumn(final String tableName, final String columnName, final IdentifierValue columnAlias, final int dataType,
                                      final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems, final int columnCount) {
         ShardingSphereTable table = new ShardingSphereTable(tableName, Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereColumn column = new ShardingSphereColumn(columnName, dataType, false, false, true, true, false, false);
+        ShardingSphereColumn column = new ShardingSphereColumn(columnName, dataType, false, false, true, true, false, true);
         processColumn(describeColumns, requestedItems, table, column, null, columnAlias, columnCount);
     }
     
