@@ -48,11 +48,14 @@ public final class FirebirdBlobWrite {
     @Getter
     private final boolean streamBlob;
     
-    private final @Nullable FirebirdBlobTransliteration transliteration;
+    @Nullable
+    private final FirebirdBlobTransliteration transliteration;
     
-    private final @Nullable CharsetDecoder decoder;
+    @Nullable
+    private final CharsetDecoder decoder;
     
-    private final @Nullable CharsetEncoder encoder;
+    @Nullable
+    private final CharsetEncoder encoder;
     
     private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
     
@@ -62,22 +65,25 @@ public final class FirebirdBlobWrite {
     private boolean closed;
     
     public FirebirdBlobWrite(final int blobHandle, final long blobId, final int transactionId, final boolean streamBlob,
-                             final @Nullable FirebirdBlobTransliteration transliteration) {
+                             @Nullable final FirebirdBlobTransliteration transliteration) {
         this.blobHandle = blobHandle;
         this.blobId = blobId;
         this.transactionId = transactionId;
         this.streamBlob = streamBlob;
         this.transliteration = transliteration;
-        decoder = null == transliteration ? null : transliteration.getSourceCharset().newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT);
-        encoder = null == transliteration ? null : transliteration.getTargetCharset().newEncoder()
-                .onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT);
+        decoder = null == transliteration ? null
+                : transliteration.getSourceCharset().newDecoder()
+                        .onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT);
+        encoder = null == transliteration ? null
+                : transliteration.getTargetCharset().newEncoder()
+                        .onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT);
     }
     
     /**
      * Append a BLOB data segment.
      *
      * @param segment BLOB data segment bytes
+     * @throws DatabaseProtocolException if the segment contains malformed bytes for the source character set
      */
     public void append(final byte[] segment) {
         if (null == transliteration || null == decoder || null == encoder) {
@@ -119,6 +125,8 @@ public final class FirebirdBlobWrite {
     
     /**
      * Mark this BLOB write as closed.
+     *
+     * @throws DatabaseProtocolException if the remaining bytes contain malformed data for the source character set
      */
     public void markClosed() {
         if (null != transliteration && null != decoder && 0 < pendingBytes.size()) {

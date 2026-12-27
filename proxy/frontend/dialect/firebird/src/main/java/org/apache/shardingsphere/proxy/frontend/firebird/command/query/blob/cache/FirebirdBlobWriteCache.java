@@ -104,7 +104,7 @@ public final class FirebirdBlobWriteCache {
      * @param transliteration character set transliteration or null
      */
     public void registerBlob(final int connectionId, final int blobHandle, final long blobId, final int transactionId, final boolean streamBlob,
-                             final @Nullable FirebirdBlobTransliteration transliteration) {
+                             @Nullable final FirebirdBlobTransliteration transliteration) {
         FirebirdBlobWrite write = new FirebirdBlobWrite(blobHandle, blobId, transactionId, streamBlob, transliteration);
         getHandleMap(connectionId).put(blobHandle, write);
         getIdMap(connectionId).put(blobId, write);
