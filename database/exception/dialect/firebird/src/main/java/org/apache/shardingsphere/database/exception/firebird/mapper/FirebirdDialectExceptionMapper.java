@@ -32,6 +32,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchParametersRequiredException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchTooBigException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.CannotUpdateOldBlobException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.CursorOpenException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.ExcessTransactionsException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchMessageFormatException;
@@ -91,6 +92,9 @@ public final class FirebirdDialectExceptionMapper implements SQLDialectException
         }
         if (sqlDialectException instanceof InvalidBatchMessageFormatException) {
             return toSQLException(FirebirdVendorError.SQLDA_ERROR);
+        }
+        if (sqlDialectException instanceof CursorOpenException) {
+            return toSQLException(FirebirdVendorError.CURSOR_OPEN);
         }
         if (sqlDialectException instanceof InvalidStatementHandleException) {
             return toSQLException(FirebirdVendorError.INVALID_STATEMENT_HANDLE);

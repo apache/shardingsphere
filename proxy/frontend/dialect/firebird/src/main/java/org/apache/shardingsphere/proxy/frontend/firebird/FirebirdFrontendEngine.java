@@ -19,6 +19,7 @@ package org.apache.shardingsphere.proxy.frontend.firebird;
 
 import lombok.Getter;
 import org.apache.shardingsphere.database.exception.core.exception.transaction.InTransactionException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.CursorOpenException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchStatementTypeException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidTransactionHandleException;
@@ -57,7 +58,7 @@ public final class FirebirdFrontendEngine implements DatabaseProtocolFrontendEng
     
     private boolean isRecoverableException(final Exception exception) {
         return exception instanceof InTransactionException || exception instanceof InvalidBatchStatementTypeException || exception instanceof InvalidBatchHandleException
-                || exception instanceof InvalidTransactionHandleException;
+                || exception instanceof InvalidTransactionHandleException || exception instanceof CursorOpenException;
     }
     
     @Override

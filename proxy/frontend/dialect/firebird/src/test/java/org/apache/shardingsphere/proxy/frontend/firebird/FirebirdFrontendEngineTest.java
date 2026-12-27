@@ -20,6 +20,7 @@ package org.apache.shardingsphere.proxy.frontend.firebird;
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.exception.core.exception.transaction.InTransactionException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.CursorOpenException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchStatementTypeException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidTransactionHandleException;
@@ -130,6 +131,7 @@ class FirebirdFrontendEngineTest {
                 Arguments.of(new InTransactionException()),
                 Arguments.of(new InvalidBatchStatementTypeException()),
                 Arguments.of(new InvalidBatchHandleException(1)),
-                Arguments.of(new InvalidTransactionHandleException(42)));
+                Arguments.of(new InvalidTransactionHandleException(42)),
+                Arguments.of(new CursorOpenException(1)));
     }
 }
