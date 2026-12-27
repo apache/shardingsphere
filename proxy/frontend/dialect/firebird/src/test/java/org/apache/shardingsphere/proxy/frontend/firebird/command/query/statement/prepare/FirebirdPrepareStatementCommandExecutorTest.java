@@ -62,6 +62,9 @@ import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.fetch.FirebirdFetchStatementCache;
 import org.apache.shardingsphere.sql.parser.engine.api.CacheOption;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.database.DropDatabaseStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.ReleaseSavepointStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.RollbackStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.SavepointStatement;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
 import org.firebirdsql.gds.ISCConstants;
@@ -171,6 +174,33 @@ class FirebirdPrepareStatementCommandExecutorTest {
         FirebirdServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1);
         assertThat(preparedStatement.getSql(), is("SELECT 1"));
         assertThat(preparedStatement.getSqlStatementContext(), isA(SelectStatementContext.class));
+    }
+    
+    @Test
+    void assertExecuteSavepoint() throws Exception {
+        when(packet.getSQL()).thenReturn("SAVEPOINT savepoint1");
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getType(), is(FirebirdSQLInfoReturnValue.SAVEPOINT));
+        SavepointStatement actualStatement = (SavepointStatement) connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1).getSqlStatementContext().getSqlStatement();
+        assertThat(actualStatement.getSavepointName(), is("savepoint1"));
+    }
+    
+    @Test
+    void assertExecuteRollbackToSavepoint() throws Exception {
+        when(packet.getSQL()).thenReturn("ROLLBACK TO SAVEPOINT savepoint1");
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getType(), is(FirebirdSQLInfoReturnValue.ROLLBACK));
+        RollbackStatement actualStatement = (RollbackStatement) connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1).getSqlStatementContext().getSqlStatement();
+        assertThat(actualStatement.getSavepointName().orElse(null), is("savepoint1"));
+    }
+    
+    @Test
+    void assertExecuteReleaseSavepoint() throws Exception {
+        when(packet.getSQL()).thenReturn("RELEASE SAVEPOINT savepoint1");
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getType(), is(FirebirdSQLInfoReturnValue.SAVEPOINT));
+        ReleaseSavepointStatement actualStatement = (ReleaseSavepointStatement) connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1).getSqlStatementContext().getSqlStatement();
+        assertThat(actualStatement.getSavepointName(), is("savepoint1"));
     }
     
     @Test

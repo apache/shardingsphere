@@ -89,6 +89,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.Se
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.BeginTransactionStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.CommitStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.ReleaseSavepointStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.RollbackStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.SavepointStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
@@ -211,7 +212,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         if (statement instanceof RollbackStatement) {
             return FirebirdSQLInfoReturnValue.ROLLBACK;
         }
-        if (statement instanceof SavepointStatement) {
+        if (statement instanceof SavepointStatement || statement instanceof ReleaseSavepointStatement) {
             return FirebirdSQLInfoReturnValue.SAVEPOINT;
         }
         return null;

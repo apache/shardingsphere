@@ -21,36 +21,37 @@ import Comments, FirebirdDDLStatement, FirebirdTCLStatement, FirebirdDCLStatemen
 
 execute
     : (select
-      | insert
-      | update
-      | delete
-      | createDatabase
-      | dropDatabase
-      | createTable
-      | alterTable
-      | dropTable
-      | createView
-      | dropView
-      | setTransaction
-      | commit
-      | rollback
-      | grant
-      | revoke
-      | createFunction
-      | createProcedure
-      | alterSequence
-      | createCollation
-      | createDomain
-      | alterDomain
-      | createRole
-      | dropRole
-      | savepoint
-      | createTrigger
-      | alterTrigger
-      | createSequence
-      | merge
-      | createUser
-      | executeStmt
-      | comment
-      ) SEMI_? EOF
+    | insert
+    | update
+    | delete
+    | createDatabase
+    | dropDatabase
+    | createTable
+    | alterTable
+    | dropTable
+    | createView
+    | dropView
+    | setTransaction
+    | commit
+    | rollback
+    | grant
+    | revoke
+    | createFunction
+    | createProcedure
+    | alterSequence
+    | createCollation
+    | createDomain
+    | alterDomain
+    | createRole
+    | dropRole
+    | savepoint
+    | releaseSavepoint
+    | createTrigger
+    | alterTrigger
+    | createSequence
+    | merge
+    | createUser
+    | executeStmt
+    | comment
+    ) SEMI_? EOF
     ;
