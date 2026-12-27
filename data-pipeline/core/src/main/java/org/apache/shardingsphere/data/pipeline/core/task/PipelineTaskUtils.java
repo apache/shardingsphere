@@ -80,7 +80,7 @@ public final class PipelineTaskUtils {
             throw new SQLWrapperException(new SQLException(ex));
         } catch (final ExecutionException ex) {
             if (ex.getCause() instanceof PipelineSQLException || ex.getCause() instanceof PipelineJobCancelingException) {
-                throw (PipelineSQLException) ex.getCause();
+                throw (RuntimeException) ex.getCause();
             }
             throw new SQLWrapperException(new SQLException(ex));
         }

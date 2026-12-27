@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.data.pipeline.core.consistencycheck.table.calculator;
 
 import ch.qos.logback.classic.spi.ThrowableProxy;
+import lombok.SneakyThrows;
 import org.apache.shardingsphere.data.pipeline.core.consistencycheck.result.TableInventoryCheckCalculatedResult;
 import org.apache.shardingsphere.data.pipeline.core.datasource.PipelineDataSource;
 import org.apache.shardingsphere.data.pipeline.core.exception.PipelineJobCancelingException;
@@ -48,14 +49,22 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReentrantLock;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -108,12 +117,44 @@ class CRC32TableInventoryCheckCalculatorTest {
         CRC32TableInventoryCheckCalculator calculator = new CRC32TableInventoryCheckCalculator();
         PreparedStatement preparedStatement = mock(PreparedStatement.class);
         when(connection.prepareStatement("SELECT CRC32(foo_col) FROM foo_tbl")).thenReturn(preparedStatement);
-        when(preparedStatement.executeQuery()).thenAnswer(invocation -> {
-            calculator.cancel();
-            throw new SQLException("Query execution was interrupted");
-        });
-        assertThrows(PipelineTableDataConsistencyCheckLoadingFailedException.class, () -> calculator.calculate(parameter));
-        verify(preparedStatement).cancel();
+        Lock connectionLock = new ReentrantLock();
+        CountDownLatch queryStarted = new CountDownLatch(1);
+        CountDownLatch queryCanceled = new CountDownLatch(1);
+        when(preparedStatement.executeQuery()).thenAnswer(invocation -> executeQueryUntilCanceled(connectionLock, queryStarted, queryCanceled));
+        lenient().when(preparedStatement.isClosed()).thenAnswer(invocation -> isClosedAfterQuery(connectionLock));
+        doAnswer(invocation -> {
+            queryCanceled.countDown();
+            return null;
+        }).when(preparedStatement).cancel();
+        CompletableFuture<Void> cancelFuture = CompletableFuture.runAsync(() -> cancelAfterQueryStarted(calculator, queryStarted));
+        Throwable actual = assertThrows(PipelineTableDataConsistencyCheckLoadingFailedException.class, () -> calculator.calculate(parameter)).getCause();
+        assertThat(actual.getMessage(), is("Query execution was interrupted"));
+        cancelFuture.join();
+    }
+    
+    private ResultSet executeQueryUntilCanceled(final Lock connectionLock, final CountDownLatch queryStarted, final CountDownLatch queryCanceled) throws InterruptedException, SQLException {
+        connectionLock.lock();
+        try {
+            queryStarted.countDown();
+            throw new SQLException(queryCanceled.await(5L, TimeUnit.SECONDS) ? "Query execution was interrupted" : "Query was not canceled");
+        } finally {
+            connectionLock.unlock();
+        }
+    }
+    
+    private boolean isClosedAfterQuery(final Lock connectionLock) {
+        connectionLock.lock();
+        try {
+            return false;
+        } finally {
+            connectionLock.unlock();
+        }
+    }
+    
+    @SneakyThrows(InterruptedException.class)
+    private void cancelAfterQueryStarted(final CRC32TableInventoryCheckCalculator calculator, final CountDownLatch queryStarted) {
+        assertTrue(queryStarted.await(5L, TimeUnit.SECONDS));
+        calculator.cancel();
     }
     
     @Test

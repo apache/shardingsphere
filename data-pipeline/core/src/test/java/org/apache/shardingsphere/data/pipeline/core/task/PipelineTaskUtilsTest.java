@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.data.pipeline.core.task;
 
+import org.apache.shardingsphere.data.pipeline.core.exception.PipelineJobCancelingException;
 import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.DumperCommonContext;
 import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.inventory.InventoryDumperContext;
 import org.apache.shardingsphere.data.pipeline.core.ingest.position.IngestPosition;
@@ -26,8 +27,12 @@ import org.apache.shardingsphere.data.pipeline.core.task.progress.IncrementalTas
 import org.apache.shardingsphere.data.pipeline.core.task.progress.IncrementalTaskProgress;
 import org.junit.jupiter.api.Test;
 
+import java.util.concurrent.CompletableFuture;
+
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.sameInstance;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -68,5 +73,13 @@ class PipelineTaskUtilsTest {
         JobItemIncrementalTasksProgress itemIncrementalTasksProgress = new JobItemIncrementalTasksProgress(incrementalTaskProgress);
         when(result.getIncremental()).thenReturn(itemIncrementalTasksProgress);
         return result;
+    }
+    
+    @Test
+    void assertWaitFutureWithPipelineJobCancelingException() {
+        CompletableFuture<Void> future = new CompletableFuture<>();
+        PipelineJobCancelingException expected = new PipelineJobCancelingException("foo_canceled");
+        future.completeExceptionally(expected);
+        assertThat(assertThrows(PipelineJobCancelingException.class, () -> PipelineTaskUtils.waitFuture(future)), sameInstance(expected));
     }
 }
