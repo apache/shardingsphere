@@ -877,20 +877,20 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
         String terminatedBy = null;
         String enclosedBy = null;
         String escapedBy = null;
-        boolean optionallyEnclosed = false;
+        boolean hasEnclosureModifier = false;
         for (SelectFieldsIntoContext each : ctx.selectFieldsInto()) {
             if (null != each.TERMINATED()) {
                 terminatedBy = SQLUtils.getExactlyValue(each.string_().getText());
             }
             if (null != each.ENCLOSED()) {
                 enclosedBy = SQLUtils.getExactlyValue(each.string_().getText());
-                optionallyEnclosed = null != each.OPTIONALLY();
+                hasEnclosureModifier = null != each.OPTIONALLY();
             }
             if (null != each.ESCAPED()) {
                 escapedBy = SQLUtils.getExactlyValue(each.string_().getText());
             }
         }
-        return new OutfileColumnsSegment(startIndex, stopIndex, terminatedBy, enclosedBy, escapedBy, optionallyEnclosed);
+        return new OutfileColumnsSegment(startIndex, stopIndex, terminatedBy, enclosedBy, escapedBy, hasEnclosureModifier);
     }
     
     private OutfileLinesSegment createOutfileLinesSegment(final SelectIntoExpressionContext ctx) {

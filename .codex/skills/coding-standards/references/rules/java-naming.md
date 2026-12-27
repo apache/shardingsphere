@@ -17,7 +17,7 @@
 
 # Java Naming Rules
 
-Apply these rules to fields, local variables, method and constructor parameters, and lambda parameters in Java source governed by this Skill.
+Apply these rules to fields, local variables, and parameters of methods, constructors, lambdas, and `catch` clauses in Java source governed by this Skill.
 
 ## Identifier Components
 
@@ -59,6 +59,14 @@ return result;
 - Name the element variable of an enhanced `for` loop `each`.
 - Name the element variable `entry` instead when its declared type is `Map.Entry`.
 - Do not apply the `each` or `entry` rule to the initializer, condition, update expression, index, or counter of a traditional `for` loop.
+
+## Catch Parameters
+
+- Before reporting or renaming a `catch` parameter, check the entire block for references to that parameter.
+- Use `ex` only when the block references the parameter.
+  Returning a fallback, retrying an operation, or restoring the interrupt flag does not by itself use the exception.
+- For an unused parameter, prefer `ignored` and preserve an existing `ignore`.
+  Check enclosing scopes for name conflicts and preserve distinct names such as `ignoredToo` in nested blocks.
 
 ## Lambda Parameters
 
