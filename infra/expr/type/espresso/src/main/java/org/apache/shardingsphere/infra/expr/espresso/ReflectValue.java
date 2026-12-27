@@ -27,7 +27,7 @@ import java.util.stream.Stream;
  * Avoid using JDK21 bytecode during compilation. Refer to `org.graalvm.polyglot.Value`.
  */
 @RequiredArgsConstructor
-public class ReflectValue {
+public final class ReflectValue {
     
     private static final String VALUE_CLASS_NAME = "org.graalvm.polyglot.Value";
     

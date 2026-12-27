@@ -478,7 +478,7 @@ public final class ColumnSegmentBinder {
     
     @RequiredArgsConstructor
     @Getter
-    private static class ColumnSegmentInfo {
+    private static final class ColumnSegmentInfo {
         
         private final ColumnSegment inputColumnSegment;
         

@@ -33,7 +33,7 @@ import java.util.Collection;
 @RequiredArgsConstructor
 @Getter
 @Setter
-public class WindowItemSegment implements SQLSegment {
+public final class WindowItemSegment implements SQLSegment {
     
     private final int startIndex;
     

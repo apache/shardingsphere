@@ -200,7 +200,7 @@ public final class SingleRuleConfigurationDecorator implements RuleConfiguration
     
     @RequiredArgsConstructor
     @Getter
-    private static class DataNodeClassification {
+    private static final class DataNodeClassification {
         
         private final Collection<String> expandDataSources;
         

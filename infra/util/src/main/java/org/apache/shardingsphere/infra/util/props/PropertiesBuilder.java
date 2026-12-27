@@ -51,7 +51,7 @@ public final class PropertiesBuilder {
      * Property.
      */
     @RequiredArgsConstructor
-    public static class Property {
+    public static final class Property {
         
         private final String key;
         

@@ -138,7 +138,7 @@ public final class DataRecord extends Record {
      */
     @RequiredArgsConstructor
     @EqualsAndHashCode
-    public static class Key {
+    public static final class Key {
         
         private final String tableName;
         

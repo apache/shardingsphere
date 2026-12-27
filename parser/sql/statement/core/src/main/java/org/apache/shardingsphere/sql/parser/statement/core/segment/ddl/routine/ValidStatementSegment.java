@@ -39,7 +39,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 @Getter
 @Setter
-public class ValidStatementSegment implements SQLSegment {
+public final class ValidStatementSegment implements SQLSegment {
     
     private final int startIndex;
     

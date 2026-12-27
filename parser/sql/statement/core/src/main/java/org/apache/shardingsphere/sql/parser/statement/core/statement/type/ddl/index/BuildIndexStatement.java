@@ -53,7 +53,7 @@ public final class BuildIndexStatement extends DDLStatement {
         attributes = new SQLStatementAttributes(new TableSQLStatementAttribute(table), new BuildIndexIndexSQLStatementAttribute());
     }
     
-    private class BuildIndexIndexSQLStatementAttribute implements IndexSQLStatementAttribute {
+    private final class BuildIndexIndexSQLStatementAttribute implements IndexSQLStatementAttribute {
         
         @Override
         public Collection<IndexSegment> getIndexes() {

@@ -43,7 +43,7 @@ import java.util.stream.LongStream;
 /**
  * Interval inline expression parser.
  */
-public class IntervalInlineExpressionParser implements InlineExpressionParser {
+public final class IntervalInlineExpressionParser implements InlineExpressionParser {
     
     /**
      * Abbreviation for prefix.
