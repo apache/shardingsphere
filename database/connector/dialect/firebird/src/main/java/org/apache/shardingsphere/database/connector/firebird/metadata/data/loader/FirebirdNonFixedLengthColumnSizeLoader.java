@@ -42,7 +42,7 @@ final class FirebirdNonFixedLengthColumnSizeLoader {
     
     private static final Collection<Integer> COLUMN_SIZE_TYPES = new HashSet<>(Arrays.asList(
             Types.CHAR, Types.NCHAR, Types.VARCHAR, Types.NVARCHAR, Types.LONGVARCHAR, Types.LONGNVARCHAR, Types.BINARY, Types.VARBINARY, Types.LONGVARBINARY, JaybirdTypeCodes.DECFLOAT));
-
+    
     private final MetaDataLoaderMaterial material;
     
     Map<String, Map<String, Integer>> load() throws SQLException {
