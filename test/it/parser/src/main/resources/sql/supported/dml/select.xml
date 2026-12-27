@@ -728,4 +728,9 @@
     <sql-case id="select_mysql_window_range_bound_parameters" value="SELECT FIRST_VALUE(id) OVER (ORDER BY id RANGE BETWEEN ? PRECEDING AND ? FOLLOWING) FROM t_order WHERE id &gt; ?" db-types="MySQL" case-types="Placeholder" />
     <sql-case id="select_mysql_window_rows_literal_bounds" value="SELECT FIRST_VALUE(id) OVER (ORDER BY id ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING) FROM t_order WHERE id &gt; ?" db-types="MySQL" case-types="Placeholder" />
     <sql-case id="select_mysql_named_window_frame_parameters" value="SELECT FIRST_VALUE(id) OVER foo_window FROM t_order WHERE id &gt; ? WINDOW foo_window AS (ORDER BY id ROWS BETWEEN ? PRECEDING AND ? FOLLOWING)" db-types="MySQL" case-types="Placeholder" />
+    <sql-case id="select_plan_natural_firebird" value="SELECT * FROM t_order PLAN (t_order NATURAL)" db-types="Firebird" />
+    <sql-case id="select_plan_join_index_firebird" value="SELECT * FROM t_order PLAN JOIN (t_order INDEX (idx_order_id))" db-types="Firebird" />
+    <sql-case id="select_plan_sort_order_firebird" value="SELECT * FROM t_order PLAN SORT (t_order ORDER idx_order_id)" db-types="Firebird" />
+    <sql-case id="select_plan_with_order_by_firebird" value="SELECT * FROM t_order PLAN (t_order NATURAL) ORDER BY order_id" db-types="Firebird" />
+    <sql-case id="select_unreserved_sort_column_firebird" value="SELECT sort, hash FROM t_order" db-types="Firebird" />
 </sql-cases>

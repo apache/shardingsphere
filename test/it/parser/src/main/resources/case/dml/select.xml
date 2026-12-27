@@ -18389,4 +18389,48 @@
             </window-item>
         </window>
     </select>
+    <select sql-case-id="select_plan_natural_firebird">
+        <projections start-index="7" stop-index="7">
+            <shorthand-projection start-index="7" stop-index="7" />
+        </projections>
+        <from>
+            <simple-table name="t_order" start-index="14" stop-index="20" />
+        </from>
+    </select>
+    <select sql-case-id="select_plan_join_index_firebird">
+        <projections start-index="7" stop-index="7">
+            <shorthand-projection start-index="7" stop-index="7" />
+        </projections>
+        <from>
+            <simple-table name="t_order" start-index="14" stop-index="20" />
+        </from>
+    </select>
+    <select sql-case-id="select_plan_sort_order_firebird">
+        <projections start-index="7" stop-index="7">
+            <shorthand-projection start-index="7" stop-index="7" />
+        </projections>
+        <from>
+            <simple-table name="t_order" start-index="14" stop-index="20" />
+        </from>
+    </select>
+    <select sql-case-id="select_plan_with_order_by_firebird">
+        <projections start-index="7" stop-index="7">
+            <shorthand-projection start-index="7" stop-index="7" />
+        </projections>
+        <from>
+            <simple-table name="t_order" start-index="14" stop-index="20" />
+        </from>
+        <order-by>
+            <column-item name="order_id" start-index="54" stop-index="61" />
+        </order-by>
+    </select>
+    <select sql-case-id="select_unreserved_sort_column_firebird">
+        <projections start-index="7" stop-index="16">
+            <column-projection name="sort" start-index="7" stop-index="10" />
+            <column-projection name="hash" start-index="13" stop-index="16" />
+        </projections>
+        <from>
+            <simple-table name="t_order" start-index="23" stop-index="29" />
+        </from>
+    </select>
 </sql-parser-test-cases>

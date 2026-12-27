@@ -3344,4 +3344,30 @@
             </expr>
         </where>
     </update>
+    <update sql-case-id="update_plan_natural_firebird">
+        <table start-index="7" stop-index="13">
+            <simple-table name="t_order" start-index="7" stop-index="13" />
+        </table>
+        <set start-index="15" stop-index="31">
+            <assignment start-index="19" stop-index="31">
+                <column name="status" start-index="19" stop-index="24" />
+                <assignment-value>
+                    <literal-expression value="ok" start-index="28" stop-index="31" />
+                </assignment-value>
+            </assignment>
+        </set>
+        <where start-index="33" stop-index="50">
+            <expr>
+                <binary-operation-expression start-index="39" stop-index="50">
+                    <left>
+                        <column name="order_id" start-index="39" stop-index="46" />
+                    </left>
+                    <operator>=</operator>
+                    <right>
+                        <literal-expression value="1" start-index="50" stop-index="50" />
+                    </right>
+                </binary-operation-expression>
+            </expr>
+        </where>
+    </update>
 </sql-parser-test-cases>
