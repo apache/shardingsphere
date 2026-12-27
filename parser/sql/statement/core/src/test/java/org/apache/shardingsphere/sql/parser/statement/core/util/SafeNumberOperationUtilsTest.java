@@ -20,11 +20,16 @@ package org.apache.shardingsphere.sql.parser.statement.core.util;
 import com.google.common.collect.BoundType;
 import com.google.common.collect.Range;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -219,6 +224,26 @@ class SafeNumberOperationUtilsTest {
         assertTrue(SafeNumberOperationUtils.safeCollectionEquals(sources, targets));
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("notSafeCollectionEqualsArguments")
+    void assertNotSafeCollectionEquals(final String name, final Comparable<?> source, final Comparable<?> target) {
+        assertFalse(SafeNumberOperationUtils.safeCollectionEquals(Collections.singletonList(source), Collections.singletonList(target)));
+    }
+    
+    private static Stream<Arguments> notSafeCollectionEqualsArguments() {
+        return Stream.of(
+                Arguments.of("string exceeding integer range", 1, "2147483649"),
+                Arguments.of("non-numeric string", 1, "US"),
+                Arguments.of("integer not representable as float", 16777216F, 16777217),
+                Arguments.of("NaN", Float.NaN, 1),
+                Arguments.of("null", 1, null));
+    }
+    
+    @Test
+    void assertNotSafeCollectionEqualsForDifferentSize() {
+        assertFalse(SafeNumberOperationUtils.safeCollectionEquals(Arrays.asList(1, 2), Collections.singletonList(1L)));
+    }
+    
     @Test
     void assertSafeRangeEqualsForInteger() {
         assertTrue(SafeNumberOperationUtils.safeRangeEquals(Range.greaterThan(1), Range.greaterThan(1L)));
@@ -247,5 +272,12 @@ class SafeNumberOperationUtilsTest {
     @Test
     void assertSafeRangeEqualsForBigDecimal() {
         assertTrue(SafeNumberOperationUtils.safeRangeEquals(Range.greaterThan(BigDecimal.valueOf(1.1)), Range.greaterThan(1.1F)));
+    }
+    
+    @Test
+    void assertNotSafeRangeEquals() {
+        assertFalse(SafeNumberOperationUtils.safeRangeEquals(Range.greaterThan(1), Range.atLeast(1L)));
+        assertFalse(SafeNumberOperationUtils.safeRangeEquals(Range.greaterThan(1), Range.lessThan(1L)));
+        assertFalse(SafeNumberOperationUtils.safeRangeEquals(Range.closed(1, 16777217), Range.closed(1F, 16777216F)));
     }
 }

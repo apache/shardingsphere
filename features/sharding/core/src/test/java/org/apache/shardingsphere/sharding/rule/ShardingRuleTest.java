@@ -678,6 +678,36 @@ class ShardingRuleTest {
     }
     
     @Test
+    void assertIsSameStrategyShardingColumn() {
+        ShardingRule shardingRule = createMaximumShardingRule();
+        assertTrue(shardingRule.isSameStrategyShardingColumn("logic_table", "user_id", "sub_logic_table", "user_id"));
+        assertTrue(shardingRule.isSameStrategyShardingColumn("logic_table", "order_id", "sub_logic_table", "order_id"));
+        assertFalse(shardingRule.isSameStrategyShardingColumn("logic_table", "user_id", "sub_logic_table", "order_id"));
+    }
+    
+    @Test
+    void assertIsSameStrategyShardingColumnWithDifferentColumnNames() {
+        ShardingRuleConfiguration shardingRuleConfig = new ShardingRuleConfiguration();
+        shardingRuleConfig.getTables().add(createTableRuleConfiguration("LOGIC_TABLE", "ds_${0..1}.table_${0..2}"));
+        ShardingTableRuleConfiguration subTableRuleConfig = new ShardingTableRuleConfiguration("SUB_LOGIC_TABLE", "ds_${0..1}.sub_table_${0..2}");
+        subTableRuleConfig.setDatabaseShardingStrategy(new StandardShardingStrategyConfiguration("sub_user_id", "database_inline"));
+        subTableRuleConfig.setTableShardingStrategy(new StandardShardingStrategyConfiguration("sub_order_id", "table_inline"));
+        shardingRuleConfig.getTables().add(subTableRuleConfig);
+        ShardingRule shardingRule = new ShardingRule(shardingRuleConfig, createDataSources(), mock(ComputeNodeInstanceContext.class), Collections.emptyList());
+        assertTrue(shardingRule.isSameStrategyShardingColumn("LOGIC_TABLE", "user_id", "SUB_LOGIC_TABLE", "sub_user_id"));
+        assertFalse(shardingRule.isSameStrategyShardingColumn("LOGIC_TABLE", "user_id", "SUB_LOGIC_TABLE", "sub_order_id"));
+    }
+    
+    @Test
+    void assertIsSameStrategyShardingColumnWithComplexShardingStrategy() {
+        ShardingRuleConfiguration shardingRuleConfig = new ShardingRuleConfiguration();
+        shardingRuleConfig.getTables().add(createTableRuleConfigWithComplexStrategies());
+        ShardingRule shardingRule = new ShardingRule(shardingRuleConfig, createDataSources(), mock(ComputeNodeInstanceContext.class), Collections.emptyList());
+        assertTrue(shardingRule.isSameStrategyShardingColumn("LOGIC_TABLE", "column1", "LOGIC_TABLE", "COLUMN1"));
+        assertFalse(shardingRule.isSameStrategyShardingColumn("LOGIC_TABLE", "column1", "LOGIC_TABLE", "column2"));
+    }
+    
+    @Test
     void assertIsAllBindingTableWithUpdateStatementContext() {
         SQLStatementContext sqlStatementContext = mock(UpdateStatementContext.class);
         assertTrue(createMaximumShardingRule().isBindingTablesUseShardingColumnsJoin(sqlStatementContext, Arrays.asList("logic_Table", "sub_Logic_Table")));

@@ -41,8 +41,10 @@ import org.apache.shardingsphere.sharding.merge.dql.orderby.OrderByStreamMergedR
 import org.apache.shardingsphere.sharding.merge.dql.pagination.LimitDecoratorMergedResult;
 import org.apache.shardingsphere.sharding.merge.dql.pagination.TopAndRowNumberDecoratorMergedResult;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.AggregationType;
+import org.apache.shardingsphere.sql.parser.statement.core.enums.CombineType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.OrderDirection;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.combine.CombineSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubquerySegment;
@@ -404,6 +406,34 @@ class ShardingDQLResultMergerTest {
                                                      final List<Object> expectedValues) throws SQLException {
         ExpressionProjectionSegment projection = new ExpressionProjectionSegment(0, 0, "col1 + 1");
         assertThat(getMergedDistinctRowValues(databaseTypeName, projection, firstShardValues, secondShardValues), is(expectedValues));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("mergeUnionArguments")
+    void assertMergeUnion(final String name, final CombineType combineType, final OrderBySegment orderBy, final List<Object> expectedValues) throws SQLException {
+        ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
+        projectionsSegment.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("col1"))));
+        SelectStatement branch = withProjections(buildSelectStatement(mysqlDatabaseType), projectionsSegment);
+        CombineSegment combine = new CombineSegment(0, 0, new SubquerySegment(0, 0, branch, ""), combineType, new SubquerySegment(0, 0, branch, ""));
+        SelectStatement selectStatement = SelectStatement.builder()
+                .databaseType(mysqlDatabaseType).projections(projectionsSegment).from(branch.getFrom().orElse(null)).orderBy(orderBy).combine(combine).build();
+        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        List<QueryResult> queryResults = Arrays.asList(createSingleColumnQueryResult(Arrays.asList(10, null)), createSingleColumnQueryResult(Arrays.asList(20, 10, null)));
+        MergedResult mergedResult = new ShardingDQLResultMerger(mysqlDatabaseType).merge(queryResults, selectStatementContext, createDatabase(), mock(ConnectionContext.class));
+        List<Object> actual = new LinkedList<>();
+        while (mergedResult.next()) {
+            actual.add(mergedResult.getValue(1, Object.class));
+        }
+        assertThat(actual, is(expectedValues));
+    }
+    
+    private static Stream<Arguments> mergeUnionArguments() {
+        OrderBySegment orderBy = new OrderBySegment(0, 0, Collections.singleton(new IndexOrderByItemSegment(0, 0, 1, OrderDirection.DESC, NullsOrderType.LAST)));
+        return Stream.of(
+                Arguments.of("UNION removes duplicate rows across shards", CombineType.UNION, null, Arrays.asList(10, null, 20)),
+                Arguments.of("UNION with ORDER BY keeps order", CombineType.UNION, orderBy, Arrays.asList(20, 10, null)),
+                Arguments.of("UNION ALL keeps duplicate rows", CombineType.UNION_ALL, null, Arrays.asList(10, null, 20, 10, null)));
     }
     
     @Test

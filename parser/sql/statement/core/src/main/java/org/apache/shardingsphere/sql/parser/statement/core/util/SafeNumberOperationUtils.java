@@ -24,9 +24,9 @@ import lombok.SneakyThrows;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -109,13 +109,16 @@ public final class SafeNumberOperationUtils {
      * @return whether the source range and target range are same
      */
     public static boolean safeRangeEquals(final Range<Comparable<?>> sourceRange, final Range<Comparable<?>> targetRange) {
-        Class<?> clazz = getRangeTargetNumericType(sourceRange, targetRange);
-        if (null == clazz) {
-            return sourceRange.equals(targetRange);
+        if (sourceRange.equals(targetRange)) {
+            return true;
         }
-        Range<Comparable<?>> newSourceRange = createTargetNumericTypeRange(sourceRange, clazz);
-        Range<Comparable<?>> newTargetRange = createTargetNumericTypeRange(targetRange, clazz);
-        return newSourceRange.equals(newTargetRange);
+        if (sourceRange.hasLowerBound() != targetRange.hasLowerBound() || sourceRange.hasUpperBound() != targetRange.hasUpperBound()) {
+            return false;
+        }
+        if (sourceRange.hasLowerBound() && (sourceRange.lowerBoundType() != targetRange.lowerBoundType() || !safeEquals(sourceRange.lowerEndpoint(), targetRange.lowerEndpoint()))) {
+            return false;
+        }
+        return !sourceRange.hasUpperBound() || sourceRange.upperBoundType() == targetRange.upperBoundType() && safeEquals(sourceRange.upperEndpoint(), targetRange.upperEndpoint());
     }
     
     /**
@@ -126,15 +129,35 @@ public final class SafeNumberOperationUtils {
      * @return whether the element in source collection and target collection are all same
      */
     public static boolean safeCollectionEquals(final Collection<Comparable<?>> sources, final Collection<Comparable<?>> targets) {
-        List<Comparable<?>> all = new ArrayList<>(sources);
-        all.addAll(targets);
-        Optional<Class<?>> clazz = getTargetNumericType(all);
-        if (!clazz.isPresent()) {
-            return sources.equals(targets);
+        if (sources.equals(targets)) {
+            return true;
         }
-        List<Comparable<?>> sourceClasses = sources.stream().map(each -> parseNumberByClazz(each.toString(), clazz.get())).collect(Collectors.toList());
-        List<Comparable<?>> targetClasses = targets.stream().map(each -> parseNumberByClazz(each.toString(), clazz.get())).collect(Collectors.toList());
-        return sourceClasses.equals(targetClasses);
+        if (sources.size() != targets.size()) {
+            return false;
+        }
+        Iterator<Comparable<?>> targetIterator = targets.iterator();
+        for (Comparable<?> each : sources) {
+            if (!safeEquals(each, targetIterator.next())) {
+                return false;
+            }
+        }
+        return true;
+    }
+    
+    private static boolean safeEquals(final Comparable<?> source, final Comparable<?> target) {
+        if (Objects.equals(source, target)) {
+            return true;
+        }
+        if (null == source || null == target || source.getClass() == target.getClass() || !(source instanceof Number) && !(target instanceof Number)) {
+            return false;
+        }
+        try {
+            BigDecimal sourceNumber = new BigDecimal(source.toString());
+            BigDecimal targetNumber = new BigDecimal(target.toString());
+            return source instanceof BigDecimal || target instanceof BigDecimal ? sourceNumber.equals(targetNumber) : 0 == sourceNumber.compareTo(targetNumber);
+        } catch (final NumberFormatException ignored) {
+            return false;
+        }
     }
     
     private static Class<?> getRangeTargetNumericType(final Range<Comparable<?>> sourceRange, final Range<Comparable<?>> targetRange) {

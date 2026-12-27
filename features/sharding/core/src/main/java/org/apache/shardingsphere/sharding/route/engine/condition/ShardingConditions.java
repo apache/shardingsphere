@@ -19,6 +19,7 @@ package org.apache.shardingsphere.sharding.route.engine.condition;
 
 import lombok.Getter;
 import lombok.ToString;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.InsertStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
@@ -85,6 +86,7 @@ public final class ShardingConditions {
     /**
      * Merge sharding conditions.
      */
+    @HighFrequencyInvocation
     public void merge() {
         if (conditions.size() > 1) {
             Collection<ShardingCondition> result = new LinkedList<>();
@@ -168,18 +170,59 @@ public final class ShardingConditions {
         if (shardingCondition1.getValues().size() != shardingCondition2.getValues().size()) {
             return false;
         }
-        for (int i = 0; i < shardingCondition1.getValues().size(); i++) {
-            ShardingConditionValue shardingValue1 = shardingCondition1.getValues().get(i);
-            ShardingConditionValue shardingValue2 = shardingCondition2.getValues().get(i);
-            if (!isSameShardingConditionValue(shardingRule, shardingValue1, shardingValue2)) {
+        return containsAllShardingValues(shardingRule, shardingCondition1.getValues(), shardingCondition2.getValues())
+                && containsAllShardingValues(shardingRule, shardingCondition2.getValues(), shardingCondition1.getValues());
+    }
+    
+    private boolean containsAllShardingValues(final ShardingRule shardingRule, final Collection<ShardingConditionValue> shardingValues, final Collection<ShardingConditionValue> otherShardingValues) {
+        for (ShardingConditionValue each : otherShardingValues) {
+            if (!containsShardingValue(shardingRule, shardingValues, each)) {
                 return false;
             }
         }
         return true;
     }
     
-    private boolean isSameShardingCondition(final ShardingConditionValue shardingValue1, final ShardingConditionValue shardingValue2) {
+    private boolean containsShardingValue(final ShardingRule shardingRule, final Collection<ShardingConditionValue> shardingValues, final ShardingConditionValue otherShardingValue) {
+        for (ShardingConditionValue each : shardingValues) {
+            if (isSameTableColumn(each, otherShardingValue)) {
+                return isSameShardingValue(each, otherShardingValue);
+            }
+        }
+        boolean result = false;
+        for (ShardingConditionValue each : shardingValues) {
+            if (!isBindingShardingColumn(shardingRule, each, otherShardingValue)) {
+                continue;
+            }
+            if (!isSameShardingValue(each, otherShardingValue)) {
+                return false;
+            }
+            result = true;
+        }
+        return result;
+    }
+    
+    private boolean isSameTableColumn(final ShardingConditionValue shardingValue1, final ShardingConditionValue shardingValue2) {
         return shardingValue1.getTableName().equals(shardingValue2.getTableName()) && shardingValue1.getColumnName().equals(shardingValue2.getColumnName());
+    }
+    
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private boolean isSameShardingValue(final ShardingConditionValue shardingConditionValue1, final ShardingConditionValue shardingConditionValue2) {
+        if (shardingConditionValue1 instanceof ListShardingConditionValue && shardingConditionValue2 instanceof ListShardingConditionValue) {
+            return SafeNumberOperationUtils.safeCollectionEquals(
+                    ((ListShardingConditionValue) shardingConditionValue1).getValues(), ((ListShardingConditionValue) shardingConditionValue2).getValues());
+        }
+        if (shardingConditionValue1 instanceof RangeShardingConditionValue && shardingConditionValue2 instanceof RangeShardingConditionValue) {
+            return SafeNumberOperationUtils.safeRangeEquals(
+                    ((RangeShardingConditionValue) shardingConditionValue1).getValueRange(), ((RangeShardingConditionValue) shardingConditionValue2).getValueRange());
+        }
+        return false;
+    }
+    
+    private boolean isBindingShardingColumn(final ShardingRule shardingRule, final ShardingConditionValue shardingValue1, final ShardingConditionValue shardingValue2) {
+        Optional<BindingTableRule> bindingRule = shardingRule.findBindingTableRule(shardingValue1.getTableName());
+        return bindingRule.isPresent() && !shardingValue1.getTableName().equals(shardingValue2.getTableName()) && bindingRule.get().hasLogicTable(shardingValue2.getTableName())
+                && shardingRule.isSameStrategyShardingColumn(shardingValue1.getTableName(), shardingValue1.getColumnName(), shardingValue2.getTableName(), shardingValue2.getColumnName());
     }
     
     private Collection<String> findHintStrategyTables(final SQLStatementContext sqlStatementContext) {
@@ -199,28 +242,5 @@ public final class ShardingConditions {
             }
         }
         return result;
-    }
-    
-    private boolean isSameShardingConditionValue(final ShardingRule shardingRule, final ShardingConditionValue shardingValue1, final ShardingConditionValue shardingValue2) {
-        return (isSameShardingCondition(shardingValue1, shardingValue2) || isBindingTable(shardingRule, shardingValue1, shardingValue2))
-                && isSameShardingValue(shardingValue1, shardingValue2);
-    }
-    
-    private boolean isBindingTable(final ShardingRule shardingRule, final ShardingConditionValue shardingValue1, final ShardingConditionValue shardingValue2) {
-        Optional<BindingTableRule> bindingRule = shardingRule.findBindingTableRule(shardingValue1.getTableName());
-        return bindingRule.isPresent() && !shardingValue1.getTableName().equals(shardingValue2.getTableName()) && bindingRule.get().hasLogicTable(shardingValue2.getTableName());
-    }
-    
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    private boolean isSameShardingValue(final ShardingConditionValue shardingConditionValue1, final ShardingConditionValue shardingConditionValue2) {
-        if (shardingConditionValue1 instanceof ListShardingConditionValue && shardingConditionValue2 instanceof ListShardingConditionValue) {
-            return SafeNumberOperationUtils.safeCollectionEquals(
-                    ((ListShardingConditionValue) shardingConditionValue1).getValues(), ((ListShardingConditionValue) shardingConditionValue2).getValues());
-        }
-        if (shardingConditionValue1 instanceof RangeShardingConditionValue && shardingConditionValue2 instanceof RangeShardingConditionValue) {
-            return SafeNumberOperationUtils.safeRangeEquals(
-                    ((RangeShardingConditionValue) shardingConditionValue1).getValueRange(), ((RangeShardingConditionValue) shardingConditionValue2).getValueRange());
-        }
-        return false;
     }
 }

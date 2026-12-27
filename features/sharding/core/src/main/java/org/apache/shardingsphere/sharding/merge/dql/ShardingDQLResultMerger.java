@@ -37,11 +37,14 @@ import org.apache.shardingsphere.infra.merge.result.impl.stream.IteratorStreamMe
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereSchema;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
+import org.apache.shardingsphere.sharding.merge.dql.combine.UnionDecoratorMergedResult;
 import org.apache.shardingsphere.sharding.merge.dql.groupby.GroupByMemoryMergedResult;
 import org.apache.shardingsphere.sharding.merge.dql.groupby.GroupByStreamMergedResult;
 import org.apache.shardingsphere.sharding.merge.dql.orderby.OrderByStreamMergedResult;
 import org.apache.shardingsphere.sharding.merge.dql.pagination.builder.PaginationDecoratorMergedResultBuilder;
+import org.apache.shardingsphere.sql.parser.statement.core.enums.CombineType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.OrderDirection;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.combine.CombineSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.IndexOrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.util.SQLUtils;
 
@@ -68,7 +71,7 @@ public final class ShardingDQLResultMerger implements ResultMerger {
         Map<String, Integer> columnLabelIndexMap = getColumnLabelIndexMap(queryResults.get(0), selectStatementContext);
         selectStatementContext.setIndexes(columnLabelIndexMap);
         MergedResult mergedResult = build(queryResults, selectStatementContext, columnLabelIndexMap, database);
-        return decorate(queryResults, selectStatementContext, mergedResult);
+        return decorate(queryResults, selectStatementContext, isNeedProcessUnion(selectStatementContext) ? new UnionDecoratorMergedResult(mergedResult, queryResults.get(0)) : mergedResult);
     }
     
     private boolean isNeedAggregateRewrite(final SQLStatementContext sqlStatementContext) {
@@ -138,6 +141,11 @@ public final class ShardingDQLResultMerger implements ResultMerger {
     
     private boolean isNeedProcessOrderBy(final SelectStatementContext selectStatementContext) {
         return !selectStatementContext.getOrderByContext().getItems().isEmpty();
+    }
+    
+    private boolean isNeedProcessUnion(final SelectStatementContext selectStatementContext) {
+        Optional<CombineSegment> combine = selectStatementContext.getSqlStatement().getCombine();
+        return combine.isPresent() && CombineType.UNION == combine.get().getCombineType();
     }
     
     private MergedResult decorate(final List<QueryResult> queryResults, final SelectStatementContext selectStatementContext, final MergedResult mergedResult) throws SQLException {
