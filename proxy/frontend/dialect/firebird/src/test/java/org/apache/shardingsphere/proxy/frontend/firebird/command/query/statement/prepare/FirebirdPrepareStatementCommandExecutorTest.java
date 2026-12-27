@@ -199,7 +199,8 @@ class FirebirdPrepareStatementCommandExecutorTest {
         when(packet.getSQL()).thenReturn("RELEASE SAVEPOINT savepoint1");
         FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
         assertThat(actualReturnPacket.getType(), is(FirebirdSQLInfoReturnValue.SAVEPOINT));
-        ReleaseSavepointStatement actualStatement = (ReleaseSavepointStatement) connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1).getSqlStatementContext().getSqlStatement();
+        ReleaseSavepointStatement actualStatement = (ReleaseSavepointStatement) connectionSession.getServerPreparedStatementRegistry()
+                .getPreparedStatement(1).getSqlStatementContext().getSqlStatement();
         assertThat(actualStatement.getSavepointName(), is("savepoint1"));
     }
     
