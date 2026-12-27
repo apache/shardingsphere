@@ -133,15 +133,32 @@ class FirebirdStatusVectorTest {
     
     @Test
     void assertWriteWithBatchParametersRequired() {
-        FirebirdStatusVector actual = new FirebirdStatusVector(new SQLException("Statement used in batch must have parameters", "07001", ISCConstants.isc_batch_param));
+        FirebirdStatusVector actual = new FirebirdStatusVector(new FirebirdSQLException(FirebirdVendorError.BATCH_PARAMETERS_REQUIRED));
         actual.write((PacketPayload) payload);
         InOrder inOrder = inOrder(payload);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_dsql_error);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_sqlerr);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_number);
         inOrder.verify(payload).writeInt4(-901);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_batch_param);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_end);
+        verifyNoMoreInteractions(payload);
+    }
+    
+    @Test
+    void assertWriteWithUnpreparedStatement() {
+        FirebirdStatusVector actual = new FirebirdStatusVector(new FirebirdSQLException(FirebirdVendorError.UNPREPARED_STATEMENT));
+        actual.write((PacketPayload) payload);
+        InOrder inOrder = inOrder(payload);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_sqlerr);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_number);
+        inOrder.verify(payload).writeInt4(-504);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_unprepared_stmt);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_end);
         verifyNoMoreInteractions(payload);
     }

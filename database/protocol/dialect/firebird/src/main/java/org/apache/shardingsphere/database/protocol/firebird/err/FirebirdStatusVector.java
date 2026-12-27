@@ -60,12 +60,7 @@ public final class FirebirdStatusVector extends FirebirdPacket {
     
     @Override
     protected void write(final FirebirdPacketPayload payload) {
-        if (ISCConstants.isc_dsql_sqlda_err == gdsCode || ISCConstants.isc_batch_type == gdsCode || ISCConstants.isc_batch_param == gdsCode) {
-            payload.writeInt4(ISCConstants.isc_arg_gds);
-            payload.writeInt4(ISCConstants.isc_sqlerr);
-            payload.writeInt4(ISCConstants.isc_arg_number);
-            payload.writeInt4(ISCConstants.isc_dsql_sqlda_err == gdsCode ? -804 : -901);
-        }
+        writePrefix(payload);
         for (Segment each : segments) {
             payload.writeInt4(ISCConstants.isc_arg_gds);
             payload.writeInt4(each.gdsCode);
@@ -76,6 +71,34 @@ public final class FirebirdStatusVector extends FirebirdPacket {
             }
         }
         payload.writeInt4(ISCConstants.isc_arg_end);
+    }
+    
+    private void writePrefix(final FirebirdPacketPayload payload) {
+        switch (gdsCode) {
+            case ISCConstants.isc_dsql_sqlda_err:
+                writeSQLError(payload, -804);
+                break;
+            case ISCConstants.isc_unprepared_stmt:
+                writeSQLError(payload, -504);
+                break;
+            case ISCConstants.isc_batch_type:
+                writeSQLError(payload, -901);
+                break;
+            case ISCConstants.isc_batch_param:
+                payload.writeInt4(ISCConstants.isc_arg_gds);
+                payload.writeInt4(ISCConstants.isc_dsql_error);
+                writeSQLError(payload, -901);
+                break;
+            default:
+                break;
+        }
+    }
+    
+    private void writeSQLError(final FirebirdPacketPayload payload, final int sqlErrorCode) {
+        payload.writeInt4(ISCConstants.isc_arg_gds);
+        payload.writeInt4(ISCConstants.isc_sqlerr);
+        payload.writeInt4(ISCConstants.isc_arg_number);
+        payload.writeInt4(sqlErrorCode);
     }
     
     private void writeArguments(final FirebirdPacketPayload payload, final Segment segment) {

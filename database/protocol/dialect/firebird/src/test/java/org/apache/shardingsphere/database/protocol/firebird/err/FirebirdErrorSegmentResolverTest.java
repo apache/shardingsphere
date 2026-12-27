@@ -113,4 +113,13 @@ class FirebirdErrorSegmentResolverTest {
         assertTrue(segments.get(0).getArguments().isEmpty());
         assertNull(segments.get(0).getSqlState());
     }
+    
+    @Test
+    void assertResolveKeepsUnpreparedStatementCode() {
+        List<Segment> actual = FirebirdErrorSegmentResolver.resolve(ISCConstants.isc_unprepared_stmt, "Attempt to execute an unprepared dynamic SQL statement.", "HY007", Collections.emptyList());
+        assertThat(actual.size(), is(1));
+        assertThat(actual.get(0).getGdsCode(), is(ISCConstants.isc_unprepared_stmt));
+        assertTrue(actual.get(0).getArguments().isEmpty());
+        assertNull(actual.get(0).getSqlState());
+    }
 }

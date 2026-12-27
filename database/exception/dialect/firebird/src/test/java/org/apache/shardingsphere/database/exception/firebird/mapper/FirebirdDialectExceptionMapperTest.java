@@ -44,6 +44,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrTypeException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidStatementHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidTransactionHandleException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnpreparedStatementException;
 import org.apache.shardingsphere.database.exception.firebird.vendor.FirebirdVendorError;
 import org.apache.shardingsphere.infra.exception.external.sql.vendor.VendorError;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
@@ -114,6 +115,7 @@ class FirebirdDialectExceptionMapperTest {
                 Arguments.of("invalid_batch_parameter_version", new InvalidBatchParameterVersionException(2, 1), FirebirdVendorError.INVALID_BATCH_PARAMETER_VERSION, new Object[]{2, 1}),
                 Arguments.of("batch_parameters_required", new BatchParametersRequiredException(42), FirebirdVendorError.BATCH_PARAMETERS_REQUIRED, new Object[0]),
                 Arguments.of("invalid_batch_message_format", new InvalidBatchMessageFormatException("invalid message length"), FirebirdVendorError.SQLDA_ERROR, new Object[0]),
+                Arguments.of("unprepared_statement", new UnpreparedStatementException(), FirebirdVendorError.UNPREPARED_STATEMENT, new Object[0]),
                 Arguments.of("invalid_statement_handle", new InvalidStatementHandleException(42), FirebirdVendorError.INVALID_STATEMENT_HANDLE, new Object[0]),
                 Arguments.of("invalid_transaction_handle", new InvalidTransactionHandleException(42), FirebirdVendorError.INVALID_TRANSACTION_HANDLE, new Object[0]),
                 Arguments.of("excess_transactions", new ExcessTransactionsException(1), FirebirdVendorError.EXCESS_TRANSACTIONS, new Object[]{1}),
