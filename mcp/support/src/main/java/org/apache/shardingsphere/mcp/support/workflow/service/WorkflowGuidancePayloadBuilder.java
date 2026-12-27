@@ -201,6 +201,18 @@ public final class WorkflowGuidancePayloadBuilder {
         return true;
     }
     
+    private static String resolveAlgorithmPropertyKey(final String fieldName) {
+        int separatorIndex = fieldName.indexOf('.');
+        if (-1 == separatorIndex) {
+            return "";
+        }
+        String argumentName = fieldName.substring(0, separatorIndex);
+        if ("algorithm_properties".equals(argumentName) || argumentName.endsWith("_algorithm_properties")) {
+            return fieldName.substring(separatorIndex + 1);
+        }
+        return "";
+    }
+    
     private static void addMissingInputsFromIssue(final Collection<String> missingInputs, final WorkflowContextSnapshot snapshot, final WorkflowIssue issue) {
         addRequiredIdentifierInput(missingInputs, issue, WorkflowIssueCode.DATABASE_REQUIRED, WorkflowFieldNames.DATABASE);
         addRequiredIdentifierInput(missingInputs, issue, WorkflowIssueCode.TABLE_REQUIRED, WorkflowFieldNames.TABLE);
@@ -214,9 +226,9 @@ public final class WorkflowGuidancePayloadBuilder {
                 }
             }
         }
-        Object missingProperties = issue.getDetails().get("missing_properties");
-        if (missingProperties instanceof Collection) {
-            for (Object each : (Collection<?>) missingProperties) {
+        Object missingProps = issue.getDetails().get("missing_properties");
+        if (missingProps instanceof Collection) {
+            for (Object each : (Collection<?>) missingProps) {
                 String missingInput = resolveAlgorithmPropertyInput(snapshot, String.valueOf(each));
                 if (!missingInputs.contains(missingInput)) {
                     missingInputs.add(missingInput);
@@ -255,18 +267,6 @@ public final class WorkflowGuidancePayloadBuilder {
             return WorkflowFieldNames.LIKE_QUERY_ALGORITHM_PROPERTIES;
         }
         return WorkflowFieldNames.PRIMARY_ALGORITHM_PROPERTIES;
-    }
-    
-    private static String resolveAlgorithmPropertyKey(final String fieldName) {
-        int separatorIndex = fieldName.indexOf('.');
-        if (-1 == separatorIndex) {
-            return "";
-        }
-        String argumentName = fieldName.substring(0, separatorIndex);
-        if ("algorithm_properties".equals(argumentName) || argumentName.endsWith("_algorithm_properties")) {
-            return fieldName.substring(separatorIndex + 1);
-        }
-        return "";
     }
     
     private static List<Map<String, Object>> createPlanningNextActions(final WorkflowContextSnapshot snapshot, final List<String> missingRequiredInputs) {

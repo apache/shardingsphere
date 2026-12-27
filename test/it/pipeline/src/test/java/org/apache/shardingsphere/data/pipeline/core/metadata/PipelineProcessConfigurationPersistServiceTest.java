@@ -17,7 +17,6 @@
 
 package org.apache.shardingsphere.data.pipeline.core.metadata;
 
-import com.google.common.collect.ImmutableMap;
 import org.apache.shardingsphere.data.pipeline.core.job.progress.config.yaml.config.YamlPipelineProcessConfiguration;
 import org.apache.shardingsphere.data.pipeline.core.job.progress.config.yaml.config.YamlPipelineReadConfiguration;
 import org.apache.shardingsphere.data.pipeline.core.job.progress.config.yaml.config.YamlPipelineWriteConfiguration;
@@ -28,68 +27,41 @@ import org.apache.shardingsphere.infra.util.yaml.YamlEngine;
 import org.apache.shardingsphere.test.it.data.pipeline.core.util.PipelineContextUtils;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
-import java.util.Map;
-import java.util.Map.Entry;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Optional;
 import java.util.Properties;
-import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 class PipelineProcessConfigurationPersistServiceTest {
-    
-    private final Map<String, BiConsumer<YamlPipelineProcessConfiguration, YamlPipelineProcessConfiguration>> typesAssertionMap = ImmutableMap.of(
-            "READ", (actual, expected) -> {
-                assertYamlConfiguration(actual.getRead(), expected.getRead());
-                assertYamlConfiguration(actual.getWrite(), new YamlPipelineWriteConfiguration());
-                assertNull(actual.getStreamChannel());
-            },
-            "WRITE", (actual, expected) -> {
-                assertYamlConfiguration(actual.getRead(), new YamlPipelineReadConfiguration());
-                assertYamlConfiguration(actual.getWrite(), expected.getWrite());
-                assertNull(actual.getStreamChannel());
-            },
-            "STREAM_CHANNEL", (actual, expected) -> {
-                assertYamlConfiguration(actual.getRead(), new YamlPipelineReadConfiguration());
-                assertYamlConfiguration(actual.getWrite(), new YamlPipelineWriteConfiguration());
-                assertYamlConfiguration(actual.getStreamChannel(), expected.getStreamChannel());
-            },
-            "READ-WRITE", (actual, expected) -> {
-                assertYamlConfiguration(actual.getRead(), expected.getRead());
-                assertYamlConfiguration(actual.getWrite(), expected.getWrite());
-                assertNull(actual.getStreamChannel());
-            },
-            "READ-STREAM_CHANNEL", (actual, expected) -> {
-                assertYamlConfiguration(actual.getRead(), expected.getRead());
-                assertYamlConfiguration(actual.getWrite(), new YamlPipelineWriteConfiguration());
-                assertYamlConfiguration(actual.getStreamChannel(), expected.getStreamChannel());
-            },
-            "WRITE-STREAM_CHANNEL", (actual, expected) -> {
-                assertYamlConfiguration(actual.getRead(), new YamlPipelineReadConfiguration());
-                assertYamlConfiguration(actual.getWrite(), expected.getWrite());
-                assertYamlConfiguration(actual.getStreamChannel(), expected.getStreamChannel());
-            },
-            "READ-WRITE-STREAM_CHANNEL", (actual, expected) -> {
-                assertYamlConfiguration(actual.getRead(), expected.getRead());
-                assertYamlConfiguration(actual.getWrite(), expected.getWrite());
-                assertYamlConfiguration(actual.getStreamChannel(), expected.getStreamChannel());
-            });
     
     @BeforeAll
     static void beforeClass() {
         PipelineContextUtils.initPipelineContextManager();
     }
     
-    @ParameterizedTest
-    @ValueSource(strings = {"MIGRATION", "STREAMING"})
-    void assertPersistAndLoad(final String jobType) {
-        for (Entry<String, BiConsumer<YamlPipelineProcessConfiguration, YamlPipelineProcessConfiguration>> entry : typesAssertionMap.entrySet()) {
-            YamlPipelineProcessConfiguration expected = createYamlPipelineProcessConfiguration(entry.getKey());
-            entry.getValue().accept(persistAndLoad(jobType, expected), expected);
-        }
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("persistAndLoadArguments")
+    void assertPersistAndLoad(final String jobType, final String types) {
+        YamlPipelineProcessConfiguration expected = createYamlPipelineProcessConfiguration(types);
+        PipelineProcessConfigurationPersistService persistService = new PipelineProcessConfigurationPersistService();
+        YamlPipelineProcessConfigurationSwapper swapper = new YamlPipelineProcessConfigurationSwapper();
+        persistService.persist(PipelineContextUtils.getContextKey(), jobType, swapper.swapToObject(expected));
+        YamlPipelineProcessConfiguration actual = swapper.swapToYamlConfiguration(persistService.load(PipelineContextUtils.getContextKey(), jobType));
+        assertYamlConfiguration(actual.getRead(), null == expected.getRead() ? new YamlPipelineReadConfiguration() : expected.getRead());
+        assertYamlConfiguration(actual.getWrite(), null == expected.getWrite() ? new YamlPipelineWriteConfiguration() : expected.getWrite());
+        assertThat(Optional.ofNullable(actual.getStreamChannel()).map(YamlEngine::marshal), is(Optional.ofNullable(expected.getStreamChannel()).map(YamlEngine::marshal)));
+    }
+    
+    private static Stream<Arguments> persistAndLoadArguments() {
+        Collection<String> types = Arrays.asList("READ", "WRITE", "STREAM_CHANNEL", "READ-WRITE", "READ-STREAM_CHANNEL", "WRITE-STREAM_CHANNEL", "READ-WRITE-STREAM_CHANNEL");
+        return Stream.of("MIGRATION", "STREAMING").flatMap(jobType -> types.stream().map(type -> Arguments.of(jobType, type)));
     }
     
     private YamlPipelineProcessConfiguration createYamlPipelineProcessConfiguration(final String types) {
@@ -150,13 +122,6 @@ class PipelineProcessConfigurationPersistServiceTest {
         result.setProps(props);
         props.setProperty("block-queue-size", "1000");
         return result;
-    }
-    
-    YamlPipelineProcessConfiguration persistAndLoad(final String jobType, final YamlPipelineProcessConfiguration yamlProcessConfig) {
-        PipelineProcessConfigurationPersistService persistService = new PipelineProcessConfigurationPersistService();
-        YamlPipelineProcessConfigurationSwapper swapper = new YamlPipelineProcessConfigurationSwapper();
-        persistService.persist(PipelineContextUtils.getContextKey(), jobType, swapper.swapToObject(yamlProcessConfig));
-        return swapper.swapToYamlConfiguration(persistService.load(PipelineContextUtils.getContextKey(), jobType));
     }
     
     private void assertYamlConfiguration(final YamlConfiguration actual, final YamlConfiguration expected) {

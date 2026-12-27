@@ -56,8 +56,7 @@ public final class InteractionPlan {
      * @param validationLayers validation layers
      * @return interaction plan
      */
-    public static InteractionPlan create(final String planId, final WorkflowRequest request, final String summary,
-                                         final List<String> steps, final List<String> validationLayers) {
+    public static InteractionPlan create(final String planId, final WorkflowRequest request, final String summary, final List<String> steps, final List<String> validationLayers) {
         InteractionPlan result = new InteractionPlan();
         result.setPlanId(planId);
         result.setSummary(summary);

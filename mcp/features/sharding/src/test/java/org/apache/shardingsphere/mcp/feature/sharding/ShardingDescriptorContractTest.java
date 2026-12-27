@@ -104,8 +104,8 @@ class ShardingDescriptorContractTest {
     }
     
     private void assertOperationTypeEnum(final MCPToolDescriptor descriptor, final List<String> expectedValues) {
-        Map<?, ?> properties = (Map<?, ?>) descriptor.getInputSchema().get("properties");
-        Map<?, ?> operationType = (Map<?, ?>) properties.get("operation_type");
+        Map<?, ?> props = (Map<?, ?>) descriptor.getInputSchema().get("properties");
+        Map<?, ?> operationType = (Map<?, ?>) props.get("operation_type");
         assertThat(operationType.get("enum"), is(expectedValues));
     }
     

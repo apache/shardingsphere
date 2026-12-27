@@ -37,6 +37,9 @@ import java.util.Comparator;
 import java.util.LinkedList;
 import java.util.List;
 
+/**
+ * Expected projections.
+ */
 @Getter
 @Setter
 public final class ExpectedProjections extends AbstractExpectedSQLSegment {

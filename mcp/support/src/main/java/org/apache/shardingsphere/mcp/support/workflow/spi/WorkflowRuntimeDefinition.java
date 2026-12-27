@@ -50,8 +50,7 @@ public final class WorkflowRuntimeDefinition {
      * @param runtimeHandler workflow runtime handler
      * @param applyArtifactValidator apply artifact validator
      */
-    public WorkflowRuntimeDefinition(final WorkflowKind workflowKind, final MCPWorkflowRuntimeHandler runtimeHandler,
-                                     final MCPWorkflowApplyArtifactValidator applyArtifactValidator) {
+    public WorkflowRuntimeDefinition(final WorkflowKind workflowKind, final MCPWorkflowRuntimeHandler runtimeHandler, final MCPWorkflowApplyArtifactValidator applyArtifactValidator) {
         this.workflowKind = workflowKind;
         this.runtimeHandler = runtimeHandler;
         this.applyArtifactValidator = applyArtifactValidator;

@@ -58,8 +58,7 @@ class OpenGaussCommandPacketFactoryTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("nonExtendedProtocolCases")
-    void assertNewInstanceWithNonExtendedProtocol(final String name, final PostgreSQLCommandPacketType commandPacketType,
-                                                  final Class<? extends PostgreSQLCommandPacket> expectedPacketClass) {
+    void assertNewInstanceWithNonExtendedProtocol(final String name, final PostgreSQLCommandPacketType commandPacketType, final Class<? extends PostgreSQLCommandPacket> expectedPacketClass) {
         PostgreSQLPacketPayload payload = mock(PostgreSQLPacketPayload.class, RETURNS_DEEP_STUBS);
         when(payload.readStringNul()).thenReturn("");
         ByteBuf byteBuf = payload.getByteBuf();

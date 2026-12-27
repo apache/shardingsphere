@@ -24,6 +24,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Optional;
 
+/**
+ * Pipeline SQL builder fixture.
+ */
 public final class FixturePipelineSQLBuilder implements DialectPipelineSQLBuilder {
     
     @Override

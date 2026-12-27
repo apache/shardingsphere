@@ -36,6 +36,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Insert values and parameter markers for duplicate key updates.
+ */
 @Getter
 @ToString
 public final class OnDuplicateUpdateContext {

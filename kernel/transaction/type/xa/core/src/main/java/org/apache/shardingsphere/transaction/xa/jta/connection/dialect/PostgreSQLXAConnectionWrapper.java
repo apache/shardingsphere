@@ -44,6 +44,11 @@ public final class PostgreSQLXAConnectionWrapper implements XAConnectionWrapper 
         return createXAConnection(connection.unwrap(jdbcConnectionClass));
     }
     
+    @SneakyThrows(ReflectiveOperationException.class)
+    private XAConnection createXAConnection(final Connection connection) {
+        return (XAConnection) xaConnectionConstructor.newInstance(connection);
+    }
+    
     @Override
     public void init(final Properties props) {
         loadReflection();
@@ -63,11 +68,6 @@ public final class PostgreSQLXAConnectionWrapper implements XAConnectionWrapper 
     @SneakyThrows(ReflectiveOperationException.class)
     private Constructor<?> getXAConnectionConstructor() {
         return Class.forName("org.postgresql.xa.PGXAConnection").getConstructor(Class.forName("org.postgresql.core.BaseConnection"));
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    private XAConnection createXAConnection(final Connection connection) {
-        return (XAConnection) xaConnectionConstructor.newInstance(connection);
     }
     
     @Override

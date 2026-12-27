@@ -181,9 +181,7 @@ public final class ClusterMetaDataManagerPersistService implements MetaDataManag
             metaDataPersistFacade.getDatabaseMetaDataFacade().persistReloadDatabase(databaseName, reloadedDatabase, originalMetaDataContexts.getMetaData().getDatabase(databaseName));
             DatabaseStatistics databaseStatistics = reloadMetaDataContexts.getStatistics().getDatabaseStatistics(database.getName());
             if (null != databaseStatistics) {
-                for (Entry<String, SchemaStatistics> entry : databaseStatistics.getSchemaStatisticsMap().entrySet()) {
-                    metaDataPersistFacade.getStatisticsService().persist(originalMetaDataContexts.getMetaData().getDatabase(database.getName()), entry.getKey(), entry.getValue());
-                }
+                persistSchemaStatistics(database, originalMetaDataContexts, databaseStatistics);
             }
         }
     }
@@ -191,6 +189,12 @@ public final class ClusterMetaDataManagerPersistService implements MetaDataManag
     private Collection<String> getToBeDroppedResourceNames(final String databaseName, final Collection<String> toBeDroppedResourceNames) {
         Map<String, DataSourcePoolProperties> propsMap = metaDataPersistFacade.getDataSourceUnitService().load(databaseName);
         return toBeDroppedResourceNames.stream().filter(propsMap::containsKey).collect(Collectors.toList());
+    }
+    
+    private void persistSchemaStatistics(final ShardingSphereDatabase database, final MetaDataContexts originalMetaDataContexts, final DatabaseStatistics databaseStatistics) {
+        for (Entry<String, SchemaStatistics> entry : databaseStatistics.getSchemaStatisticsMap().entrySet()) {
+            metaDataPersistFacade.getStatisticsService().persist(originalMetaDataContexts.getMetaData().getDatabase(database.getName()), entry.getKey(), entry.getValue());
+        }
     }
     
     @Override

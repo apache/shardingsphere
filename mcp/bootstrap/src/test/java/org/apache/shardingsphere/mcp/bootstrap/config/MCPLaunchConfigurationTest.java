@@ -138,14 +138,6 @@ class MCPLaunchConfigurationTest {
         return result;
     }
     
-    private YamlHttpTransportConfiguration createYamlHttpTransportConfiguration() {
-        YamlHttpTransportConfiguration result = new YamlHttpTransportConfiguration();
-        result.setBindHost("127.0.0.1");
-        result.setPort(0);
-        result.setEndpointPath("/mcp");
-        return result;
-    }
-    
     private Map<String, YamlRuntimeDatabaseConfiguration> createRuntimeDatabases() {
         YamlRuntimeDatabaseConfiguration result = new YamlRuntimeDatabaseConfiguration();
         result.setJdbcUrl("jdbc:mysql://localhost:3306/logic_db");
@@ -153,5 +145,13 @@ class MCPLaunchConfigurationTest {
         result.setPassword("");
         result.setDriverClassName("com.mysql.cj.jdbc.Driver");
         return Collections.singletonMap("logic_db", result);
+    }
+    
+    private YamlHttpTransportConfiguration createYamlHttpTransportConfiguration() {
+        YamlHttpTransportConfiguration result = new YamlHttpTransportConfiguration();
+        result.setBindHost("127.0.0.1");
+        result.setPort(0);
+        result.setEndpointPath("/mcp");
+        return result;
     }
 }

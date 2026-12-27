@@ -44,8 +44,7 @@ class ReadwriteSplittingStatusWorkflowPlanningServiceTest {
     
     @Test
     void assertPlan() {
-        WorkflowContextSnapshot actual = planningService.plan(
-                new TestWorkflowSessionContext(), createQueryFacade(List.of(createStatusRow("ENABLED"))), createRequest("disable"));
+        WorkflowContextSnapshot actual = planningService.plan(new TestWorkflowSessionContext(), createQueryFacade(List.of(createStatusRow("ENABLED"))), createRequest("disable"));
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_PLANNED));
         assertThat(actual.getWorkflowKind().getValue(), is("readwrite.status"));
         assertThat(actual.getRuleArtifacts().getFirst().getSql(), is("ALTER READWRITE_SPLITTING RULE `readwrite_ds` DISABLE `read_ds_0` FROM `logic_db`"));

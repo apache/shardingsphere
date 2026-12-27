@@ -119,8 +119,8 @@ public final class TestCaseClassScanner {
     }
     
     private static void addTestCaseClasses(final List<Class<? extends BaseTransactionTestCase>> caseClasses) throws ClassNotFoundException {
-        for (File file : CLASS_FILES) {
-            String fileName = file.getAbsolutePath();
+        for (File each : CLASS_FILES) {
+            String fileName = each.getAbsolutePath();
             if (fileName.endsWith(CLASS_SUFFIX)) {
                 String noSuffixFileName = fileName.substring(8 + fileName.lastIndexOf("classes"), fileName.indexOf(CLASS_SUFFIX));
                 String filePackage = noSuffixFileName.replace(File.separator, ".");

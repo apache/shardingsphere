@@ -190,9 +190,9 @@ class MCPDescriptorCatalogLoaderTest {
     }
     
     private void assertOutputProperties(final MCPDescriptorCatalog catalog, final String toolName, final Set<String> expectedProperties) {
-        Map<?, ?> actualProperties = (Map<?, ?>) findTool(catalog, toolName).getOutputSchema().get("properties");
+        Map<?, ?> actualProps = (Map<?, ?>) findTool(catalog, toolName).getOutputSchema().get("properties");
         for (String each : expectedProperties) {
-            assertTrue(actualProperties.containsKey(each));
+            assertTrue(actualProps.containsKey(each));
         }
     }
     
@@ -252,8 +252,8 @@ class MCPDescriptorCatalogLoaderTest {
     }
     
     private Map<?, ?> findInputProperty(final MCPToolDescriptor toolDescriptor, final String fieldName) {
-        Object properties = toolDescriptor.getInputSchema().get("properties");
-        return (Map<?, ?>) ((Map<?, ?>) properties).get(fieldName);
+        Object props = toolDescriptor.getInputSchema().get("properties");
+        return (Map<?, ?>) ((Map<?, ?>) props).get(fieldName);
     }
     
     private void assertResourceDescriptor(final MCPDescriptorCatalog catalog) {

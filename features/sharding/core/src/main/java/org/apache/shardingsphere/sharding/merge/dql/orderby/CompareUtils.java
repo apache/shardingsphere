@@ -39,8 +39,7 @@ public final class CompareUtils {
      * @return compare result
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static int compareTo(final Comparable thisValue, final Comparable otherValue, final OrderDirection orderDirection, final NullsOrderType nullsOrderType,
-                                final boolean caseSensitive) {
+    public static int compareTo(final Comparable thisValue, final Comparable otherValue, final OrderDirection orderDirection, final NullsOrderType nullsOrderType, final boolean caseSensitive) {
         if (null == thisValue && null == otherValue) {
             return 0;
         }

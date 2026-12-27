@@ -64,11 +64,13 @@ public final class ProxyBackendTransactionManager {
         transactionContext = connection.getConnectionSession().getConnectionContext().getTransactionContext();
         transactionType = transactionRule.getDefaultType();
         ShardingSphereTransactionManagerEngine engine = transactionRule.getResource();
+        ShardingSphereDistributedTransactionManager manager = null;
         if (transactionContext.getTransactionManager().isPresent()) {
-            distributedTransactionManager = (ShardingSphereDistributedTransactionManager) transactionContext.getTransactionManager().get();
-        } else {
-            distributedTransactionManager = null == engine ? null : engine.getTransactionManager(transactionType);
+            manager = (ShardingSphereDistributedTransactionManager) transactionContext.getTransactionManager().get();
+        } else if (null != engine) {
+            manager = engine.getTransactionManager(transactionType);
         }
+        distributedTransactionManager = manager;
         transactionHooks = OrderedSPILoader.getServices(TransactionHook.class, ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getGlobalRuleMetaData().getRules());
     }
     

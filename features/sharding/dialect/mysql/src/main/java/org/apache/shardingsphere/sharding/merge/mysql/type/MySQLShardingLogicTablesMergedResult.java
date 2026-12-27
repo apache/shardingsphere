@@ -49,22 +49,27 @@ public class MySQLShardingLogicTablesMergedResult extends MemoryMergedResult<Sha
                                                     final SQLStatementContext sqlStatementContext, final List<QueryResult> queryResults) throws SQLException {
         Map<String, MemoryQueryResultRow> result = new CaseInsensitiveMap<>();
         for (QueryResult each : queryResults) {
-            while (each.next()) {
-                MemoryQueryResultRow memoryResultSetRow = new MemoryQueryResultRow(each);
-                String actualTableName = memoryResultSetRow.getCell(1).toString();
-                Optional<ShardingTable> shardingTable = findShardingTable(rule, sqlStatementContext, actualTableName);
-                if (shardingTable.isPresent()) {
-                    String logicTableName = shardingTable.get().getLogicTable();
-                    memoryResultSetRow.setCell(1, logicTableName);
-                    setCellValue(memoryResultSetRow, logicTableName, actualTableName, schema.getTable(logicTableName), rule);
-                    result.putIfAbsent(logicTableName, memoryResultSetRow);
-                } else {
-                    setCellValue(memoryResultSetRow, actualTableName, actualTableName, schema.getTable(actualTableName), rule);
-                    result.putIfAbsent(actualTableName, memoryResultSetRow);
-                }
-            }
+            mergeTableRows(rule, schema, sqlStatementContext, each, result);
         }
         return new LinkedList<>(result.values());
+    }
+    
+    private void mergeTableRows(final ShardingRule rule, final ShardingSphereSchema schema, final SQLStatementContext sqlStatementContext, final QueryResult queryResult,
+                                final Map<String, MemoryQueryResultRow> rows) throws SQLException {
+        while (queryResult.next()) {
+            MemoryQueryResultRow memoryResultSetRow = new MemoryQueryResultRow(queryResult);
+            String actualTableName = memoryResultSetRow.getCell(1).toString();
+            Optional<ShardingTable> shardingTable = findShardingTable(rule, sqlStatementContext, actualTableName);
+            if (shardingTable.isPresent()) {
+                String logicTableName = shardingTable.get().getLogicTable();
+                memoryResultSetRow.setCell(1, logicTableName);
+                setCellValue(memoryResultSetRow, logicTableName, actualTableName, schema.getTable(logicTableName), rule);
+                rows.putIfAbsent(logicTableName, memoryResultSetRow);
+            } else {
+                setCellValue(memoryResultSetRow, actualTableName, actualTableName, schema.getTable(actualTableName), rule);
+                rows.putIfAbsent(actualTableName, memoryResultSetRow);
+            }
+        }
     }
     
     private Optional<ShardingTable> findShardingTable(final ShardingRule rule, final SQLStatementContext sqlStatementContext, final String actualTableName) {

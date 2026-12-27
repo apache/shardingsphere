@@ -194,7 +194,7 @@ public abstract class AbstractStatementAdapter extends WrapperAdapter implements
     
     @Override
     public final int getUpdateCount() throws SQLException {
-        if (0 <= localUpdateCount) {
+        if (localUpdateCount >= 0) {
             return localUpdateCount;
         }
         if (isAccumulate()) {
@@ -225,7 +225,7 @@ public abstract class AbstractStatementAdapter extends WrapperAdapter implements
     
     @Override
     public final boolean getMoreResults() throws SQLException {
-        if (0 <= localUpdateCount) {
+        if (localUpdateCount >= 0) {
             localUpdateCount = -1;
             return false;
         }

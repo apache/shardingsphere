@@ -58,10 +58,8 @@ public final class WorkflowSynchronizationSupport {
      * @throws IllegalArgumentException if either duration is not positive
      */
     public WorkflowSynchronizationSupport(final Duration synchronizationWindow, final Duration pollInterval) {
-        ShardingSpherePreconditions.checkState(!synchronizationWindow.isZero() && !synchronizationWindow.isNegative(),
-                () -> new IllegalArgumentException("Synchronization window must be positive."));
-        ShardingSpherePreconditions.checkState(!pollInterval.isZero() && !pollInterval.isNegative(),
-                () -> new IllegalArgumentException("Poll interval must be positive."));
+        ShardingSpherePreconditions.checkState(!synchronizationWindow.isZero() && !synchronizationWindow.isNegative(), () -> new IllegalArgumentException("Synchronization window must be positive."));
+        ShardingSpherePreconditions.checkState(!pollInterval.isZero() && !pollInterval.isNegative(), () -> new IllegalArgumentException("Poll interval must be positive."));
         synchronizationWindowNanos = synchronizationWindow.toNanos();
         pollIntervalNanos = pollInterval.toNanos();
     }
@@ -99,8 +97,7 @@ public final class WorkflowSynchronizationSupport {
     }
     
     private WorkflowSynchronizationException createSynchronizationException(final ValidationReport validationReport) {
-        return new WorkflowSynchronizationException(validationSupport.resolveValidationIssueCode(validationReport),
-                resolveFailureMessage(validationReport), validationReport.getMismatches());
+        return new WorkflowSynchronizationException(validationSupport.resolveValidationIssueCode(validationReport), resolveFailureMessage(validationReport), validationReport.getMismatches());
     }
     
     private String resolveFailureMessage(final ValidationReport validationReport) {

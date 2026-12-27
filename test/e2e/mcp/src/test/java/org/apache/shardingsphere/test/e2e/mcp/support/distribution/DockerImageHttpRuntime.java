@@ -75,8 +75,7 @@ public final class DockerImageHttpRuntime implements AutoCloseable {
      */
     public MCPInteractionClient openInteractionClient() throws IOException, InterruptedException {
         startIfNeeded();
-        return new ReadinessProbe(STARTUP_TIMEOUT_MILLIS, STARTUP_POLL_INTERVAL_MILLIS, STARTUP_POLL_INTERVAL_MILLIS)
-                .waitUntilReady(this::openInteractionClientIfReady, this::createStartupFailure);
+        return new ReadinessProbe(STARTUP_TIMEOUT_MILLIS, STARTUP_POLL_INTERVAL_MILLIS, STARTUP_POLL_INTERVAL_MILLIS).waitUntilReady(this::openInteractionClientIfReady, this::createStartupFailure);
     }
     
     @Override
@@ -123,8 +122,7 @@ public final class DockerImageHttpRuntime implements AutoCloseable {
         List<String> result = new LinkedList<>(List.of("docker", "run", "--rm", "--name", containerName,
                 "--add-host=host.docker.internal:host-gateway", "-p", "127.0.0.1::18088", "-e", "SHARDINGSPHERE_MCP_TRANSPORT=http"));
         if (null != configFile) {
-            result.addAll(List.of("-v", configFile.toAbsolutePath().normalize() + ":" + CONTAINER_CONFIG_FILE + ":ro", "-e",
-                    "SHARDINGSPHERE_MCP_CONFIG=" + CONTAINER_CONFIG_FILE));
+            result.addAll(List.of("-v", configFile.toAbsolutePath().normalize() + ":" + CONTAINER_CONFIG_FILE + ":ro", "-e", "SHARDINGSPHERE_MCP_CONFIG=" + CONTAINER_CONFIG_FILE));
         }
         result.add(imageName);
         return result;

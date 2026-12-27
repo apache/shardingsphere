@@ -103,9 +103,12 @@ class ConvertYamlConfigurationExecutorTest {
     @MethodSource("invalidInputCases")
     void assertExecuteWithInvalidInput(final String caseName, final String filePath, final boolean classPathResource,
                                        final Class<? extends Throwable> expectedExceptionType, final String expectedMessage) {
-        Throwable actual = assertThrows(expectedExceptionType,
-                () -> executor.getRows(new ConvertYamlConfigurationStatement(resolveFilePath(filePath, classPathResource)), mock()));
+        Throwable actual = assertThrows(expectedExceptionType, () -> executor.getRows(new ConvertYamlConfigurationStatement(resolveFilePath(filePath, classPathResource)), mock()));
         assertThat(actual.getMessage(), is(expectedMessage));
+    }
+    
+    private String resolveFilePath(final String filePath, final boolean classPathResource) {
+        return classPathResource ? Objects.requireNonNull(ConvertYamlConfigurationExecutorTest.class.getResource(filePath)).getPath() : filePath;
     }
     
     private void assertRowData(final Collection<LocalDataQueryResultRow> data, final String expectedRow) {
@@ -125,10 +128,6 @@ class ConvertYamlConfigurationExecutorTest {
         URL url = Objects.requireNonNull(ConvertYamlConfigurationExecutorTest.class.getResource(expectedFilePath));
         return Files.readAllLines(Paths.get(url.toURI())).stream().filter(each -> !each.startsWith("#")).collect(Collectors.joining(System.lineSeparator()))
                 + System.lineSeparator() + System.lineSeparator();
-    }
-    
-    private String resolveFilePath(final String filePath, final boolean classPathResource) {
-        return classPathResource ? Objects.requireNonNull(ConvertYamlConfigurationExecutorTest.class.getResource(filePath)).getPath() : filePath;
     }
     
     private static Stream<Arguments> resourceExpectedCases() {

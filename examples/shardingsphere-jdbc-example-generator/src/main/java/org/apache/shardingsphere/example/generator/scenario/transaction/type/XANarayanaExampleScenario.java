@@ -24,6 +24,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * XA transaction example scenario using Narayana.
+ */
 public class XANarayanaExampleScenario implements TransactionExampleScenario {
     
     @Override

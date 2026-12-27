@@ -113,14 +113,12 @@ class MySQLMetadataE2EIT extends AbstractMySQLRuntimeE2EIT {
     @Test
     void assertValidateRuntimeDatabase() throws IOException, InterruptedException {
         try (MCPInteractionClient interactionClient = createOpenedInteractionClient()) {
-            Map<String, Object> actual = interactionClient.call(
-                    "database_gateway_validate_runtime_database", Map.of("database", LOGICAL_DATABASE_NAME));
+            Map<String, Object> actual = interactionClient.call("database_gateway_validate_runtime_database", Map.of("database", LOGICAL_DATABASE_NAME));
             assertThat(actual.get("response_mode"), is("validation"));
             assertThat(actual.get("status"), is("ready"));
             assertThat(actual.get("database"), is(LOGICAL_DATABASE_NAME));
             assertFalse(((List<?>) actual.get("checks")).isEmpty());
-            assertTrue(((List<?>) actual.get("checks")).stream().map(each -> (Map<?, ?>) each)
-                    .allMatch(each -> "passed".equals(each.get("status"))));
+            assertTrue(((List<?>) actual.get("checks")).stream().map(each -> (Map<?, ?>) each).allMatch(each -> "passed".equals(each.get("status"))));
         }
     }
     

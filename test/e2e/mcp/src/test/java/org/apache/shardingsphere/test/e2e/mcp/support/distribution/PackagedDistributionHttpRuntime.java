@@ -56,8 +56,7 @@ public final class PackagedDistributionHttpRuntime implements AutoCloseable {
      */
     public MCPInteractionClient openInteractionClient() throws IOException, InterruptedException {
         processSupport.startIfNeeded();
-        return new ReadinessProbe(STARTUP_TIMEOUT_MILLIS, STARTUP_POLL_INTERVAL_MILLIS, STARTUP_POLL_INTERVAL_MILLIS)
-                .waitUntilReady(this::openInteractionClientIfReady, this::createStartupFailure);
+        return new ReadinessProbe(STARTUP_TIMEOUT_MILLIS, STARTUP_POLL_INTERVAL_MILLIS, STARTUP_POLL_INTERVAL_MILLIS).waitUntilReady(this::openInteractionClientIfReady, this::createStartupFailure);
     }
     
     @Override

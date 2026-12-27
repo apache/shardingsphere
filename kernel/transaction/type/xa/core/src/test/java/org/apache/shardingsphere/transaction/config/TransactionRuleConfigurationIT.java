@@ -66,8 +66,7 @@ final class TransactionRuleConfigurationIT {
     
     @Test
     void assertInvalidProviderTypePropertyPath() {
-        Collection<ConstraintViolation<TransactionRuleConfiguration>> actual = VALIDATOR.validate(
-                new TransactionRuleConfiguration("XA", "MISSING", null), RuleConfigurationTypeValidationGroup.class);
+        Collection<ConstraintViolation<TransactionRuleConfiguration>> actual = VALIDATOR.validate(new TransactionRuleConfiguration("XA", "MISSING", null), RuleConfigurationTypeValidationGroup.class);
         assertThat(actual.iterator().next().getPropertyPath().toString(), is("providerType"));
     }
 }

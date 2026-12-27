@@ -22,6 +22,9 @@ import org.apache.shardingsphere.shadow.spi.hint.PreciseHintShadowValue;
 
 import java.util.Collection;
 
+/**
+ * DistSQL shadow algorithm fixture.
+ */
 public final class DistSQLShadowAlgorithmFixture implements HintShadowAlgorithm<String> {
     
     @Override

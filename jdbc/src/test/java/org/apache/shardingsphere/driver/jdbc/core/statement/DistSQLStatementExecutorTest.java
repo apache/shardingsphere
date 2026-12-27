@@ -153,8 +153,7 @@ class DistSQLStatementExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideLockClusterStatements")
-    void assertExecuteUpdateWithLockCluster(final String name, final LockClusterStatement sqlStatement,
-                                            final long expectedTimeoutMillis, final ShardingSphereState expectedState) throws SQLException {
+    void assertExecuteUpdateWithLockCluster(final String name, final LockClusterStatement sqlStatement, final long expectedTimeoutMillis, final ShardingSphereState expectedState) throws SQLException {
         ShardingSphereConnection connection = mock(ShardingSphereConnection.class, RETURNS_DEEP_STUBS);
         ContextManager contextManager = connection.getContextManager();
         when(contextManager.getComputeNodeInstanceContext().getModeConfiguration().isCluster()).thenReturn(true);

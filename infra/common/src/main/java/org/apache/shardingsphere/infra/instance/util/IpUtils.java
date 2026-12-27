@@ -23,6 +23,7 @@ import lombok.NoArgsConstructor;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
+import java.util.Collections;
 import java.util.Enumeration;
 
 /**
@@ -48,24 +49,34 @@ public final class IpUtils {
         } catch (final SocketException ex) {
             return "UnknownIP";
         }
-        String localIpAddress = null;
-        while (netInterfaces.hasMoreElements()) {
-            NetworkInterface netInterface = netInterfaces.nextElement();
-            Enumeration<InetAddress> ipAddresses = netInterface.getInetAddresses();
-            while (ipAddresses.hasMoreElements()) {
-                InetAddress ipAddress = ipAddresses.nextElement();
-                if (isPublicIpAddress(ipAddress)) {
-                    String publicIpAddress = ipAddress.getHostAddress();
-                    cachedIpAddress = publicIpAddress;
-                    return publicIpAddress;
-                }
-                if (isLocalIpAddress(ipAddress)) {
-                    localIpAddress = ipAddress.getHostAddress();
-                }
+        String result = null;
+        Enumeration<InetAddress> ipAddresses = nextIpAddresses(netInterfaces);
+        while (ipAddresses.hasMoreElements()) {
+            InetAddress ipAddress = ipAddresses.nextElement();
+            if (isPublicIpAddress(ipAddress)) {
+                result = ipAddress.getHostAddress();
+                cachedIpAddress = result;
+                return result;
+            }
+            if (isLocalIpAddress(ipAddress)) {
+                result = ipAddress.getHostAddress();
+            }
+            if (!ipAddresses.hasMoreElements()) {
+                ipAddresses = nextIpAddresses(netInterfaces);
             }
         }
-        cachedIpAddress = localIpAddress;
-        return localIpAddress;
+        cachedIpAddress = result;
+        return result;
+    }
+    
+    private static Enumeration<InetAddress> nextIpAddresses(final Enumeration<NetworkInterface> netInterfaces) {
+        while (netInterfaces.hasMoreElements()) {
+            Enumeration<InetAddress> result = netInterfaces.nextElement().getInetAddresses();
+            if (result.hasMoreElements()) {
+                return result;
+            }
+        }
+        return Collections.emptyEnumeration();
     }
     
     private static boolean isPublicIpAddress(final InetAddress ipAddress) {

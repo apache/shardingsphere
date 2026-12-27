@@ -32,6 +32,9 @@ import java.util.Map;
 import java.util.Objects;
 
 // TODO merge in to sql-e2e
+/**
+ * Shared JDBC driver test setup.
+ */
 public abstract class AbstractDriverTest {
     
     private static final List<String> ACTUAL_DATA_SOURCE_NAMES = Arrays.asList("jdbc_0", "jdbc_1", "single_jdbc", "shadow_jdbc_0", "shadow_jdbc_1", "encrypt", "test_primary_ds", "test_replica_ds");

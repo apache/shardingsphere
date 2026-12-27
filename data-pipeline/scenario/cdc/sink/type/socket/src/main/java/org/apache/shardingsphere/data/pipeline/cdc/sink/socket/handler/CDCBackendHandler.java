@@ -97,8 +97,7 @@ public final class CDCBackendHandler {
                 () -> new CDCExceptionWrapper(requestId, new StreamDatabaseNotFoundException(String.format("%s database is not exists", requestBody.getDatabase()))));
         Map<String, Set<String>> schemaTableNameMap = CDCSchemaTableUtils.parseTableExpressions(database, requestBody.getSourceSchemaTableList());
         Set<String> schemaTableNames = new HashSet<>();
-        schemaTableNameMap.forEach((schemaName, tableNames) -> tableNames.forEach(
-                tableName -> schemaTableNames.add(schemaName.isEmpty() ? tableName : String.join(".", schemaName, tableName))));
+        schemaTableNameMap.forEach((schemaName, tableNames) -> tableNames.forEach(tableName -> schemaTableNames.add(schemaName.isEmpty() ? tableName : String.join(".", schemaName, tableName))));
         ShardingSpherePreconditions.checkNotEmpty(schemaTableNames, () -> new CDCExceptionWrapper(requestId, new MissingRequiredStreamDataSourceException()));
         Map<String, List<DataNode>> tableAndDataNodesMap = PipelineDataNodeUtils.buildTableAndDataNodesMap(database, schemaTableNameMap);
         // TODO Add globalCSNSupported to isolate it with isDecodeWithTransaction flag, they're different. And also update CDCJobPreparer needSorting flag.
@@ -155,8 +154,7 @@ public final class CDCBackendHandler {
      * @param jobId job ID
      */
     public void dropStreaming(final String jobId) {
-        ShardingSpherePreconditions.checkState(PipelineJobIdUtils.getElasticJobConfigurationPOJO(jobId).isDisabled(),
-                () -> new PipelineInternalException("Can't drop streaming job which is active"));
+        ShardingSpherePreconditions.checkState(PipelineJobIdUtils.getElasticJobConfigurationPOJO(jobId).isDisabled(), () -> new PipelineInternalException("Can't drop streaming job which is active"));
         jobAPI.drop(jobId);
     }
     

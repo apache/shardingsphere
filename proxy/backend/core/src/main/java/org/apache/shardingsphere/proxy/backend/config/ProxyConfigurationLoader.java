@@ -150,10 +150,10 @@ public final class ProxyConfigurationLoader {
         Collection<String> loadedDatabaseNames = new HashSet<>(ruleConfigFiles.length);
         Collection<ProxyDatabaseConfiguration> result = new LinkedList<>();
         for (File each : ruleConfigFiles) {
-            loadDatabaseConfiguration(each).ifPresent(databaseConfig -> {
-                ShardingSpherePreconditions.checkState(loadedDatabaseNames.add(databaseConfig.getDatabaseName()),
-                        () -> new IllegalStateException(String.format("Database name `%s` must unique at all database configurations.", databaseConfig.getDatabaseName())));
-                result.add(databaseConfig);
+            loadDatabaseConfiguration(each).ifPresent(optional -> {
+                ShardingSpherePreconditions.checkState(loadedDatabaseNames.add(optional.getDatabaseName()),
+                        () -> new IllegalStateException(String.format("Database name `%s` must unique at all database configurations.", optional.getDatabaseName())));
+                result.add(optional);
             });
         }
         return result;

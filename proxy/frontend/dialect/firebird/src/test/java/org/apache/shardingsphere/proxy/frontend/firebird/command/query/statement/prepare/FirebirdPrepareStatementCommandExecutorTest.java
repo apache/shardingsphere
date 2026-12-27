@@ -140,16 +140,6 @@ class FirebirdPrepareStatementCommandExecutorTest {
         when(ProxyContext.getInstance().getContextManager().getDatabase(null)).thenThrow(NoDatabaseSelectedException.class);
     }
     
-    @AfterEach
-    void tearDown() {
-        FirebirdFetchStatementCache.getInstance().unregisterConnection(CONNECTION_ID);
-        FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
-        FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl_0", Collections.emptyMap());
-        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
-        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "decfloat_tbl", Collections.emptyMap());
-        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "octets_tbl", Collections.emptyMap());
-    }
-    
     private MetaDataContexts createMetaDataContexts() {
         SQLParserRule parserRule = new SQLParserRule(new SQLParserRuleConfiguration(new CacheOption(128, 1024L), new CacheOption(128, 1024L)));
         RuleMetaData globalRuleMetaData = new RuleMetaData(Collections.singleton(parserRule));
@@ -168,6 +158,16 @@ class FirebirdPrepareStatementCommandExecutorTest {
         ShardingSphereMetaData metaData = new ShardingSphereMetaData(
                 Collections.singleton(database), new ResourceMetaData(Collections.emptyMap()), globalRuleMetaData, new ConfigurationProperties(new Properties()));
         return new MetaDataContexts(metaData, new ShardingSphereStatistics());
+    }
+    
+    @AfterEach
+    void tearDown() {
+        FirebirdFetchStatementCache.getInstance().unregisterConnection(CONNECTION_ID);
+        FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
+        FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl_0", Collections.emptyMap());
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "foo_tbl", Collections.emptyMap());
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "decfloat_tbl", Collections.emptyMap());
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "octets_tbl", Collections.emptyMap());
     }
     
     @Test
@@ -215,7 +215,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.BLOB);
         assertParameterType(actual.getDescribeBind().get(1), FirebirdBinaryColumnType.LONG);
     }
-
+    
     @Test
     void assertDescribeDecfloat16InsertParameter() throws Exception {
         FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "decfloat_tbl", Collections.singletonMap("decfloat16_col", 16));
@@ -223,7 +223,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         assertThat(actual.getDescribeBind().size(), is(1));
         assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.DEC16);
     }
-
+    
     @Test
     void assertDescribeDecfloat34InsertParameter() throws Exception {
         FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "decfloat_tbl", Collections.singletonMap("decfloat34_col", 34));

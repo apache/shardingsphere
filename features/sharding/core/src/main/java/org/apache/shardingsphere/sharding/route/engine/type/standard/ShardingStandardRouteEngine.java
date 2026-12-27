@@ -77,8 +77,7 @@ public final class ShardingStandardRouteEngine implements ShardingRouteEngine {
         Collection<DataNode> dataNodes = getDataNodes(shardingRule, shardingRule.getShardingTable(logicTableName));
         result.getOriginalDataNodes().addAll(originalDataNodes);
         for (DataNode each : dataNodes) {
-            result.getRouteUnits().add(
-                    new RouteUnit(new RouteMapper(each.getDataSourceName(), each.getDataSourceName()), Collections.singleton(new RouteMapper(logicTableName, each.getTableName()))));
+            result.getRouteUnits().add(new RouteUnit(new RouteMapper(each.getDataSourceName(), each.getDataSourceName()), Collections.singleton(new RouteMapper(logicTableName, each.getTableName()))));
         }
         return result;
     }
@@ -258,14 +257,14 @@ public final class ShardingStandardRouteEngine implements ShardingRouteEngine {
         return result;
     }
     
-    private void routeTables(final ShardingTable shardingTable, final String routedDataSource,
-                             final ShardingStrategy tableShardingStrategy, final List<ShardingConditionValue> tableShardingValues, final Collection<DataNode> result) {
+    private void routeTables(final ShardingTable shardingTable, final String routedDataSource, final ShardingStrategy tableShardingStrategy, final List<ShardingConditionValue> tableShardingValues,
+                             final Collection<DataNode> dataNodes) {
         Collection<String> availableTargetTables = shardingTable.getActualTableNames(routedDataSource);
         Collection<String> routedTables = tableShardingValues.isEmpty()
                 ? availableTargetTables
                 : tableShardingStrategy.doSharding(availableTargetTables, tableShardingValues, shardingTable.getTableDataNode(), props);
         for (String each : routedTables) {
-            result.add(new DataNode(routedDataSource, (String) null, each));
+            dataNodes.add(new DataNode(routedDataSource, (String) null, each));
         }
     }
     

@@ -149,16 +149,14 @@ public final class HiveDDLStatementVisitor extends HiveStatementVisitor implemen
             if (!isValidCompactionType(compactionType)) {
                 throw new IllegalArgumentException("Invalid compaction type. Must be 'MAJOR', 'MINOR' or 'REBALANCE'");
             }
-            if ((null != ctx.clusteredIntoClause() || null != ctx.orderByClause())
-                    && !"REBALANCE".equalsIgnoreCase(compactionType)) {
+            if ((null != ctx.clusteredIntoClause() || null != ctx.orderByClause()) && !"REBALANCE".equalsIgnoreCase(compactionType)) {
                 throw new IllegalArgumentException("[CLUSTERED INTO n BUCKETS] and [ORDER BY col_list] clauses can only be used with REBALANCE compaction");
             }
         }
         if (null != ctx.cherryPickClause()) {
             int numberStartIndex = ctx.cherryPickClause().NUMBER_().getSymbol().getStartIndex();
             int numberStopIndex = ctx.cherryPickClause().NUMBER_().getSymbol().getStopIndex();
-            LiteralExpressionSegment snapshotId = new LiteralExpressionSegment(numberStartIndex, numberStopIndex,
-                    new NumberLiteralValue(ctx.cherryPickClause().NUMBER_().getText()).getValue());
+            LiteralExpressionSegment snapshotId = new LiteralExpressionSegment(numberStartIndex, numberStopIndex, new NumberLiteralValue(ctx.cherryPickClause().NUMBER_().getText()).getValue());
             result.cherryPickDefinition(new CherryPickDefinitionSegment(ctx.cherryPickClause().EXECUTE().getSymbol().getStartIndex(), numberStopIndex, snapshotId));
         }
         if (null != ctx.tableRollback()) {
@@ -166,14 +164,12 @@ public final class HiveDDLStatementVisitor extends HiveStatementVisitor implemen
             if (null != ctx.tableRollback().string_()) {
                 int stringStartIndex = ctx.tableRollback().string_().getStart().getStartIndex();
                 int stringStopIndex = ctx.tableRollback().string_().getStop().getStopIndex();
-                LiteralExpressionSegment timestamp = new LiteralExpressionSegment(stringStartIndex, stringStopIndex,
-                        new StringLiteralValue(ctx.tableRollback().string_().getText()).getValue());
+                LiteralExpressionSegment timestamp = new LiteralExpressionSegment(stringStartIndex, stringStopIndex, new StringLiteralValue(ctx.tableRollback().string_().getText()).getValue());
                 result.tableRollbackDefinition(new TableRollbackDefinitionSegment(startIndex, stringStopIndex, timestamp, null));
             } else {
                 int numberStartIndex = ctx.tableRollback().NUMBER_().getSymbol().getStartIndex();
                 int numberStopIndex = ctx.tableRollback().NUMBER_().getSymbol().getStopIndex();
-                LiteralExpressionSegment snapshotId = new LiteralExpressionSegment(numberStartIndex, numberStopIndex,
-                        new NumberLiteralValue(ctx.tableRollback().NUMBER_().getText()).getValue());
+                LiteralExpressionSegment snapshotId = new LiteralExpressionSegment(numberStartIndex, numberStopIndex, new NumberLiteralValue(ctx.tableRollback().NUMBER_().getText()).getValue());
                 result.tableRollbackDefinition(new TableRollbackDefinitionSegment(startIndex, numberStopIndex, null, snapshotId));
             }
         }
@@ -181,9 +177,7 @@ public final class HiveDDLStatementVisitor extends HiveStatementVisitor implemen
     }
     
     private boolean isValidCompactionType(final String compactionType) {
-        return "MAJOR".equalsIgnoreCase(compactionType)
-                || "MINOR".equalsIgnoreCase(compactionType)
-                || "REBALANCE".equalsIgnoreCase(compactionType);
+        return "MAJOR".equalsIgnoreCase(compactionType) || "MINOR".equalsIgnoreCase(compactionType) || "REBALANCE".equalsIgnoreCase(compactionType);
     }
     
     @Override
@@ -248,8 +242,7 @@ public final class HiveDDLStatementVisitor extends HiveStatementVisitor implemen
     
     @Override
     public ASTNode visitColumnDefinition(final ColumnDefinitionContext ctx) {
-        ColumnSegment column = new ColumnSegment(ctx.columnName().getStart().getStartIndex(), ctx.columnName().getStop().getStopIndex(),
-                new IdentifierValue(ctx.columnName().getText()));
+        ColumnSegment column = new ColumnSegment(ctx.columnName().getStart().getStartIndex(), ctx.columnName().getStop().getStopIndex(), new IdentifierValue(ctx.columnName().getText()));
         DataTypeSegment dataType = (DataTypeSegment) visit(ctx.dataTypeClause());
         boolean isNotNull = ctx.columnConstraintSpecification().stream().anyMatch(each -> null != each.notNullConstraint());
         return new ColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), column, dataType, false, isNotNull, getText(ctx));
@@ -257,10 +250,8 @@ public final class HiveDDLStatementVisitor extends HiveStatementVisitor implemen
     
     @Override
     public ASTNode visitChangeColumn(final ChangeColumnContext ctx) {
-        ColumnSegment oldColumn = new ColumnSegment(ctx.columnName(0).getStart().getStartIndex(), ctx.columnName(0).getStop().getStopIndex(),
-                new IdentifierValue(ctx.columnName(0).getText()));
-        ColumnSegment newColumn = new ColumnSegment(ctx.columnName(1).getStart().getStartIndex(), ctx.columnName(1).getStop().getStopIndex(),
-                new IdentifierValue(ctx.columnName(1).getText()));
+        ColumnSegment oldColumn = new ColumnSegment(ctx.columnName(0).getStart().getStartIndex(), ctx.columnName(0).getStop().getStopIndex(), new IdentifierValue(ctx.columnName(0).getText()));
+        ColumnSegment newColumn = new ColumnSegment(ctx.columnName(1).getStart().getStartIndex(), ctx.columnName(1).getStop().getStopIndex(), new IdentifierValue(ctx.columnName(1).getText()));
         DataTypeSegment dataType = (DataTypeSegment) visit(ctx.dataTypeClause());
         ColumnDefinitionSegment columnDefinition = new ColumnDefinitionSegment(ctx.columnName(1).getStart().getStartIndex(),
                 ctx.dataTypeClause().getStop().getStopIndex(), newColumn, dataType, false, false, getText(ctx));
@@ -271,8 +262,7 @@ public final class HiveDDLStatementVisitor extends HiveStatementVisitor implemen
             result.setColumnPosition(firstPos);
         } else if (null != ctx.AFTER()) {
             ColumnNameContext afterCtx = ctx.columnName(ctx.columnName().size() - 1);
-            ColumnSegment afterColumn = new ColumnSegment(afterCtx.getStart().getStartIndex(), afterCtx.getStop().getStopIndex(),
-                    new IdentifierValue(afterCtx.getText()));
+            ColumnSegment afterColumn = new ColumnSegment(afterCtx.getStart().getStartIndex(), afterCtx.getStop().getStopIndex(), new IdentifierValue(afterCtx.getText()));
             ColumnAfterPositionSegment afterPos = new ColumnAfterPositionSegment(afterCtx.getStart().getStartIndex(), afterCtx.getStop().getStopIndex(), afterColumn);
             result.setColumnPosition(afterPos);
         }
@@ -323,14 +313,11 @@ public final class HiveDDLStatementVisitor extends HiveStatementVisitor implemen
     @Override
     public ASTNode visitTableNameWithDb(final TableNameWithDbContext ctx) {
         if (1 == ctx.identifier().size()) {
-            return new SimpleTableSegment(new TableNameSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
-                    new IdentifierValue(ctx.identifier(0).getText())));
+            return new SimpleTableSegment(new TableNameSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), new IdentifierValue(ctx.identifier(0).getText())));
         } else {
             SimpleTableSegment result = new SimpleTableSegment(new TableNameSegment(ctx.identifier(1).getStart().getStartIndex(),
                     ctx.identifier(1).getStop().getStopIndex(), new IdentifierValue(ctx.identifier(1).getText())));
-            result.setOwner(new OwnerSegment(
-                    ctx.identifier(0).getStart().getStartIndex(), ctx.identifier(0).getStop().getStopIndex(),
-                    new IdentifierValue(ctx.identifier(0).getText())));
+            result.setOwner(new OwnerSegment(ctx.identifier(0).getStart().getStartIndex(), ctx.identifier(0).getStop().getStopIndex(), new IdentifierValue(ctx.identifier(0).getText())));
             return result;
         }
     }
@@ -362,14 +349,11 @@ public final class HiveDDLStatementVisitor extends HiveStatementVisitor implemen
     @Override
     public ASTNode visitViewNameWithDb(final ViewNameWithDbContext ctx) {
         if (1 == ctx.identifier().size()) {
-            return new SimpleTableSegment(new TableNameSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
-                    new IdentifierValue(ctx.identifier(0).getText())));
+            return new SimpleTableSegment(new TableNameSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), new IdentifierValue(ctx.identifier(0).getText())));
         } else {
             SimpleTableSegment result = new SimpleTableSegment(new TableNameSegment(ctx.identifier(1).getStart().getStartIndex(),
                     ctx.identifier(1).getStop().getStopIndex(), new IdentifierValue(ctx.identifier(1).getText())));
-            result.setOwner(new OwnerSegment(
-                    ctx.identifier(0).getStart().getStartIndex(), ctx.identifier(0).getStop().getStopIndex(),
-                    new IdentifierValue(ctx.identifier(0).getText())));
+            result.setOwner(new OwnerSegment(ctx.identifier(0).getStart().getStartIndex(), ctx.identifier(0).getStop().getStopIndex(), new IdentifierValue(ctx.identifier(0).getText())));
             return result;
         }
     }
@@ -429,8 +413,7 @@ public final class HiveDDLStatementVisitor extends HiveStatementVisitor implemen
     
     @Override
     public ASTNode visitDropIndex(final DropIndexContext ctx) {
-        IndexNameSegment indexName = new IndexNameSegment(ctx.indexName().getStart().getStartIndex(), ctx.indexName().getStop().getStopIndex(),
-                new IdentifierValue(ctx.indexName().getText()));
+        IndexNameSegment indexName = new IndexNameSegment(ctx.indexName().getStart().getStartIndex(), ctx.indexName().getStop().getStopIndex(), new IdentifierValue(ctx.indexName().getText()));
         return DropIndexStatement.builder()
                 .databaseType(getDatabaseType())
                 .ifExists(null != ctx.ifExists())

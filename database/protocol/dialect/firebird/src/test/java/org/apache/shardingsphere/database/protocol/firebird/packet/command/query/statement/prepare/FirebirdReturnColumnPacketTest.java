@@ -86,14 +86,14 @@ class FirebirdReturnColumnPacketTest {
         }
         verify(payload).writeInt4LE(expectedLength);
     }
-
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertWriteDecfloatTypeArguments")
     void assertWriteDecfloatType(final String name, final Integer columnSize, final FirebirdBinaryColumnType expectedType) {
         createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.TYPE), JaybirdTypeCodes.DECFLOAT, columnSize, false, null).write(payload);
         verify(payload).writeInt4LE(expectedType.getValue() + 1);
     }
-
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertWriteSubTypeArguments")
     void assertWriteSubType(final String name, final int dataType, final boolean blobColumn, final Integer blobSubType, final int expectedSubType) {
@@ -115,7 +115,7 @@ class FirebirdReturnColumnPacketTest {
         ShardingSphereTable table = new ShardingSphereTable("tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
         return new FirebirdReturnColumnPacket(requestedItems, 1, table, column, "t", "c", "o", columnSize, blobColumn, blobSubType);
     }
-
+    
     private static Stream<Arguments> assertWriteDecfloatTypeArguments() {
         return Stream.of(
                 Arguments.of("DECFLOAT(16)", 16, FirebirdBinaryColumnType.DEC16),

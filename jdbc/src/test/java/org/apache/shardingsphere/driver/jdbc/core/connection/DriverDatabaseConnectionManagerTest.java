@@ -98,8 +98,7 @@ class DriverDatabaseConnectionManagerTest {
     
     private MetaDataPersistFacade mockMetaDataPersistFacade() {
         MetaDataPersistFacade result = mock(MetaDataPersistFacade.class, RETURNS_DEEP_STUBS);
-        when(result.getDataSourceUnitService().load("foo_db"))
-                .thenReturn(Collections.singletonMap("foo_db", new DataSourcePoolProperties(HikariDataSource.class.getName(), createProperties())));
+        when(result.getDataSourceUnitService().load("foo_db")).thenReturn(Collections.singletonMap("foo_db", new DataSourcePoolProperties(HikariDataSource.class.getName(), createProperties())));
         return result;
     }
     

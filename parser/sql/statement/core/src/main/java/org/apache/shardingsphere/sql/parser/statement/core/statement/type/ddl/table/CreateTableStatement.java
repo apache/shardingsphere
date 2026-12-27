@@ -147,7 +147,7 @@ public final class CreateTableStatement extends DDLStatement {
         return result;
     }
     
-    private class CreateTableConstraintSQLStatementAttribute implements ConstraintSQLStatementAttribute {
+    private final class CreateTableConstraintSQLStatementAttribute implements ConstraintSQLStatementAttribute {
         
         @Override
         public Collection<ConstraintSegment> getConstraints() {
@@ -159,7 +159,7 @@ public final class CreateTableStatement extends DDLStatement {
         }
     }
     
-    private class CreateTableIndexSQLStatementAttribute implements IndexSQLStatementAttribute {
+    private final class CreateTableIndexSQLStatementAttribute implements IndexSQLStatementAttribute {
         
         @Override
         public Collection<IndexSegment> getIndexes() {

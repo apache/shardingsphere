@@ -98,9 +98,7 @@ public class DatabaseMetaDataExecutor implements DatabaseAdminQueryExecutor {
         if (!storageUnit.isPresent()) {
             return;
         }
-        try (
-                Connection connection = storageUnit.get().getDataSource().getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
+        try (Connection connection = storageUnit.get().getDataSource().getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(sql)) {
             for (int i = 0; i < parameters.size(); i++) {
                 preparedStatement.setObject(i + 1, parameters.get(i));
             }
@@ -113,22 +111,26 @@ public class DatabaseMetaDataExecutor implements DatabaseAdminQueryExecutor {
     private void handleResultSet(final ShardingSphereDatabase database, final ResultSet resultSet) throws SQLException {
         ResultSetMetaData resultSetMetaData = resultSet.getMetaData();
         while (resultSet.next()) {
-            int columnCount = resultSetMetaData.getColumnCount();
-            Map<String, Object> rowMap = new LinkedHashMap<>(columnCount, 1F);
-            Map<String, String> aliasMap = new LinkedHashMap<>(columnCount, 1F);
-            for (int i = 1; i < columnCount + 1; i++) {
-                aliasMap.put(resultSetMetaData.getColumnName(i), resultSetMetaData.getColumnLabel(i));
-                rowMap.put(resultSetMetaData.getColumnLabel(i), resultSet.getString(i));
-            }
-            preProcess(database, rowMap, aliasMap);
-            if (!rowMap.isEmpty()) {
-                rows.add(rowMap);
-            }
+            handleRow(database, resultSet, resultSetMetaData);
         }
         if (rows.isEmpty()) {
             for (int i = 1; i < resultSetMetaData.getColumnCount() + 1; i++) {
                 labels.add(resultSetMetaData.getColumnLabel(i));
             }
+        }
+    }
+    
+    private void handleRow(final ShardingSphereDatabase database, final ResultSet resultSet, final ResultSetMetaData resultSetMetaData) throws SQLException {
+        int columnCount = resultSetMetaData.getColumnCount();
+        Map<String, Object> rowMap = new LinkedHashMap<>(columnCount, 1F);
+        Map<String, String> aliasMap = new LinkedHashMap<>(columnCount, 1F);
+        for (int i = 1; i < columnCount + 1; i++) {
+            aliasMap.put(resultSetMetaData.getColumnName(i), resultSetMetaData.getColumnLabel(i));
+            rowMap.put(resultSetMetaData.getColumnLabel(i), resultSet.getString(i));
+        }
+        preProcess(database, rowMap, aliasMap);
+        if (!rowMap.isEmpty()) {
+            rows.add(rowMap);
         }
     }
     
@@ -139,22 +141,17 @@ public class DatabaseMetaDataExecutor implements DatabaseAdminQueryExecutor {
     }
     
     private RawQueryResultMetaData createQueryResultMetaData() {
-        Collection<String> columnLabels = rows.isEmpty() && !labels.isEmpty()
-                ? labels
-                : rows.stream().flatMap(each -> each.keySet().stream()).collect(Collectors.toCollection(LinkedHashSet::new));
-        List<RawQueryResultColumnMetaData> columns = columnLabels
-                .stream().map(each -> new RawQueryResultColumnMetaData("", each, each, Types.VARCHAR, "VARCHAR", 20, 0)).collect(Collectors.toList());
+        Collection<String> columnLabels = rows.isEmpty() && !labels.isEmpty() ? labels : rows.stream().flatMap(each -> each.keySet().stream()).collect(Collectors.toCollection(LinkedHashSet::new));
+        List<RawQueryResultColumnMetaData> columns = columnLabels.stream().map(each -> new RawQueryResultColumnMetaData("", each, each, Types.VARCHAR, "VARCHAR", 20, 0)).collect(Collectors.toList());
         return new RawQueryResultMetaData(columns);
     }
     
     private MergedResult createMergedResult() {
-        Collection<String> columnLabels = rows.isEmpty() && !labels.isEmpty()
-                ? labels
-                : rows.stream().flatMap(each -> each.keySet().stream()).collect(Collectors.toCollection(LinkedHashSet::new));
-        List<MemoryQueryResultDataRow> resultDataRows = rows.stream().map(each -> {
+        Collection<String> columnLabels = rows.isEmpty() && !labels.isEmpty() ? labels : rows.stream().flatMap(each -> each.keySet().stream()).collect(Collectors.toCollection(LinkedHashSet::new));
+        List<MemoryQueryResultDataRow> resultDataRows = rows.stream().map(row -> {
             List<Object> rowData = new LinkedList<>();
-            for (String columnLabel : columnLabels) {
-                rowData.add(each.getOrDefault(columnLabel, ""));
+            for (String each : columnLabels) {
+                rowData.add(row.getOrDefault(each, ""));
             }
             return new MemoryQueryResultDataRow(rowData);
         }).collect(Collectors.toList());

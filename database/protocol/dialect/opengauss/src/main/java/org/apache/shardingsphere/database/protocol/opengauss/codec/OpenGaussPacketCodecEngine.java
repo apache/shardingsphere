@@ -83,7 +83,7 @@ public final class OpenGaussPacketCodecEngine implements DatabasePacketCodecEngi
     
     private void handleStartupPhase(final ByteBuf in, final List<Object> out) {
         int readerIndex = in.readerIndex();
-        if (in.readableBytes() == SSL_REQUEST_PAYLOAD_LENGTH && SSL_REQUEST_PAYLOAD_LENGTH == in.getInt(readerIndex) && SSL_REQUEST_CODE == in.getInt(readerIndex + 4)) {
+        if (SSL_REQUEST_PAYLOAD_LENGTH == in.readableBytes() && SSL_REQUEST_PAYLOAD_LENGTH == in.getInt(readerIndex) && SSL_REQUEST_CODE == in.getInt(readerIndex + 4)) {
             out.add(in.readRetainedSlice(SSL_REQUEST_PAYLOAD_LENGTH));
             return;
         }

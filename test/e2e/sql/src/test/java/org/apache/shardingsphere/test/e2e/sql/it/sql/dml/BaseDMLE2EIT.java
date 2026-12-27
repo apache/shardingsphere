@@ -78,6 +78,9 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+/**
+ * Base for DML end-to-end tests.
+ */
 public abstract class BaseDMLE2EIT implements SQLE2EIT {
     
     private static final String DATA_COLUMN_DELIMITER = ", ";
@@ -260,14 +263,18 @@ public abstract class BaseDMLE2EIT implements SQLE2EIT {
     private void assertRows(final ResultSet actual, final List<DataSetRow> expected, final DatabaseType databaseType) throws SQLException {
         int rowCount = 0;
         while (actual.next()) {
-            int columnIndex = 1;
-            for (String each : expected.get(rowCount).splitValues(DATA_COLUMN_DELIMITER)) {
-                assertValue(actual, columnIndex, each, databaseType);
-                columnIndex++;
-            }
+            assertRow(actual, expected.get(rowCount), databaseType);
             rowCount++;
         }
         assertThat("Size of actual result set is different with size of expected data set rows.", rowCount, is(expected.size()));
+    }
+    
+    private void assertRow(final ResultSet actual, final DataSetRow expected, final DatabaseType databaseType) throws SQLException {
+        int columnIndex = 1;
+        for (String each : expected.splitValues(DATA_COLUMN_DELIMITER)) {
+            assertValue(actual, columnIndex, each, databaseType);
+            columnIndex++;
+        }
     }
     
     private void assertValue(final ResultSet actual, final int columnIndex, final String expected, final DatabaseType databaseType) throws SQLException {

@@ -61,8 +61,7 @@ class AlterViewPushDownMetaDataRefresherTest {
         AlterViewStatement sqlStatement = new AlterViewStatement(databaseType);
         sqlStatement.setView(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_Old_View\""))));
         sqlStatement.setRenameView(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_New_View\""))));
-        new AlterViewPushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME,
-                databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        new AlterViewPushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertThat(persistService.getAlteredTableSchemaName(), is(SCHEMA_NAME));
         assertThat(persistService.getAlteredTables().iterator().next().getName(), is("Foo_New_View"));
         assertThat(persistService.getAlteredViewSchemaName(), is(SCHEMA_NAME));
@@ -81,8 +80,7 @@ class AlterViewPushDownMetaDataRefresherTest {
         AlterViewStatement sqlStatement = new AlterViewStatement(databaseType);
         sqlStatement.setView(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_Old_View\""))));
         sqlStatement.setViewDefinition("SELECT 1");
-        new AlterViewPushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME,
-                databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        new AlterViewPushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertThat(persistService.getAlteredTableSchemaName(), is(SCHEMA_NAME));
         assertThat(persistService.getAlteredTables().iterator().next().getName(), is("Foo_Old_View"));
         assertThat(persistService.getAlteredViewSchemaName(), is(SCHEMA_NAME));
@@ -93,8 +91,7 @@ class AlterViewPushDownMetaDataRefresherTest {
     }
     
     private ShardingSphereDatabase createDatabase(final JdbcDataSource dataSource, final String currentViewName) {
-        ShardingSphereSchema schema = new ShardingSphereSchema(SCHEMA_NAME, databaseType, Collections.emptyList(),
-                Collections.singleton(new ShardingSphereView(currentViewName, "SELECT 1")));
+        ShardingSphereSchema schema = new ShardingSphereSchema(SCHEMA_NAME, databaseType, Collections.emptyList(), Collections.singleton(new ShardingSphereView(currentViewName, "SELECT 1")));
         return new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.singletonMap(LOGIC_DATA_SOURCE_NAME, dataSource)),
                 new RuleMetaData(Collections.emptyList()), Collections.singleton(schema), new ConfigurationProperties(new Properties()));
     }
@@ -108,9 +105,7 @@ class AlterViewPushDownMetaDataRefresherTest {
     }
     
     private void executeUpdate(final JdbcDataSource dataSource, final String... sqls) throws SQLException {
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             for (String each : sqls) {
                 statement.execute(each);
             }

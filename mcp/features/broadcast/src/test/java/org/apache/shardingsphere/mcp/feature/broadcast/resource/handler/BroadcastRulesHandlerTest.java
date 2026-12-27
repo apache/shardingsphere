@@ -46,8 +46,7 @@ class BroadcastRulesHandlerTest {
             MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
             MCPFeatureRequestContext requestContext = mock(MCPFeatureRequestContext.class);
             when(requestContext.getQueryFacade()).thenReturn(queryFacade);
-            when(ruleInspectionService.queryBroadcastRules(queryFacade, "logic_db"))
-                    .thenReturn(List.of(Map.of("broadcast_table", "t_order"), Map.of("broadcast_table", "t_order_item")));
+            when(ruleInspectionService.queryBroadcastRules(queryFacade, "logic_db")).thenReturn(List.of(Map.of("broadcast_table", "t_order"), Map.of("broadcast_table", "t_order_item")));
             MCPSuccessPayload actual = handler.handle(requestContext, new MCPResourceURIVariables(Map.of("database", "logic_db")));
             verify(ruleInspectionService).queryBroadcastRules(queryFacade, "logic_db");
             assertThat(((Collection<?>) actual.toPayload().get("items")).size(), is(2));

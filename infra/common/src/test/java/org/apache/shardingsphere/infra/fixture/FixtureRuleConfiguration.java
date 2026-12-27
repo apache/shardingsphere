@@ -21,6 +21,9 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.infra.config.rule.RuleConfiguration;
 
+/**
+ * Rule configuration fixture.
+ */
 @RequiredArgsConstructor
 @Getter
 public final class FixtureRuleConfiguration implements RuleConfiguration {

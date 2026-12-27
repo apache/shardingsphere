@@ -44,13 +44,13 @@ public final class ExecuteExplainToolHandler implements MCPToolHandler<MCPFeatur
     
     @Override
     public MCPSuccessPayload handle(final MCPFeatureRequestContext requestContext, final Map<String, Object> arguments) {
-        MCPToolArguments toolArguments = new MCPToolArguments(arguments);
-        String sql = toolArguments.getStringArgument("sql");
-        String explainSql = toolArguments.getStringArgument("explain_sql");
-        SQLExecutionToolHandlerSupport.checkExecutionArguments(toolArguments, CoreToolNames.EXECUTE_EXPLAIN_QUERY);
-        String schema = SQLExecutionToolHandlerSupport.resolveSchema(requestContext, toolArguments);
-        SQLExecutionRequest executionRequest = SQLExecutionToolHandlerSupport.createReadOnlyExecutionRequest(requestContext.getSessionIdentity().getSessionId(), toolArguments,
-                schema, explainSql, CoreToolNames.EXECUTE_EXPLAIN_QUERY);
+        MCPToolArguments toolArgs = new MCPToolArguments(arguments);
+        String sql = toolArgs.getStringArgument("sql");
+        String explainSql = toolArgs.getStringArgument("explain_sql");
+        SQLExecutionToolHandlerSupport.checkExecutionArguments(toolArgs, CoreToolNames.EXECUTE_EXPLAIN_QUERY);
+        String schema = SQLExecutionToolHandlerSupport.resolveSchema(requestContext, toolArgs);
+        SQLExecutionRequest executionRequest = SQLExecutionToolHandlerSupport.createReadOnlyExecutionRequest(requestContext.getSessionIdentity().getSessionId(), toolArgs, schema, explainSql,
+                CoreToolNames.EXECUTE_EXPLAIN_QUERY);
         return SQLExecutionPayload.query(requestContext.getExecutionFacade().executeExplain(executionRequest, sql));
     }
 }

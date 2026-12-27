@@ -34,7 +34,7 @@ public final class ProtocolVersionHeaderConstraint {
      */
     public void validate(final String value) throws ServerTransportSecurityException {
         ShardingSpherePreconditions.checkNotEmpty(value, () -> new ServerTransportSecurityException(400, "MCP-Protocol-Version header is required."));
-        ShardingSpherePreconditions.checkState(MCPTransportConstants.SUPPORTED_PROTOCOL_VERSIONS.contains(value), () -> createUnsupportedProtocolVersionException(value));
+        ShardingSpherePreconditions.checkContains(MCPTransportConstants.SUPPORTED_PROTOCOL_VERSIONS, value, () -> createUnsupportedProtocolVersionException(value));
     }
     
     private ServerTransportSecurityException createUnsupportedProtocolVersionException(final String protocolVersion) {

@@ -28,6 +28,9 @@ import org.apache.shardingsphere.data.pipeline.cdc.protocol.request.StreamDataRe
 
 import java.util.Collections;
 
+/**
+ * CDC client bootstrap.
+ */
 @Slf4j
 public final class Bootstrap {
     

@@ -51,20 +51,25 @@ public final class PipelineDataNodeUtils {
      */
     public static Map<String, List<DataNode>> buildTableAndDataNodesMap(final ShardingSphereDatabase database, final Map<String, Set<String>> schemaTableNames) {
         int tableCount = schemaTableNames.values().stream().mapToInt(Collection::size).sum();
-        ShardingSpherePreconditions.checkState(0 < tableCount, () -> new PipelineInvalidParameterException("Table names are empty."));
+        ShardingSpherePreconditions.checkState(tableCount > 0, () -> new PipelineInvalidParameterException("Table names are empty."));
         Map<String, List<DataNode>> result = new HashMap<>(tableCount, 1F);
         Collection<DataNodeRuleAttribute> attributes = database.getRuleMetaData().getAttributes(DataNodeRuleAttribute.class);
         // TODO support virtual data source name
         for (Entry<String, Set<String>> entry : schemaTableNames.entrySet()) {
-            for (String each : entry.getValue()) {
-                ShardingSpherePreconditions.checkState(!result.containsKey(each),
-                        () -> new PipelineInvalidParameterException(String.format("More than one schema table has the same table name `%s`.", each)));
-                Collection<DataNode> dataNodes = findDataNodes(entry.getKey(), each, attributes);
-                ShardingSpherePreconditions.checkNotEmpty(dataNodes, () -> new PipelineInvalidParameterException(String.format("Not find actual data nodes of `%s`", each)));
-                result.put(each, new ArrayList<>(dataNodes));
-            }
+            addSchemaDataNodes(entry.getKey(), entry.getValue(), attributes, result);
         }
         return result;
+    }
+    
+    private static void addSchemaDataNodes(final String schemaName, final Collection<String> tableNames, final Collection<DataNodeRuleAttribute> attributes,
+                                           final Map<String, List<DataNode>> tableDataNodes) {
+        for (String each : tableNames) {
+            ShardingSpherePreconditions.checkState(!tableDataNodes.containsKey(each),
+                    () -> new PipelineInvalidParameterException(String.format("More than one schema table has the same table name `%s`.", each)));
+            Collection<DataNode> dataNodes = findDataNodes(schemaName, each, attributes);
+            ShardingSpherePreconditions.checkNotEmpty(dataNodes, () -> new PipelineInvalidParameterException(String.format("Not find actual data nodes of `%s`", each)));
+            tableDataNodes.put(each, new ArrayList<>(dataNodes));
+        }
     }
     
     private static Collection<DataNode> findDataNodes(final String schemaName, final String tableName, final Collection<DataNodeRuleAttribute> attributes) {

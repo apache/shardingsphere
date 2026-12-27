@@ -73,8 +73,7 @@ public final class PackagedDistributionTestSupport {
      * @return prepared packaged distribution
      * @throws IOException I/O exception
      */
-    public static PreparedPackagedDistribution prepare(final Path tempDir, final RuntimeTransport transport,
-                                                       final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases) throws IOException {
+    public static PreparedPackagedDistribution prepare(final Path tempDir, final RuntimeTransport transport, final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases) throws IOException {
         Path workingHome = prepareWorkingHome(tempDir);
         return createPreparedDistribution(workingHome, transport, runtimeDatabases);
     }
@@ -210,8 +209,7 @@ public final class PackagedDistributionTestSupport {
         return new PreparedPackagedDistribution(workingHome, configFile, transport);
     }
     
-    private static Path rewriteConfiguration(final Path workingHome, final RuntimeTransport transport,
-                                             final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases) throws IOException {
+    private static Path rewriteConfiguration(final Path workingHome, final RuntimeTransport transport, final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases) throws IOException {
         Path result = resolveConfigFile(workingHome, transport);
         MCPLaunchConfiguration sourceConfig = MCPConfigurationLoader.load(result.toString());
         return writeConfiguration(result, createRuntimeConfiguration(sourceConfig, transport, runtimeDatabases));
@@ -269,8 +267,7 @@ public final class PackagedDistributionTestSupport {
      * @return created config file
      * @throws IOException I/O exception
      */
-    public static Path createDockerConfigurationFile(final Path targetFile, final RuntimeTransport transport,
-                                                     final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases) throws IOException {
+    public static Path createDockerConfigurationFile(final Path targetFile, final RuntimeTransport transport, final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases) throws IOException {
         MCPLaunchConfiguration config = RuntimeTransport.HTTP == transport
                 ? new MCPLaunchConfiguration(new HttpTransportConfiguration(DOCKER_BIND_HOST, DOCKER_HTTP_PORT, DEFAULT_ENDPOINT_PATH), runtimeDatabases)
                 : new MCPLaunchConfiguration(runtimeDatabases);

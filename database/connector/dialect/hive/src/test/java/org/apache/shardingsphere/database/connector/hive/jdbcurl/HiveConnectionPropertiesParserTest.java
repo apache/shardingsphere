@@ -125,12 +125,12 @@ class HiveConnectionPropertiesParserTest {
         when(jdbcConnectionParams.getHiveVars()).thenReturn(Collections.singletonMap("hiveVarKey", "hiveVarValue"));
         try (MockedStatic<Utils> mockedUtils = mockStatic(Utils.class, CALLS_REAL_METHODS)) {
             mockedUtils.when(() -> Utils.parseURL(anyString(), any(Properties.class))).thenReturn(jdbcConnectionParams);
-            ConnectionProperties actualConnectionProperties = parser.parse("jdbc:hive2://branch/null-host-port/default", null, null);
-            assertNull(actualConnectionProperties.getHostname());
-            assertThat(actualConnectionProperties.getPort(), is(10000));
-            assertThat(actualConnectionProperties.getCatalog(), is("default"));
-            assertNull(actualConnectionProperties.getSchema());
-            assertThat(actualConnectionProperties.getQueryProperties(),
+            ConnectionProperties actualConnectionProps = parser.parse("jdbc:hive2://branch/null-host-port/default", null, null);
+            assertNull(actualConnectionProps.getHostname());
+            assertThat(actualConnectionProps.getPort(), is(10000));
+            assertThat(actualConnectionProps.getCatalog(), is("default"));
+            assertNull(actualConnectionProps.getSchema());
+            assertThat(actualConnectionProps.getQueryProperties(),
                     is(PropertiesBuilder.build(new Property("sessionKey", "sessionValue"), new Property("hiveConfKey", "hiveConfValue"), new Property("hiveVarKey", "hiveVarValue"))));
         }
     }

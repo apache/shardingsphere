@@ -110,8 +110,8 @@ public final class DataSetEnvironmentManager {
     public void fillData(final Collection<String> tableNames) {
         List<Callable<Void>> fillDataTasks = createFillDataTasks(getResetPlan(tableNames));
         List<Future<Void>> futures = EXECUTOR_SERVICE_MANAGER.getExecutorService().invokeAll(fillDataTasks);
-        for (Future<Void> future : futures) {
-            future.get();
+        for (Future<Void> each : futures) {
+            each.get();
         }
     }
     
@@ -122,8 +122,7 @@ public final class DataSetEnvironmentManager {
             DataSource dataSource = dataSourceMap.get(dataNode.getDataSourceName());
             DatabaseType databaseType = getDatabaseType(dataNode.getDataSourceName(), dataSource);
             InsertDataNodePlan insertDataNodePlan = entry.getValue();
-            result.add(new InsertTask(dataSource, getInsertSQL(dataNode.getTableName(), insertDataNodePlan.getColumnMetaData(), databaseType),
-                    insertDataNodePlan.getSqlValueGroups(), databaseType));
+            result.add(new InsertTask(dataSource, getInsertSQL(dataNode.getTableName(), insertDataNodePlan.getColumnMetaData(), databaseType), insertDataNodePlan.getSqlValueGroups(), databaseType));
         }
         return result;
     }
@@ -181,7 +180,7 @@ public final class DataSetEnvironmentManager {
     
     private String generateTypeCastPlaceholder(final String type) {
         String[] split = type.split("#");
-        return split.length == 2 ? String.format("CAST( ? AS %s )", split[1]) : "?";
+        return 2 == split.length ? String.format("CAST( ? AS %s )", split[1]) : "?";
     }
     
     /**
@@ -193,8 +192,8 @@ public final class DataSetEnvironmentManager {
     public void cleanData(final Collection<String> tableNames) {
         List<Callable<Void>> deleteTasks = createDeleteTasks(getResetPlan(tableNames));
         List<Future<Void>> futures = EXECUTOR_SERVICE_MANAGER.getExecutorService().invokeAll(deleteTasks);
-        for (Future<Void> future : futures) {
-            future.get();
+        for (Future<Void> each : futures) {
+            each.get();
         }
     }
     
@@ -205,11 +204,16 @@ public final class DataSetEnvironmentManager {
             DatabaseType databaseType = getDatabaseType(entry.getKey(), dataSource);
             IdentifierCasePolicy tableIdentifierPolicy = tableIdentifierPolicies.computeIfAbsent(dataSource,
                     unused -> IdentifierNormalizeEngine.resolvePolicy(databaseType, dataSource, IdentifierScope.TABLE));
-            Collection<String> truncateSQLs = new LinkedList<>();
-            for (String each : entry.getValue()) {
-                truncateSQLs.add(getTruncateSQL(IdentifierNormalizeEngine.normalize(tableIdentifierPolicy, each), databaseType));
-            }
+            Collection<String> truncateSQLs = createTruncateSQLs(entry.getValue(), tableIdentifierPolicy, databaseType);
             result.add(new DeleteTask(dataSource, truncateSQLs));
+        }
+        return result;
+    }
+    
+    private Collection<String> createTruncateSQLs(final Collection<String> tableNames, final IdentifierCasePolicy tableIdentifierPolicy, final DatabaseType databaseType) {
+        Collection<String> result = new LinkedList<>();
+        for (String each : tableNames) {
+            result.add(getTruncateSQL(IdentifierNormalizeEngine.normalize(tableIdentifierPolicy, each), databaseType));
         }
         return result;
     }
@@ -248,24 +252,9 @@ public final class DataSetEnvironmentManager {
             if (!isMatchedMetaData(each, tableNames)) {
                 continue;
             }
-            for (String dataNodeText : InlineExpressionParserFactory.newInstance(each.getDataNodes()).splitAndEvaluate()) {
-                DataNode dataNode = new DataNode(dataNodeText);
-                result.put(dataNode, each);
-                addTableName(tableNamesByDataSourceName, dataNode);
-            }
+            registerDataNodes(result, each, tableNamesByDataSourceName);
         }
         return result;
-    }
-    
-    private void addTableName(final Map<String, Collection<String>> tableNamesByDataSourceName, final DataNode dataNode) {
-        if (!tableNamesByDataSourceName.containsKey(dataNode.getDataSourceName())) {
-            tableNamesByDataSourceName.put(dataNode.getDataSourceName(), new LinkedList<>());
-        }
-        tableNamesByDataSourceName.get(dataNode.getDataSourceName()).add(dataNode.getTableName());
-    }
-    
-    private Collection<String> getEffectiveTableNames(final Collection<String> tableNames) {
-        return tableNames.stream().filter(each -> null != each && !each.isEmpty()).map(each -> each.toLowerCase(Locale.ENGLISH)).collect(Collectors.toSet());
     }
     
     private boolean isMatchedMetaData(final DataSetMetaData dataSetMetaData, final Collection<String> tableNames) {
@@ -281,6 +270,25 @@ public final class DataSetEnvironmentManager {
             }
         }
         return false;
+    }
+    
+    private void registerDataNodes(final Map<DataNode, DataSetMetaData> metaDataMap, final DataSetMetaData metaData, final Map<String, Collection<String>> tableNamesByDataSourceName) {
+        for (String each : InlineExpressionParserFactory.newInstance(metaData.getDataNodes()).splitAndEvaluate()) {
+            DataNode dataNode = new DataNode(each);
+            metaDataMap.put(dataNode, metaData);
+            addTableName(tableNamesByDataSourceName, dataNode);
+        }
+    }
+    
+    private void addTableName(final Map<String, Collection<String>> tableNamesByDataSourceName, final DataNode dataNode) {
+        if (!tableNamesByDataSourceName.containsKey(dataNode.getDataSourceName())) {
+            tableNamesByDataSourceName.put(dataNode.getDataSourceName(), new LinkedList<>());
+        }
+        tableNamesByDataSourceName.get(dataNode.getDataSourceName()).add(dataNode.getTableName());
+    }
+    
+    private Collection<String> getEffectiveTableNames(final Collection<String> tableNames) {
+        return tableNames.stream().filter(each -> null != each && !each.isEmpty()).map(each -> each.toLowerCase(Locale.ENGLISH)).collect(Collectors.toSet());
     }
     
     private boolean containsMatchedMetaData(final Collection<String> tableNames) {
@@ -356,9 +364,7 @@ public final class DataSetEnvironmentManager {
         
         @Override
         public Void call() throws SQLException {
-            try (
-                    Connection connection = dataSource.getConnection();
-                    PreparedStatement preparedStatement = connection.prepareStatement(insertSQL)) {
+            try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(insertSQL)) {
                 DialectSQLBatchOption sqlBatchOption = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getSQLBatchOption();
                 if (sqlBatchOption.isSupportSQLBatch()) {
                     executeBatch(preparedStatement);

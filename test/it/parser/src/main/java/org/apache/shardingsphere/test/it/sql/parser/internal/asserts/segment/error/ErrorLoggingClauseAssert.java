@@ -26,11 +26,9 @@ import org.apache.shardingsphere.test.it.sql.parser.internal.asserts.segment.exp
 import org.apache.shardingsphere.test.it.sql.parser.internal.asserts.segment.table.TableAssert;
 import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.segment.impl.error.ExpectedErrorLoggingClause;
 
-import java.util.Optional;
-
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -41,29 +39,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public final class ErrorLoggingClauseAssert {
     
     /**
-     * Assert optional error logging segment is correct with expected error logging clause.
-     *
-     * @param assertContext assert context
-     * @param actual actual optional error logging segment
-     * @param expected expected error logging clause
-     */
-    public static void assertIs(final SQLCaseAssertContext assertContext, final Optional<ErrorLoggingSegment> actual, final ExpectedErrorLoggingClause expected) {
-        if (null == expected) {
-            assertFalse(actual.isPresent(), assertContext.getText("Actual error logging segment should not exist."));
-        } else {
-            assertTrue(actual.isPresent(), assertContext.getText("Actual error logging segment should exist."));
-            assertIs(assertContext, actual.get(), expected);
-        }
-    }
-    
-    /**
      * Assert error logging segment is correct with expected error logging clause.
      *
      * @param assertContext assert context
-     * @param actual actual error logging segment
-     * @param expected expected error logging clause
+     * @param actual actual error logging segment, or {@code null} if the clause is absent
+     * @param expected expected error logging clause, or {@code null} if no clause is expected
      */
     public static void assertIs(final SQLCaseAssertContext assertContext, final ErrorLoggingSegment actual, final ExpectedErrorLoggingClause expected) {
+        if (null == expected) {
+            assertNull(actual, assertContext.getText("Actual error logging segment should not exist."));
+            return;
+        }
+        assertNotNull(actual, assertContext.getText("Actual error logging segment should exist."));
         SQLSegmentAssert.assertIs(assertContext, actual, expected);
         if (null == expected.getTable()) {
             assertNull(actual.getTable(), assertContext.getText("Actual error logging table should not exist."));

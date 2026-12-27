@@ -41,8 +41,7 @@ public final class AlterShardingKeyGenerateStrategyStatementAssert {
      * @param actual actual alter sharding key generate strategy statement
      * @param expected expected alter sharding key generate strategy statement test case
      */
-    public static void assertIs(final SQLCaseAssertContext assertContext, final AlterShardingKeyGenerateStrategyStatement actual,
-                                final AlterShardingKeyGenerateStrategyStatementTestCase expected) {
+    public static void assertIs(final SQLCaseAssertContext assertContext, final AlterShardingKeyGenerateStrategyStatement actual, final AlterShardingKeyGenerateStrategyStatementTestCase expected) {
         if (ExistingAssert.assertIs(assertContext, actual, expected)) {
             assertThat(assertContext.getText("Key generate strategy name assertion error: "), actual.getName(), is(expected.getName()));
             KeyGenerateStrategyDefinitionAssert.assertIs(assertContext, actual.getKeyGenerateStrategySegment(), expected.getStrategy());

@@ -47,8 +47,7 @@ class BroadcastTableRuleHandlerTest {
             MCPFeatureRequestContext requestContext = mock(MCPFeatureRequestContext.class);
             when(requestContext.getQueryFacade()).thenReturn(queryFacade);
             when(queryFacade.isSameIdentifier("logic_db", IdentifierScope.TABLE, "t_order", "t_order")).thenReturn(true);
-            when(ruleInspectionService.queryBroadcastRules(queryFacade, "logic_db"))
-                    .thenReturn(List.of(Map.of("broadcast_table", "t_order"), Map.of("broadcast_table", "t_order_item")));
+            when(ruleInspectionService.queryBroadcastRules(queryFacade, "logic_db")).thenReturn(List.of(Map.of("broadcast_table", "t_order"), Map.of("broadcast_table", "t_order_item")));
             MCPSuccessPayload actual = handler.handle(requestContext, new MCPResourceURIVariables(Map.of("database", "logic_db", "table", "t_order")));
             verify(ruleInspectionService).queryBroadcastRules(queryFacade, "logic_db");
             List<?> items = (List<?>) actual.toPayload().get("items");

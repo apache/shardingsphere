@@ -71,12 +71,16 @@ public final class PostgreSQLDDLTemplateExecutor {
         ResultSetMetaData metaData = resultSet.getMetaData();
         Collection<Map<String, Object>> result = new LinkedList<>();
         while (resultSet.next()) {
-            int columnCount = metaData.getColumnCount();
-            Map<String, Object> row = LinkedHashMap.newLinkedHashMap(columnCount);
-            for (int i = 1; i <= columnCount; i++) {
-                row.put(metaData.getColumnName(i), resultSet.getObject(i));
-            }
-            result.add(row);
+            result.add(getRow(resultSet, metaData));
+        }
+        return result;
+    }
+    
+    private Map<String, Object> getRow(final ResultSet resultSet, final ResultSetMetaData metaData) throws SQLException {
+        int columnCount = metaData.getColumnCount();
+        Map<String, Object> result = LinkedHashMap.newLinkedHashMap(columnCount);
+        for (int i = 1; i <= columnCount; i++) {
+            result.put(metaData.getColumnName(i), resultSet.getObject(i));
         }
         return result;
     }

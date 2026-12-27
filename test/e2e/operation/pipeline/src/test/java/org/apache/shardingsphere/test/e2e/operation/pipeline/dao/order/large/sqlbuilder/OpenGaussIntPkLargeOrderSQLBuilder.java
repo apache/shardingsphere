@@ -34,6 +34,9 @@ import java.util.UUID;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * openGauss SQL builder for large order tables with integer primary keys.
+ */
 public final class OpenGaussIntPkLargeOrderSQLBuilder implements IntPkLargeOrderSQLBuilder {
     
     @Override

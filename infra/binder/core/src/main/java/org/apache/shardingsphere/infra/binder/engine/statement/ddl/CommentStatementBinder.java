@@ -39,8 +39,7 @@ public final class CommentStatementBinder implements SQLStatementBinder<CommentS
     @Override
     public CommentStatement bind(final CommentStatement sqlStatement, final SQLStatementBinderContext binderContext) {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
-        Optional<SimpleTableSegment> boundTable = Optional.ofNullable(sqlStatement.getTable())
-                .map(each -> SimpleTableSegmentBinder.bind(each, binderContext, tableBinderContexts));
+        Optional<SimpleTableSegment> boundTable = Optional.ofNullable(sqlStatement.getTable()).map(optional -> SimpleTableSegmentBinder.bind(optional, binderContext, tableBinderContexts));
         ColumnSegment boundColumn = sqlStatement.getColumn();
         return copy(sqlStatement, boundTable.orElse(null), boundColumn);
     }

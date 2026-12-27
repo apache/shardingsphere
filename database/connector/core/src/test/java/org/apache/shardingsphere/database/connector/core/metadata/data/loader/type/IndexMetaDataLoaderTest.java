@@ -74,6 +74,13 @@ class IndexMetaDataLoaderTest {
         assertThat(actualIndexMetaData.isUnique(), is(expectedUnique));
     }
     
+    private static Connection mockConnection(final ResultSet resultSet) throws SQLException {
+        Connection result = mock(Connection.class, RETURNS_DEEP_STUBS);
+        when(result.getCatalog()).thenReturn("catalog");
+        when(result.getMetaData().getIndexInfo("catalog", null, "tbl", false, false)).thenReturn(resultSet);
+        return result;
+    }
+    
     private static Stream<Arguments> getLoadCases() throws SQLException {
         return Stream.of(
                 Arguments.of("skipNullIndexName", mockResultSet(new String[]{null}, new String[]{"foo_column"}, new boolean[]{false}),
@@ -91,13 +98,6 @@ class IndexMetaDataLoaderTest {
         when(result.getString("INDEX_NAME")).thenAnswer(invocation -> indexNames[rowCursor.get()]);
         when(result.getString("COLUMN_NAME")).thenAnswer(invocation -> columnNames[rowCursor.get()]);
         when(result.getBoolean("NON_UNIQUE")).thenAnswer(invocation -> nonUniqueFlags[rowCursor.get()]);
-        return result;
-    }
-    
-    private static Connection mockConnection(final ResultSet resultSet) throws SQLException {
-        Connection result = mock(Connection.class, RETURNS_DEEP_STUBS);
-        when(result.getCatalog()).thenReturn("catalog");
-        when(result.getMetaData().getIndexInfo("catalog", null, "tbl", false, false)).thenReturn(resultSet);
         return result;
     }
 }

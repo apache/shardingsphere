@@ -178,6 +178,14 @@ class WALEventConverterTest {
         assertThat(((DataRecord) record).getType(), is(PipelineSQLOperationType.INSERT));
     }
     
+    private AbstractRowEvent mockWriteRowEvent() {
+        WriteRowEvent result = new WriteRowEvent();
+        result.setSchemaName("");
+        result.setTableName("t_order");
+        result.setAfterRow(Arrays.asList("id", "user_id"));
+        return result;
+    }
+    
     @Test
     void assertConvertUpdateRowEvent() {
         Record record = walEventConverter.convert(mockUpdateRowEvent());
@@ -185,11 +193,27 @@ class WALEventConverterTest {
         assertThat(((DataRecord) record).getType(), is(PipelineSQLOperationType.UPDATE));
     }
     
+    private AbstractRowEvent mockUpdateRowEvent() {
+        UpdateRowEvent result = new UpdateRowEvent();
+        result.setSchemaName("");
+        result.setTableName("t_order");
+        result.setAfterRow(Arrays.asList("id", "user_id"));
+        return result;
+    }
+    
     @Test
     void assertConvertDeleteRowEvent() {
         Record record = walEventConverter.convert(mockDeleteRowEvent());
         assertThat(record, isA(DataRecord.class));
         assertThat(((DataRecord) record).getType(), is(PipelineSQLOperationType.DELETE));
+    }
+    
+    private AbstractRowEvent mockDeleteRowEvent() {
+        DeleteRowEvent result = new DeleteRowEvent();
+        result.setSchemaName("");
+        result.setTableName("t_order");
+        result.setPrimaryKeys(Collections.singletonList("id"));
+        return result;
     }
     
     @Test
@@ -201,6 +225,13 @@ class WALEventConverterTest {
     @Test
     void assertUnknownTable() {
         assertThat(walEventConverter.convert(mockUnknownTableEvent()), isA(PlaceholderRecord.class));
+    }
+    
+    private AbstractRowEvent mockUnknownTableEvent() {
+        WriteRowEvent result = new WriteRowEvent();
+        result.setSchemaName("");
+        result.setTableName("t_other");
+        return result;
     }
     
     @Test
@@ -303,36 +334,5 @@ class WALEventConverterTest {
         event.setSchemaName("");
         event.setTableName("t_order");
         assertThrows(UnsupportedSQLOperationException.class, () -> walEventConverter.convert(event));
-    }
-    
-    private AbstractRowEvent mockWriteRowEvent() {
-        WriteRowEvent result = new WriteRowEvent();
-        result.setSchemaName("");
-        result.setTableName("t_order");
-        result.setAfterRow(Arrays.asList("id", "user_id"));
-        return result;
-    }
-    
-    private AbstractRowEvent mockUpdateRowEvent() {
-        UpdateRowEvent result = new UpdateRowEvent();
-        result.setSchemaName("");
-        result.setTableName("t_order");
-        result.setAfterRow(Arrays.asList("id", "user_id"));
-        return result;
-    }
-    
-    private AbstractRowEvent mockDeleteRowEvent() {
-        DeleteRowEvent result = new DeleteRowEvent();
-        result.setSchemaName("");
-        result.setTableName("t_order");
-        result.setPrimaryKeys(Collections.singletonList("id"));
-        return result;
-    }
-    
-    private AbstractRowEvent mockUnknownTableEvent() {
-        WriteRowEvent result = new WriteRowEvent();
-        result.setSchemaName("");
-        result.setTableName("t_other");
-        return result;
     }
 }

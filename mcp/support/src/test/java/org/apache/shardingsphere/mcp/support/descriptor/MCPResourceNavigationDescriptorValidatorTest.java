@@ -40,6 +40,16 @@ class MCPResourceNavigationDescriptorValidatorTest {
         assertThat(actual.getMessage(), is(expectedMessage));
     }
     
+    private MCPDescriptorCatalog createCatalog() {
+        MCPToolDescriptor toolDescriptor = new MCPToolDescriptor("database_gateway_test_tool", "Test Tool", "Run a test tool.",
+                Map.of("type", "object", "properties", Map.of("query", Map.of("type", "string", "description", "Query.")),
+                        "required", List.of("query"), "additionalProperties", false),
+                Map.of("type", "object", "properties", Map.of("status", Map.of("type", "string", "description", "Status.")), "examples", List.of(Map.of("status", "ok"))),
+                MCPToolAnnotations.builder().title("Test Tool").readOnlyHint(true).destructiveHint(false).idempotentHint(true).openWorldHint(true).build(), Map.of());
+        return new MCPDescriptorCatalog(new MCPProtocolDescriptorCatalog(List.of(), List.of(), List.of(toolDescriptor), List.of()),
+                new MCPShardingSphereDescriptorCatalog(List.of(), List.of(), List.of(), List.of(), List.of()));
+    }
+    
     private static Collection<Arguments> invalidNavigations() {
         MCPResourceNavigationDescriptor navigation = new MCPResourceNavigationDescriptor("database_gateway_test_tool", "database_gateway_test_tool", List.of(), List.of(), "Read test tool.");
         return List.of(
@@ -54,15 +64,5 @@ class MCPResourceNavigationDescriptorValidatorTest {
                         List.of(), List.of("database", "database"), "Read test tool.")),
                         "Resource navigation `database_gateway_test_tool` to `database_gateway_test_tool` must not contain duplicate carried arguments."),
                 Arguments.of("duplicate endpoints", List.of(navigation, navigation), "Duplicate MCP resource navigation `database_gateway_test_tool` to `database_gateway_test_tool`."));
-    }
-    
-    private MCPDescriptorCatalog createCatalog() {
-        MCPToolDescriptor toolDescriptor = new MCPToolDescriptor("database_gateway_test_tool", "Test Tool", "Run a test tool.",
-                Map.of("type", "object", "properties", Map.of("query", Map.of("type", "string", "description", "Query.")),
-                        "required", List.of("query"), "additionalProperties", false),
-                Map.of("type", "object", "properties", Map.of("status", Map.of("type", "string", "description", "Status.")), "examples", List.of(Map.of("status", "ok"))),
-                MCPToolAnnotations.builder().title("Test Tool").readOnlyHint(true).destructiveHint(false).idempotentHint(true).openWorldHint(true).build(), Map.of());
-        return new MCPDescriptorCatalog(new MCPProtocolDescriptorCatalog(List.of(), List.of(), List.of(toolDescriptor), List.of()),
-                new MCPShardingSphereDescriptorCatalog(List.of(), List.of(), List.of(), List.of(), List.of()));
     }
 }

@@ -22,6 +22,9 @@ import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * Rule metadata ShardingSphere rule fixture.
+ */
 public class RuleMetaDataShardingSphereRuleFixture implements ShardingSphereRule {
     
     @Override

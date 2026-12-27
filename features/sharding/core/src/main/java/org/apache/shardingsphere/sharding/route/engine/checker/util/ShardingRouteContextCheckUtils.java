@@ -82,8 +82,7 @@ public final class ShardingRouteContextCheckUtils {
         while (tableMapperIterator.hasNext()) {
             RouteMapper routeMapper = tableMapperIterator.next();
             RouteMapper setAssignmentRouteMapper = setAssignmentTableMapperIterator.next();
-            if (!routeMapper.getLogicName().equals(setAssignmentRouteMapper.getLogicName())
-                    || !routeMapper.getActualName().equals(setAssignmentRouteMapper.getActualName())) {
+            if (!routeMapper.getLogicName().equals(setAssignmentRouteMapper.getLogicName()) || !routeMapper.getActualName().equals(setAssignmentRouteMapper.getActualName())) {
                 return false;
             }
         }

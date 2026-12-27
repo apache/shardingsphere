@@ -104,6 +104,14 @@ final class MCPDescriptorCatalogYamlSwapper {
                 yamlMetadata.getFeature(), emptyIfNull(yamlMetadata.getRelatedTools()), emptyIfNull(yamlMetadata.getRelatedResources()), emptyIfNull(yamlMetadata.getUseBefore()));
     }
     
+    private static List<MCPUriVariableDescriptor> swapUriVariables(final Collection<YamlMCPUriVariableDescriptor> yamlUriVariables) {
+        List<MCPUriVariableDescriptor> result = new LinkedList<>();
+        for (YamlMCPUriVariableDescriptor each : emptyIfNull(yamlUriVariables)) {
+            result.add(new MCPUriVariableDescriptor(each.getName(), each.getTitle(), each.getDescription(), each.isRequired(), each.getScope()));
+        }
+        return result;
+    }
+    
     private static Map<String, Object> createResourceMeta(final String uriTemplate, final Map<String, Object> rawMeta, final ShardingSphereMCPResourceMetadata metadata) {
         validateNoTypedResourceMetadataKeys(uriTemplate, rawMeta);
         Map<String, Object> result = new LinkedHashMap<>(rawMeta.size() + MCPShardingSphereMetadataKeys.TYPED_RESOURCE_METADATA_KEYS.size(), 1F);
@@ -118,14 +126,6 @@ final class MCPDescriptorCatalogYamlSwapper {
                 throw new IllegalStateException(String.format("MCP resource descriptor `%s` raw meta must not define typed ShardingSphere resource metadata key `%s`.", uriTemplate, each));
             }
         }
-    }
-    
-    private static List<MCPUriVariableDescriptor> swapUriVariables(final Collection<YamlMCPUriVariableDescriptor> yamlUriVariables) {
-        List<MCPUriVariableDescriptor> result = new LinkedList<>();
-        for (YamlMCPUriVariableDescriptor each : emptyIfNull(yamlUriVariables)) {
-            result.add(new MCPUriVariableDescriptor(each.getName(), each.getTitle(), each.getDescription(), each.isRequired(), each.getScope()));
-        }
-        return result;
     }
     
     private static MCPResourceAnnotations swapResourceAnnotations(final YamlMCPResourceAnnotations yamlAnnotations) {
@@ -149,9 +149,9 @@ final class MCPDescriptorCatalogYamlSwapper {
         }
     }
     
-    private static List<MCPPromptArgumentDescriptor> swapPromptArguments(final Collection<YamlMCPPromptArgumentDescriptor> yamlArguments) {
+    private static List<MCPPromptArgumentDescriptor> swapPromptArguments(final Collection<YamlMCPPromptArgumentDescriptor> yamlArgs) {
         List<MCPPromptArgumentDescriptor> result = new LinkedList<>();
-        for (YamlMCPPromptArgumentDescriptor each : emptyIfNull(yamlArguments)) {
+        for (YamlMCPPromptArgumentDescriptor each : emptyIfNull(yamlArgs)) {
             result.add(new MCPPromptArgumentDescriptor(each.getName(), each.getTitle(), each.getDescription(), each.isRequired()));
         }
         return result;

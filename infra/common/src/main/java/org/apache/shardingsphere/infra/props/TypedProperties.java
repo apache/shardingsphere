@@ -59,7 +59,7 @@ public abstract class TypedProperties<E extends Enum<?> & TypedPropertyKey> {
             }
             result.put(each, value);
         }
-        ShardingSpherePreconditions.checkState(errorMessages.isEmpty(), () -> new TypedPropertiesServerException(errorMessages));
+        ShardingSpherePreconditions.checkMustEmpty(errorMessages, () -> new TypedPropertiesServerException(errorMessages));
         return result;
     }
     

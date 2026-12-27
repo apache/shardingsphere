@@ -46,7 +46,6 @@ public final class ValidateRuntimeDatabaseToolHandler implements MCPToolHandler<
     
     @Override
     public MCPSuccessPayload handle(final MCPFeatureRequestContext requestContext, final Map<String, Object> arguments) {
-        return RuntimeDatabaseValidationPayload.from(
-                validationService.validate(RuntimeDatabaseValidationRequest.from(arguments), requestContext::findRuntimeDatabaseConfiguration));
+        return RuntimeDatabaseValidationPayload.from(validationService.validate(RuntimeDatabaseValidationRequest.from(arguments), requestContext::findRuntimeDatabaseConfiguration));
     }
 }

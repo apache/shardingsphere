@@ -41,6 +41,12 @@ public final class FirebirdXAConnectionWrapper implements XAConnectionWrapper {
         return createXAConnection(connection.unwrap(jdbcConnectionClass));
     }
     
+    @SneakyThrows(ReflectiveOperationException.class)
+    private XAConnection createXAConnection(final Connection connection) {
+        xaConnectionConstructor.setAccessible(true);
+        return (XAConnection) xaConnectionConstructor.newInstance(connection);
+    }
+    
     @Override
     public void init(final Properties props) {
         loadReflection();
@@ -60,12 +66,6 @@ public final class FirebirdXAConnectionWrapper implements XAConnectionWrapper {
     @SneakyThrows(ReflectiveOperationException.class)
     private Constructor<?> getXAConnectionConstructor() {
         return Class.forName("org.firebirdsql.ds.FBXAConnection").getDeclaredConstructor(Class.forName("org.firebirdsql.jdbc.FBConnection"));
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    private XAConnection createXAConnection(final Connection connection) {
-        xaConnectionConstructor.setAccessible(true);
-        return (XAConnection) xaConnectionConstructor.newInstance(connection);
     }
     
     @Override

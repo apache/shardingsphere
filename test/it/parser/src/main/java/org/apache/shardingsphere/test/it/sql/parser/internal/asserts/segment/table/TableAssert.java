@@ -186,10 +186,8 @@ public final class TableAssert {
             String actualIndexName = actualIndexNameIterator.next();
             assertThat(assertContext.getText("Index hint name assertion error: "), actualIndexName, is(expectedIndexName.getName()));
             if (indexPosition < actual.getIndexStartIndices().size() && indexPosition < actual.getIndexStopIndices().size()) {
-                assertThat(assertContext.getText("Index hint name start index assertion error: "),
-                        actual.getIndexStartIndices().get(indexPosition), is(expectedIndexName.getStartIndex()));
-                assertThat(assertContext.getText("Index hint name stop index assertion error: "),
-                        actual.getIndexStopIndices().get(indexPosition), is(expectedIndexName.getStopIndex()));
+                assertThat(assertContext.getText("Index hint name start index assertion error: "), actual.getIndexStartIndices().get(indexPosition), is(expectedIndexName.getStartIndex()));
+                assertThat(assertContext.getText("Index hint name stop index assertion error: "), actual.getIndexStopIndices().get(indexPosition), is(expectedIndexName.getStopIndex()));
             }
             indexPosition++;
         }
@@ -222,8 +220,7 @@ public final class TableAssert {
         }
         if (!expected.getColumnAliases().isEmpty()) {
             assertTrue(actual.getAliasSegment().isPresent(), assertContext.getText("Subquery table alias should exist."));
-            assertThat(assertContext.getText("Subquery table column aliases size assertion error: "),
-                    actual.getAliasSegment().get().getColumnAliases().size(), is(expected.getColumnAliases().size()));
+            assertThat(assertContext.getText("Subquery table column aliases size assertion error: "), actual.getAliasSegment().get().getColumnAliases().size(), is(expected.getColumnAliases().size()));
             Iterator<String> expectedIterator = expected.getColumnAliases().iterator();
             actual.getAliasSegment().get().getColumnAliases()
                     .forEach(each -> assertThat(assertContext.getText("Subquery table column alias assertion error: "), each.getValue(), is(expectedIterator.next())));
@@ -255,8 +252,7 @@ public final class TableAssert {
      * @param expectedTables expected simple tables
      */
     public static void assertIs(final SQLCaseAssertContext assertContext, final List<SimpleTableSegment> actualTables, final List<ExpectedSimpleTable> expectedTables) {
-        assertThat(assertContext.getText("tables size should be the same."),
-                actualTables.size(), is(expectedTables.size()));
+        assertThat(assertContext.getText("tables size should be the same."), actualTables.size(), is(expectedTables.size()));
         for (int i = 0; i < actualTables.size(); i++) {
             assertIs(assertContext, actualTables.get(i), expectedTables.get(i));
         }

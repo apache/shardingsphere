@@ -91,10 +91,8 @@ public final class MySQLPreparedStatementMetadataFactory {
             return null;
         }
         ProxyDatabaseConnectionManager databaseConnectionManager = connectionSession.getDatabaseConnectionManager();
-        List<Connection> connections = databaseConnectionManager.getConnections(
-                queryContext.getUsedDatabase().getName(), executionUnit.getDataSourceName(), 0, 1, ConnectionMode.CONNECTION_STRICTLY);
-        ShardingSpherePreconditions.checkNotEmpty(connections,
-                () -> new PreparedStatementMetadataResolutionException("no backend connection was acquired"));
+        List<Connection> connections = databaseConnectionManager.getConnections(queryContext.getUsedDatabase().getName(), executionUnit.getDataSourceName(), 0, 1, ConnectionMode.CONNECTION_STRICTLY);
+        ShardingSpherePreconditions.checkNotEmpty(connections, () -> new PreparedStatementMetadataResolutionException("no backend connection was acquired"));
         Connection connection = connections.iterator().next();
         return mysqlOnly ? createNativePreparedStatement(connection, executionUnit.getSqlUnit().getSql()) : connection.prepareStatement(executionUnit.getSqlUnit().getSql());
     }

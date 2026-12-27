@@ -56,6 +56,7 @@ import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.parser.rule.SQLParserRule;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 
+import javax.annotation.Nullable;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -416,9 +417,7 @@ public final class ShardingSphereStatement extends AbstractStatementAdapter {
         Collection<Comparable<?>> generatedValues = new LinkedList<>();
         for (Statement each : statements) {
             ResultSet resultSet = each.getGeneratedKeys();
-            while (resultSet.next()) {
-                generatedValues.add(GeneratedValueUtils.getGeneratedValue(resultSet, generatedKeysColumnName, columnName));
-            }
+            collectGeneratedValues(resultSet, generatedKeysColumnName, columnName, generatedValues);
         }
         return new GeneratedKeysResultSet(generatedKeysColumnName, generatedValues.iterator(), this);
     }
@@ -435,6 +434,13 @@ public final class ShardingSphereStatement extends AbstractStatementAdapter {
         Optional<DialectGeneratedKeyOption> generatedKeyOption =
                 new DatabaseTypeRegistry(connection.getContextManager().getDatabase(usedDatabaseName).getProtocolType()).getDialectDatabaseMetaData().getGeneratedKeyOption();
         return generatedKeyOption.isPresent() ? generatedKeyOption.get().getColumnName() : columnName;
+    }
+    
+    private void collectGeneratedValues(final ResultSet resultSet, @Nullable final String generatedKeysColumnName, @Nullable final String columnName,
+                                        final Collection<Comparable<?>> generatedValues) throws SQLException {
+        while (resultSet.next()) {
+            generatedValues.add(GeneratedValueUtils.getGeneratedValue(resultSet, generatedKeysColumnName, columnName));
+        }
     }
     
     @Override
