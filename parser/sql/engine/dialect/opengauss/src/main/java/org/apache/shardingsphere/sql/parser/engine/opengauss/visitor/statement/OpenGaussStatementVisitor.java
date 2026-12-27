@@ -785,15 +785,15 @@ public abstract class OpenGaussStatementVisitor extends OpenGaussStatementParser
         return new ExpressionOrderByItemSegment(ctx.aExpr().getStart().getStartIndex(), ctx.aExpr().getStop().getStopIndex(), getOriginalText(ctx.aExpr()), orderDirection, nullsOrderType);
     }
     
+    private OrderDirection generateOrderDirection(final AscDescContext ctx) {
+        return null == ctx.DESC() ? OrderDirection.ASC : OrderDirection.DESC;
+    }
+    
     private NullsOrderType generateNullsOrderType(final NullsOrderContext ctx) {
         if (null == ctx) {
             return null;
         }
         return null == ctx.FIRST() ? NullsOrderType.LAST : NullsOrderType.FIRST;
-    }
-    
-    private OrderDirection generateOrderDirection(final AscDescContext ctx) {
-        return null == ctx.DESC() ? OrderDirection.ASC : OrderDirection.DESC;
     }
     
     @Override

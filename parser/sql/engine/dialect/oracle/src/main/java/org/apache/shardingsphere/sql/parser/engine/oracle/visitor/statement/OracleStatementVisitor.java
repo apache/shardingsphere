@@ -796,6 +796,14 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
         return result;
     }
     
+    private BetweenExpression createBetweenSegment(final PredicateContext ctx) {
+        ExpressionSegment left = (ExpressionSegment) visit(ctx.bitExpr(0));
+        ExpressionSegment between = (ExpressionSegment) visit(ctx.bitExpr(1));
+        ExpressionSegment and = (ExpressionSegment) visit(ctx.predicate());
+        boolean not = null != ctx.NOT();
+        return new BetweenExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, between, and, not);
+    }
+    
     private BinaryOperationExpression createBinaryOperationExpressionFromLike(final PredicateContext ctx) {
         ExpressionSegment left = (ExpressionSegment) visit(ctx.bitExpr(0));
         ListExpression right = new ListExpression(ctx.simpleExpr(0).start.getStartIndex(), ctx.simpleExpr().get(ctx.simpleExpr().size() - 1).stop.getStopIndex());
@@ -815,14 +823,6 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
             return ctx.LIKE2().getText().toUpperCase();
         }
         return (null == ctx.LIKE4() ? ctx.LIKE().getText() : ctx.LIKE4().getText()).toUpperCase();
-    }
-    
-    private BetweenExpression createBetweenSegment(final PredicateContext ctx) {
-        ExpressionSegment left = (ExpressionSegment) visit(ctx.bitExpr(0));
-        ExpressionSegment between = (ExpressionSegment) visit(ctx.bitExpr(1));
-        ExpressionSegment and = (ExpressionSegment) visit(ctx.predicate());
-        boolean not = null != ctx.NOT();
-        return new BetweenExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, between, and, not);
     }
     
     @Override
@@ -1075,27 +1075,6 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
         return AggregationType.isAggregationType(aggregationType) ? createAggregationSegment(ctx, aggregationType) : createAggregationFunctionSegment(ctx, aggregationType);
     }
     
-    @Override
-    public ASTNode visitWmConcatFunction(final WmConcatFunctionContext ctx) {
-        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.WM_CONCAT().getText(), getOriginalText(ctx));
-        result.getParameters().add((ExpressionSegment) visit(ctx.expr()));
-        if (null != ctx.overClause()) {
-            result.setWindow((WindowItemSegment) visit(ctx.overClause()));
-        }
-        if (null != ctx.owner()) {
-            OwnerContext owner = ctx.owner();
-            result.setOwner(new OwnerSegment(owner.getStart().getStartIndex(), owner.getStop().getStopIndex(), (IdentifierValue) visit(owner.identifier())));
-        }
-        return result;
-    }
-    
-    private FunctionSegment createAggregationFunctionSegment(final AggregationFunctionContext ctx, final String aggregationType) {
-        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), aggregationType, getOriginalText(ctx));
-        result.getParameters().addAll(getExpressions(ctx.expr()));
-        createWindowItemSegment(ctx).ifPresent(result::setWindow);
-        return result;
-    }
-    
     private ASTNode createAggregationSegment(final AggregationFunctionContext ctx, final String aggregationType) {
         AggregationType type = AggregationType.valueOf(aggregationType.toUpperCase());
         if (null != ctx.DISTINCT() || null != ctx.UNIQUE()) {
@@ -1108,6 +1087,27 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
         AggregationProjectionSegment result = new AggregationProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx));
         result.getParameters().addAll(getExpressions(ctx.expr()));
         createWindowItemSegment(ctx).ifPresent(result::setWindow);
+        return result;
+    }
+    
+    private FunctionSegment createAggregationFunctionSegment(final AggregationFunctionContext ctx, final String aggregationType) {
+        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), aggregationType, getOriginalText(ctx));
+        result.getParameters().addAll(getExpressions(ctx.expr()));
+        createWindowItemSegment(ctx).ifPresent(result::setWindow);
+        return result;
+    }
+    
+    @Override
+    public ASTNode visitWmConcatFunction(final WmConcatFunctionContext ctx) {
+        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.WM_CONCAT().getText(), getOriginalText(ctx));
+        result.getParameters().add((ExpressionSegment) visit(ctx.expr()));
+        if (null != ctx.overClause()) {
+            result.setWindow((WindowItemSegment) visit(ctx.overClause()));
+        }
+        if (null != ctx.owner()) {
+            OwnerContext owner = ctx.owner();
+            result.setOwner(new OwnerSegment(owner.getStart().getStartIndex(), owner.getStop().getStopIndex(), (IdentifierValue) visit(owner.identifier())));
+        }
         return result;
     }
     

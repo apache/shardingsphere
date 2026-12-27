@@ -141,7 +141,7 @@ public final class E2ETestParameterGenerator {
         if (sqlStatementClass == RALStatement.class) {
             return "empty_rules".equals(scenario);
         }
-        if (sqlStatementClass == RDLStatement.class) {
+        if (RDLStatement.class == sqlStatementClass) {
             return scenarios.isEmpty() ? "distsql_rdl".equals(scenario) : scenarios.contains(scenario);
         }
         if ("distsql_rdl".equals(scenario) || "distsql_rdl_empty".equals(scenario)) {

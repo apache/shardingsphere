@@ -160,8 +160,7 @@ class ConvertYamlConfigurationExecutorTest {
                         "URL='jdbc:mysql://127.0.0.1:3306/demo_convert_ds_0?useSSL=false',",
                         "USER='root',",
                         "PASSWORD='12345678',",
-                        "PROPERTIES('minPoolSize'='1','connectionTimeoutMilliseconds'='30000','maxLifetimeMilliseconds'='1800000',"
-                                + "'idleTimeoutMilliseconds'='60000','maxPoolSize'='50')",
+                        "PROPERTIES('minPoolSize'='1','connectionTimeoutMilliseconds'='30000','maxLifetimeMilliseconds'='1800000'," + "'idleTimeoutMilliseconds'='60000','maxPoolSize'='50')",
                         ");")),
                 Arguments.of("custom-pool-props", "/conf/convert/database-with-custom-pool-props.yaml", toExpectedRow(
                         "CREATE DATABASE custom_pool_props_db;",
@@ -189,8 +188,7 @@ class ConvertYamlConfigurationExecutorTest {
                         "URL='jdbc:mysql://127.0.0.1:3306/demo_convert_ds_0?useSSL=false',",
                         "USER='root',",
                         "PASSWORD='12345678',",
-                        "PROPERTIES('minPoolSize'='1','connectionTimeoutMilliseconds'='30000','maxLifetimeMilliseconds'='1800000',"
-                                + "'idleTimeoutMilliseconds'='60000','maxPoolSize'='50')",
+                        "PROPERTIES('minPoolSize'='1','connectionTimeoutMilliseconds'='30000','maxLifetimeMilliseconds'='1800000'," + "'idleTimeoutMilliseconds'='60000','maxPoolSize'='50')",
                         ");")),
                 Arguments.of("without-max-pool-size", createYamlConfigWithoutMaxPoolSize(), toExpectedRow(
                         "CREATE DATABASE without_max_pool_size_db;",

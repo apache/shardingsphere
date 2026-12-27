@@ -50,10 +50,7 @@ import java.util.regex.Pattern;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 
-@PipelineE2ESettings(database = {
-        @PipelineE2EDatabaseSettings(type = "MySQL"),
-        @PipelineE2EDatabaseSettings(type = "PostgreSQL"),
-        @PipelineE2EDatabaseSettings(type = "openGauss")})
+@PipelineE2ESettings(database = {@PipelineE2EDatabaseSettings(type = "MySQL"), @PipelineE2EDatabaseSettings(type = "PostgreSQL"), @PipelineE2EDatabaseSettings(type = "openGauss")})
 class CreateTableSQLGeneratorE2EIT {
     
     private static final String DEFAULT_SCHEMA = "public";
