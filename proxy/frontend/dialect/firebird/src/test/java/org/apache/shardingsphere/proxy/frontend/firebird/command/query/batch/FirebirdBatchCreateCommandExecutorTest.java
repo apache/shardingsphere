@@ -27,6 +27,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchParameterVersionException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchStatementTypeException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidStatementHandleException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.WrongParameterCountException;
 import org.apache.shardingsphere.database.protocol.firebird.err.FirebirdErrorPacketFactory;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchCreateCommandPacket;
@@ -36,12 +37,14 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.generic.Fireb
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdServerPreparedStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.ParameterMarkerSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DeleteStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
 import org.firebirdsql.gds.BlrConstants;
+import org.firebirdsql.gds.ISCConstants;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -54,6 +57,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Collection;
+import java.util.LinkedList;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -112,6 +116,7 @@ class FirebirdBatchCreateCommandExecutorTest {
     void assertExecute(final String name, final SQLStatement sqlStatement) {
         mockPreparedStatement();
         when(preparedStatement.getSqlStatementContext().getSqlStatement()).thenReturn(sqlStatement);
+        mockParameterCount(1);
         when(packet.getBatchBlr()).thenReturn(createBatchBlr());
         when(packet.getBatchMessageLength()).thenReturn(6L);
         when(packet.getBatchParametersBuffer()).thenReturn(Unpooled.EMPTY_BUFFER);
@@ -139,9 +144,18 @@ class FirebirdBatchCreateCommandExecutorTest {
         when(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(STATEMENT_ID)).thenReturn(preparedStatement);
     }
     
+    private void mockParameterCount(final int count) {
+        Collection<ParameterMarkerSegment> markers = new LinkedList<>();
+        for (int i = 0; i < count; i++) {
+            markers.add(mock(ParameterMarkerSegment.class));
+        }
+        when(preparedStatement.getSqlStatementContext().getSqlStatement().getParameterMarkers()).thenReturn(markers);
+    }
+    
     @Test
     void assertExecuteWithRecordCounts() {
         mockPreparedStatement();
+        mockParameterCount(1);
         when(packet.getBatchBlr()).thenReturn(createBatchBlr());
         when(packet.getBatchMessageLength()).thenReturn(6L);
         when(packet.getBatchParametersBuffer()).thenReturn(createBatchParametersBuffer(TAG_RECORD_COUNTS, 1));
@@ -152,6 +166,7 @@ class FirebirdBatchCreateCommandExecutorTest {
     @Test
     void assertExecuteWithMultiError() {
         mockPreparedStatement();
+        mockParameterCount(1);
         when(packet.getBatchBlr()).thenReturn(createBatchBlr());
         when(packet.getBatchMessageLength()).thenReturn(6L);
         when(packet.getBatchParametersBuffer()).thenReturn(createBatchParametersBuffer(TAG_MULTIERROR, 1));
@@ -243,13 +258,43 @@ class FirebirdBatchCreateCommandExecutorTest {
     @Test
     void assertExecuteWhenBatchBlrHasNoFields() {
         mockPreparedStatement();
+        mockParameterCount(0);
         when(packet.getBatchBlr()).thenReturn(createEmptyBatchBlr());
         assertThrows(BatchParametersRequiredException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
     }
     
     @Test
+    void assertExecuteWhenBatchBlrFieldCountLessThanParameterCount() {
+        mockPreparedStatement();
+        mockParameterCount(2);
+        when(packet.getBatchBlr()).thenReturn(createIntegerBatchBlr());
+        WrongParameterCountException actual = assertThrows(WrongParameterCountException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
+        assertThat(actual.getExpectedParameterCount(), is(2));
+        assertThat(actual.getActualFieldCount(), is(1));
+        FirebirdGenericResponsePacket errorPacket = (FirebirdGenericResponsePacket) FirebirdErrorPacketFactory.newInstance(actual);
+        assertThat(errorPacket.getErrorMessage(), is("Wrong number of parameters (expected 2, got 1)"));
+        assertThat(errorPacket.getStatusVector().getGdsCode(), is(ISCConstants.isc_dsql_wrong_param_num));
+        assertNull(FirebirdBatchRegistry.getInstance().getBatchStatement(CONNECTION_ID, STATEMENT_ID));
+    }
+    
+    @Test
+    void assertExecuteWhenBatchBlrHasNoFieldsForParameterizedStatement() {
+        mockPreparedStatement();
+        mockParameterCount(2);
+        when(packet.getBatchBlr()).thenReturn(createEmptyBatchBlr());
+        WrongParameterCountException actual = assertThrows(WrongParameterCountException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
+        assertThat(actual.getExpectedParameterCount(), is(2));
+        assertThat(actual.getActualFieldCount(), is(0));
+        FirebirdGenericResponsePacket errorPacket = (FirebirdGenericResponsePacket) FirebirdErrorPacketFactory.newInstance(actual);
+        assertThat(errorPacket.getErrorMessage(), is("Wrong number of parameters (expected 2, got 0)"));
+        assertThat(errorPacket.getStatusVector().getGdsCode(), is(ISCConstants.isc_dsql_wrong_param_num));
+        assertNull(FirebirdBatchRegistry.getInstance().getBatchStatement(CONNECTION_ID, STATEMENT_ID));
+    }
+    
+    @Test
     void assertExecuteWhenMessageLengthMismatched() {
         mockPreparedStatement();
+        mockParameterCount(1);
         when(packet.getBatchBlr()).thenReturn(createBatchBlr());
         when(packet.getBatchMessageLength()).thenReturn(5L);
         assertThrows(InvalidBatchMessageFormatException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
@@ -258,6 +303,7 @@ class FirebirdBatchCreateCommandExecutorTest {
     @Test
     void assertExecuteWhenBatchBlrContainsBlob() {
         mockPreparedStatement();
+        mockParameterCount(1);
         when(packet.getBatchBlr()).thenReturn(createBlobBatchBlr());
         DatabaseProtocolException actual = assertThrows(DatabaseProtocolException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
         assertThat(actual.getMessage(), is("BLOB fields are not supported in Firebird batch operations"));
@@ -267,6 +313,7 @@ class FirebirdBatchCreateCommandExecutorTest {
     @Test
     void assertBlobBatchCreateProducesFirebirdErrorResponseWithoutClosingChannel() {
         mockPreparedStatement();
+        mockParameterCount(1);
         when(packet.getBatchBlr()).thenReturn(createBlobBatchBlr());
         DatabaseProtocolException cause = assertThrows(DatabaseProtocolException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
         FirebirdGenericResponsePacket errorPacket = (FirebirdGenericResponsePacket) FirebirdErrorPacketFactory.newInstance(cause);

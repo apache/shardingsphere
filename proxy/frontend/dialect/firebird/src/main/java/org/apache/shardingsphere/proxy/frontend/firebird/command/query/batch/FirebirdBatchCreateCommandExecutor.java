@@ -27,6 +27,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchParameterVersionException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidBatchStatementTypeException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidStatementHandleException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.WrongParameterCountException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchCreateCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchRegistry;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdParseBatchBlr;
@@ -85,7 +86,11 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
         }
         ByteBuf batchBlr = packet.getBatchBlr();
         FirebirdParseBatchBlr messageFormat = FirebirdParseBatchBlr.parse(batchBlr, batchBlr.readableBytes());
-        ShardingSpherePreconditions.checkNotEmpty(messageFormat.getFields(), () -> new BatchParametersRequiredException(statementId));
+        int expectedParameterCount = preparedStatement.getSqlStatementContext().getSqlStatement().getParameterMarkers().size();
+        int actualFieldCount = messageFormat.getFields().size();
+        ShardingSpherePreconditions.checkState(expectedParameterCount == actualFieldCount,
+                () -> new WrongParameterCountException(expectedParameterCount, actualFieldCount));
+        ShardingSpherePreconditions.checkState(0 < expectedParameterCount, () -> new BatchParametersRequiredException(statementId));
         validateMessageLength(messageFormat.getMessageLength());
         BatchParameters batchParams = BatchParameters.parse(packet.getBatchParametersBuffer());
         FirebirdBatchStatementManager.getInstance().registerBatchStatement(connectionId, statementId, messageFormat.getFields(), batchParams.getBufferSize(), batchParams.isRecordCounts(),

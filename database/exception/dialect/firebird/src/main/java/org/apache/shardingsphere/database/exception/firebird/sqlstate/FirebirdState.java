@@ -48,7 +48,9 @@ public enum FirebirdState implements SQLState {
     
     INVALID_BATCH_STATEMENT_TYPE("07003"),
     
-    SQLDA_ERROR("07002");
+    SQLDA_ERROR("07002"),
+    
+    WRONG_PARAMETER_COUNT("07001");
     
     private final String value;
 }

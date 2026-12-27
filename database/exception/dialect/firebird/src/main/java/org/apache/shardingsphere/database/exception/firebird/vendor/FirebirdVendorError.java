@@ -78,7 +78,9 @@ public enum FirebirdVendorError implements VendorError {
     
     CANNOT_UPDATE_OLD_BLOB(XOpenSQLState.SYNTAX_ERROR, ISCConstants.isc_cannot_update_old_blob, "cannot update old BLOB"),
     
-    INVALID_SEGSTR_TYPE(XOpenSQLState.SYNTAX_ERROR, ISCConstants.isc_bad_segstr_type, "invalid BLOB type for operation");
+    INVALID_SEGSTR_TYPE(XOpenSQLState.SYNTAX_ERROR, ISCConstants.isc_bad_segstr_type, "invalid BLOB type for operation"),
+    
+    WRONG_PARAMETER_COUNT(FirebirdState.WRONG_PARAMETER_COUNT, ISCConstants.isc_dsql_wrong_param_num, "Wrong number of parameters (expected %d, got %d)");
     
     private final SQLState sqlState;
     
