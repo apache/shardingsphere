@@ -347,7 +347,7 @@ public final class AlterTableStatement extends DDLStatement {
         return Optional.ofNullable(setSchemaDefinition);
     }
     
-    private class AlterTableConstraintSQLStatementAttribute implements ConstraintSQLStatementAttribute {
+    private final class AlterTableConstraintSQLStatementAttribute implements ConstraintSQLStatementAttribute {
         
         @Override
         public Collection<ConstraintSegment> getConstraints() {
@@ -361,7 +361,7 @@ public final class AlterTableStatement extends DDLStatement {
         }
     }
     
-    private class AlterTableIndexSQLStatementAttribute implements IndexSQLStatementAttribute {
+    private final class AlterTableIndexSQLStatementAttribute implements IndexSQLStatementAttribute {
         
         @Override
         public Collection<IndexSegment> getIndexes() {

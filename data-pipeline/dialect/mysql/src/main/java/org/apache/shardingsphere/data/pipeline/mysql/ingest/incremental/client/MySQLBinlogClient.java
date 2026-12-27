@@ -300,7 +300,7 @@ public final class MySQLBinlogClient {
         return Optional.of(future);
     }
     
-    private class MySQLCommandResponseHandler extends ChannelInboundHandlerAdapter {
+    private final class MySQLCommandResponseHandler extends ChannelInboundHandlerAdapter {
         
         @Override
         public void channelRead(final ChannelHandlerContext ctx, final Object msg) {
@@ -318,7 +318,7 @@ public final class MySQLBinlogClient {
         }
     }
     
-    private class MySQLBinlogEventHandler extends ChannelInboundHandlerAdapter {
+    private final class MySQLBinlogEventHandler extends ChannelInboundHandlerAdapter {
         
         private final AtomicReference<MySQLBaseBinlogEvent> lastBinlogEvent;
         

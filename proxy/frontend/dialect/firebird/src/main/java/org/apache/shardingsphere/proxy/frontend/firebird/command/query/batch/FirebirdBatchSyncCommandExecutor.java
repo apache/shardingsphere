@@ -27,7 +27,7 @@ import java.util.Collections;
 /**
  * Executor for Firebird batch synchronization commands.
  */
-public class FirebirdBatchSyncCommandExecutor implements CommandExecutor {
+public final class FirebirdBatchSyncCommandExecutor implements CommandExecutor {
     
     @Override
     public Collection<DatabasePacket> execute() {

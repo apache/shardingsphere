@@ -29,7 +29,7 @@ import java.time.LocalDateTime;
  */
 @Getter
 @Setter
-public class ExportedSnapshotInfo {
+public final class ExportedSnapshotInfo {
     
     private String csn;
     

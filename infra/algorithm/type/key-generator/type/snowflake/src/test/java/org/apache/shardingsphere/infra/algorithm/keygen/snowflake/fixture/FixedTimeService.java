@@ -19,15 +19,16 @@ package org.apache.shardingsphere.infra.algorithm.keygen.snowflake.fixture;
 
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.infra.algorithm.keygen.snowflake.SnowflakeKeyGenerateAlgorithm;
-import org.apache.shardingsphere.infra.algorithm.keygen.snowflake.TimeService;
+import org.mockito.invocation.InvocationOnMock;
+import org.mockito.stubbing.Answer;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Time service with a fixed clock.
+ * Clock for Snowflake key generation tests.
  */
 @RequiredArgsConstructor
-public final class FixedTimeService extends TimeService {
+public final class FixedTimeService implements Answer<Long> {
     
     private final int expectedInvokedTimes;
     
@@ -36,7 +37,7 @@ public final class FixedTimeService extends TimeService {
     private long current = SnowflakeKeyGenerateAlgorithm.EPOCH;
     
     @Override
-    public long getCurrentMillis() {
+    public Long answer(final InvocationOnMock invocation) {
         if (invokedTimes.getAndIncrement() < expectedInvokedTimes) {
             return current;
         }

@@ -25,7 +25,7 @@ import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPack
  * Firebird batch execution command packet.
  */
 @Getter
-public class FirebirdBatchExecuteCommandPacket extends FirebirdCommandPacket {
+public final class FirebirdBatchExecuteCommandPacket extends FirebirdCommandPacket {
     
     private final int statementHandle;
     

@@ -230,7 +230,7 @@ public final class InventoryDumper extends AbstractPipelineLifecycleRunnable imp
         Optional.ofNullable(runningStatement.get()).ifPresent(PipelineJdbcUtils::cancelStatement);
     }
     
-    private class RecordTableInventoryDumpCalculator extends AbstractRecordTableInventoryCalculator<List<DataRecord>, DataRecord> {
+    private final class RecordTableInventoryDumpCalculator extends AbstractRecordTableInventoryCalculator<List<DataRecord>, DataRecord> {
         
         RecordTableInventoryDumpCalculator(final int chunkSize) {
             super(chunkSize, StreamingRangeType.SMALL);

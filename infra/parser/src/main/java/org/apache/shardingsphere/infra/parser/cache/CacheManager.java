@@ -29,7 +29,7 @@ import lombok.RequiredArgsConstructor;
  */
 @RequiredArgsConstructor
 @Getter
-public class CacheManager<K, V> {
+public final class CacheManager<K, V> {
     
     private final LoadingCache<K, V> cache;
     

@@ -69,7 +69,7 @@ public final class CDCJobConfiguration implements PipelineJobConfiguration {
      */
     @RequiredArgsConstructor
     @Getter
-    public static class SinkConfiguration {
+    public static final class SinkConfiguration {
         
         private final CDCSinkType sinkType;
         

@@ -49,7 +49,7 @@ import java.util.stream.Collectors;
  * Sharding rule configuration checker.
  */
 @RequiredArgsConstructor
-public class ShardingRuleChecker {
+public final class ShardingRuleChecker {
     
     private final ShardingRule shardingRule;
     
