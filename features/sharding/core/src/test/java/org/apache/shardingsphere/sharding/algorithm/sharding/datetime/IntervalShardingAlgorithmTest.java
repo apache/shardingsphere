@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.sharding.algorithm.sharding.datetime;
 
 import com.google.common.collect.Range;
+import org.apache.shardingsphere.infra.algorithm.core.exception.AlgorithmInitializationException;
 import org.apache.shardingsphere.infra.datanode.DataNodeInfo;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
@@ -30,6 +31,10 @@ import org.apache.shardingsphere.sharding.exception.data.InvalidDatetimeFormatEx
 import org.apache.shardingsphere.sharding.spi.ShardingAlgorithm;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.sql.Timestamp;
 import java.time.LocalDate;
@@ -50,6 +55,7 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.LinkedList;
 import java.util.Properties;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
@@ -125,6 +131,12 @@ class IntervalShardingAlgorithmTest {
     void assertInitFailedWithInvalidStepUnit() {
         assertThrows(UnsupportedSQLOperationException.class, () -> TypedSPILoader.getService(ShardingAlgorithm.class, "INTERVAL", PropertiesBuilder.build(
                 new Property("datetime-pattern", "yy"), new Property("datetime-lower", "16"), new Property("sharding-suffix-pattern", "yy"), new Property("datetime-interval-unit", "invalid"))));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(ints = {0, -1, -12})
+    void assertInitFailedWithNonPositiveIntervalAmount(final int intervalAmount) {
+        assertThrows(AlgorithmInitializationException.class, () -> createAlgorithm("yyyy-MM-dd", "2025-01-01", "2025-01-31", "yyyyMMdd", intervalAmount, "Days"));
     }
     
     @Test
@@ -346,6 +358,34 @@ class IntervalShardingAlgorithmTest {
         IntervalShardingAlgorithm algorithm = createAlgorithm("HH:mm:ss", "00:00:00", "23:59:59", "HH", 1, "Hours");
         Collection<String> actual = algorithm.doSharding(Arrays.asList("t_order_21", "t_order_22", "t_order_23"), createShardingValue("22:00:00", "23:59:59"));
         assertThat(actual, containsInAnyOrder("t_order_22", "t_order_23"));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("completeCycleIntervalArguments")
+    void assertPreciseDoShardingWithCompleteCycleInterval(final String name, final String pattern, final String lower, final String upper, final String suffixPattern, final int amount,
+                                                          final String unit) {
+        IntervalShardingAlgorithm algorithm = createAlgorithm(pattern, lower, upper, suffixPattern, amount, unit);
+        assertThat(algorithm.doSharding(Arrays.asList("t_order_00", "t_order_01", "t_order_12", "t_order_23"), new PreciseShardingValue<>("t_order", "create_time", DATA_NODE_INFO, upper)),
+                is("t_order_" + lower.substring(0, 2)));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("completeCycleIntervalArguments")
+    void assertRangeDoShardingWithCompleteCycleInterval(final String name, final String pattern, final String lower, final String upper, final String suffixPattern, final int amount,
+                                                        final String unit) {
+        IntervalShardingAlgorithm algorithm = createAlgorithm(pattern, lower, upper, suffixPattern, amount, unit);
+        Collection<String> actual = algorithm.doSharding(Arrays.asList("t_order_00", "t_order_01", "t_order_12", "t_order_23"), createShardingValue(lower, upper));
+        assertThat(actual, is(Collections.singleton("t_order_" + lower.substring(0, 2))));
+    }
+    
+    private static Stream<Arguments> completeCycleIntervalArguments() {
+        return Stream.of(
+                Arguments.of("exactly one year", "MM", "01", "12", "MM", 12, "Months"),
+                Arguments.of("more than one year", "MM", "01", "12", "MM", 13, "Months"),
+                Arguments.of("more than two years", "MM", "01", "12", "MM", 25, "Months"),
+                Arguments.of("exactly one day", "HH:mm:ss", "00:00:00", "23:59:59", "HH", 24, "Hours"),
+                Arguments.of("more than one day", "HH:mm:ss", "00:00:00", "23:59:59", "HH", 25, "Hours"),
+                Arguments.of("more than one day in minutes", "HH:mm:ss", "00:00:00", "23:59:59", "HH", 1500, "Minutes"));
     }
     
     private IntervalShardingAlgorithm createAlgorithm(final String datetimePattern, final String datetimeLower, final String datetimeUpper, final String shardingSuffixPattern,

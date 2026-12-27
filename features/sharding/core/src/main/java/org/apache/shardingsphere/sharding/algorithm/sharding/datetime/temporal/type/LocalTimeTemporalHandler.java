@@ -21,6 +21,7 @@ import org.apache.shardingsphere.sharding.algorithm.sharding.datetime.temporal.T
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAccessor;
 import java.time.temporal.TemporalQueries;
 import java.time.temporal.TemporalUnit;
@@ -48,5 +49,10 @@ public final class LocalTimeTemporalHandler implements TemporalHandler<LocalTime
     @Override
     public LocalTime add(final LocalTime temporal, final long stepAmount, final TemporalUnit unit) {
         return temporal.plus(stepAmount, unit);
+    }
+    
+    @Override
+    public boolean isCompleteCycle(final int stepAmount, final TemporalUnit unit) {
+        return unit.getDuration().multipliedBy(stepAmount).compareTo(ChronoUnit.DAYS.getDuration()) >= 0;
     }
 }

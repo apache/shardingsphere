@@ -48,4 +48,9 @@ public final class MonthTemporalHandler implements TemporalHandler<Month> {
     public Month add(final Month temporal, final long stepAmount, final TemporalUnit unit) {
         return temporal.plus(stepAmount);
     }
+    
+    @Override
+    public boolean isCompleteCycle(final int stepAmount, final TemporalUnit unit) {
+        return stepAmount >= Month.values().length;
+    }
 }

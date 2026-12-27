@@ -54,4 +54,11 @@ class MonthTemporalHandlerTest {
     void assertAdd() {
         assertThat(temporalHandler.add(Month.JANUARY, 1, ChronoUnit.MONTHS), is(Month.FEBRUARY));
     }
+    
+    @Test
+    void assertIsCompleteCycle() {
+        assertFalse(temporalHandler.isCompleteCycle(11, ChronoUnit.MONTHS));
+        assertTrue(temporalHandler.isCompleteCycle(12, ChronoUnit.MONTHS));
+        assertTrue(temporalHandler.isCompleteCycle(13, ChronoUnit.MONTHS));
+    }
 }
