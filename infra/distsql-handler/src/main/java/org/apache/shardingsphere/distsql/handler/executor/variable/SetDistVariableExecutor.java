@@ -49,10 +49,10 @@ public final class SetDistVariableExecutor implements DistSQLUpdateExecutor<SetD
     private Enum<?> getEnumType(final String name) {
         try {
             return ConfigurationPropertyKey.valueOf(name.toUpperCase());
-        } catch (final IllegalArgumentException ex) {
+        } catch (final IllegalArgumentException ignored) {
             try {
                 return TemporaryConfigurationPropertyKey.valueOf(name.toUpperCase());
-            } catch (final IllegalArgumentException exception) {
+            } catch (final IllegalArgumentException ignoredToo) {
                 throw new UnsupportedVariableException(name);
             }
         }
