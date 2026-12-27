@@ -53,6 +53,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class ShardingProjectionsTokenGeneratorTest {
@@ -124,6 +125,39 @@ class ShardingProjectionsTokenGeneratorTest {
                 is(", foo_agg_expr AS foo_agg_alias , foo_tbl_0.foo_derived_col AS foo_derived_alias , bar_derived_col AS bar_derived_alias , other_expr AS other_alias "));
     }
     
+    private AggregationProjection createAggregationProjection() {
+        AggregationDistinctProjection derivedProjection = new AggregationDistinctProjection(0, 0, AggregationType.COUNT, new AggregationProjectionSegment(0, 0, AggregationType.COUNT, ""),
+                new IdentifierValue("foo_agg_alias"), "foo_agg_expr", databaseType);
+        AggregationProjection result = new AggregationDistinctProjection(0, 0, AggregationType.COUNT, new AggregationProjectionSegment(0, 0, AggregationType.COUNT, ""), null, "", databaseType);
+        result.getDerivedAggregationProjections().add(derivedProjection);
+        return result;
+    }
+    
+    private DerivedProjection createDerivedProjectionWithOwner() {
+        ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("foo_derived_col"));
+        columnSegment.setOwner(new OwnerSegment(0, 0, new IdentifierValue("foo_tbl")));
+        return new DerivedProjection("", new IdentifierValue("foo_derived_alias"), new ColumnOrderByItemSegment(columnSegment, OrderDirection.DESC, NullsOrderType.FIRST));
+    }
+    
+    private DerivedProjection createDerivedProjectionWithoutOwner() {
+        ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("bar_derived_col"));
+        return new DerivedProjection("", new IdentifierValue("bar_derived_alias"), new ColumnOrderByItemSegment(columnSegment, OrderDirection.DESC, NullsOrderType.FIRST));
+    }
+    
+    private DerivedProjection createOtherDerivedProjection() {
+        return new DerivedProjection("other_expr", new IdentifierValue("other_alias"), mock());
+    }
+    
+    @Test
+    void assertGenerateSQLTokenWithoutRewritableOwner() {
+        SelectStatementContext selectStatementContext = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
+        when(selectStatementContext.getProjectionsContext().getProjections()).thenReturn(Arrays.asList(createAggregationProjection(), createDerivedProjectionWithoutOwner()));
+        when(selectStatementContext.getSqlStatement()).thenReturn(SelectStatement.builder().databaseType(databaseType).build());
+        ProjectionsToken actual = generator.generateSQLToken(selectStatementContext);
+        assertThat(actual.toString(routeUnit), is(", foo_agg_expr AS foo_agg_alias , bar_derived_col AS bar_derived_alias "));
+        verifyNoInteractions(rule);
+    }
+    
     @Test
     void assertGenerateSQLTokenWithBindingTableOwner() {
         SelectStatementContext selectStatementContext = createSelectStatementContext("bar_tbl");
@@ -149,28 +183,5 @@ class ShardingProjectionsTokenGeneratorTest {
         when(result.getProjectionsContext().getProjections()).thenReturn(Collections.singleton(derivedProjection));
         when(result.getSqlStatement()).thenReturn(SelectStatement.builder().databaseType(databaseType).build());
         return result;
-    }
-    
-    private AggregationProjection createAggregationProjection() {
-        AggregationDistinctProjection derivedProjection = new AggregationDistinctProjection(0, 0, AggregationType.COUNT, new AggregationProjectionSegment(0, 0, AggregationType.COUNT, ""),
-                new IdentifierValue("foo_agg_alias"), "foo_agg_expr", databaseType);
-        AggregationProjection result = new AggregationDistinctProjection(0, 0, AggregationType.COUNT, new AggregationProjectionSegment(0, 0, AggregationType.COUNT, ""), null, "", databaseType);
-        result.getDerivedAggregationProjections().add(derivedProjection);
-        return result;
-    }
-    
-    private DerivedProjection createDerivedProjectionWithOwner() {
-        ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("foo_derived_col"));
-        columnSegment.setOwner(new OwnerSegment(0, 0, new IdentifierValue("foo_tbl")));
-        return new DerivedProjection("", new IdentifierValue("foo_derived_alias"), new ColumnOrderByItemSegment(columnSegment, OrderDirection.DESC, NullsOrderType.FIRST));
-    }
-    
-    private DerivedProjection createDerivedProjectionWithoutOwner() {
-        ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("bar_derived_col"));
-        return new DerivedProjection("", new IdentifierValue("bar_derived_alias"), new ColumnOrderByItemSegment(columnSegment, OrderDirection.DESC, NullsOrderType.FIRST));
-    }
-    
-    private DerivedProjection createOtherDerivedProjection() {
-        return new DerivedProjection("other_expr", new IdentifierValue("other_alias"), mock());
     }
 }

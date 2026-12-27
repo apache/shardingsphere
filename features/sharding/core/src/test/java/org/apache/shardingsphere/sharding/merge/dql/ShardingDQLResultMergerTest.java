@@ -60,6 +60,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.paginatio
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.NumberLiteralLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.rownum.NumberLiteralRowNumberValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SubqueryTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableNameSegment;
@@ -303,6 +304,48 @@ class ShardingDQLResultMergerTest {
         MergedResult actual = resultMerger.merge(createQueryResults(), selectStatementContext, createSQLServerDatabase(), mock(ConnectionContext.class));
         assertThat(actual, isA(TopAndRowNumberDecoratorMergedResult.class));
         assertThat(((TopAndRowNumberDecoratorMergedResult) actual).getMergedResult(), isA(OrderByStreamMergedResult.class));
+    }
+    
+    @Test
+    void assertMergeOrderByDerivedProjectionWithQualifiedShorthandProjection() throws SQLException {
+        ShorthandProjectionSegment shorthandProjection = new ShorthandProjectionSegment(0, 0);
+        shorthandProjection.setOwner(new OwnerSegment(0, 0, new IdentifierValue("t_account")));
+        shorthandProjection.getActualProjectionSegments().addAll(
+                Arrays.asList(new ColumnProjectionSegment(createColumnSegment("t_account", "account_id")), new ColumnProjectionSegment(createColumnSegment("t_account", "amount"))));
+        ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
+        projectionsSegment.getProjections().add(shorthandProjection);
+        SelectStatement selectStatement = withProjections(buildSelectStatement(mysqlDatabaseType), projectionsSegment);
+        ColumnOrderByItemSegment orderByItem = new ColumnOrderByItemSegment(createColumnSegment("t_account_detail", "amount"), OrderDirection.ASC, NullsOrderType.FIRST);
+        selectStatement = withOrderBy(selectStatement, new OrderBySegment(0, 0, Collections.singleton(orderByItem)));
+        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
+        when(database.findDefaultSchema()).thenReturn(Optional.of(mock(ShardingSphereSchema.class, RETURNS_DEEP_STUBS)));
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        List<QueryResult> queryResults = Arrays.asList(createAccountQueryResult(1, 10, 200), createAccountQueryResult(2, 20, 100));
+        MergedResult actual = new ShardingDQLResultMerger(mysqlDatabaseType).merge(queryResults, selectStatementContext, database, mock(ConnectionContext.class));
+        assertTrue(actual.next());
+        assertThat(actual.getValue(1, Object.class), is(2));
+        assertTrue(actual.next());
+        assertThat(actual.getValue(1, Object.class), is(1));
+        assertFalse(actual.next());
+    }
+    
+    private ColumnSegment createColumnSegment(final String owner, final String name) {
+        ColumnSegment result = new ColumnSegment(0, 0, new IdentifierValue(name));
+        result.setOwner(new OwnerSegment(0, 0, new IdentifierValue(owner)));
+        return result;
+    }
+    
+    private QueryResult createAccountQueryResult(final int accountId, final int amount, final int detailAmount) throws SQLException {
+        QueryResult result = mock(QueryResult.class, RETURNS_DEEP_STUBS);
+        when(result.getMetaData().getColumnCount()).thenReturn(3);
+        when(result.getMetaData().getColumnLabel(1)).thenReturn("account_id");
+        when(result.getMetaData().getColumnLabel(2)).thenReturn("amount");
+        when(result.getMetaData().getColumnLabel(3)).thenReturn("ORDER_BY_DERIVED_0");
+        when(result.next()).thenReturn(true, false);
+        when(result.getValue(1, Object.class)).thenReturn(accountId);
+        when(result.getValue(2, Object.class)).thenReturn(amount);
+        when(result.getValue(3, Object.class)).thenReturn(detailAmount);
+        return result;
     }
     
     @Test

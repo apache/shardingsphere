@@ -156,7 +156,7 @@ public final class ProjectionsContext {
      */
     public Optional<Integer> findProjectionIndex(final String projectionName) {
         int result = 1;
-        for (Projection each : projections) {
+        for (Projection each : expandProjections) {
             if (projectionName.equalsIgnoreCase(SQLUtils.getExactlyValue(each.getExpression()))) {
                 return Optional.of(result);
             }

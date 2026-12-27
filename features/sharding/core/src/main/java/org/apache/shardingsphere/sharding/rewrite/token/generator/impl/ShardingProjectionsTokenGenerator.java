@@ -93,14 +93,19 @@ public final class ShardingProjectionsTokenGenerator implements OptionalSQLToken
     
     private Collection<String> getDerivedProjectionTexts(final SelectStatementContext selectStatementContext, final RouteUnit routeUnit) {
         Collection<String> result = new LinkedList<>();
-        Map<String, String> logicAndActualTables = ShardingTokenUtils.getLogicAndActualTableMap(routeUnit, selectStatementContext, rule);
+        Map<String, String> logicAndActualTables = null;
         for (Projection each : selectStatementContext.getProjectionsContext().getProjections()) {
             if (each instanceof AggregationProjection) {
                 appendDerivedProjectionTexts((AggregationProjection) each, result);
             } else if (each instanceof DerivedProjection && ((DerivedProjection) each).getDerivedProjectionSegment() instanceof ColumnOrderByItemSegment) {
                 TableExtractor tableExtractor = new TableExtractor();
                 tableExtractor.extractTablesFromSelect(selectStatementContext.getSqlStatement());
-                result.add(getDerivedProjectionText((DerivedProjection) each, tableExtractor, logicAndActualTables, selectStatementContext.getSqlStatement().getDatabaseType()));
+                ColumnOrderByItemSegment orderByItem = (ColumnOrderByItemSegment) ((DerivedProjection) each).getDerivedProjectionSegment();
+                if (isRewritableOwner(orderByItem, tableExtractor)) {
+                    logicAndActualTables = null == logicAndActualTables ? ShardingTokenUtils.getLogicAndActualTableMap(routeUnit, selectStatementContext, rule) : logicAndActualTables;
+                    orderByItem = generateNewColumnOrderByItem(orderByItem, logicAndActualTables, selectStatementContext.getSqlStatement().getDatabaseType());
+                }
+                result.add(getDerivedColumnProjectionText((DerivedProjection) each, orderByItem));
             } else if (each instanceof DerivedProjection) {
                 result.add(getDerivedProjectionText(each));
             }
@@ -120,18 +125,14 @@ public final class ShardingProjectionsTokenGenerator implements OptionalSQLToken
         return new StringBuilder().append(projectionExpression).append(" AS ").append(projection.getAlias().get().getValue()).append(' ').toString();
     }
     
-    private String getDerivedProjectionText(final DerivedProjection projection, final TableExtractor tableExtractor, final Map<String, String> logicAndActualTables, final DatabaseType databaseType) {
-        Preconditions.checkState(projection.getAlias().isPresent());
-        Preconditions.checkState(projection.getDerivedProjectionSegment() instanceof ColumnOrderByItemSegment);
-        ColumnOrderByItemSegment columnOrderByItemSegment = (ColumnOrderByItemSegment) projection.getDerivedProjectionSegment();
-        ColumnOrderByItemSegment newColumnOrderByItem = generateNewColumnOrderByItem(columnOrderByItemSegment, logicAndActualTables, tableExtractor, databaseType);
-        return new StringBuilder().append(newColumnOrderByItem.getText()).append(" AS ").append(projection.getAlias().get().getValue()).append(' ').toString();
+    private boolean isRewritableOwner(final ColumnOrderByItemSegment orderByItem, final TableExtractor tableExtractor) {
+        Optional<OwnerSegment> owner = orderByItem.getColumn().getOwner();
+        return owner.isPresent() && tableExtractor.needRewrite(owner.get());
     }
     
-    private ColumnOrderByItemSegment generateNewColumnOrderByItem(final ColumnOrderByItemSegment old, final Map<String, String> logicAndActualTables, final TableExtractor tableExtractor,
-                                                                  final DatabaseType databaseType) {
+    private ColumnOrderByItemSegment generateNewColumnOrderByItem(final ColumnOrderByItemSegment old, final Map<String, String> logicAndActualTables, final DatabaseType databaseType) {
         Optional<OwnerSegment> ownerSegment = old.getColumn().getOwner();
-        if (!ownerSegment.isPresent() || !tableExtractor.needRewrite(ownerSegment.get()) || !logicAndActualTables.containsKey(ownerSegment.get().getIdentifier().getValue())) {
+        if (!ownerSegment.isPresent() || !logicAndActualTables.containsKey(ownerSegment.get().getIdentifier().getValue())) {
             return old;
         }
         String actualTableName = logicAndActualTables.get(ownerSegment.get().getIdentifier().getValue());
@@ -140,5 +141,10 @@ public final class ShardingProjectionsTokenGenerator implements OptionalSQLToken
         newColumnSegment.setOwner(newOwner);
         NullsOrderType nullsOrderType = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getDefaultNullsOrderType().getResolvedOrderType(old.getOrderDirection().name());
         return new ColumnOrderByItemSegment(newColumnSegment, old.getOrderDirection(), nullsOrderType);
+    }
+    
+    private String getDerivedColumnProjectionText(final DerivedProjection projection, final ColumnOrderByItemSegment orderByItem) {
+        Preconditions.checkState(projection.getAlias().isPresent());
+        return new StringBuilder().append(orderByItem.getText()).append(" AS ").append(projection.getAlias().get().getValue()).append(' ').toString();
     }
 }

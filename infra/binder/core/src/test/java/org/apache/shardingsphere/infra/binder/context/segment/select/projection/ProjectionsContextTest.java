@@ -100,6 +100,16 @@ class ProjectionsContextTest {
     }
     
     @Test
+    void assertFindProjectionIndexWithExpandedShorthandProjection() {
+        ShorthandProjection shorthandProjection = new ShorthandProjection(new IdentifierValue("foo_tbl"), Arrays.asList(
+                new ColumnProjection("foo_tbl", "foo_col", null, mock(DatabaseType.class)), new ColumnProjection("foo_tbl", "bar_col", null, mock(DatabaseType.class))));
+        ColumnProjection columnProjection = new ColumnProjection("bar_tbl", "bar_col", null, mock(DatabaseType.class));
+        ProjectionsContext projectionsContext = new ProjectionsContext(0, 0, false, Arrays.asList(shorthandProjection, columnProjection));
+        assertThat(projectionsContext.findProjectionIndex("foo_tbl.bar_col"), is(Optional.of(2)));
+        assertThat(projectionsContext.findProjectionIndex("bar_tbl.bar_col"), is(Optional.of(3)));
+    }
+    
+    @Test
     void assertFindProjectionIndexFailure() {
         Projection projection = getColumnProjection();
         ProjectionsContext projectionsContext = new ProjectionsContext(0, 0, true, Collections.singleton(projection));
