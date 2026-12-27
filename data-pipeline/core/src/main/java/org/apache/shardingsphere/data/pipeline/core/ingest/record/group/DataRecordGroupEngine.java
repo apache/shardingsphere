@@ -22,10 +22,12 @@ import org.apache.shardingsphere.data.pipeline.core.exception.data.PipelineUnexp
 import org.apache.shardingsphere.data.pipeline.core.ingest.record.Column;
 import org.apache.shardingsphere.data.pipeline.core.ingest.record.DataRecord;
 import org.apache.shardingsphere.data.pipeline.core.ingest.record.NormalColumn;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -57,20 +59,20 @@ public final class DataRecordGroupEngine {
      * @param dataRecords data records
      * @return merged data records
      */
+    @HighFrequencyInvocation
     public List<DataRecord> merge(final List<DataRecord> dataRecords) {
         Map<DataRecord.Key, DataRecord> keyedRecords = new HashMap<>();
-        List<DataRecord> mergedDeleteRecords = new ArrayList<>();
+        List<DataRecord> result = new ArrayList<>(dataRecords.size());
         dataRecords.forEach(each -> {
             if (PipelineSQLOperationType.INSERT == each.getType()) {
                 mergeInsert(each, keyedRecords);
             } else if (PipelineSQLOperationType.UPDATE == each.getType()) {
                 mergeUpdate(each, keyedRecords);
             } else if (PipelineSQLOperationType.DELETE == each.getType()) {
-                mergeDelete(each, keyedRecords, mergedDeleteRecords);
+                mergeDelete(each, keyedRecords, result);
             }
         });
-        List<DataRecord> result = new ArrayList<>(keyedRecords.values());
-        result.addAll(mergedDeleteRecords);
+        result.addAll(keyedRecords.values());
         return result;
     }
     
@@ -122,7 +124,7 @@ public final class DataRecordGroupEngine {
         }
     }
     
-    private void mergeDelete(final DataRecord dataRecord, final Map<DataRecord.Key, DataRecord> dataRecords, final List<DataRecord> mergedDeleteRecords) {
+    private void mergeDelete(final DataRecord dataRecord, final Map<DataRecord.Key, DataRecord> dataRecords, final Collection<DataRecord> mergedDeleteRecords) {
         DataRecord beforeDataRecord = dataRecords.get(dataRecord.getOldKey());
         ShardingSpherePreconditions.checkState(null == beforeDataRecord || PipelineSQLOperationType.DELETE != beforeDataRecord.getType(),
                 () -> new PipelineUnexpectedDataRecordOrderException(beforeDataRecord, dataRecord));

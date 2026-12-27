@@ -36,6 +36,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DataRecordGroupEngineTest {
     
@@ -211,14 +212,21 @@ class DataRecordGroupEngineTest {
     
     @Test
     void assertUpdateTwoRowsWithAllColumnsUpdatedBeforeDelete() {
-        List<DataRecord> dataRecords = Arrays.asList(mockAllColumnsUpdatedDataRecord(1), mockAllColumnsUpdatedDataRecord(2),
-                mockDeleteDataRecord(1, 10, 100), mockDeleteDataRecord(2, 10, 100));
+        List<DataRecord> dataRecords = Arrays.asList(mockAllColumnsUpdatedDataRecord(1), mockAllColumnsUpdatedDataRecord(2), mockDeleteDataRecord(1, 10, 100), mockDeleteDataRecord(2, 10, 100));
         List<DataRecord> actual = groupEngine.merge(dataRecords);
         assertThat(actual.size(), is(2));
         assertThat(actual.get(0).getType(), is(PipelineSQLOperationType.DELETE));
         assertThat(actual.get(0).getColumn("id").getOldValue(), is(1));
         assertThat(actual.get(1).getType(), is(PipelineSQLOperationType.DELETE));
         assertThat(actual.get(1).getColumn("id").getOldValue(), is(2));
+    }
+    
+    private DataRecord mockAllColumnsUpdatedDataRecord(final int id) {
+        DataRecord result = new DataRecord(PipelineSQLOperationType.UPDATE, "order", new IngestPlaceholderPosition(), 3);
+        result.addColumn(new NormalColumn("id", id, id, true, true));
+        result.addColumn(new NormalColumn("user_id", null, 10, true, false));
+        result.addColumn(new NormalColumn("total_price", null, 100, true, false));
+        return result;
     }
     
     @Test
@@ -243,7 +251,7 @@ class DataRecordGroupEngineTest {
         assertThat(actual.getDeleteDataRecords().iterator().next().getColumn("id").getOldValue(), is(1));
         assertThat(actual.getInsertDataRecords().size(), is(1));
         assertThat(actual.getInsertDataRecords().iterator().next().getColumn("id").getValue(), is(1));
-        assertThat(actual.getUpdateDataRecords().size(), is(0));
+        assertTrue(actual.getUpdateDataRecords().isEmpty());
     }
     
     @Test
@@ -264,7 +272,7 @@ class DataRecordGroupEngineTest {
         assertThat(actual.getUpdateDataRecords().size(), is(1));
         assertThat(actual.getUpdateDataRecords().iterator().next().getColumn("id").getOldValue(), is(3));
         assertThat(actual.getUpdateDataRecords().iterator().next().getColumn("id").getValue(), is(1));
-        assertThat(actual.getInsertDataRecords().size(), is(0));
+        assertTrue(actual.getInsertDataRecords().isEmpty());
     }
     
     @Test
@@ -339,14 +347,6 @@ class DataRecordGroupEngineTest {
         result.addColumn(new NormalColumn("id", oldId, id, !Objects.deepEquals(oldId, id), true));
         result.addColumn(new NormalColumn("user_id", userId, userId, false, false));
         result.addColumn(new NormalColumn("total_price", 50, totalPrice, 50 != totalPrice, false));
-        return result;
-    }
-    
-    private DataRecord mockAllColumnsUpdatedDataRecord(final int id) {
-        DataRecord result = new DataRecord(PipelineSQLOperationType.UPDATE, "order", new IngestPlaceholderPosition(), 3);
-        result.addColumn(new NormalColumn("id", id, id, true, true));
-        result.addColumn(new NormalColumn("user_id", null, 10, true, false));
-        result.addColumn(new NormalColumn("total_price", null, 100, true, false));
         return result;
     }
     
