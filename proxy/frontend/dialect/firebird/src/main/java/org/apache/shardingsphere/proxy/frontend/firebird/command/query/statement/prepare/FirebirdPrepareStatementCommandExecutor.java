@@ -74,6 +74,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.Expr
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.TemporalLiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
@@ -478,6 +479,9 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             String operationName = getOperationName(((BinaryOperationExpression) exprSegment).getOperator());
             int operationType = getOperationType(((BinaryOperationExpression) exprSegment).getOperator());
             processCustomColumn(null, operationName, expr.getAlias().orElse(null), operationType, describeColumns, requestedItems, columnCount);
+        } else if (exprSegment instanceof TemporalLiteralExpressionSegment) {
+            TemporalLiteralExpressionSegment temporalLiteral = (TemporalLiteralExpressionSegment) exprSegment;
+            processLiteralColumn(temporalLiteral.getLiterals(), expr.getAlias().orElse(null), getTemporalLiteralType(temporalLiteral), describeColumns, requestedItems, columnCount);
         } else if (exprSegment instanceof LiteralExpressionSegment) {
             Object value = ((LiteralExpressionSegment) exprSegment).getLiterals();
             int type = Types.NULL;
@@ -509,6 +513,22 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                 return Types.TIMESTAMP;
             default:
                 return Types.INTEGER;
+        }
+    }
+    
+    private int getTemporalLiteralType(final TemporalLiteralExpressionSegment temporalLiteral) {
+        switch (temporalLiteral.getDataType().toUpperCase(Locale.ENGLISH)) {
+            case "DATE":
+            case "D":
+                return Types.DATE;
+            case "TIME":
+            case "T":
+                return Types.TIME;
+            case "TIMESTAMP":
+            case "TS":
+                return Types.TIMESTAMP;
+            default:
+                return Types.VARCHAR;
         }
     }
     

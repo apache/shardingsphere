@@ -26,6 +26,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.value.literal.Literal
  */
 public final class DateTimeLiteralValue implements LiteralValue<String> {
     
+    @Getter
     private final String dateTimeType;
     
     @Getter

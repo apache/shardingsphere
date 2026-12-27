@@ -18389,4 +18389,47 @@
             </window-item>
         </window>
     </select>
+    <select sql-case-id="select_datetime_literals_firebird">
+        <projections start-index="7" stop-index="83">
+            <expression-projection text="DATE '2026-10-15'" start-index="7" stop-index="23">
+                <expr>
+                    <literal-expression value="2026-10-15" start-index="7" stop-index="23" />
+                </expr>
+            </expression-projection>
+            <expression-projection text="TIME '10:11:12.3456'" start-index="26" stop-index="45">
+                <expr>
+                    <literal-expression value="10:11:12.3456" start-index="26" stop-index="45" />
+                </expr>
+            </expression-projection>
+            <expression-projection text="TIMESTAMP '2026-10-15 10:11:12.3456'" start-index="48" stop-index="83">
+                <expr>
+                    <literal-expression value="2026-10-15 10:11:12.3456" start-index="48" stop-index="83" />
+                </expr>
+            </expression-projection>
+        </projections>
+        <from>
+            <simple-table name="RDB$DATABASE" start-index="90" stop-index="101" />
+        </from>
+    </select>
+    <select sql-case-id="select_where_datetime_literal_firebird">
+        <projections start-index="7" stop-index="8">
+            <column-projection name="id" start-index="7" stop-index="8" />
+        </projections>
+        <from>
+            <simple-table name="t_order" start-index="15" stop-index="21" />
+        </from>
+        <where start-index="23" stop-index="58">
+            <expr>
+                <binary-operation-expression start-index="29" stop-index="58">
+                    <left>
+                        <column name="created_at" start-index="29" stop-index="38" />
+                    </left>
+                    <operator>&gt;</operator>
+                    <right>
+                        <literal-expression value="2000-01-01" start-index="42" stop-index="58" />
+                    </right>
+                </binary-operation-expression>
+            </expr>
+        </where>
+    </select>
 </sql-parser-test-cases>

@@ -728,4 +728,6 @@
     <sql-case id="select_mysql_window_range_bound_parameters" value="SELECT FIRST_VALUE(id) OVER (ORDER BY id RANGE BETWEEN ? PRECEDING AND ? FOLLOWING) FROM t_order WHERE id &gt; ?" db-types="MySQL" case-types="Placeholder" />
     <sql-case id="select_mysql_window_rows_literal_bounds" value="SELECT FIRST_VALUE(id) OVER (ORDER BY id ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING) FROM t_order WHERE id &gt; ?" db-types="MySQL" case-types="Placeholder" />
     <sql-case id="select_mysql_named_window_frame_parameters" value="SELECT FIRST_VALUE(id) OVER foo_window FROM t_order WHERE id &gt; ? WINDOW foo_window AS (ORDER BY id ROWS BETWEEN ? PRECEDING AND ? FOLLOWING)" db-types="MySQL" case-types="Placeholder" />
+    <sql-case id="select_datetime_literals_firebird" value="SELECT DATE '2026-10-15', TIME '10:11:12.3456', TIMESTAMP '2026-10-15 10:11:12.3456' FROM RDB$DATABASE" db-types="Firebird" />
+    <sql-case id="select_where_datetime_literal_firebird" value="SELECT id FROM t_order WHERE created_at &gt; DATE '2000-01-01'" db-types="Firebird" />
 </sql-cases>

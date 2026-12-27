@@ -287,7 +287,8 @@ public final class SQLUtils {
             return new TemporalLiteralExpressionSegment(startIndex, stopIndex, ((TemporalLiteralValue) astNode).getValue(), text);
         }
         if (astNode instanceof DateTimeLiteralValue) {
-            return new TemporalLiteralExpressionSegment(startIndex, stopIndex, ((DateTimeLiteralValue) astNode).getDateTimeValue(), text);
+            DateTimeLiteralValue dateTimeLiteral = (DateTimeLiteralValue) astNode;
+            return new TemporalLiteralExpressionSegment(startIndex, stopIndex, dateTimeLiteral.getDateTimeValue(), text, dateTimeLiteral.getDateTimeType());
         }
         if (astNode instanceof OtherLiteralValue) {
             return new CommonExpressionSegment(startIndex, stopIndex, ((OtherLiteralValue) astNode).getValue(), Collections.emptyList());

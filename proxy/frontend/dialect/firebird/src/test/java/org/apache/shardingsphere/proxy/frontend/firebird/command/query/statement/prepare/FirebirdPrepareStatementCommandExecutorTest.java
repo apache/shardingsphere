@@ -259,6 +259,25 @@ class FirebirdPrepareStatementCommandExecutorTest {
         verify(payload).writeInt4LE(FirebirdBinaryColumnType.INT64.getValue() + 1);
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("describeTemporalLiteralArguments")
+    void assertDescribeTemporalLiteral(final String sql, final FirebirdBinaryColumnType columnType) throws Exception {
+        when(packet.getSQL()).thenReturn(sql);
+        mockDescribeRequest(FirebirdSQLInfoPacketType.SELECT);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeSelect().size(), is(1));
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeSelect().get(0).write(payload);
+        verify(payload).writeInt4LE(columnType.getValue() + 1);
+    }
+    
+    private static Stream<Arguments> describeTemporalLiteralArguments() {
+        return Stream.of(
+                Arguments.of("SELECT DATE '2026-10-15' FROM foo_tbl", FirebirdBinaryColumnType.DATE),
+                Arguments.of("SELECT TIME '10:11:12.3456' FROM foo_tbl", FirebirdBinaryColumnType.TIME),
+                Arguments.of("SELECT TIMESTAMP '2026-10-15 10:11:12.3456' FROM foo_tbl", FirebirdBinaryColumnType.TIMESTAMP));
+    }
+    
     @Test
     void assertDescribeBlobColumnRegisteredInBlobInfoRegistryReturnsBlobTypeAndSubtype() throws Exception {
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl", Collections.singletonMap("id", 7));

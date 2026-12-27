@@ -246,4 +246,5 @@
     <sql-case id="insert_postgresql_finalize_identifier" value="INSERT INTO finalize (finalize) VALUES (?)" db-types="PostgreSQL" />
     <sql-case id="insert_postgresql_normalize_identifier" value="INSERT INTO normalize (normalize) VALUES (?)" db-types="PostgreSQL" />
     <sql-case id="insert_postgresql_date_on_conflict" value="INSERT INTO foo_state (date, state, generation, sub_generation) VALUES (?, ?, ?, ?) ON CONFLICT (date, sub_generation) DO UPDATE SET state = EXCLUDED.state, generation = EXCLUDED.generation;" db-types="PostgreSQL" />
+    <sql-case id="insert_datetime_literal_firebird" value="INSERT INTO t_order (order_id, created_at) VALUES (6802, TIMESTAMP '2026-10-15 10:11:12.3456')" db-types="Firebird" />
 </sql-cases>
