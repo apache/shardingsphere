@@ -95,8 +95,10 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.hamcrest.Matchers.sameInstance;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -182,7 +184,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         assertThat(actualReturnPacket.getType(), is(FirebirdSQLInfoReturnValue.SELECT_FOR_UPD));
         SelectStatement selectStatement = (SelectStatement) connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1).getSqlStatementContext().getSqlStatement();
         LockSegment lock = selectStatement.getLock().orElseThrow(AssertionError::new);
-        assertThat(lock.isForUpdate(), is(true));
+        assertTrue(lock.isForUpdate());
     }
     
     @Test
@@ -192,7 +194,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         assertThat(actualReturnPacket.getType(), is(FirebirdSQLInfoReturnValue.SELECT_FOR_UPD));
         SelectStatement selectStatement = (SelectStatement) connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1).getSqlStatementContext().getSqlStatement();
         LockSegment lock = selectStatement.getLock().orElseThrow(AssertionError::new);
-        assertThat(lock.isForUpdate(), is(true));
+        assertTrue(lock.isForUpdate());
         assertThat(lock.getColumns().size(), is(1));
         assertThat(lock.getColumns().get(0).getIdentifier().getValue(), is("id"));
     }
@@ -213,7 +215,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         assertThat(actualReturnPacket.getType(), is(FirebirdSQLInfoReturnValue.SELECT));
         SelectStatement selectStatement = (SelectStatement) connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1).getSqlStatementContext().getSqlStatement();
         LockSegment lock = selectStatement.getLock().orElseThrow(AssertionError::new);
-        assertThat(lock.isForUpdate(), is(false));
+        assertFalse(lock.isForUpdate());
     }
     
     @Test
