@@ -144,6 +144,7 @@
 1. Sharding: Fix logic table lookup for MySQL SHOW CREATE TABLE and SHOW INDEX - [#39856](https://github.com/apache/shardingsphere/pull/39856)
 1. Sharding: Fix duplicate rows in cross-shard SELECT DISTINCT when NULLs sort first by default - [#40001](https://github.com/apache/shardingsphere/issues/40001)
 1. Pipeline: Fix consistency check failure on NaN and infinite `real` and `double precision` values - [#40685](https://github.com/apache/shardingsphere/pull/40685)
+1. Pipeline: Fix MySQL `caching_sha2_password` RSA full authentication failure for passwords of 20 bytes or more - [#PR](https://github.com/apache/shardingsphere/pull/PR)
 
 ### Enhancements
 

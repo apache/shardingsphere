@@ -117,7 +117,7 @@ public final class PasswordEncryption {
     private static byte[] xor(final byte[] data, final byte[] seed, final int length) {
         byte[] result = new byte[length];
         for (int i = 0; i < length; i++) {
-            result[i] = (byte) (seed[i] ^ data[i]);
+            result[i] = (byte) (seed[i % seed.length] ^ data[i]);
         }
         return result;
     }
