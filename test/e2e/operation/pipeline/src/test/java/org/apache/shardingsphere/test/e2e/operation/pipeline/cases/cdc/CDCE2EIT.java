@@ -72,10 +72,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * CDC E2E IT.
  */
-@PipelineE2ESettings(database = {
-        @PipelineE2EDatabaseSettings(type = "MySQL"),
-        @PipelineE2EDatabaseSettings(type = "PostgreSQL"),
-        @PipelineE2EDatabaseSettings(type = "openGauss")})
+@PipelineE2ESettings(database = {@PipelineE2EDatabaseSettings(type = "MySQL"), @PipelineE2EDatabaseSettings(type = "PostgreSQL"), @PipelineE2EDatabaseSettings(type = "openGauss")})
 @Slf4j
 class CDCE2EIT {
     

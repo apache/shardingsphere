@@ -1027,21 +1027,6 @@ public final class OracleDMLStatementVisitor extends OracleStatementVisitor impl
         return new WithSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), commonTableExpressions, containsRecursiveCommonTableExpression(commonTableExpressions));
     }
     
-    private boolean containsRecursiveCommonTableExpression(final Collection<CommonTableExpressionSegment> commonTableExpressions) {
-        for (CommonTableExpressionSegment each : commonTableExpressions) {
-            if (each.getAliasName().isPresent() && containsTable(each.getSubquery().getSelect(), each.getAliasName().get())) {
-                return true;
-            }
-        }
-        return false;
-    }
-    
-    private boolean containsTable(final SelectStatement selectStatement, final String tableName) {
-        TableExtractor tableExtractor = new TableExtractor();
-        tableExtractor.extractTablesFromSelect(selectStatement);
-        return tableExtractor.getRewriteTables().stream().anyMatch(each -> tableName.equalsIgnoreCase(each.getTableName().getIdentifier().getValue()));
-    }
-    
     private void addCommonTableExpressionColumns(final CommonTableExpressionSegment commonTableExpression, final SubqueryFactoringClauseContext ctx) {
         for (AliasContext each : ctx.alias()) {
             commonTableExpression.getColumns().add(createCommonTableExpressionColumn(each));
@@ -1065,6 +1050,21 @@ public final class OracleDMLStatementVisitor extends OracleStatementVisitor impl
     private ColumnSegment createCommonTableExpressionColumn(final AliasContext ctx) {
         AliasSegment alias = (AliasSegment) visit(ctx);
         return new ColumnSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), alias.getIdentifier());
+    }
+    
+    private boolean containsRecursiveCommonTableExpression(final Collection<CommonTableExpressionSegment> commonTableExpressions) {
+        for (CommonTableExpressionSegment each : commonTableExpressions) {
+            if (each.getAliasName().isPresent() && containsTable(each.getSubquery().getSelect(), each.getAliasName().get())) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    private boolean containsTable(final SelectStatement selectStatement, final String tableName) {
+        TableExtractor tableExtractor = new TableExtractor();
+        tableExtractor.extractTablesFromSelect(selectStatement);
+        return tableExtractor.getRewriteTables().stream().anyMatch(each -> tableName.equalsIgnoreCase(each.getTableName().getIdentifier().getValue()));
     }
     
     @Override
@@ -1383,31 +1383,6 @@ public final class OracleDMLStatementVisitor extends OracleStatementVisitor impl
         return result;
     }
     
-    private void setQueryPartitionListSegments(final OuterJoinClauseContext ctx, final JoinTableSegment joinTable) {
-        List<QueryPartitionClauseContext> queryPartitionClauses = ctx.queryPartitionClause();
-        if (queryPartitionClauses.isEmpty()) {
-            return;
-        }
-        if (queryPartitionClauses.get(0).getStart().getStartIndex() < ctx.outerJoinType().getStart().getStartIndex()) {
-            joinTable.getLeftQueryPartitionListSegments().addAll(getPartitionListSegments(queryPartitionClauses.get(0)));
-        } else {
-            joinTable.getRightQueryPartitionListSegments().addAll(getPartitionListSegments(queryPartitionClauses.get(0)));
-        }
-        if (queryPartitionClauses.size() > 1) {
-            joinTable.getRightQueryPartitionListSegments().addAll(getPartitionListSegments(queryPartitionClauses.get(1)));
-        }
-    }
-    
-    private boolean isNatural(final SelectJoinOptionContext ctx) {
-        if (null != ctx.innerCrossJoinClause()) {
-            return null != ctx.innerCrossJoinClause().NATURAL();
-        }
-        if (null != ctx.outerJoinClause()) {
-            return null != ctx.outerJoinClause().NATURAL();
-        }
-        return false;
-    }
-    
     private String getJoinType(final SelectJoinOptionContext ctx) {
         if (null != ctx.innerCrossJoinClause()) {
             return getInnerCrossJoinType(ctx.innerCrossJoinClause());
@@ -1421,11 +1396,8 @@ public final class OracleDMLStatementVisitor extends OracleStatementVisitor impl
         return JoinType.COMMA.name();
     }
     
-    private String getCrossOuterApplyType(final CrossOuterApplyClauseContext ctx) {
-        if (null != ctx.CROSS()) {
-            return JoinType.CROSS.name();
-        }
-        return JoinType.LEFT.name();
+    private String getInnerCrossJoinType(final InnerCrossJoinClauseContext ctx) {
+        return null == ctx.CROSS() ? JoinType.INNER.name() : JoinType.CROSS.name();
     }
     
     private String getOuterJoinType(final OuterJoinClauseContext ctx) {
@@ -1437,8 +1409,21 @@ public final class OracleDMLStatementVisitor extends OracleStatementVisitor impl
         return JoinType.RIGHT.name();
     }
     
-    private String getInnerCrossJoinType(final InnerCrossJoinClauseContext ctx) {
-        return null == ctx.CROSS() ? JoinType.INNER.name() : JoinType.CROSS.name();
+    private String getCrossOuterApplyType(final CrossOuterApplyClauseContext ctx) {
+        if (null != ctx.CROSS()) {
+            return JoinType.CROSS.name();
+        }
+        return JoinType.LEFT.name();
+    }
+    
+    private boolean isNatural(final SelectJoinOptionContext ctx) {
+        if (null != ctx.innerCrossJoinClause()) {
+            return null != ctx.innerCrossJoinClause().NATURAL();
+        }
+        if (null != ctx.outerJoinClause()) {
+            return null != ctx.outerJoinClause().NATURAL();
+        }
+        return false;
     }
     
     private void visitSelectJoinSpecification(final SelectJoinSpecificationContext ctx, final JoinTableSegment joinTableSource) {
@@ -1448,6 +1433,21 @@ public final class OracleDMLStatementVisitor extends OracleStatementVisitor impl
         }
         if (null != ctx.USING()) {
             joinTableSource.setUsing(ctx.columnNames().columnName().stream().map(each -> (ColumnSegment) visit(each)).collect(Collectors.toList()));
+        }
+    }
+    
+    private void setQueryPartitionListSegments(final OuterJoinClauseContext ctx, final JoinTableSegment joinTable) {
+        List<QueryPartitionClauseContext> queryPartitionClauses = ctx.queryPartitionClause();
+        if (queryPartitionClauses.isEmpty()) {
+            return;
+        }
+        if (queryPartitionClauses.get(0).getStart().getStartIndex() < ctx.outerJoinType().getStart().getStartIndex()) {
+            joinTable.getLeftQueryPartitionListSegments().addAll(getPartitionListSegments(queryPartitionClauses.get(0)));
+        } else {
+            joinTable.getRightQueryPartitionListSegments().addAll(getPartitionListSegments(queryPartitionClauses.get(0)));
+        }
+        if (queryPartitionClauses.size() > 1) {
+            joinTable.getRightQueryPartitionListSegments().addAll(getPartitionListSegments(queryPartitionClauses.get(1)));
         }
     }
     
