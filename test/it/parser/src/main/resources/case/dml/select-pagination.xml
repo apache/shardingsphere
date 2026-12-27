@@ -2113,6 +2113,72 @@
         </order-by>
     </select>
 
+    <select sql-case-id="select_pagination_with_rows_firebird">
+        <limit start-index="22" stop-index="32">
+            <row-count value="100000" start-index="27" stop-index="32" />
+        </limit>
+        <projections start-index="7" stop-index="7">
+            <shorthand-projection start-index="7" stop-index="7" />
+        </projections>
+        <from start-index="14" stop-index="20">
+            <simple-table name="t_order" start-index="14" stop-index="20" />
+        </from>
+    </select>
+
+    <select sql-case-id="select_pagination_with_rows_to_firebird">
+        <limit start-index="22" stop-index="42">
+            <offset expression="100000 - 1" start-index="27" stop-index="32" />
+            <row-count expression="(100009 - 100000) + 1" start-index="27" stop-index="42" />
+        </limit>
+        <projections start-index="7" stop-index="7">
+            <shorthand-projection start-index="7" stop-index="7" />
+        </projections>
+        <from start-index="14" stop-index="20">
+            <simple-table name="t_order" start-index="14" stop-index="20" />
+        </from>
+    </select>
+    
+    <select sql-case-id="select_pagination_with_rows_to_compound_firebird">
+        <limit start-index="22" stop-index="36">
+            <offset expression="(2 + 1) - 1" start-index="27" stop-index="31" />
+            <row-count expression="(7 - (2 + 1)) + 1" start-index="27" stop-index="36" />
+        </limit>
+        <projections start-index="7" stop-index="7">
+            <shorthand-projection start-index="7" stop-index="7" />
+        </projections>
+        <from start-index="14" stop-index="20">
+            <simple-table name="t_order" start-index="14" stop-index="20" />
+        </from>
+    </select>
+    
+    <select sql-case-id="select_pagination_with_rows_to_parameters_firebird" parameters="2, 5">
+        <limit start-index="22" stop-index="32">
+            <offset expression="? - 1" start-index="27" stop-index="27" />
+            <row-count expression="(? - ?) + 1" start-index="27" stop-index="32" />
+        </limit>
+        <projections start-index="7" stop-index="7">
+            <shorthand-projection start-index="7" stop-index="7" />
+        </projections>
+        <from start-index="14" stop-index="20">
+            <simple-table name="t_order" start-index="14" stop-index="20" />
+        </from>
+    </select>
+
+    <select sql-case-id="select_pagination_with_order_by_rows_firebird">
+        <limit start-index="40" stop-index="45">
+            <row-count value="5" start-index="45" stop-index="45" />
+        </limit>
+        <projections start-index="7" stop-index="7">
+            <shorthand-projection start-index="7" stop-index="7" />
+        </projections>
+        <from start-index="14" stop-index="20">
+            <simple-table name="t_order" start-index="14" stop-index="20" />
+        </from>
+        <order-by>
+            <column-item name="order_id" start-index="31" stop-index="38" />
+        </order-by>
+    </select>
+
     <select sql-case-id="select_pagination_with_first_skip_parameters_firebird" parameters="1, 2">
         <limit start-index="7" stop-index="20">
             <row-count value="1" parameter-index="0" start-index="13" stop-index="13" />

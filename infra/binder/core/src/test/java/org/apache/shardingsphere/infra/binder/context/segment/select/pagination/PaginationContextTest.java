@@ -25,11 +25,16 @@ import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.OrderDirection;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionsSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.GroupBySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.OrderBySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.IndexOrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.PaginationValueSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ExpressionLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.NumberLiteralLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ParameterMarkerLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
@@ -162,6 +167,20 @@ class PaginationContextTest {
     @Test
     void assertGetRevisedOffset() {
         assertThat(new PaginationContext(getOffsetSegment(), getRowCountSegment(), getParameters()).getRevisedOffset(), is(0L));
+    }
+    
+    @Test
+    void assertExpressionPaginationValuesWithLiteralAndParameterLeaves() {
+        ExpressionSegment start = new LiteralExpressionSegment(0, 0, 2L);
+        ExpressionSegment end = new ParameterMarkerExpressionSegment(0, 0, 1);
+        PaginationValueSegment offset = new ExpressionLimitValueSegment(0, 0,
+                new BinaryOperationExpression(0, 0, start, new LiteralExpressionSegment(0, 0, 1L), "-", "2 - 1"));
+        PaginationValueSegment rowCount = new ExpressionLimitValueSegment(0, 0,
+                new BinaryOperationExpression(0, 0, new BinaryOperationExpression(0, 0, end, start, "-", "? - 2"),
+                        new LiteralExpressionSegment(0, 0, 1L), "+", "(? - 2) + 1"));
+        PaginationContext actual = new PaginationContext(offset, rowCount, Arrays.asList(1, 5));
+        assertThat(actual.getActualOffset(), is(1L));
+        assertThat(actual.getActualRowCount().get(), is(4L));
     }
     
     @Test

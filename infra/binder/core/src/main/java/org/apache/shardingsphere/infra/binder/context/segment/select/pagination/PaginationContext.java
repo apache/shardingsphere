@@ -94,6 +94,14 @@ public final class PaginationContext {
         if (expressionSegment instanceof CaseWhenExpression) {
             return getValueFromCaseWhenExpression((CaseWhenExpression) expressionSegment, params);
         }
+        if (expressionSegment instanceof LiteralExpressionSegment) {
+            Object literal = ((LiteralExpressionSegment) expressionSegment).getLiterals();
+            return literal instanceof Number ? ((Number) literal).longValue() : null;
+        }
+        if (expressionSegment instanceof ParameterMarkerExpressionSegment) {
+            int index = ((ParameterMarkerExpressionSegment) expressionSegment).getParameterMarkerIndex();
+            return null == params || params.size() <= index || null == params.get(index) ? null : getLongValue(params.get(index));
+        }
         return null;
     }
     
