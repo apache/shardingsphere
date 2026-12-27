@@ -77,15 +77,13 @@ class MCPStatementAnalyzerTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("metadataStatementCases")
     void assertAnalyzeMetadataStatement(final String name, final String sql, final String expectedStatementType) {
-        MetadataIntrospectionSQLStatementException actual = assertThrows(
-                MetadataIntrospectionSQLStatementException.class, () -> analyzer.analyze(sql, createCapability("MySQL")));
+        MetadataIntrospectionSQLStatementException actual = assertThrows(MetadataIntrospectionSQLStatementException.class, () -> analyzer.analyze(sql, createCapability("MySQL")));
         assertThat(actual.getStatementType(), is(expectedStatementType));
     }
     
     @Test
     void assertAnalyzeReferencedObjects() {
-        ClassificationResult actual = analyzer.analyze(
-                "SELECT * FROM logic_db.orders JOIN other_db.order_items ON orders.order_id = order_items.order_id", createCapability("MySQL"));
+        ClassificationResult actual = analyzer.analyze("SELECT * FROM logic_db.orders JOIN other_db.order_items ON orders.order_id = order_items.order_id", createCapability("MySQL"));
         assertThat(getObjectNames(actual), contains("logic_db.orders", "other_db.order_items"));
     }
     
@@ -97,29 +95,25 @@ class MCPStatementAnalyzerTest {
     
     @Test
     void assertAnalyzeCommonTableExpressionReferences() {
-        ClassificationResult actual = analyzer.analyze(
-                "WITH order_result AS (SELECT * FROM other_db.orders) SELECT * FROM order_result", createCapability("PostgreSQL"));
+        ClassificationResult actual = analyzer.analyze("WITH order_result AS (SELECT * FROM other_db.orders) SELECT * FROM order_result", createCapability("PostgreSQL"));
         assertThat(getObjectNames(actual), contains("other_db.orders"));
     }
     
     @Test
     void assertAnalyzeDMLReferences() {
-        ClassificationResult actual = analyzer.analyze(
-                "UPDATE logic_db.orders SET status = 'DONE' FROM other_db.order_items", createCapability("PostgreSQL"));
+        ClassificationResult actual = analyzer.analyze("UPDATE logic_db.orders SET status = 'DONE' FROM other_db.order_items", createCapability("PostgreSQL"));
         assertThat(getObjectNames(actual), contains("logic_db.orders", "other_db.order_items"));
     }
     
     @Test
     void assertAnalyzeAlterViewReferences() {
-        ClassificationResult actual = analyzer.analyze(
-                "ALTER VIEW logic_db.active_orders AS SELECT * FROM other_db.orders", createCapability("MySQL"));
+        ClassificationResult actual = analyzer.analyze("ALTER VIEW logic_db.active_orders AS SELECT * FROM other_db.orders", createCapability("MySQL"));
         assertThat(getObjectNames(actual), contains("logic_db.active_orders", "other_db.orders"));
     }
     
     @Test
     void assertAnalyzeSameNamedDMLReferences() {
-        ClassificationResult actual = analyzer.analyze(
-                "UPDATE orders SET status = source.status FROM other_db.orders source", createCapability("PostgreSQL"));
+        ClassificationResult actual = analyzer.analyze("UPDATE orders SET status = source.status FROM other_db.orders source", createCapability("PostgreSQL"));
         assertThat(getObjectNames(actual), contains("orders", "other_db.orders"));
         assertThat(actual.getTargetObjectName().orElse(""), is("orders"));
     }
@@ -204,9 +198,7 @@ class MCPStatementAnalyzerTest {
     }
     
     private static Stream<Arguments> dclNamespaceCases() {
-        return Stream.of(
-                Arguments.of("database", "GRANT CONNECT ON DATABASE other_db TO PUBLIC"),
-                Arguments.of("schema", "GRANT USAGE ON SCHEMA other_db TO PUBLIC"));
+        return Stream.of(Arguments.of("database", "GRANT CONNECT ON DATABASE other_db TO PUBLIC"), Arguments.of("schema", "GRANT USAGE ON SCHEMA other_db TO PUBLIC"));
     }
     
     private static Stream<Arguments> referencedObjectCases() {

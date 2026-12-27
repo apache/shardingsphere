@@ -97,8 +97,7 @@ class BinaryOperationExpressionConverterTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideIsOperatorCases")
-    void assertConvertIsOperatorVariants(final String displayName, final String rightLiteral, final Supplier<SqlNode> leftSupplier,
-                                         final SqlOperator expectedOperator, final Boolean expectedBoolean) {
+    void assertConvertIsOperatorVariants(final String displayName, final String rightLiteral, final Supplier<SqlNode> leftSupplier, final SqlOperator expectedOperator, final Boolean expectedBoolean) {
         LiteralExpressionSegment left = new LiteralExpressionSegment(0, 0, 1);
         LiteralExpressionSegment right = new LiteralExpressionSegment(0, 0, rightLiteral);
         SqlNode leftNode = leftSupplier.get();

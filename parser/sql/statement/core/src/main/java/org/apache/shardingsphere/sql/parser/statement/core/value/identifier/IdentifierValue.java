@@ -46,11 +46,11 @@ public final class IdentifierValue implements ValueASTNode<String> {
     
     public IdentifierValue(final String text) {
         quoteCharacter = QuoteCharacter.getQuoteCharacter(text);
-        if (QuoteCharacter.BACK_QUOTE == quoteCharacter) {
-            value = SQLUtils.getRealContentInBackticks(text);
-        } else {
-            value = null == text ? null : quoteCharacter.unwrap(text);
-        }
+        value = null == text ? null : unwrap(text);
+    }
+    
+    private String unwrap(final String text) {
+        return QuoteCharacter.BACK_QUOTE == quoteCharacter ? SQLUtils.getRealContentInBackticks(text) : quoteCharacter.unwrap(text);
     }
     
     /**

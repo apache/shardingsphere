@@ -62,12 +62,10 @@ public final class TransactionDockerContainerComposer extends TransactionBaseCon
         DatabaseType databaseType = testParam.getDatabaseType();
         GovernanceContainer governanceContainer = getContainers().registerContainer(new GovernanceContainer(TypedSPILoader.getService(GovernanceContainerOption.class, "ZooKeeper")));
         Type type = E2ETestEnvironment.getInstance().getRunEnvironment().getType();
-        if (Type.DOCKER == type) {
-            storageContainer = getContainers().registerContainer(
-                    new DockerStorageContainer(testParam.getDatabaseContainerImage(), DatabaseTypedSPILoader.getService(StorageContainerOption.class, databaseType), testParam.getScenario()));
-        } else {
-            storageContainer = getContainers().registerContainer(new NativeStorageContainer(databaseType, testParam.getScenario()));
-        }
+        storageContainer = Type.DOCKER == type
+                ? getContainers().registerContainer(
+                        new DockerStorageContainer(testParam.getDatabaseContainerImage(), DatabaseTypedSPILoader.getService(StorageContainerOption.class, databaseType), testParam.getScenario()))
+                : getContainers().registerContainer(new NativeStorageContainer(databaseType, testParam.getScenario()));
         if (Adapter.PROXY.getValue().equalsIgnoreCase(testParam.getAdapter())) {
             jdbcContainer = null;
             AdaptorContainerConfiguration containerConfig = TransactionProxyContainerConfigurationFactory.newInstance(testParam.getScenario(), databaseType, testParam.getPortBindings());
@@ -81,8 +79,7 @@ public final class TransactionDockerContainerComposer extends TransactionBaseCon
             getContainers().registerContainer(proxyContainer);
         } else {
             proxyContainer = null;
-            ShardingSphereJdbcEmbeddedContainer jdbcContainer = new ShardingSphereJdbcEmbeddedContainer(
-                    storageContainer, Objects.requireNonNull(getShardingSphereConfigResource(testParam)).getFile());
+            ShardingSphereJdbcEmbeddedContainer jdbcContainer = new ShardingSphereJdbcEmbeddedContainer(storageContainer, Objects.requireNonNull(getShardingSphereConfigResource(testParam)).getFile());
             this.jdbcContainer = getContainers().registerContainer(jdbcContainer);
         }
     }

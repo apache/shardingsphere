@@ -647,8 +647,7 @@ class InternalPostgreSQLParserIT extends InternalSQLParserIT {
     @ParameterizedTest(name = "{0}")
     @MethodSource("getColumnExtractionCases")
     void assertExtractSelectColumns(final String name, final String sql, final Collection<String> expectedColumns) {
-        SelectStatement selectStatement = (SelectStatement) new SQLStatementVisitorEngine("PostgreSQL")
-                .visit(new SQLParserEngine("PostgreSQL", new CacheOption(128, 1024L)).parse(sql, false));
+        SelectStatement selectStatement = (SelectStatement) new SQLStatementVisitorEngine("PostgreSQL").visit(new SQLParserEngine("PostgreSQL", new CacheOption(128, 1024L)).parse(sql, false));
         Collection<ColumnSegment> actual = new ArrayList<>(expectedColumns.size());
         ColumnExtractor.extractFromSelectStatement(actual, selectStatement, false);
         assertThat(actual.stream().map(each -> each.getIdentifier().getValue()).collect(Collectors.toList()), is(expectedColumns));
@@ -898,13 +897,7 @@ class InternalPostgreSQLParserIT extends InternalSQLParserIT {
     }
     
     private static Stream<String> getUnsupportedAssignmentTargets() {
-        return Stream.of(
-                "foo_column.*",
-                "foo_column . *",
-                "foo_column.foo_field.*",
-                "foo_column[?].*",
-                "foo_column.*[?]",
-                "foo_column[?:?].foo_field.*");
+        return Stream.of("foo_column.*", "foo_column . *", "foo_column.foo_field.*", "foo_column[?].*", "foo_column.*[?]", "foo_column[?:?].foo_field.*");
     }
     
     @ParameterizedTest(name = "{0}")

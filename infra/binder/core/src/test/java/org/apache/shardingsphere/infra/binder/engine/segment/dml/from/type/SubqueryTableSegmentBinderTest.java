@@ -228,8 +228,7 @@ class SubqueryTableSegmentBinderTest {
     private SelectStatement createSelectStatement(final ProjectionSegment... projections) {
         ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
         projectionsSegment.getProjections().addAll(Arrays.asList(projections));
-        return SelectStatement.builder().databaseType(databaseType).projections(projectionsSegment)
-                .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))).build();
+        return SelectStatement.builder().databaseType(databaseType).projections(projectionsSegment).from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))).build();
     }
     
     private ShardingSphereMetaData createMetaData() {

@@ -66,8 +66,7 @@ class ResourceDefinitionRegistryTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getSupportedResourcesFailureCases")
-    void assertGetSupportedResourcesFailure(final String name, final Collection<MCPResourceHandler<?>> handlers,
-                                            final Class<? extends Throwable> expectedCauseType, final String expectedMessage) {
+    void assertGetSupportedResourcesFailure(final String name, final Collection<MCPResourceHandler<?>> handlers, final Class<? extends Throwable> expectedCauseType, final String expectedMessage) {
         try (MockedStatic<ShardingSphereServiceLoader> mocked = mockStatic(ShardingSphereServiceLoader.class)) {
             MCPHandlerProvider provider = createHandlerProvider(handlers);
             mocked.when(() -> ShardingSphereServiceLoader.getServiceInstances(MCPHandlerProvider.class)).thenReturn(List.of(provider));

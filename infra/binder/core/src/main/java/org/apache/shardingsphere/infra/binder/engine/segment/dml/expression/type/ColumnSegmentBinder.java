@@ -171,8 +171,7 @@ public final class ColumnSegmentBinder {
     }
     
     private static boolean isUnparenthesizedQualifiedFunction(final ColumnSegment segment, final DialectFunctionOption functionOption) {
-        if (!segment.getOwner().isPresent() || segment.getOwner().get().getOwner().isPresent()
-                || QuoteCharacter.NONE != segment.getOwner().get().getIdentifier().getQuoteCharacter()) {
+        if (!segment.getOwner().isPresent() || segment.getOwner().get().getOwner().isPresent() || QuoteCharacter.NONE != segment.getOwner().get().getIdentifier().getQuoteCharacter()) {
             return false;
         }
         Collection<String> functionNames = functionOption.getUnparenthesizedQualifiedFunctionNames();
@@ -180,12 +179,15 @@ public final class ColumnSegmentBinder {
     }
     
     private static OwnerSegment bindOwnerTableContext(final OwnerSegment owner, final ColumnSegment inputColumnSegment) {
+        OwnerSegment result = new OwnerSegment(owner.getStartIndex(), owner.getStopIndex(), owner.getIdentifier());
+        owner.getOwner().ifPresent(result::setOwner);
+        owner.getTableBoundInfo().ifPresent(result::setTableBoundInfo);
         IdentifierValue originalDatabase = null == inputColumnSegment ? null : inputColumnSegment.getColumnBoundInfo().getOriginalDatabase();
         IdentifierValue originalSchema = null == inputColumnSegment ? null : inputColumnSegment.getColumnBoundInfo().getOriginalSchema();
         if (null != originalDatabase && null != originalSchema) {
-            owner.setTableBoundInfo(new TableSegmentBoundInfo(originalDatabase, originalSchema));
+            result.setTableBoundInfo(new TableSegmentBoundInfo(originalDatabase, originalSchema));
         }
-        return owner;
+        return result;
     }
     
     private static Collection<TableSegmentBinderContext> getTableSegmentBinderContexts(final ColumnSegment segment, final SegmentType parentSegmentType,
@@ -226,8 +228,7 @@ public final class ColumnSegmentBinder {
     }
     
     private static boolean isNeedUseJoinTableProjectionBind(final ColumnSegment segment, final SegmentType parentSegmentType, final SQLStatementBinderContext binderContext) {
-        return SegmentType.PROJECTION == parentSegmentType
-                || SegmentType.PREDICATE == parentSegmentType && binderContext.getUsingColumnNames().contains(segment.getIdentifier().getValue());
+        return SegmentType.PROJECTION == parentSegmentType || SegmentType.PREDICATE == parentSegmentType && binderContext.getUsingColumnNames().contains(segment.getIdentifier().getValue());
     }
     
     private static ColumnSegmentInfo getColumnSegmentInfo(final ColumnSegment segment, final SegmentType parentSegmentType, final Collection<TableSegmentBinderContext> tableBinderContexts,
@@ -263,8 +264,7 @@ public final class ColumnSegmentBinder {
         return result;
     }
     
-    private static Optional<ColumnSegment> findInputColumnSegmentByValueVariables(final ColumnSegment segment, final SegmentType parentSegmentType,
-                                                                                  final Collection<String> variableNames) {
+    private static Optional<ColumnSegment> findInputColumnSegmentByValueVariables(final ColumnSegment segment, final SegmentType parentSegmentType, final Collection<String> variableNames) {
         return SegmentType.VALUES == parentSegmentType && !segment.getOwner().isPresent() ? findInputColumnSegmentByVariables(segment, variableNames) : Optional.empty();
     }
     
@@ -478,7 +478,7 @@ public final class ColumnSegmentBinder {
     
     @RequiredArgsConstructor
     @Getter
-    private static class ColumnSegmentInfo {
+    private static final class ColumnSegmentInfo {
         
         private final ColumnSegment inputColumnSegment;
         

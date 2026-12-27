@@ -137,10 +137,7 @@ class PipelineCDCSocketSinkTest {
     }
     
     private static Stream<Arguments> failureMessageCases() {
-        return Stream.of(
-                Arguments.of("failure with message", "foo_failure", "foo_failure"),
-                Arguments.of("failure without message", null, ""),
-                Arguments.of("failure with empty message", "", ""));
+        return Stream.of(Arguments.of("failure with message", "foo_failure", "foo_failure"), Arguments.of("failure without message", null, ""), Arguments.of("failure with empty message", "", ""));
     }
     
     @Test

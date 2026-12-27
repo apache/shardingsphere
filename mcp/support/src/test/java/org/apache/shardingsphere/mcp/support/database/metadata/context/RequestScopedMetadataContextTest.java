@@ -49,7 +49,7 @@ class RequestScopedMetadataContextTest {
     
     @Test
     void assertLoadSchemasAndSequencesOncePerDatabase() {
-        RuntimeDatabaseConfiguration configuration = mock(RuntimeDatabaseConfiguration.class);
+        RuntimeDatabaseConfiguration config = mock(RuntimeDatabaseConfiguration.class);
         RuntimeDatabaseProfile profile = mock(RuntimeDatabaseProfile.class);
         MCPDatabaseCapabilityProvider capabilityProvider = createCapabilityProvider(profile);
         MCPMetadataSnapshot expected = new MCPMetadataSnapshot(
@@ -57,27 +57,27 @@ class RequestScopedMetadataContextTest {
                 Map.of("public", List.of(new MCPSequenceMetadata("logic_db", "public", "order_seq"))));
         try (
                 MockedConstruction<MCPJdbcMetadataLoader> mockedLoader = mockConstruction(MCPJdbcMetadataLoader.class,
-                        (mock, context) -> when(mock.load("logic_db", configuration, profile)).thenReturn(expected))) {
-            RequestScopedMetadataContext context = new RequestScopedMetadataContext(Map.of("logic_db", configuration), capabilityProvider);
+                        (mock, context) -> when(mock.load("logic_db", config, profile)).thenReturn(expected))) {
+            RequestScopedMetadataContext context = new RequestScopedMetadataContext(Map.of("logic_db", config), capabilityProvider);
             assertThat(context.loadSchemas("logic_db").orElseThrow().stream().map(ShardingSphereSchema::getName).toList(), is(List.of("public")));
             assertThat(context.loadSequences("logic_db", "public").orElseThrow().stream().map(MCPSequenceMetadata::getSequence).toList(), is(List.of("order_seq")));
-            verify(mockedLoader.constructed().getFirst()).load("logic_db", configuration, profile);
+            verify(mockedLoader.constructed().getFirst()).load("logic_db", config, profile);
         }
     }
     
     @Test
     void assertLoadColumnsOncePerRelation() {
-        RuntimeDatabaseConfiguration configuration = mock(RuntimeDatabaseConfiguration.class);
+        RuntimeDatabaseConfiguration config = mock(RuntimeDatabaseConfiguration.class);
         RuntimeDatabaseProfile profile = mock(RuntimeDatabaseProfile.class);
         MCPDatabaseCapabilityProvider capabilityProvider = createCapabilityProvider(profile);
         List<MCPColumnMetadata> expected = List.of(new MCPColumnMetadata("orders", "order_id", 1, Types.BIGINT, "BIGINT", Nullability.NOT_NULLABLE));
         try (
                 MockedConstruction<MCPJdbcMetadataLoader> mockedLoader = mockConstruction(MCPJdbcMetadataLoader.class,
-                        (mock, context) -> when(mock.loadColumns("logic_db", configuration, profile, "public", "orders")).thenReturn(expected))) {
-            RequestScopedMetadataContext context = new RequestScopedMetadataContext(Map.of("logic_db", configuration), capabilityProvider);
+                        (mock, context) -> when(mock.loadColumns("logic_db", config, profile, "public", "orders")).thenReturn(expected))) {
+            RequestScopedMetadataContext context = new RequestScopedMetadataContext(Map.of("logic_db", config), capabilityProvider);
             assertThat(context.loadColumns("logic_db", "public", "orders").orElseThrow().stream().map(MCPColumnMetadata::getName).toList(), is(List.of("order_id")));
             assertThat(context.loadColumns("logic_db", "public", "orders").orElseThrow().stream().map(MCPColumnMetadata::getName).toList(), is(List.of("order_id")));
-            verify(mockedLoader.constructed().getFirst()).loadColumns("logic_db", configuration, profile, "public", "orders");
+            verify(mockedLoader.constructed().getFirst()).loadColumns("logic_db", config, profile, "public", "orders");
         }
     }
     
@@ -92,17 +92,17 @@ class RequestScopedMetadataContextTest {
     
     @Test
     void assertLoadSchemaColumnsOncePerSchema() {
-        RuntimeDatabaseConfiguration configuration = mock(RuntimeDatabaseConfiguration.class);
+        RuntimeDatabaseConfiguration config = mock(RuntimeDatabaseConfiguration.class);
         RuntimeDatabaseProfile profile = mock(RuntimeDatabaseProfile.class);
         MCPDatabaseCapabilityProvider capabilityProvider = createCapabilityProvider(profile);
         List<MCPColumnMetadata> expected = List.of(new MCPColumnMetadata("orders", "order_id", 1, Types.BIGINT, "BIGINT", Nullability.NOT_NULLABLE));
         try (
                 MockedConstruction<MCPJdbcMetadataLoader> mockedLoader = mockConstruction(MCPJdbcMetadataLoader.class,
-                        (mock, context) -> when(mock.loadSchemaColumns("logic_db", configuration, profile, "public")).thenReturn(expected))) {
-            RequestScopedMetadataContext context = new RequestScopedMetadataContext(Map.of("logic_db", configuration), capabilityProvider);
+                        (mock, context) -> when(mock.loadSchemaColumns("logic_db", config, profile, "public")).thenReturn(expected))) {
+            RequestScopedMetadataContext context = new RequestScopedMetadataContext(Map.of("logic_db", config), capabilityProvider);
             assertThat(context.loadSchemaColumns("logic_db", "public").orElseThrow().stream().map(MCPColumnMetadata::getName).toList(), is(List.of("order_id")));
             assertThat(context.loadSchemaColumns("logic_db", "public").orElseThrow().stream().map(MCPColumnMetadata::getName).toList(), is(List.of("order_id")));
-            verify(mockedLoader.constructed().getFirst()).loadSchemaColumns("logic_db", configuration, profile, "public");
+            verify(mockedLoader.constructed().getFirst()).loadSchemaColumns("logic_db", config, profile, "public");
         }
     }
     
@@ -117,17 +117,17 @@ class RequestScopedMetadataContextTest {
     
     @Test
     void assertLoadIndexesOncePerTable() {
-        RuntimeDatabaseConfiguration configuration = mock(RuntimeDatabaseConfiguration.class);
+        RuntimeDatabaseConfiguration config = mock(RuntimeDatabaseConfiguration.class);
         RuntimeDatabaseProfile profile = mock(RuntimeDatabaseProfile.class);
         MCPDatabaseCapabilityProvider capabilityProvider = createCapabilityProvider(profile);
         List<ShardingSphereIndex> expected = List.of(new ShardingSphereIndex("orders_idx", List.of("order_id"), true));
         try (
                 MockedConstruction<MCPJdbcMetadataLoader> mockedLoader = mockConstruction(MCPJdbcMetadataLoader.class,
-                        (mock, context) -> when(mock.loadIndexes("logic_db", configuration, profile, "public", "orders")).thenReturn(expected))) {
-            RequestScopedMetadataContext context = new RequestScopedMetadataContext(Map.of("logic_db", configuration), capabilityProvider);
+                        (mock, context) -> when(mock.loadIndexes("logic_db", config, profile, "public", "orders")).thenReturn(expected))) {
+            RequestScopedMetadataContext context = new RequestScopedMetadataContext(Map.of("logic_db", config), capabilityProvider);
             assertThat(context.loadIndexes("logic_db", "public", "orders").orElseThrow().stream().map(ShardingSphereIndex::getName).toList(), is(List.of("orders_idx")));
             assertThat(context.loadIndexes("logic_db", "public", "orders").orElseThrow().stream().map(ShardingSphereIndex::getName).toList(), is(List.of("orders_idx")));
-            verify(mockedLoader.constructed().getFirst()).loadIndexes("logic_db", configuration, profile, "public", "orders");
+            verify(mockedLoader.constructed().getFirst()).loadIndexes("logic_db", config, profile, "public", "orders");
         }
     }
     

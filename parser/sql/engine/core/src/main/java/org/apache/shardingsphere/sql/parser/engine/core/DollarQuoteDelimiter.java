@@ -15,28 +15,38 @@
  * limitations under the License.
  */
 
-lexer grammar ModeLexer;
+package org.apache.shardingsphere.sql.parser.engine.core;
 
-import Symbol, OpenGaussKeyword, Keyword, Comments, Literals;
-
-BEGIN_DOLLAR_STRING_CONSTANT
-   : '$' TAG? '$'
-   {pushTag();} -> pushMode (DOLLAR_QUOTED_STRING_MODE)
-   ;
-
-fragment TAG
-   : IDENTIFIER_START_CHAR_ STRICT_IDENTIFIER_CHAR_*
-   ;
-
-mode DOLLAR_QUOTED_STRING_MODE;
-
-DOLLAR_TEXT
-   : ~ '$'+
-   | '$' ~ '$'*
-   ;
-
-END_DOLLAR_STRING_CONSTANT
-   : ('$' TAG? '$')
-   {isTag()}?
-   {popTag();} -> popMode
-   ;
+/**
+ * Opening delimiter of a dollar-quoted string.
+ */
+public final class DollarQuoteDelimiter {
+    
+    private String delimiter;
+    
+    /**
+     * Record the opening delimiter.
+     *
+     * @param text opening delimiter text
+     */
+    public void record(final String text) {
+        delimiter = text;
+    }
+    
+    /**
+     * Check whether the candidate matches the opening delimiter.
+     *
+     * @param text candidate delimiter text
+     * @return whether the candidate matches the opening delimiter
+     */
+    public boolean matches(final String text) {
+        return text.equals(delimiter);
+    }
+    
+    /**
+     * Clear the opening delimiter.
+     */
+    public void clear() {
+        delimiter = null;
+    }
+}

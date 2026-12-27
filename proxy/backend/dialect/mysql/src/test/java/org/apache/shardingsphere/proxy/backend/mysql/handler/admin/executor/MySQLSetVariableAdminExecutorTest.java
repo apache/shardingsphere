@@ -76,7 +76,7 @@ class MySQLSetVariableAdminExecutorTest {
     @Test
     void assertExecute() throws SQLException {
         SetStatement setStatement = prepareSetStatement();
-        final MySQLSetVariableAdminExecutor executor = new MySQLSetVariableAdminExecutor(setStatement);
+        MySQLSetVariableAdminExecutor executor = new MySQLSetVariableAdminExecutor(setStatement);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
         when(connectionSession.getAttributeMap()).thenReturn(new DefaultAttributeMap());
         when(connectionSession.getUsedDatabaseName()).thenReturn("foo_db");
@@ -93,8 +93,7 @@ class MySQLSetVariableAdminExecutorTest {
     
     @Test
     void assertExecuteWithCharacterSetResults() throws SQLException {
-        SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(
-                new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "character_set_results"), "'latin1'")));
+        SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "character_set_results"), "'latin1'")));
         MySQLSetVariableAdminExecutor executor = new MySQLSetVariableAdminExecutor(setStatement);
         ConnectionSession connectionSession = mockConnectionSession();
         executor.execute(connectionSession, mock());
@@ -105,8 +104,7 @@ class MySQLSetVariableAdminExecutorTest {
     
     @Test
     void assertExecuteWithCharacterSetResultsAsNull() throws SQLException {
-        SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(
-                new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "character_set_results"), "NULL")));
+        SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "character_set_results"), "NULL")));
         MySQLSetVariableAdminExecutor executor = new MySQLSetVariableAdminExecutor(setStatement);
         ConnectionSession connectionSession = mockConnectionSession();
         executor.execute(connectionSession, mock());
@@ -117,8 +115,7 @@ class MySQLSetVariableAdminExecutorTest {
     
     @Test
     void assertExecuteWithCharacterSetResultsAsBinary() throws SQLException {
-        SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(
-                new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "character_set_results"), "binary")));
+        SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "character_set_results"), "binary")));
         ConnectionSession connectionSession = mockConnectionSession();
         new MySQLSetVariableAdminExecutor(setStatement).execute(connectionSession, mock());
         assertThat(MySQLSessionCharsetContext.get(connectionSession.getAttributeMap()).getResultCharacterSetName(), is(Optional.of("binary")));
@@ -149,8 +146,7 @@ class MySQLSetVariableAdminExecutorTest {
         assertThat(actual.getResultCharacterSetName(), is(Optional.of("latin1")));
         assertThat(actual.getConnectionCharacterSetName(), is("utf8mb4"));
         assertThat(actual.getConnectionCollationName(), is("utf8mb4_unicode_ci"));
-        assertThat(connectionSession.getRequiredSessionVariableRecorder().toSetSQLs(databaseType.getType()),
-                is(Collections.singletonList("SET collation_connection='utf8mb4_unicode_ci'")));
+        assertThat(connectionSession.getRequiredSessionVariableRecorder().toSetSQLs(databaseType.getType()), is(Collections.singletonList("SET collation_connection='utf8mb4_unicode_ci'")));
     }
     
     @Test
@@ -170,26 +166,22 @@ class MySQLSetVariableAdminExecutorTest {
     
     @Test
     void assertExecuteWithCharacterSetConnection() throws SQLException {
-        SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(
-                new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "character_set_connection"), "latin1")));
+        SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "character_set_connection"), "latin1")));
         ConnectionSession connectionSession = mockReplayableConnectionSession();
         new MySQLSetVariableAdminExecutor(setStatement).execute(connectionSession, mock());
         MySQLSessionCharsetContext actual = MySQLSessionCharsetContext.get(connectionSession.getAttributeMap());
         assertThat(actual.getConnectionCharacterSetName(), is("latin1"));
         assertThat(actual.getConnectionCollationName(), is("latin1_swedish_ci"));
-        assertThat(connectionSession.getRequiredSessionVariableRecorder().toSetSQLs(databaseType.getType()),
-                is(Collections.singletonList("SET collation_connection='latin1_swedish_ci'")));
+        assertThat(connectionSession.getRequiredSessionVariableRecorder().toSetSQLs(databaseType.getType()), is(Collections.singletonList("SET collation_connection='latin1_swedish_ci'")));
     }
     
     @Test
     void assertExecuteWithUtf8mb4CharacterSetConnection() throws SQLException {
-        SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(
-                new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "character_set_connection"), "utf8mb4")));
+        SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "character_set_connection"), "utf8mb4")));
         ConnectionSession connectionSession = mockReplayableConnectionSession();
         new MySQLSetVariableAdminExecutor(setStatement).execute(connectionSession, mock());
         assertThat(MySQLSessionCharsetContext.get(connectionSession.getAttributeMap()).getConnectionCollationName(), is("utf8mb4_unicode_ci"));
-        assertThat(connectionSession.getRequiredSessionVariableRecorder().toSetSQLs(databaseType.getType()),
-                is(Collections.singletonList("SET collation_connection='utf8mb4_unicode_ci'")));
+        assertThat(connectionSession.getRequiredSessionVariableRecorder().toSetSQLs(databaseType.getType()), is(Collections.singletonList("SET collation_connection='utf8mb4_unicode_ci'")));
     }
     
     @Test
@@ -201,26 +193,22 @@ class MySQLSetVariableAdminExecutorTest {
         assertThat(actual.getClientCharacterSetName(), is(MySQLConstants.DEFAULT_CHARSET.getCharacterSetName()));
         assertThat(actual.getResultCharacterSetName(), is(Optional.of(MySQLConstants.DEFAULT_CHARSET.getCharacterSetName())));
         assertThat(actual.getConnectionCollationName(), is("utf8mb4_unicode_ci"));
-        assertThat(connectionSession.getRequiredSessionVariableRecorder().toSetSQLs(databaseType.getType()),
-                is(Collections.singletonList("SET collation_connection='utf8mb4_unicode_ci'")));
+        assertThat(connectionSession.getRequiredSessionVariableRecorder().toSetSQLs(databaseType.getType()), is(Collections.singletonList("SET collation_connection='utf8mb4_unicode_ci'")));
     }
     
     @Test
     void assertExecuteWithDefaultConnectionCollation() throws SQLException {
-        SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(
-                new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "collation_connection"), "DEFAULT")));
+        SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "collation_connection"), "DEFAULT")));
         ConnectionSession connectionSession = mockReplayableConnectionSession();
         new MySQLSetVariableAdminExecutor(setStatement).execute(connectionSession, mock());
         assertThat(MySQLSessionCharsetContext.get(connectionSession.getAttributeMap()).getConnectionCollationName(), is("utf8mb4_unicode_ci"));
-        assertThat(connectionSession.getRequiredSessionVariableRecorder().toSetSQLs(databaseType.getType()),
-                is(Collections.singletonList("SET collation_connection='utf8mb4_unicode_ci'")));
+        assertThat(connectionSession.getRequiredSessionVariableRecorder().toSetSQLs(databaseType.getType()), is(Collections.singletonList("SET collation_connection='utf8mb4_unicode_ci'")));
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("quotedCharsetKeywordArguments")
     void assertExecuteWithQuotedCharsetKeyword(final String name, final String variableName, final String value) {
-        SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(
-                new VariableAssignSegment(0, 0, new VariableSegment(0, 0, variableName), value)));
+        SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(new VariableAssignSegment(0, 0, new VariableSegment(0, 0, variableName), value)));
         ConnectionSession connectionSession = mockConnectionSession();
         assertThrows(UnknownCharsetException.class, () -> new MySQLSetVariableAdminExecutor(setStatement).execute(connectionSession, mock()));
     }
@@ -240,8 +228,7 @@ class MySQLSetVariableAdminExecutorTest {
         ConnectionSession connectionSession = mockConnectionSession();
         MySQLSessionCharsetContext expected = MySQLSessionCharsetContext.create(MySQLCharacterSets.LATIN1_SWEDISH_CI);
         expected.apply(connectionSession.getAttributeMap());
-        InvalidParameterValueException actual = assertThrows(
-                InvalidParameterValueException.class, () -> new MySQLSetVariableAdminExecutor(setStatement).execute(connectionSession, mock()));
+        InvalidParameterValueException actual = assertThrows(InvalidParameterValueException.class, () -> new MySQLSetVariableAdminExecutor(setStatement).execute(connectionSession, mock()));
         assertThat(actual.getParameterName(), is("character_set_client"));
         assertThat(actual.getParameterValue(), is("ucs2"));
         assertThat(MySQLSessionCharsetContext.get(connectionSession.getAttributeMap()), is(expected));

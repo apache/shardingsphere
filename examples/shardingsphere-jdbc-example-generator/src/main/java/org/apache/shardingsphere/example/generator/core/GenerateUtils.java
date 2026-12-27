@@ -121,17 +121,21 @@ public final class GenerateUtils {
         int len = combinations.size();
         Collection<String> result = new HashSet<>();
         for (int i = 0, size = 1 << len; i < size; i++) {
-            StringBuilder eachCombBuilder = new StringBuilder();
-            for (int j = 0; j < len; j++) {
-                if (0 != ((1 << j) & i)) {
-                    eachCombBuilder.append(combinations.get(j)).append(",");
-                }
-            }
-            if (0 != eachCombBuilder.length()) {
-                eachCombBuilder.deleteCharAt(eachCombBuilder.lastIndexOf(","));
-                result.add(eachCombBuilder.toString());
-            }
+            appendCombination(result, combinations, len, i);
         }
         return result;
+    }
+    
+    private static void appendCombination(final Collection<String> target, final List<String> combinations, final int len, final int mask) {
+        StringBuilder combination = new StringBuilder();
+        for (int j = 0; j < len; j++) {
+            if (0 != ((1 << j) & mask)) {
+                combination.append(combinations.get(j)).append(",");
+            }
+        }
+        if (0 != combination.length()) {
+            combination.deleteCharAt(combination.lastIndexOf(","));
+            target.add(combination.toString());
+        }
     }
 }

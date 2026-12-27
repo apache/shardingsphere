@@ -28,8 +28,11 @@ import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.sharding.exception.syntax.SelectMultipleDataSourcesWithCombineException;
 import org.apache.shardingsphere.sharding.route.engine.checker.ShardingRouteContextChecker;
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.AggregationDistinctProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.AggregationProjectionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ExpressionProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.GroupBySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.ExpressionOrderByItemSegment;
@@ -58,8 +61,7 @@ public final class ShardingSelectRouteContextChecker implements ShardingRouteCon
         if (!"openGauss".equals(databaseType)) {
             return;
         }
-        ShardingSpherePreconditions.checkState(!containsCube(selectStatement),
-                () -> new UnsupportedSQLOperationException("openGauss CUBE query across multiple data nodes"));
+        ShardingSpherePreconditions.checkState(!containsCube(selectStatement), () -> new UnsupportedSQLOperationException("openGauss CUBE query across multiple data nodes"));
         ShardingSpherePreconditions.checkState(!containsAggregationWithNamedWindow(selectStatement),
                 () -> new UnsupportedSQLOperationException("openGauss aggregate query with a named window across multiple data nodes"));
         ShardingSpherePreconditions.checkState(!selectStatement.getHaving().isPresent(),
@@ -86,6 +88,12 @@ public final class ShardingSelectRouteContextChecker implements ShardingRouteCon
         for (ProjectionSegment each : selectStatement.getProjections().getProjections()) {
             if (each instanceof AggregationDistinctProjectionSegment && ((AggregationDistinctProjectionSegment) each).isVersionDependent()) {
                 return true;
+            }
+            if (each instanceof ExpressionProjectionSegment) {
+                ExpressionSegment expression = ((ExpressionProjectionSegment) each).getExpr();
+                if (expression instanceof FunctionSegment && ((FunctionSegment) expression).isVersionDependent()) {
+                    return true;
+                }
             }
         }
         return false;

@@ -209,32 +209,25 @@ class OpenGaussMetaDataLoaderTest {
     }
     
     private static Stream<Arguments> loadArguments() {
-        Stream<Arguments> officialCaseInsensitiveCollationArguments = Stream.of(
-                "utf8mb4_general_ci", "utf8mb4_unicode_ci", "utf8_general_ci", "utf8_unicode_ci", "gbk_chinese_ci", "gb18030_chinese_ci")
+        Stream<Arguments> officialCaseInsensitiveCollationArgs = Stream.of("utf8mb4_general_ci", "utf8mb4_unicode_ci", "utf8_general_ci", "utf8_unicode_ci", "gbk_chinese_ci", "gb18030_chinese_ci")
                 .map(each -> Arguments.of("with official case-insensitive collation " + each, Collections.singletonList("tbl"), TABLE_META_DATA_SQL_WITH_TABLES,
-                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "pg_catalog", each),
-                        (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
+                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "pg_catalog", each), (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
                         VIEW_META_DATA_SQL_WITH_TABLES, false, TableType.TABLE, false));
-        return Stream.concat(officialCaseInsensitiveCollationArguments, Stream.of(
+        return Stream.concat(officialCaseInsensitiveCollationArgs, Stream.of(
                 Arguments.of("without tables and binary collation", Collections.emptyList(), TABLE_META_DATA_SQL_WITHOUT_TABLES,
-                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "pg_catalog", "utf8mb4_bin"),
-                        (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
+                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "pg_catalog", "utf8mb4_bin"), (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
                         VIEW_META_DATA_SQL_WITHOUT_TABLES, true, TableType.VIEW, true),
                 Arguments.of("with view table", Collections.singletonList("tbl"), TABLE_META_DATA_SQL_WITH_TABLES,
-                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "pg_catalog", "utf8mb4_bin"),
-                        (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
+                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "pg_catalog", "utf8mb4_bin"), (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
                         VIEW_META_DATA_SQL_WITH_TABLES, true, TableType.VIEW, true),
                 Arguments.of("with unknown case-insensitive collation", Collections.singletonList("tbl"), TABLE_META_DATA_SQL_WITH_TABLES,
-                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "pg_catalog", "custom_ci"),
-                        (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
+                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "pg_catalog", "custom_ci"), (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
                         VIEW_META_DATA_SQL_WITH_TABLES, false, TableType.TABLE, true),
                 Arguments.of("with user-defined collation", Collections.singletonList("tbl"), TABLE_META_DATA_SQL_WITH_TABLES,
                         (Callable<ResultSet>) () -> mockTableMetaDataResultSet("", "foo_schema", "utf8mb4_general_ci"),
-                        (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet,
-                        VIEW_META_DATA_SQL_WITH_TABLES, false, TableType.TABLE, true),
+                        (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSet, VIEW_META_DATA_SQL_WITH_TABLES, false, TableType.TABLE, true),
                 Arguments.of("with unmatched advance index rows and null default", Collections.singletonList("tbl"), TABLE_META_DATA_SQL_WITH_TABLES,
-                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet(null, null, null),
-                        (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSetWithUnmatchedRows,
+                        (Callable<ResultSet>) () -> mockTableMetaDataResultSet(null, null, null), (Callable<ResultSet>) OpenGaussMetaDataLoaderTest::mockAdvanceIndexMetaDataResultSetWithUnmatchedRows,
                         VIEW_META_DATA_SQL_WITH_TABLES, false, TableType.TABLE, true)));
     }
     

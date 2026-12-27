@@ -75,19 +75,6 @@ class YamlCDCJobConfigurationSwapperTest {
         assertTrue(actual.isDecodeWithTX());
     }
     
-    private YamlCDCJobConfiguration createYamlCDCJobConfiguration() {
-        YamlCDCJobConfiguration result = new YamlCDCJobConfiguration();
-        result.setJobId("j0302p00007a8bf46da145dc155ba25c710b550220");
-        result.setDatabaseName("test_db");
-        result.setSchemaTableNames(Arrays.asList("test.t_order", "t_order_item"));
-        result.setFull(true);
-        result.setSourceDatabaseType("MySQL");
-        YamlSinkConfiguration sinkConfig = new YamlSinkConfiguration();
-        sinkConfig.setSinkType(CDCSinkType.SOCKET.name());
-        result.setSinkConfig(sinkConfig);
-        return result;
-    }
-    
     private YamlCDCJobConfiguration createYamlCDCJobConfigurationWithDataNodes() {
         YamlCDCJobConfiguration result = createYamlCDCJobConfiguration();
         result.setDataSourceConfiguration(createYamlPipelineDataSourceConfiguration());
@@ -101,6 +88,19 @@ class YamlCDCJobConfigurationSwapperTest {
         result.getSinkConfig().setProps(sinkProps);
         result.setConcurrency(2);
         result.setRetryTimes(3);
+        return result;
+    }
+    
+    private YamlCDCJobConfiguration createYamlCDCJobConfiguration() {
+        YamlCDCJobConfiguration result = new YamlCDCJobConfiguration();
+        result.setJobId("j0302p00007a8bf46da145dc155ba25c710b550220");
+        result.setDatabaseName("test_db");
+        result.setSchemaTableNames(Arrays.asList("test.t_order", "t_order_item"));
+        result.setFull(true);
+        result.setSourceDatabaseType("MySQL");
+        YamlSinkConfiguration sinkConfig = new YamlSinkConfiguration();
+        sinkConfig.setSinkType(CDCSinkType.SOCKET.name());
+        result.setSinkConfig(sinkConfig);
         return result;
     }
     

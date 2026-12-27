@@ -41,8 +41,7 @@ public final class PrestoExternalTestParameterLoadTemplate implements ExternalTe
             return Collections.emptyList();
         }
         if (isSQLAndResultFile(sqlCaseFileContent)) {
-            return extractSQLsFromSQLAndResultFile(sqlCaseFileContent).stream().map(each -> new ExternalSQLTestParameter(sqlCaseFileName, databaseType, each, reportType))
-                    .collect(Collectors.toList());
+            return extractSQLsFromSQLAndResultFile(sqlCaseFileContent).stream().map(each -> new ExternalSQLTestParameter(sqlCaseFileName, databaseType, each, reportType)).collect(Collectors.toList());
         }
         return new OneCasePerFileExternalTestParameterLoadTemplate().load(sqlCaseFileName, sqlCaseFileContent, resultFileContent, databaseType, reportType);
     }

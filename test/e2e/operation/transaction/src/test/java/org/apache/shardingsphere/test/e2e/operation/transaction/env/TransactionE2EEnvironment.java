@@ -28,6 +28,9 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.stream.Collectors;
 
+/**
+ * Transaction end-to-end environment.
+ */
 @Getter
 public final class TransactionE2EEnvironment {
     

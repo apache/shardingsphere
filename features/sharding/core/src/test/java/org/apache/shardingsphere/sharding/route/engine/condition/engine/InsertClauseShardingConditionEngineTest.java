@@ -121,14 +121,6 @@ class InsertClauseShardingConditionEngineTest {
         return new InsertValueContext(Collections.singleton(new LiteralExpressionSegment(0, 10, "1")), Collections.emptyList(), 0);
     }
     
-    private InsertValueContext createInsertValueContextAsCommonExpressionSegmentEmptyText() {
-        return new InsertValueContext(Collections.singleton(new CommonExpressionSegment(0, 10, "null", Collections.emptyList())), Collections.emptyList(), 0);
-    }
-    
-    private InsertValueContext createInsertValueContextAsCommonExpressionSegmentWithNow() {
-        return new InsertValueContext(Collections.singleton(new CommonExpressionSegment(0, 10, "now()", Collections.emptyList())), Collections.emptyList(), 0);
-    }
-    
     @Test
     void assertCreateShardingConditionsInsertStatement() {
         when(insertStatementContext.getGeneratedKeyContext()).thenReturn(Optional.empty());
@@ -145,6 +137,10 @@ class InsertClauseShardingConditionEngineTest {
         List<ShardingCondition> shardingConditions = shardingConditionEngine.createShardingConditions(insertStatementContext, Collections.emptyList());
         assertThat(shardingConditions.get(0).getStartIndex(), is(0));
         assertThat(shardingConditions.get(0).getValues().size(), is(1));
+    }
+    
+    private InsertValueContext createInsertValueContextAsCommonExpressionSegmentEmptyText() {
+        return new InsertValueContext(Collections.singleton(new CommonExpressionSegment(0, 10, "null", Collections.emptyList())), Collections.emptyList(), 0);
     }
     
     @Test
@@ -164,6 +160,10 @@ class InsertClauseShardingConditionEngineTest {
         List<ShardingCondition> shardingConditions = shardingConditionEngine.createShardingConditions(insertStatementContext, Collections.emptyList());
         assertThat(shardingConditions.get(0).getStartIndex(), is(0));
         assertFalse(shardingConditions.get(0).getValues().isEmpty());
+    }
+    
+    private InsertValueContext createInsertValueContextAsCommonExpressionSegmentWithNow() {
+        return new InsertValueContext(Collections.singleton(new CommonExpressionSegment(0, 10, "now()", Collections.emptyList())), Collections.emptyList(), 0);
     }
     
     @Test

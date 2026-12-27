@@ -49,8 +49,7 @@ class PlanShardingKeyGenerateStrategyToolHandlerTest {
                     "database", "logic_db", "key_generate_strategy", "order_key_strategy", "table", "t_order", "column", "id",
                     "key_generator", "snowflake_generator"));
             ArgumentCaptor<ShardingWorkflowRequest> requestCaptor = ArgumentCaptor.forClass(ShardingWorkflowRequest.class);
-            verify(mocked.constructed().getFirst()).planKeyGenerateStrategy(
-                    eq(fixture.workflowSessionContext()), eq(fixture.queryFacade()), requestCaptor.capture());
+            verify(mocked.constructed().getFirst()).planKeyGenerateStrategy(eq(fixture.workflowSessionContext()), eq(fixture.queryFacade()), requestCaptor.capture());
             assertThat(requestCaptor.getValue().getKeyGenerateStrategyName(), is("order_key_strategy"));
             assertThat(requestCaptor.getValue().getKeyGeneratorName(), is("snowflake_generator"));
         }

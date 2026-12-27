@@ -71,10 +71,8 @@ public final class WALEventConverter {
     public WALEventConverter(final IncrementalDumperContext dumperContext, final PipelineTableMetaDataLoader metaDataLoader) {
         this.dumperContext = dumperContext;
         this.metaDataLoader = metaDataLoader;
-        schemaIdentifierCasePolicy = IdentifierNormalizeEngine.resolvePolicy(
-                dumperContext.getCommonContext().getDataSourceConfig().getDatabaseType(), null, IdentifierScope.SCHEMA);
-        tableIdentifierCasePolicy = IdentifierNormalizeEngine.resolvePolicy(
-                dumperContext.getCommonContext().getDataSourceConfig().getDatabaseType(), null, IdentifierScope.TABLE);
+        schemaIdentifierCasePolicy = IdentifierNormalizeEngine.resolvePolicy(dumperContext.getCommonContext().getDataSourceConfig().getDatabaseType(), null, IdentifierScope.SCHEMA);
+        tableIdentifierCasePolicy = IdentifierNormalizeEngine.resolvePolicy(dumperContext.getCommonContext().getDataSourceConfig().getDatabaseType(), null, IdentifierScope.TABLE);
         Map<ShardingSphereIdentifier, ShardingSphereIdentifier> tableNameMap = dumperContext.getCommonContext().getTableNameMapper().getTableNameMap();
         quotedTableNameMap = new HashMap<>(tableNameMap.size(), 1F);
         unquotedTableNameMap = new HashMap<>(tableNameMap.size(), 1F);

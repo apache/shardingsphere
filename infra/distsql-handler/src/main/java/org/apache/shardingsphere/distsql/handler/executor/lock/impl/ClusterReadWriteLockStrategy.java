@@ -24,7 +24,7 @@ import org.apache.shardingsphere.mode.state.ShardingSphereState;
 /**
  * Cluster read-write lock strategy.
  */
-public class ClusterReadWriteLockStrategy implements ClusterLockStrategy {
+public final class ClusterReadWriteLockStrategy implements ClusterLockStrategy {
     
     @Override
     public void lock(final ContextManager contextManager) {

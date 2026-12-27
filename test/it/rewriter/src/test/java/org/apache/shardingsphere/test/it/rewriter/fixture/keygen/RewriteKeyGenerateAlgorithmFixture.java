@@ -24,6 +24,9 @@ import java.util.Collection;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+/**
+ * Rewrite key generate algorithm fixture.
+ */
 public final class RewriteKeyGenerateAlgorithmFixture implements KeyGenerateAlgorithm {
     
     @Override

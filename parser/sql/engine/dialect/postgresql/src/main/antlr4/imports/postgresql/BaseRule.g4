@@ -18,7 +18,7 @@
 parser grammar BaseRule;
 
 options {
-    tokenVocab = ModeLexer;
+    tokenVocab = DollarQuotedStringLexer;
 }
 
 parameterMarker

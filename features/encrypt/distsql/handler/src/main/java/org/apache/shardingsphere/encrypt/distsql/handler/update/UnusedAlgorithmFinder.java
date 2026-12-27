@@ -38,13 +38,12 @@ public final class UnusedAlgorithmFinder {
      * @return found unused encryptor
      */
     public static Collection<String> findUnusedEncryptor(final EncryptRuleConfiguration ruleConfig) {
-        Collection<String> inUsedEncryptors = ruleConfig.getTables().stream().flatMap(each -> each.getColumns().stream()).map(optional -> optional.getCipher().getEncryptorName())
-                .collect(Collectors.toSet());
+        Collection<String> inUsedEncryptors = ruleConfig.getTables().stream().flatMap(each -> each.getColumns().stream()).map(each -> each.getCipher().getEncryptorName()).collect(Collectors.toSet());
         inUsedEncryptors.addAll(ruleConfig.getTables().stream().flatMap(each -> each.getColumns().stream())
-                .map(optional -> optional.getAssistedQuery().map(EncryptColumnItemRuleConfiguration::getEncryptorName).orElse(""))
+                .map(each -> each.getAssistedQuery().map(EncryptColumnItemRuleConfiguration::getEncryptorName).orElse(""))
                 .collect(Collectors.toSet()));
         inUsedEncryptors.addAll(ruleConfig.getTables().stream().flatMap(each -> each.getColumns().stream())
-                .map(optional -> optional.getLikeQuery().map(EncryptColumnItemRuleConfiguration::getEncryptorName).orElse(""))
+                .map(each -> each.getLikeQuery().map(EncryptColumnItemRuleConfiguration::getEncryptorName).orElse(""))
                 .collect(Collectors.toSet()));
         return ruleConfig.getEncryptors().keySet().stream().filter(each -> !inUsedEncryptors.contains(each)).collect(Collectors.toSet());
     }

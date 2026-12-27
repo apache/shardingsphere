@@ -52,7 +52,7 @@ class SetAutoCommitProxyBackendHandlerTest {
     
     @Test
     void assertExecuteCommitWhenNestedTransactionSupported() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true);
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true);
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setInTransaction(true);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
@@ -75,7 +75,7 @@ class SetAutoCommitProxyBackendHandlerTest {
     
     @Test
     void assertExecuteWithoutCommitWhenNestedTransactionUnsupported() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false);
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false);
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setInTransaction(true);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
@@ -97,7 +97,7 @@ class SetAutoCommitProxyBackendHandlerTest {
     
     @Test
     void assertExecuteWhenAutoCommitDisabled() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true);
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true);
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setInTransaction(true);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
@@ -119,7 +119,7 @@ class SetAutoCommitProxyBackendHandlerTest {
     
     @Test
     void assertExecuteWhenNotInTransaction() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true);
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true);
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setInTransaction(false);
         ConnectionSession connectionSession = mock(ConnectionSession.class);

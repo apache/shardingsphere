@@ -80,8 +80,7 @@ public final class DatabaseIdentifierContextFactory {
      */
     public static DatabaseIdentifierContext create(final DatabaseType protocolType, final ConfigurationProperties props) {
         ResolvedIdentifierContext resolvedContext = resolve(protocolType, null, props);
-        return new DatabaseIdentifierContext(resolvedContext.protocolPolicySet, resolvedContext.storagePolicySet,
-                resolvedContext.metaDataPolicySet, resolvedContext.heterogeneousTableLookupEnabled);
+        return new DatabaseIdentifierContext(resolvedContext.protocolPolicySet, resolvedContext.storagePolicySet, resolvedContext.metaDataPolicySet, resolvedContext.heterogeneousTableLookupEnabled);
     }
     
     /**
@@ -94,8 +93,7 @@ public final class DatabaseIdentifierContextFactory {
      */
     public static DatabaseIdentifierContext create(final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final ConfigurationProperties props) {
         ResolvedIdentifierContext resolvedContext = resolve(protocolType, resourceMetaData, props);
-        return new DatabaseIdentifierContext(resolvedContext.protocolPolicySet, resolvedContext.storagePolicySet,
-                resolvedContext.metaDataPolicySet, resolvedContext.heterogeneousTableLookupEnabled);
+        return new DatabaseIdentifierContext(resolvedContext.protocolPolicySet, resolvedContext.storagePolicySet, resolvedContext.metaDataPolicySet, resolvedContext.heterogeneousTableLookupEnabled);
     }
     
     /**
@@ -108,17 +106,14 @@ public final class DatabaseIdentifierContextFactory {
      */
     public static void refresh(final DatabaseIdentifierContext identifierContext, final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final ConfigurationProperties props) {
         ResolvedIdentifierContext resolvedContext = resolve(protocolType, resourceMetaData, props);
-        identifierContext.refresh(resolvedContext.protocolPolicySet, resolvedContext.storagePolicySet,
-                resolvedContext.metaDataPolicySet, resolvedContext.heterogeneousTableLookupEnabled);
+        identifierContext.refresh(resolvedContext.protocolPolicySet, resolvedContext.storagePolicySet, resolvedContext.metaDataPolicySet, resolvedContext.heterogeneousTableLookupEnabled);
     }
     
     private static ResolvedIdentifierContext resolve(final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final ConfigurationProperties props) {
         Collection<StorageUnit> storageUnits = getStorageUnits(resourceMetaData);
         StorageUnit storageUnit = storageUnits.stream().findFirst().orElse(null);
         IdentifierCasePolicySet protocolPolicySet = IdentifierCasePolicyResolver.resolveProtocol(protocolType);
-        IdentifierCasePolicySet storagePolicySet = null == storageUnit
-                ? protocolPolicySet
-                : IdentifierCasePolicyResolver.resolveStorage(storageUnit.getStorageType(), storageUnit.getDataSource());
+        IdentifierCasePolicySet storagePolicySet = null == storageUnit ? protocolPolicySet : IdentifierCasePolicyResolver.resolveStorage(storageUnit.getStorageType(), storageUnit.getDataSource());
         IdentifierCasePolicy schemaPolicy = (null != storageUnit && isSchemaAvailable(protocolType) && isSchemaAvailable(storageUnit.getStorageType())
                 ? storagePolicySet
                 : protocolPolicySet).getPolicy(IdentifierScope.SCHEMA);
@@ -158,8 +153,7 @@ public final class DatabaseIdentifierContextFactory {
     }
     
     private static boolean isSchemaAvailable(final DatabaseType databaseType) {
-        return DatabaseTypedSPILoader.findService(DialectDatabaseMetaData.class, databaseType)
-                .map(each -> each.getSchemaOption().isSchemaAvailable()).orElse(false);
+        return DatabaseTypedSPILoader.findService(DialectDatabaseMetaData.class, databaseType).map(optional -> optional.getSchemaOption().isSchemaAvailable()).orElse(false);
     }
     
     private static boolean isHeterogeneous(final DatabaseType protocolType, final Collection<StorageUnit> storageUnits) {

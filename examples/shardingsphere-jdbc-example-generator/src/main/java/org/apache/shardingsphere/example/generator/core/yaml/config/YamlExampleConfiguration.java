@@ -24,6 +24,9 @@ import org.apache.shardingsphere.infra.util.yaml.YamlConfiguration;
 import java.util.List;
 import java.util.Properties;
 
+/**
+ * YAML configuration for JDBC example generation.
+ */
 @Getter
 @Setter
 public final class YamlExampleConfiguration implements YamlConfiguration {

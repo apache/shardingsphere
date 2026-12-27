@@ -19,7 +19,7 @@ parser grammar DALStatement;
 
 import DDLStatement;
 
-options {tokenVocab = ModeLexer;}
+options {tokenVocab = DollarQuotedStringLexer;}
 
 show
     : SHOW (varName | TIME ZONE | TRANSACTION ISOLATION LEVEL | SESSION AUTHORIZATION | ALL)

@@ -110,8 +110,7 @@ class MySQLSystemVariableQueryExecutorTest {
     @Test
     void assertExecuteWithNullCharacterSetResults() throws SQLException {
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).build();
-        selectStatement.getProjections().getProjections().add(new ExpressionProjectionSegment(
-                0, 0, "@@character_set_results", new VariableSegment(0, 0, "character_set_results")));
+        selectStatement.getProjections().getProjections().add(new ExpressionProjectionSegment(0, 0, "@@character_set_results", new VariableSegment(0, 0, "character_set_results")));
         Optional<DatabaseAdminExecutor> optionalExecutor = MySQLSystemVariableQueryExecutor.tryGetSystemVariableQueryExecutor(selectStatement);
         assertTrue(optionalExecutor.isPresent());
         MySQLSystemVariableQueryExecutor executor = (MySQLSystemVariableQueryExecutor) optionalExecutor.get();

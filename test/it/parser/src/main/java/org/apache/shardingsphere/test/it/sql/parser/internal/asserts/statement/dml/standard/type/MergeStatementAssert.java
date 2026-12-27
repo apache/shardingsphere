@@ -71,7 +71,7 @@ public final class MergeStatementAssert {
         assertWithTableHintClause(assertContext, actual, expected);
         assertOutputClause(assertContext, actual, expected);
         assertReturningClause(assertContext, actual, expected);
-        ErrorLoggingClauseAssert.assertIs(assertContext, actual.getErrorLogging(), expected.getErrorLoggingClause());
+        ErrorLoggingClauseAssert.assertIs(assertContext, actual.getErrorLogging().orElse(null), expected.getErrorLoggingClause());
         assertWhenAndThenSegments(assertContext, actual, expected);
         assertIndexes(assertContext, actual, expected);
     }

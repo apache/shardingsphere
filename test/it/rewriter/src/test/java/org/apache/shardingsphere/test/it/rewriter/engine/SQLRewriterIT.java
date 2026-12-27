@@ -99,6 +99,9 @@ import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/**
+ * SQL rewriting integration test.
+ */
 public abstract class SQLRewriterIT {
     
     private static final Map<String, RewriteScenarioContext> REWRITE_SCENARIO_CONTEXT_CACHE = new ConcurrentHashMap<>();
@@ -111,10 +114,7 @@ public abstract class SQLRewriterIT {
         int count = 0;
         for (SQLRewriteUnit each : actual) {
             assertThat(each.getSql(), is(testParams.getOutputSQLs().get(count)));
-            assertThat(each.getParameters().size(), is(testParams.getOutputGroupedParameters().get(count).size()));
-            for (int i = 0; i < each.getParameters().size(); i++) {
-                assertThat(String.valueOf(each.getParameters().get(i)), is(String.valueOf(testParams.getOutputGroupedParameters().get(count).get(i))));
-            }
+            assertParameters(each, testParams, count);
             count++;
         }
     }
@@ -139,6 +139,13 @@ public abstract class SQLRewriterIT {
         return sqlRewriteResult instanceof GenericSQLRewriteResult
                 ? Collections.singleton(((GenericSQLRewriteResult) sqlRewriteResult).getSqlRewriteUnit())
                 : ((RouteSQLRewriteResult) sqlRewriteResult).getSqlRewriteUnits().values();
+    }
+    
+    private void assertParameters(final SQLRewriteUnit actual, final SQLRewriteEngineTestParameters testParams, final int count) {
+        assertThat(actual.getParameters().size(), is(testParams.getOutputGroupedParameters().get(count).size()));
+        for (int i = 0; i < actual.getParameters().size(); i++) {
+            assertThat(String.valueOf(actual.getParameters().get(i)), is(String.valueOf(testParams.getOutputGroupedParameters().get(count).get(i))));
+        }
     }
     
     private RewriteScenarioContext getCachedRewriteScenarioContext(final SQLRewriteEngineTestParameters testParams,

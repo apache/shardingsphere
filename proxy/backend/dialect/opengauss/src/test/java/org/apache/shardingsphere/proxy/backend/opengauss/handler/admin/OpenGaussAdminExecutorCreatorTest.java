@@ -120,8 +120,7 @@ class OpenGaussAdminExecutorCreatorTest {
     
     private void assertCreateExecutorForFunction(final String sql, final String expression, final Class<?> type) {
         SelectStatementContext selectStatementContext = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
-        when(selectStatementContext.getSqlStatement().getProjections().getProjections())
-                .thenReturn(Collections.singletonList(new ExpressionProjectionSegment(-1, -1, expression)));
+        when(selectStatementContext.getSqlStatement().getProjections().getProjections()).thenReturn(Collections.singletonList(new ExpressionProjectionSegment(-1, -1, expression)));
         Optional<DatabaseAdminExecutor> actual = new OpenGaussAdminExecutorCreator().create(selectStatementContext, sql, "postgres", Collections.emptyList());
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(type));

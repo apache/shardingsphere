@@ -1447,6 +1447,9 @@
         </profile>
         <profile>
             <id>check</id>
+            <properties>
+                <checkstyle.cache.file.name>checkstyle-cachefile</checkstyle.cache.file.name>
+            </properties>
             <build>
                 <pluginManagement>
                     <plugins>
@@ -1536,6 +1539,7 @@
                         <plugin>
                             <artifactId>maven-checkstyle-plugin</artifactId>
                             <configuration>
+                                <cacheFile>${project.build.directory}/${checkstyle.cache.file.name}</cacheFile>
                                 <consoleOutput>true</consoleOutput>
                                 <failOnViolation>true</failOnViolation>
                                 <failsOnError>true</failsOnError>

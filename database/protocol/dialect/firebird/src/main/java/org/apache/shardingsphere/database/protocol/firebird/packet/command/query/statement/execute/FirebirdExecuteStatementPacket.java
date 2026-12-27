@@ -128,7 +128,7 @@ public final class FirebirdExecuteStatementPacket extends FirebirdCommandPacket 
      * @return Whether the operation is a stored procedure
      */
     public boolean isStoredProcedure() {
-        return type == FirebirdCommandPacketType.EXECUTE2;
+        return FirebirdCommandPacketType.EXECUTE2 == type;
     }
     
     @Override

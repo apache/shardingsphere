@@ -36,23 +36,11 @@ public final class ShardingConvertDistSQLConstants {
     
     public static final String CREATE_SHARDING_TABLE_RULE = "CREATE SHARDING TABLE RULE";
     
-    public static final String SHARDING_TABLE_RULE = " %s ("
-            + System.lineSeparator()
-            + "DATANODES('%s')%s"
-            + System.lineSeparator()
-            + ")";
+    public static final String SHARDING_TABLE_RULE = " %s (" + System.lineSeparator() + "DATANODES('%s')%s" + System.lineSeparator() + ")";
     
-    public static final String SHARDING_AUTO_TABLE_RULE = " %s ("
-            + System.lineSeparator()
-            + "STORAGE_UNITS(%s),"
-            + System.lineSeparator()
-            + "%s"
-            + System.lineSeparator()
-            + ")";
+    public static final String SHARDING_AUTO_TABLE_RULE = " %s (" + System.lineSeparator() + "STORAGE_UNITS(%s)," + System.lineSeparator() + "%s" + System.lineSeparator() + ")";
     
-    public static final String AUTO_TABLE_STRATEGY = "SHARDING_COLUMN=%s,"
-            + System.lineSeparator()
-            + "%s";
+    public static final String AUTO_TABLE_STRATEGY = "SHARDING_COLUMN=%s," + System.lineSeparator() + "%s";
     
     public static final String DATABASE_STRATEGY = "DATABASE_STRATEGY";
     

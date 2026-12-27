@@ -47,8 +47,7 @@ import static org.mockito.Mockito.when;
 
 class PostgreSQLJDBCResultMetadataCheckerTest {
     
-    private final DialectJDBCResultMetadataChecker checker = DatabaseTypedSPILoader.getService(
-            DialectJDBCResultMetadataChecker.class, TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
+    private final DialectJDBCResultMetadataChecker checker = DatabaseTypedSPILoader.getService(DialectJDBCResultMetadataChecker.class, TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
     
     @Test
     void assertCheckSingleExecutionUnit() throws SQLException {
@@ -79,10 +78,8 @@ class PostgreSQLJDBCResultMetadataCheckerTest {
         PreparedStatement statement = mock(PreparedStatement.class);
         ResultSetMetaData metaData = createMetaData(Types.STRUCT);
         when(statement.getMetaData()).thenReturn(metaData);
-        UnsupportedSQLOperationException actual =
-                assertThrows(UnsupportedSQLOperationException.class, () -> checker.check(createExecutionUnits("ds_0", "ds_1"), statement, "SELECT record_value"));
-        assertThat(actual.getMessage(), is(
-                "Unsupported SQL operation: Composite result columns cannot be returned because the query is routed to multiple storage units."));
+        UnsupportedSQLOperationException actual = assertThrows(UnsupportedSQLOperationException.class, () -> checker.check(createExecutionUnits("ds_0", "ds_1"), statement, "SELECT record_value"));
+        assertThat(actual.getMessage(), is("Unsupported SQL operation: Composite result columns cannot be returned because the query is routed to multiple storage units."));
     }
     
     @Test

@@ -178,9 +178,7 @@ class YamlMCPLaunchConfigurationSwapperTest {
     
     @Test
     void assertSwapToObjectWithHttpDefaults() {
-        MCPLaunchConfiguration actual = swapper.swapToObject(YamlEngine.unmarshal("transport:\n"
-                + "  type: HTTP\n"
-                + createRuntimeDatabasesYaml(), YamlMCPLaunchConfiguration.class));
+        MCPLaunchConfiguration actual = swapper.swapToObject(YamlEngine.unmarshal("transport:\n" + "  type: HTTP\n" + createRuntimeDatabasesYaml(), YamlMCPLaunchConfiguration.class));
         assertThat(actual.getTransportType(), is(MCPTransportType.HTTP));
         assertThat(actual.getHttpTransport().getBindHost(), is("127.0.0.1"));
         assertThat(actual.getHttpTransport().getPort(), is(18088));
@@ -189,9 +187,7 @@ class YamlMCPLaunchConfigurationSwapperTest {
     
     @Test
     void assertSwapToObjectWithStdioTransport() {
-        MCPLaunchConfiguration actual = swapper.swapToObject(YamlEngine.unmarshal("transport:\n"
-                + "  type: STDIO\n"
-                + createRuntimeDatabasesYaml(), YamlMCPLaunchConfiguration.class));
+        MCPLaunchConfiguration actual = swapper.swapToObject(YamlEngine.unmarshal("transport:\n" + "  type: STDIO\n" + createRuntimeDatabasesYaml(), YamlMCPLaunchConfiguration.class));
         assertThat(actual.getTransportType(), is(MCPTransportType.STDIO));
     }
     

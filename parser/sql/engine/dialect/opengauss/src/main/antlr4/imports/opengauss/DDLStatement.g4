@@ -19,7 +19,7 @@ parser grammar DDLStatement;
 
 import DMLStatement;
 
-options {tokenVocab = ModeLexer;}
+options {tokenVocab = DollarQuotedStringLexer;}
 
 createTable
     : CREATE createTableSpecification TABLE ifNotExists? tableName

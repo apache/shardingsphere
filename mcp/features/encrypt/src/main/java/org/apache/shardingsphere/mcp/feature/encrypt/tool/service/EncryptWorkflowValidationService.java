@@ -160,10 +160,8 @@ public final class EncryptWorkflowValidationService implements MCPWorkflowRuntim
         return result;
     }
     
-    private Optional<Map<String, Object>> findRuleByColumn(final List<Map<String, Object>> rules, final MCPFeatureQueryFacade queryFacade,
-                                                           final String databaseName, final String column) {
-        return rules.stream()
-                .filter(each -> queryFacade.isSameIdentifier(databaseName, IdentifierScope.COLUMN, column, WorkflowRuleValueUtils.getRuleValue(each, "logic_column"))).findFirst();
+    private Optional<Map<String, Object>> findRuleByColumn(final List<Map<String, Object>> rules, final MCPFeatureQueryFacade queryFacade, final String databaseName, final String column) {
+        return rules.stream().filter(each -> queryFacade.isSameIdentifier(databaseName, IdentifierScope.COLUMN, column, WorkflowRuleValueUtils.getRuleValue(each, "logic_column"))).findFirst();
     }
     
     private void addExpectedRuleValueMismatches(final List<Map<String, Object>> mismatches, final WorkflowContextSnapshot snapshot, final Map<String, Object> expectedRule,
@@ -184,8 +182,7 @@ public final class EncryptWorkflowValidationService implements MCPWorkflowRuntim
         addPropertyMismatch(mismatches, snapshot, "encryptor_props", expectedRule.get("encryptor_props"), actualRule.get("encryptor_props"), "Encrypt algorithm properties do not match.");
         addPropertyMismatch(mismatches, snapshot, "assisted_query_props", expectedRule.get("assisted_query_props"), actualRule.get("assisted_query_props"),
                 "Assisted-query algorithm properties do not match.");
-        addPropertyMismatch(mismatches, snapshot, "like_query_props", expectedRule.get("like_query_props"), actualRule.get("like_query_props"),
-                "LIKE-query algorithm properties do not match.");
+        addPropertyMismatch(mismatches, snapshot, "like_query_props", expectedRule.get("like_query_props"), actualRule.get("like_query_props"), "LIKE-query algorithm properties do not match.");
     }
     
     private void addIdentifierMismatch(final List<Map<String, Object>> mismatches, final MCPFeatureQueryFacade queryFacade, final String databaseName,
@@ -199,18 +196,15 @@ public final class EncryptWorkflowValidationService implements MCPWorkflowRuntim
     
     private void addPropertyMismatch(final List<Map<String, Object>> mismatches, final WorkflowContextSnapshot snapshot, final String fieldName,
                                      final Object expected, final Object actual, final String impact) {
-        Map<String, String> expectedProperties = WorkflowAlgorithmUtils.createPropertyMap(expected);
-        Map<String, String> actualProperties = WorkflowAlgorithmUtils.createPropertyMap(actual);
+        Map<String, String> expectedProps = WorkflowAlgorithmUtils.createPropertyMap(expected);
+        Map<String, String> actualProps = WorkflowAlgorithmUtils.createPropertyMap(actual);
         String algorithmRole = getAlgorithmRole(fieldName);
-        if (WorkflowSecretReferenceUtils.matchesManualPlaceholderProperties(expectedProperties, actualProperties, snapshot.getRequest(), algorithmRole)) {
+        if (WorkflowSecretReferenceUtils.matchesManualPlaceholderProperties(expectedProps, actualProps, snapshot.getRequest(), algorithmRole)) {
             return;
         }
         mismatches.add(validationSupport.createMismatch(WorkflowIssueCode.RULE_STATE_MISMATCH, "rule",
-                formatFieldValue(fieldName, WorkflowArtifactMaskUtils.maskPropertyMap(expectedProperties, snapshot.getPropertyRequirements(), snapshot.getRequest(),
-                        algorithmRole)),
-                formatFieldValue(fieldName, WorkflowArtifactMaskUtils.maskPropertyMap(actualProperties, snapshot.getPropertyRequirements(), snapshot.getRequest(),
-                        algorithmRole)),
-                impact,
+                formatFieldValue(fieldName, WorkflowArtifactMaskUtils.maskPropertyMap(expectedProps, snapshot.getPropertyRequirements(), snapshot.getRequest(), algorithmRole)),
+                formatFieldValue(fieldName, WorkflowArtifactMaskUtils.maskPropertyMap(actualProps, snapshot.getPropertyRequirements(), snapshot.getRequest(), algorithmRole)), impact,
                 "Re-apply the intended encrypt rule."));
     }
     
@@ -230,8 +224,7 @@ public final class EncryptWorkflowValidationService implements MCPWorkflowRuntim
         return result;
     }
     
-    private Optional<Map<String, Object>> findEncryptRule(final WorkflowContextSnapshot snapshot, final List<Map<String, Object>> encryptRules,
-                                                          final MCPFeatureQueryFacade queryFacade) {
+    private Optional<Map<String, Object>> findEncryptRule(final WorkflowContextSnapshot snapshot, final List<Map<String, Object>> encryptRules, final MCPFeatureQueryFacade queryFacade) {
         return encryptRules.stream()
                 .filter(each -> queryFacade.isSameIdentifier(snapshot.getRequest().getDatabase(), IdentifierScope.COLUMN, snapshot.getRequest().getColumn(),
                         WorkflowRuleValueUtils.getRuleValue(each, "logic_column")))

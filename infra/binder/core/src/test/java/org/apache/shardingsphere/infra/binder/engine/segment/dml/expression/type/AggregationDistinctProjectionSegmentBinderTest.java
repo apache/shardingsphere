@@ -74,8 +74,7 @@ class AggregationDistinctProjectionSegmentBinderTest {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts = LinkedHashMultimap.create();
         when(ExpressionSegmentBinder.bind(parameter, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts)).thenReturn(expectedParameter);
         when(WindowItemSegmentBinder.bind(windowItemSegment, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts)).thenReturn(expectedWindowItemSegment);
-        AggregationDistinctProjectionSegment actual =
-                AggregationDistinctProjectionSegmentBinder.bind(segment, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts);
+        AggregationDistinctProjectionSegment actual = AggregationDistinctProjectionSegmentBinder.bind(segment, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts);
         assertThat(actual.getParameters().iterator().next(), is(expectedParameter));
         assertThat(actual.getSeparator().orElse(null), is(","));
         assertTrue(actual.getWindow().isPresent());

@@ -113,8 +113,7 @@ class ShardingDistSQLPlanningServiceTest {
         ShardingWorkflowRequest request = new ShardingWorkflowRequest();
         request.setRuleName("ref_rule");
         request.getReferenceTables().addAll(List.of("t_order", "t_order_item"));
-        assertThat(new ShardingDistSQLPlanningService().planTableReferenceRule(request, "create").getSql(),
-                is("CREATE SHARDING TABLE REFERENCE RULE `ref_rule`(`t_order`, `t_order_item`)"));
+        assertThat(new ShardingDistSQLPlanningService().planTableReferenceRule(request, "create").getSql(), is("CREATE SHARDING TABLE REFERENCE RULE `ref_rule`(`t_order`, `t_order_item`)"));
     }
     
     @Test

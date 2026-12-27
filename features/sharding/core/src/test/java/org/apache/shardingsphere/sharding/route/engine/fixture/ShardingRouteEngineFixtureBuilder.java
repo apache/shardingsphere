@@ -316,15 +316,6 @@ public final class ShardingRouteEngineFixtureBuilder {
         return result;
     }
     
-    /**
-     * Create time service rule.
-     *
-     * @return created time service rule
-     */
-    public static TimestampServiceRule createTimeServiceRule() {
-        return new TimestampServiceRule(new TimestampServiceRuleConfiguration("System", new Properties()));
-    }
-    
     @SneakyThrows(SQLException.class)
     private static Map<String, DataSource> createDataSourceMap() {
         Map<String, DataSource> result = new HashMap<>(3, 1F);
@@ -334,5 +325,14 @@ public final class ShardingRouteEngineFixtureBuilder {
         result.put("ds_1", new MockedDataSource(connection));
         result.put("main", new MockedDataSource(connection));
         return result;
+    }
+    
+    /**
+     * Create time service rule.
+     *
+     * @return created time service rule
+     */
+    public static TimestampServiceRule createTimeServiceRule() {
+        return new TimestampServiceRule(new TimestampServiceRuleConfiguration("System", new Properties()));
     }
 }

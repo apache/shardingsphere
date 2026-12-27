@@ -20,7 +20,7 @@ parser grammar TCLStatement;
 import DMLStatement;
 
 options {
-    tokenVocab = ModeLexer;
+    tokenVocab = DollarQuotedStringLexer;
 }
 
 setTransaction

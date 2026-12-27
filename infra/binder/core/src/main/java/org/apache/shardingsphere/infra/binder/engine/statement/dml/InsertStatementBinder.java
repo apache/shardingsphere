@@ -105,13 +105,19 @@ public final class InsertStatementBinder implements SQLStatementBinder<InsertSta
                                                              final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
         Collection<InsertValuesSegment> result = new LinkedList<>();
         for (InsertValuesSegment each : sqlStatement.getValues()) {
-            List<ExpressionSegment> boundValues = new LinkedList<>();
-            for (ExpressionSegment value : each.getValues()) {
-                boundValues.add(ExpressionSegmentBinder.bind(value, SegmentType.VALUES, binderContext, tableBinderContexts, outerTableBinderContexts));
-            }
-            result.add(new InsertValuesSegment(each.getStartIndex(), each.getStopIndex(), boundValues));
+            result.add(bindValuesSegment(each, binderContext, tableBinderContexts, outerTableBinderContexts));
         }
         return result;
+    }
+    
+    private InsertValuesSegment bindValuesSegment(final InsertValuesSegment segment, final SQLStatementBinderContext binderContext,
+                                                  final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+                                                  final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
+        List<ExpressionSegment> boundValues = new LinkedList<>();
+        for (ExpressionSegment each : segment.getValues()) {
+            boundValues.add(ExpressionSegmentBinder.bind(each, SegmentType.VALUES, binderContext, tableBinderContexts, outerTableBinderContexts));
+        }
+        return new InsertValuesSegment(segment.getStartIndex(), segment.getStopIndex(), boundValues);
     }
     
     private Multimap<CaseInsensitiveString, TableSegmentBinderContext> createOnConflictOuterContexts(final SimpleTableSegment table, final String proposedRowAlias,

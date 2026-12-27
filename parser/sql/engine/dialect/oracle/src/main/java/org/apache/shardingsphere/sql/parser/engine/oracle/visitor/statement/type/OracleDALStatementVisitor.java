@@ -107,11 +107,11 @@ public final class OracleDALStatementVisitor extends OracleStatementVisitor impl
         VariableSegment variable = null == ctx.systemVariable()
                 ? new VariableSegment(ctx.start.getStartIndex(), ctx.start.getStopIndex(), ctx.start.getText())
                 : new VariableSegment(ctx.systemVariable().start.getStartIndex(), ctx.systemVariable().stop.getStopIndex(), ctx.systemVariable().getText());
-        String value;
+        String value = null;
         if (null != ctx.DBID()) {
             value = ctx.numberLiterals().getText();
-        } else {
-            value = null == ctx.setVariableValue() ? null : ctx.setVariableValue().getText();
+        } else if (null != ctx.setVariableValue()) {
+            value = ctx.setVariableValue().getText();
         }
         return new VariableAssignSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), variable, value);
     }

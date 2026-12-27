@@ -87,8 +87,7 @@ class MCPCompletionSpecificationFactoryTest {
     @Test
     void assertCompleteTableValuesWithMissingContextDiagnostic() {
         McpSchema.ResourceReference reference = new McpSchema.ResourceReference("shardingsphere://databases/{database}/schemas/{schema}/tables/{table}");
-        SyncCompletionSpecification completionSpecification = findCompletion(createFactory(createRuntimeContext(createWorkflowSessionContext())).createCompletionSpecifications(),
-                reference);
+        SyncCompletionSpecification completionSpecification = findCompletion(createFactory(createRuntimeContext(createWorkflowSessionContext())).createCompletionSpecifications(), reference);
         McpSchema.CompleteResult actual = completionSpecification.completionHandler().apply(createExchange("session-1"),
                 new McpSchema.CompleteRequest(reference, new McpSchema.CompleteRequest.CompleteArgument("table", "ord")));
         assertThat(actual.completion().values(), is(List.of()));
@@ -113,8 +112,7 @@ class MCPCompletionSpecificationFactoryTest {
     @Test
     void assertRejectUndeclaredResourceCompletionArgument() {
         McpSchema.ResourceReference reference = new McpSchema.ResourceReference("shardingsphere://databases/{database}");
-        SyncCompletionSpecification completionSpecification = findCompletion(createFactory(createRuntimeContext(createWorkflowSessionContext())).createCompletionSpecifications(),
-                reference);
+        SyncCompletionSpecification completionSpecification = findCompletion(createFactory(createRuntimeContext(createWorkflowSessionContext())).createCompletionSpecifications(), reference);
         McpError actual = assertThrows(McpError.class, () -> completionSpecification.completionHandler().apply(createExchange("session-1"),
                 new McpSchema.CompleteRequest(reference, new McpSchema.CompleteRequest.CompleteArgument("column", "id"))));
         assertThat(actual.getJsonRpcError().code(), is(McpSchema.ErrorCodes.INVALID_PARAMS));

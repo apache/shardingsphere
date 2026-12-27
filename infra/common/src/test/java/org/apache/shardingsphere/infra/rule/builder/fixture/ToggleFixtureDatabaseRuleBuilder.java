@@ -25,6 +25,9 @@ import org.apache.shardingsphere.infra.rule.builder.database.DatabaseRuleBuilder
 
 import java.util.Collection;
 
+/**
+ * Toggle fixture database rule builder.
+ */
 public final class ToggleFixtureDatabaseRuleBuilder implements DatabaseRuleBuilder<ToggleFixtureDatabaseRuleConfiguration> {
     
     @Override

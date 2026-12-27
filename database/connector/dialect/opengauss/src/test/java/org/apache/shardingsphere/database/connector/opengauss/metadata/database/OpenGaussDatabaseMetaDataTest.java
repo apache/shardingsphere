@@ -74,12 +74,12 @@ class OpenGaussDatabaseMetaDataTest {
     void assertGetDriverQuerySystemCatalogOption() {
         Optional<DialectDriverQuerySystemCatalogOption> actual = dialectDatabaseMetaData.getDriverQuerySystemCatalogOption();
         assertTrue(actual.isPresent());
-        assertTrue(actual.map(each -> each.isSystemCatalogQueryExpressions("version()")).orElse(false));
-        assertTrue(actual.map(each -> each.isSystemCatalogQueryExpressions("VERSION()")).orElse(false));
-        assertTrue(actual.map(each -> each.isSystemTable("PG_DATABASE")).orElse(false));
-        assertTrue(actual.map(each -> each.isDatabaseDataTable("PG_DATABASE")).orElse(false));
-        assertTrue(actual.map(each -> each.isTableDataTable("PG_TABLES")).orElse(false));
-        assertTrue(actual.map(each -> each.isRoleDataTable("PG_ROLES")).orElse(false));
+        assertTrue(actual.map(optional -> optional.isSystemCatalogQueryExpressions("version()")).orElse(false));
+        assertTrue(actual.map(optional -> optional.isSystemCatalogQueryExpressions("VERSION()")).orElse(false));
+        assertTrue(actual.map(optional -> optional.isSystemTable("PG_DATABASE")).orElse(false));
+        assertTrue(actual.map(optional -> optional.isDatabaseDataTable("PG_DATABASE")).orElse(false));
+        assertTrue(actual.map(optional -> optional.isTableDataTable("PG_TABLES")).orElse(false));
+        assertTrue(actual.map(optional -> optional.isRoleDataTable("PG_ROLES")).orElse(false));
         assertThat(actual.map(DialectDriverQuerySystemCatalogOption::getDatCompatibility).orElse(""), is("PG"));
     }
     

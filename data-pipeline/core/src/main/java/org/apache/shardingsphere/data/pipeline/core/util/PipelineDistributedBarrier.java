@@ -178,7 +178,7 @@ public final class PipelineDistributedBarrier {
         }
     }
     
-    private class PersistRepositoryLazyInitializer extends LazyInitializer<ClusterPersistRepository> {
+    private final class PersistRepositoryLazyInitializer extends LazyInitializer<ClusterPersistRepository> {
         
         @Override
         protected ClusterPersistRepository initialize() {

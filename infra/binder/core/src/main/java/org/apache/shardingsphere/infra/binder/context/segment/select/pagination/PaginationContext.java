@@ -207,9 +207,7 @@ public final class PaginationContext {
      */
     public Optional<Integer> getRowCountParameterIndex() {
         // TODO handle offsetSegment instance of ExpressionRowNumberValueSegment
-        return rowCountSegment instanceof ParameterMarkerPaginationValueSegment
-                ? Optional.of(((ParameterMarkerPaginationValueSegment) rowCountSegment).getParameterIndex())
-                : Optional.empty();
+        return rowCountSegment instanceof ParameterMarkerPaginationValueSegment ? Optional.of(((ParameterMarkerPaginationValueSegment) rowCountSegment).getParameterIndex()) : Optional.empty();
     }
     
     /**

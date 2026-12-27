@@ -69,8 +69,7 @@ class HttpProxyEncryptWorkflowE2EIT extends AbstractHttpProxyWorkflowE2EIT {
     @Test
     void assertPlanApplyAndValidateEncryptWorkflow() throws IOException, InterruptedException {
         try (MCPInteractionClient interactionClient = createOpenedInteractionClient()) {
-            Map<String, Object> clarifyingResponse = interactionClient.call(PLAN_TOOL_NAME,
-                    createEncryptPlanArguments(Map.of("table", "orders", "column", "status"), false));
+            Map<String, Object> clarifyingResponse = interactionClient.call(PLAN_TOOL_NAME, createEncryptPlanArguments(Map.of("table", "orders", "column", "status"), false));
             assertThat(String.valueOf(clarifyingResponse.get("status")), is("clarifying"));
             assertModelFacingPayloadContract(clarifyingResponse);
             assertThat(getClarificationMessages(clarifyingResponse), is(List.of("Please provide logical database first.")));
@@ -118,8 +117,7 @@ class HttpProxyEncryptWorkflowE2EIT extends AbstractHttpProxyWorkflowE2EIT {
             assertThat(String.valueOf(actualClarificationQuestion.get("field")), is("primary_algorithm_properties.aes-key-value"));
             assertThat(String.valueOf(actualClarificationQuestion.get("input_type")), is("secret"));
             assertTrue((Boolean) actualClarificationQuestion.get("secret"));
-            assertThat(String.valueOf(actualClarificationQuestion.get("message")),
-                    is("Sensitive input must be provided through configured secure channels before continuing the same planner."));
+            assertThat(String.valueOf(actualClarificationQuestion.get("message")), is("Sensitive input must be provided through configured secure channels before continuing the same planner."));
             assertFalse(actualClarificationQuestion.containsKey("display_message"));
             List<Map<String, Object>> actualRecommendations = getObjectListOrEmpty(actualClarifyingResponse.get("algorithm_recommendations"));
             assertThat(actualRecommendations.size(), is(2));
@@ -160,9 +158,8 @@ class HttpProxyEncryptWorkflowE2EIT extends AbstractHttpProxyWorkflowE2EIT {
             assertThat(String.valueOf(actualSecondPlanResponse.get("status")), is("clarifying"));
             assertThat(getIssueCodes(actualSecondPlanResponse), hasItem(WorkflowIssueCode.ENCRYPT_RULE_REWRITE_LIMITED));
             assertFalse(getClarificationMessages(actualSecondPlanResponse).isEmpty());
-            assertThat(getObjectListOrEmpty(actualSecondPlanResponse.get("distsql_artifacts")).size(), is(0));
-            List<Map<String, Object>> actualEncryptRules = getPayloadItems(
-                    interactionClient.readResource(String.format(TABLE_RULES_RESOURCE_URI, getLogicalDatabaseName(), "orders")));
+            assertTrue(getObjectListOrEmpty(actualSecondPlanResponse.get("distsql_artifacts")).isEmpty());
+            List<Map<String, Object>> actualEncryptRules = getPayloadItems(interactionClient.readResource(String.format(TABLE_RULES_RESOURCE_URI, getLogicalDatabaseName(), "orders")));
             assertThat(actualEncryptRules.size(), is(1));
             assertThat(String.valueOf(findItemByField(actualEncryptRules, "logic_column", "status").get("cipher_column")), is("status_cipher"));
         }
@@ -179,11 +176,10 @@ class HttpProxyEncryptWorkflowE2EIT extends AbstractHttpProxyWorkflowE2EIT {
             Map<String, Object> actualApplyResponse = interactionClient.call(APPLY_TOOL_NAME, Map.of("plan_id", planId, "execution_mode", "manual-only"));
             assertThat(String.valueOf(actualApplyResponse.get("status")), is("awaiting-manual-execution"));
             assertThat(getIssueCodes(actualApplyResponse), is(List.of(WorkflowIssueCode.MANUAL_EXECUTION_PENDING)));
-            assertThat(getObjectListOrEmpty(actualApplyResponse.get("step_results")).size(), is(0));
+            assertTrue(getObjectListOrEmpty(actualApplyResponse.get("step_results")).isEmpty());
             Map<String, Object> actualManualArtifactPackage = getObjectOrEmpty(actualApplyResponse.get("manual_artifact_package"));
             assertThat(getObjectListOrEmpty(actualManualArtifactPackage.get("distsql_artifacts")).size(), is(1));
-            assertThat(String.valueOf(getObjectListOrEmpty(actualManualArtifactPackage.get("distsql_artifacts")).getFirst().get("sql")),
-                    containsString("'aes-key-value'='******'"));
+            assertThat(String.valueOf(getObjectListOrEmpty(actualManualArtifactPackage.get("distsql_artifacts")).getFirst().get("sql")), containsString("'aes-key-value'='******'"));
         }
     }
     
@@ -221,12 +217,10 @@ class HttpProxyEncryptWorkflowE2EIT extends AbstractHttpProxyWorkflowE2EIT {
             Map<String, Object> actualCustomAlgorithm = findItemByField(actualEncryptPluginItems, "type", "MCP_CUSTOM_REVERSIBLE");
             assertThat(String.valueOf(actualCustomAlgorithm.get("type")), is("MCP_CUSTOM_REVERSIBLE"));
             assertFalse((Boolean) actualCustomAlgorithm.get("capability_confirmed"));
-            List<Map<String, Object>> actualEncryptRules = getPayloadItems(
-                    interactionClient.readResource(String.format(RULES_RESOURCE_URI, getLogicalDatabaseName())));
+            List<Map<String, Object>> actualEncryptRules = getPayloadItems(interactionClient.readResource(String.format(RULES_RESOURCE_URI, getLogicalDatabaseName())));
             Map<String, Object> actualEncryptRule = findItemByField(actualEncryptRules, "logic_column", "status");
             assertThat(String.valueOf(actualEncryptRule.get("encryptor_type")).toUpperCase(Locale.ENGLISH), is("MCP_CUSTOM_REVERSIBLE"));
-            List<Map<String, Object>> actualSingleRuleItems = getPayloadItems(
-                    interactionClient.readResource(String.format(TABLE_RULES_RESOURCE_URI, getLogicalDatabaseName(), "orders")));
+            List<Map<String, Object>> actualSingleRuleItems = getPayloadItems(interactionClient.readResource(String.format(TABLE_RULES_RESOURCE_URI, getLogicalDatabaseName(), "orders")));
             assertThat(actualSingleRuleItems.size(), is(1));
             assertThat(String.valueOf(actualSingleRuleItems.getFirst().get("logic_column")), is("status"));
         }

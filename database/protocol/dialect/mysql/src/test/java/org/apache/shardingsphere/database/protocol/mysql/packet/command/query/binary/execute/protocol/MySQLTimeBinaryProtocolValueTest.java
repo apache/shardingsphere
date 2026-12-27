@@ -154,13 +154,13 @@ class MySQLTimeBinaryProtocolValueTest {
                 Arguments.of("nanos_only", createTimeAtLocalDateStart(), Arrays.asList(12, 0, 0, 0, 0), Arrays.asList(0, 1000)));
     }
     
+    private static Time createTimeAtLocalDateStart() {
+        return new Time(LocalDate.of(1970, 1, 1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() + 1);
+    }
+    
     private static Timestamp createTimestamp(final int nanos) {
         Timestamp result = Timestamp.valueOf(LocalDateTime.of(0, 1, 1, 10, 59, 0));
         result.setNanos(nanos);
         return result;
-    }
-    
-    private static Time createTimeAtLocalDateStart() {
-        return new Time(LocalDate.of(1970, 1, 1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() + 1);
     }
 }

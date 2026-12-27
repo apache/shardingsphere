@@ -150,8 +150,7 @@ class LoadSingleTableExecutorTest {
     void assertCheckBeforeUpdateRejectsNonDefaultSchemaWhenSchemaUnavailable() {
         when(DatabaseTypeEngine.getStorageType(any(DataSource.class))).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
         prepareActualTableValidationScenario(Collections.singletonMap("foo_ds", new MockedDataSource()), Collections.singletonMap("bar_schema", Collections.singleton("foo_tbl")));
-        assertThrows(TableNotFoundException.class,
-                () -> executor.checkBeforeUpdate(new LoadSingleTableStatement(Collections.singletonList(new SingleTableSegment("foo_ds", "foo_tbl")))));
+        assertThrows(TableNotFoundException.class, () -> executor.checkBeforeUpdate(new LoadSingleTableStatement(Collections.singletonList(new SingleTableSegment("foo_ds", "foo_tbl")))));
     }
     
     @Test

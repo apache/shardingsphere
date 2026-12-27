@@ -27,6 +27,9 @@ import java.sql.Timestamp;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * Consistency check data builder.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ConsistencyCheckDataBuilder {
     

@@ -89,9 +89,7 @@ class AuthorityRuleTest {
     }
     
     private AuthorityRule createAuthorityRule(final String defaultAuthenticator) {
-        Collection<UserConfiguration> userConfigs = Arrays.asList(
-                new UserConfiguration("root", "root", "localhost", null, false),
-                new UserConfiguration("admin", "123456", "localhost", null, false));
+        Collection<UserConfiguration> userConfigs = Arrays.asList(new UserConfiguration("root", "root", "localhost", null, false), new UserConfiguration("admin", "123456", "localhost", null, false));
         AlgorithmConfiguration privilegeProvider = new AlgorithmConfiguration("FIXTURE", new Properties());
         AuthorityRuleConfiguration ruleConfig = new AuthorityRuleConfiguration(
                 userConfigs, privilegeProvider, Collections.singletonMap("foo", new AlgorithmConfiguration("FOO_AUTHENTICATION", new Properties())), defaultAuthenticator);

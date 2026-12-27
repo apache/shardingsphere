@@ -19,6 +19,9 @@ package org.apache.shardingsphere.infra.rule.builder.fixture;
 
 import org.apache.shardingsphere.infra.config.rule.checker.DatabaseRuleConfigurationEmptyChecker;
 
+/**
+ * Toggle fixture database rule configuration empty checker.
+ */
 public final class ToggleFixtureDatabaseRuleConfigurationEmptyChecker implements DatabaseRuleConfigurationEmptyChecker<ToggleFixtureDatabaseRuleConfiguration> {
     
     @Override

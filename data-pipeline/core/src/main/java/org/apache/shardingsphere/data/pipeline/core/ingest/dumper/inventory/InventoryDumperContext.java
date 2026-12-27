@@ -68,9 +68,7 @@ public final class InventoryDumperContext {
      */
     public void setUniqueKeyColumns(final List<PipelineColumnMetaData> uniqueKeyColumns) {
         this.uniqueKeyColumns = uniqueKeyColumns;
-        targetUniqueKeysNames = hasUniqueKey()
-                ? uniqueKeyColumns.stream().map(each -> new ShardingSphereIdentifier(each.getName())).collect(Collectors.toList())
-                : Collections.emptyList();
+        targetUniqueKeysNames = hasUniqueKey() ? uniqueKeyColumns.stream().map(each -> new ShardingSphereIdentifier(each.getName())).collect(Collectors.toList()) : Collections.emptyList();
     }
     
     /**

@@ -71,12 +71,7 @@ class RowNumberDecoratorMergedResultTest {
         when(subSelectStatement.getProjections()).thenReturn(subProjectionsSegment);
         when(subquerySegment.getSelect()).thenReturn(subSelectStatement);
         when(subqueryTableSegment.getSubquery()).thenReturn(subquerySegment);
-        SelectStatement selectStatement = SelectStatement.builder()
-                .databaseType(databaseType)
-                .projections(new ProjectionsSegment(0, 0))
-                .from(subqueryTableSegment)
-                .where(whereSegment)
-                .build();
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).from(subqueryTableSegment).where(whereSegment).build();
         ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(databaseType);
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
         when(database.getName()).thenReturn("foo_db");
@@ -130,12 +125,7 @@ class RowNumberDecoratorMergedResultTest {
         when(subSelectStatement.getProjections()).thenReturn(subProjectionsSegment);
         when(subquerySegment.getSelect()).thenReturn(subSelectStatement);
         when(subqueryTableSegment.getSubquery()).thenReturn(subquerySegment);
-        SelectStatement selectStatement = SelectStatement.builder()
-                .databaseType(databaseType)
-                .projections(new ProjectionsSegment(0, 0))
-                .from(subqueryTableSegment)
-                .where(whereSegment)
-                .build();
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).from(subqueryTableSegment).where(whereSegment).build();
         ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(databaseType);
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
         when(database.getName()).thenReturn("foo_db");

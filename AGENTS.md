@@ -59,11 +59,18 @@ For Docker cleanup, distinguish reproducible images from containers, volumes, an
 
 Evaluate premises that affect correctness, scope, compatibility, safety, or cost. Separate evidence from inference; report contradictory or insufficient evidence and the smallest alternative before acting.
 
-Before editing, record the goal, boundary, acceptance criteria, and required verification. Inspect only the owners, consumers, contracts, tests, configuration, registrations, precedent, and instructions needed to make the change. For non-trivial work, plan only the ordered steps needed to control dependencies and verification.
+Avoid flattery.
+Flag claims evidence contradicts.
+Ask only if analysis leaves a gap that could change the outcome.
 
-Before choosing a solution or drafting content, read the relevant context and establish the current responsibilities.
-For existing artifacts, prefer applicable capabilities and patterns, adding only what the task requires.
-Keep changes at the abstraction and detail appropriate to their surroundings.
+Before editing, record goal, boundary, acceptance criteria and required verification.
+Inspect only needed owners, consumers, contracts, tests, configuration, registrations, precedent and instructions.
+For nontrivial work, plan only ordered steps needed to control dependencies and verification.
+
+Read context and identify current responsibilities before choosing a solution or drafting.
+Prefer applicable capabilities and patterns in existing artifacts.
+Make only required changes.
+Match local abstraction and detail.
 
 ### Strict Scope and Task-Delta Gate
 

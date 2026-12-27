@@ -31,6 +31,9 @@ import org.apache.shardingsphere.infra.session.query.QueryContext;
 import java.util.Collection;
 import java.util.Collections;
 
+/**
+ * Data source SQL router fixture.
+ */
 public final class DataSourceSQLRouterFixture implements EntranceSQLRouter<DataSourceRouteRuleFixture>, DecorateSQLRouter<DataSourceRouteRuleFixture> {
     
     @Override

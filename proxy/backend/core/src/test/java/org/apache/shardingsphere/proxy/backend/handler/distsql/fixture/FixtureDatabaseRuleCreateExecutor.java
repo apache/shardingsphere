@@ -22,6 +22,9 @@ import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.test.infra.fixture.rule.MockedRule;
 import org.apache.shardingsphere.test.infra.fixture.rule.MockedRuleConfiguration;
 
+/**
+ * Database rule create executor fixture.
+ */
 public final class FixtureDatabaseRuleCreateExecutor implements DatabaseRuleCreateExecutor<CreateFixtureRuleStatement, MockedRule, MockedRuleConfiguration> {
     
     @Override

@@ -27,6 +27,9 @@ import java.util.Properties;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+/**
+ * End-to-end key generate algorithm fixture.
+ */
 public final class E2EKeyGenerateAlgorithmFixture implements KeyGenerateAlgorithm, ComputeNodeInstanceContextAware {
     
     private Properties props;

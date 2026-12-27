@@ -18,7 +18,7 @@
 package org.apache.shardingsphere.sharding.distsql.segment.strategy;
 
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.distsql.segment.AlgorithmSegment;
 import org.apache.shardingsphere.distsql.segment.DistSQLSegment;
 
@@ -27,7 +27,7 @@ import java.util.Optional;
 /**
  * Abstract key generate strategy definition segment.
  */
-@AllArgsConstructor(access = AccessLevel.PROTECTED)
+@RequiredArgsConstructor(access = AccessLevel.PROTECTED)
 public abstract class AbstractKeyGenerateStrategyDefinitionSegment implements DistSQLSegment {
     
     private final String keyGeneratorName;

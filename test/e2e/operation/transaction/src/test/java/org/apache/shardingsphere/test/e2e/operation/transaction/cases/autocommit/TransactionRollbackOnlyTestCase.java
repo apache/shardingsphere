@@ -57,8 +57,7 @@ public class TransactionRollbackOnlyTestCase extends BaseTransactionTestCase {
             SQLException duplicatedKeyException = assertThrows(SQLException.class, () -> executeUpdateWithLog(connection, duplicatedKeySQL));
             assertThat(duplicatedKeyException.getSQLState(), is("23505"));
             assertExceptionOccur(connection, true);
-            assertThrows(SQLException.class,
-                    () -> executeUpdateWithLog(connection, "INSERT INTO account (id, balance, transaction_id) values (2, 2, 2)"));
+            assertThrows(SQLException.class, () -> executeUpdateWithLog(connection, "INSERT INTO account (id, balance, transaction_id) values (2, 2, 2)"));
             connection.commit();
         }
         try (Connection connection = getDataSource().getConnection()) {

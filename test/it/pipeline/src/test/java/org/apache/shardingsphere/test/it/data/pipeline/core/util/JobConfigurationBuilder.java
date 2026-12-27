@@ -81,10 +81,7 @@ public final class JobConfigurationBuilder {
         String databaseNameSuffix = RandomStringUtils.randomAlphabetic(9);
         PipelineDataSourceConfiguration sourceDataSourceConfig = new StandardPipelineDataSourceConfiguration(
                 SystemResourceFileUtils.readFile("migration_standard_jdbc_source.yaml").replace("${databaseNameSuffix}", databaseNameSuffix));
-        try (
-                PipelineDataSource dataSource = new PipelineDataSource(sourceDataSourceConfig);
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (PipelineDataSource dataSource = new PipelineDataSource(sourceDataSourceConfig); Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute(PipelineContextUtils.getCreateOrderTableSchema());
         } catch (final SQLException ex) {
             throw new SQLWrapperException(ex);

@@ -66,8 +66,7 @@ public final class ShardingSphereServerTransportSecurityValidator implements Ser
             return;
         }
         if (!isSameAttribution(boundSessionIdentity.get(), sessionAttributionResolver.resolve(headers, sessionId))) {
-            throw new MCPTransportSecurityException(400, "Session attribution does not match this MCP session.",
-                    MCPTransportSecurityException.CATEGORY_SESSION_ATTRIBUTION_MISMATCH);
+            throw new MCPTransportSecurityException(400, "Session attribution does not match this MCP session.", MCPTransportSecurityException.CATEGORY_SESSION_ATTRIBUTION_MISMATCH);
         }
     }
     

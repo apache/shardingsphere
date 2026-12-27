@@ -128,6 +128,9 @@ public final class PostgreSQLErrorResponsePacket extends PostgreSQLIdentifierPac
         return new Builder(severity, sqlState, message);
     }
     
+    /**
+     * PostgreSQL error response packet builder.
+     */
     public static final class Builder {
         
         private final Map<Character, String> fields = new LinkedHashMap<>(16, 1F);

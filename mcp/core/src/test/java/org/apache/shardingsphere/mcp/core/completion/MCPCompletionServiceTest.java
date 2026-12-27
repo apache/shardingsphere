@@ -156,8 +156,7 @@ class MCPCompletionServiceTest {
     void assertCompleteRequiresActiveSession() {
         MCPRuntimeContext runtimeContext = createRuntimeContext(mock(WorkflowSessionContext.class));
         MCPCompletionService completionService = createCompletionService(runtimeContext, List.of(new SizedCompletionHandler()));
-        assertThrows(MCPSessionNotExistedException.class,
-                () -> completionService.complete("missing-session", createDescriptor("foo_prompt", "value", 50), "value", "", new LinkedHashMap<>()));
+        assertThrows(MCPSessionNotExistedException.class, () -> completionService.complete("missing-session", createDescriptor("foo_prompt", "value", 50), "value", "", new LinkedHashMap<>()));
     }
     
     @Test
@@ -273,8 +272,7 @@ class MCPCompletionServiceTest {
         }
         
         private List<MCPCompletionCandidate> createCandidates() {
-            return IntStream.rangeClosed(1, 101)
-                    .mapToObj(each -> new MCPCompletionCandidate(String.format("value-%03d", each), "value", "test-provider")).toList();
+            return IntStream.rangeClosed(1, 101).mapToObj(each -> new MCPCompletionCandidate(String.format("value-%03d", each), "value", "test-provider")).toList();
         }
     }
     

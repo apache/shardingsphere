@@ -70,8 +70,7 @@ public final class TableMetaDataReviseEngine<T extends ShardingSphereRule> {
      * @param indexNameRecoveryCandidateTables index name recovery candidate tables
      * @return revised table meta data
      */
-    public TableMetaData revise(final TableMetaData originalMetaData, final Collection<TableMetaData> originalMetaDataList,
-                                final Collection<TableMetaData> indexNameRecoveryCandidateTables) {
+    public TableMetaData revise(final TableMetaData originalMetaData, final Collection<TableMetaData> originalMetaDataList, final Collection<TableMetaData> indexNameRecoveryCandidateTables) {
         Optional<? extends TableNameReviser<T>> tableNameReviser = reviseEntry.getTableNameReviser();
         String revisedTableName = tableNameReviser.map(optional -> optional.revise(originalMetaData.getName(), rule, originalMetaData.getStorageUnitName())).orElse(originalMetaData.getName());
         return new TableMetaData(revisedTableName, new ColumnReviseEngine<>(rule, reviseEntry).revise(originalMetaData.getName(), originalMetaData.getColumns()),

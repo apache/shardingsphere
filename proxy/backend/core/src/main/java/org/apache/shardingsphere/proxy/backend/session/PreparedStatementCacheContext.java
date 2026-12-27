@@ -204,8 +204,7 @@ public final class PreparedStatementCacheContext {
                 return false;
             }
             CacheKey other = (CacheKey) obj;
-            return connection == other.connection && returnGeneratedKeys == other.returnGeneratedKeys && sql.equals(other.sql)
-                    && preparedStatementCacheKey.equals(other.preparedStatementCacheKey);
+            return connection == other.connection && returnGeneratedKeys == other.returnGeneratedKeys && sql.equals(other.sql) && preparedStatementCacheKey.equals(other.preparedStatementCacheKey);
         }
         
         @Override

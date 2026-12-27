@@ -30,7 +30,7 @@ import java.util.ServiceLoader;
  * 
  * @param <T> type of ShardingSphere SPI
  */
-class RegisteredShardingSphereSPI<T extends ShardingSphereSPI> {
+final class RegisteredShardingSphereSPI<T extends ShardingSphereSPI> {
     
     private final Class<T> serviceInterface;
     

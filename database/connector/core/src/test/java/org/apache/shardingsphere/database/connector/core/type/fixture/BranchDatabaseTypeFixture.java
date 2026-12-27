@@ -24,6 +24,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Optional;
 
+/**
+ * Branch database type fixture.
+ */
 public final class BranchDatabaseTypeFixture implements DatabaseType {
     
     @Override

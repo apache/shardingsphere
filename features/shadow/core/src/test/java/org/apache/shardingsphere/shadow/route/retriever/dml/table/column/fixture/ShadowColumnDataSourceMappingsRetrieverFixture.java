@@ -26,6 +26,9 @@ import java.util.Collections;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * Shadow column data source mappings retriever fixture.
+ */
 public final class ShadowColumnDataSourceMappingsRetrieverFixture extends ShadowColumnDataSourceMappingsRetriever {
     
     public ShadowColumnDataSourceMappingsRetrieverFixture() {

@@ -72,6 +72,49 @@ class AgentYamlEngineTest {
         assertYamlAdvisorConfiguration(actual.getAdvisors().iterator().next());
     }
     
+    private void assertYamlAdvisorConfiguration(final YamlAdvisorConfiguration actual) {
+        assertThat(actual.getTarget(), is(YamlTargetObjectFixture.class.getName()));
+        assertThat(actual.getAdvice(), is(YamlAdviceFixture.class.getName()));
+        assertThat(actual.getTarget(), is("org.apache.shardingsphere.agent.core.advisor.config.yaml.fixture.YamlTargetObjectFixture"));
+        assertThat(actual.getAdvice(), is("org.apache.shardingsphere.agent.core.advisor.config.yaml.fixture.YamlAdviceFixture"));
+        assertThat(actual.getPointcuts().size(), is(8));
+        List<YamlPointcutConfiguration> actualYamlPointcutConfigs = new ArrayList<>(actual.getPointcuts());
+        assertYamlPointcutConfiguration(actualYamlPointcutConfigs.get(0), null, "constructor", Collections.emptyList());
+        assertYamlPointcutConfiguration(actualYamlPointcutConfigs.get(1), null, "constructor", Collections.singletonList(createYamlPointcutParameterConfiguration(0, "java.lang.String")));
+        assertYamlPointcutConfiguration(actualYamlPointcutConfigs.get(2), "call", "method", Collections.emptyList());
+        assertYamlPointcutConfiguration(actualYamlPointcutConfigs.get(3), "call", "method", Collections.singletonList(createYamlPointcutParameterConfiguration(0, "java.lang.String")));
+        assertYamlPointcutConfiguration(actualYamlPointcutConfigs.get(4), "call", "method",
+                Arrays.asList(createYamlPointcutParameterConfiguration(0, "java.lang.String"), createYamlPointcutParameterConfiguration(1, "java.lang.String")));
+        assertYamlPointcutConfiguration(actualYamlPointcutConfigs.get(5), "staticCall", "method", Collections.emptyList());
+        assertYamlPointcutConfiguration(actualYamlPointcutConfigs.get(6), "staticCall", "method", Collections.singletonList(createYamlPointcutParameterConfiguration(0, "java.lang.String")));
+        assertYamlPointcutConfiguration(actualYamlPointcutConfigs.get(7), "staticCall", "method",
+                Arrays.asList(createYamlPointcutParameterConfiguration(0, "java.lang.String"), createYamlPointcutParameterConfiguration(1, "java.lang.String")));
+    }
+    
+    private void assertYamlPointcutConfiguration(final YamlPointcutConfiguration actual,
+                                                 final String expectedName, final String expectedType, final List<YamlPointcutParameterConfiguration> expectedParams) {
+        assertThat(actual.getName(), is(expectedName));
+        assertThat(actual.getType(), is(expectedType));
+        assertThat(actual.getParams().size(), is(expectedParams.size()));
+        int count = 0;
+        for (YamlPointcutParameterConfiguration each : actual.getParams()) {
+            assertYamlPointcutParameterConfiguration(each, expectedParams.get(count));
+            count++;
+        }
+    }
+    
+    private void assertYamlPointcutParameterConfiguration(final YamlPointcutParameterConfiguration actual, final YamlPointcutParameterConfiguration expected) {
+        assertThat(actual.getIndex(), is(expected.getIndex()));
+        assertThat(actual.getType(), is(expected.getType()));
+    }
+    
+    private YamlPointcutParameterConfiguration createYamlPointcutParameterConfiguration(final int index, final String type) {
+        YamlPointcutParameterConfiguration result = new YamlPointcutParameterConfiguration();
+        result.setIndex(index);
+        result.setType(type);
+        return result;
+    }
+    
     @Test
     void assertUnmarshalYamlAgentConfigurationWithDuplicateKeys() {
         assertThrows(DuplicateKeyException.class, () -> AgentYamlEngine.unmarshalYamlAgentConfiguration(
@@ -118,48 +161,5 @@ class AgentYamlEngineTest {
         assertThat(actual.getPort(), is(8082));
         assertThat(actual.getProps().size(), is(1));
         assertThat(actual.getProps().getProperty("key"), is("value"));
-    }
-    
-    private void assertYamlAdvisorConfiguration(final YamlAdvisorConfiguration actual) {
-        assertThat(actual.getTarget(), is(YamlTargetObjectFixture.class.getName()));
-        assertThat(actual.getAdvice(), is(YamlAdviceFixture.class.getName()));
-        assertThat(actual.getTarget(), is("org.apache.shardingsphere.agent.core.advisor.config.yaml.fixture.YamlTargetObjectFixture"));
-        assertThat(actual.getAdvice(), is("org.apache.shardingsphere.agent.core.advisor.config.yaml.fixture.YamlAdviceFixture"));
-        assertThat(actual.getPointcuts().size(), is(8));
-        List<YamlPointcutConfiguration> actualYamlPointcutConfigs = new ArrayList<>(actual.getPointcuts());
-        assertYamlPointcutConfiguration(actualYamlPointcutConfigs.get(0), null, "constructor", Collections.emptyList());
-        assertYamlPointcutConfiguration(actualYamlPointcutConfigs.get(1), null, "constructor", Collections.singletonList(createYamlPointcutParameterConfiguration(0, "java.lang.String")));
-        assertYamlPointcutConfiguration(actualYamlPointcutConfigs.get(2), "call", "method", Collections.emptyList());
-        assertYamlPointcutConfiguration(actualYamlPointcutConfigs.get(3), "call", "method", Collections.singletonList(createYamlPointcutParameterConfiguration(0, "java.lang.String")));
-        assertYamlPointcutConfiguration(actualYamlPointcutConfigs.get(4), "call", "method",
-                Arrays.asList(createYamlPointcutParameterConfiguration(0, "java.lang.String"), createYamlPointcutParameterConfiguration(1, "java.lang.String")));
-        assertYamlPointcutConfiguration(actualYamlPointcutConfigs.get(5), "staticCall", "method", Collections.emptyList());
-        assertYamlPointcutConfiguration(actualYamlPointcutConfigs.get(6), "staticCall", "method", Collections.singletonList(createYamlPointcutParameterConfiguration(0, "java.lang.String")));
-        assertYamlPointcutConfiguration(actualYamlPointcutConfigs.get(7), "staticCall", "method",
-                Arrays.asList(createYamlPointcutParameterConfiguration(0, "java.lang.String"), createYamlPointcutParameterConfiguration(1, "java.lang.String")));
-    }
-    
-    private void assertYamlPointcutConfiguration(final YamlPointcutConfiguration actual,
-                                                 final String expectedName, final String expectedType, final List<YamlPointcutParameterConfiguration> expectedParams) {
-        assertThat(actual.getName(), is(expectedName));
-        assertThat(actual.getType(), is(expectedType));
-        assertThat(actual.getParams().size(), is(expectedParams.size()));
-        int count = 0;
-        for (YamlPointcutParameterConfiguration each : actual.getParams()) {
-            assertYamlPointcutParameterConfiguration(each, expectedParams.get(count));
-            count++;
-        }
-    }
-    
-    private void assertYamlPointcutParameterConfiguration(final YamlPointcutParameterConfiguration actual, final YamlPointcutParameterConfiguration expected) {
-        assertThat(actual.getIndex(), is(expected.getIndex()));
-        assertThat(actual.getType(), is(expected.getType()));
-    }
-    
-    private YamlPointcutParameterConfiguration createYamlPointcutParameterConfiguration(final int index, final String type) {
-        YamlPointcutParameterConfiguration result = new YamlPointcutParameterConfiguration();
-        result.setIndex(index);
-        result.setType(type);
-        return result;
     }
 }

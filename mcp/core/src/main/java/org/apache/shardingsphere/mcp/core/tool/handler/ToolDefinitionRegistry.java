@@ -73,7 +73,7 @@ public final class ToolDefinitionRegistry {
     
     private static void validateRegisteredToolDescriptors() {
         for (MCPToolDescriptor each : MCPDescriptorCatalogIndex.getToolDescriptors()) {
-            ShardingSpherePreconditions.checkState(REGISTERED_TOOL_DEFINITIONS.containsKey(each.getName()),
+            ShardingSpherePreconditions.checkContainsKey(REGISTERED_TOOL_DEFINITIONS, each.getName(),
                     () -> new IllegalStateException(String.format("MCP tool descriptor `%s` has no registered handler.", each.getName())));
         }
     }

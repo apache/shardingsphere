@@ -24,6 +24,9 @@ import java.util.Collection;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+/**
+ * DistSQL key generate algorithm implementations fixture.
+ */
 public final class DistSQLKeyGenerateAlgorithmImplementationsFixture implements KeyGenerateAlgorithm {
     
     @Override
