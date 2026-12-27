@@ -71,7 +71,9 @@ public final class FirebirdParseBatchBlr {
      *
      * <p>Used by the packet codec to split a coalesced {@code BATCH_CREATE + BATCH_MSG} frame. Semantically unsupported
      * but structurally valid fields (such as BLOB) are returned as descriptors instead of being rejected here, so that the
-     * rejection happens later on the command/error path rather than as a codec-level channel close.</p>
+     * rejection happens later on the command/error path rather than as a codec-level channel close. A missing trailing
+     * {@code blr_eoc} is accepted as well, matching Firebird {@code PARSE_msg_format}, which ignores bytes after the
+     * declared field count.</p>
      *
      * @param blr BLR buffer
      * @param blrLength BLR length
@@ -93,9 +95,9 @@ public final class FirebirdParseBatchBlr {
     }
     
     private static FirebirdParseBatchBlr parseFormat(final ByteBuf buffer) {
-        int count = buffer.readUnsignedByte();
-        count += buffer.readUnsignedByte() << 8;
-        int columnCount = count / 2;
+        int descriptorPairCount = buffer.readUnsignedByte() + (buffer.readUnsignedByte() << 8);
+        ShardingSpherePreconditions.checkState(0 == descriptorPairCount % 2, () -> new IllegalArgumentException("Incomplete BLR descriptor pair count: " + descriptorPairCount));
+        int columnCount = descriptorPairCount / 2;
         List<FirebirdBatchColumnDescriptor> fields = new ArrayList<>(columnCount);
         int offset = 0;
         int netLength = 0;
@@ -112,12 +114,12 @@ public final class FirebirdParseBatchBlr {
     }
     
     private static void validateTermination(final ByteBuf buffer, final int startReaderIndex, final int blrLength) {
-        if (remainingWithinBlr(buffer, startReaderIndex, blrLength) < 1 || BlrConstants.blr_end != buffer.readUnsignedByte()) {
-            throw new IllegalArgumentException("Expected blr_end");
+        ShardingSpherePreconditions.checkState(remainingWithinBlr(buffer, startReaderIndex, blrLength) >= 1 && BlrConstants.blr_end == buffer.readUnsignedByte(),
+                () -> new IllegalArgumentException("Expected blr_end"));
+        if (0 == remainingWithinBlr(buffer, startReaderIndex, blrLength)) {
+            return;
         }
-        if (remainingWithinBlr(buffer, startReaderIndex, blrLength) < 1 || BlrConstants.blr_eoc != buffer.readUnsignedByte()) {
-            throw new IllegalArgumentException("Expected blr_eoc");
-        }
+        ShardingSpherePreconditions.checkState(BlrConstants.blr_eoc == buffer.readUnsignedByte(), () -> new IllegalArgumentException("Expected blr_eoc"));
         ShardingSpherePreconditions.checkState(0 == remainingWithinBlr(buffer, startReaderIndex, blrLength), () -> new IllegalArgumentException("Unexpected trailing bytes in BLR"));
     }
     
@@ -193,8 +195,9 @@ public final class FirebirdParseBatchBlr {
     
     private static int appendNullIndicator(final ByteBuf buffer, final int offset) {
         int nullType = buffer.readUnsignedByte();
-        buffer.skipBytes(1);
+        int nullScale = buffer.readUnsignedByte();
         ShardingSpherePreconditions.checkState(BlrConstants.blr_short == nullType, () -> new IllegalArgumentException("Expected blr_short NULL indicator, got: " + nullType));
+        ShardingSpherePreconditions.checkState(0 == nullScale, () -> new IllegalArgumentException("Expected zero NULL indicator scale, got: " + nullScale));
         return alignTo(offset, Short.BYTES) + Short.BYTES;
     }
     

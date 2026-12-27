@@ -96,12 +96,43 @@ class FirebirdParseBatchBlrTest {
         assertThat(actual.getMessage(), is("Expected blr_short NULL indicator, got: " + BlrConstants.blr_bool));
     }
     
+    @Test
+    void assertParseWithoutBLREoc() {
+        ByteBuf blr = Unpooled.wrappedBuffer(longFieldBlr(BlrConstants.blr_end));
+        try {
+            FirebirdParseBatchBlr actual = FirebirdParseBatchBlr.parse(blr, blr.readableBytes());
+            assertThat(actual.getFields().size(), is(1));
+            assertDescriptor(actual.getFields().get(0), FirebirdBinaryColumnType.LONG, Integer.BYTES, 0, 0);
+            assertThat(actual.getMessageLength(), is(6));
+            assertThat(actual.getNetLength(), is(4));
+        } finally {
+            blr.release();
+        }
+    }
+    
+    @Test
+    void assertParseForFramingWithoutBLREoc() {
+        ByteBuf blr = Unpooled.wrappedBuffer(append(longFieldBlr(BlrConstants.blr_end), 1, 2, 3));
+        try {
+            FirebirdParseBatchBlr actual = FirebirdParseBatchBlr.parseForFraming(blr, longFieldBlr(BlrConstants.blr_end).length);
+            assertThat(actual.getFields().size(), is(1));
+            assertDescriptor(actual.getFields().get(0), FirebirdBinaryColumnType.LONG, Integer.BYTES, 0, 0);
+            assertThat(actual.getMessageLength(), is(6));
+        } finally {
+            blr.release();
+        }
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidTerminatorArguments")
     void assertParseInvalidTerminator(final String name, final byte[] blrBytes, final String expectedMessage) {
         ByteBuf blr = Unpooled.wrappedBuffer(blrBytes);
-        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> FirebirdParseBatchBlr.parse(blr, blr.readableBytes()));
-        assertThat(actual.getMessage(), is(expectedMessage));
+        try {
+            IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> FirebirdParseBatchBlr.parse(blr, blr.readableBytes()));
+            assertThat(actual.getMessage(), is(expectedMessage));
+        } finally {
+            blr.release();
+        }
     }
     
     @Test
@@ -166,9 +197,10 @@ class FirebirdParseBatchBlrTest {
         return Stream.of(
                 Arguments.of("missing_terminators", longFieldBlr(), "Expected blr_end"),
                 Arguments.of("wrong_blr_end", longFieldBlr(BlrConstants.blr_message, BlrConstants.blr_eoc), "Expected blr_end"),
-                Arguments.of("truncated_terminator", longFieldBlr(BlrConstants.blr_end), "Expected blr_eoc"),
                 Arguments.of("wrong_blr_eoc", longFieldBlr(BlrConstants.blr_end, BlrConstants.blr_end), "Expected blr_eoc"),
-                Arguments.of("trailing_bytes", longFieldBlr(BlrConstants.blr_end, BlrConstants.blr_eoc, 0), "Unexpected trailing bytes in BLR"));
+                Arguments.of("trailing_bytes", longFieldBlr(BlrConstants.blr_end, BlrConstants.blr_eoc, 0), "Unexpected trailing bytes in BLR"),
+                Arguments.of("incomplete_descriptor_pair", new byte[]{5, 2, 4, 0, 3, 0, 8, 0, 7, 0, (byte) 0xff}, "Incomplete BLR descriptor pair count: 3"),
+                Arguments.of("nonzero_null_indicator_scale", new byte[]{5, 2, 4, 0, 2, 0, 8, 0, 7, 1, (byte) 0xff}, "Expected zero NULL indicator scale, got: 1"));
     }
     
     private static byte[] longFieldBlr(final int... terminator) {
