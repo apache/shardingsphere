@@ -21,15 +21,19 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
+import org.firebirdsql.extern.decimal.Decimal128;
+import org.firebirdsql.extern.decimal.Decimal64;
 import org.firebirdsql.gds.ISCConstants;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class FirebirdBatchMessageCommandPacketTest {
     
@@ -78,5 +82,30 @@ class FirebirdBatchMessageCommandPacketTest {
         FirebirdBatchColumnDescriptor descriptor = new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.VARYING, 5, ISCConstants.CS_BINARY, 0);
         List<List<Object>> actual = createPacket(data).readParameterValues(Collections.singletonList(descriptor));
         assertThat((byte[]) actual.get(0).get(0), is(new byte[]{0, (byte) 0xFF, (byte) 0x80}));
+    }
+    
+    @Test
+    void assertReadParameterValuesWithNullDec64() {
+        ByteBuf data = Unpooled.buffer().writeByte(1).writeZero(3);
+        FirebirdBatchColumnDescriptor descriptor = new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.DEC16, Long.BYTES, 0, 0);
+        List<List<Object>> actual = createPacket(data).readParameterValues(Collections.singletonList(descriptor));
+        assertThat(actual.size(), is(1));
+        assertNull(actual.get(0).get(0));
+    }
+    
+    @Test
+    void assertReadParameterValuesWithDec64() {
+        ByteBuf data = Unpooled.buffer().writeByte(0).writeZero(3).writeBytes(Decimal64.valueOf(new BigDecimal("1.25")).toBytes());
+        FirebirdBatchColumnDescriptor descriptor = new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.DEC16, Long.BYTES, 0, 0);
+        List<List<Object>> actual = createPacket(data).readParameterValues(Collections.singletonList(descriptor));
+        assertThat(actual.get(0).get(0), is(new BigDecimal("1.25")));
+    }
+    
+    @Test
+    void assertReadParameterValuesWithDec128() {
+        ByteBuf data = Unpooled.buffer().writeByte(0).writeZero(3).writeBytes(Decimal128.valueOf(new BigDecimal("123.45")).toBytes());
+        FirebirdBatchColumnDescriptor descriptor = new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.DEC34, Long.BYTES * 2, 0, 0);
+        List<List<Object>> actual = createPacket(data).readParameterValues(Collections.singletonList(descriptor));
+        assertThat(actual.get(0).get(0), is(new BigDecimal("123.45")));
     }
 }

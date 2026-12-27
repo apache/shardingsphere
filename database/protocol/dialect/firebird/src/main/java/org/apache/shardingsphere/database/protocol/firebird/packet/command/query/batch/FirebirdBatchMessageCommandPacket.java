@@ -27,6 +27,8 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
+import org.firebirdsql.extern.decimal.Decimal128;
+import org.firebirdsql.extern.decimal.Decimal64;
 import org.firebirdsql.gds.ISCConstants;
 
 import java.nio.charset.Charset;
@@ -159,6 +161,11 @@ public final class FirebirdBatchMessageCommandPacket extends FirebirdCommandPack
         }
         if (FirebirdBinaryColumnType.VARYING == descriptor.getType() && isOctetsColumn(descriptor)) {
             return ByteBufUtil.getBytes(payload.readBuffer());
+        }
+        if (FirebirdBinaryColumnType.DEC16 == descriptor.getType() || FirebirdBinaryColumnType.DEC34 == descriptor.getType()) {
+            byte[] bytes = new byte[descriptor.getLength()];
+            payload.getByteBuf().readBytes(bytes);
+            return FirebirdBinaryColumnType.DEC16 == descriptor.getType() ? Decimal64.parseBytes(bytes).toBigDecimal() : Decimal128.parseBytes(bytes).toBigDecimal();
         }
         return FirebirdBinaryProtocolValueFactory.getBinaryProtocolValue(descriptor.getType()).read(payload);
     }
