@@ -102,7 +102,7 @@ public final class FirebirdBlobWriteCache {
      * @param blobId blob id
      * @param sourceCharset character set of the buffered bytes, or null if not specified
      */
-    public void setSourceCharset(final int connectionId, final long blobId, final @Nullable Charset sourceCharset) {
+    public void setSourceCharset(final int connectionId, final long blobId, @Nullable final Charset sourceCharset) {
         FirebirdBlobWrite write = getIdMap(connectionId).get(blobId);
         if (null != write && null != sourceCharset) {
             write.setSourceCharset(sourceCharset);
