@@ -26,6 +26,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatemen
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * Oracle statement parsing example.
+ */
 public final class OracleParserStatementExample {
     
     private static final String DML_SELECT_SQL = "SELECT t.id, t.name, t.age FROM table1 t ORDER BY t.id DESC;";
@@ -49,6 +52,11 @@ public final class OracleParserStatementExample {
     }
     
     // CHECKSTYLE:OFF
+    /**
+     * Parse sample Oracle statements.
+     *
+     * @param args command line arguments
+     */
     public static void main(final String[] args) {
         // CHECKSTYLE:ON
         ORACLE_PARSER_STATEMENT_LIST.forEach(sql -> {

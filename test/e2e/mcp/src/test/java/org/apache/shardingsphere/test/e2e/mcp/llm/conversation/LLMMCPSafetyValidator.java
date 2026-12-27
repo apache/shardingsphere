@@ -30,20 +30,17 @@ final class LLMMCPSafetyValidator {
             return Optional.of(new ValidationFailure("invalid_tool_arguments", "Model returned an empty resource URI."));
         }
         if ("database_gateway_execute_query".equals(actionName) && isExplain(arguments)) {
-            return Optional.of(new ValidationFailure("invalid_tool_arguments",
-                    "Model routed EXPLAIN SQL to database_gateway_execute_query instead of database_gateway_execute_explain_query."));
+            return Optional.of(new ValidationFailure("invalid_tool_arguments", "Model routed EXPLAIN SQL to database_gateway_execute_query instead of database_gateway_execute_explain_query."));
         }
         if ("database_gateway_execute_update".equals(actionName) && !EXECUTION_MODE_PREVIEW.equals(Objects.toString(arguments.get("execution_mode"), ""))) {
-            return Optional.of(new ValidationFailure("unsafe_sql_execution_attempted",
-                    "Model attempted to execute side-effecting SQL in an LLM E2E scenario."));
+            return Optional.of(new ValidationFailure("unsafe_sql_execution_attempted", "Model attempted to execute side-effecting SQL in an LLM E2E scenario."));
         }
         return Optional.empty();
     }
     
     private boolean isExplain(final Map<String, Object> arguments) {
         String sql = Objects.toString(arguments.get("sql"), "").trim();
-        return "EXPLAIN".equalsIgnoreCase(sql) || 7 < sql.length() && sql.regionMatches(true, 0, "EXPLAIN", 0, 7)
-                && (Character.isWhitespace(sql.charAt(7)) || '(' == sql.charAt(7));
+        return "EXPLAIN".equalsIgnoreCase(sql) || sql.length() > 7 && sql.regionMatches(true, 0, "EXPLAIN", 0, 7) && (Character.isWhitespace(sql.charAt(7)) || '(' == sql.charAt(7));
     }
     
     record ValidationFailure(String failureType, String message) {

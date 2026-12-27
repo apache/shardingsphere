@@ -26,6 +26,9 @@ import org.apache.shardingsphere.infra.session.query.QueryContext;
 
 import java.util.Collection;
 
+/**
+ * Data node SQL router failure fixture.
+ */
 public final class DataNodeSQLRouterFailureFixture implements DecorateSQLRouter<RouteFailureRuleFixture> {
     
     @Override

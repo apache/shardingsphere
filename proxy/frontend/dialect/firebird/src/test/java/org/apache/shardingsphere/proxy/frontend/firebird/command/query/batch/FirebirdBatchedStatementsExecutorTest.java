@@ -115,8 +115,7 @@ class FirebirdBatchedStatementsExecutorTest {
                 .thenReturn(preparedStatement);
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        FirebirdServerPreparedStatement firebirdPreparedStatement = new FirebirdServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)",
-                mockInsertStatementContext(), new HintValueContext());
+        FirebirdServerPreparedStatement firebirdPreparedStatement = new FirebirdServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)", mockInsertStatementContext(), new HintValueContext());
         List<List<Object>> parameterSets = Arrays.asList(Arrays.asList(1, "foo_1"), Arrays.asList(2, "foo_2"));
         FirebirdBatchCompletion actual = new FirebirdBatchedStatementsExecutor(mockConnectionSession(), firebirdPreparedStatement, parameterSets, false).executeBatch();
         assertThat(actual.getRecordsCount(), is(2));
@@ -178,8 +177,7 @@ class FirebirdBatchedStatementsExecutorTest {
                 .thenReturn(firstPreparedStatement, secondPreparedStatement);
         ContextManager contextManager = mockContextManager("ds_0", "ds_1");
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        FirebirdServerPreparedStatement firebirdPreparedStatement = new FirebirdServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)",
-                mockInsertStatementContext(), new HintValueContext());
+        FirebirdServerPreparedStatement firebirdPreparedStatement = new FirebirdServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)", mockInsertStatementContext(), new HintValueContext());
         List<Object> firstParams = Arrays.asList(1, "foo_1");
         List<Object> secondParams = Arrays.asList(2, "foo_2");
         ExecutionUnit firstExecutionUnit = new ExecutionUnit("ds_0", new SQLUnit(firebirdPreparedStatement.getSql(), firstParams));
@@ -189,8 +187,7 @@ class FirebirdBatchedStatementsExecutorTest {
                         (mock, context) -> when(mock.generateExecutionContext(any(), any(), any()))
                                 .thenReturn(new ExecutionContext(null, Collections.singletonList(firstExecutionUnit), mock(RouteContext.class)),
                                         new ExecutionContext(null, Collections.singletonList(secondExecutionUnit), mock(RouteContext.class))))) {
-            FirebirdBatchCompletion actual = new FirebirdBatchedStatementsExecutor(mockConnectionSession(), firebirdPreparedStatement,
-                    Arrays.asList(firstParams, secondParams), false).executeBatch();
+            FirebirdBatchCompletion actual = new FirebirdBatchedStatementsExecutor(mockConnectionSession(), firebirdPreparedStatement, Arrays.asList(firstParams, secondParams), false).executeBatch();
             assertThat(actual.getRecordsCount(), is(2));
             assertThat(actual.getUpdateCounts(), is(new int[]{1, FirebirdBatchCompletion.EXECUTE_FAILED}));
             assertThat(actual.getFailures().size(), is(1));
@@ -216,8 +213,7 @@ class FirebirdBatchedStatementsExecutorTest {
                 .thenReturn(firstPreparedStatement, secondPreparedStatement);
         ContextManager contextManager = mockContextManager("ds_0", "ds_1");
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        FirebirdServerPreparedStatement firebirdPreparedStatement = new FirebirdServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)",
-                mockInsertStatementContext(), new HintValueContext());
+        FirebirdServerPreparedStatement firebirdPreparedStatement = new FirebirdServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)", mockInsertStatementContext(), new HintValueContext());
         List<Object> firstParams = Arrays.asList(1, "foo_1");
         List<Object> secondParams = Arrays.asList(2, "foo_2");
         ExecutionUnit firstExecutionUnit = new ExecutionUnit("ds_0", new SQLUnit(firebirdPreparedStatement.getSql(), firstParams));
@@ -227,8 +223,7 @@ class FirebirdBatchedStatementsExecutorTest {
                         (mock, context) -> when(mock.generateExecutionContext(any(), any(), any()))
                                 .thenReturn(new ExecutionContext(null, Collections.singletonList(firstExecutionUnit), mock(RouteContext.class)),
                                         new ExecutionContext(null, Collections.singletonList(secondExecutionUnit), mock(RouteContext.class))))) {
-            FirebirdBatchCompletion actual = new FirebirdBatchedStatementsExecutor(mockConnectionSession(), firebirdPreparedStatement,
-                    Arrays.asList(firstParams, secondParams), false).executeBatch();
+            FirebirdBatchCompletion actual = new FirebirdBatchedStatementsExecutor(mockConnectionSession(), firebirdPreparedStatement, Arrays.asList(firstParams, secondParams), false).executeBatch();
             verify(secondPreparedStatement, never()).executeBatch();
             verify(secondPreparedStatement).close();
             assertThat(actual.getRecordsCount(), is(1));
@@ -256,8 +251,7 @@ class FirebirdBatchedStatementsExecutorTest {
                 .thenReturn(firstPreparedStatement, secondPreparedStatement);
         ContextManager contextManager = mockContextManager("ds_0", "ds_1");
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        FirebirdServerPreparedStatement firebirdPreparedStatement = new FirebirdServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)",
-                mockInsertStatementContext(), new HintValueContext());
+        FirebirdServerPreparedStatement firebirdPreparedStatement = new FirebirdServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)", mockInsertStatementContext(), new HintValueContext());
         List<Object> firstParams = Arrays.asList(1, "foo_1");
         List<Object> secondParams = Arrays.asList(2, "foo_2");
         ExecutionUnit firstExecutionUnit = new ExecutionUnit("ds_0", new SQLUnit(firebirdPreparedStatement.getSql(), firstParams));
@@ -267,8 +261,7 @@ class FirebirdBatchedStatementsExecutorTest {
                         (mock, context) -> when(mock.generateExecutionContext(any(), any(), any()))
                                 .thenReturn(new ExecutionContext(null, Collections.singletonList(firstExecutionUnit), mock(RouteContext.class)),
                                         new ExecutionContext(null, Collections.singletonList(secondExecutionUnit), mock(RouteContext.class))))) {
-            FirebirdBatchCompletion actual = new FirebirdBatchedStatementsExecutor(mockConnectionSession(), firebirdPreparedStatement,
-                    Arrays.asList(firstParams, secondParams), true).executeBatch();
+            FirebirdBatchCompletion actual = new FirebirdBatchedStatementsExecutor(mockConnectionSession(), firebirdPreparedStatement, Arrays.asList(firstParams, secondParams), true).executeBatch();
             assertThat(actual.getRecordsCount(), is(2));
             assertThat(actual.getUpdateCounts(), is(new int[]{FirebirdBatchCompletion.EXECUTE_FAILED, 1}));
             assertThat(actual.getFailures().size(), is(1));
@@ -428,8 +421,7 @@ class FirebirdBatchedStatementsExecutorTest {
                 .thenReturn(firstPreparedStatement, secondPreparedStatement);
         ContextManager contextManager = mockContextManager("ds_0", "ds_1");
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        FirebirdServerPreparedStatement firebirdPreparedStatement = new FirebirdServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)",
-                mockInsertStatementContext(), new HintValueContext());
+        FirebirdServerPreparedStatement firebirdPreparedStatement = new FirebirdServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)", mockInsertStatementContext(), new HintValueContext());
         List<List<Object>> parameterSets = Arrays.asList(Arrays.asList(1, "foo_1"), Arrays.asList(2, "foo_2"), Arrays.asList(3, "foo_3"));
         ExecutionUnit firstExecutionUnit = new ExecutionUnit("ds_0", new SQLUnit("INSERT INTO t_0 (id, col) VALUES (?, ?)", parameterSets.get(0)));
         ExecutionUnit secondExecutionUnit = new ExecutionUnit("ds_1", new SQLUnit("INSERT INTO t_1 (id, col) VALUES (?, ?)", parameterSets.get(1)));
@@ -462,8 +454,7 @@ class FirebirdBatchedStatementsExecutorTest {
     private FirebirdBatchCompletion executeSameRouteBatch(final boolean multiError) throws SQLException {
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        FirebirdServerPreparedStatement firebirdPreparedStatement = new FirebirdServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)",
-                mockInsertStatementContext(), new HintValueContext());
+        FirebirdServerPreparedStatement firebirdPreparedStatement = new FirebirdServerPreparedStatement("INSERT INTO t (id, col) VALUES (?, ?)", mockInsertStatementContext(), new HintValueContext());
         List<List<Object>> parameterSets = Arrays.asList(Arrays.asList(1, "foo_1"), Arrays.asList(2, "foo_2"), Arrays.asList(3, "foo_3"));
         return new FirebirdBatchedStatementsExecutor(mockConnectionSession(), firebirdPreparedStatement, parameterSets, multiError).executeBatch();
     }

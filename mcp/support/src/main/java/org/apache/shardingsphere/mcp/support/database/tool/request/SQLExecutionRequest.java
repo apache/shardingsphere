@@ -17,8 +17,8 @@
 
 package org.apache.shardingsphere.mcp.support.database.tool.request;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * SQL execution request.
@@ -26,7 +26,7 @@ import lombok.Getter;
  * <p>The logical database is the only strong execution boundary.
  * The optional schema field is a namespace hint for unqualified object names.</p>
  */
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Getter
 public final class SQLExecutionRequest {
     

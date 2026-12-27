@@ -340,8 +340,7 @@ class TableExtractorTest {
         aliasedReturning.setOldAlias(new AliasSegment(0, 0, new IdentifierValue("old_row")));
         aliasedReturning.setNewAlias(new AliasSegment(0, 0, new IdentifierValue("new_row")));
         SimpleTableSegment shadowingTable = createScopeTable("old_row", 150);
-        SelectStatement shadowingSelect = SelectStatement.builder().from(shadowingTable)
-                .projections(createScopeProjections(new ColumnProjectionSegment(createScopeColumn("old_row", 180)))).build();
+        SelectStatement shadowingSelect = SelectStatement.builder().from(shadowingTable).projections(createScopeProjections(new ColumnProjectionSegment(createScopeColumn("old_row", 180)))).build();
         ReturningSegment shadowingReturning = new ReturningSegment(0, 0, createScopeProjections(
                 new ColumnProjectionSegment(createScopeColumn("old_row", 70)), new SubqueryProjectionSegment(new SubquerySegment(0, 0, shadowingSelect, ""), "")));
         shadowingReturning.setOldAlias(new AliasSegment(0, 0, new IdentifierValue("old_row")));
@@ -351,8 +350,7 @@ class TableExtractorTest {
         SubqueryTableSegment derivedTable = new SubqueryTableSegment(0, 0, new SubquerySegment(0, 0, correlatedSelect, ""));
         derivedTable.setAlias(new AliasSegment(0, 0, new IdentifierValue("x")));
         SelectStatement derivedSelect = SelectStatement.builder().from(derivedTable).projections(createScopeProjections(new ColumnProjectionSegment(createScopeColumn("x", 180)))).build();
-        ReturningSegment derivedReturning = new ReturningSegment(0, 0,
-                createScopeProjections(new SubqueryProjectionSegment(new SubquerySegment(0, 0, derivedSelect, ""), "")));
+        ReturningSegment derivedReturning = new ReturningSegment(0, 0, createScopeProjections(new SubqueryProjectionSegment(new SubquerySegment(0, 0, derivedSelect, ""), "")));
         SimpleTableSegment target = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_target")));
         SimpleTableSegment source = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_source")));
         MergeStatement mergeStatement = MergeStatement.builder().target(target).source(source).expression(new ExpressionWithParamsSegment(0, 0, expression)).build();

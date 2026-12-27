@@ -92,8 +92,7 @@ class MCPDescriptorCatalogYamlSwapperTest {
         yamlAnnotations.setAudience(List.of("assistant"));
         yamlAnnotations.setLastModified("2026-05-13T00:00:00");
         YamlMCPDescriptorCatalog yamlCatalog = createYamlCatalogWithResourceAnnotations(yamlAnnotations);
-        assertYamlValidationError(yamlCatalog,
-                "MCP descriptor catalog property `resources[0].annotations.lastModified` must be an ISO 8601 timestamp with an explicit offset or UTC marker.");
+        assertYamlValidationError(yamlCatalog, "MCP descriptor catalog property `resources[0].annotations.lastModified` must be an ISO 8601 timestamp with an explicit offset or UTC marker.");
     }
     
     @Test

@@ -87,11 +87,11 @@ public final class ShardingWorkflowApplyArtifactValidator implements MCPWorkflow
         }
     }
     
-    private void addShardingAlgorithmIssue(final List<Map<String, Object>> issues, final String algorithmType, final Map<String, String> properties, final String displaySql) {
+    private void addShardingAlgorithmIssue(final List<Map<String, Object>> issues, final String algorithmType, final Map<String, String> props, final String displaySql) {
         if (algorithmType.isEmpty()) {
             return;
         }
-        if (!WorkflowAlgorithmUtils.isAlgorithmServiceAvailable(ShardingAlgorithm.class, algorithmType, properties)) {
+        if (!WorkflowAlgorithmUtils.isAlgorithmServiceAvailable(ShardingAlgorithm.class, algorithmType, props)) {
             issues.add(validationSupport.createSQLExecutabilityIssue(String.format("Generated sharding DistSQL references sharding algorithm `%s`, "
                     + "but it cannot be loaded or initialized by ShardingAlgorithm SPI.", algorithmType), displaySql));
         }

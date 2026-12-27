@@ -112,6 +112,12 @@ public final class OrderedSPILoader {
         return ((OrderedSPIRegistry<T>) REGISTRY.get(serviceInterface)).getOrderedServices();
     }
     
+    private static <K, T> void putServiceForTypes(final Map<K, T> services, final Collection<K> types, final T service) {
+        for (K each : types) {
+            services.put(each, service);
+        }
+    }
+    
     private interface OrderedSPIRegistry<T extends OrderedSPI<?>> {
         
         Collection<T> getOrderedServices();
@@ -193,9 +199,7 @@ public final class OrderedSPILoader {
             }
             Map<K, T> result = new LinkedHashMap<>(types.size(), 1F);
             for (T each : getServicesByClass(typeClasses).values()) {
-                for (K type : classTypeMap.get(each.getTypeClass())) {
-                    result.put(type, each);
-                }
+                putServiceForTypes(result, classTypeMap.get(each.getTypeClass()), each);
             }
             return result;
         }
@@ -238,9 +242,7 @@ public final class OrderedSPILoader {
             Map<K, T> result = new LinkedHashMap<>(types.size(), 1F);
             for (T each : loadOrderedServices()) {
                 if (typeClasses.contains(each.getTypeClass())) {
-                    for (K type : classTypeMap.get(each.getTypeClass())) {
-                        result.put(type, each);
-                    }
+                    putServiceForTypes(result, classTypeMap.get(each.getTypeClass()), each);
                 }
             }
             return result;
@@ -249,8 +251,7 @@ public final class OrderedSPILoader {
         private Collection<T> loadOrderedServices() {
             Map<Integer, T> result = new TreeMap<>(Comparator.naturalOrder());
             for (T each : ShardingSphereServiceLoader.getServiceInstances(serviceInterface)) {
-                Preconditions.checkArgument(!result.containsKey(each.getOrder()),
-                        "Found same order `%s` with `%s` and `%s`", each.getOrder(), result.get(each.getOrder()), each);
+                Preconditions.checkArgument(!result.containsKey(each.getOrder()), "Found same order `%s` with `%s` and `%s`", each.getOrder(), result.get(each.getOrder()), each);
                 result.put(each.getOrder(), each);
             }
             return result.values();

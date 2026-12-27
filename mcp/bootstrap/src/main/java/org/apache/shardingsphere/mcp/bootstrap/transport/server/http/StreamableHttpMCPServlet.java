@@ -153,6 +153,16 @@ final class StreamableHttpMCPServlet extends HttpServlet implements McpStreamabl
         }
     }
     
+    private long enterRequest(final HttpServletResponse response) throws IOException {
+        long result = lifecycleLock.readLock();
+        if (!closed.get()) {
+            return result;
+        }
+        lifecycleLock.unlockRead(result);
+        response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE, "Server is shutting down");
+        return 0L;
+    }
+    
     @Override
     protected void doGet(final HttpServletRequest request, final HttpServletResponse response) throws IOException {
         setUtf8Encoding(request, response);
@@ -289,16 +299,6 @@ final class StreamableHttpMCPServlet extends HttpServlet implements McpStreamabl
         } finally {
             super.destroy();
         }
-    }
-    
-    private long enterRequest(final HttpServletResponse response) throws IOException {
-        long result = lifecycleLock.readLock();
-        if (!closed.get()) {
-            return result;
-        }
-        lifecycleLock.unlockRead(result);
-        response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE, "Server is shutting down");
-        return 0L;
     }
     
     private SessionAwareHttpServletResponse withInitializeSessionHeaders(final HttpServletRequest request, final HttpServletResponse response) {

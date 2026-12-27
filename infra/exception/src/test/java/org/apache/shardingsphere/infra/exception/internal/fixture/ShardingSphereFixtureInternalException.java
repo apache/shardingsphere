@@ -20,6 +20,9 @@ package org.apache.shardingsphere.infra.exception.internal.fixture;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.infra.exception.internal.ShardingSphereInternalException;
 
+/**
+ * ShardingSphere fixture internal exception.
+ */
 @NoArgsConstructor
 public final class ShardingSphereFixtureInternalException extends ShardingSphereInternalException {
     

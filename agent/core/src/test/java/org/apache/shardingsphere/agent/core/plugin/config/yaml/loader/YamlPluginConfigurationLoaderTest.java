@@ -38,14 +38,7 @@ class YamlPluginConfigurationLoaderTest {
     @Test
     void assertLoad(@TempDir final Path tempDir) throws IOException {
         Path yamlFile = tempDir.resolve("agent.yaml");
-        String yamlContent = "plugins:\n"
-                + "  logging:\n"
-                + "    FILE:\n"
-                + "      host: localhost\n"
-                + "      port: 3307\n"
-                + "      password: root\n"
-                + "      props:\n"
-                + "        level: INFO\n";
+        String yamlContent = "plugins:\n" + "  logging:\n" + "    FILE:\n" + "      host: localhost\n" + "      port: 3307\n" + "      password: root\n" + "      props:\n" + "        level: INFO\n";
         Files.write(yamlFile, yamlContent.getBytes(StandardCharsets.UTF_8));
         Optional<YamlAgentConfiguration> actual = YamlPluginConfigurationLoader.load(yamlFile.toFile());
         assertTrue(actual.isPresent());

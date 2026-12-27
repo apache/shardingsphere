@@ -92,15 +92,6 @@ class RDLE2EIT implements SQLE2EIT {
         }
     }
     
-    private void tearDown(final SQLE2EITContext context) throws SQLException {
-        if (null != context.getAssertion().getDestroySQL()) {
-            try (Connection connection = environmentEngine.getTargetDataSource().getConnection()) {
-                executeDestroySQLs(context, connection);
-            }
-        }
-        Awaitility.await().pollDelay(2L, TimeUnit.SECONDS).until(() -> true);
-    }
-    
     private void executeInitSQLs(final SQLE2EITContext context, final Connection connection) throws SQLException {
         if (null == context.getAssertion().getInitialSQL() || null == context.getAssertion().getInitialSQL().getSql()) {
             return;
@@ -111,6 +102,15 @@ class RDLE2EIT implements SQLE2EIT {
                 Awaitility.await().pollDelay(2L, TimeUnit.SECONDS).until(() -> true);
             }
         }
+    }
+    
+    private void tearDown(final SQLE2EITContext context) throws SQLException {
+        if (null != context.getAssertion().getDestroySQL()) {
+            try (Connection connection = environmentEngine.getTargetDataSource().getConnection()) {
+                executeDestroySQLs(context, connection);
+            }
+        }
+        Awaitility.await().pollDelay(2L, TimeUnit.SECONDS).until(() -> true);
     }
     
     private void executeDestroySQLs(final SQLE2EITContext context, final Connection connection) throws SQLException {

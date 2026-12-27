@@ -157,25 +157,33 @@ public final class PostgreSQLConstraintsPropertiesAppender {
     private Collection<Map<String, Object>> getForeignKeys(final Long tid) {
         Collection<Map<String, Object>> result = templateExecutor.executeByTemplate(Collections.singletonMap("tid", tid), "component/foreign_key/%s/properties.ftl");
         for (Map<String, Object> each : result) {
-            Collection<Map<String, Object>> columns = new LinkedList<>();
-            Set<String> cols = new HashSet<>();
-            for (Map<String, Object> col : getForeignKeysCols(each)) {
-                Map<String, Object> foreignKeysRef = new HashMap<>(4, 1F);
-                foreignKeysRef.put("local_column", col.get("conattname"));
-                foreignKeysRef.put("references", each.get("confrelid"));
-                foreignKeysRef.put("referenced", col.get("confattname"));
-                foreignKeysRef.put("references_table_name", each.get("refnsp") + "." + each.get("reftab"));
-                columns.add(foreignKeysRef);
-                cols.add((String) col.get("conattname"));
-            }
-            setRemoteName(each, columns);
-            Optional<String> coveringIndex = searchCoveringIndex(tid, cols);
-            each.put("coveringindex", coveringIndex.orElse(null));
-            each.put("autoindex", !coveringIndex.isPresent());
-            each.put("hasindex", coveringIndex.isPresent());
-            each.put("columns", columns);
+            appendForeignKeyProperties(tid, each);
         }
         return result;
+    }
+    
+    private void appendForeignKeyProperties(final Long tid, final Map<String, Object> foreignKey) {
+        Collection<Map<String, Object>> columns = new LinkedList<>();
+        Set<String> cols = new HashSet<>();
+        for (Map<String, Object> each : getForeignKeysCols(foreignKey)) {
+            Map<String, Object> foreignKeysRef = new HashMap<>(4, 1F);
+            foreignKeysRef.put("local_column", each.get("conattname"));
+            foreignKeysRef.put("references", foreignKey.get("confrelid"));
+            foreignKeysRef.put("referenced", each.get("confattname"));
+            foreignKeysRef.put("references_table_name", foreignKey.get("refnsp") + "." + foreignKey.get("reftab"));
+            columns.add(foreignKeysRef);
+            cols.add((String) each.get("conattname"));
+        }
+        setRemoteName(foreignKey, columns);
+        Optional<String> coveringIndex = searchCoveringIndex(tid, cols);
+        foreignKey.put("coveringindex", coveringIndex.orElse(null));
+        foreignKey.put("autoindex", !coveringIndex.isPresent());
+        foreignKey.put("hasindex", coveringIndex.isPresent());
+        foreignKey.put("columns", columns);
+    }
+    
+    private Collection<Map<String, Object>> getForeignKeysCols(final Map<String, Object> foreignKeyProps) {
+        return templateExecutor.executeByTemplate(Collections.singletonMap("cid", foreignKeyProps.get("oid")), "component/foreign_key/%s/get_constraint_cols.ftl");
     }
     
     private void setRemoteName(final Map<String, Object> foreignKey, final Collection<Map<String, Object>> columns) {
@@ -183,10 +191,6 @@ public final class PostgreSQLConstraintsPropertiesAppender {
                 Collections.singletonMap("tid", columns.iterator().next().get("references")), "component/foreign_key/%s/get_parent.ftl");
         foreignKey.put("remote_schema", parents.get("schema"));
         foreignKey.put("remote_table", parents.get("table"));
-    }
-    
-    private Collection<Map<String, Object>> getForeignKeysCols(final Map<String, Object> foreignKeyProps) {
-        return templateExecutor.executeByTemplate(Collections.singletonMap("cid", foreignKeyProps.get("oid")), "component/foreign_key/%s/get_constraint_cols.ftl");
     }
     
     private boolean isPartitionAndConstraintInherited(final Map<String, Object> constraint, final Map<String, Object> context) {
@@ -199,15 +203,20 @@ public final class PostgreSQLConstraintsPropertiesAppender {
             map.put("cid", each.get("oid"));
             map.put("colcnt", each.get("col_count"));
             Collection<Map<String, Object>> rows = templateExecutor.executeByTemplate(map, "component/foreign_key/%s/get_cols.ftl");
-            Set<String> indexCols = new HashSet<>(rows.size(), 1F);
-            for (Map<String, Object> row : rows) {
-                indexCols.add(strip(row.get("column").toString()));
-            }
+            Set<String> indexCols = getIndexColumns(rows);
             if (isSame(indexCols, cols)) {
                 return Optional.of((String) each.get("idxname"));
             }
         }
         return Optional.empty();
+    }
+    
+    private Set<String> getIndexColumns(final Collection<Map<String, Object>> rows) {
+        Set<String> result = new HashSet<>(rows.size(), 1F);
+        for (Map<String, Object> each : rows) {
+            result.add(strip(each.get("column").toString()));
+        }
+        return result;
     }
     
     private boolean isSame(final Set<String> indexCols, final Set<String> cols) {

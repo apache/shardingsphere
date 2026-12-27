@@ -90,12 +90,10 @@ public final class ShardingSQLRouter implements EntranceSQLRouter<ShardingRule> 
     
     private ShardingConditions createShardingConditions(final SQLStatementContext sqlStatementContext, final List<Object> params, final RuleMetaData globalRuleMetaData,
                                                         final ShardingSphereDatabase database, final ShardingRule rule) {
-        List<ShardingCondition> shardingConditions;
-        if (sqlStatementContext.getSqlStatement() instanceof DMLStatement || sqlStatementContext.getSqlStatement().getAttributes().findAttribute(CursorSQLStatementAttribute.class).isPresent()) {
-            shardingConditions = new ShardingConditionEngine(globalRuleMetaData, database, rule).createShardingConditions(sqlStatementContext, params);
-        } else {
-            shardingConditions = Collections.emptyList();
-        }
+        List<ShardingCondition> shardingConditions = sqlStatementContext.getSqlStatement() instanceof DMLStatement
+                || sqlStatementContext.getSqlStatement().getAttributes().findAttribute(CursorSQLStatementAttribute.class).isPresent()
+                        ? new ShardingConditionEngine(globalRuleMetaData, database, rule).createShardingConditions(sqlStatementContext, params)
+                        : Collections.emptyList();
         return new ShardingConditions(shardingConditions, sqlStatementContext, rule);
     }
     

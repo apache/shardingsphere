@@ -73,8 +73,7 @@ class ShardingAlgorithmCompletionHandlerTest {
     @Test
     void assertCompleteKeyGeneratorAlgorithm() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
-        when(queryFacade.queryWithAnyDatabase("SHOW KEY GENERATE ALGORITHM PLUGINS")).thenReturn(List.of(
-                Map.of("type", "SNOWFLAKE", "description", "Snowflake key generator")));
+        when(queryFacade.queryWithAnyDatabase("SHOW KEY GENERATE ALGORITHM PLUGINS")).thenReturn(List.of(Map.of("type", "SNOWFLAKE", "description", "Snowflake key generator")));
         MCPCompletionHandlerResult actual = new ShardingAlgorithmCompletionHandler().complete(createHandlerContext(queryFacade),
                 createRequestContext(ShardingFeatureDefinition.KEY_GENERATE_ALGORITHM_PLUGINS_RESOURCE_URI, "key_generator_type"));
         Collection<MCPCompletionCandidate> actualCandidates = actual.getCandidates();
@@ -91,7 +90,6 @@ class ShardingAlgorithmCompletionHandlerTest {
     }
     
     private MCPCompletionRequest createRequestContext(final String reference, final String argumentName) {
-        return new MCPCompletionRequest(
-                new MCPCompletionTargetDescriptor("resource", reference, List.of(argumentName), 50, Map.of()), argumentName, Map.of("database", "logic_db"));
+        return new MCPCompletionRequest(new MCPCompletionTargetDescriptor("resource", reference, List.of(argumentName), 50, Map.of()), argumentName, Map.of("database", "logic_db"));
     }
 }

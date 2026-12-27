@@ -44,10 +44,8 @@ final class ExplainSQLCandidateValidator {
                 () -> new MCPInvalidRequestException("database_gateway_execute_explain_query only supports QUERY statements as the explained SQL."));
         SQLStatementScanner scanner = new SQLStatementScanner(databaseCapability.getDatabaseType(), explainSql);
         String actualExplainSql = scanner.sql();
-        ShardingSpherePreconditions.checkState(!scanner.containsExecutableComment(),
-                () -> new MCPInvalidRequestException("Executable comments are not supported by the MCP explain query tool."));
-        ShardingSpherePreconditions.checkState(scanner.startsWithKeyword("EXPLAIN"),
-                () -> new MCPInvalidRequestException("explain_sql must start with EXPLAIN."));
+        ShardingSpherePreconditions.checkState(!scanner.containsExecutableComment(), () -> new MCPInvalidRequestException("Executable comments are not supported by the MCP explain query tool."));
+        ShardingSpherePreconditions.checkState(scanner.startsWithKeyword("EXPLAIN"), () -> new MCPInvalidRequestException("explain_sql must start with EXPLAIN."));
         SQLStatementScanner prefixScanner = scanner.scan(extractExplainPrefix(actualExplainSql, explainedStatement.getNormalizedSql()));
         ShardingSpherePreconditions.checkState(!prefixScanner.containsKeywordSequence("EXPLAIN", "PLAN", "FOR"),
                 () -> new MCPInvalidRequestException("EXPLAIN PLAN FOR workflows are not supported by the MCP explain query tool."));
@@ -61,8 +59,7 @@ final class ExplainSQLCandidateValidator {
     }
     
     private String extractExplainPrefix(final String explainSql, final String sql) {
-        ShardingSpherePreconditions.checkState(explainSql.endsWith(sql),
-                () -> new MCPInvalidRequestException("explain_sql must include the original sql argument without rewriting it."));
+        ShardingSpherePreconditions.checkState(explainSql.endsWith(sql), () -> new MCPInvalidRequestException("explain_sql must include the original sql argument without rewriting it."));
         return explainSql.substring(0, explainSql.length() - sql.length());
     }
 }

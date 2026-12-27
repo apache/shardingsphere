@@ -29,6 +29,9 @@ import java.util.List;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * MySQL SQL builder for large order tables with integer primary keys.
+ */
 public final class MySQLIntPkLargeOrderSQLBuilder implements IntPkLargeOrderSQLBuilder {
     
     @Override

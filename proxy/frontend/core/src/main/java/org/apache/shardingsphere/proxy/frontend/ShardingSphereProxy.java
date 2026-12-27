@@ -104,6 +104,12 @@ public final class ShardingSphereProxy {
         });
     }
     
+    private ChannelFuture startDomainSocket(final String socketPath) {
+        ServerBootstrap bootstrap = new ServerBootstrap();
+        initServerBootstrap(bootstrap, new DomainSocketAddress(socketPath));
+        return bootstrap.bind();
+    }
+    
     /**
      * Start ShardingSphere-Proxy.
      *
@@ -120,12 +126,6 @@ public final class ShardingSphereProxy {
             result.add(bootstrap.bind(each, port).sync());
         }
         return result;
-    }
-    
-    private ChannelFuture startDomainSocket(final String socketPath) {
-        ServerBootstrap bootstrap = new ServerBootstrap();
-        initServerBootstrap(bootstrap, new DomainSocketAddress(socketPath));
-        return bootstrap.bind();
     }
     
     private void accept(final List<ChannelFuture> futures) throws InterruptedException {

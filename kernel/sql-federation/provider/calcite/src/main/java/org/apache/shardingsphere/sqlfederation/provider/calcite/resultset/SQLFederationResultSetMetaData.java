@@ -184,9 +184,7 @@ public final class SQLFederationResultSetMetaData extends SQLFederationWrapperAd
     @Override
     public String getColumnClassName(final int column) {
         RelDataType relDataType = resultColumnType.getFieldList().get(column - 1).getType();
-        Optional<Class<?>> convertedClass = null == columnTypeConverter
-                ? Optional.empty()
-                : columnTypeConverter.convertColumnValueClass(relDataType.getSqlTypeName());
+        Optional<Class<?>> convertedClass = null == columnTypeConverter ? Optional.empty() : columnTypeConverter.convertColumnValueClass(relDataType.getSqlTypeName());
         if (convertedClass.isPresent()) {
             return convertedClass.get().getName();
         }

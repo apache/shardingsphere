@@ -197,6 +197,19 @@ class WorkflowValidationSupportTest {
         assertFalse(actualNextAction.containsKey("tool_name"));
     }
     
+    private WorkflowContextSnapshot createSnapshot() {
+        WorkflowContextSnapshot result = new WorkflowContextSnapshot();
+        result.setSessionId("session-1");
+        result.setStatus("executed");
+        WorkflowRequest request = new WorkflowRequest();
+        request.setDatabase("logic_db");
+        request.setSchema("public");
+        request.setTable("orders");
+        request.setColumn("phone");
+        result.setRequest(request);
+        return result;
+    }
+    
     @Test
     void assertCreateMismatchBuildsExpectedPayload() {
         Map<String, Object> actualMismatch = validationSupport.createMismatch("code", "rule", "expected", "actual", "impact", "fix it");
@@ -218,18 +231,5 @@ class WorkflowValidationSupportTest {
                 "user_action", "Regenerate the workflow artifact through the feature planner before approval.",
                 "retryable", true,
                 "details", Map.of("sql", "CREATE RULE test"))));
-    }
-    
-    private WorkflowContextSnapshot createSnapshot() {
-        WorkflowContextSnapshot result = new WorkflowContextSnapshot();
-        result.setSessionId("session-1");
-        result.setStatus("executed");
-        WorkflowRequest request = new WorkflowRequest();
-        request.setDatabase("logic_db");
-        request.setSchema("public");
-        request.setTable("orders");
-        request.setColumn("phone");
-        result.setRequest(request);
-        return result;
     }
 }

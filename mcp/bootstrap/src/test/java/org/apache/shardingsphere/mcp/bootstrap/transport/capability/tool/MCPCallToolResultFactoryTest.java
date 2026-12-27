@@ -94,8 +94,7 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
             MCPSuccessPayload response = new MCPMapPayload(Map.of("status", "ok"));
             MCPToolDefinition toolDefinition = mockSupportedTool(mockedToolDefinitionRegistry, createToolDescriptor("database_gateway_search_metadata"));
             mockToolDispatch(mockedToolDefinitionRegistry, toolDefinition, Map.of(), response);
-            CallToolResult actual = createToolSpecification(MCPTransportType.STDIO).callHandler().apply(createExchange(), new CallToolRequest(
-                    "database_gateway_search_metadata", null));
+            CallToolResult actual = createToolSpecification(MCPTransportType.STDIO).callHandler().apply(createExchange(), new CallToolRequest("database_gateway_search_metadata", null));
             assertThat(actual.structuredContent(), is(Map.of("status", "ok")));
             assertThat(((TextContent) actual.content().getFirst()).text(), is("{\"status\":\"ok\"}"));
             assertFalse(actual.isError());
@@ -322,11 +321,20 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
     void assertToolOutputSchemaExamplesMatchSchemas() {
         JsonSchemaValidator validator = new DefaultJsonSchemaValidator();
         for (MCPToolDescriptor each : ToolDefinitionRegistry.getSupportedToolDescriptors()) {
-            for (Map<String, Object> example : getOutputSchemaExamples(each)) {
-                ValidationResponse actual = validator.validate(each.getOutputSchema(), example);
-                assertTrue(actual.valid(), () -> String.format("Invalid outputSchema example for `%s`: %s", each.getName(), actual.errorMessage()));
-            }
+            assertOutputSchemaExamples(validator, each);
         }
+    }
+    
+    private void assertOutputSchemaExamples(final JsonSchemaValidator validator, final MCPToolDescriptor descriptor) {
+        for (Map<String, Object> each : getOutputSchemaExamples(descriptor)) {
+            ValidationResponse actual = validator.validate(descriptor.getOutputSchema(), each);
+            assertTrue(actual.valid(), () -> String.format("Invalid outputSchema example for `%s`: %s", descriptor.getName(), actual.errorMessage()));
+        }
+    }
+    
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> getOutputSchemaExamples(final MCPToolDescriptor toolDescriptor) {
+        return toolDescriptor.getOutputSchema().containsKey("examples") ? (List<Map<String, Object>>) toolDescriptor.getOutputSchema().get("examples") : List.of();
     }
     
     private CallToolResult createRealDescriptorCallToolResult(final String toolName, final MCPSuccessPayload response) {
@@ -337,8 +345,7 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
     private MCPSuccessPayload createMaskPlanResponse() {
         WorkflowContextSnapshot snapshot = createMaskSnapshot();
         Map<String, Object> payload = WorkflowPlanPayloadBuilder.buildWithArtifacts(snapshot, snapshot.getRequest());
-        payload.put("masked_property_preview", Map.of("primary",
-                WorkflowArtifactMaskUtils.maskPropertyMap(snapshot.getRequest().getPrimaryAlgorithmProperties(), snapshot.getPropertyRequirements())));
+        payload.put("masked_property_preview", Map.of("primary", WorkflowArtifactMaskUtils.maskPropertyMap(snapshot.getRequest().getPrimaryAlgorithmProperties(), snapshot.getPropertyRequirements())));
         return new MCPMapPayload(payload);
     }
     
@@ -356,8 +363,7 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
     private MCPSuccessPayload createEncryptPlanResponse() {
         WorkflowContextSnapshot snapshot = createEncryptSnapshot();
         Map<String, Object> payload = WorkflowPlanPayloadBuilder.buildWithArtifacts(snapshot, snapshot.getRequest());
-        payload.put("masked_property_preview", Map.of("primary",
-                WorkflowArtifactMaskUtils.maskPropertyMap(snapshot.getRequest().getPrimaryAlgorithmProperties(), snapshot.getPropertyRequirements())));
+        payload.put("masked_property_preview", Map.of("primary", WorkflowArtifactMaskUtils.maskPropertyMap(snapshot.getRequest().getPrimaryAlgorithmProperties(), snapshot.getPropertyRequirements())));
         return new MCPMapPayload(payload);
     }
     
@@ -398,10 +404,5 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
         result.setDeliveryMode("interactive");
         result.setExecutionMode("review-then-execute");
         return result;
-    }
-    
-    @SuppressWarnings("unchecked")
-    private List<Map<String, Object>> getOutputSchemaExamples(final MCPToolDescriptor toolDescriptor) {
-        return toolDescriptor.getOutputSchema().containsKey("examples") ? (List<Map<String, Object>>) toolDescriptor.getOutputSchema().get("examples") : List.of();
     }
 }

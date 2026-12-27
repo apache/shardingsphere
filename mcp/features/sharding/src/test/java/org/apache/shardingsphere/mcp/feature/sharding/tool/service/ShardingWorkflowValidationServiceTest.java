@@ -53,8 +53,7 @@ class ShardingWorkflowValidationServiceTest {
     
     @Test
     void assertValidateTableRuleHappyPath() {
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, createTableRuleRequest());
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, createTableRuleRequest());
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(createTableRuleRow("ds_0.t_order_0,ds_1.t_order_1", Map.of(
                 "algorithm-expression", "t_order_${order_id % 2}"), "")));
@@ -70,8 +69,7 @@ class ShardingWorkflowValidationServiceTest {
         ShardingWorkflowRequest request = createTableRuleRequest();
         request.setStrategyType("complex");
         request.setShardingColumns("order_id,user_id");
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request);
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request);
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(Map.of(
                 "table", "t_order",
@@ -89,8 +87,7 @@ class ShardingWorkflowValidationServiceTest {
     
     @Test
     void assertValidateTableRuleMismatch() {
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, createTableRuleRequest());
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, createTableRuleRequest());
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of());
         Map<String, Object> actual = validate(createService(inspectionService), snapshot, createQueryFacade());
@@ -100,8 +97,7 @@ class ShardingWorkflowValidationServiceTest {
     
     @Test
     void assertValidateTableRuleRejectsDifferentFields() {
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, createTableRuleRequest());
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, createTableRuleRequest());
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(createTableRuleRow("ds_0.t_order_0", Map.of(
                 "algorithm-expression", "t_order_${order_id % 2}"), "")));
@@ -114,8 +110,7 @@ class ShardingWorkflowValidationServiceTest {
         ShardingWorkflowRequest request = createTableRuleRequest();
         request.setKeyGenerateColumn("order_id");
         request.setKeyGeneratorName("snowflake_generator");
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request);
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request);
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(createTableRuleRowWithKeyGenerator()));
         when(inspectionService.queryTableRulesUsedKeyGenerator(any(), eq("logic_db"), eq("snowflake_generator"))).thenReturn(List.of());
@@ -128,12 +123,10 @@ class ShardingWorkflowValidationServiceTest {
         ShardingWorkflowRequest request = createTableRuleRequest();
         request.setKeyGenerateColumn("order_id");
         request.setKeyGeneratorName("snowflake_generator");
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request);
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request);
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(createTableRuleRowWithKeyGenerator()));
-        when(inspectionService.queryTableRulesUsedKeyGenerator(any(), eq("logic_db"), eq("snowflake_generator")))
-                .thenReturn(List.of(Map.of("type", "table", "name", "t_order")));
+        when(inspectionService.queryTableRulesUsedKeyGenerator(any(), eq("logic_db"), eq("snowflake_generator"))).thenReturn(List.of(Map.of("type", "table", "name", "t_order")));
         Map<String, Object> actual = validate(createService(inspectionService), snapshot, createQueryFacade());
         assertThat(actual.get("overall_status"), is("passed"));
     }
@@ -153,8 +146,7 @@ class ShardingWorkflowValidationServiceTest {
         row.put("allow_hint_disable", "true");
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(row));
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request);
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request);
         Map<String, Object> actual = validate(createService(inspectionService), snapshot, createQueryFacade());
         assertThat(actual.get("overall_status"), is("passed"));
     }
@@ -163,8 +155,7 @@ class ShardingWorkflowValidationServiceTest {
     void assertValidateTableRuleDrop() {
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of());
-        assertThat(validateState("drop", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND,
-                createTableRuleRequest(), inspectionService, createQueryFacade()).get("overall_status"), is("passed"));
+        assertThat(validateState("drop", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, createTableRuleRequest(), inspectionService, createQueryFacade()).get("overall_status"), is("passed"));
     }
     
     @Test
@@ -172,8 +163,7 @@ class ShardingWorkflowValidationServiceTest {
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(createTableRuleRow(
                 "ds_0.t_order_0,ds_1.t_order_1", Map.of("algorithm-expression", "t_order_${order_id % 2}"), "")));
-        assertThat(validateState("drop", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND,
-                createTableRuleRequest(), inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("drop", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, createTableRuleRequest(), inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -189,8 +179,7 @@ class ShardingWorkflowValidationServiceTest {
         MCPFeatureQueryFacade queryFacade = createQueryFacade();
         when(queryFacade.isSameIdentifier("logic_db", IdentifierScope.TABLE, "ds_0", "ds_0")).thenReturn(true);
         when(queryFacade.isSameIdentifier("logic_db", IdentifierScope.TABLE, "ds_1", "ds_1")).thenReturn(true);
-        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND,
-                request, inspectionService, queryFacade).get("overall_status"), is("passed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request, inspectionService, queryFacade).get("overall_status"), is("passed"));
     }
     
     @Test
@@ -199,10 +188,8 @@ class ShardingWorkflowValidationServiceTest {
         request.setStrategyType("none");
         request.setAlgorithmType("");
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
-        when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(Map.of(
-                "table", "t_order", "actual_data_nodes", "ds_0.t_order_0,ds_1.t_order_1", "key_generate_column", "")));
-        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("passed"));
+        when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(Map.of("table", "t_order", "actual_data_nodes", "ds_0.t_order_0,ds_1.t_order_1", "key_generate_column", "")));
+        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("passed"));
     }
     
     @Test
@@ -212,8 +199,7 @@ class ShardingWorkflowValidationServiceTest {
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(Map.of(
                 "table", "t_order", "actual_data_nodes", "ds_0.t_order_0,ds_1.t_order_1", "table_strategy_type", "HINT",
                 "table_sharding_algorithm_type", "INLINE", "table_sharding_algorithm_props", request.getPrimaryAlgorithmProperties(), "key_generate_column", "")));
-        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -223,20 +209,17 @@ class ShardingWorkflowValidationServiceTest {
         row.put("table", "t_other");
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(row));
-        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND,
-                createTableRuleRequest(), inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, createTableRuleRequest(), inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
     void assertValidateTableRuleRejectsDifferentAlgorithmType() {
         ShardingWorkflowRequest request = createTableRuleRequest();
-        Map<String, Object> row = new LinkedHashMap<>(createTableRuleRow(
-                "ds_0.t_order_0,ds_1.t_order_1", request.getPrimaryAlgorithmProperties(), ""));
+        Map<String, Object> row = new LinkedHashMap<>(createTableRuleRow("ds_0.t_order_0,ds_1.t_order_1", request.getPrimaryAlgorithmProperties(), ""));
         row.put("table_sharding_algorithm_type", "MOD");
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(row));
-        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -245,8 +228,7 @@ class ShardingWorkflowValidationServiceTest {
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(createTableRuleRow(
                 "ds_0.t_order_0,ds_1.t_order_1", Map.of("algorithm-expression", "t_order_${user_id % 2}"), "")));
-        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -258,8 +240,7 @@ class ShardingWorkflowValidationServiceTest {
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(Map.of(
                 "table", "t_order", "actual_data_nodes", "ds_0.t_order_0,ds_1.t_order_1", "table_strategy_type", "HINT",
                 "table_sharding_algorithm_type", "HINT_INLINE", "table_sharding_algorithm_props", request.getPrimaryAlgorithmProperties(), "key_generate_column", "")));
-        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("passed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("passed"));
     }
     
     @Test
@@ -268,10 +249,8 @@ class ShardingWorkflowValidationServiceTest {
         request.setKeyGenerateColumn("order_id");
         request.setKeyGeneratorType("SNOWFLAKE");
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
-        when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(createTableRuleRow(
-                "ds_0.t_order_0,ds_1.t_order_1", request.getPrimaryAlgorithmProperties(), "other_id")));
-        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(createTableRuleRow("ds_0.t_order_0,ds_1.t_order_1", request.getPrimaryAlgorithmProperties(), "other_id")));
+        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -285,8 +264,7 @@ class ShardingWorkflowValidationServiceTest {
         row.put("key_generator_props", Map.of("worker-id", "2"));
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(row));
-        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -298,36 +276,31 @@ class ShardingWorkflowValidationServiceTest {
         row.put("key_generator_type", "UUID");
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(row));
-        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
     void assertValidateTableRuleWithDefaultAuditorOption() {
         ShardingWorkflowRequest request = createTableRuleRequest();
         request.getAuditorNames().add("DML_SHARDING_CONDITIONS");
-        Map<String, Object> row = new LinkedHashMap<>(createTableRuleRow(
-                "ds_0.t_order_0,ds_1.t_order_1", request.getPrimaryAlgorithmProperties(), ""));
+        Map<String, Object> row = new LinkedHashMap<>(createTableRuleRow("ds_0.t_order_0,ds_1.t_order_1", request.getPrimaryAlgorithmProperties(), ""));
         row.put("auditor_types", "DML_SHARDING_CONDITIONS, , ");
         row.put("allow_hint_disable", "false");
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(row));
-        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("passed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("passed"));
     }
     
     @Test
     void assertValidateTableRuleRejectsDifferentAuditors() {
         ShardingWorkflowRequest request = createTableRuleRequest();
         request.getAuditorNames().addAll(List.of("DML_SHARDING_CONDITIONS", "DML_SHARDING_CONDITIONS_2"));
-        Map<String, Object> row = new LinkedHashMap<>(createTableRuleRow(
-                "ds_0.t_order_0,ds_1.t_order_1", request.getPrimaryAlgorithmProperties(), ""));
+        Map<String, Object> row = new LinkedHashMap<>(createTableRuleRow("ds_0.t_order_0,ds_1.t_order_1", request.getPrimaryAlgorithmProperties(), ""));
         row.put("auditor_types", "DML_SHARDING_CONDITIONS");
         row.put("allow_hint_disable", "false");
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(row));
-        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -335,36 +308,31 @@ class ShardingWorkflowValidationServiceTest {
         ShardingWorkflowRequest request = createTableRuleRequest();
         request.getAuditorNames().add("DML_SHARDING_CONDITIONS");
         request.setAllowHintDisable("true");
-        Map<String, Object> row = new LinkedHashMap<>(createTableRuleRow(
-                "ds_0.t_order_0,ds_1.t_order_1", request.getPrimaryAlgorithmProperties(), ""));
+        Map<String, Object> row = new LinkedHashMap<>(createTableRuleRow("ds_0.t_order_0,ds_1.t_order_1", request.getPrimaryAlgorithmProperties(), ""));
         row.put("auditor_types", "DML_SHARDING_CONDITIONS");
         row.put("allow_hint_disable", "false");
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(row));
-        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
     void assertValidateTableRuleRejectsDifferentAuditorName() {
         ShardingWorkflowRequest request = createTableRuleRequest();
         request.getAuditorNames().add("DML_SHARDING_CONDITIONS");
-        Map<String, Object> row = new LinkedHashMap<>(createTableRuleRow(
-                "ds_0.t_order_0,ds_1.t_order_1", request.getPrimaryAlgorithmProperties(), ""));
+        Map<String, Object> row = new LinkedHashMap<>(createTableRuleRow("ds_0.t_order_0,ds_1.t_order_1", request.getPrimaryAlgorithmProperties(), ""));
         row.put("auditor_types", "OTHER_AUDITOR");
         row.put("allow_hint_disable", "false");
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableRule(any(), any(), any())).thenReturn(List.of(row));
-        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
     void assertValidateDefaultStrategyDrop() {
         ShardingWorkflowRequest request = createTableRuleRequest();
         request.setDefaultStrategyType("DATABASE");
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "drop",
-                ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND, request);
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "drop", ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND, request);
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryDefaultStrategy(any(), any())).thenReturn(List.of());
         Map<String, Object> actual = validate(createService(inspectionService), snapshot, createQueryFacade());
@@ -375,8 +343,7 @@ class ShardingWorkflowValidationServiceTest {
     void assertValidateDefaultStrategyDropWhenStrategyRemains() {
         ShardingWorkflowRequest request = createTableRuleRequest();
         request.setDefaultStrategyType("DATABASE");
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "drop",
-                ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND, request);
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "drop", ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND, request);
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryDefaultStrategy(any(), any())).thenReturn(List.of(Map.of("name", "DATABASE", "type", "STANDARD")));
         Map<String, Object> actual = validate(createService(inspectionService), snapshot, createQueryFacade());
@@ -385,8 +352,7 @@ class ShardingWorkflowValidationServiceTest {
     
     @Test
     void assertValidateCleanupWhenComponentRemains() {
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "drop",
-                ShardingFeatureDefinition.COMPONENT_CLEANUP_WORKFLOW_KIND, createCleanupRequest());
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "drop", ShardingFeatureDefinition.COMPONENT_CLEANUP_WORKFLOW_KIND, createCleanupRequest());
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryAlgorithms(any(), any())).thenReturn(List.of(Map.of("name", "unused_algorithm")));
         Map<String, Object> actual = validate(createService(inspectionService), snapshot, createQueryFacade());
@@ -400,14 +366,12 @@ class ShardingWorkflowValidationServiceTest {
         request.setComponentType(componentType);
         request.setComponentName(componentName);
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
-        assertThat(validateState("drop", ShardingFeatureDefinition.COMPONENT_CLEANUP_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("passed"));
+        assertThat(validateState("drop", ShardingFeatureDefinition.COMPONENT_CLEANUP_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("passed"));
     }
     
     @Test
     void assertValidateTableReferenceRuleMismatch() {
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.TABLE_REFERENCE_WORKFLOW_KIND, createReferenceRuleRequest());
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.TABLE_REFERENCE_WORKFLOW_KIND, createReferenceRuleRequest());
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableReferenceRule(any(), any(), any())).thenReturn(List.of());
         Map<String, Object> actual = validate(createService(inspectionService), snapshot, createQueryFacade());
@@ -418,11 +382,9 @@ class ShardingWorkflowValidationServiceTest {
     
     @Test
     void assertValidateTableReferenceRuleRejectsDifferentTables() {
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.TABLE_REFERENCE_WORKFLOW_KIND, createReferenceRuleRequest());
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.TABLE_REFERENCE_WORKFLOW_KIND, createReferenceRuleRequest());
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
-        when(inspectionService.queryTableReferenceRule(any(), any(), any())).thenReturn(List.of(Map.of(
-                "name", "ref_rule", "sharding_table_reference", "t_order,t_user")));
+        when(inspectionService.queryTableReferenceRule(any(), any(), any())).thenReturn(List.of(Map.of("name", "ref_rule", "sharding_table_reference", "t_order,t_user")));
         Map<String, Object> actual = validate(createService(inspectionService), snapshot, createQueryFacade());
         assertThat(actual.get("overall_status"), is("failed"));
     }
@@ -430,8 +392,7 @@ class ShardingWorkflowValidationServiceTest {
     @Test
     void assertValidateTableReferenceRuleRejectsDifferentName() {
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
-        when(inspectionService.queryTableReferenceRule(any(), any(), any())).thenReturn(List.of(Map.of(
-                "name", "other_ref", "sharding_table_reference", "t_order,t_order_item")));
+        when(inspectionService.queryTableReferenceRule(any(), any(), any())).thenReturn(List.of(Map.of("name", "other_ref", "sharding_table_reference", "t_order,t_order_item")));
         assertThat(validateState("create", ShardingFeatureDefinition.TABLE_REFERENCE_WORKFLOW_KIND,
                 createReferenceRuleRequest(), inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
@@ -439,8 +400,7 @@ class ShardingWorkflowValidationServiceTest {
     @Test
     void assertValidateTableReferenceRuleRejectsMissingTable() {
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
-        when(inspectionService.queryTableReferenceRule(any(), any(), any())).thenReturn(List.of(Map.of(
-                "name", "ref_rule", "sharding_table_reference", "t_order")));
+        when(inspectionService.queryTableReferenceRule(any(), any(), any())).thenReturn(List.of(Map.of("name", "ref_rule", "sharding_table_reference", "t_order")));
         assertThat(validateState("create", ShardingFeatureDefinition.TABLE_REFERENCE_WORKFLOW_KIND,
                 createReferenceRuleRequest(), inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
@@ -449,8 +409,7 @@ class ShardingWorkflowValidationServiceTest {
     void assertValidateDefaultStrategyRejectsDifferentProperties() {
         ShardingWorkflowRequest request = createTableRuleRequest();
         request.setDefaultStrategyType("DATABASE");
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND, request);
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND, request);
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryDefaultStrategy(any(), any())).thenReturn(List.of(Map.of(
                 "name", "DATABASE", "type", "STANDARD", "sharding_column", "order_id", "sharding_algorithm_type", "INLINE",
@@ -463,8 +422,7 @@ class ShardingWorkflowValidationServiceTest {
     void assertValidateDefaultStrategy() {
         ShardingWorkflowRequest request = createTableRuleRequest();
         request.setDefaultStrategyType("DATABASE");
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND, request);
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND, request);
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryDefaultStrategy(any(), any())).thenReturn(List.of(Map.of(
                 "name", "DATABASE", "type", "STANDARD", "sharding_column", "order_id", "sharding_algorithm_type", "INLINE",
@@ -482,8 +440,7 @@ class ShardingWorkflowValidationServiceTest {
                 "sharding_algorithm_props", request.getPrimaryAlgorithmProperties());
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryDefaultStrategy(any(), any())).thenReturn(List.of(row, row));
-        assertThat(validateState("create", ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -506,8 +463,7 @@ class ShardingWorkflowValidationServiceTest {
         when(inspectionService.queryDefaultStrategy(any(), any())).thenReturn(List.of(Map.of(
                 "name", "DATABASE", "type", "HINT", "sharding_algorithm_type", "HINT_INLINE",
                 "sharding_algorithm_props", request.getPrimaryAlgorithmProperties())));
-        assertThat(validateState("create", ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("passed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("passed"));
     }
     
     @Test
@@ -518,8 +474,7 @@ class ShardingWorkflowValidationServiceTest {
         when(inspectionService.queryDefaultStrategy(any(), any())).thenReturn(List.of(Map.of(
                 "name", "DATABASE", "type", "STANDARD", "sharding_column", "order_id", "sharding_algorithm_type", "MOD",
                 "sharding_algorithm_props", request.getPrimaryAlgorithmProperties())));
-        assertThat(validateState("create", ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -530,8 +485,7 @@ class ShardingWorkflowValidationServiceTest {
         request.setAlgorithmType("");
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryDefaultStrategy(any(), any())).thenReturn(List.of(Map.of("name", "DATABASE", "type", "NONE")));
-        assertThat(validateState("create", ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("passed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("passed"));
     }
     
     @Test
@@ -542,8 +496,7 @@ class ShardingWorkflowValidationServiceTest {
         when(inspectionService.queryDefaultStrategy(any(), any())).thenReturn(List.of(Map.of(
                 "name", "DATABASE", "type", "STANDARD", "sharding_column", "user_id", "sharding_algorithm_type", "INLINE",
                 "sharding_algorithm_props", request.getPrimaryAlgorithmProperties())));
-        assertThat(validateState("create", ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -552,8 +505,7 @@ class ShardingWorkflowValidationServiceTest {
         request.setDefaultStrategyType("DATABASE");
         request.setStrategyType("complex");
         request.setShardingColumns("order_id,user_id");
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND, request);
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.DEFAULT_STRATEGY_WORKFLOW_KIND, request);
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryDefaultStrategy(any(), any())).thenReturn(List.of(Map.of(
                 "name", "DATABASE", "type", "COMPLEX", "sharding_column", "order_id,user_id", "sharding_algorithm_type", "INLINE",
@@ -571,11 +523,9 @@ class ShardingWorkflowValidationServiceTest {
         request.setKeyGeneratorName("snowflake_generator");
         request.setKeyGeneratorType("SNOWFLAKE");
         request.putKeyGeneratorProperties(Map.of("worker-id", "1"));
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.KEY_GENERATOR_WORKFLOW_KIND, request);
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.KEY_GENERATOR_WORKFLOW_KIND, request);
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
-        when(inspectionService.queryKeyGenerator(any(), any(), any())).thenReturn(List.of(Map.of(
-                "name", "snowflake_generator", "type", "SNOWFLAKE", "props", Map.of("worker-id", "2"))));
+        when(inspectionService.queryKeyGenerator(any(), any(), any())).thenReturn(List.of(Map.of("name", "snowflake_generator", "type", "SNOWFLAKE", "props", Map.of("worker-id", "2"))));
         Map<String, Object> actual = validate(createService(inspectionService), snapshot, createQueryFacade());
         assertThat(actual.get("overall_status"), is("failed"));
     }
@@ -584,10 +534,8 @@ class ShardingWorkflowValidationServiceTest {
     void assertValidateKeyGeneratorRejectsDifferentName() {
         ShardingWorkflowRequest request = createKeyGeneratorRequest();
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
-        when(inspectionService.queryKeyGenerator(any(), any(), any())).thenReturn(List.of(Map.of(
-                "name", "other_generator", "type", "SNOWFLAKE", "props", Map.of("worker-id", "1"))));
-        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATOR_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        when(inspectionService.queryKeyGenerator(any(), any(), any())).thenReturn(List.of(Map.of("name", "other_generator", "type", "SNOWFLAKE", "props", Map.of("worker-id", "1"))));
+        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATOR_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -602,10 +550,8 @@ class ShardingWorkflowValidationServiceTest {
     void assertValidateKeyGeneratorRejectsDifferentType() {
         ShardingWorkflowRequest request = createKeyGeneratorRequest();
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
-        when(inspectionService.queryKeyGenerator(any(), any(), any())).thenReturn(List.of(Map.of(
-                "name", "snowflake_generator", "type", "UUID", "props", Map.of("worker-id", "1"))));
-        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATOR_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        when(inspectionService.queryKeyGenerator(any(), any(), any())).thenReturn(List.of(Map.of("name", "snowflake_generator", "type", "UUID", "props", Map.of("worker-id", "1"))));
+        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATOR_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -615,11 +561,9 @@ class ShardingWorkflowValidationServiceTest {
         request.setKeyGeneratorName("snowflake_generator");
         request.setKeyGeneratorType("SNOWFLAKE");
         request.putKeyGeneratorProperties(Map.of("worker-id", "1"));
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.KEY_GENERATOR_WORKFLOW_KIND, request);
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.KEY_GENERATOR_WORKFLOW_KIND, request);
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
-        when(inspectionService.queryKeyGenerator(any(), any(), any())).thenReturn(List.of(Map.of(
-                "name", "snowflake_generator", "type", "SNOWFLAKE", "props", Map.of("worker-id", "1"))));
+        when(inspectionService.queryKeyGenerator(any(), any(), any())).thenReturn(List.of(Map.of("name", "snowflake_generator", "type", "SNOWFLAKE", "props", Map.of("worker-id", "1"))));
         Map<String, Object> actual = validate(createService(inspectionService), snapshot, createQueryFacade());
         assertThat(actual.get("overall_status"), is("passed"));
     }
@@ -632,8 +576,7 @@ class ShardingWorkflowValidationServiceTest {
         request.setTable("t_order");
         request.setColumn("order_id");
         request.setKeyGeneratorName("snowflake_generator");
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND, request);
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND, request);
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryKeyGenerateStrategy(any(), any(), any())).thenReturn(List.of(Map.of(
                 "name", "order_id_strategy", "type", "COLUMN", "table", "t_order", "column", "user_id", "generator_name", "snowflake_generator")));
@@ -646,8 +589,7 @@ class ShardingWorkflowValidationServiceTest {
         ShardingWorkflowRequest request = createColumnKeyGenerateStrategyRequest();
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryKeyGenerateStrategy(any(), any(), any())).thenReturn(List.of());
-        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -656,8 +598,7 @@ class ShardingWorkflowValidationServiceTest {
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryKeyGenerateStrategy(any(), any(), any())).thenReturn(List.of(Map.of(
                 "name", "other_strategy", "type", "COLUMN", "table", "t_order", "column", "order_id", "generator_name", "snowflake_generator")));
-        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -666,8 +607,7 @@ class ShardingWorkflowValidationServiceTest {
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryKeyGenerateStrategy(any(), any(), any())).thenReturn(List.of(Map.of(
                 "name", "order_id_strategy", "type", "SEQUENCE", "sequence", "order_seq", "generator_name", "snowflake_generator")));
-        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -676,8 +616,7 @@ class ShardingWorkflowValidationServiceTest {
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryKeyGenerateStrategy(any(), any(), any())).thenReturn(List.of(Map.of(
                 "name", "order_id_strategy", "type", "COLUMN", "table", "t_other", "column", "order_id", "generator_name", "snowflake_generator")));
-        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -690,8 +629,7 @@ class ShardingWorkflowValidationServiceTest {
         when(inspectionService.queryKeyGenerateStrategy(any(), any(), any())).thenReturn(List.of(Map.of(
                 "name", "order_id_strategy", "type", "COLUMN", "table", "t_order", "column", "order_id",
                 "generator_type", "SNOWFLAKE", "generator_props", Map.of("worker-id", "1"))));
-        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("passed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("passed"));
     }
     
     @Test
@@ -704,8 +642,7 @@ class ShardingWorkflowValidationServiceTest {
         when(inspectionService.queryKeyGenerateStrategy(any(), any(), any())).thenReturn(List.of(Map.of(
                 "name", "order_id_strategy", "type", "COLUMN", "table", "t_order", "column", "order_id",
                 "generator_type", "SNOWFLAKE", "generator_props", Map.of("worker-id", "2"))));
-        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -717,8 +654,7 @@ class ShardingWorkflowValidationServiceTest {
         when(inspectionService.queryKeyGenerateStrategy(any(), any(), any())).thenReturn(List.of(Map.of(
                 "name", "order_id_strategy", "type", "COLUMN", "table", "t_order", "column", "order_id",
                 "generator_type", "UUID", "generator_props", Map.of())));
-        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND,
-                request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND, request, inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
     }
     
     @Test
@@ -729,8 +665,7 @@ class ShardingWorkflowValidationServiceTest {
         request.setTable("t_order");
         request.setColumn("order_id");
         request.setKeyGeneratorName("snowflake_generator");
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND, request);
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND, request);
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryKeyGenerateStrategy(any(), any(), any())).thenReturn(List.of(Map.of(
                 "name", "order_id_strategy", "type", "COLUMN", "table", "t_order", "column", "order_id", "generator_name", "snowflake_generator")));
@@ -741,8 +676,7 @@ class ShardingWorkflowValidationServiceTest {
     @Test
     void assertValidateSequenceKeyGenerateStrategy() {
         ShardingWorkflowRequest request = createSequenceKeyGenerateStrategyRequest();
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND, request);
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND, request);
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryKeyGenerateStrategy(any(), any(), any())).thenReturn(List.of(Map.of(
                 "name", "order_sequence_strategy", "type", "SEQUENCE", "sequence", "order_seq", "generator_name", "snowflake_generator")));
@@ -753,8 +687,7 @@ class ShardingWorkflowValidationServiceTest {
     @Test
     void assertValidateSequenceKeyGenerateStrategyRejectsDifferentSequence() {
         ShardingWorkflowRequest request = createSequenceKeyGenerateStrategyRequest();
-        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create",
-                ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND, request);
+        WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", "create", ShardingFeatureDefinition.KEY_GENERATE_STRATEGY_WORKFLOW_KIND, request);
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryKeyGenerateStrategy(any(), any(), any())).thenReturn(List.of(Map.of(
                 "name", "order_sequence_strategy", "type", "SEQUENCE", "sequence", "other_seq", "generator_name", "snowflake_generator")));
@@ -776,8 +709,7 @@ class ShardingWorkflowValidationServiceTest {
         return validate(createService(inspectionService), snapshot, queryFacade);
     }
     
-    private Map<String, Object> validate(final ShardingWorkflowValidationService service, final WorkflowContextSnapshot snapshot,
-                                         final MCPFeatureQueryFacade queryFacade) {
+    private Map<String, Object> validate(final ShardingWorkflowValidationService service, final WorkflowContextSnapshot snapshot, final MCPFeatureQueryFacade queryFacade) {
         return service.validate(snapshot, queryFacade).toMap();
     }
     

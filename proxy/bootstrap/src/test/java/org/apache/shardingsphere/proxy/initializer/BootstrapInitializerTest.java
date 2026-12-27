@@ -17,7 +17,6 @@
 
 package org.apache.shardingsphere.proxy.initializer;
 
-import lombok.SneakyThrows;
 import org.apache.shardingsphere.infra.config.database.impl.DataSourceGeneratedDatabaseConfiguration;
 import org.apache.shardingsphere.infra.config.mode.ModeConfiguration;
 import org.apache.shardingsphere.infra.config.props.temporary.TemporaryConfigurationPropertyKey;
@@ -26,9 +25,11 @@ import org.apache.shardingsphere.infra.datasource.pool.config.ConnectionConfigur
 import org.apache.shardingsphere.infra.datasource.pool.config.DataSourceConfiguration;
 import org.apache.shardingsphere.infra.datasource.pool.config.PoolConfiguration;
 import org.apache.shardingsphere.infra.datasource.pool.creator.DataSourcePoolCreator;
+import org.apache.shardingsphere.infra.datasource.pool.metadata.DataSourcePoolMetaData;
 import org.apache.shardingsphere.infra.instance.metadata.InstanceMetaData;
 import org.apache.shardingsphere.infra.instance.metadata.InstanceMetaDataBuilder;
-import org.apache.shardingsphere.infra.spi.ShardingSphereServiceLoader;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPI;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.infra.util.eventbus.EventBusContext;
 import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
 import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
@@ -42,7 +43,6 @@ import org.apache.shardingsphere.proxy.version.ShardingSphereProxyVersion;
 import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDataSource;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,18 +51,13 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
-import org.mockito.internal.configuration.plugins.Plugins;
-import org.mockito.plugins.MemberAccessor;
 
 import javax.sql.DataSource;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.sql.SQLException;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.Map;
-import java.util.Map.Entry;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.stream.Stream;
 
@@ -82,36 +77,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(AutoMockExtension.class)
-@StaticMockSettings({BackendExecutorContext.class, ProxyContext.class, ShardingSphereProxyVersion.class})
+@StaticMockSettings({BackendExecutorContext.class, ProxyContext.class, ShardingSphereProxyVersion.class, TypedSPILoader.class})
 class BootstrapInitializerTest {
-    
-    private final Map<Class<?>, Object> originalRegisteredServices = new HashMap<>(2, 1F);
-    
-    @AfterEach
-    void restoreRegisteredServices() throws ReflectiveOperationException {
-        Field servicesField = ShardingSphereServiceLoader.class.getDeclaredField("REGISTERED_SERVICES");
-        @SuppressWarnings("unchecked")
-        Map<Class<?>, Object> registeredServices = (Map<Class<?>, Object>) Plugins.getMemberAccessor().get(servicesField, null);
-        for (Entry<Class<?>, Object> entry : originalRegisteredServices.entrySet()) {
-            if (null == entry.getValue()) {
-                registeredServices.remove(entry.getKey());
-            } else {
-                registeredServices.put(entry.getKey(), entry.getValue());
-            }
-        }
-        originalRegisteredServices.clear();
-    }
     
     @Test
     void assertInitWithoutModeConfiguration() throws SQLException {
         InstanceMetaDataBuilder instanceMetaDataBuilder = mock(InstanceMetaDataBuilder.class);
         InstanceMetaData instanceMetaData = mock(InstanceMetaData.class);
-        registerSingletonService(InstanceMetaDataBuilder.class, instanceMetaDataBuilder);
+        when((TypedSPI) TypedSPILoader.getService(InstanceMetaDataBuilder.class, "Proxy")).thenReturn(instanceMetaDataBuilder);
         ContextManagerBuilder contextManagerBuilder = mock(ContextManagerBuilder.class);
-        when(instanceMetaDataBuilder.getType()).thenReturn("Proxy");
         when(instanceMetaDataBuilder.build(3307, "")).thenReturn(instanceMetaData);
-        when(contextManagerBuilder.isDefault()).thenReturn(true);
-        registerSingletonService(ContextManagerBuilder.class, contextManagerBuilder);
+        when((TypedSPI) TypedSPILoader.getService(ContextManagerBuilder.class, null)).thenReturn(contextManagerBuilder);
         new BootstrapInitializer().init(createProxyConfigurationLoadResult(null), 3307);
         ArgumentCaptor<ContextManagerBuilderParameter> paramCaptor = ArgumentCaptor.forClass(ContextManagerBuilderParameter.class);
         verify(instanceMetaDataBuilder).build(3307, "");
@@ -132,12 +108,10 @@ class BootstrapInitializerTest {
         ModeConfiguration modeConfig = new ModeConfiguration("Cluster", null);
         InstanceMetaDataBuilder instanceMetaDataBuilder = mock(InstanceMetaDataBuilder.class);
         InstanceMetaData instanceMetaData = mock(InstanceMetaData.class);
-        registerSingletonService(InstanceMetaDataBuilder.class, instanceMetaDataBuilder);
+        when((TypedSPI) TypedSPILoader.getService(InstanceMetaDataBuilder.class, "Proxy")).thenReturn(instanceMetaDataBuilder);
         ContextManagerBuilder contextManagerBuilder = mock(ContextManagerBuilder.class);
-        when(instanceMetaDataBuilder.getType()).thenReturn("Proxy");
         when(instanceMetaDataBuilder.build(3307, "")).thenReturn(instanceMetaData);
-        when(contextManagerBuilder.getType()).thenReturn("Cluster");
-        registerSingletonService(ContextManagerBuilder.class, contextManagerBuilder);
+        when((TypedSPI) TypedSPILoader.getService(ContextManagerBuilder.class, "Cluster")).thenReturn(contextManagerBuilder);
         ProxyConfigurationLoadResult loadResult = createProxyConfigurationLoadResult(modeConfig);
         new BootstrapInitializer().init(loadResult, 3307);
         ArgumentCaptor<ContextManagerBuilderParameter> paramCaptor = ArgumentCaptor.forClass(ContextManagerBuilderParameter.class);
@@ -157,12 +131,10 @@ class BootstrapInitializerTest {
     void assertInitWithRepeatedBootstrap() throws SQLException {
         InstanceMetaDataBuilder instanceMetaDataBuilder = mock(InstanceMetaDataBuilder.class);
         InstanceMetaData instanceMetaData = mock(InstanceMetaData.class);
-        registerSingletonService(InstanceMetaDataBuilder.class, instanceMetaDataBuilder);
+        when((TypedSPI) TypedSPILoader.getService(InstanceMetaDataBuilder.class, "Proxy")).thenReturn(instanceMetaDataBuilder);
         ContextManagerBuilder contextManagerBuilder = mock(ContextManagerBuilder.class);
-        when(instanceMetaDataBuilder.getType()).thenReturn("Proxy");
         when(instanceMetaDataBuilder.build(3307, "")).thenReturn(instanceMetaData);
-        when(contextManagerBuilder.isDefault()).thenReturn(true);
-        registerSingletonService(ContextManagerBuilder.class, contextManagerBuilder);
+        when((TypedSPI) TypedSPILoader.getService(ContextManagerBuilder.class, null)).thenReturn(contextManagerBuilder);
         BootstrapInitializer bootstrapInitializer = new BootstrapInitializer();
         bootstrapInitializer.init(createProxyConfigurationLoadResult(null), 3307);
         BackendExecutorContext.getInstance().shutdown();
@@ -174,11 +146,10 @@ class BootstrapInitializerTest {
     @MethodSource("dataSourceCreationArguments")
     void assertInitWithDataSources(final String name, final Properties props, final boolean expectedInstanceConnectionEnabled) throws SQLException {
         InstanceMetaDataBuilder instanceMetaDataBuilder = mock(InstanceMetaDataBuilder.class);
-        registerSingletonService(InstanceMetaDataBuilder.class, instanceMetaDataBuilder);
+        when((TypedSPI) TypedSPILoader.getService(InstanceMetaDataBuilder.class, "Proxy")).thenReturn(instanceMetaDataBuilder);
         ContextManagerBuilder contextManagerBuilder = mock(ContextManagerBuilder.class);
-        when(instanceMetaDataBuilder.getType()).thenReturn("Proxy");
-        when(contextManagerBuilder.isDefault()).thenReturn(true);
-        registerSingletonService(ContextManagerBuilder.class, contextManagerBuilder);
+        when((TypedSPI) TypedSPILoader.getService(ContextManagerBuilder.class, null)).thenReturn(contextManagerBuilder);
+        when(TypedSPILoader.findService(DataSourcePoolMetaData.class, MockedDataSource.class.getName())).thenReturn(Optional.empty());
         Map<String, DataSourceConfiguration> databaseDataSources = Collections.singletonMap("foo_ds", mock(DataSourceConfiguration.class));
         Collection<RuleConfiguration> databaseRules = Collections.singleton(mock(RuleConfiguration.class));
         Collection<RuleConfiguration> globalRules = Collections.singleton(mock(RuleConfiguration.class));
@@ -218,24 +189,5 @@ class BootstrapInitializerTest {
     private ProxyConfigurationLoadResult createProxyConfigurationLoadResult(final ModeConfiguration modeConfig) {
         return new ProxyConfigurationLoadResult(modeConfig, Collections.emptyMap(), Collections.emptyList(), new Properties(),
                 Collections.singletonMap("logic_db", new ProxyDatabaseConfiguration("logic_db", Collections.emptyMap(), Collections.emptyList())));
-    }
-    
-    @SuppressWarnings("unchecked")
-    @SneakyThrows(ReflectiveOperationException.class)
-    private <T> void registerSingletonService(final Class<T> serviceClass, final T serviceInstance) {
-        MemberAccessor accessor = Plugins.getMemberAccessor();
-        Field servicesField = ShardingSphereServiceLoader.class.getDeclaredField("REGISTERED_SERVICES");
-        Map<Class<?>, Object> registeredServices = (Map<Class<?>, Object>) accessor.get(servicesField, null);
-        if (!originalRegisteredServices.containsKey(serviceClass)) {
-            originalRegisteredServices.put(serviceClass, registeredServices.get(serviceClass));
-        }
-        Class<?> registeredServiceClass = Class.forName("org.apache.shardingsphere.infra.spi.RegisteredShardingSphereSPI");
-        Constructor<?> constructor = registeredServiceClass.getDeclaredConstructor(Class.class);
-        constructor.setAccessible(true);
-        Object registeredService = constructor.newInstance(serviceClass);
-        Field services = registeredServiceClass.getDeclaredField("services");
-        services.setAccessible(true);
-        services.set(registeredService, Collections.singletonList(serviceInstance));
-        registeredServices.put(serviceClass, registeredService);
     }
 }

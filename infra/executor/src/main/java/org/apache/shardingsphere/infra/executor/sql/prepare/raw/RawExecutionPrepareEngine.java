@@ -25,9 +25,9 @@ import org.apache.shardingsphere.infra.executor.sql.execute.engine.raw.RawSQLExe
 import org.apache.shardingsphere.infra.executor.sql.prepare.AbstractExecutionPrepareEngine;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Raw execution prepare engine.
@@ -42,10 +42,18 @@ public final class RawExecutionPrepareEngine extends AbstractExecutionPrepareEng
     @Override
     protected List<ExecutionGroup<RawSQLExecutionUnit>> group(final String databaseName, final String dataSourceName, final int connectionOffset, final List<List<ExecutionUnit>> executionUnitGroups,
                                                               final ConnectionMode connectionMode) {
-        return executionUnitGroups.stream().map(each -> createExecutionGroup(each, connectionMode)).collect(Collectors.toList());
+        List<ExecutionGroup<RawSQLExecutionUnit>> result = new ArrayList<>(executionUnitGroups.size());
+        for (List<ExecutionUnit> each : executionUnitGroups) {
+            result.add(createExecutionGroup(each, connectionMode));
+        }
+        return result;
     }
     
     private ExecutionGroup<RawSQLExecutionUnit> createExecutionGroup(final List<ExecutionUnit> executionUnitGroup, final ConnectionMode connectionMode) {
-        return new ExecutionGroup<>(executionUnitGroup.stream().map(each -> new RawSQLExecutionUnit(each, connectionMode)).collect(Collectors.toList()));
+        List<RawSQLExecutionUnit> inputs = new ArrayList<>(executionUnitGroup.size());
+        for (ExecutionUnit each : executionUnitGroup) {
+            inputs.add(new RawSQLExecutionUnit(each, connectionMode));
+        }
+        return new ExecutionGroup<>(inputs);
     }
 }

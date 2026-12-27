@@ -62,13 +62,11 @@ final class SQLExecutionToolHandlerSupport {
         return createExecutionRequest(sessionId, toolArguments, schema, sql, sourceTool, false);
     }
     
-    private static SQLExecutionRequest createExecutionRequest(final String sessionId, final MCPToolArguments toolArguments, final String schema, final String sql, final String sourceTool,
+    private static SQLExecutionRequest createExecutionRequest(final String sessionId, final MCPToolArguments toolArgs, final String schema, final String sql, final String sourceTool,
                                                               final boolean readOnlyExecution) {
-        return new SQLExecutionRequest(sessionId, toolArguments.getStringArgument("database"), schema, sql,
-                resolveMaxRows(toolArguments, sourceTool), getIntegerArgument(toolArguments, sourceTool, "timeout_ms", MCPRuntimeProtectionPolicy.DEFAULT_TIMEOUT_MILLISECONDS,
-                        MCPRuntimeProtectionPolicy.DEFAULT_TIMEOUT_MILLISECONDS, MCPRuntimeProtectionPolicy.MAX_TIMEOUT_MILLISECONDS,
-                        MCPRuntimeProtectionPolicy.DEFAULT_TIMEOUT_MILLISECONDS),
-                readOnlyExecution);
+        return new SQLExecutionRequest(sessionId, toolArgs.getStringArgument("database"), schema, sql, resolveMaxRows(toolArgs, sourceTool), getIntegerArgument(toolArgs, sourceTool, "timeout_ms",
+                MCPRuntimeProtectionPolicy.DEFAULT_TIMEOUT_MILLISECONDS, MCPRuntimeProtectionPolicy.DEFAULT_TIMEOUT_MILLISECONDS, MCPRuntimeProtectionPolicy.MAX_TIMEOUT_MILLISECONDS,
+                MCPRuntimeProtectionPolicy.DEFAULT_TIMEOUT_MILLISECONDS), readOnlyExecution);
     }
     
     static SQLExecutionRequest createReadOnlyExecutionRequest(final String sessionId, final MCPToolArguments toolArguments, final String schema, final String sql, final String sourceTool) {
@@ -88,16 +86,16 @@ final class SQLExecutionToolHandlerSupport {
         return 1 == schemas.size() ? schemas.iterator().next().getName() : "";
     }
     
-    private static int resolveMaxRows(final MCPToolArguments toolArguments, final String sourceTool) {
-        int result = getIntegerArgument(toolArguments, sourceTool, "max_rows", MCPRuntimeProtectionPolicy.DEFAULT_MAX_ROWS, 0, MCPRuntimeProtectionPolicy.MAX_ROWS_LIMIT,
+    private static int resolveMaxRows(final MCPToolArguments toolArgs, final String sourceTool) {
+        int result = getIntegerArgument(toolArgs, sourceTool, "max_rows", MCPRuntimeProtectionPolicy.DEFAULT_MAX_ROWS, 0, MCPRuntimeProtectionPolicy.MAX_ROWS_LIMIT,
                 MCPRuntimeProtectionPolicy.DEFAULT_MAX_ROWS);
         return 0 == result ? MCPRuntimeProtectionPolicy.DEFAULT_MAX_ROWS : result;
     }
     
-    private static int getIntegerArgument(final MCPToolArguments toolArguments, final String sourceTool, final String argumentPath, final int defaultValue, final int minimumValue,
-                                          final int maximumValue, final int suggestedValue) {
+    private static int getIntegerArgument(final MCPToolArguments toolArgs, final String sourceTool, final String argumentPath, final int defaultValue, final int minimumValue, final int maximumValue,
+                                          final int suggestedValue) {
         try {
-            return toolArguments.getIntegerArgument(argumentPath, defaultValue, minimumValue, maximumValue);
+            return toolArgs.getIntegerArgument(argumentPath, defaultValue, minimumValue, maximumValue);
         } catch (final MCPInvalidRequestException ex) {
             throw new MCPInvalidToolArgumentException(sourceTool, sourceTool, argumentPath, minimumValue, maximumValue, suggestedValue, ex);
         }

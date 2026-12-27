@@ -92,6 +92,33 @@ public final class SchemaMetaDataLoader {
         }
     }
     
+    private Collection<String> loadTableNames(final Connection connection, final String schemaName, final Collection<String> includedTables,
+                                              final Collection<String> excludedTables) throws SQLException {
+        Collection<String> result = new LinkedHashSet<>();
+        String[] tableTypes = new String[]{TABLE_TYPE, PARTITIONED_TABLE_TYPE, VIEW_TYPE, SYSTEM_TABLE_TYPE, SYSTEM_VIEW_TYPE};
+        try (ResultSet resultSet = connection.getMetaData().getTables(connection.getCatalog(), schemaName, null, tableTypes)) {
+            while (resultSet.next()) {
+                String tableName = resultSet.getString(TABLE_NAME);
+                if (isSystemTable(tableName) || excludedTables.contains(tableName)) {
+                    continue;
+                }
+                if (!includedTables.isEmpty() && !isIncludedTable(tableName, includedTables)) {
+                    continue;
+                }
+                result.add(tableName);
+            }
+        }
+        return result;
+    }
+    
+    private boolean isSystemTable(final String table) {
+        return table.contains("$") || table.contains("/") || table.contains("##");
+    }
+    
+    private boolean isIncludedTable(final String tableName, final Collection<String> includedTables) {
+        return includedTables.contains(WILDCARD) || includedTables.contains(tableName);
+    }
+    
     /**
      * Load schema names.
      *
@@ -114,32 +141,5 @@ public final class SchemaMetaDataLoader {
             }
         }
         return result.isEmpty() ? Collections.singletonList(connection.getSchema()) : result;
-    }
-    
-    private Collection<String> loadTableNames(final Connection connection, final String schemaName, final Collection<String> includedTables,
-                                              final Collection<String> excludedTables) throws SQLException {
-        Collection<String> result = new LinkedHashSet<>();
-        String[] tableTypes = new String[]{TABLE_TYPE, PARTITIONED_TABLE_TYPE, VIEW_TYPE, SYSTEM_TABLE_TYPE, SYSTEM_VIEW_TYPE};
-        try (ResultSet resultSet = connection.getMetaData().getTables(connection.getCatalog(), schemaName, null, tableTypes)) {
-            while (resultSet.next()) {
-                String tableName = resultSet.getString(TABLE_NAME);
-                if (isSystemTable(tableName) || excludedTables.contains(tableName)) {
-                    continue;
-                }
-                if (!includedTables.isEmpty() && !isIncludedTable(tableName, includedTables)) {
-                    continue;
-                }
-                result.add(tableName);
-            }
-        }
-        return result;
-    }
-    
-    private boolean isIncludedTable(final String tableName, final Collection<String> includedTables) {
-        return includedTables.contains(WILDCARD) || includedTables.contains(tableName);
-    }
-    
-    private boolean isSystemTable(final String table) {
-        return table.contains("$") || table.contains("/") || table.contains("##");
     }
 }

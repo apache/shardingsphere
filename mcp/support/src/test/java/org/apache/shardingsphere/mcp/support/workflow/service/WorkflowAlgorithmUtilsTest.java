@@ -74,8 +74,8 @@ class WorkflowAlgorithmUtilsTest {
     
     @Test
     void assertCreatePropertiesTrimsValues() {
-        Properties actualProperties = WorkflowAlgorithmUtils.createProperties(Map.of("aes-key-value", " 123456 "));
-        assertThat(actualProperties.getProperty("aes-key-value"), is("123456"));
+        Properties actualProps = WorkflowAlgorithmUtils.createProperties(Map.of("aes-key-value", " 123456 "));
+        assertThat(actualProps.getProperty("aes-key-value"), is("123456"));
     }
     
     @Test
@@ -151,8 +151,7 @@ class WorkflowAlgorithmUtilsTest {
     @Test
     void assertAlgorithmServiceUnavailable() {
         try (MockedStatic<TypedSPILoader> mockedStatic = mockStatic(TypedSPILoader.class)) {
-            mockedStatic.when(() -> TypedSPILoader.checkService(TypedSPIFixture.class, "MISSING", new Properties()))
-                    .thenThrow(new ServiceProviderNotFoundException(TypedSPIFixture.class, "MISSING"));
+            mockedStatic.when(() -> TypedSPILoader.checkService(TypedSPIFixture.class, "MISSING", new Properties())).thenThrow(new ServiceProviderNotFoundException(TypedSPIFixture.class, "MISSING"));
             assertFalse(WorkflowAlgorithmUtils.isAlgorithmServiceAvailable(TypedSPIFixture.class, "MISSING", Map.of()));
         }
     }

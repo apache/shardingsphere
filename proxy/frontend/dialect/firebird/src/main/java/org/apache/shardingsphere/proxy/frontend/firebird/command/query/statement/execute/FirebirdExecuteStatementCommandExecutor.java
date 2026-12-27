@@ -119,7 +119,7 @@ public final class FirebirdExecuteStatementCommandExecutor implements CommandExe
         int transactionId = FirebirdTransactionIdGenerator.getInstance().resolveTransactionId(connectionSession.getConnectionId(), packet.getTransactionId());
         int paramCount = Math.min(parameterTypes.size(), params.size());
         for (int i = 0; i < paramCount; i++) {
-            if (parameterTypes.get(i) != FirebirdBinaryColumnType.BLOB) {
+            if (FirebirdBinaryColumnType.BLOB != parameterTypes.get(i)) {
                 continue;
             }
             Object paramValue = params.get(i);

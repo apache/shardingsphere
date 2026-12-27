@@ -26,6 +26,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatemen
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * MySQL statement parsing example.
+ */
 public final class MySQLParserStatementExample {
     
     private static final String DML_SELECT_SQL = "SELECT t.id, t.name, t.age FROM table1 AS t ORDER BY t.id DESC;";
@@ -51,6 +54,11 @@ public final class MySQLParserStatementExample {
     }
     
     // CHECKSTYLE:OFF
+    /**
+     * Parse sample MySQL statements.
+     *
+     * @param args command line arguments
+     */
     public static void main(final String[] args) {
         // CHECKSTYLE:ON
         MYSQL_PARSER_STATEMENT_LIST.forEach(each -> {

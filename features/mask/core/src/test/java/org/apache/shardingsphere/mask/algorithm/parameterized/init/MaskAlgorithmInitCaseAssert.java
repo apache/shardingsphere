@@ -22,6 +22,9 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.Properties;
 
+/**
+ * Assertions for mask algorithm initialization.
+ */
 @RequiredArgsConstructor
 @Getter
 public final class MaskAlgorithmInitCaseAssert {

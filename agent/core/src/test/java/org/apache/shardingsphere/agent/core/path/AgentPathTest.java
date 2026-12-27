@@ -52,6 +52,19 @@ class AgentPathTest {
         }
     }
     
+    private Path createAgentJar(final Path jarPath) throws IOException {
+        try (InputStream inputStream = AgentPath.class.getResourceAsStream("/" + AGENT_PATH_RESOURCE)) {
+            assertNotNull(inputStream);
+            byte[] expectedBytes = ByteStreams.toByteArray(inputStream);
+            try (JarOutputStream jarOutputStream = new JarOutputStream(Files.newOutputStream(jarPath))) {
+                jarOutputStream.putNextEntry(new JarEntry(AGENT_PATH_RESOURCE));
+                jarOutputStream.write(expectedBytes);
+                jarOutputStream.closeEntry();
+            }
+        }
+        return jarPath;
+    }
+    
     @Test
     void assertGetRootPathWhenJarMissing() throws IOException {
         URL resourceUrl = new URL("jar:file:/non-existent/path/agent-path.jar!/org/apache/shardingsphere/agent/core/path/AgentPath.class");
@@ -65,19 +78,6 @@ class AgentPathTest {
         IllegalStateException ex = assertThrows(IllegalStateException.class, () -> AgentPath.getRootPath(new SingleResourceClassLoader(resourceUrl)));
         assertThat(ex.getMessage(), is(String.format("Can not locate agent jar file by URL `%s`.", resourceUrl)));
         assertThat(ex.getCause(), isA(URISyntaxException.class));
-    }
-    
-    private Path createAgentJar(final Path jarPath) throws IOException {
-        try (InputStream inputStream = AgentPath.class.getResourceAsStream("/" + AGENT_PATH_RESOURCE)) {
-            assertNotNull(inputStream);
-            byte[] expectedBytes = ByteStreams.toByteArray(inputStream);
-            try (JarOutputStream jarOutputStream = new JarOutputStream(Files.newOutputStream(jarPath))) {
-                jarOutputStream.putNextEntry(new JarEntry(AGENT_PATH_RESOURCE));
-                jarOutputStream.write(expectedBytes);
-                jarOutputStream.closeEntry();
-            }
-        }
-        return jarPath;
     }
     
     private static final class SingleResourceClassLoader extends ClassLoader {

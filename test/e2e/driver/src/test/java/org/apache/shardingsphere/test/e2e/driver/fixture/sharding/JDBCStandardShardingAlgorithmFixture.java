@@ -24,6 +24,9 @@ import org.apache.shardingsphere.sharding.api.sharding.standard.StandardSharding
 import java.util.Collection;
 import java.util.HashSet;
 
+/**
+ * JDBC standard sharding algorithm fixture.
+ */
 public final class JDBCStandardShardingAlgorithmFixture implements StandardShardingAlgorithm<Integer> {
     
     @Override
@@ -40,13 +43,17 @@ public final class JDBCStandardShardingAlgorithmFixture implements StandardShard
     public Collection<String> doSharding(final Collection<String> availableTargetNames, final RangeShardingValue<Integer> shardingValue) {
         Collection<String> result = new HashSet<>(2, 1F);
         for (int i = shardingValue.getValueRange().lowerEndpoint(); i <= shardingValue.getValueRange().upperEndpoint(); i++) {
-            for (String each : availableTargetNames) {
-                if (each.endsWith(String.valueOf(i % 2))) {
-                    result.add(each);
-                }
-            }
+            addMatchingTargets(result, availableTargetNames, i);
         }
         return result;
+    }
+    
+    private void addMatchingTargets(final Collection<String> targetNames, final Collection<String> availableTargetNames, final int value) {
+        for (String each : availableTargetNames) {
+            if (each.endsWith(String.valueOf(value % 2))) {
+                targetNames.add(each);
+            }
+        }
     }
     
     @Override

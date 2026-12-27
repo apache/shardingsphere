@@ -43,6 +43,13 @@ public enum YamlExampleConfigurationSupportedValue {
     
     private final Set<String> supportedValues;
     
+    /**
+     * Find the supported value for a configuration item.
+     *
+     * @param configItem configuration item
+     * @return supported value
+     * @throws IllegalArgumentException if the configuration item is unsupported
+     */
     public static YamlExampleConfigurationSupportedValue of(String configItem) {
         for (YamlExampleConfigurationSupportedValue each : values()) {
             if (each.getConfigItem().equals(configItem)) {

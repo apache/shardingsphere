@@ -61,13 +61,7 @@ public final class ShardingCartesianRouteEngine implements ShardingRouteEngine {
         Collection<String> intersectionDataSources = getIntersectionDataSources();
         Map<String, Set<String>> result = new HashMap<>(routeContexts.size(), 1F);
         for (RouteContext each : routeContexts) {
-            for (Entry<String, Set<String>> entry : each.getDataSourceLogicTablesMap(intersectionDataSources).entrySet()) {
-                if (result.containsKey(entry.getKey())) {
-                    result.get(entry.getKey()).addAll(entry.getValue());
-                } else {
-                    result.put(entry.getKey(), entry.getValue());
-                }
-            }
+            mergeLogicTables(each.getDataSourceLogicTablesMap(intersectionDataSources), result);
         }
         return result;
     }
@@ -87,6 +81,16 @@ public final class ShardingCartesianRouteEngine implements ShardingRouteEngine {
         return result;
     }
     
+    private void mergeLogicTables(final Map<String, Set<String>> logicTables, final Map<String, Set<String>> mergedTables) {
+        for (Entry<String, Set<String>> entry : logicTables.entrySet()) {
+            if (mergedTables.containsKey(entry.getKey())) {
+                mergedTables.get(entry.getKey()).addAll(entry.getValue());
+            } else {
+                mergedTables.put(entry.getKey(), entry.getValue());
+            }
+        }
+    }
+    
     private List<Set<String>> getActualTableGroups(final String dataSourceName, final Set<String> logicTables) {
         List<Set<String>> result = new ArrayList<>(logicTables.size());
         for (RouteContext each : routeContexts) {
@@ -98,11 +102,15 @@ public final class ShardingCartesianRouteEngine implements ShardingRouteEngine {
     private List<Set<RouteMapper>> toRoutingTableGroups(final String dataSource, final List<Set<String>> actualTableGroups) {
         List<Set<RouteMapper>> result = new ArrayList<>(actualTableGroups.size());
         for (Set<String> each : actualTableGroups) {
-            Set<RouteMapper> routingTableGroup = new LinkedHashSet<>(each.size(), 1F);
-            for (String actualTable : each) {
-                routingTableGroup.add(findRoutingTable(dataSource, actualTable));
-            }
-            result.add(routingTableGroup);
+            result.add(toRoutingTableGroup(dataSource, each));
+        }
+        return result;
+    }
+    
+    private Set<RouteMapper> toRoutingTableGroup(final String dataSource, final Collection<String> actualTables) {
+        Set<RouteMapper> result = new LinkedHashSet<>(actualTables.size(), 1F);
+        for (String each : actualTables) {
+            result.add(findRoutingTable(dataSource, each));
         }
         return result;
     }

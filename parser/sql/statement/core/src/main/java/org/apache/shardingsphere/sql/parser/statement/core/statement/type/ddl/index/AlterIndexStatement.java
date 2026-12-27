@@ -81,7 +81,7 @@ public final class AlterIndexStatement extends DDLStatement {
         return Optional.ofNullable(simpleTable);
     }
     
-    private class AlterIndexIndexSQLStatementAttribute implements IndexSQLStatementAttribute {
+    private final class AlterIndexIndexSQLStatementAttribute implements IndexSQLStatementAttribute {
         
         @Override
         public Collection<IndexSegment> getIndexes() {

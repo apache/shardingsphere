@@ -236,11 +236,8 @@ public final class ProjectionAssert {
     }
     
     private static void assertExpressionProjection(final SQLCaseAssertContext assertContext, final ExpressionProjectionSegment actual, final ExpectedExpressionProjection expected) {
-        assertThat(assertContext.getText("Expression projection alias assertion error: "),
-                actual.getAliasName().orElse(null), is(expected.getAlias()));
-        String expectedText = SQLCaseType.LITERAL == assertContext.getCaseType() && null != expected.getLiteralText()
-                ? expected.getLiteralText()
-                : expected.getText();
+        assertThat(assertContext.getText("Expression projection alias assertion error: "), actual.getAliasName().orElse(null), is(expected.getAlias()));
+        String expectedText = SQLCaseType.LITERAL == assertContext.getCaseType() && null != expected.getLiteralText() ? expected.getLiteralText() : expected.getText();
         assertThat(assertContext.getText("Expression projection text assertion error: "), actual.getText(), is(expectedText));
         if (null != expected.getExpr()) {
             ExpressionAssert.assertExpression(assertContext, actual.getExpr(), expected.getExpr());

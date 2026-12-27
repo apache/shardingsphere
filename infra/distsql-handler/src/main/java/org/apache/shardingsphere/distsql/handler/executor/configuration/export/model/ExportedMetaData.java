@@ -27,7 +27,7 @@ import java.util.Map;
  */
 @Getter
 @Setter
-public class ExportedMetaData {
+public final class ExportedMetaData {
     
     private Map<String, String> databases;
     

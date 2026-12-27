@@ -150,35 +150,35 @@ final class SQLStatementTreeWalker {
     
     private void walkSelect(final SelectStatement sqlStatement) {
         walkProjections(sqlStatement.getProjections());
-        sqlStatement.getWhere().ifPresent(each -> walkExpression(each.getExpr()));
-        sqlStatement.getHaving().ifPresent(each -> walkExpression(each.getExpr()));
-        sqlStatement.getGroupBy().ifPresent(each -> walkOrderByItems(each.getGroupByItems()));
-        sqlStatement.getOrderBy().ifPresent(each -> walkOrderByItems(each.getOrderByItems()));
+        sqlStatement.getWhere().ifPresent(optional -> walkExpression(optional.getExpr()));
+        sqlStatement.getHaving().ifPresent(optional -> walkExpression(optional.getExpr()));
+        sqlStatement.getGroupBy().ifPresent(optional -> walkOrderByItems(optional.getGroupByItems()));
+        sqlStatement.getOrderBy().ifPresent(optional -> walkOrderByItems(optional.getOrderByItems()));
         sqlStatement.getFrom().ifPresent(this::walkTable);
-        sqlStatement.getHierarchicalQuery().ifPresent(each -> {
-            walkExpression(each.getStartWith());
-            walkExpression(each.getConnectBy());
+        sqlStatement.getHierarchicalQuery().ifPresent(optional -> {
+            walkExpression(optional.getStartWith());
+            walkExpression(optional.getConnectBy());
         });
         sqlStatement.getCombine().ifPresent(this::walkCombine);
         sqlStatement.getWith().ifPresent(this::walkWith);
         sqlStatement.getLimit().ifPresent(this::walkLimit);
-        sqlStatement.getWindow().ifPresent(each -> each.getItemSegments().forEach(this::walkWindow));
+        sqlStatement.getWindow().ifPresent(optional -> optional.getItemSegments().forEach(this::walkWindow));
         sqlStatement.getModel().ifPresent(this::walkModel);
         sqlStatement.getTransformSegments().forEach(this::walkExpression);
     }
     
     private void walkInsert(final InsertStatement sqlStatement) {
-        sqlStatement.getInsertSelect().ifPresent(each -> walk(each.getSelect()));
-        sqlStatement.getSetAssignment().ifPresent(each -> each.getAssignments().forEach(assignment -> walkExpression(assignment.getValue())));
-        sqlStatement.getOnDuplicateKeyColumns().ifPresent(each -> each.getColumns().forEach(assignment -> walkExpression(assignment.getValue())));
+        sqlStatement.getInsertSelect().ifPresent(optional -> walk(optional.getSelect()));
+        sqlStatement.getSetAssignment().ifPresent(optional -> optional.getAssignments().forEach(assignment -> walkExpression(assignment.getValue())));
+        sqlStatement.getOnDuplicateKeyColumns().ifPresent(optional -> optional.getColumns().forEach(assignment -> walkExpression(assignment.getValue())));
         sqlStatement.getValues().forEach(each -> each.getValues().forEach(this::walkExpression));
-        sqlStatement.getWhere().ifPresent(each -> walkExpression(each.getExpr()));
-        sqlStatement.getExec().ifPresent(each -> each.getExpressionSegments().forEach(this::walkExpression));
+        sqlStatement.getWhere().ifPresent(optional -> walkExpression(optional.getExpr()));
+        sqlStatement.getExec().ifPresent(optional -> optional.getExpressionSegments().forEach(this::walkExpression));
         sqlStatement.getRowSetFunction().ifPresent(this::walkExpression);
-        sqlStatement.getMultiTableInsertInto().ifPresent(each -> each.getInsertStatements().forEach(this::walk));
+        sqlStatement.getMultiTableInsertInto().ifPresent(optional -> optional.getInsertStatements().forEach(this::walk));
         sqlStatement.getMultiTableConditionalInto().ifPresent(this::walkMultiTableConditionalInto);
         sqlStatement.getWith().ifPresent(this::walkWith);
-        sqlStatement.getReturning().ifPresent(each -> walkProjections(each.getProjections()));
+        sqlStatement.getReturning().ifPresent(optional -> walkProjections(optional.getProjections()));
         sqlStatement.getOutput().ifPresent(this::walkOutput);
     }
     
@@ -187,29 +187,29 @@ final class SQLStatementTreeWalker {
             walkExpression(each.getWhenSegment());
             each.getThenSegment().getInsertStatements().forEach(this::walk);
         }
-        segment.getElseSegment().ifPresent(each -> each.getInsertStatements().forEach(this::walk));
+        segment.getElseSegment().ifPresent(optional -> optional.getInsertStatements().forEach(this::walk));
     }
     
     private void walkUpdate(final UpdateStatement sqlStatement) {
         walkTable(sqlStatement.getTable());
-        sqlStatement.getAssignment().ifPresent(each -> each.getAssignments().forEach(assignment -> walkExpression(assignment.getValue())));
-        sqlStatement.getWhere().ifPresent(each -> walkExpression(each.getExpr()));
-        sqlStatement.getDeleteWhere().ifPresent(each -> walkExpression(each.getExpr()));
-        sqlStatement.getOrderBy().ifPresent(each -> walkOrderByItems(each.getOrderByItems()));
+        sqlStatement.getAssignment().ifPresent(optional -> optional.getAssignments().forEach(assignment -> walkExpression(assignment.getValue())));
+        sqlStatement.getWhere().ifPresent(optional -> walkExpression(optional.getExpr()));
+        sqlStatement.getDeleteWhere().ifPresent(optional -> walkExpression(optional.getExpr()));
+        sqlStatement.getOrderBy().ifPresent(optional -> walkOrderByItems(optional.getOrderByItems()));
         sqlStatement.getLimit().ifPresent(this::walkLimit);
         sqlStatement.getFrom().ifPresent(this::walkTable);
         sqlStatement.getWith().ifPresent(this::walkWith);
-        sqlStatement.getReturning().ifPresent(each -> walkProjections(each.getProjections()));
+        sqlStatement.getReturning().ifPresent(optional -> walkProjections(optional.getProjections()));
         sqlStatement.getOutput().ifPresent(this::walkOutput);
     }
     
     private void walkDelete(final DeleteStatement sqlStatement) {
         walkTable(sqlStatement.getTable());
-        sqlStatement.getWhere().ifPresent(each -> walkExpression(each.getExpr()));
-        sqlStatement.getOrderBy().ifPresent(each -> walkOrderByItems(each.getOrderByItems()));
+        sqlStatement.getWhere().ifPresent(optional -> walkExpression(optional.getExpr()));
+        sqlStatement.getOrderBy().ifPresent(optional -> walkOrderByItems(optional.getOrderByItems()));
         sqlStatement.getLimit().ifPresent(this::walkLimit);
         sqlStatement.getWith().ifPresent(this::walkWith);
-        sqlStatement.getReturning().ifPresent(each -> walkProjections(each.getProjections()));
+        sqlStatement.getReturning().ifPresent(optional -> walkProjections(optional.getProjections()));
         sqlStatement.getOutput().ifPresent(this::walkOutput);
     }
     

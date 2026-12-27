@@ -136,7 +136,7 @@ public final class MySQLDateBinaryProtocolValue implements MySQLBinaryProtocolVa
     }
     
     @RequiredArgsConstructor
-    private static class DateTimeValues {
+    private static final class DateTimeValues {
         
         private final int year;
         

@@ -33,6 +33,8 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subq
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
 
 import java.util.Collection;
+import java.util.Iterator;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -71,10 +73,28 @@ public final class ShardingInsertSupportedChecker implements SupportedSQLChecker
     }
     
     private boolean isContainsKeyGenerateColumn(final ShardingRule shardingRule, final Collection<ColumnSegment> columns, final String tableName) {
-        return columns.isEmpty() || columns.stream().anyMatch(each -> shardingRule.isGenerateKeyColumn(each.getIdentifier().getValue(), tableName));
+        if (columns.isEmpty()) {
+            return true;
+        }
+        for (ColumnSegment each : columns) {
+            if (shardingRule.isGenerateKeyColumn(each.getIdentifier().getValue(), tableName)) {
+                return true;
+            }
+        }
+        return false;
     }
     
     private boolean isAllSameTables(final Collection<String> tableNames) {
-        return 1L == tableNames.stream().distinct().count();
+        Iterator<String> iterator = tableNames.iterator();
+        if (!iterator.hasNext()) {
+            return false;
+        }
+        String firstTableName = iterator.next();
+        while (iterator.hasNext()) {
+            if (!Objects.equals(firstTableName, iterator.next())) {
+                return false;
+            }
+        }
+        return true;
     }
 }

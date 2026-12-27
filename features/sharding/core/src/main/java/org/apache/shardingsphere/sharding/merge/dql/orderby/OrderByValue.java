@@ -64,8 +64,8 @@ public final class OrderByValue implements Comparable<OrderByValue> {
     
     private List<Boolean> getOrderValuesCaseSensitive(final ShardingSphereSchema schema) throws SQLException {
         List<Boolean> result = new ArrayList<>(orderByItems.size());
-        for (OrderByItem eachOrderByItem : orderByItems) {
-            result.add(getOrderValuesCaseSensitiveFromTables(schema, eachOrderByItem));
+        for (OrderByItem each : orderByItems) {
+            result.add(getOrderValuesCaseSensitiveFromTables(schema, each));
         }
         return result;
     }

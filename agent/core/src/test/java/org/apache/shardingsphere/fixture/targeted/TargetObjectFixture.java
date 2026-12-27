@@ -19,6 +19,9 @@ package org.apache.shardingsphere.fixture.targeted;
 
 import java.util.List;
 
+/**
+ * Target object fixture.
+ */
 public final class TargetObjectFixture {
     
     public TargetObjectFixture(final List<String> queue) {

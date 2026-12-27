@@ -236,17 +236,17 @@ class RALE2EIT implements SQLE2EIT {
     }
     
     private Map<String, Map<String, Object>> getDataSourceConfigurations(final AssertionTestParameter testParam) throws IOException {
-        File configurationFile = new File(new ScenarioCommonPath(testParam.getScenario()).getRuleConfigurationFile(testParam.getDatabaseType()));
-        return YamlEngine.unmarshal(configurationFile, YamlRootConfiguration.class).getDataSources();
+        File configFile = new File(new ScenarioCommonPath(testParam.getScenario()).getRuleConfigurationFile(testParam.getDatabaseType()));
+        return YamlEngine.unmarshal(configFile, YamlRootConfiguration.class).getDataSources();
     }
     
     private ObjectNode getExpectedStorageUnitAttributes(final String attributes, final Map<String, Object> dataSource) {
         ObjectNode result = JsonEngine.unmarshal(attributes, ObjectNode.class);
-        ObjectNode queryProperties = result.putObject("queryProperties");
+        ObjectNode queryProps = result.putObject("queryProperties");
         URI uri = URI.create(dataSource.get("url").toString().substring("jdbc:".length()));
         for (String each : Splitter.on('&').split(uri.getQuery())) {
             List<String> property = Splitter.on('=').limit(2).splitToList(each);
-            queryProperties.put(property.get(0), property.get(1));
+            queryProps.put(property.get(0), property.get(1));
         }
         return result;
     }

@@ -69,9 +69,13 @@ public final class WorkflowGuidanceResourceHintProvider {
     private void addResources(final Collection<Map<String, Object>> resourcesToRead, final Collection<?> uriTemplates, final WorkflowRequest request) {
         for (Object each : uriTemplates) {
             String uriTemplate = String.valueOf(each);
-            findResourceDescriptor(uriTemplate).ifPresent(resourceDescriptor -> createConcreteResourceUri(uriTemplate, request)
-                    .ifPresent(uri -> addResourceHint(resourcesToRead, uri, MCPDescriptorCatalogIndex.resolveResourceKind(uriTemplate), resolveDescriptorResourceAction(resourceDescriptor),
-                            resourceDescriptor.getDescription())));
+            Optional<MCPResourceDescriptor> descriptor = findResourceDescriptor(uriTemplate);
+            if (descriptor.isEmpty()) {
+                continue;
+            }
+            MCPResourceDescriptor resource = descriptor.get();
+            createConcreteResourceUri(uriTemplate, request).ifPresent(optional -> addResourceHint(resourcesToRead, optional, MCPDescriptorCatalogIndex.resolveResourceKind(uriTemplate),
+                    resolveDescriptorResourceAction(resource), resource.getDescription()));
         }
     }
     

@@ -31,6 +31,9 @@ import java.util.LinkedList;
 import java.util.Map;
 import java.util.Properties;
 
+/**
+ * Push down metadata manager persist service fixture.
+ */
 @Getter
 public final class PushDownMetaDataManagerPersistServiceFixture implements MetaDataManagerPersistService {
     

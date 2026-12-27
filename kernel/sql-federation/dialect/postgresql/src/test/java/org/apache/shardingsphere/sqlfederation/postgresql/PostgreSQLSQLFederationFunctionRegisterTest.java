@@ -52,8 +52,8 @@ class PostgreSQLSQLFederationFunctionRegisterTest {
     void assertNoRegistrationWhenNotPgCatalog() {
         SchemaPlus schemaPlus = Frameworks.createRootSchema(true);
         register.registerFunction(schemaPlus, "public");
-        assertThat(schemaPlus.getFunctions("pg_table_is_visible").size(), is(0));
-        assertThat(schemaPlus.getFunctions("pg_get_userbyid").size(), is(0));
+        assertTrue(schemaPlus.getFunctions("pg_table_is_visible").isEmpty());
+        assertTrue(schemaPlus.getFunctions("pg_get_userbyid").isEmpty());
     }
     
     private void assertFunction(final Collection<Function> functions, final String expectedMethod) {

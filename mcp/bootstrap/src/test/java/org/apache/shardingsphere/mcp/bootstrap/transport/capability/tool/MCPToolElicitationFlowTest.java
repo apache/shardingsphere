@@ -75,8 +75,7 @@ class MCPToolElicitationFlowTest extends AbstractMCPToolSpecificationFactoryTest
             mockedToolDefinitionRegistry.when(() -> ToolDefinitionRegistry.dispatch(any(MCPFeatureRuntimeRequestContext.class), eq(toolDefinition), any()))
                     .thenReturn(new MCPMapPayload(createClarifyingPayload()))
                     .thenThrow(new DatabaseCapabilityNotFoundException());
-            McpSyncServerExchange exchange = createElicitationExchange(new McpSchema.ElicitResult(McpSchema.ElicitResult.Action.ACCEPT,
-                    Map.of("field_1", "foo_display", "field_2", true)));
+            McpSyncServerExchange exchange = createElicitationExchange(new McpSchema.ElicitResult(McpSchema.ElicitResult.Action.ACCEPT, Map.of("field_1", "foo_display", "field_2", true)));
             CallToolResult actual = callTool(createToolSpecification(MCPTransportType.STDIO), exchange, toolName, Map.of());
             assertTrue(actual.isError());
             assertNull(actual.structuredContent());
@@ -137,8 +136,7 @@ class MCPToolElicitationFlowTest extends AbstractMCPToolSpecificationFactoryTest
     void assertCreateToolSpecificationsFallbackWithUrlModeForSensitiveQuestion() {
         try (MockedStatic<ToolDefinitionRegistry> mockedToolDefinitionRegistry = mockStatic(ToolDefinitionRegistry.class)) {
             String toolName = "database_gateway_plan_encrypt_rule";
-            MCPSuccessPayload response = new MCPMapPayload(createClarifyingPayload(
-                    createClarifyingQuestion("primary_algorithm_properties.access-token", "string", true, "Provide access token.")));
+            MCPSuccessPayload response = new MCPMapPayload(createClarifyingPayload(createClarifyingQuestion("primary_algorithm_properties.access-token", "string", true, "Provide access token.")));
             MCPToolDefinition toolDefinition = mockSupportedTool(mockedToolDefinitionRegistry, createPlanningToolDescriptor(toolName));
             mockToolDispatch(mockedToolDefinitionRegistry, toolDefinition, Map.of(), response);
             McpSyncServerExchange exchange = createElicitationExchange(new McpSchema.ElicitResult(McpSchema.ElicitResult.Action.ACCEPT, Map.of()), createFormAndUrlClientCapabilities());
@@ -225,8 +223,7 @@ class MCPToolElicitationFlowTest extends AbstractMCPToolSpecificationFactoryTest
         }
     }
     
-    private void assertCreateToolSpecificationsSkipUnsafeElicitationWithPayload(final Map<String, Object> expectedPayload, final String expectedReason,
-                                                                                final String expectedInteraction) {
+    private void assertCreateToolSpecificationsSkipUnsafeElicitationWithPayload(final Map<String, Object> expectedPayload, final String expectedReason, final String expectedInteraction) {
         try (MockedStatic<ToolDefinitionRegistry> mockedToolDefinitionRegistry = mockStatic(ToolDefinitionRegistry.class)) {
             String toolName = "database_gateway_plan_encrypt_rule";
             MCPSuccessPayload response = new MCPMapPayload(expectedPayload);
@@ -329,8 +326,7 @@ class MCPToolElicitationFlowTest extends AbstractMCPToolSpecificationFactoryTest
     
     @Test
     void assertCreateToolSpecificationsFallbackWhenElicitedContentViolatesAllowedValues() {
-        Map<String, Object> expectedPayload = createClarifyingPayload(createClarifyingQuestion(
-                "custom_properties.display-name", "string", false, "Provide display name.", List.of("foo_display")));
+        Map<String, Object> expectedPayload = createClarifyingPayload(createClarifyingQuestion("custom_properties.display-name", "string", false, "Provide display name.", List.of("foo_display")));
         assertCreateToolSpecificationsFallbackWhenElicitedContentInvalid(expectedPayload, Map.of("field_1", "bar_display"));
     }
     
@@ -354,9 +350,7 @@ class MCPToolElicitationFlowTest extends AbstractMCPToolSpecificationFactoryTest
     
     @Test
     void assertCreateToolSpecificationsFallbackWhenElicitationExpires() {
-        try (
-                MockedStatic<ToolDefinitionRegistry> mockedToolDefinitionRegistry = mockStatic(ToolDefinitionRegistry.class);
-                MockedStatic<Clock> mockedClock = mockStatic(Clock.class)) {
+        try (MockedStatic<ToolDefinitionRegistry> mockedToolDefinitionRegistry = mockStatic(ToolDefinitionRegistry.class); MockedStatic<Clock> mockedClock = mockStatic(Clock.class)) {
             MutableClock clock = new MutableClock();
             mockedClock.when(Clock::systemUTC).thenReturn(clock);
             MCPSuccessPayload response = new MCPMapPayload(createClarifyingPayload());

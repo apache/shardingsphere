@@ -44,7 +44,7 @@ public final class AlterShardingKeyGeneratorExecutor implements DatabaseRuleAlte
     @Override
     public void checkBeforeUpdate(final AlterShardingKeyGeneratorStatement sqlStatement) {
         TypedSPILoader.checkService(KeyGenerateAlgorithm.class, sqlStatement.getAlgorithmSegment().getName(), sqlStatement.getAlgorithmSegment().getProps());
-        ShardingSpherePreconditions.checkState(rule.getConfiguration().getKeyGenerators().containsKey(sqlStatement.getName()),
+        ShardingSpherePreconditions.checkContainsKey(rule.getConfiguration().getKeyGenerators(), sqlStatement.getName(),
                 () -> new MissingRequiredRuleException("sharding key generator", database.getName(), sqlStatement.getName()));
     }
     

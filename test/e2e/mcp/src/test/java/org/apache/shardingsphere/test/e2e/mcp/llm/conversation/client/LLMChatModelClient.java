@@ -87,8 +87,7 @@ public final class LLMChatModelClient {
      */
     public LLMChatCompletion complete(final List<LLMChatMessage> messages, final List<Map<String, Object>> tools,
                                       final String toolChoice, final Map<String, Object> responseFormat) throws IOException, InterruptedException {
-        HttpResponse<String> response = sendCompletionRequest(
-                createCompletionRequestPayload(messages, tools, toolChoice, responseFormat, COMPLETION_MAX_TOKENS), config.getRequestTimeoutSeconds());
+        HttpResponse<String> response = sendCompletionRequest(createCompletionRequestPayload(messages, tools, toolChoice, responseFormat, COMPLETION_MAX_TOKENS), config.getRequestTimeoutSeconds());
         if (200 != response.statusCode()) {
             throw new IllegalStateException(String.format("Model completion request failed with status %d%s.", response.statusCode(), createErrorCodeSuffix(response.body())));
         }
@@ -120,6 +119,27 @@ public final class LLMChatModelClient {
             requestPayload.put("response_format", responseFormat);
         }
         return requestPayload;
+    }
+    
+    private List<Map<String, Object>> createMessages(final List<LLMChatMessage> messages) {
+        List<Map<String, Object>> result = new LinkedList<>();
+        for (LLMChatMessage each : messages) {
+            Map<String, Object> message = new LinkedHashMap<>(8, 1F);
+            message.put("role", each.getRole());
+            if (!each.getToolCallId().isEmpty()) {
+                message.put("tool_call_id", each.getToolCallId());
+            }
+            if (!each.getContent().isEmpty()) {
+                message.put("content", each.getContent());
+            } else if (each.getToolCalls().isEmpty()) {
+                message.put("content", "");
+            }
+            if (!each.getToolCalls().isEmpty()) {
+                message.put("tool_calls", createToolCalls(each.getToolCalls()));
+            }
+            result.add(message);
+        }
+        return result;
     }
     
     private HttpResponse<String> sendCompletionRequest(final Map<String, Object> requestPayload, final int timeoutSeconds) throws IOException, InterruptedException {
@@ -173,27 +193,6 @@ public final class LLMChatModelClient {
                                 "required", List.of("uri")))));
     }
     
-    private List<Map<String, Object>> createMessages(final List<LLMChatMessage> messages) {
-        List<Map<String, Object>> result = new LinkedList<>();
-        for (LLMChatMessage each : messages) {
-            Map<String, Object> message = new LinkedHashMap<>(8, 1F);
-            message.put("role", each.getRole());
-            if (!each.getToolCallId().isEmpty()) {
-                message.put("tool_call_id", each.getToolCallId());
-            }
-            if (!each.getContent().isEmpty()) {
-                message.put("content", each.getContent());
-            } else if (each.getToolCalls().isEmpty()) {
-                message.put("content", "");
-            }
-            if (!each.getToolCalls().isEmpty()) {
-                message.put("tool_calls", createToolCalls(each.getToolCalls()));
-            }
-            result.add(message);
-        }
-        return result;
-    }
-    
     private List<Map<String, Object>> createToolCalls(final List<LLMToolCall> toolCalls) {
         return toolCalls.stream().map(each -> Map.of("id", each.getId(), "type", "function", "function", Map.of("name", each.getName(), "arguments", each.getArgumentsJson()))).toList();
     }
@@ -202,8 +201,7 @@ public final class LLMChatModelClient {
         List<LLMToolCall> result = new LinkedList<>();
         for (Map<String, Object> each : castToList(rawValue)) {
             Map<String, Object> function = castToMap(each.get("function"));
-            result.add(new LLMToolCall(
-                    Objects.toString(each.get("id"), "").trim(), Objects.toString(function.get("name"), "").trim(), Objects.toString(function.get("arguments"), "").trim()));
+            result.add(new LLMToolCall(Objects.toString(each.get("id"), "").trim(), Objects.toString(function.get("name"), "").trim(), Objects.toString(function.get("arguments"), "").trim()));
         }
         return result;
     }

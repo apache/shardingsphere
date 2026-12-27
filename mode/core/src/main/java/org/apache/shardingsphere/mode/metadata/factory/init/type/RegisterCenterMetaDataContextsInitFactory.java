@@ -77,9 +77,7 @@ public final class RegisterCenterMetaDataContextsInitFactory extends MetaDataCon
     }
     
     private Collection<String> getDatabaseNames(final Map<String, DatabaseConfiguration> databaseConfigs) {
-        return instanceContext.getInstance().getMetaData() instanceof JDBCInstanceMetaData
-                ? databaseConfigs.keySet()
-                : persistFacade.getDatabaseMetaDataFacade().getDatabase().loadAllDatabaseNames();
+        return instanceContext.getInstance().getMetaData() instanceof JDBCInstanceMetaData ? databaseConfigs.keySet() : persistFacade.getDatabaseMetaDataFacade().getDatabase().loadAllDatabaseNames();
     }
     
     private Map<String, DatabaseConfiguration> createEffectiveDatabaseConfigurations(final Collection<String> databaseNames, final Map<String, DatabaseConfiguration> databaseConfigs,
@@ -87,8 +85,7 @@ public final class RegisterCenterMetaDataContextsInitFactory extends MetaDataCon
         return databaseNames.stream().collect(Collectors.toMap(each -> each, each -> createEffectiveDatabaseConfiguration(each, databaseConfigs, isInstanceConnectionEnabled)));
     }
     
-    private DatabaseConfiguration createEffectiveDatabaseConfiguration(final String databaseName, final Map<String, DatabaseConfiguration> databaseConfigs,
-                                                                       final boolean isInstanceConnectionEnabled) {
+    private DatabaseConfiguration createEffectiveDatabaseConfiguration(final String databaseName, final Map<String, DatabaseConfiguration> databaseConfigs, final boolean isInstanceConnectionEnabled) {
         closeGeneratedDataSources(databaseName, databaseConfigs);
         Map<String, DataSourceConfiguration> dataSources = persistFacade.loadDataSourceConfigurations(databaseName);
         Collection<RuleConfiguration> databaseRuleConfigs = persistFacade.getDatabaseRuleService().load(databaseName);
@@ -103,10 +100,10 @@ public final class RegisterCenterMetaDataContextsInitFactory extends MetaDataCon
     
     private Map<String, Collection<ShardingSphereSchema>> loadSchemas(final Collection<String> databaseNames, final DatabaseType protocolType) {
         Map<String, Collection<ShardingSphereSchema>> result = new HashMap<>(databaseNames.size());
-        for (String dbName : databaseNames) {
-            Collection<ShardingSphereSchema> schemas = persistFacade.getDatabaseMetaDataFacade().getSchema().load(dbName, protocolType);
+        for (String each : databaseNames) {
+            Collection<ShardingSphereSchema> schemas = persistFacade.getDatabaseMetaDataFacade().getSchema().load(each, protocolType);
             if (null != schemas) {
-                result.put(dbName, schemas);
+                result.put(each, schemas);
             }
         }
         return result;

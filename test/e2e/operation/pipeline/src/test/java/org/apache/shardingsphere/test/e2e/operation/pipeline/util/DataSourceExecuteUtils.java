@@ -41,9 +41,7 @@ public final class DataSourceExecuteUtils {
      * @throws SQLException SQL exception
      */
     public static void execute(final DataSource dataSource, final String sql) throws SQLException {
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             statement.execute(sql);
         }
     }
@@ -80,10 +78,7 @@ public final class DataSourceExecuteUtils {
             int batchSize = 1000;
             int count = 0;
             for (Object[] each : paramsList) {
-                for (int i = 0; i < each.length; i++) {
-                    preparedStatement.setObject(i + 1, each[i]);
-                }
-                preparedStatement.addBatch();
+                addBatch(preparedStatement, each);
                 ++count;
                 if (0 == count % batchSize) {
                     preparedStatement.executeBatch();
@@ -93,5 +88,12 @@ public final class DataSourceExecuteUtils {
                 preparedStatement.executeBatch();
             }
         }
+    }
+    
+    private static void addBatch(final PreparedStatement preparedStatement, final Object[] params) throws SQLException {
+        for (int i = 0; i < params.length; i++) {
+            preparedStatement.setObject(i + 1, params[i]);
+        }
+        preparedStatement.addBatch();
     }
 }

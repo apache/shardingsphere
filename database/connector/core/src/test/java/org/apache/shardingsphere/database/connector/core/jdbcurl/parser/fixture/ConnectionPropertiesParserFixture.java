@@ -25,6 +25,9 @@ import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/**
+ * Connection properties parser fixture.
+ */
 public final class ConnectionPropertiesParserFixture implements ConnectionPropertiesParser {
     
     @Override

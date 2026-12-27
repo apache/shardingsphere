@@ -69,15 +69,19 @@ public final class FirebirdStatusVector extends FirebirdPacket {
         for (Segment each : segments) {
             payload.writeInt4(ISCConstants.isc_arg_gds);
             payload.writeInt4(each.gdsCode);
-            for (Object argument : each.arguments) {
-                writeArgument(payload, argument);
-            }
+            writeArguments(payload, each);
             if (null != each.sqlState) {
                 payload.writeInt4(ISCConstants.isc_arg_sql_state);
                 payload.writeString(each.sqlState);
             }
         }
         payload.writeInt4(ISCConstants.isc_arg_end);
+    }
+    
+    private void writeArguments(final FirebirdPacketPayload payload, final Segment segment) {
+        for (Object each : segment.arguments) {
+            writeArgument(payload, each);
+        }
     }
     
     private void writeArgument(final FirebirdPacketPayload payload, final Object argument) {

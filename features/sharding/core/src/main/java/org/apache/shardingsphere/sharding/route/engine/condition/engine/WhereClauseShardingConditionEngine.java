@@ -112,26 +112,30 @@ public final class WhereClauseShardingConditionEngine {
     private Map<HashColumn, Collection<ShardingConditionValue>> createShardingConditionValueMap(final Collection<ExpressionSegment> predicates, final List<Object> params) {
         Map<HashColumn, Collection<ShardingConditionValue>> result = new HashMap<>(predicates.size(), 1F);
         for (ExpressionSegment each : predicates) {
-            for (ColumnSegment columnSegment : ColumnExtractor.extract(each)) {
-                IdentifierValue originalTable = columnSegment.getColumnBoundInfo().getOriginalTable();
-                String tableName = originalTable.getValue();
-                Optional<String> shardingColumn = rule.findShardingColumn(columnSegment.getColumnBoundInfo().getOriginalColumn().getValue(), tableName);
-                if (!shardingColumn.isPresent()) {
-                    continue;
-                }
-                IdentifierValue originalSchema = columnSegment.getColumnBoundInfo().getOriginalSchema();
-                ShardingSpherePreconditions.checkState(database.containsSchema(originalSchema), () -> new SchemaNotFoundException(originalSchema.getValue()));
-                ShardingSphereSchema schema = database.getSchema(originalSchema);
-                ShardingSpherePreconditions.checkState(schema.containsTable(originalTable), () -> new TableNotFoundException(tableName));
-                HashColumn column = new HashColumn(shardingColumn.get(), tableName, schema.getTable(originalTable).getColumn(shardingColumn.get()).isCaseSensitive());
-                Optional<ShardingConditionValue> shardingConditionValue = ConditionValueGeneratorFactory.generate(each, column, params, timestampServiceRule);
-                if (!shardingConditionValue.isPresent()) {
-                    continue;
-                }
-                result.computeIfAbsent(column, unused -> new LinkedList<>()).add(shardingConditionValue.get());
-            }
+            collectShardingConditionValues(each, params, result);
         }
         return result;
+    }
+    
+    private void collectShardingConditionValues(final ExpressionSegment predicate, final List<Object> params, final Map<HashColumn, Collection<ShardingConditionValue>> conditionValues) {
+        for (ColumnSegment each : ColumnExtractor.extract(predicate)) {
+            IdentifierValue originalTable = each.getColumnBoundInfo().getOriginalTable();
+            String tableName = originalTable.getValue();
+            Optional<String> shardingColumn = rule.findShardingColumn(each.getColumnBoundInfo().getOriginalColumn().getValue(), tableName);
+            if (!shardingColumn.isPresent()) {
+                continue;
+            }
+            IdentifierValue originalSchema = each.getColumnBoundInfo().getOriginalSchema();
+            ShardingSpherePreconditions.checkState(database.containsSchema(originalSchema), () -> new SchemaNotFoundException(originalSchema.getValue()));
+            ShardingSphereSchema schema = database.getSchema(originalSchema);
+            ShardingSpherePreconditions.checkState(schema.containsTable(originalTable), () -> new TableNotFoundException(tableName));
+            HashColumn column = new HashColumn(shardingColumn.get(), tableName, schema.getTable(originalTable).getColumn(shardingColumn.get()).isCaseSensitive());
+            Optional<ShardingConditionValue> shardingConditionValue = ConditionValueGeneratorFactory.generate(predicate, column, params, timestampServiceRule);
+            if (!shardingConditionValue.isPresent()) {
+                continue;
+            }
+            conditionValues.computeIfAbsent(column, unused -> new LinkedList<>()).add(shardingConditionValue.get());
+        }
     }
     
     private ShardingCondition createShardingCondition(final Map<HashColumn, Collection<ShardingConditionValue>> shardingConditionValues) {

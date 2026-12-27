@@ -77,11 +77,9 @@ class ReadWriteSplittingTest {
     
     private void processSuccess() throws SQLException {
         Collection<Long> orderIds = insertData();
-        assertThrows(JdbcSQLSyntaxErrorException.class, this::printData,
-                "This is intentional because the read operation is in the slave database and the corresponding table does not exist.");
+        assertThrows(JdbcSQLSyntaxErrorException.class, this::printData, "This is intentional because the read operation is in the slave database and the corresponding table does not exist.");
         deleteData(orderIds);
-        assertThrows(JdbcSQLSyntaxErrorException.class, this::printData,
-                "This is intentional because the read operation is in the slave database and the corresponding table does not exist.");
+        assertThrows(JdbcSQLSyntaxErrorException.class, this::printData, "This is intentional because the read operation is in the slave database and the corresponding table does not exist.");
     }
     
     private Collection<Long> insertData() throws SQLException {

@@ -52,7 +52,7 @@ public final class ShardingCreateViewRouteContextChecker implements ShardingRout
     }
     
     private boolean hasGroupBy(final SelectStatement selectStatement) {
-        return selectStatement.getGroupBy().map(groupBySegment -> !groupBySegment.getGroupByItems().isEmpty()).orElse(false);
+        return selectStatement.getGroupBy().map(optional -> !optional.getGroupByItems().isEmpty()).orElse(false);
     }
     
     private boolean hasAggregation(final SelectStatement selectStatement) {

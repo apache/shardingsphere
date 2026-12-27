@@ -207,22 +207,11 @@ public final class SelectStatementBinder implements SQLStatementBinder<SelectSta
         return result;
     }
     
-    private void appendModelAliasColumnNames(final Collection<ModelColumnSegment> modelColumns, final Collection<String> appendedColumnNames,
-                                             final SQLStatementBinderContext binderContext) {
+    private void appendModelAliasColumnNames(final Collection<ModelColumnSegment> modelColumns, final Collection<String> appendedColumnNames, final SQLStatementBinderContext binderContext) {
         for (ModelColumnSegment each : modelColumns) {
             Optional<String> columnName = getModelColumnName(each);
             if (columnName.isPresent() && binderContext.getModelColumnNames().add(columnName.get())) {
                 appendedColumnNames.add(columnName.get());
-            }
-        }
-    }
-    
-    private void appendModelCellAssignmentColumnNames(final Collection<ColumnSegment> modelColumns, final Collection<String> appendedColumnNames,
-                                                      final SQLStatementBinderContext binderContext) {
-        for (ColumnSegment each : modelColumns) {
-            String columnName = each.getIdentifier().getValue();
-            if (binderContext.getModelColumnNames().add(columnName)) {
-                appendedColumnNames.add(columnName);
             }
         }
     }
@@ -232,6 +221,15 @@ public final class SelectStatementBinder implements SQLStatementBinder<SelectSta
             return Optional.of(modelColumn.getAlias().get().getValue());
         }
         return modelColumn.getExpression() instanceof ColumnSegment ? Optional.of(((ColumnSegment) modelColumn.getExpression()).getIdentifier().getValue()) : Optional.empty();
+    }
+    
+    private void appendModelCellAssignmentColumnNames(final Collection<ColumnSegment> modelColumns, final Collection<String> appendedColumnNames, final SQLStatementBinderContext binderContext) {
+        for (ColumnSegment each : modelColumns) {
+            String columnName = each.getIdentifier().getValue();
+            if (binderContext.getModelColumnNames().add(columnName)) {
+                appendedColumnNames.add(columnName);
+            }
+        }
     }
     
     private Multimap<CaseInsensitiveString, TableSegmentBinderContext> createCurrentTableBinderContexts(final SelectStatement sqlStatement, final SQLStatementBinderContext binderContext,

@@ -63,8 +63,7 @@ class MySQLHandshakePacketTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("constructWithPayloadArguments")
-    void assertConstructWithPayload(final String name, final int capabilityFlagsLower, final int capabilityFlagsUpper,
-                                    final byte[] expectedAuthPluginDataPart2, final String expectedAuthPluginName) {
+    void assertConstructWithPayload(final String name, final int capabilityFlagsLower, final int capabilityFlagsUpper, final byte[] expectedAuthPluginDataPart2, final String expectedAuthPluginName) {
         when(payload.readInt1()).thenReturn(MySQLConstants.PROTOCOL_VERSION, MySQLConstants.DEFAULT_CHARSET.getId(), 0);
         when(payload.readStringNul()).thenReturn(EXPECTED_SERVER_VERSION, MySQLAuthenticationMethod.NATIVE.getMethodName());
         when(payload.readStringNulByBytes()).thenReturn(FOO_AUTH_PLUGIN_DATA_PART_1, BAR_AUTH_PLUGIN_DATA_PART_2);
