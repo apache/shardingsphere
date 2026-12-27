@@ -19,8 +19,11 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.cac
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
+import org.jspecify.annotations.Nullable;
 
 import java.io.ByteArrayOutputStream;
+import java.nio.charset.Charset;
 
 /**
  * State of a Firebird BLOB write.
@@ -39,6 +42,10 @@ public final class FirebirdBlobWrite {
     
     @Getter
     private final boolean streamBlob;
+    
+    @Getter
+    @Setter
+    private @Nullable Charset sourceCharset;
     
     private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
     

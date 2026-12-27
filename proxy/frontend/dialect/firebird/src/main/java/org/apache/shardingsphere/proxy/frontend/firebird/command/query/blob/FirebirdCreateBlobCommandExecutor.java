@@ -51,6 +51,7 @@ public final class FirebirdCreateBlobCommandExecutor implements CommandExecutor 
         int blobHandle = FirebirdBlobHandleGenerator.getInstance().nextBlobHandle(connectionSession.getConnectionId());
         long blobId = FirebirdBlobIdGenerator.getInstance().nextBlobId(connectionSession.getConnectionId());
         FirebirdBlobWriteCache.getInstance().registerBlob(connectionSession.getConnectionId(), blobHandle, blobId, transactionId, packet.isStreamBlob());
+        FirebirdBlobWriteCache.getInstance().setSourceCharset(connectionSession.getConnectionId(), blobId, packet.getSourceCharset());
         return Collections.singleton(new FirebirdGenericResponsePacket().setHandle(blobHandle).setId(blobId));
     }
 }

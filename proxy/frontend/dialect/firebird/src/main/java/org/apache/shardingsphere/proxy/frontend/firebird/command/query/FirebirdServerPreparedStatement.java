@@ -24,6 +24,9 @@ import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementCont
 import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.proxy.backend.session.ServerPreparedStatement;
 
+import java.util.Collections;
+import java.util.List;
+
 /**
  * Prepared statement for Firebird.
  */
@@ -39,4 +42,7 @@ public final class FirebirdServerPreparedStatement implements ServerPreparedStat
     
     @Setter
     private long affectedRows;
+    
+    @Setter
+    private List<Integer> blobCharsetIds = Collections.emptyList();
 }
