@@ -44,7 +44,7 @@ class LockSegmentBinderTest {
     
     @Test
     void assertBind() {
-        LockSegment segment = new LockSegment(5, 15);
+        LockSegment segment = new LockSegment(5, 15, true);
         ColumnSegment columnSegment = new ColumnSegment(0, 5, new IdentifierValue("status"));
         segment.getColumns().add(columnSegment);
         ColumnSegment boundColumnSegment = new ColumnSegment(0, 5, new IdentifierValue("status"));
@@ -56,5 +56,6 @@ class LockSegmentBinderTest {
         assertThat(actual.getColumns().size(), is(1));
         assertThat(actual.getColumns().iterator().next(), is(boundColumnSegment));
         assertTrue(actual.getTables().isEmpty());
+        assertTrue(actual.isForUpdate());
     }
 }

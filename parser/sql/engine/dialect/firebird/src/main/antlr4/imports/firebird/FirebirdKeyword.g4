@@ -479,6 +479,14 @@ LEVEL
     : L E V E L
     ;
 
+LOCK
+    : L O C K
+    ;
+
+LOCKED
+    : L O C K E D
+    ;
+
 LOWER
     : L O W E R
     ;

@@ -69,7 +69,7 @@ singleTableClause
     ;
 
 select
-    : withClause? combineClause
+    : withClause? combineClause forUpdateClause? lockClause? optimizeClause?
     ;
 
 combineClause
@@ -77,7 +77,15 @@ combineClause
     ;
 
 selectClause
-    : SELECT firstSkipClause? selectSpecification* projections fromClause? whereClause? groupByClause? havingClause? orderByClause? limitClause? optimizeClause?
+    : SELECT firstSkipClause? selectSpecification* projections fromClause? whereClause? groupByClause? havingClause? orderByClause? limitClause?
+    ;
+
+forUpdateClause
+    : FOR UPDATE (OF columnNames)?
+    ;
+
+lockClause
+    : WITH LOCK (SKIP_ LOCKED)?
     ;
 
 selectSpecification

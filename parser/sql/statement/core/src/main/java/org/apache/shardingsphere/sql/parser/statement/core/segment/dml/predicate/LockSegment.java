@@ -18,7 +18,6 @@
 package org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate;
 
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.SQLSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
@@ -29,7 +28,6 @@ import java.util.List;
 /**
  * Lock segment.
  */
-@RequiredArgsConstructor
 @Getter
 public final class LockSegment implements SQLSegment {
     
@@ -40,4 +38,16 @@ public final class LockSegment implements SQLSegment {
     private final List<SimpleTableSegment> tables = new LinkedList<>();
     
     private final List<ColumnSegment> columns = new LinkedList<>();
+    
+    private final boolean forUpdate;
+    
+    public LockSegment(final int startIndex, final int stopIndex) {
+        this(startIndex, stopIndex, false);
+    }
+    
+    public LockSegment(final int startIndex, final int stopIndex, final boolean forUpdate) {
+        this.startIndex = startIndex;
+        this.stopIndex = stopIndex;
+        this.forUpdate = forUpdate;
+    }
 }

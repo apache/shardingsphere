@@ -61,7 +61,9 @@ import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdS
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.FirebirdStatementResourceCleaner;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.fetch.FirebirdFetchStatementCache;
 import org.apache.shardingsphere.sql.parser.engine.api.CacheOption;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.LockSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.database.DropDatabaseStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
 import org.firebirdsql.gds.ISCConstants;
@@ -171,6 +173,47 @@ class FirebirdPrepareStatementCommandExecutorTest {
         FirebirdServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1);
         assertThat(preparedStatement.getSql(), is("SELECT 1"));
         assertThat(preparedStatement.getSqlStatementContext(), isA(SelectStatementContext.class));
+    }
+    
+    @Test
+    void assertExecuteSelectForUpdate() throws Exception {
+        when(packet.getSQL()).thenReturn("SELECT id FROM foo_tbl FOR UPDATE");
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getType(), is(FirebirdSQLInfoReturnValue.SELECT_FOR_UPD));
+        SelectStatement selectStatement = (SelectStatement) connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1).getSqlStatementContext().getSqlStatement();
+        LockSegment lock = selectStatement.getLock().orElseThrow(AssertionError::new);
+        assertThat(lock.isForUpdate(), is(true));
+    }
+    
+    @Test
+    void assertExecuteSelectForUpdateOfWithLock() throws Exception {
+        when(packet.getSQL()).thenReturn("SELECT * FROM foo_tbl FOR UPDATE OF id WITH LOCK");
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getType(), is(FirebirdSQLInfoReturnValue.SELECT_FOR_UPD));
+        SelectStatement selectStatement = (SelectStatement) connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1).getSqlStatementContext().getSqlStatement();
+        LockSegment lock = selectStatement.getLock().orElseThrow(AssertionError::new);
+        assertThat(lock.isForUpdate(), is(true));
+        assertThat(lock.getColumns().size(), is(1));
+        assertThat(lock.getColumns().get(0).getIdentifier().getValue(), is("id"));
+    }
+    
+    @Test
+    void assertDescribeSelectForUpdate() throws Exception {
+        when(packet.getSQL()).thenReturn("SELECT id FROM foo_tbl FOR UPDATE");
+        mockDescribeRequest(FirebirdSQLInfoPacketType.SELECT);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getType(), is(FirebirdSQLInfoReturnValue.SELECT_FOR_UPD));
+        assertThat(actualReturnPacket.getDescribeSelect().size(), is(1));
+    }
+    
+    @Test
+    void assertExecuteSelectWithLock() throws Exception {
+        when(packet.getSQL()).thenReturn("SELECT id FROM foo_tbl WITH LOCK SKIP LOCKED");
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getType(), is(FirebirdSQLInfoReturnValue.SELECT));
+        SelectStatement selectStatement = (SelectStatement) connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1).getSqlStatementContext().getSqlStatement();
+        LockSegment lock = selectStatement.getLock().orElseThrow(AssertionError::new);
+        assertThat(lock.isForUpdate(), is(false));
     }
     
     @Test
