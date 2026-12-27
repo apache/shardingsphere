@@ -22,6 +22,7 @@ import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
@@ -119,6 +120,7 @@ public final class DataConsistencyCheckUtils {
         return Math.floorDiv(timestamp.getTime(), 1000L);
     }
     
+    @HighFrequencyInvocation
     private static boolean isNumberEquals(final Number one, final Number another) {
         if (isInteger(one) && isInteger(another)) {
             return one.longValue() == another.longValue();
