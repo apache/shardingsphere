@@ -18,6 +18,8 @@
 package org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.cache;
 
 import lombok.SneakyThrows;
+import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.blob.FirebirdBlobTransliteration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -25,6 +27,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.internal.configuration.plugins.Plugins;
 
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
@@ -37,6 +41,7 @@ import java.util.stream.Stream;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FirebirdBlobWriteCacheTest {
@@ -151,6 +156,49 @@ class FirebirdBlobWriteCacheTest {
         assertFalse(CACHE.getBlobId(connectionId, 2).isPresent());
         assertTrue(CACHE.getBlobData(connectionId, 13L).isPresent());
         assertTrue(CACHE.getBlobId(connectionId, 3).isPresent());
+    }
+    
+    @Test
+    void assertAppendSegmentTransliteratesCharacterSet() {
+        int connectionId = 20;
+        int blobHandle = 21;
+        long blobId = 22L;
+        CACHE.registerConnection(connectionId);
+        CACHE.registerBlob(connectionId, blobHandle, blobId, 1, false,
+                new FirebirdBlobTransliteration(Charset.forName("windows-1251"), StandardCharsets.UTF_8));
+        CACHE.appendSegment(connectionId, blobHandle, new byte[]{(byte) 0xD2, (byte) 0xE5, (byte) 0xEA});
+        CACHE.appendSegment(connectionId, blobHandle, new byte[]{(byte) 0xF1, (byte) 0xF2});
+        CACHE.closeWrite(connectionId, blobHandle);
+        byte[] actual = CACHE.getBlobData(connectionId, blobId).get();
+        assertThat(actual.length, is(10));
+        assertThat(new String(actual, StandardCharsets.UTF_8), is("Текст"));
+    }
+    
+    @Test
+    void assertAppendSegmentTransliteratesMultiByteSourceAcrossSegments() {
+        int connectionId = 23;
+        int blobHandle = 24;
+        long blobId = 25L;
+        CACHE.registerConnection(connectionId);
+        CACHE.registerBlob(connectionId, blobHandle, blobId, 1, false,
+                new FirebirdBlobTransliteration(StandardCharsets.UTF_8, Charset.forName("windows-1251")));
+        byte[] utf8Bytes = "Текст".getBytes(StandardCharsets.UTF_8);
+        for (byte each : utf8Bytes) {
+            CACHE.appendSegment(connectionId, blobHandle, new byte[]{each});
+        }
+        CACHE.closeWrite(connectionId, blobHandle);
+        assertThat(CACHE.getBlobData(connectionId, blobId).get(), is(new byte[]{(byte) 0xD2, (byte) 0xE5, (byte) 0xEA, (byte) 0xF1, (byte) 0xF2}));
+    }
+    
+    @Test
+    void assertAppendSegmentRejectsMalformedSourceBytes() {
+        int connectionId = 26;
+        int blobHandle = 27;
+        long blobId = 28L;
+        CACHE.registerConnection(connectionId);
+        CACHE.registerBlob(connectionId, blobHandle, blobId, 1, false,
+                new FirebirdBlobTransliteration(StandardCharsets.UTF_8, Charset.forName("windows-1251")));
+        assertThrows(DatabaseProtocolException.class, () -> CACHE.appendSegment(connectionId, blobHandle, new byte[]{(byte) 0xFF}));
     }
     
     @SuppressWarnings("unchecked")

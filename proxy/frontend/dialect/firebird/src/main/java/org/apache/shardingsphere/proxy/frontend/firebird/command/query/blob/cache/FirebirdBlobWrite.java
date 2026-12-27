@@ -18,14 +18,22 @@
 package org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.cache;
 
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.blob.FirebirdBlobTransliteration;
+import org.jspecify.annotations.Nullable;
 
 import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CharsetDecoder;
+import java.nio.charset.CharsetEncoder;
+import java.nio.charset.CoderResult;
+import java.nio.charset.CodingErrorAction;
 
 /**
  * State of a Firebird BLOB write.
  */
-@RequiredArgsConstructor
 public final class FirebirdBlobWrite {
     
     @Getter
@@ -40,10 +48,31 @@ public final class FirebirdBlobWrite {
     @Getter
     private final boolean streamBlob;
     
+    private final @Nullable FirebirdBlobTransliteration transliteration;
+    
+    private final @Nullable CharsetDecoder decoder;
+    
+    private final @Nullable CharsetEncoder encoder;
+    
     private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+    
+    private final ByteArrayOutputStream pendingBytes = new ByteArrayOutputStream();
     
     @Getter
     private boolean closed;
+    
+    public FirebirdBlobWrite(final int blobHandle, final long blobId, final int transactionId, final boolean streamBlob,
+                             final @Nullable FirebirdBlobTransliteration transliteration) {
+        this.blobHandle = blobHandle;
+        this.blobId = blobId;
+        this.transactionId = transactionId;
+        this.streamBlob = streamBlob;
+        this.transliteration = transliteration;
+        decoder = null == transliteration ? null : transliteration.getSourceCharset().newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT);
+        encoder = null == transliteration ? null : transliteration.getTargetCharset().newEncoder()
+                .onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT);
+    }
     
     /**
      * Append a BLOB data segment.
@@ -51,7 +80,23 @@ public final class FirebirdBlobWrite {
      * @param segment BLOB data segment bytes
      */
     public void append(final byte[] segment) {
-        buffer.write(segment, 0, segment.length);
+        if (null == transliteration || null == decoder || null == encoder) {
+            buffer.write(segment, 0, segment.length);
+            return;
+        }
+        pendingBytes.write(segment, 0, segment.length);
+        byte[] pending = pendingBytes.toByteArray();
+        ByteBuffer input = ByteBuffer.wrap(pending);
+        CharBuffer decoded = CharBuffer.allocate(Math.max(pending.length, 1));
+        CoderResult result = decoder.decode(input, decoded, false);
+        if (result.isError()) {
+            throw new DatabaseProtocolException("Malformed Firebird BLOB segment for character set %s", transliteration.getSourceCharset().name());
+        }
+        decoded.flip();
+        int consumed = input.position();
+        pendingBytes.reset();
+        pendingBytes.write(pending, consumed, pending.length - consumed);
+        writeEncoded(decoded);
     }
     
     /**
@@ -76,6 +121,32 @@ public final class FirebirdBlobWrite {
      * Mark this BLOB write as closed.
      */
     public void markClosed() {
+        if (null != transliteration && null != decoder && 0 < pendingBytes.size()) {
+            byte[] remaining = pendingBytes.toByteArray();
+            pendingBytes.reset();
+            CharBuffer decoded = CharBuffer.allocate(Math.max(remaining.length, 1));
+            CoderResult result = decoder.onMalformedInput(CodingErrorAction.REPLACE)
+                    .onUnmappableCharacter(CodingErrorAction.REPLACE).decode(ByteBuffer.wrap(remaining), decoded, true);
+            if (result.isError()) {
+                throw new DatabaseProtocolException("Malformed Firebird BLOB segment for character set %s", transliteration.getSourceCharset().name());
+            }
+            decoded.flip();
+            ByteBuffer encoded = transliteration.getTargetCharset().encode(decoded);
+            byte[] output = new byte[encoded.remaining()];
+            encoded.get(output);
+            buffer.write(output, 0, output.length);
+        }
         closed = true;
+    }
+    
+    private void writeEncoded(final CharBuffer decoded) {
+        try {
+            ByteBuffer encoded = encoder.encode(decoded);
+            byte[] result = new byte[encoded.remaining()];
+            encoded.get(result);
+            buffer.write(result, 0, result.length);
+        } catch (final CharacterCodingException ex) {
+            throw new DatabaseProtocolException("Malformed Firebird BLOB segment for character set %s", transliteration.getTargetCharset().name());
+        }
     }
 }

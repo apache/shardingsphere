@@ -19,7 +19,9 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.cac
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.blob.FirebirdBlobTransliteration;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Iterator;
@@ -88,7 +90,22 @@ public final class FirebirdBlobWriteCache {
      * @param streamBlob whether the BLOB is a stream BLOB
      */
     public void registerBlob(final int connectionId, final int blobHandle, final long blobId, final int transactionId, final boolean streamBlob) {
-        FirebirdBlobWrite write = new FirebirdBlobWrite(blobHandle, blobId, transactionId, streamBlob);
+        registerBlob(connectionId, blobHandle, blobId, transactionId, streamBlob, null);
+    }
+    
+    /**
+     * Register a new BLOB write by handle and id with character set transliteration.
+     *
+     * @param connectionId connection id
+     * @param blobHandle blob handle
+     * @param blobId blob id
+     * @param transactionId transaction id
+     * @param streamBlob whether the BLOB is a stream BLOB
+     * @param transliteration character set transliteration or null
+     */
+    public void registerBlob(final int connectionId, final int blobHandle, final long blobId, final int transactionId, final boolean streamBlob,
+                             final @Nullable FirebirdBlobTransliteration transliteration) {
+        FirebirdBlobWrite write = new FirebirdBlobWrite(blobHandle, blobId, transactionId, streamBlob, transliteration);
         getHandleMap(connectionId).put(blobHandle, write);
         getIdMap(connectionId).put(blobId, write);
     }
