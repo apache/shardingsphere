@@ -124,7 +124,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -952,6 +951,26 @@ class StandardDatabaseProxyConnectorTest {
     }
     
     @Test
+    void assertGetExecutionRecordCountsWithAccumulateAndPartialCounts() throws SQLException {
+        UpdateResult firstResult = new UpdateResult(1, 0L);
+        UpdateResult secondResult = new UpdateResult(1, 0L);
+        DatabaseProxyConnector engine = createUpdateOrInsertConnector(true);
+        engine.add(firstResult, new ExecutionRecordCounts(1L, 0L));
+        executeUpdate(engine, Arrays.asList(firstResult, secondResult));
+        assertFalse(engine.getExecutionRecordCounts().isPresent());
+    }
+    
+    @Test
+    void assertGetExecutionRecordCountsWithoutAccumulateAndFirstResultWithoutCounts() throws SQLException {
+        UpdateResult firstResult = new UpdateResult(1, 0L);
+        UpdateResult secondResult = new UpdateResult(1, 0L);
+        DatabaseProxyConnector engine = createUpdateOrInsertConnector(false);
+        engine.add(secondResult, new ExecutionRecordCounts(0L, 1L));
+        executeUpdate(engine, Arrays.asList(firstResult, secondResult));
+        assertFalse(engine.getExecutionRecordCounts().isPresent());
+    }
+    
+    @Test
     void assertGetExecutionRecordCountsWithoutAddedCounts() throws SQLException {
         DatabaseProxyConnector engine = createUpdateOrInsertConnector(false);
         executeUpdate(engine, Collections.singletonList(new UpdateResult(1, 0L)));
@@ -968,14 +987,14 @@ class StandardDatabaseProxyConnectorTest {
         return createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(sqlStatementContext, database));
     }
     
-    private void executeUpdate(final DatabaseProxyConnector engine, final List<UpdateResult> updateResults) throws SQLException {
+    private void executeUpdate(final DatabaseProxyConnector engine, final List<ExecuteResult> updateResults) throws SQLException {
         ProxySQLExecutor proxySQLExecutor = mock(ProxySQLExecutor.class, RETURNS_DEEP_STUBS);
         setField(engine, "proxySQLExecutor", proxySQLExecutor);
         ExecutionContext executionContext = mock(ExecutionContext.class, RETURNS_DEEP_STUBS);
         when(executionContext.getExecutionUnits()).thenReturn(Collections.singletonList(mock(ExecutionUnit.class)));
         SQLStatementContext sqlStatementContext = createSQLStatementContext(InsertStatement.builder().databaseType(databaseType).updateOrInsert(true).build());
         when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
-        when(proxySQLExecutor.execute(executionContext)).thenReturn(new ArrayList<>(updateResults));
+        when(proxySQLExecutor.execute(executionContext)).thenReturn(updateResults);
         try (
                 MockedConstruction<KernelProcessor> ignoredKernelProcessor = mockConstruction(KernelProcessor.class,
                         (mock, context) -> when(mock.generateExecutionContext(any(QueryContext.class), any(RuleMetaData.class), any(ConfigurationProperties.class))).thenReturn(executionContext));

@@ -132,7 +132,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     
     private MergedResult mergedResult;
     
-    private ExecutionRecordCounts executionRecordCounts;
+    private Optional<ExecutionRecordCounts> executionRecordCounts = Optional.empty();
     
     public StandardDatabaseProxyConnector(final JDBCDriverType driverType, final QueryContext queryContext, final ProxyDatabaseConnectionManager databaseConnectionManager) {
         this.driverType = driverType;
@@ -195,7 +195,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     
     @Override
     public Optional<ExecutionRecordCounts> getExecutionRecordCounts() {
-        return Optional.ofNullable(executionRecordCounts);
+        return executionRecordCounts;
     }
     
     @Override
@@ -376,23 +376,6 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         return result;
     }
     
-    private ExecutionRecordCounts createExecutionRecordCounts(final Collection<UpdateResult> updateResults, final boolean needAccumulate) {
-        if (updateResultRecordCounts.isEmpty()) {
-            return null;
-        }
-        if (!needAccumulate) {
-            return updateResultRecordCounts.get(updateResults.iterator().next());
-        }
-        long inserted = 0L;
-        long updated = 0L;
-        for (UpdateResult each : updateResults) {
-            ExecutionRecordCounts recordCounts = updateResultRecordCounts.get(each);
-            inserted += recordCounts.getInserted();
-            updated += recordCounts.getUpdated();
-        }
-        return new ExecutionRecordCounts(inserted, updated);
-    }
-    
     private long getLastInsertId(final Collection<UpdateResult> updateResults, final Collection<Comparable<?>> generatedValues) {
         Number result = null;
         for (UpdateResult each : updateResults) {
@@ -436,6 +419,23 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
             }
         }
         return false;
+    }
+    
+    private Optional<ExecutionRecordCounts> createExecutionRecordCounts(final Collection<UpdateResult> updateResults, final boolean needAccumulate) {
+        if (!needAccumulate) {
+            return Optional.ofNullable(updateResultRecordCounts.get(updateResults.iterator().next()));
+        }
+        long inserted = 0L;
+        long updated = 0L;
+        for (UpdateResult each : updateResults) {
+            ExecutionRecordCounts recordCounts = updateResultRecordCounts.get(each);
+            if (null == recordCounts) {
+                return Optional.empty();
+            }
+            inserted += recordCounts.getInserted();
+            updated += recordCounts.getUpdated();
+        }
+        return Optional.of(new ExecutionRecordCounts(inserted, updated));
     }
     
     @Override

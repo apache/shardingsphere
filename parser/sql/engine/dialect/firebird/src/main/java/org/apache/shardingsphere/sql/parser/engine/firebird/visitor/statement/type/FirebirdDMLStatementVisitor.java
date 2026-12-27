@@ -159,6 +159,14 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
         return InsertStatement.builder().databaseType(getDatabaseType()).insertColumns(insertColumns).values(createInsertValuesSegments(ctx.assignmentValues())).build();
     }
     
+    private Collection<InsertValuesSegment> createInsertValuesSegments(final Collection<AssignmentValuesContext> assignmentValuesContexts) {
+        Collection<InsertValuesSegment> result = new LinkedList<>();
+        for (AssignmentValuesContext each : assignmentValuesContexts) {
+            result.add((InsertValuesSegment) visit(each));
+        }
+        return result;
+    }
+    
     @Override
     public ASTNode visitUpdateOrInsertValuesClause(final UpdateOrInsertValuesClauseContext ctx) {
         InsertColumnsSegment insertColumns;
@@ -177,14 +185,6 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
         }
         InsertValuesSegment values = new InsertValuesSegment(ctx.LP_(ctx.LP_().size() - 1).getSymbol().getStartIndex(), ctx.stop.getStopIndex(), valueSegments);
         return InsertStatement.builder().databaseType(getDatabaseType()).insertColumns(insertColumns).values(Collections.singletonList(values)).build();
-    }
-    
-    private Collection<InsertValuesSegment> createInsertValuesSegments(final Collection<AssignmentValuesContext> assignmentValuesContexts) {
-        Collection<InsertValuesSegment> result = new LinkedList<>();
-        for (AssignmentValuesContext each : assignmentValuesContexts) {
-            result.add((InsertValuesSegment) visit(each));
-        }
-        return result;
     }
     
     @Override

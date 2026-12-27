@@ -22,6 +22,7 @@ import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementCont
 import org.apache.shardingsphere.infra.binder.context.statement.type.dal.ExplainStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.hint.HintManager;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
@@ -30,6 +31,7 @@ import org.apache.shardingsphere.infra.route.lifecycle.EntranceSQLRouter;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.sharding.api.config.strategy.sharding.HintShardingStrategyConfiguration;
 import org.apache.shardingsphere.sharding.constant.ShardingOrder;
+import org.apache.shardingsphere.sharding.exception.syntax.UnsupportedShardingOperationException;
 import org.apache.shardingsphere.sharding.route.engine.checker.ShardingRouteContextCheckerFactory;
 import org.apache.shardingsphere.sharding.route.engine.condition.ShardingCondition;
 import org.apache.shardingsphere.sharding.route.engine.condition.ShardingConditions;
@@ -40,6 +42,7 @@ import org.apache.shardingsphere.sharding.rule.ShardingTable;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.attribute.type.CursorSQLStatementAttribute;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DMLStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -59,6 +62,7 @@ public final class ShardingSQLRouter implements EntranceSQLRouter<ShardingRule> 
             return new RouteContext();
         }
         SQLStatement sqlStatement = queryContext.getSqlStatementContext().getSqlStatement();
+        checkUpdateOrInsert(rule, sqlStatement);
         SQLStatementContext routingSQLStatementContext = getRoutingSQLStatementContext(queryContext.getSqlStatementContext(), rule, logicTableNames);
         ShardingConditions shardingConditions = createShardingConditions(routingSQLStatementContext, queryContext.getParameters(), globalRuleMetaData, database, rule);
         if (routingSQLStatementContext.getSqlStatement() instanceof DMLStatement && shardingConditions.isNeedMerge()) {
@@ -67,6 +71,13 @@ public final class ShardingSQLRouter implements EntranceSQLRouter<ShardingRule> 
         RouteContext result = ShardingRouteEngineFactory.newInstance(rule, database, queryContext, shardingConditions, logicTableNames, props).route(rule);
         checkRouteContext(queryContext, database, rule, props, sqlStatement, shardingConditions, result);
         return result;
+    }
+    
+    private void checkUpdateOrInsert(final ShardingRule rule, final SQLStatement sqlStatement) {
+        if (sqlStatement instanceof InsertStatement && ((InsertStatement) sqlStatement).isUpdateOrInsert()) {
+            String tableName = ((InsertStatement) sqlStatement).getTable().map(optional -> optional.getTableName().getIdentifier().getValue()).orElse("");
+            ShardingSpherePreconditions.checkState(!rule.isShardingTable(tableName), () -> new UnsupportedShardingOperationException("UPDATE OR INSERT", tableName));
+        }
     }
     
     private SQLStatementContext getRoutingSQLStatementContext(final SQLStatementContext sqlStatementContext, final ShardingRule rule, final Collection<String> logicTableNames) {

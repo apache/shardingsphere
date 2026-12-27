@@ -77,6 +77,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simp
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.ParameterMarkerSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.ColumnSegmentBoundInfo;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SubqueryTableSegment;
@@ -378,29 +379,24 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     private void processInsertStatement(final InsertStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database,
                                         final Supplier<Optional<ShardingSphereSchema>> schema, final Collection<FirebirdReturnColumnPacket> describeColumns,
                                         final Collection<FirebirdSQLInfoPacketType> requestedItems) {
-        Collection<String> tableNames = getTableNames(sqlStatementContext);
-        Collection<String> affectedColumns = new LinkedList<>();
-        for (InsertValueContext context : sqlStatementContext.getInsertValueContexts()) {
-            affectedColumns.addAll(processInsertValueContext(sqlStatementContext, context));
-        }
         int columnCount = 0;
-        for (String tableName : tableNames) {
+        for (String tableName : getTableNames(sqlStatementContext)) {
             ShardingSphereTable table = getTable(tableName, database, schema);
-            for (String columnName : affectedColumns) {
-                ShardingSphereColumn column = table.getColumn(columnName);
-                processColumn(describeColumns, requestedItems, table, column, null, null, ++columnCount);
+            for (InsertValueContext context : sqlStatementContext.getInsertValueContexts()) {
+                for (int i = 0; i < context.getValueExpressions().size(); i++) {
+                    ExpressionSegment expression = context.getValueExpressions().get(i);
+                    if (expression instanceof ParameterMarkerExpressionSegment) {
+                        processColumn(describeColumns, requestedItems, table, table.getColumn(sqlStatementContext.getColumnNames().get(i)), null, null, ++columnCount);
+                        continue;
+                    }
+                    for (ParameterMarkerSegment each : sqlStatementContext.getSqlStatement().getParameterMarkers()) {
+                        if (expression.getStartIndex() <= each.getStartIndex() && each.getStopIndex() <= expression.getStopIndex()) {
+                            processCustomColumn(null, null, null, 12, describeColumns, requestedItems, ++columnCount);
+                        }
+                    }
+                }
             }
         }
-    }
-    
-    private Collection<String> processInsertValueContext(final InsertStatementContext context, final InsertValueContext valueContext) {
-        Collection<String> result = new LinkedList<>();
-        for (int i = 0; i < valueContext.getValueExpressions().size(); i++) {
-            if (valueContext.getValueExpressions().get(i) instanceof ParameterMarkerExpressionSegment) {
-                result.add(context.getColumnNames().get(i));
-            }
-        }
-        return result;
     }
     
     private Collection<String> getTableNames(final SQLStatementContext sqlStatementContext) {
