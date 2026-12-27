@@ -145,11 +145,11 @@ final class MCPGuidancePayloadBuilder {
     
     private static Map<String, Object> createNextActionContractEntry(final String actionType, final String description) {
         Collection<String> requiredFields = MCPModelFacingPayloadContract.getNextActionRequiredFields(actionType);
-        List<String> optionalFields = MCPModelFacingPayloadContract.getNextActionAllowedFields(actionType).stream().filter(each -> !requiredFields.contains(each)).toList();
+        Collection<String> nonRequiredFields = MCPModelFacingPayloadContract.getNextActionAllowedFields(actionType).stream().filter(each -> !requiredFields.contains(each)).toList();
         Map<String, Object> result = new LinkedHashMap<>(4, 1F);
         result.put("type", actionType);
         result.put("required_fields", requiredFields);
-        result.put("optional_fields", optionalFields);
+        result.put("optional_fields", nonRequiredFields);
         result.put("description", description);
         return result;
     }

@@ -31,8 +31,10 @@ The following code of conduct is based on full compliance with the [Apache Softw
       - Examples of class and method name abbreviations with three characters or less: SQL92Lexer, XMLTransfer, MySQLAdminExecutorCreator;
       - Examples of class and method name abbreviations over three characters: JdbcUrlAppender, YamlAgentConfigurationSwapper;
       - Variables should use lowercase camelCase: mysqlAuthenticationMethod, sqlStatement, mysqlConfig.
-   - Captured exception names should be named `ex`.
-   - When capturing exceptions and doing nothing, the exception name should be named `ignored`.
+   - Name a `catch` parameter `ex` when the block references it.
+   - Use `ignored` for an unused `catch` parameter, even in a nonempty block.
+     Keep an existing `ignore`.
+     If `ignored` is already in scope, use a distinct name such as `ignoredToo`.
    - Utility class names should be named `xxUtils`.
    - Configuration files use `Spinal Case` naming (a special `Snake Case` that uses `-` to separate words).
 - Extract code that requires explanatory comments into small methods, and use method names to express the intent.
@@ -69,8 +71,10 @@ The following code of conduct is based on full compliance with the [Apache Softw
 - Comments & Logging standards:
    - Logs and comments must be in English.
    - Comments can only contain JAVADOC, TODO and FIXME.
-   - Public classes and methods must have JAVADOC. JAVADOC for user-facing APIs and SPIs needs to be clear and comprehensive. Other classes, methods, and methods overriding parent classes do not need JAVADOC.
-   - Constructor JAVADOC must not be added by default. It is allowed only when it documents non-obvious behavior, compatibility constraints, side effects, or public API semantics not expressed by the class contract.
+   - Public classes and methods must have JAVADOC.
+     JAVADOC for user-facing APIs and SPIs needs to be clear and comprehensive.
+     Other classes and overriding methods do not require JAVADOC.
+   - Never add JAVADOC to constructors, non-public methods, or enum constants, including by converting or moving existing comments.
 
 ## Unit Testing Standards
 
