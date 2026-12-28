@@ -20,6 +20,7 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.batch;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
+import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchAlreadyOpenedException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.BatchParametersRequiredException;
@@ -35,14 +36,16 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.batch.FirebirdBatchStatement;
 import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdGenericResponsePacket;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.parser.config.SQLParserRuleConfiguration;
+import org.apache.shardingsphere.parser.rule.SQLParserRule;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdServerPreparedStatement;
+import org.apache.shardingsphere.sql.parser.engine.api.CacheOption;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.ReturningSegment;
-import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubquerySegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.ParameterMarkerSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
-import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.CreateTableStatement;
-import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.CallStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DeleteStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.MergeStatement;
@@ -62,8 +65,9 @@ import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
+import java.util.List;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -103,6 +107,10 @@ class FirebirdBatchCreateCommandExecutorTest {
     
     private static final int BLOB_NONE = 0;
     
+    private static final DatabaseType DATABASE_TYPE = TypedSPILoader.getService(DatabaseType.class, "Firebird");
+    
+    private static final SQLParserRule SQL_PARSER_RULE = new SQLParserRule(new SQLParserRuleConfiguration(new CacheOption(128, 1024L), new CacheOption(128, 1024L)));
+    
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     private ConnectionSession connectionSession;
     
@@ -121,7 +129,6 @@ class FirebirdBatchCreateCommandExecutorTest {
     @MethodSource("batchStatementArguments")
     void assertExecute(final String name, final SQLStatement sqlStatement) {
         mockPreparedStatement();
-        when(sqlStatement.getParameterCount()).thenReturn(1);
         when(preparedStatement.getSqlStatementContext().getSqlStatement()).thenReturn(sqlStatement);
         when(packet.getBatchBlr()).thenReturn(createBatchBlr());
         when(packet.getBatchMessageLength()).thenReturn(6L);
@@ -148,6 +155,19 @@ class FirebirdBatchCreateCommandExecutorTest {
         when(connectionSession.getConnectionId()).thenReturn(CONNECTION_ID);
         when(packet.getStatementHandle()).thenReturn(STATEMENT_ID);
         when(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(STATEMENT_ID)).thenReturn(preparedStatement);
+    }
+    
+    @Test
+    void assertSimpleCaseParameterIndexesFollowSourceOrder() {
+        SQLStatement sqlStatement = parseSQL("DELETE FROM foo_tbl WHERE id = CASE ? WHEN ? THEN ? ELSE ? END");
+        List<ParameterMarkerSegment> actual = new ArrayList<>(sqlStatement.getParameterMarkers());
+        assertThat(actual.size(), is(4));
+        for (int i = 0; i < actual.size(); i++) {
+            assertThat(actual.get(i).getParameterIndex(), is(i));
+            if (i > 0) {
+                assertTrue(actual.get(i).getStartIndex() > actual.get(i - 1).getStartIndex());
+            }
+        }
     }
     
     @Test
@@ -267,7 +287,7 @@ class FirebirdBatchCreateCommandExecutorTest {
     @Test
     void assertExecuteWithNonDMLWithoutParameters() {
         mockPreparedStatement();
-        when(preparedStatement.getSqlStatementContext().getSqlStatement()).thenReturn(new CommitStatement(null));
+        when(preparedStatement.getSqlStatementContext().getSqlStatement()).thenReturn(new CommitStatement(DATABASE_TYPE));
         when(packet.getBatchBlr()).thenReturn(createEmptyBatchBlr());
         when(packet.getBatchParametersBuffer()).thenReturn(Unpooled.EMPTY_BUFFER);
         assertThrows(UnpreparedStatementException.class, () -> new FirebirdBatchCreateCommandExecutor(packet, connectionSession).execute());
@@ -435,12 +455,43 @@ class FirebirdBatchCreateCommandExecutorTest {
     }
     
     private static Stream<Arguments> batchStatementArguments() {
+        MergeStatement parameterizedMerge = mock(MergeStatement.class);
+        when(parameterizedMerge.getParameterCount()).thenReturn(1);
         return Stream.of(
-                Arguments.of("insert", mock(InsertStatement.class)),
-                Arguments.of("update", mock(UpdateStatement.class)),
-                Arguments.of("delete", mock(DeleteStatement.class)),
-                Arguments.of("merge", mock(MergeStatement.class)),
-                Arguments.of("call", mock(CallStatement.class)));
+                Arguments.of("insert", parseSQL("INSERT INTO foo_tbl (id) VALUES (?)")),
+                Arguments.of("insert_values_returning", parseSQL("INSERT INTO foo_tbl (id) VALUES (?) RETURNING id")),
+                Arguments.of("insert_unary_cast", parseSQL("INSERT INTO foo_tbl (id) VALUES (-CAST(? AS INTEGER))")),
+                Arguments.of("update", parseSQL("UPDATE foo_tbl SET id = ? WHERE id = 1")),
+                Arguments.of("delete", parseSQL("DELETE FROM foo_tbl WHERE id = ?")),
+                Arguments.of("delete_cast", parseSQL("DELETE FROM foo_tbl WHERE id = CAST(? AS INTEGER)")),
+                Arguments.of("delete_unary_minus_cast", parseSQL("DELETE FROM foo_tbl WHERE id = -CAST(? AS INTEGER)")),
+                Arguments.of("delete_unary_plus_cast", parseSQL("DELETE FROM foo_tbl WHERE id = +CAST(? AS INTEGER)")),
+                Arguments.of("delete_searched_case", parseSQL("DELETE FROM foo_tbl WHERE id = CASE WHEN id = ? THEN 1 ELSE 0 END")),
+                Arguments.of("delete_simple_case", parseSQL("DELETE FROM foo_tbl WHERE id = CASE ? WHEN ? THEN ? ELSE ? END")),
+                Arguments.of("delete_position", parseSQL("DELETE FROM foo_tbl WHERE POSITION(? IN content) > 0")),
+                Arguments.of("delete_substring", parseSQL("DELETE FROM foo_tbl WHERE SUBSTRING(? FROM 1 FOR 3) = 'foo'")),
+                Arguments.of("delete_extract_year", parseSQL("DELETE FROM foo_tbl WHERE EXTRACT(YEAR FROM ?) = 2026")),
+                Arguments.of("delete_extract_timezone_hour", parseSQL("DELETE FROM foo_tbl WHERE EXTRACT(TIMEZONE_HOUR FROM ?) = 0")),
+                Arguments.of("delete_trim", parseSQL("DELETE FROM foo_tbl WHERE TRIM(?) = 'foo'")),
+                Arguments.of("delete_convert", parseSQL("DELETE FROM foo_tbl WHERE CONVERT(? USING foo_charset) = 'foo'")),
+                Arguments.of("delete_collate", parseSQL("DELETE FROM foo_tbl WHERE content = ? COLLATE UTF8")),
+                Arguments.of("delete_window_function_argument", parseSQL("DELETE FROM foo_tbl WHERE id IN (SELECT LEAD(?, 1) OVER (ORDER BY id) FROM foo_tbl)")),
+                Arguments.of("delete_window_over_partition", parseSQL("DELETE FROM foo_tbl WHERE id IN (SELECT ROW_NUMBER() OVER (PARTITION BY ? ORDER BY id) FROM foo_tbl)")),
+                Arguments.of("delete_aggregation_over_order", parseSQL("DELETE FROM foo_tbl WHERE id IN (SELECT SUM(id) OVER (ORDER BY CASE WHEN id = ? THEN 1 ELSE 0 END) FROM foo_tbl)")),
+                Arguments.of("delete_subquery_rows_parameter", parseSQL("DELETE FROM foo_tbl WHERE id IN (SELECT id FROM foo_tbl ROWS ?)")),
+                Arguments.of("delete_subquery_rows_range_parameter", parseSQL("DELETE FROM foo_tbl WHERE id IN (SELECT id FROM foo_tbl ROWS 1 TO ?)")),
+                Arguments.of("delete_subquery_rows_cast_parameter", parseSQL("DELETE FROM foo_tbl WHERE id IN (SELECT id FROM foo_tbl ROWS CAST(? AS INTEGER))")),
+                Arguments.of("merge", parameterizedMerge),
+                Arguments.of("execute_block_semicolon", parseSQL("EXECUTE BLOCK (n INTEGER = ?) AS BEGIN END;")),
+                Arguments.of("execute_block_without_semicolon", parseSQL("EXECUTE BLOCK (n INTEGER = ?) AS BEGIN END")),
+                Arguments.of("execute_procedure_parenthesized", parseSQL("EXECUTE PROCEDURE foo_proc(?)")),
+                Arguments.of("execute_procedure_unparenthesized", parseSQL("EXECUTE PROCEDURE foo_proc ?")),
+                Arguments.of("execute_procedure_nested_unary", parseSQL("EXECUTE PROCEDURE foo_proc(-CAST(? AS INTEGER))")),
+                Arguments.of("execute_procedure_packaged", parseSQL("EXECUTE PROCEDURE foo_pkg.foo_proc(?)")));
+    }
+    
+    private static SQLStatement parseSQL(final String sql) {
+        return SQL_PARSER_RULE.getSQLParserEngine(DATABASE_TYPE).parse(sql, false);
     }
     
     private static Stream<Arguments> bufferSizeArguments() {
@@ -475,45 +526,49 @@ class FirebirdBatchCreateCommandExecutorTest {
     
     private static Stream<Arguments> returningCursorBatchArguments() {
         return Stream.of(
-                Arguments.of("delete_returning", DeleteStatement.builder().returning(mock(ReturningSegment.class)).build(), createIntegerBatchBlr(), 6L, "01"),
-                Arguments.of("parameterized_delete_returning", createParameterizedDeleteReturningStatement(), createIntegerBatchBlr(), 6L, "01"),
-                Arguments.of("update_returning", UpdateStatement.builder().returning(mock(ReturningSegment.class)).build(), createIntegerBatchBlr(), 6L, "01020400000001000000"),
-                Arguments.of("insert_select_returning", InsertStatement.builder().insertSelect(mock(SubquerySegment.class)).returning(mock(ReturningSegment.class)).build(), createBlobBatchBlr(), 10L,
+                Arguments.of("delete_returning", parseSQL("DELETE FROM foo_tbl WHERE id = 1 RETURNING id"), createIntegerBatchBlr(), 6L, "01"),
+                Arguments.of("parameterized_delete_returning", parseSQL("DELETE FROM foo_tbl WHERE id = ? RETURNING id"), createIntegerBatchBlr(), 6L, "01"),
+                Arguments.of("update_returning", parseSQL("UPDATE foo_tbl SET id = 1 WHERE id = 1 RETURNING id"), createIntegerBatchBlr(), 6L, "01020400000001000000"),
+                Arguments.of("insert_select_returning",
+                        InsertStatement.builder().databaseType(DATABASE_TYPE).insertSelect(mock(SubquerySegment.class)).returning(mock(ReturningSegment.class)).build(), createBlobBatchBlr(), 10L,
                         "01"),
-                Arguments.of("merge_returning", MergeStatement.builder().returning(mock(ReturningSegment.class)).build(), createIntegerBatchBlr(), 6L, "01040400000000000000"));
-    }
-    
-    private static DeleteStatement createParameterizedDeleteReturningStatement() {
-        DeleteStatement result = DeleteStatement.builder().returning(mock(ReturningSegment.class)).build();
-        result.addParameterMarkers(Collections.singleton(new ParameterMarkerExpressionSegment(0, 0, 0)));
-        return result;
+                Arguments.of("merge_returning", MergeStatement.builder().databaseType(DATABASE_TYPE).returning(mock(ReturningSegment.class)).build(), createIntegerBatchBlr(), 6L,
+                        "01040400000000000000"),
+                Arguments.of("selectable_execute_block_with_parameter", parseSQL("EXECUTE BLOCK (n INTEGER = ?) RETURNS (r INTEGER) AS BEGIN r = n; SUSPEND; END;"), createIntegerBatchBlr(), 6L,
+                        "01"),
+                Arguments.of("selectable_execute_block_without_parameter", parseSQL("EXECUTE BLOCK RETURNS (r INTEGER) AS BEGIN r = 1; SUSPEND; END;"), createIntegerBatchBlr(), 6L, "01"));
     }
     
     private static Stream<Arguments> nonDMLBatchArguments() {
         return Stream.of(
-                Arguments.of("commit", new CommitStatement(null), createIntegerBatchBlr(), 6L, "01"),
-                Arguments.of("create_table", CreateTableStatement.builder().build(), createIntegerBatchBlr(), 6L, "01020400000001000000"),
-                Arguments.of("rollback_blob_metadata", new RollbackStatement(null), createBlobBatchBlr(), 10L, "01"),
-                Arguments.of("savepoint_blob_policy", new SavepointStatement(null, "foo_sp"), createIntegerBatchBlr(), 6L, "01040400000000000000"));
+                Arguments.of("commit", parseSQL("COMMIT"), createIntegerBatchBlr(), 6L, "01"),
+                Arguments.of("create_table", parseSQL("CREATE TABLE bar_tbl (id INTEGER)"), createIntegerBatchBlr(), 6L, "01020400000001000000"),
+                Arguments.of("rollback_blob_metadata", new RollbackStatement(DATABASE_TYPE), createBlobBatchBlr(), 10L, "01"),
+                Arguments.of("savepoint_blob_policy", new SavepointStatement(DATABASE_TYPE, "foo_sp"), createIntegerBatchBlr(), 6L, "01040400000000000000"));
     }
     
     private static Stream<Arguments> parameterlessBatchArguments() {
         return Stream.of(
-                Arguments.of("delete_record_counts", mock(DeleteStatement.class), createIntegerBatchBlr(), 6L, "01020400000001000000"),
-                Arguments.of("insert_blob_metadata", mock(InsertStatement.class), createBlobBatchBlr(), 10L, "01"),
-                Arguments.of("insert_values_returning", InsertStatement.builder().returning(mock(ReturningSegment.class)).build(), createIntegerBatchBlr(), 6L, "01"),
-                Arguments.of("insert_select", InsertStatement.builder().insertSelect(mock(SubquerySegment.class)).build(), createIntegerBatchBlr(), 6L, "01"),
-                Arguments.of("update_blob_policy", mock(UpdateStatement.class), createIntegerBatchBlr(), 6L, "01040400000000000000"),
+                Arguments.of("delete_record_counts", parseSQL("DELETE FROM foo_tbl WHERE id = 1"), createIntegerBatchBlr(), 6L, "01020400000001000000"),
+                Arguments.of("insert_blob_metadata", parseSQL("INSERT INTO foo_tbl (id) VALUES (1)"), createBlobBatchBlr(), 10L, "01"),
+                Arguments.of("insert_values_returning", parseSQL("INSERT INTO foo_tbl (id) VALUES (1) RETURNING id"), createIntegerBatchBlr(), 6L, "01"),
+                Arguments.of("insert_select", InsertStatement.builder().databaseType(DATABASE_TYPE).insertSelect(mock(SubquerySegment.class)).build(), createIntegerBatchBlr(), 6L, "01"),
+                Arguments.of("update_blob_policy", parseSQL("UPDATE foo_tbl SET id = 1 WHERE id = 1"), createIntegerBatchBlr(), 6L, "01040400000000000000"),
                 Arguments.of("delete_short_wire_integer", mock(DeleteStatement.class), createIntegerBatchBlr(), 6L, "01020100000001"),
                 Arguments.of("insert_unknown_tag", mock(InsertStatement.class), createIntegerBatchBlr(), 6L, "01630100000001"),
-                Arguments.of("update_deferred_integer_option", mock(UpdateStatement.class), createIntegerBatchBlr(), 6L, "0101050000000100000000"));
+                Arguments.of("update_deferred_integer_option", mock(UpdateStatement.class), createIntegerBatchBlr(), 6L, "0101050000000100000000"),
+                Arguments.of("execute_block_without_parameters", parseSQL("EXECUTE BLOCK AS BEGIN END;"), createIntegerBatchBlr(), 6L, "01"),
+                Arguments.of("execute_procedure_without_arguments", parseSQL("EXECUTE PROCEDURE foo_proc"), createIntegerBatchBlr(), 6L, "01"),
+                Arguments.of("execute_procedure_with_literal_argument", parseSQL("EXECUTE PROCEDURE foo_proc(1)"), createIntegerBatchBlr(), 6L, "01"));
     }
     
     private static Stream<Arguments> rejectedBatchStatementArguments() {
         return Stream.of(
-                Arguments.of("select", mock(SelectStatement.class)),
-                Arguments.of("non_dml", CreateTableStatement.builder().build()),
-                Arguments.of("parameterless_dml", mock(DeleteStatement.class)));
+                Arguments.of("select", parseSQL("SELECT id FROM foo_tbl")),
+                Arguments.of("selectable_execute_block", parseSQL("EXECUTE BLOCK (n INTEGER = ?) RETURNS (r INTEGER) AS BEGIN r = n; SUSPEND; END;")),
+                Arguments.of("non_dml", parseSQL("CREATE TABLE bar_tbl (id INTEGER)")),
+                Arguments.of("parameterless_dml", parseSQL("DELETE FROM foo_tbl WHERE id = 1")),
+                Arguments.of("parameterless_execute_block", parseSQL("EXECUTE BLOCK AS BEGIN END;")));
     }
     
     private static Stream<Arguments> rejectedBatchInvalidMessageLengthArguments() {
@@ -521,7 +576,7 @@ class FirebirdBatchCreateCommandExecutorTest {
                 Arguments.of("select_zero_length", mock(SelectStatement.class), 0L),
                 Arguments.of("select_short_length", mock(SelectStatement.class), 5L),
                 Arguments.of("select_long_length", mock(SelectStatement.class), 7L),
-                Arguments.of("non_dml_short_length", new CommitStatement(null), 5L),
+                Arguments.of("non_dml_short_length", new CommitStatement(DATABASE_TYPE), 5L),
                 Arguments.of("parameterless_dml_zero_length", mock(DeleteStatement.class), 0L),
                 Arguments.of("parameterless_dml_short_length", mock(DeleteStatement.class), 5L),
                 Arguments.of("parameterless_dml_long_length", mock(DeleteStatement.class), 7L));

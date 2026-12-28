@@ -48,7 +48,10 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Drop
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DropConstraintSpecificationContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DropDatabaseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DropTableContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ExecuteBlockContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ExecuteProcedureContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ExecuteStmtContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ModifyColumnSpecificationContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ParameterMarkerContext;
 import org.apache.shardingsphere.sql.parser.engine.firebird.visitor.statement.FirebirdStatementVisitor;
@@ -63,6 +66,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.constrain
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.constraint.alter.AddConstraintDefinitionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.constraint.alter.DropConstraintDefinitionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.DataTypeSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
@@ -336,15 +340,33 @@ public final class FirebirdDDLStatementVisitor extends FirebirdStatementVisitor 
     @Override
     public ASTNode visitExecuteStmt(final ExecuteStmtContext ctx) {
         ExecuteStatement result = new ExecuteStatement(getDatabaseType());
-        if (null != ctx.executeBlock() && null != ctx.executeBlock().inputArgumentList()) {
-            for (ParameterMarkerContext each : ctx.executeBlock().inputArgumentList().parameterMarker()) {
+        if (null != ctx.executeBlock()) {
+            visitExecuteBlock(ctx.executeBlock(), result);
+        } else if (null != ctx.executeProcedure()) {
+            visitExecuteProcedure(ctx.executeProcedure(), result);
+        }
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
+    }
+    
+    private void visitExecuteBlock(final ExecuteBlockContext ctx, final ExecuteStatement statement) {
+        statement.setReturningResultSet(null != ctx.outputArgumentList());
+        if (null != ctx.inputArgumentList()) {
+            for (ParameterMarkerContext each : ctx.inputArgumentList().parameterMarker()) {
                 ParameterMarkerValue parameterMarker = (ParameterMarkerValue) visit(each);
                 getParameterMarkerSegments()
                         .add(new ParameterMarkerExpressionSegment(each.getStart().getStartIndex(), each.getStop().getStopIndex(), parameterMarker.getValue(), parameterMarker.getType()));
             }
         }
-        result.addParameterMarkers(getParameterMarkerSegments());
-        return result;
+    }
+    
+    private void visitExecuteProcedure(final ExecuteProcedureContext ctx, final ExecuteStatement statement) {
+        String statementName = null == ctx.packageName() ? ctx.procedureName().getText() : ctx.packageName().getText() + "." + ctx.procedureName().getText();
+        statement.setStatementName(new IdentifierValue(statementName));
+        Collection<ExprContext> exprContexts = null == ctx.exprClause() ? ctx.expr() : ctx.exprClause().expr();
+        for (ExprContext each : exprContexts) {
+            statement.getArguments().add((ExpressionSegment) visit(each));
+        }
     }
     
     @Override

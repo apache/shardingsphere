@@ -34,16 +34,20 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.BitV
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.BlobDataTypeContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.BooleanLiteralsContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.BooleanPrimaryContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.CaseExpressionContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.CaseWhenContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.CastFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ColumnNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ColumnNamesContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.CompleteRegularFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ContextVariablesContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ConvertFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.CteClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DataTypeContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DataTypeLengthContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DataTypeNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ExprContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ExtractFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.FunctionCallContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.GenIdFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.HexadecimalLiteralsContext;
@@ -54,16 +58,21 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Null
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.NumberLiteralsContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.OrderByClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.OrderByItemContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.OverClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.OwnerContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ParameterMarkerContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.PositionFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.PredicateContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.RegularFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.SimpleExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.SpecialFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.StringLiteralsContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.SubstringFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.TableNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.TableNamesContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.TrimFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.VariableContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.WindowFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.WithClauseContext;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.AggregationType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.OrderDirection;
@@ -73,6 +82,8 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dal.VariableS
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BetweenExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.CaseWhenExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.CollateExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExistsSubqueryExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
@@ -81,6 +92,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.Inte
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.IntervalUnit;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ListExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.NotExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.UnaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonTableExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
@@ -413,6 +425,11 @@ public abstract class FirebirdStatementVisitor extends FirebirdStatementBaseVisi
             ExpressionSegment right = (ExpressionSegment) visit(ctx.simpleExpr(1));
             return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, ctx.CONCAT_().getText(), getOriginalText(ctx));
         }
+        if (null != ctx.COLLATE()) {
+            return new CollateExpression(startIndex, stopIndex,
+                    new LiteralExpressionSegment(ctx.collateName().getStart().getStartIndex(), ctx.collateName().getStop().getStopIndex(), ctx.collateName().getText()),
+                    (ExpressionSegment) visit(ctx.simpleExpr(0)));
+        }
         if (null != ctx.intervalExpression()) {
             return visit(ctx.intervalExpression());
         }
@@ -433,7 +450,30 @@ public abstract class FirebirdStatementVisitor extends FirebirdStatementBaseVisi
         if (null != ctx.variable()) {
             return visit(ctx.variable());
         }
+        return visitRemainSimpleExpr(ctx, startIndex, stopIndex);
+    }
+    
+    private ASTNode visitRemainSimpleExpr(final SimpleExprContext ctx, final int startIndex, final int stopIndex) {
+        if (null != ctx.caseExpression()) {
+            return visit(ctx.caseExpression());
+        }
+        if (null != ctx.PLUS_() || null != ctx.MINUS_()) {
+            return new UnaryOperationExpression(startIndex, stopIndex, (ExpressionSegment) visit(ctx.simpleExpr(0)), ctx.getChild(0).getText(), getOriginalText(ctx));
+        }
         return new CommonExpressionSegment(startIndex, stopIndex, ctx.getText(), Collections.emptyList());
+    }
+    
+    @Override
+    public final ASTNode visitCaseExpression(final CaseExpressionContext ctx) {
+        ExpressionSegment caseExpr = null == ctx.simpleExpr() ? null : (ExpressionSegment) visit(ctx.simpleExpr());
+        Collection<ExpressionSegment> whenExprs = new LinkedList<>();
+        Collection<ExpressionSegment> thenExprs = new LinkedList<>();
+        for (CaseWhenContext each : ctx.caseWhen()) {
+            whenExprs.add((ExpressionSegment) visit(each.expr(0)));
+            thenExprs.add((ExpressionSegment) visit(each.expr(1)));
+        }
+        ExpressionSegment elseExpr = null == ctx.caseElse() ? null : (ExpressionSegment) visit(ctx.caseElse().expr());
+        return new CaseWhenExpression(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), caseExpr, whenExprs, thenExprs, elseExpr, getOriginalText(ctx));
     }
     
     @Override
@@ -463,14 +503,11 @@ public abstract class FirebirdStatementVisitor extends FirebirdStatementBaseVisi
     
     private ASTNode createAggregationSegment(final AggregationFunctionContext ctx, final String aggregationType) {
         AggregationType type = AggregationType.valueOf(aggregationType.toUpperCase());
-        if (null != ctx.distinct()) {
-            AggregationDistinctProjectionSegment result =
-                    new AggregationDistinctProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx), getDistinctExpression(ctx));
-            result.getParameters().addAll(getExpressions(ctx));
-            return result;
-        }
-        AggregationProjectionSegment result = new AggregationProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx));
+        AggregationProjectionSegment result = null == ctx.distinct()
+                ? new AggregationProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx))
+                : new AggregationDistinctProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx), getDistinctExpression(ctx));
         result.getParameters().addAll(getExpressions(ctx));
+        visitOverClauseExpressions(ctx.overClause());
         return result;
     }
     
@@ -490,10 +527,40 @@ public abstract class FirebirdStatementVisitor extends FirebirdStatementBaseVisi
         return result;
     }
     
+    private void visitOverClauseExpressions(final OverClauseContext ctx) {
+        if (null == ctx) {
+            return;
+        }
+        for (ExprContext each : ctx.expr()) {
+            visit(each);
+        }
+        if (null != ctx.orderByClause()) {
+            visit(ctx.orderByClause());
+        }
+    }
+    
     @Override
     public final ASTNode visitSpecialFunction(final SpecialFunctionContext ctx) {
         if (null != ctx.castFunction()) {
             return visit(ctx.castFunction());
+        }
+        if (null != ctx.convertFunction()) {
+            return visit(ctx.convertFunction());
+        }
+        if (null != ctx.positionFunction()) {
+            return visit(ctx.positionFunction());
+        }
+        if (null != ctx.substringFunction()) {
+            return visit(ctx.substringFunction());
+        }
+        if (null != ctx.extractFunction()) {
+            return visit(ctx.extractFunction());
+        }
+        if (null != ctx.trimFunction()) {
+            return visit(ctx.trimFunction());
+        }
+        if (null != ctx.windowFunction()) {
+            return visit(ctx.windowFunction());
         }
         if (null != ctx.genIdFunction()) {
             return visit(ctx.genIdFunction());
@@ -504,11 +571,66 @@ public abstract class FirebirdStatementVisitor extends FirebirdStatementBaseVisi
     @Override
     public final ASTNode visitCastFunction(final CastFunctionContext ctx) {
         FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.CAST().getText(), getOriginalText(ctx));
-        ASTNode exprSegment = visit(ctx.expr());
-        if (exprSegment instanceof ColumnSegment || exprSegment instanceof LiteralExpressionSegment) {
-            result.getParameters().add((ExpressionSegment) exprSegment);
+        if (null != ctx.expr()) {
+            ASTNode exprSegment = visit(ctx.expr());
+            if (exprSegment instanceof ColumnSegment || exprSegment instanceof LiteralExpressionSegment) {
+                result.getParameters().add((ExpressionSegment) exprSegment);
+            }
         }
         result.getParameters().add((DataTypeSegment) visit(ctx.dataType()));
+        return result;
+    }
+    
+    @Override
+    public final ASTNode visitConvertFunction(final ConvertFunctionContext ctx) {
+        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.CONVERT().getText(), getOriginalText(ctx));
+        result.getParameters().add((ExpressionSegment) visit(ctx.expr()));
+        result.getParameters().add(new LiteralExpressionSegment(ctx.identifier().getStart().getStartIndex(), ctx.identifier().getStop().getStopIndex(), ctx.identifier().getText()));
+        return result;
+    }
+    
+    @Override
+    public final ASTNode visitPositionFunction(final PositionFunctionContext ctx) {
+        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.POSITION().getText(), getOriginalText(ctx));
+        result.getParameters().add((ExpressionSegment) visit(ctx.expr(0)));
+        result.getParameters().add((ExpressionSegment) visit(ctx.expr(1)));
+        return result;
+    }
+    
+    @Override
+    public final ASTNode visitSubstringFunction(final SubstringFunctionContext ctx) {
+        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.SUBSTRING().getText(), getOriginalText(ctx));
+        result.getParameters().add((ExpressionSegment) visit(ctx.expr()));
+        for (TerminalNode each : ctx.NUMBER_()) {
+            result.getParameters().add(new LiteralExpressionSegment(each.getSymbol().getStartIndex(), each.getSymbol().getStopIndex(), new NumberLiteralValue(each.getText()).getValue()));
+        }
+        return result;
+    }
+    
+    @Override
+    public final ASTNode visitExtractFunction(final ExtractFunctionContext ctx) {
+        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.EXTRACT().getText(), getOriginalText(ctx));
+        result.getParameters().add(new LiteralExpressionSegment(ctx.extractField().getStart().getStartIndex(), ctx.extractField().getStop().getStopIndex(), ctx.extractField().getText()));
+        result.getParameters().add((ExpressionSegment) visit(ctx.expr()));
+        return result;
+    }
+    
+    @Override
+    public final ASTNode visitTrimFunction(final TrimFunctionContext ctx) {
+        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.TRIM().getText(), getOriginalText(ctx));
+        for (ExprContext each : ctx.expr()) {
+            result.getParameters().add((ExpressionSegment) visit(each));
+        }
+        return result;
+    }
+    
+    @Override
+    public final ASTNode visitWindowFunction(final WindowFunctionContext ctx) {
+        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.funcName.getText(), getOriginalText(ctx));
+        for (ExprContext each : ctx.expr()) {
+            result.getParameters().add((ExpressionSegment) visit(each));
+        }
+        visitOverClauseExpressions(ctx.overClause());
         return result;
     }
     

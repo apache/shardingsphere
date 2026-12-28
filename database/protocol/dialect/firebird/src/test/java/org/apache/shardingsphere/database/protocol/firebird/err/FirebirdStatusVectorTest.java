@@ -122,6 +122,8 @@ class FirebirdStatusVectorTest {
         actual.write((PacketPayload) payload);
         InOrder inOrder = inOrder(payload);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_dsql_error);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_sqlerr);
         inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_number);
         inOrder.verify(payload).writeInt4(-901);

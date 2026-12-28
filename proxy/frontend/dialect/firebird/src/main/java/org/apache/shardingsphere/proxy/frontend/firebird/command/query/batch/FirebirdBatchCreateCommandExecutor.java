@@ -38,7 +38,7 @@ import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.frontend.command.executor.CommandExecutor;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.FirebirdServerPreparedStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
-import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.CallStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.ExecuteStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DMLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DeleteStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
@@ -84,7 +84,7 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
         int connectionId = connectionSession.getConnectionId();
         ShardingSpherePreconditions.checkState(null == FirebirdBatchStatementManager.getInstance().getBatchStatement(connectionId, statementId), () -> new BatchAlreadyOpenedException(statementId));
         SQLStatement sqlStatement = preparedStatement.getSqlStatementContext().getSqlStatement();
-        if (!(sqlStatement instanceof DMLStatement)) {
+        if (!isBatchCapableStatement(sqlStatement)) {
             preflightRejectedBatch(connectionId, statementId);
             throw new UnpreparedStatementException();
         }
@@ -104,6 +104,10 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
         FirebirdBatchStatementManager.getInstance().registerBatchStatement(connectionId, statementId, messageFormat.getFields(), batchParams.getBufferSize(), batchParams.isRecordCounts(),
                 batchParams.isMultiError());
         return Collections.singleton(new FirebirdGenericResponsePacket().setHandle(statementId));
+    }
+    
+    private boolean isBatchCapableStatement(final SQLStatement sqlStatement) {
+        return sqlStatement instanceof DMLStatement || sqlStatement instanceof ExecuteStatement;
     }
     
     private void preflightRejectedBatch(final int connectionId, final int statementId) {
@@ -132,7 +136,7 @@ public final class FirebirdBatchCreateCommandExecutor implements CommandExecutor
         if (sqlStatement instanceof MergeStatement) {
             return !((MergeStatement) sqlStatement).getReturning().isPresent();
         }
-        return sqlStatement instanceof CallStatement;
+        return sqlStatement instanceof ExecuteStatement && !((ExecuteStatement) sqlStatement).isReturningResultSet();
     }
     
     @RequiredArgsConstructor

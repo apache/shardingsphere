@@ -82,6 +82,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SubqueryTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.DDLStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.ExecuteStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.database.DropDatabaseStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DeleteStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
@@ -198,6 +199,9 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         if (statement instanceof DeleteStatement) {
             returningSegment = ((DeleteStatement) statement).getReturning().orElse(null);
             return null == returningSegment ? FirebirdSQLInfoReturnValue.DELETE : FirebirdSQLInfoReturnValue.EXEC_PROCEDURE;
+        }
+        if (statement instanceof ExecuteStatement) {
+            return ((ExecuteStatement) statement).isReturningResultSet() ? FirebirdSQLInfoReturnValue.SELECT : FirebirdSQLInfoReturnValue.EXEC_PROCEDURE;
         }
         if (statement instanceof DDLStatement) {
             return FirebirdSQLInfoReturnValue.DDL;
@@ -387,6 +391,10 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         for (String each : tableNames) {
             ShardingSphereTable table = getTable(each, database, schema);
             columnCount = processInsertColumns(describeColumns, requestedItems, table, affectedColumns, columnCount);
+        }
+        int paramsCount = sqlStatementContext.getSqlStatement().getParameterMarkers().size();
+        for (int i = columnCount; i < paramsCount; i++) {
+            processCustomColumn(null, null, null, 12, describeColumns, requestedItems, ++columnCount);
         }
     }
     

@@ -1137,4 +1137,92 @@
             </expr>
         </where>
     </delete>
+    <delete sql-case-id="delete_with_unary_cast_parameter_firebird" parameters="1">
+        <table name="t_order" start-index="12" stop-index="18" />
+        <where start-index="20" stop-index="55">
+            <expr>
+                <binary-operation-expression start-index="26" stop-index="55">
+                    <left>
+                        <column name="order_id" start-index="26" stop-index="33" />
+                    </left>
+                    <operator>=</operator>
+                    <right>
+                        <unary-operation-expression text="-CAST(? AS INTEGER)" start-index="37" stop-index="55">
+                            <operator>-</operator>
+                            <expr>
+                                <function function-name="CAST" text="CAST(? AS INTEGER)" start-index="38" stop-index="55">
+                                    <parameter>
+                                        <data-type value="INTEGER" start-index="48" stop-index="54" />
+                                    </parameter>
+                                </function>
+                            </expr>
+                        </unary-operation-expression>
+                    </right>
+                </binary-operation-expression>
+            </expr>
+        </where>
+    </delete>
+    <delete sql-case-id="delete_with_case_parameter_firebird" parameters="1">
+        <table name="t_order" start-index="12" stop-index="18" />
+        <where start-index="20" stop-index="76">
+            <expr>
+                <binary-operation-expression start-index="26" stop-index="76">
+                    <left>
+                        <column name="order_id" start-index="26" stop-index="33" />
+                    </left>
+                    <operator>=</operator>
+                    <right>
+                        <case-when-expression start-index="37" stop-index="76">
+                            <when-exprs>
+                                <binary-operation-expression start-index="47" stop-index="58">
+                                    <left>
+                                        <column name="order_id" start-index="47" stop-index="54" />
+                                    </left>
+                                    <operator>=</operator>
+                                    <right>
+                                        <parameter-marker-expression parameter-index="0" start-index="58" stop-index="58" />
+                                    </right>
+                                </binary-operation-expression>
+                            </when-exprs>
+                            <then-exprs>
+                                <literal-expression value="1" start-index="65" stop-index="65" />
+                            </then-exprs>
+                            <else-expr>
+                                <literal-expression value="0" start-index="72" stop-index="72" />
+                            </else-expr>
+                        </case-when-expression>
+                    </right>
+                </binary-operation-expression>
+            </expr>
+        </where>
+    </delete>
+    <delete sql-case-id="delete_with_simple_case_parameters_firebird" parameters="1, 2, 3, 4">
+        <table name="t_order" start-index="12" stop-index="18" />
+        <where start-index="20" stop-index="67">
+            <expr>
+                <binary-operation-expression start-index="26" stop-index="67">
+                    <left>
+                        <column name="order_id" start-index="26" stop-index="33" />
+                    </left>
+                    <operator>=</operator>
+                    <right>
+                        <case-when-expression start-index="37" stop-index="67">
+                            <case-expr>
+                                <parameter-marker-expression parameter-index="0" start-index="42" stop-index="42" />
+                            </case-expr>
+                            <when-exprs>
+                                <parameter-marker-expression parameter-index="1" start-index="49" stop-index="49" />
+                            </when-exprs>
+                            <then-exprs>
+                                <parameter-marker-expression parameter-index="2" start-index="56" stop-index="56" />
+                            </then-exprs>
+                            <else-expr>
+                                <parameter-marker-expression parameter-index="3" start-index="63" stop-index="63" />
+                            </else-expr>
+                        </case-when-expression>
+                    </right>
+                </binary-operation-expression>
+            </expr>
+        </where>
+    </delete>
 </sql-parser-test-cases>

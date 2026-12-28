@@ -82,8 +82,6 @@ public final class FirebirdStatusVector extends FirebirdPacket {
                 writeSQLError(payload, -504);
                 break;
             case ISCConstants.isc_batch_type:
-                writeSQLError(payload, -901);
-                break;
             case ISCConstants.isc_batch_param:
                 payload.writeInt4(ISCConstants.isc_arg_gds);
                 payload.writeInt4(ISCConstants.isc_dsql_error);
