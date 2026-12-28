@@ -78,8 +78,10 @@ public final class ProxyBackendTransactionManager {
     
     /**
      * Begin transaction.
+     *
+     * @throws SQLException SQL exception
      */
-    public void begin() {
+    public void begin() throws SQLException {
         boolean tableLocked = connection.getConnectionSession().getTransactionStatus().isTableLocked();
         if (tableLocked) {
             ShardingSpherePreconditions.checkState(TransactionType.LOCAL == TransactionUtils.getTransactionType(transactionContext),
@@ -158,15 +160,18 @@ public final class ProxyBackendTransactionManager {
         return false;
     }
     
-    private void clear() {
+    private void clear() throws SQLException {
         for (Connection each : connection.getCachedConnections().values()) {
             ConnectionSavepointManager.getInstance().transactionFinished(each);
         }
         connection.getConnectionSession().getTransactionStatus().setInTransaction(false);
         connection.getConnectionSession().getConnectionContext().close();
         if (connection.getConnectionSession().getTransactionStatus().isTableLocked()) {
-            connection.restoreAutoCommitState();
-            connection.clearConnectionPostProcessors();
+            try {
+                connection.restoreAutoCommitState();
+            } finally {
+                connection.clearConnectionPostProcessors();
+            }
         }
     }
     

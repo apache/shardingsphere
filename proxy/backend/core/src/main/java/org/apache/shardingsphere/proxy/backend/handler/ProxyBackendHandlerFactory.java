@@ -125,6 +125,9 @@ public final class ProxyBackendHandlerFactory {
         connectionSession.setQueryContext(queryContext);
         SQLStatementContext sqlStatementContext = queryContext.getSqlStatementContext();
         SQLStatement sqlStatement = sqlStatementContext.getSqlStatement();
+        if (connectionSession.getTransactionStatus().isTableLocked() && !sqlStatementContext.getTablesContext().getSimpleTables().isEmpty()) {
+            queryContext.getHintValueContext().setWriteRouteOnly(true);
+        }
         checkAllowedSQLStatementWhenTransactionFailed(databaseType, sqlStatement, connectionSession.getConnectionContext().getTransactionContext());
         checkSupportedSQLStatement(databaseType, sqlStatement);
         ProxyBackendHandlerFactory factory = ProxyContext.getInstance().getBackendHandlerFactory();
@@ -204,7 +207,7 @@ public final class ProxyBackendHandlerFactory {
         return sqlStatement instanceof RQLStatement || sqlStatement instanceof QueryableRALStatement || sqlStatement instanceof RULStatement;
     }
     
-    private static void handleAutoCommit(final SQLStatement sqlStatement, final ConnectionSession connectionSession) {
+    private static void handleAutoCommit(final SQLStatement sqlStatement, final ConnectionSession connectionSession) throws SQLException {
         if (AutoCommitUtils.isNeedStartTransaction(sqlStatement)) {
             connectionSession.getDatabaseConnectionManager().handleAutoCommit();
         }

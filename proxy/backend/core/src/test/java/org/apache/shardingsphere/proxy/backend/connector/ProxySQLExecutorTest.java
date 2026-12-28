@@ -339,6 +339,33 @@ class ProxySQLExecutorTest {
     }
     
     @Test
+    void assertExecuteReusesLockedConnection() throws SQLException {
+        when(connectionSession.getUsedDatabaseName()).thenReturn("foo_db");
+        when(connectionSession.getTransactionStatus().isTableLocked()).thenReturn(true);
+        when(metaData.getProps().<Integer>getValue(ConfigurationPropertyKey.MAX_CONNECTIONS_SIZE_PER_QUERY)).thenReturn(4);
+        ProxySQLExecutor proxySQLExecutor = createProxySQLExecutor("foo_schema", true);
+        setExecutorField(proxySQLExecutor, "regularExecutor", regularExecutor);
+        setExecutorField(proxySQLExecutor, "sqlFederationEngine", mock(SQLFederationEngine.class));
+        SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
+        when(sqlStatementContext.getSqlStatement()).thenReturn(new SQLStatement(fixtureDatabaseType));
+        when(sqlStatementContext.getTablesContext().getSimpleTables()).thenReturn(Collections.singleton(mock(SimpleTableSegment.class)));
+        ExecutionContext executionContext = mock(ExecutionContext.class);
+        when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
+        when(executionContext.getQueryContext()).thenReturn(mock(QueryContext.class));
+        ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext = new ExecutionGroupContext<>(Collections.emptyList(), mock(ExecutionGroupReportContext.class));
+        List<ExecuteResult> expected = Collections.singletonList(mock(ExecuteResult.class));
+        try (
+                MockedConstruction<DriverExecutionPrepareEngine> ignored = mockConstruction(DriverExecutionPrepareEngine.class,
+                        (mock, context) -> {
+                            assertThat(context.arguments().get(1), is(1));
+                            when(mock.prepare(anyString(), eq(executionContext), anyCollection(), any(ExecutionGroupReportContext.class))).thenReturn(executionGroupContext);
+                        })) {
+            when(regularExecutor.execute(any(), eq(executionGroupContext), eq(false), anyBoolean(), any())).thenReturn(expected);
+            assertThat(proxySQLExecutor.execute(executionContext), is(expected));
+        }
+    }
+    
+    @Test
     void assertExecuteWithCapturedFederationDisabled() throws SQLException {
         when(connectionSession.getUsedDatabaseName()).thenReturn("foo_db");
         ProxySQLExecutor proxySQLExecutor = createProxySQLExecutor("foo_schema", true);

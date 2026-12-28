@@ -182,7 +182,7 @@ class ShardingRouteEngineFactoryTest {
                 Collections.singletonList(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("tbl")))), Collections.emptyList()));
         QueryContext queryContext = new QueryContext(sqlStatementContext, "", Collections.emptyList(), new HintValueContext(), mockConnectionContext(), mock(ShardingSphereMetaData.class));
         ShardingRouteEngine actual = ShardingRouteEngineFactory.newInstance(shardingRule, database, queryContext, shardingConditions, Collections.singletonList("tbl"), props);
-        assertThat(actual, isA(ShardingComplexRouteEngine.class));
+        assertThat(actual, isA(ShardingUnicastRouteEngine.class));
     }
     
     @Test

@@ -20,6 +20,7 @@ package org.apache.shardingsphere.proxy.frontend.mysql.command.query.text.query;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.driver.executor.engine.batch.preparedstatement.BatchExecutionUnit;
 import org.apache.shardingsphere.driver.executor.engine.batch.preparedstatement.BatchPreparedStatementExecutor;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.engine.SQLBindEngine;
 import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
@@ -81,7 +82,7 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
     
     private final BatchPreparedStatementExecutor batchExecutor;
     
-    public MySQLMultiStatementsProxyBackendHandler(final ConnectionSession connectionSession, final SQLStatement sqlStatementSample, final String sql) {
+    public MySQLMultiStatementsProxyBackendHandler(final ConnectionSession connectionSession, final SQLStatement sqlStatementSample, final String sql) throws SQLException {
         connectionSession.getDatabaseConnectionManager().handleAutoCommit();
         this.connectionSession = connectionSession;
         this.sqlStatementSample = sqlStatementSample;
@@ -103,6 +104,9 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
     private QueryContext createQueryContext(final String sql, final SQLStatement sqlStatement) {
         HintValueContext hintValueContext = SQLHintUtils.extractHint(sql);
         SQLStatementContext sqlStatementContext = new SQLBindEngine(metaDataContexts.getMetaData(), connectionSession.getCurrentDatabaseName(), hintValueContext).bind(sqlStatement);
+        if (connectionSession.getTransactionStatus().isTableLocked() && !sqlStatementContext.getTablesContext().getSimpleTables().isEmpty()) {
+            hintValueContext.setWriteRouteOnly(true);
+        }
         return new QueryContext(sqlStatementContext, sql, Collections.emptyList(), hintValueContext, connectionSession.getConnectionContext(), metaDataContexts.getMetaData());
     }
     
@@ -110,22 +114,31 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
     public ResponseHeader execute() throws SQLException {
         refreshUnlockedDataSourceAllowed();
         Collection<ShardingSphereRule> rules = metaDataContexts.getMetaData().getDatabase(connectionSession.getUsedDatabaseName()).getRuleMetaData().getRules();
-        int maxConnectionsSizePerQuery = metaDataContexts.getMetaData().getProps().<Integer>getValue(ConfigurationPropertyKey.MAX_CONNECTIONS_SIZE_PER_QUERY);
+        int maxConnectionsSizePerQuery = getMaxConnectionsSizePerQuery();
         DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine =
                 new DriverExecutionPrepareEngine<>(JDBCDriverType.STATEMENT, maxConnectionsSizePerQuery, connectionSession.getDatabaseConnectionManager(),
                         (JDBCBackendStatement) connectionSession.getStatementManager(), new StatementOption(false), rules, metaDataContexts.getMetaData());
         return executeMultiStatements(prepareEngine);
     }
     
+    @HighFrequencyInvocation
     private void refreshUnlockedDataSourceAllowed() {
-        boolean allowed = connectionSession.getTransactionStatus().isTableLocked();
+        connectionSession.getDatabaseConnectionManager().setUnlockedDataSourceAllowed(connectionSession.getTransactionStatus().isTableLocked() && !hasTableAccess());
+    }
+    
+    @HighFrequencyInvocation
+    private int getMaxConnectionsSizePerQuery() {
+        int result = metaDataContexts.getMetaData().getProps().<Integer>getValue(ConfigurationPropertyKey.MAX_CONNECTIONS_SIZE_PER_QUERY);
+        return connectionSession.getTransactionStatus().isTableLocked() && hasTableAccess() ? 1 : result;
+    }
+    
+    private boolean hasTableAccess() {
         for (QueryContext each : multiSQLQueryContexts) {
             if (!each.getSqlStatementContext().getTablesContext().getSimpleTables().isEmpty()) {
-                allowed = false;
-                break;
+                return true;
             }
         }
-        connectionSession.getDatabaseConnectionManager().setUnlockedDataSourceAllowed(allowed);
+        return false;
     }
     
     private ResponseHeader executeMultiStatements(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine) throws SQLException {

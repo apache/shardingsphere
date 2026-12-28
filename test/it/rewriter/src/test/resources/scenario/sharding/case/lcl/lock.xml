@@ -43,4 +43,8 @@
         <input sql="UNLOCK TABLES" />
         <output sql="UNLOCK TABLES" />
     </rewrite-assertion>
+    <rewrite-assertion id="lock_table_not_rewritten_for_postgresql" db-types="PostgreSQL">
+        <input sql="LOCK TABLE t_order IN ACCESS EXCLUSIVE MODE" />
+        <output sql="LOCK TABLE t_order IN ACCESS EXCLUSIVE MODE" />
+    </rewrite-assertion>
 </rewrite-assertions>

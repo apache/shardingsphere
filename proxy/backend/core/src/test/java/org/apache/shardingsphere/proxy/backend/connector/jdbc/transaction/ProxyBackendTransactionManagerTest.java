@@ -134,7 +134,7 @@ class ProxyBackendTransactionManagerTest {
     @MethodSource("provideBeginScenarios")
     void assertBeginScenarios(final String name, final TransactionType defaultType, final boolean initialInTransaction, final boolean hasDistributedManager,
                               final boolean expectLocalBegin, final boolean expectDistributedBegin, final boolean expectCloseResources,
-                              final boolean expectSetInTransaction, final boolean expectTransactionTypeSet, final boolean hasHook) {
+                              final boolean expectSetInTransaction, final boolean expectTransactionTypeSet, final boolean hasHook) throws SQLException {
         when(transactionStatus.isInTransaction()).thenReturn(initialInTransaction);
         TransactionHook transactionHook = hasHook ? mock(TransactionHook.class) : null;
         Map<ShardingSphereRule, TransactionHook> transactionHooks = hasHook ? Collections.singletonMap(mock(ShardingSphereRule.class), transactionHook) : Collections.emptyMap();
@@ -181,8 +181,7 @@ class ProxyBackendTransactionManagerTest {
     }
     
     @Test
-    void assertBeginWithTableLocked() {
-        when(transactionStatus.isInTransaction()).thenReturn(false);
+    void assertBeginWithTableLocked() throws SQLException {
         when(transactionStatus.isTableLocked()).thenReturn(true);
         mockProxyContext(TransactionType.LOCAL, null, Collections.emptyMap());
         ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
@@ -196,7 +195,6 @@ class ProxyBackendTransactionManagerTest {
     
     @Test
     void assertBeginWithTableLockedAndNonLocalTransaction() {
-        when(transactionStatus.isInTransaction()).thenReturn(false);
         when(transactionStatus.isTableLocked()).thenReturn(true);
         mockProxyContext(TransactionType.XA, null, Collections.emptyMap());
         ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);

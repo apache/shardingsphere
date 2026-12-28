@@ -150,6 +150,7 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         ShardingSpherePreconditions.checkState(isSystemSchema || database.isComplete(), () -> new EmptyRuleException(database.getName()));
     }
     
+    @HighFrequencyInvocation
     private void refreshUnlockedDataSourceAllowed(final SQLStatementContext sqlStatementContext) {
         databaseConnectionManager.setUnlockedDataSourceAllowed(databaseConnectionManager.getConnectionSession().getTransactionStatus().isTableLocked()
                 && sqlStatementContext.getTablesContext().getSimpleTables().isEmpty());

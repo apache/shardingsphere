@@ -42,6 +42,10 @@ public final class LockStatement extends LCLStatement {
         super(databaseType);
         this.tables = tables;
         this.tableLockTypes = tableLockTypes;
-        attributes = new SQLStatementAttributes(new TableSQLStatementAttribute(tables));
+        attributes = isMySQLFamilyDatabase(databaseType) ? new SQLStatementAttributes(new TableSQLStatementAttribute(tables)) : new SQLStatementAttributes();
+    }
+    
+    private static boolean isMySQLFamilyDatabase(final DatabaseType databaseType) {
+        return "MySQL".equalsIgnoreCase(databaseType.getTrunkDatabaseType().orElse(databaseType).getType());
     }
 }
