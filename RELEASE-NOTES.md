@@ -66,7 +66,7 @@
 1. JDBC: Clear stale generated keys when `PreparedStatement.executeBatch()` runs with no pending batches - [#38160](https://github.com/apache/shardingsphere/pull/38160)
 1. JDBC: Keep other statements' result sets open when closing a statement on the same connection - [#39503](https://github.com/apache/shardingsphere/pull/39503)
 1. JDBC: Return the column value from `ResultSet.getCharacterStream()` for in-memory results - [#40431](https://github.com/apache/shardingsphere/pull/40431)
-1. JDBC: Fix rollback to savepoint keeping writes of data sources connected after the savepoint was set - [#PR](https://github.com/apache/shardingsphere/pull/PR)
+1. JDBC: Fix rollback to savepoint keeping writes of data sources connected after the savepoint was set - [#40735](https://github.com/apache/shardingsphere/pull/40735)
 1. Proxy: Prevent corruption of MySQL BLOB values and binary string literals - [#39072](https://github.com/apache/shardingsphere/pull/39072) [#39340](https://github.com/apache/shardingsphere/pull/39340) [#39433](https://github.com/apache/shardingsphere/pull/39433)
 1. Proxy: Fix MySQL binary `TIME` parameter decoding, including fractional seconds and zero-length values - [#39138](https://github.com/apache/shardingsphere/pull/39138) [#39233](https://github.com/apache/shardingsphere/pull/39233)
 1. Proxy: Return the correct MySQL `BIT(1)` values in server-side prepared statements - [#40642](https://github.com/apache/shardingsphere/pull/40642)
