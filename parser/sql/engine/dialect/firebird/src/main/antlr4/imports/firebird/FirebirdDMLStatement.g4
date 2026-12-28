@@ -36,7 +36,7 @@ returningClause
     ;
 
 update
-    : UPDATE tableReferences setAssignmentsClause whereClause? returningClause?
+    : UPDATE tableReferences setAssignmentsClause whereClause? orderByClause? rowsClause? returningClause?
     ;
 
 assignment
@@ -61,7 +61,7 @@ blobValue
     ;
 
 delete
-    : DELETE singleTableClause whereClause? returningClause?
+    : DELETE singleTableClause whereClause? orderByClause? rowsClause? returningClause?
     ;
 
 singleTableClause
