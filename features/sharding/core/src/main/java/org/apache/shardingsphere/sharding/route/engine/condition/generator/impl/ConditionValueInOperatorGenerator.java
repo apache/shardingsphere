@@ -65,7 +65,8 @@ public final class ConditionValueInOperatorGenerator implements ConditionValueGe
             }
             return Optional.empty();
         }
-        return shardingConditionValues.isEmpty() ? Optional.empty()
+        return shardingConditionValues.isEmpty()
+                ? Optional.empty()
                 : Optional.of(new ListShardingConditionValue<>(column.getName(), column.getTableName(), shardingConditionValues, parameterMarkerIndexes));
     }
 }

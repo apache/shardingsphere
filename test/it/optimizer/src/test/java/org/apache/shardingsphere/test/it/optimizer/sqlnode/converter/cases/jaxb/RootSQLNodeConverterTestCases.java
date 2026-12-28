@@ -63,12 +63,14 @@ public final class RootSQLNodeConverterTestCases {
     }
     
     private static Collection<String> getDatabaseTypes(final SQLNodeConverterTestCase each) {
-        return Strings.isNullOrEmpty(each.getDatabaseTypes()) ? Arrays.asList("MySQL", "PostgreSQL", "openGauss", "Oracle", "SQLServer")
+        return Strings.isNullOrEmpty(each.getDatabaseTypes())
+                ? Arrays.asList("MySQL", "PostgreSQL", "openGauss", "Oracle", "SQLServer")
                 : Splitter.on(",").trimResults().splitToList(each.getDatabaseTypes());
     }
     
     private static Collection<String> getSQLCaseTypes(final SQLNodeConverterTestCase each) {
-        return Strings.isNullOrEmpty(each.getSqlCaseTypes()) ? Arrays.stream(SQLCaseType.values()).map(Enum::name).collect(Collectors.toList())
+        return Strings.isNullOrEmpty(each.getSqlCaseTypes())
+                ? Arrays.stream(SQLCaseType.values()).map(Enum::name).collect(Collectors.toList())
                 : Splitter.on(",").trimResults().splitToList(each.getSqlCaseTypes());
     }
     

@@ -270,7 +270,8 @@ public final class ShardingStandardRouteEngine implements ShardingRouteEngine {
     
     private ShardingStrategy createShardingStrategy(final ShardingStrategyConfiguration shardingStrategyConfig, final Map<String, ShardingAlgorithm> shardingAlgorithms,
                                                     final String defaultShardingColumn) {
-        return null == shardingStrategyConfig ? new NoneShardingStrategy()
+        return null == shardingStrategyConfig
+                ? new NoneShardingStrategy()
                 : ShardingStrategyFactory.newInstance(shardingStrategyConfig, shardingAlgorithms.get(shardingStrategyConfig.getShardingAlgorithmName()), defaultShardingColumn);
     }
 }

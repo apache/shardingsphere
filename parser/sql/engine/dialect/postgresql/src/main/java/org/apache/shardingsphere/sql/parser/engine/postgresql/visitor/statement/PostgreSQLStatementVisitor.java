@@ -2332,7 +2332,8 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     private XmlTableColumnSegment createXmlTableColumn(final XmlTableColumnElContext ctx, final Collection<ExpressionSegment> params) {
         ExpressionSegment defaultExpr = null;
         String path = null;
-        Collection<XmlTableColumnOptionElContext> options = null == ctx.xmlTableColumnOptionList() ? Collections.emptyList()
+        Collection<XmlTableColumnOptionElContext> options = null == ctx.xmlTableColumnOptionList()
+                ? Collections.emptyList()
                 : getTargetRuleContextFromParseTree(ctx.xmlTableColumnOptionList(), XmlTableColumnOptionElContext.class);
         for (XmlTableColumnOptionElContext each : options) {
             if (null == each.bExpr()) {

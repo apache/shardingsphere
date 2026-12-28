@@ -151,8 +151,10 @@ public final class PipelineDDLDecorator {
                     : Collections.emptyList();
         }
         Collection<ShardingSphereSchema> matchedSchemas = database.getAllSchemas().stream().filter(each -> each.containsTable(targetTableName)).collect(Collectors.toList());
-        return 1 == matchedSchemas.size() ? matchedSchemas.iterator().next().getTable(targetTableName).getAllIndexes().stream()
-                .map(each -> each.getName()).collect(Collectors.toList()) : Collections.emptyList();
+        return 1 == matchedSchemas.size()
+                ? matchedSchemas.iterator().next().getTable(targetTableName).getAllIndexes().stream()
+                        .map(each -> each.getName()).collect(Collectors.toList())
+                : Collections.emptyList();
     }
     
     private void appendFromTable(final Map<SQLSegment, String> replaceMap, final String schemaName, final String targetTableName, final SQLStatementContext sqlStatementContext) {

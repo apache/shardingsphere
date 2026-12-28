@@ -71,7 +71,8 @@ public final class MySQLHandshakeResponse41Packet extends MySQLPacket {
     }
     
     private int readMultiStatementsOption(final int capabilityFlags) {
-        return 0 == (capabilityFlags & MySQLCapabilityFlag.CLIENT_MULTI_STATEMENTS.getValue()) ? MySQLComSetOptionPacket.MYSQL_OPTION_MULTI_STATEMENTS_OFF
+        return 0 == (capabilityFlags & MySQLCapabilityFlag.CLIENT_MULTI_STATEMENTS.getValue())
+                ? MySQLComSetOptionPacket.MYSQL_OPTION_MULTI_STATEMENTS_OFF
                 : MySQLComSetOptionPacket.MYSQL_OPTION_MULTI_STATEMENTS_ON;
     }
     

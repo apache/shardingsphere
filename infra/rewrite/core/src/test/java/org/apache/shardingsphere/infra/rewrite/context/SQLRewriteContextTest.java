@@ -207,8 +207,10 @@ class SQLRewriteContextTest {
         }
         int assignmentIndex = targetPredicate ? 2 : 1;
         OnDuplicateKeyColumnsSegment conflict = new OnDuplicateKeyColumnsSegment(sql.indexOf("ON CONFLICT"), sql.length() - 1,
-                update ? Collections.singletonList(new ColumnAssignmentSegment(sql.indexOf("foo ="), markers.get(assignmentIndex).getStopIndex(), Collections.emptyList(),
-                        (ParameterMarkerExpressionSegment) markers.get(assignmentIndex))) : Collections.emptyList());
+                update
+                        ? Collections.singletonList(new ColumnAssignmentSegment(sql.indexOf("foo ="), markers.get(assignmentIndex).getStopIndex(), Collections.emptyList(),
+                                (ParameterMarkerExpressionSegment) markers.get(assignmentIndex)))
+                        : Collections.emptyList());
         if (targetPredicate) {
             conflict.setConflictTargetWhere(createConflictWhere(sql.indexOf("WHERE"), (ParameterMarkerExpressionSegment) markers.get(1)));
         }
