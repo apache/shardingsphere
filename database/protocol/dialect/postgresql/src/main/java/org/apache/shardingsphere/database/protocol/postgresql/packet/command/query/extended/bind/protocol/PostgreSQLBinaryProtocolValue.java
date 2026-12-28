@@ -43,6 +43,17 @@ public interface PostgreSQLBinaryProtocolValue {
     Object read(PostgreSQLPacketPayload payload, int parameterValueLength);
     
     /**
+     * Write a binary value prefixed with its byte length.
+     *
+     * @param payload payload operation for PostgreSQL packet
+     * @param value value to be written
+     */
+    default void writeWithLength(final PostgreSQLPacketPayload payload, final Object value) {
+        payload.writeInt4(getColumnLength(payload, value));
+        write(payload, value);
+    }
+    
+    /**
      * Write binary protocol value.
      *
      * @param payload payload operation for PostgreSQL packet

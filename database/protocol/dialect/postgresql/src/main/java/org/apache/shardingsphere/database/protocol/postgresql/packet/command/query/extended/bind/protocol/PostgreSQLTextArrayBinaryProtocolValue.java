@@ -50,7 +50,10 @@ public final class PostgreSQLTextArrayBinaryProtocolValue implements PostgreSQLB
     @Override
     @HighFrequencyInvocation
     public int getColumnLength(final PostgreSQLPacketPayload payload, final Object value) {
-        byte[][] elements = encodeElements(getElements(value), payload.getCharset());
+        return getEncodedLength(encodeElements(getElements(value), payload.getCharset()));
+    }
+    
+    private int getEncodedLength(final byte[][] elements) {
         int result = 0 == elements.length ? 12 : ARRAY_HEADER_LENGTH;
         for (byte[] each : elements) {
             result = Math.addExact(result, Integer.BYTES);
@@ -63,7 +66,12 @@ public final class PostgreSQLTextArrayBinaryProtocolValue implements PostgreSQLB
     
     private Object[] getElements(final Object value) {
         try {
-            Object result = value instanceof Array ? ((Array) value).getArray() : value;
+            Object result = value;
+            if (value instanceof Array) {
+                Array array = (Array) value;
+                ShardingSpherePreconditions.checkState("text".equals(array.getBaseTypeName()), () -> new UnsupportedSQLOperationException("Only PostgreSQL text arrays are supported"));
+                result = array.getArray();
+            }
             ShardingSpherePreconditions.checkState(result instanceof Object[] && !result.getClass().getComponentType().isArray(),
                     () -> new UnsupportedSQLOperationException("Only one-dimensional text arrays are supported"));
             return (Object[]) result;
@@ -152,9 +160,22 @@ public final class PostgreSQLTextArrayBinaryProtocolValue implements PostgreSQLB
     
     @Override
     @HighFrequencyInvocation
+    public void writeWithLength(final PostgreSQLPacketPayload payload, final Object value) {
+        writeArray(payload, value, true);
+    }
+    
+    @Override
+    @HighFrequencyInvocation
     public void write(final PostgreSQLPacketPayload payload, final Object value) {
+        writeArray(payload, value, false);
+    }
+    
+    private void writeArray(final PostgreSQLPacketPayload payload, final Object value, final boolean includeLength) {
         byte[][] elements = encodeElements(getElements(value), payload.getCharset());
         int lowerBound = getLowerBound(value, elements.length);
+        if (includeLength) {
+            payload.writeInt4(getEncodedLength(elements));
+        }
         payload.writeInt4(0 == elements.length ? 0 : 1);
         payload.writeInt4(hasNullElement(elements) ? 1 : 0);
         payload.writeInt4(PostgreSQLBinaryColumnType.TEXT.getValue());

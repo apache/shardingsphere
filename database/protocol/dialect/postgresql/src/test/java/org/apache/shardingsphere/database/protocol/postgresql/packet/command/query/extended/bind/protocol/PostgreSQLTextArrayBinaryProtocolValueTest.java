@@ -199,6 +199,7 @@ class PostgreSQLTextArrayBinaryProtocolValueTest {
     @Test
     void assertWriteWithJdbcArray() throws SQLException {
         Array value = mock(Array.class);
+        when(value.getBaseTypeName()).thenReturn("text");
         when(value.getArray()).thenReturn(new String[]{"a"});
         ByteBuf actual = ByteBufTestUtils.createByteBuf(25);
         try {
@@ -213,8 +214,7 @@ class PostgreSQLTextArrayBinaryProtocolValueTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("textArrayBounds")
     void assertWriteWithTextArrayBounds(final String text, final int expectedLowerBound) throws SQLException {
-        BaseConnection connection = mock(BaseConnection.class, RETURNS_DEEP_STUBS);
-        when(connection.getTypeInfo().getPGArrayElement(Oid.TEXT_ARRAY)).thenReturn(Oid.TEXT);
+        BaseConnection connection = mockTextArrayConnection();
         when(connection.getTypeInfo().getArrayDelimiter(Oid.TEXT_ARRAY)).thenReturn(',');
         PgArray value = new PgArray(connection, Oid.TEXT_ARRAY, text);
         ByteBuf actual = ByteBufTestUtils.createByteBuf(30);
@@ -234,7 +234,7 @@ class PostgreSQLTextArrayBinaryProtocolValueTest {
     
     @Test
     void assertWriteWithBinaryArrayBounds() throws SQLException {
-        BaseConnection connection = mock(BaseConnection.class);
+        BaseConnection connection = mockTextArrayConnection();
         when(connection.getEncoding()).thenReturn(Encoding.getJVMEncoding("UTF-8"));
         byte[] expected = ByteBufUtil.decodeHexDump("00000001000000000000001900000002fffffffd00000001610000000162");
         PgArray value = new PgArray(connection, Oid.TEXT_ARRAY, expected);
@@ -250,7 +250,7 @@ class PostgreSQLTextArrayBinaryProtocolValueTest {
     @Test
     void assertWriteWithEmptyPgArray() throws SQLException {
         byte[] expected = ByteBufUtil.decodeHexDump("000000000000000000000019");
-        PgArray value = new PgArray(mock(BaseConnection.class), Oid.TEXT_ARRAY, expected);
+        PgArray value = new PgArray(mockTextArrayConnection(), Oid.TEXT_ARRAY, expected);
         ByteBuf actual = ByteBufTestUtils.createByteBuf(expected.length);
         try {
             new PostgreSQLTextArrayBinaryProtocolValue().write(new PostgreSQLPacketPayload(actual, StandardCharsets.UTF_8), value);
@@ -258,6 +258,38 @@ class PostgreSQLTextArrayBinaryProtocolValueTest {
         } finally {
             actual.release();
         }
+    }
+    
+    private BaseConnection mockTextArrayConnection() throws SQLException {
+        BaseConnection result = mock(BaseConnection.class, RETURNS_DEEP_STUBS);
+        when(result.getTypeInfo().getPGArrayElement(Oid.TEXT_ARRAY)).thenReturn(Oid.TEXT);
+        when(result.getTypeInfo().getPGType(Oid.TEXT)).thenReturn("text");
+        return result;
+    }
+    
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("nonTextArrays")
+    void assertRejectNonTextJdbcArray(final String type, final Object[] elements) throws SQLException {
+        Array value = mock(Array.class);
+        when(value.getBaseTypeName()).thenReturn(type);
+        when(value.getArray()).thenReturn(elements);
+        PostgreSQLTextArrayBinaryProtocolValue codec = new PostgreSQLTextArrayBinaryProtocolValue();
+        ByteBuf buffer = ByteBufTestUtils.createByteBuf(32);
+        try {
+            PostgreSQLPacketPayload payload = new PostgreSQLPacketPayload(buffer, StandardCharsets.UTF_8);
+            assertThrows(UnsupportedSQLOperationException.class, () -> codec.getColumnLength(payload, value));
+            assertThrows(UnsupportedSQLOperationException.class, () -> codec.write(payload, value));
+            assertThrows(UnsupportedSQLOperationException.class, () -> codec.writeWithLength(payload, value));
+            assertThat(buffer.writerIndex(), is(0));
+            verify(value, never()).getArray();
+        } finally {
+            buffer.release();
+        }
+    }
+    
+    private static Stream<Arguments> nonTextArrays() {
+        return Stream.of(Arguments.of("varchar", new String[]{"a"}), Arguments.of("jsonb", new String[]{"1"}),
+                Arguments.of("int4", new Integer[0]), Arguments.of("int4", new Integer[]{null}));
     }
     
     @ParameterizedTest(name = "unsupported_{index}")
@@ -291,6 +323,7 @@ class PostgreSQLTextArrayBinaryProtocolValueTest {
     @Test
     void assertGetColumnLengthWithJdbcFailure() throws SQLException {
         Array value = mock(Array.class);
+        when(value.getBaseTypeName()).thenReturn("text");
         SQLException expected = new SQLException("array unavailable");
         when(value.getArray()).thenThrow(expected);
         SQLWrapperException actual = assertThrows(SQLWrapperException.class,
@@ -301,6 +334,7 @@ class PostgreSQLTextArrayBinaryProtocolValueTest {
     @Test
     void assertWriteWithJdbcFailure() throws SQLException {
         Array value = mock(Array.class);
+        when(value.getBaseTypeName()).thenReturn("text");
         SQLException expected = new SQLException("array unavailable");
         when(value.getArray()).thenThrow(expected);
         ByteBuf buffer = ByteBufTestUtils.createByteBuf(32);

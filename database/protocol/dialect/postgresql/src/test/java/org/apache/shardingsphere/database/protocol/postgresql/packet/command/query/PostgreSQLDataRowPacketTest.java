@@ -34,6 +34,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.Array;
 import java.sql.SQLException;
 import java.sql.SQLXML;
 import java.time.LocalTime;
@@ -43,6 +44,7 @@ import java.util.stream.Stream;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -142,6 +144,22 @@ class PostgreSQLDataRowPacketTest {
         try {
             packet.write((PacketPayload) new PostgreSQLPacketPayload(actual, StandardCharsets.UTF_8));
             assertThat(ByteBufUtil.hexDump(actual), is("00010000001d00000001000000010000001900000002000000010000000161ffffffff"));
+        } finally {
+            actual.release();
+        }
+    }
+    
+    @Test
+    void assertWriteMaterializesJdbcTextArrayOnce() throws SQLException {
+        Array value = mock(Array.class);
+        when(value.getBaseTypeName()).thenReturn("text");
+        when(value.getArray()).thenReturn(new String[]{"é", null});
+        ByteBuf actual = ByteBufTestUtils.createByteBuf(36);
+        try {
+            PostgreSQLDataRowPacket packet = new PostgreSQLDataRowPacket(Collections.singleton(new BinaryCell(PostgreSQLBinaryColumnType.TEXT_ARRAY, value)));
+            packet.write((PacketPayload) new PostgreSQLPacketPayload(actual, StandardCharsets.UTF_8));
+            assertThat(ByteBufUtil.hexDump(actual), is("00010000001e000000010000000100000019000000020000000100000002c3a9ffffffff"));
+            verify(value).getArray();
         } finally {
             actual.release();
         }
