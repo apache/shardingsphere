@@ -27,6 +27,7 @@ import org.apache.shardingsphere.infra.binder.context.segment.select.projection.
 import org.apache.shardingsphere.sql.parser.statement.core.enums.AggregationType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.AggregationProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ExpressionProjectionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.ColumnOrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.junit.jupiter.api.Test;
 
@@ -100,13 +101,57 @@ class ProjectionsContextTest {
     }
     
     @Test
-    void assertFindProjectionIndexWithExpandedShorthandProjection() {
-        ShorthandProjection shorthandProjection = new ShorthandProjection(new IdentifierValue("foo_tbl"), Arrays.asList(
-                new ColumnProjection("foo_tbl", "foo_col", null, mock(DatabaseType.class)), new ColumnProjection("foo_tbl", "bar_col", null, mock(DatabaseType.class))));
-        ColumnProjection columnProjection = new ColumnProjection("bar_tbl", "bar_col", null, mock(DatabaseType.class));
-        ProjectionsContext projectionsContext = new ProjectionsContext(0, 0, false, Arrays.asList(shorthandProjection, columnProjection));
-        assertThat(projectionsContext.findProjectionIndex("foo_tbl.bar_col"), is(Optional.of(2)));
-        assertThat(projectionsContext.findProjectionIndex("bar_tbl.bar_col"), is(Optional.of(3)));
+    void assertFindProjectionIndexInsideShorthandProjection() {
+        assertThat(createProjectionsContextWithShorthandProjection().findProjectionIndex("foo_tbl.bar_col"), is(Optional.of(2)));
+    }
+    
+    private ProjectionsContext createProjectionsContextWithShorthandProjection() {
+        Collection<Projection> actualColumns = Arrays.asList(createColumnProjection("foo_tbl", "foo_col"), createColumnProjection("foo_tbl", "bar_col"));
+        return new ProjectionsContext(0, 0, false, Arrays.asList(new ShorthandProjection(new IdentifierValue("foo_tbl"), actualColumns), createColumnProjection("bar_tbl", "bar_col")));
+    }
+    
+    private ColumnProjection createColumnProjection(final String owner, final String name) {
+        return new ColumnProjection(owner, name, null, mock(DatabaseType.class));
+    }
+    
+    @Test
+    void assertFindProjectionIndexAfterShorthandProjection() {
+        assertThat(createProjectionsContextWithShorthandProjection().findProjectionIndex("bar_tbl.bar_col"), is(Optional.of(3)));
+    }
+    
+    @Test
+    void assertFindProjectionIndexWithAliasedColumn() {
+        ColumnProjection columnProjection = new ColumnProjection("foo_tbl", "foo_col", "foo_alias", mock(DatabaseType.class));
+        ProjectionsContext projectionsContext = new ProjectionsContext(0, 0, false, Arrays.asList(createColumnProjection("foo_tbl", "bar_col"), columnProjection));
+        assertThat(projectionsContext.findProjectionIndex("foo_tbl.foo_col"), is(Optional.of(2)));
+    }
+    
+    @Test
+    void assertFindDerivedProjectionIndexWithDerivedLabel() {
+        assertThat(createProjectionsContextWithDerivedProjection().findDerivedProjectionIndex("foo_tbl.bar_col", Collections.singletonMap("ORDER_BY_DERIVED_0", 5)), is(Optional.of(5)));
+    }
+    
+    private ProjectionsContext createProjectionsContextWithDerivedProjection() {
+        AggregationProjection averageProjection = new AggregationProjection(AggregationType.AVG, mock(AggregationProjectionSegment.class), null, mock(DatabaseType.class));
+        averageProjection.getDerivedAggregationProjections().addAll(Arrays.asList(mock(AggregationProjection.class), mock(AggregationProjection.class)));
+        ColumnProjection columnProjection = new ColumnProjection("foo_tbl", "foo_col", "order_by_derived_0", mock(DatabaseType.class));
+        DerivedProjection derivedProjection = new DerivedProjection("foo_tbl.bar_col", new IdentifierValue("ORDER_BY_DERIVED_0"), mock(ColumnOrderByItemSegment.class));
+        return new ProjectionsContext(0, 0, false, Arrays.asList(columnProjection, averageProjection, derivedProjection));
+    }
+    
+    @Test
+    void assertFindDerivedProjectionIndexWithSameUserAlias() {
+        assertThat(createProjectionsContextWithDerivedProjection().findDerivedProjectionIndex("foo_tbl.bar_col", Collections.singletonMap("ORDER_BY_DERIVED_0", 1)), is(Optional.of(5)));
+    }
+    
+    @Test
+    void assertFindDerivedProjectionIndexWithoutDerivedLabel() {
+        assertThat(createProjectionsContextWithDerivedProjection().findDerivedProjectionIndex("foo_tbl.bar_col", Collections.emptyMap()), is(Optional.empty()));
+    }
+    
+    @Test
+    void assertFindDerivedProjectionIndexWithoutDerivedProjection() {
+        assertThat(createProjectionsContextWithShorthandProjection().findDerivedProjectionIndex("foo_tbl.bar_col", Collections.singletonMap("bar_col", 2)), is(Optional.empty()));
     }
     
     @Test

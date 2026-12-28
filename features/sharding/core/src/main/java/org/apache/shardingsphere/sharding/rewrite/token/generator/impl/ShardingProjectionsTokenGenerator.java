@@ -101,9 +101,10 @@ public final class ShardingProjectionsTokenGenerator implements OptionalSQLToken
                 TableExtractor tableExtractor = new TableExtractor();
                 tableExtractor.extractTablesFromSelect(selectStatementContext.getSqlStatement());
                 ColumnOrderByItemSegment orderByItem = (ColumnOrderByItemSegment) ((DerivedProjection) each).getDerivedProjectionSegment();
-                if (isRewritableOwner(orderByItem, tableExtractor)) {
+                Optional<OwnerSegment> owner = orderByItem.getColumn().getOwner();
+                if (owner.isPresent() && tableExtractor.needRewrite(owner.get())) {
                     logicAndActualTables = null == logicAndActualTables ? ShardingTokenUtils.getLogicAndActualTableMap(routeUnit, selectStatementContext, rule) : logicAndActualTables;
-                    orderByItem = generateNewColumnOrderByItem(orderByItem, logicAndActualTables, selectStatementContext.getSqlStatement().getDatabaseType());
+                    orderByItem = generateNewColumnOrderByItem(orderByItem, owner.get(), logicAndActualTables, selectStatementContext.getSqlStatement().getDatabaseType());
                 }
                 result.add(getDerivedColumnProjectionText((DerivedProjection) each, orderByItem));
             } else if (each instanceof DerivedProjection) {
@@ -125,18 +126,13 @@ public final class ShardingProjectionsTokenGenerator implements OptionalSQLToken
         return new StringBuilder().append(projectionExpression).append(" AS ").append(projection.getAlias().get().getValue()).append(' ').toString();
     }
     
-    private boolean isRewritableOwner(final ColumnOrderByItemSegment orderByItem, final TableExtractor tableExtractor) {
-        Optional<OwnerSegment> owner = orderByItem.getColumn().getOwner();
-        return owner.isPresent() && tableExtractor.needRewrite(owner.get());
-    }
-    
-    private ColumnOrderByItemSegment generateNewColumnOrderByItem(final ColumnOrderByItemSegment old, final Map<String, String> logicAndActualTables, final DatabaseType databaseType) {
-        Optional<OwnerSegment> ownerSegment = old.getColumn().getOwner();
-        if (!ownerSegment.isPresent() || !logicAndActualTables.containsKey(ownerSegment.get().getIdentifier().getValue())) {
+    private ColumnOrderByItemSegment generateNewColumnOrderByItem(final ColumnOrderByItemSegment old, final OwnerSegment owner, final Map<String, String> logicAndActualTables,
+                                                                  final DatabaseType databaseType) {
+        String actualTableName = logicAndActualTables.get(owner.getIdentifier().getValue());
+        if (null == actualTableName) {
             return old;
         }
-        String actualTableName = logicAndActualTables.get(ownerSegment.get().getIdentifier().getValue());
-        OwnerSegment newOwner = new OwnerSegment(0, 0, new IdentifierValue(ownerSegment.get().getIdentifier().getQuoteCharacter().wrap(actualTableName)));
+        OwnerSegment newOwner = new OwnerSegment(0, 0, new IdentifierValue(owner.getIdentifier().getQuoteCharacter().wrap(actualTableName)));
         ColumnSegment newColumnSegment = new ColumnSegment(0, 0, old.getColumn().getIdentifier());
         newColumnSegment.setOwner(newOwner);
         NullsOrderType nullsOrderType = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getDefaultNullsOrderType().getResolvedOrderType(old.getOrderDirection().name());

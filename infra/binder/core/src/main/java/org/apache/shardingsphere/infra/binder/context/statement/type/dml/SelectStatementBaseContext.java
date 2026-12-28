@@ -22,6 +22,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.NoDatabaseSelectedException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.UnknownDatabaseException;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.extractor.SQLStatementContextExtractor;
 import org.apache.shardingsphere.infra.binder.context.segment.select.groupby.GroupByContext;
 import org.apache.shardingsphere.infra.binder.context.segment.select.groupby.engine.GroupByContextEngine;
@@ -300,6 +301,7 @@ public final class SelectStatementBaseContext implements SQLStatementContext {
      *
      * @param columnLabelIndexMap map for column label and index
      */
+    @HighFrequencyInvocation
     public void setIndexes(final Map<String, Integer> columnLabelIndexMap) {
         setIndexForAggregationProjection(columnLabelIndexMap);
         setIndexForOrderItem(columnLabelIndexMap, orderByContext.getItems());
@@ -329,12 +331,10 @@ public final class SelectStatementBaseContext implements SQLStatementContext {
                 each.setIndex(((IndexOrderByItemSegment) each.getSegment()).getColumnIndex());
                 continue;
             }
-            if (each.getSegment() instanceof ColumnOrderByItemSegment && ((ColumnOrderByItemSegment) each.getSegment()).getColumn().getOwner().isPresent()) {
-                Optional<Integer> itemIndex = projectionsContext.findProjectionIndex(((ColumnOrderByItemSegment) each.getSegment()).getText());
-                if (itemIndex.isPresent()) {
-                    each.setIndex(itemIndex.get());
-                    continue;
-                }
+            Optional<Integer> itemIndex = findOrderItemIndex(columnLabelIndexMap, (TextOrderByItemSegment) each.getSegment());
+            if (itemIndex.isPresent()) {
+                each.setIndex(itemIndex.get());
+                continue;
             }
             String columnLabel = getAlias(each.getSegment()).orElseGet(() -> getOrderItemText((TextOrderByItemSegment) each.getSegment()));
             Preconditions.checkState(columnLabelIndexMap.containsKey(columnLabel), "Can't find index: %s", each);
@@ -342,6 +342,14 @@ public final class SelectStatementBaseContext implements SQLStatementContext {
                 each.setIndex(columnLabelIndexMap.get(columnLabel));
             }
         }
+    }
+    
+    private Optional<Integer> findOrderItemIndex(final Map<String, Integer> columnLabelIndexMap, final TextOrderByItemSegment orderByItem) {
+        Optional<Integer> result = projectionsContext.findDerivedProjectionIndex(orderByItem.getText(), columnLabelIndexMap);
+        if (result.isPresent() || !(orderByItem instanceof ColumnOrderByItemSegment) || !((ColumnOrderByItemSegment) orderByItem).getColumn().getOwner().isPresent()) {
+            return result;
+        }
+        return projectionsContext.findProjectionIndex(((ColumnOrderByItemSegment) orderByItem).getColumn().getExpression());
     }
     
     private Optional<String> getAlias(final OrderByItemSegment orderByItem) {

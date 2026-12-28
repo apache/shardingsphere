@@ -60,6 +60,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.paginatio
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.NumberLiteralLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.rownum.NumberLiteralRowNumberValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.AliasSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SubqueryTableSegment;
@@ -317,16 +318,9 @@ class ShardingDQLResultMergerTest {
         SelectStatement selectStatement = withProjections(buildSelectStatement(mysqlDatabaseType), projectionsSegment);
         ColumnOrderByItemSegment orderByItem = new ColumnOrderByItemSegment(createColumnSegment("t_account_detail", "amount"), OrderDirection.ASC, NullsOrderType.FIRST);
         selectStatement = withOrderBy(selectStatement, new OrderBySegment(0, 0, Collections.singleton(orderByItem)));
-        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        when(database.findDefaultSchema()).thenReturn(Optional.of(mock(ShardingSphereSchema.class, RETURNS_DEEP_STUBS)));
-        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         List<QueryResult> queryResults = Arrays.asList(createAccountQueryResult(1, 10, 200), createAccountQueryResult(2, 20, 100));
-        MergedResult actual = new ShardingDQLResultMerger(mysqlDatabaseType).merge(queryResults, selectStatementContext, database, mock(ConnectionContext.class));
-        assertTrue(actual.next());
-        assertThat(actual.getValue(1, Object.class), is(2));
-        assertTrue(actual.next());
-        assertThat(actual.getValue(1, Object.class), is(1));
-        assertFalse(actual.next());
+        mockColumnLabels(queryResults.get(0), "account_id", "amount", "ORDER_BY_DERIVED_0");
+        assertThat(getMergedFirstColumnValues(selectStatement, queryResults), is(Arrays.asList(2, 1)));
     }
     
     private ColumnSegment createColumnSegment(final String owner, final String name) {
@@ -335,17 +329,59 @@ class ShardingDQLResultMergerTest {
         return result;
     }
     
-    private QueryResult createAccountQueryResult(final int accountId, final int amount, final int detailAmount) throws SQLException {
+    private QueryResult createAccountQueryResult(final Object... values) throws SQLException {
         QueryResult result = mock(QueryResult.class, RETURNS_DEEP_STUBS);
-        when(result.getMetaData().getColumnCount()).thenReturn(3);
-        when(result.getMetaData().getColumnLabel(1)).thenReturn("account_id");
-        when(result.getMetaData().getColumnLabel(2)).thenReturn("amount");
-        when(result.getMetaData().getColumnLabel(3)).thenReturn("ORDER_BY_DERIVED_0");
         when(result.next()).thenReturn(true, false);
-        when(result.getValue(1, Object.class)).thenReturn(accountId);
-        when(result.getValue(2, Object.class)).thenReturn(amount);
-        when(result.getValue(3, Object.class)).thenReturn(detailAmount);
+        for (int columnIndex = 1; columnIndex <= values.length; columnIndex++) {
+            when(result.getValue(columnIndex, Object.class)).thenReturn(values[columnIndex - 1]);
+        }
         return result;
+    }
+    
+    private void mockColumnLabels(final QueryResult queryResult, final String... columnLabels) throws SQLException {
+        when(queryResult.getMetaData().getColumnCount()).thenReturn(columnLabels.length);
+        for (int columnIndex = 1; columnIndex <= columnLabels.length; columnIndex++) {
+            when(queryResult.getMetaData().getColumnLabel(columnIndex)).thenReturn(columnLabels[columnIndex - 1]);
+        }
+    }
+    
+    private List<Object> getMergedFirstColumnValues(final SelectStatement selectStatement, final List<QueryResult> queryResults) throws SQLException {
+        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
+        when(database.findDefaultSchema()).thenReturn(Optional.of(mock(ShardingSphereSchema.class, RETURNS_DEEP_STUBS)));
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        MergedResult mergedResult = new ShardingDQLResultMerger(mysqlDatabaseType).merge(queryResults, selectStatementContext, database, mock(ConnectionContext.class));
+        List<Object> result = new LinkedList<>();
+        while (mergedResult.next()) {
+            result.add(mergedResult.getValue(1, Object.class));
+        }
+        return result;
+    }
+    
+    @Test
+    void assertMergeOrderByDerivedProjectionWithSameUserAlias() throws SQLException {
+        ColumnProjectionSegment projection = new ColumnProjectionSegment(createColumnSegment("t_account", "account_id"));
+        projection.setAlias(new AliasSegment(0, 0, new IdentifierValue("order_by_derived_0")));
+        ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
+        projectionsSegment.getProjections().add(projection);
+        ColumnOrderByItemSegment orderByItem = new ColumnOrderByItemSegment(createColumnSegment("t_account", "amount"), OrderDirection.ASC, NullsOrderType.FIRST);
+        SelectStatement selectStatement = withOrderBy(withProjections(buildSelectStatement(mysqlDatabaseType), projectionsSegment), new OrderBySegment(0, 0, Collections.singleton(orderByItem)));
+        List<QueryResult> queryResults = Arrays.asList(createAccountQueryResult(1, 200), createAccountQueryResult(2, 100));
+        mockColumnLabels(queryResults.get(0), "order_by_derived_0", "ORDER_BY_DERIVED_0");
+        assertThat(getMergedFirstColumnValues(selectStatement, queryResults), is(Arrays.asList(2, 1)));
+    }
+    
+    @Test
+    void assertMergeGroupByDerivedProjectionWithSameUserAlias() throws SQLException {
+        AggregationProjectionSegment projection = new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT(*)");
+        projection.setAlias(new AliasSegment(0, 0, new IdentifierValue("group_by_derived_0")));
+        ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
+        projectionsSegment.getProjections().add(projection);
+        ColumnOrderByItemSegment groupByItem = new ColumnOrderByItemSegment(createColumnSegment("t_account", "amount"), OrderDirection.ASC, NullsOrderType.FIRST);
+        SelectStatement selectStatement = withGroupBy(withProjections(buildSelectStatement(mysqlDatabaseType), projectionsSegment), new GroupBySegment(0, 0, Collections.singleton(groupByItem)));
+        List<QueryResult> queryResults = Arrays.asList(createAccountQueryResult(1, 100, 100), createAccountQueryResult(1, 200, 200));
+        mockColumnLabels(queryResults.get(0), "group_by_derived_0", "GROUP_BY_DERIVED_0", "ORDER_BY_DERIVED_0");
+        when(queryResults.get(1).getMetaData().getColumnCount()).thenReturn(3);
+        assertThat(getMergedFirstColumnValues(selectStatement, queryResults), is(Arrays.asList(new BigDecimal(1), new BigDecimal(1))));
     }
     
     @Test

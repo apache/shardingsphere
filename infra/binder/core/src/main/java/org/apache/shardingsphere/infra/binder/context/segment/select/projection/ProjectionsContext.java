@@ -20,6 +20,7 @@ package org.apache.shardingsphere.infra.binder.context.segment.select.projection
 import com.cedarsoftware.util.CaseInsensitiveMap;
 import lombok.Getter;
 import lombok.ToString;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.impl.AggregationDistinctProjection;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.impl.AggregationProjection;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.impl.ColumnProjection;
@@ -154,13 +155,59 @@ public final class ProjectionsContext {
      * @param projectionName projection name
      * @return projection index
      */
+    @HighFrequencyInvocation
     public Optional<Integer> findProjectionIndex(final String projectionName) {
+        Integer columnLabelIndex = columnLabelAndIndexMap.get(projectionName.substring(projectionName.lastIndexOf('.') + 1));
+        if (null != columnLabelIndex && isSameColumn(expandProjections.get(columnLabelIndex - 1), projectionName)) {
+            return Optional.of(columnLabelIndex);
+        }
         int result = 1;
         for (Projection each : expandProjections) {
-            if (projectionName.equalsIgnoreCase(SQLUtils.getExactlyValue(each.getExpression()))) {
+            if (isSameColumn(each, projectionName)) {
                 return Optional.of(result);
             }
             result++;
+        }
+        return Optional.empty();
+    }
+    
+    private boolean isSameColumn(final Projection projection, final String projectionName) {
+        if (!(projection instanceof ColumnProjection)) {
+            return false;
+        }
+        String columnName = ((ColumnProjection) projection).getName().getValue();
+        Optional<IdentifierValue> owner = ((ColumnProjection) projection).getOwner();
+        if (!owner.isPresent()) {
+            return projectionName.equalsIgnoreCase(columnName);
+        }
+        String ownerName = owner.get().getValue();
+        int ownerLength = ownerName.length();
+        return projectionName.length() == ownerLength + 1 + columnName.length() && '.' == projectionName.charAt(ownerLength) && projectionName.regionMatches(true, 0, ownerName, 0, ownerLength)
+                && projectionName.regionMatches(true, ownerLength + 1, columnName, 0, columnName.length());
+    }
+    
+    /**
+     * Find derived projection index.
+     *
+     * <p>Derived projections are appended after all visible projections, so a label index inside the visible projections belongs to a user-defined alias.</p>
+     *
+     * @param expression derived projection expression
+     * @param columnLabelIndexMap map for column label and index
+     * @return derived projection index
+     */
+    @HighFrequencyInvocation
+    public Optional<Integer> findDerivedProjectionIndex(final String expression, final Map<String, Integer> columnLabelIndexMap) {
+        int result = expandProjections.size();
+        for (Projection each : projections) {
+            if (each instanceof AggregationProjection) {
+                result += ((AggregationProjection) each).getDerivedAggregationProjections().size();
+            } else if (each instanceof DerivedProjection) {
+                result++;
+                if (each.getExpression().equalsIgnoreCase(expression)) {
+                    Integer columnLabelIndex = columnLabelIndexMap.get(each.getColumnLabel());
+                    return null == columnLabelIndex || columnLabelIndex > expandProjections.size() ? Optional.ofNullable(columnLabelIndex) : Optional.of(result);
+                }
+            }
         }
         return Optional.empty();
     }
