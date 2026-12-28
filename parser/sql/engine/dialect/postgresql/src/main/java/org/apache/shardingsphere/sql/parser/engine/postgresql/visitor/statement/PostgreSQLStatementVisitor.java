@@ -1018,7 +1018,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             return createNumberLiteralValue(ctx.numberConst().getText());
         }
         if (null != ctx.STRING_()) {
-            return createStringLiteralValue(ctx.STRING_().getText(), null != ctx.UNICODE_ESCAPE(), ctx.uescape());
+            return createStringLiteralValue(ctx.STRING_().getText(), null != ctx.UNICODE_ESCAPE_(), ctx.uescape());
         }
         if (null != ctx.FALSE()) {
             return new BooleanLiteralValue(ctx.FALSE().getText());
@@ -2291,7 +2291,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             String text = ctx.getText();
             return new LiteralExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), text.substring(delimiter.length(), text.length() - delimiter.length()));
         }
-        StringLiteralValue value = createStringLiteralValue(ctx.STRING_().getText(), null != ctx.UNICODE_ESCAPE(), ctx.uescape());
+        StringLiteralValue value = createStringLiteralValue(ctx.STRING_().getText(), null != ctx.UNICODE_ESCAPE_(), ctx.uescape());
         return SQLUtils.createLiteralExpression(value, ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.getText());
     }
     

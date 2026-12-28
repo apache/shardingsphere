@@ -142,8 +142,8 @@ import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.SimpleE
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.SingleTableClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.SpecialAnalysisFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.SpecialFunctionContext;
+import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.StringContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.StringLiteralsContext;
-import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.String_Context;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.SubqueryContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.SubstringFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.MySQLStatementParser.SubstringParamContext;
@@ -352,14 +352,14 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     
     @Override
     public final ASTNode visitStringLiterals(final StringLiteralsContext ctx) {
-        if (!ctx.string_().isEmpty()) {
-            return new StringLiteralValue(ctx.string_().stream().map(each -> (StringLiteralValue) visit(each)).collect(Collectors.toList()));
+        if (!ctx.string().isEmpty()) {
+            return new StringLiteralValue(ctx.string().stream().map(each -> (StringLiteralValue) visit(each)).collect(Collectors.toList()));
         }
         return new StringLiteralValue(ctx.getText());
     }
     
     @Override
-    public ASTNode visitString_(final String_Context ctx) {
+    public ASTNode visitString(final StringContext ctx) {
         return new StringLiteralValue(ctx.getText());
     }
     
@@ -882,7 +882,7 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         String characterSet = null == ctx.charsetName() ? null : ctx.charsetName().getText();
         OutfileColumnsSegment columns = ctx.selectFieldsInto().isEmpty() ? null : createOutfileColumnsSegment(ctx);
         OutfileLinesSegment lines = ctx.selectLinesInto().isEmpty() ? null : createOutfileLinesSegment(ctx);
-        return new OutfileSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), SQLUtils.getExactlyValue(ctx.string_().getText()), null, null, characterSet, columns, lines);
+        return new OutfileSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), SQLUtils.getExactlyValue(ctx.string().getText()), null, null, characterSet, columns, lines);
     }
     
     private OutfileColumnsSegment createOutfileColumnsSegment(final SelectIntoExpressionContext ctx) {
@@ -894,12 +894,12 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         boolean hasEnclosureModifier = false;
         for (SelectFieldsIntoContext each : ctx.selectFieldsInto()) {
             if (null != each.TERMINATED()) {
-                terminatedBy = SQLUtils.getExactlyValue(each.string_().getText());
+                terminatedBy = SQLUtils.getExactlyValue(each.string().getText());
             } else if (null != each.ENCLOSED()) {
-                enclosedBy = SQLUtils.getExactlyValue(each.string_().getText());
+                enclosedBy = SQLUtils.getExactlyValue(each.string().getText());
                 hasEnclosureModifier = null != each.OPTIONALLY();
             } else {
-                escapedBy = SQLUtils.getExactlyValue(each.string_().getText());
+                escapedBy = SQLUtils.getExactlyValue(each.string().getText());
             }
         }
         return new OutfileColumnsSegment(startIndex, stopIndex, terminatedBy, enclosedBy, escapedBy, hasEnclosureModifier);
@@ -912,9 +912,9 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         String terminatedBy = null;
         for (SelectLinesIntoContext each : ctx.selectLinesInto()) {
             if (null != each.STARTING()) {
-                startingBy = SQLUtils.getExactlyValue(each.string_().getText());
+                startingBy = SQLUtils.getExactlyValue(each.string().getText());
             } else {
-                terminatedBy = SQLUtils.getExactlyValue(each.string_().getText());
+                terminatedBy = SQLUtils.getExactlyValue(each.string().getText());
             }
         }
         return new OutfileLinesSegment(startIndex, stopIndex, startingBy, terminatedBy);
@@ -1135,7 +1135,7 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         AggregationType type = AggregationType.valueOf(aggregationType.toUpperCase());
         String separator = null;
         if (null != ctx.separatorName()) {
-            separator = new StringLiteralValue(ctx.separatorName().string_().getText()).getValue();
+            separator = new StringLiteralValue(ctx.separatorName().string().getText()).getValue();
         }
         if (null != ctx.distinct()) {
             String aggregationText = getOriginalText(ctx);
@@ -1264,7 +1264,7 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     
     @Override
     public ASTNode visitSeparatorName(final SeparatorNameContext ctx) {
-        return new StringLiteralValue(ctx.string_().getText());
+        return new StringLiteralValue(ctx.string().getText());
     }
     
     @Override
@@ -1279,9 +1279,9 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
                 result.getParameters().add((ExpressionSegment) visit(each));
             }
         } else {
-            TerminalNode separator = ctx.JSON_SEPARATOR();
+            TerminalNode separator = ctx.JSON_SEPARATOR_();
             if (null == separator) {
-                separator = ctx.JSON_UNQUOTED_SEPARATOR();
+                separator = ctx.JSON_UNQUOTED_SEPARATOR_();
             }
             result = null == separator ? (FunctionSegment) visitJsonTableFunction(ctx.jsonTableFunction()) : createJsonSeparatorFunction(separator.getText(), ctx);
         }
@@ -2233,7 +2233,7 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     
     @Override
     public ASTNode visitUpdate(final UpdateContext ctx) {
-        UpdateStatement.UpdateStatementBuilder result = UpdateStatement.builder().databaseType(databaseType).ignore(null != ctx.updateSpecification_().IGNORE());
+        UpdateStatement.UpdateStatementBuilder result = UpdateStatement.builder().databaseType(databaseType).ignore(null != ctx.updateSpecification().IGNORE());
         if (null != ctx.withClause()) {
             result.with((WithSegment) visit(ctx.withClause()));
         }
@@ -2291,7 +2291,7 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     
     @Override
     public ASTNode visitBlobValue(final BlobValueContext ctx) {
-        return new StringLiteralValue(ctx.string_().getText());
+        return new StringLiteralValue(ctx.string().getText());
     }
     
     @Override

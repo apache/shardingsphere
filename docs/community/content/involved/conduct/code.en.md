@@ -158,7 +158,7 @@ The following code of conduct is based on full compliance with the [Apache Softw
 ### G4 Standards
 
 - General formatting
-    - These conventions apply to lexer and parser rule definitions, including those in combined grammars.
+    - These conventions apply to lexer and parser rule definitions, including those in combined grammars, except in `Alphabet.g4`.
       They do not apply to declarations such as `grammar`, `import` and `mode` or to embedded Java code.
     - Write the rule name on its own line without indentation.
       For a `fragment` rule, put the modifier and the rule name on the same line, as in `fragment A`.
@@ -167,14 +167,20 @@ The following code of conduct is based on full compliance with the [Apache Softw
     - When a top-level alternative starts on a new line, align `|` with `:` and follow `|` with one space.
     - Place the terminating `;` on its own line, aligned with `:`.
     - Leave one blank line between adjacent rules, with no spaces or tabs on that line.
+- `Alphabet.g4` formatting
+    - Write `FOR_GENERATOR` on one line and leave one blank line before the first fragment.
+    - Write one fragment per line with no blank lines between fragments.
+    - List `A` through `Z` in alphabetical order, followed by `UL_` and any dialect-specific fragments.
+    - Use three spaces after `:` for letter fragments and one for other fragments to align the letter sets with the underscore literal.
 - Lexical parsing specifications
     - Rule names use uppercase letters. If the name consists of multiple words, use `underscore` separation. `DataType` and `Symbol` rule names end with `underscore`. Rules with the same name as ANTLR built-in variables or keywords add `underscore` at the end for distinction.
     - Rules not exposed externally use `fragment`, `fragment` defined rules need to be declared after the rules they serve.
     - Define common keywords in `Keyword.g4` and dialect-specific keywords in the corresponding dialect's keyword file, such as `MySQLKeyword.g4`.
 - Syntax parsing specifications
     - Use Java-style `lowerCamelCase` for rule names.
-    - If a rule has more than `5` top-level alternatives, put each top-level alternative on a separate line.
-      Do not count alternatives inside parentheses.
+    - Limit each line of a parser rule body to 200 characters, including indentation and separators.
+      Any number of alternatives, including keywords and rule references, may share a line within this limit.
+      Wrap long lists of alternatives before `|`.
     - Define an independent grammar file for each SQL statement type, file name consists of `database name` + `statement type name` + `Statement`. For example: `MySQLDQLStatement.g4`.
 
 ## GitHub Action Standards

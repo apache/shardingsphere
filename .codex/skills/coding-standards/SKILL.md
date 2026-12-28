@@ -33,6 +33,11 @@ In both modes of this Skill, exclude SQL parsing code (lexing, parsing, visitors
 Do not require `HighFrequencyInvocation` or apply coding restrictions that depend on high-frequency classification to this excluded code.
 Routing, SQL rewriting and execution callers do not inherit the exclusion, and other coding standards, correctness and performance non-regression checks still apply.
 
+In both modes, use the `G4 Standards` section of `CODE_OF_CONDUCT.md` when checking or formatting grammar files.
+Apply the compact layout only to `Alphabet.g4`.
+For parser rules, including those in `BaseRule.g4`, check each physical line of the rule body against the line length limit.
+Do not flag or split alternatives solely because of their count.
+
 ## Implementation Guidance Mode
 
 Use this mode when implementing, fixing, refactoring, or reviewing code, or when modifying or reviewing a Maven POM, unless the user explicitly requests a standalone coding-standards compliance audit.

@@ -361,7 +361,7 @@ public final class MySQLDALStatementVisitor extends MySQLStatementVisitor implem
     
     @Override
     public ASTNode visitChannelOption(final ChannelOptionContext ctx) {
-        return visit(ctx.string_());
+        return visit(ctx.string());
     }
     
     @Override
@@ -496,7 +496,7 @@ public final class MySQLDALStatementVisitor extends MySQLStatementVisitor implem
             cloneInstanceSegment.setUsername(((StringLiteralValue) visitUsername(cloneInstance.username())).getValue());
             cloneInstanceSegment.setHostname(((StringLiteralValue) visit(cloneInstance.hostname())).getValue());
             cloneInstanceSegment.setPort(new NumberLiteralValue(cloneInstance.port().NUMBER_().getText()).getValue().intValue());
-            cloneInstanceSegment.setPassword(((StringLiteralValue) visit(ctx.string_())).getValue());
+            cloneInstanceSegment.setPassword(((StringLiteralValue) visit(ctx.string())).getValue());
             if (null != ctx.SSL() && null == ctx.NO()) {
                 cloneInstanceSegment.setSslRequired(true);
             }
@@ -909,12 +909,12 @@ public final class MySQLDALStatementVisitor extends MySQLStatementVisitor implem
     
     @Override
     public ASTNode visitInstallComponent(final InstallComponentContext ctx) {
-        return new MySQLInstallComponentStatement(getDatabaseType(), ctx.componentName().stream().map(each -> ((StringLiteralValue) visit(each.string_())).getValue()).collect(Collectors.toList()));
+        return new MySQLInstallComponentStatement(getDatabaseType(), ctx.componentName().stream().map(each -> ((StringLiteralValue) visit(each.string())).getValue()).collect(Collectors.toList()));
     }
     
     @Override
     public ASTNode visitUninstallComponent(final UninstallComponentContext ctx) {
-        return new MySQLUninstallComponentStatement(getDatabaseType(), ctx.componentName().stream().map(each -> ((StringLiteralValue) visit(each.string_())).getValue()).collect(Collectors.toList()));
+        return new MySQLUninstallComponentStatement(getDatabaseType(), ctx.componentName().stream().map(each -> ((StringLiteralValue) visit(each.string())).getValue()).collect(Collectors.toList()));
     }
     
     @Override
