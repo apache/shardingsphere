@@ -53,6 +53,6 @@ public final class LocalTimeTemporalHandler implements TemporalHandler<LocalTime
     
     @Override
     public boolean isCompleteCycle(final int stepAmount, final TemporalUnit unit) {
-        return unit.getDuration().multipliedBy(stepAmount).compareTo(ChronoUnit.DAYS.getDuration()) >= 0;
+        return unit.isTimeBased() && unit.getDuration().multipliedBy(stepAmount).compareTo(ChronoUnit.DAYS.getDuration()) >= 0;
     }
 }

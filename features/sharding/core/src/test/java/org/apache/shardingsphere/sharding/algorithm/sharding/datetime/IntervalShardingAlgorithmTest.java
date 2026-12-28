@@ -388,6 +388,13 @@ class IntervalShardingAlgorithmTest {
                 Arguments.of("more than one day in minutes", "HH:mm:ss", "00:00:00", "23:59:59", "HH", 1500, "Minutes"));
     }
     
+    @Test
+    void assertPreciseDoShardingWithUnsupportedIntervalUnit() {
+        IntervalShardingAlgorithm algorithm = createAlgorithm("HH:mm:ss", "00:00:00", "23:59:59", "HH", 2, "Forever");
+        assertThrows(UnsupportedTemporalTypeException.class,
+                () -> algorithm.doSharding(Collections.singleton("t_order_00"), new PreciseShardingValue<>("t_order", "create_time", DATA_NODE_INFO, "00:00:00")));
+    }
+    
     private IntervalShardingAlgorithm createAlgorithm(final String datetimePattern, final String datetimeLower, final String datetimeUpper, final String shardingSuffixPattern,
                                                       final Integer datetimeIntervalAmount, final String datetimeIntervalUnit) {
         Properties props = PropertiesBuilder.build(

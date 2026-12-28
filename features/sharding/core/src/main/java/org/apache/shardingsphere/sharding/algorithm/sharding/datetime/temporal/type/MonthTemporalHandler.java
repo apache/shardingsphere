@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.sharding.algorithm.sharding.datetime.temporal.type;
 
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.sharding.algorithm.sharding.datetime.temporal.TemporalHandler;
 
 import java.time.Month;
@@ -39,6 +40,7 @@ public final class MonthTemporalHandler implements TemporalHandler<Month> {
         return Month.from(temporal);
     }
     
+    @HighFrequencyInvocation
     @Override
     public boolean isAfter(final Month temporal1, final Month temporal2, final int stepAmount) {
         return temporal1.getValue() > temporal2.getValue();

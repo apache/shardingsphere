@@ -74,6 +74,8 @@ public final class IntervalShardingAlgorithm implements StandardShardingAlgorith
     
     private ChronoUnit stepUnit;
     
+    private boolean completeCycleStep;
+    
     @Override
     public void init(final Properties props) {
         dateTimePatternString = getDateTimePattern(props);
@@ -84,6 +86,7 @@ public final class IntervalShardingAlgorithm implements StandardShardingAlgorith
         tableSuffixPattern = getTableSuffixPattern(props);
         stepAmount = getStepAmount(props);
         stepUnit = props.containsKey(INTERVAL_UNIT_KEY) ? getStepUnit(props.getProperty(INTERVAL_UNIT_KEY)) : ChronoUnit.DAYS;
+        completeCycleStep = TemporalHandlerFactory.newInstance(dateTimeLower).isCompleteCycle(stepAmount, stepUnit);
     }
     
     private String getDateTimePattern(final Properties props) {
@@ -150,7 +153,7 @@ public final class IntervalShardingAlgorithm implements StandardShardingAlgorith
         T calculateTimeAsView = temporalHandler.convertTo(dateTimeLower);
         while (!temporalHandler.isAfter(calculateTimeAsView, dateTimeUpper, stepAmount)) {
             T nextCalculateTime = temporalHandler.add(calculateTimeAsView, stepAmount, stepUnit);
-            boolean wrappedAround = !temporalHandler.isAfter(nextCalculateTime, calculateTimeAsView, stepAmount) || temporalHandler.isCompleteCycle(stepAmount, stepUnit);
+            boolean wrappedAround = !temporalHandler.isAfter(nextCalculateTime, calculateTimeAsView, stepAmount) || completeCycleStep;
             Range<T> calculateRange = wrappedAround ? Range.atLeast(calculateTimeAsView) : Range.closedOpen(calculateTimeAsView, nextCalculateTime);
             if (hasIntersection(calculateRange, range, temporalHandler)) {
                 result.addAll(getMatchedTables(calculateTimeAsView, availableTargetNames, temporalHandler));

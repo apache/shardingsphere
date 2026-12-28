@@ -56,9 +56,17 @@ class MonthTemporalHandlerTest {
     }
     
     @Test
-    void assertIsCompleteCycle() {
+    void assertIsCompleteCycleWithStepBelowCycle() {
         assertFalse(temporalHandler.isCompleteCycle(11, ChronoUnit.MONTHS));
+    }
+    
+    @Test
+    void assertIsCompleteCycleWithStepEqualToCycle() {
         assertTrue(temporalHandler.isCompleteCycle(12, ChronoUnit.MONTHS));
+    }
+    
+    @Test
+    void assertIsCompleteCycleWithStepAboveCycle() {
         assertTrue(temporalHandler.isCompleteCycle(13, ChronoUnit.MONTHS));
     }
 }

@@ -53,9 +53,22 @@ class LocalTimeTemporalHandlerTest {
     }
     
     @Test
-    void assertIsCompleteCycle() {
+    void assertIsCompleteCycleWithStepBelowCycle() {
         assertFalse(temporalHandler.isCompleteCycle(23, ChronoUnit.HOURS));
+    }
+    
+    @Test
+    void assertIsCompleteCycleWithStepEqualToCycle() {
         assertTrue(temporalHandler.isCompleteCycle(24, ChronoUnit.HOURS));
+    }
+    
+    @Test
+    void assertIsCompleteCycleWithStepAboveCycle() {
         assertTrue(temporalHandler.isCompleteCycle(1500, ChronoUnit.MINUTES));
+    }
+    
+    @Test
+    void assertIsCompleteCycleWithUnsupportedUnit() {
+        assertFalse(temporalHandler.isCompleteCycle(2, ChronoUnit.FOREVER));
     }
 }
