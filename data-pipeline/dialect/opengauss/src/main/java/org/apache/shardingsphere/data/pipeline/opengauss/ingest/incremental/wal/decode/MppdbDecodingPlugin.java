@@ -33,6 +33,7 @@ import org.apache.shardingsphere.data.pipeline.postgresql.ingest.incremental.wal
 import org.apache.shardingsphere.data.pipeline.postgresql.ingest.incremental.wal.event.PlaceholderEvent;
 import org.apache.shardingsphere.data.pipeline.postgresql.ingest.incremental.wal.event.UpdateRowEvent;
 import org.apache.shardingsphere.data.pipeline.postgresql.ingest.incremental.wal.event.WriteRowEvent;
+import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.util.json.JsonEngine;
 import org.opengauss.util.PGInterval;
@@ -44,7 +45,9 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Date;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Mppdb decoding plugin in openGauss.
@@ -147,6 +150,14 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
     
     private AbstractRowEvent readUpdateRowEvent(final MppTableData data) {
         UpdateRowEvent result = new UpdateRowEvent();
+        if (data.getOldKeysName().length > 0) {
+            Map<String, Object> oldKeys = HashMap.newHashMap(data.getOldKeysName().length);
+            for (int i = 0; i < data.getOldKeysName().length; i++) {
+                String name = QuoteCharacter.QUOTE.unwrap(data.getOldKeysName()[i]).replace("\"\"", "\"");
+                oldKeys.put(name, readColumnData(data.getOldKeysVal()[i], data.getOldKeysType()[i]));
+            }
+            result.setOldKeys(oldKeys);
+        }
         result.setAfterRow(getColumnDataFromMppDataEvent(data));
         return result;
     }

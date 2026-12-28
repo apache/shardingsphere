@@ -43,6 +43,7 @@ import java.sql.Timestamp;
 import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -51,6 +52,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -85,11 +87,32 @@ class MppdbDecodingPluginTest {
         tableData.setColumnsName(new String[]{"data"});
         tableData.setColumnsType(new String[]{"character varying"});
         tableData.setColumnsVal(new String[]{"'1 2 3'"});
+        tableData.setOldKeysName(new String[0]);
+        tableData.setOldKeysType(new String[0]);
+        tableData.setOldKeysVal(new String[0]);
         ByteBuffer data = ByteBuffer.wrap(JsonEngine.marshal(tableData).getBytes());
         UpdateRowEvent actual = (UpdateRowEvent) new MppdbDecodingPlugin(null, false, false).decode(data, logSequenceNumber);
         assertThat(actual.getLogSequenceNumber(), is(logSequenceNumber));
         assertThat(actual.getTableName(), is("test"));
+        assertTrue(actual.getOldKeys().isEmpty());
         assertThat(actual.getAfterRow().getFirst(), is("1 2 3"));
+    }
+    
+    @Test
+    void assertDecodeUpdateWithOldKeys() {
+        MppTableData tableData = new MppTableData();
+        tableData.setTableName("public.test");
+        tableData.setOpType("UPDATE");
+        tableData.setColumnsName(new String[]{"data", "\"Id\""});
+        tableData.setColumnsType(new String[]{"integer", "integer"});
+        tableData.setColumnsVal(new String[]{"10", "2"});
+        tableData.setOldKeysName(new String[]{"\"Id\""});
+        tableData.setOldKeysType(new String[]{"integer"});
+        tableData.setOldKeysVal(new String[]{"1"});
+        ByteBuffer data = ByteBuffer.wrap(JsonEngine.marshal(tableData).getBytes());
+        UpdateRowEvent actual = (UpdateRowEvent) new MppdbDecodingPlugin(null, false, false).decode(data, logSequenceNumber);
+        assertThat(actual.getOldKeys(), is(Map.of("Id", 1)));
+        assertThat(actual.getAfterRow(), is(List.of(10, 2)));
     }
     
     @Test

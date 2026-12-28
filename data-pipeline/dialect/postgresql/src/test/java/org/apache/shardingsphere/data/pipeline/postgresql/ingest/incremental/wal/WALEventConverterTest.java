@@ -70,6 +70,7 @@ import java.util.stream.Stream;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -199,6 +200,27 @@ class WALEventConverterTest {
         result.setTableName("t_order");
         result.setAfterRow(Arrays.asList("id", "user_id"));
         return result;
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("provideUpdateOldKeys")
+    void assertConvertUpdateWithOldKeys(final String name, final Map<String, Object> oldKeys, final int expectedOldKey) {
+        UpdateRowEvent event = new UpdateRowEvent();
+        event.setSchemaName("");
+        event.setTableName("t_order");
+        event.setOldKeys(oldKeys);
+        event.setAfterRow(List.of(102, 1, "OK"));
+        DataRecord actual = (DataRecord) walEventConverter.convert(event);
+        assertThat(actual.getColumn("order_id").getOldValue(), is(expectedOldKey));
+        assertThat(actual.getColumn("order_id").getValue(), is(102));
+        assertNull(actual.getColumn("user_id").getOldValue());
+    }
+    
+    private static Stream<Arguments> provideUpdateOldKeys() {
+        return Stream.of(
+                Arguments.of("unchanged key", Collections.emptyMap(), 102),
+                Arguments.of("changed key", Map.of("order_id", 101), 101),
+                Arguments.of("full old row", Map.of("user_id", 2, "order_id", 101, "status", "NEW"), 101));
     }
     
     @Test
