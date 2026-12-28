@@ -51,8 +51,8 @@ import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.Precis
 import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.PredicateContext;
 import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.SchemaNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.SimpleExprContext;
+import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.StringContext;
 import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.StringLiteralsContext;
-import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.String_Context;
 import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.TableListContext;
 import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.TableNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.TemporalLiteralsContext;
@@ -150,7 +150,7 @@ public abstract class PrestoStatementVisitor extends PrestoStatementBaseVisitor<
     }
     
     @Override
-    public ASTNode visitString_(final String_Context ctx) {
+    public ASTNode visitString(final StringContext ctx) {
         return new StringLiteralValue(ctx.getText());
     }
     
@@ -347,14 +347,6 @@ public abstract class PrestoStatementVisitor extends PrestoStatementBaseVisitor<
         return visit(ctx.predicate());
     }
     
-    private ASTNode createAssignmentSegment(final BooleanPrimaryContext ctx) {
-        ExpressionSegment left = (ExpressionSegment) visit(ctx.booleanPrimary());
-        ExpressionSegment right = (ExpressionSegment) visit(ctx.predicate());
-        String operator = ctx.assignmentOperator().getText();
-        String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
-        return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, text);
-    }
-    
     private ASTNode createCompareSegment(final BooleanPrimaryContext ctx) {
         ExpressionSegment left = (ExpressionSegment) visit(ctx.booleanPrimary());
         ExpressionSegment right;
@@ -370,6 +362,14 @@ public abstract class PrestoStatementVisitor extends PrestoStatementBaseVisitor<
                 ? new SubqueryExpressionSegment(
                         new SubquerySegment(ctx.subquery().start.getStartIndex(), ctx.subquery().stop.getStopIndex(), (SelectStatement) visit(ctx.subquery()), getOriginalText(ctx.subquery())))
                 : (ExpressionSegment) visit(ctx.predicate());
+        String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
+        return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, text);
+    }
+    
+    private ASTNode createAssignmentSegment(final BooleanPrimaryContext ctx) {
+        ExpressionSegment left = (ExpressionSegment) visit(ctx.booleanPrimary());
+        ExpressionSegment right = (ExpressionSegment) visit(ctx.predicate());
+        String operator = ctx.assignmentOperator().getText();
         String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
         return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, text);
     }
@@ -410,6 +410,14 @@ public abstract class PrestoStatementVisitor extends PrestoStatementBaseVisitor<
         return new InExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, not);
     }
     
+    private BetweenExpression createBetweenSegment(final PredicateContext ctx) {
+        ExpressionSegment left = (ExpressionSegment) visit(ctx.bitExpr(0));
+        ExpressionSegment between = (ExpressionSegment) visit(ctx.bitExpr(1));
+        ExpressionSegment and = (ExpressionSegment) visit(ctx.predicate());
+        boolean not = null != ctx.NOT();
+        return new BetweenExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, between, and, not);
+    }
+    
     private BinaryOperationExpression createBinaryOperationExpressionFromLike(final PredicateContext ctx) {
         ExpressionSegment left = (ExpressionSegment) visit(ctx.bitExpr(0));
         String operator;
@@ -443,14 +451,6 @@ public abstract class PrestoStatementVisitor extends PrestoStatementBaseVisitor<
         String operator = null == ctx.NOT() ? "RLIKE" : "NOT RLIKE";
         String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
         return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, text);
-    }
-    
-    private BetweenExpression createBetweenSegment(final PredicateContext ctx) {
-        ExpressionSegment left = (ExpressionSegment) visit(ctx.bitExpr(0));
-        ExpressionSegment between = (ExpressionSegment) visit(ctx.bitExpr(1));
-        ExpressionSegment and = (ExpressionSegment) visit(ctx.predicate());
-        boolean not = null != ctx.NOT();
-        return new BetweenExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, between, and, not);
     }
     
     @Override

@@ -274,7 +274,8 @@ public final class IndexMetaDataUtils {
     }
     
     private static int getIndexNameMaxLength(final DatabaseType databaseType) {
-        return null == databaseType ? Integer.MAX_VALUE
+        return null == databaseType
+                ? Integer.MAX_VALUE
                 : DatabaseTypedSPILoader.findService(DialectDatabaseMetaData.class, databaseType).map(optional -> optional.getIndexOption().getIndexNameMaxLength()).orElse(Integer.MAX_VALUE);
     }
     

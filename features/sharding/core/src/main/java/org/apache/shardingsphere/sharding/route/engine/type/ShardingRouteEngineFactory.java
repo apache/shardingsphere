@@ -113,7 +113,8 @@ public final class ShardingRouteEngineFactory {
     }
     
     private static ShardingRouteEngine getDCLRouteEngine(final ShardingSphereDatabase database, final SQLStatementContext sqlStatementContext, final Collection<String> logicTableNames) {
-        return isDCLForSingleTable(sqlStatementContext) ? new ShardingTableBroadcastRouteEngine(database, sqlStatementContext.getSqlStatement(), logicTableNames)
+        return isDCLForSingleTable(sqlStatementContext)
+                ? new ShardingTableBroadcastRouteEngine(database, sqlStatementContext.getSqlStatement(), logicTableNames)
                 : new ShardingInstanceBroadcastRouteEngine(database.getResourceMetaData());
     }
     

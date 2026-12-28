@@ -107,7 +107,7 @@ public final class PipelineContextUtils {
         if (null != PipelineContextManager.getContext(contextKey)) {
             return;
         }
-        String yaml = SystemResourceFileUtils.readFile("config_sharding_sphere_jdbc_source.yaml");
+        String yaml = SystemResourceFileUtils.readFile("config-sharding-sphere-jdbc-source.yaml");
         ShardingSpherePipelineDataSourceConfiguration pipelineDataSourceConfig = new ShardingSpherePipelineDataSourceConfiguration(yaml);
         YamlRootConfiguration rootConfig = YamlEngine.unmarshal(pipelineDataSourceConfig.getParameter(), YamlRootConfiguration.class, true);
         Map<String, Map<String, Object>> dataSources = new LinkedHashMap<>(pipelineDataSourceConfig.getDataSourcePoolPropertiesMap().size(), 1F);

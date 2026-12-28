@@ -119,7 +119,8 @@ public final class SQLFederationProcessor {
         DialectDatabaseMetaData dialectDatabaseMetaData = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData();
         String originalDatabase = tableSegment.getTableName().getTableBoundInfo().map(optional -> optional.getOriginalDatabase().getValue()).orElse(currentDatabaseName);
         String originalScheme = tableSegment.getTableName().getTableBoundInfo().map(optional -> optional.getOriginalSchema().getValue()).orElse(currentSchemaName);
-        SchemaPlus currentSchemaPlus = dialectDatabaseMetaData.getSchemaOption().getDefaultSchema().isPresent() ? getNestedSchemaPlus(schemaPlus, originalDatabase, originalScheme, sql)
+        SchemaPlus currentSchemaPlus = dialectDatabaseMetaData.getSchemaOption().getDefaultSchema().isPresent()
+                ? getNestedSchemaPlus(schemaPlus, originalDatabase, originalScheme, sql)
                 : getSchemaPlus(schemaPlus, originalDatabase, sql);
         return currentSchemaPlus.tables().get(tableSegment.getTableName().getIdentifier().getValue());
     }

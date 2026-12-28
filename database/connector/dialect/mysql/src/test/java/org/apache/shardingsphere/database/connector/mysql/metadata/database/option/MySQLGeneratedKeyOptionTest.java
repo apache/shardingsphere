@@ -27,18 +27,14 @@ class MySQLGeneratedKeyOptionTest {
     @Test
     void assertIsGeneratedKeyTriggerValue() {
         MySQLGeneratedKeyOption generatedKeyOption = new MySQLGeneratedKeyOption();
-        
         assertTrue(generatedKeyOption.isGeneratedKeyTriggerValue(null));
         assertTrue(generatedKeyOption.isGeneratedKeyTriggerValue("NULL"));
         assertTrue(generatedKeyOption.isGeneratedKeyTriggerValue("null"));
-        
         assertTrue(generatedKeyOption.isGeneratedKeyTriggerValue(0));
         assertTrue(generatedKeyOption.isGeneratedKeyTriggerValue(0L));
         assertTrue(generatedKeyOption.isGeneratedKeyTriggerValue("0"));
-        
         assertTrue(generatedKeyOption.isGeneratedKeyTriggerValue("DEFAULT"));
         assertTrue(generatedKeyOption.isGeneratedKeyTriggerValue("default"));
-        
         assertFalse(generatedKeyOption.isGeneratedKeyTriggerValue(-3));
         assertFalse(generatedKeyOption.isGeneratedKeyTriggerValue("-3"));
         assertFalse(generatedKeyOption.isGeneratedKeyTriggerValue(123));

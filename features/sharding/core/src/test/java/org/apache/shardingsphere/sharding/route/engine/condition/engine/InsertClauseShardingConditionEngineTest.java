@@ -320,6 +320,5 @@ class InsertClauseShardingConditionEngineTest {
         when(rule.findShardingColumn("foo_Col_3", "foo_tbl")).thenReturn(Optional.of("foo_Col_3"));
         List<ShardingCondition> actual = shardingConditionEngine.createShardingConditions(insertStatementContext, Collections.emptyList());
         assertThat(actual.size(), is(1));
-        
     }
 }

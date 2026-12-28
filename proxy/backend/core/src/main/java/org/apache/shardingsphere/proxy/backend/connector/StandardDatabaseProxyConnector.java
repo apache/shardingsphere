@@ -346,7 +346,6 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
         Collection<Comparable<?>> autoIncrementGeneratedValues = generatedKeyContext.filter(GeneratedKeyContext::isSupportAutoIncrement)
                 .filter(GeneratedKeyContext::isGenerated)
                 .map(GeneratedKeyContext::getGeneratedValues).orElseGet(Collections::emptyList);
-        
         DatabaseType protocolType = database.getProtocolType();
         Collection<Comparable<?>> generatedValues = "MySQL".equals(protocolType.getTrunkDatabaseType().orElse(protocolType).getType())
                 ? Collections.singletonList(getLastInsertId(updateResults, autoIncrementGeneratedValues))

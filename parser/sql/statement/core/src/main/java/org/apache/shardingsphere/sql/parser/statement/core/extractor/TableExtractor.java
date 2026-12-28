@@ -629,7 +629,8 @@ public final class TableExtractor {
     }
     
     private boolean matchesIdentifier(final IdentifierValue owner, final IdentifierValue declared, @Nullable final IdentifierCasePolicy identifierCasePolicy) {
-        return null == identifierCasePolicy ? owner.getValue().equalsIgnoreCase(declared.getValue())
+        return null == identifierCasePolicy
+                ? owner.getValue().equalsIgnoreCase(declared.getValue())
                 : identifierCasePolicy.matches(identifierCasePolicy.normalizeForDefinition(declared.getValue(), declared.getQuoteCharacter()), owner.getValue(), owner.getQuoteCharacter());
     }
     

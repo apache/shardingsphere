@@ -50,9 +50,7 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@PipelineE2ESettings(database = {
-        @PipelineE2EDatabaseSettings(type = "PostgreSQL"),
-        @PipelineE2EDatabaseSettings(type = "openGauss")})
+@PipelineE2ESettings(database = {@PipelineE2EDatabaseSettings(type = "PostgreSQL"), @PipelineE2EDatabaseSettings(type = "openGauss")})
 @Slf4j
 class PostgreSQLMigrationGeneralE2EIT extends AbstractMigrationE2EIT {
     

@@ -181,7 +181,8 @@ public final class WhereClauseShardingConditionEngine {
             return new ListShardingConditionValue<>(column.getName(), column.getTableName(), listValue, new ArrayList<>(parameterMarkerIndexes));
         }
         listValue = mergeListAndRangeShardingValues(listValue, rangeValue);
-        return listValue.isEmpty() ? new AlwaysFalseShardingConditionValue()
+        return listValue.isEmpty()
+                ? new AlwaysFalseShardingConditionValue()
                 : new ListShardingConditionValue<>(column.getName(), column.getTableName(), listValue, new ArrayList<>(parameterMarkerIndexes));
     }
     

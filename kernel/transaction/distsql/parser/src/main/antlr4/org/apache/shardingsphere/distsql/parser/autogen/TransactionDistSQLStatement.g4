@@ -21,6 +21,6 @@ import Symbol, RALStatement;
 
 execute
     : (showTransactionRule
-    | alterTransactionRule
-    ) SEMI_? EOF
+      | alterTransactionRule
+      ) SEMI_? EOF
     ;

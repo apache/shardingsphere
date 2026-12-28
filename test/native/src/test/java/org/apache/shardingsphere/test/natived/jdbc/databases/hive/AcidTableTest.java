@@ -130,8 +130,8 @@ class AcidTableTest {
             statement.execute("set metastore.compactor.initiator.on=true");
             statement.execute("set metastore.compactor.cleaner.on=true");
             statement.execute("set metastore.compactor.worker.threads=1");
-        } catch (final SQLException exception) {
-            throw new RuntimeException(exception);
+        } catch (final SQLException ex) {
+            throw new RuntimeException(ex);
         }
     }
 }

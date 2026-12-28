@@ -21,6 +21,6 @@ import Symbol, RULStatement;
 
 execute
     : (previewSQL 
-    | parseSQL
-    ) SEMI_? EOF
+      | parseSQL
+      ) SEMI_? EOF
     ;

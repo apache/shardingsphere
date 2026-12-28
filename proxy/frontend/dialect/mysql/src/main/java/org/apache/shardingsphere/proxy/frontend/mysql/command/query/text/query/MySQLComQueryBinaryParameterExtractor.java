@@ -197,28 +197,6 @@ final class MySQLComQueryBinaryParameterExtractor {
         return true;
     }
     
-    private int readCharacterLength(final int index) {
-        if (sql[index] >= 0) {
-            return 1;
-        }
-        decoder.reset();
-        input.limit(sql.length);
-        input.position(index);
-        output.clear();
-        for (int limit = index + 1; limit <= sql.length; limit++) {
-            input.limit(limit);
-            CoderResult decodeResult = decoder.decode(input, output, false);
-            if (decodeResult.isError()) {
-                return -1;
-            }
-            if (output.position() > 0) {
-                return input.position() - index;
-            }
-        }
-        CoderResult decodeResult = decoder.decode(input, output, true);
-        return decodeResult.isError() || 0 == output.position() ? -1 : input.position() - index;
-    }
-    
     private int findBinaryIntroducerStart(final int quoteIndex) {
         int introducerEnd = quoteIndex;
         while (introducerEnd > 0 && isWhitespace(sql[introducerEnd - 1])) {
@@ -316,6 +294,28 @@ final class MySQLComQueryBinaryParameterExtractor {
             }
         }
         return result.toByteArray();
+    }
+    
+    private int readCharacterLength(final int index) {
+        if (sql[index] >= 0) {
+            return 1;
+        }
+        decoder.reset();
+        input.limit(sql.length);
+        input.position(index);
+        output.clear();
+        for (int limit = index + 1; limit <= sql.length; limit++) {
+            input.limit(limit);
+            CoderResult decodeResult = decoder.decode(input, output, false);
+            if (decodeResult.isError()) {
+                return -1;
+            }
+            if (output.position() > 0) {
+                return input.position() - index;
+            }
+        }
+        CoderResult decodeResult = decoder.decode(input, output, true);
+        return decodeResult.isError() || 0 == output.position() ? -1 : input.position() - index;
     }
     
     private static void writeEscapedByte(final ByteArrayOutputStream output, final byte value) {

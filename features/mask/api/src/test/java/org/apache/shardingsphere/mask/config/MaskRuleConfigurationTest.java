@@ -135,8 +135,7 @@ class MaskRuleConfigurationTest {
                         Collections.singletonMap("foo_mask", new AlgorithmConfiguration("MISSING", new Properties())))),
                 Arguments.of("Blank table name", new MaskRuleConfiguration(
                         Collections.singleton(new MaskTableRuleConfiguration("", Collections.emptyList())), Collections.emptyMap())),
-                Arguments.of("Null columns", new MaskRuleConfiguration(
-                        Collections.singleton(new MaskTableRuleConfiguration("foo_tbl", null)), Collections.emptyMap())),
+                Arguments.of("Null columns", new MaskRuleConfiguration(Collections.singleton(new MaskTableRuleConfiguration("foo_tbl", null)), Collections.emptyMap())),
                 Arguments.of("Null column", new MaskRuleConfiguration(
                         Collections.singleton(new MaskTableRuleConfiguration("foo_tbl", Collections.singleton(null))), Collections.emptyMap())),
                 Arguments.of("Blank logic column", createRuleConfiguration(new MaskColumnRuleConfiguration("", "foo_mask"))),
