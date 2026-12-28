@@ -50,9 +50,7 @@ class OpenGaussTest {
     
     @SuppressWarnings("resource")
     @Container
-    private final GenericContainer<?> container = new GenericContainer<>("opengauss/opengauss-server:7.0.0-RC3.B025-openEuler22.03")
-            .withEnv("GS_PASSWORD", password)
-            .withExposedPorts(5432);
+    private final GenericContainer<?> container = new GenericContainer<>("opengauss/opengauss-server:7.0.0-RC3.B025-openEuler22.03").withEnv("GS_PASSWORD", password).withExposedPorts(5432);
     
     private DataSource logicDataSource;
     
@@ -107,9 +105,7 @@ class OpenGaussTest {
             openConnection().close();
             return true;
         });
-        try (
-                Connection connection = openConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = openConnection(); Statement statement = connection.createStatement()) {
             statement.executeUpdate("CREATE DATABASE demo_ds_0");
             statement.executeUpdate("CREATE DATABASE demo_ds_1");
             statement.executeUpdate("CREATE DATABASE demo_ds_2");

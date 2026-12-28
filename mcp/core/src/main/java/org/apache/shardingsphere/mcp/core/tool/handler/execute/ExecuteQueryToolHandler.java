@@ -45,30 +45,27 @@ public final class ExecuteQueryToolHandler implements MCPToolHandler<MCPFeatureR
     
     @Override
     public MCPSuccessPayload handle(final MCPFeatureRequestContext requestContext, final Map<String, Object> arguments) {
-        MCPToolArguments toolArguments = new MCPToolArguments(arguments);
-        String sql = toolArguments.getStringArgument("sql");
-        checkReadOnlyQuery(requestContext, toolArguments, sql);
-        SQLExecutionToolHandlerSupport.checkExecutionArguments(toolArguments, CoreToolNames.EXECUTE_QUERY);
-        return SQLExecutionPayload.query(requestContext.getExecutionFacade().execute(SQLExecutionToolHandlerSupport.createReadOnlyExecutionRequest(
-                requestContext.getSessionIdentity().getSessionId(), toolArguments,
-                SQLExecutionToolHandlerSupport.resolveSchema(requestContext, toolArguments), sql, CoreToolNames.EXECUTE_QUERY)));
+        MCPToolArguments toolArgs = new MCPToolArguments(arguments);
+        String sql = toolArgs.getStringArgument("sql");
+        checkReadOnlyQuery(requestContext, toolArgs, sql);
+        SQLExecutionToolHandlerSupport.checkExecutionArguments(toolArgs, CoreToolNames.EXECUTE_QUERY);
+        return SQLExecutionPayload.query(requestContext.getExecutionFacade().execute(SQLExecutionToolHandlerSupport.createReadOnlyExecutionRequest(requestContext.getSessionIdentity().getSessionId(),
+                toolArgs, SQLExecutionToolHandlerSupport.resolveSchema(requestContext, toolArgs), sql, CoreToolNames.EXECUTE_QUERY)));
     }
     
-    private void checkReadOnlyQuery(final MCPFeatureRequestContext requestContext, final MCPToolArguments toolArguments, final String sql) {
-        ClassificationResult classificationResult = SQLExecutionToolHandlerSupport.analyze(requestContext, toolArguments, sql);
+    private void checkReadOnlyQuery(final MCPFeatureRequestContext requestContext, final MCPToolArguments toolArgs, final String sql) {
+        ClassificationResult classificationResult = SQLExecutionToolHandlerSupport.analyze(requestContext, toolArgs, sql);
         if (!SQLExecutionToolHandlerSupport.isQueryStatement(classificationResult)) {
-            throw new SQLToolMismatchException(
-                    "database_gateway_execute_query only supports parser-approved QUERY statements. "
-                            + "Use database_gateway_execute_explain_query for EXPLAIN diagnostics or database_gateway_execute_update for side-effecting SQL.",
-                    CoreToolNames.EXECUTE_QUERY, CoreToolNames.EXECUTE_UPDATE, classificationResult,
-                    createSuggestedArguments(toolArguments, classificationResult));
+            throw new SQLToolMismatchException("database_gateway_execute_query only supports parser-approved QUERY statements. "
+                    + "Use database_gateway_execute_explain_query for EXPLAIN diagnostics or database_gateway_execute_update for side-effecting SQL.", CoreToolNames.EXECUTE_QUERY,
+                    CoreToolNames.EXECUTE_UPDATE, classificationResult, createSuggestedArguments(toolArgs, classificationResult));
         }
     }
     
-    private Map<String, Object> createSuggestedArguments(final MCPToolArguments toolArguments, final ClassificationResult classificationResult) {
+    private Map<String, Object> createSuggestedArguments(final MCPToolArguments toolArgs, final ClassificationResult classificationResult) {
         Map<String, Object> result = new LinkedHashMap<>(4, 1F);
-        SQLExecutionToolHandlerSupport.putIfNotEmpty(result, "database", toolArguments.getStringArgument("database"));
-        SQLExecutionToolHandlerSupport.putIfNotEmpty(result, "schema", toolArguments.getStringArgument("schema"));
+        SQLExecutionToolHandlerSupport.putIfNotEmpty(result, "database", toolArgs.getStringArgument("database"));
+        SQLExecutionToolHandlerSupport.putIfNotEmpty(result, "schema", toolArgs.getStringArgument("schema"));
         result.put("sql", classificationResult.getNormalizedSql());
         result.put(MCPPayloadFieldNames.EXECUTION_MODE, "preview");
         return result;

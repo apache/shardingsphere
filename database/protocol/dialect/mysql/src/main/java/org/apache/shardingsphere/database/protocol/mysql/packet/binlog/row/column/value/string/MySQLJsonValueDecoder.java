@@ -103,7 +103,7 @@ public final class MySQLJsonValueDecoder {
     
     private static BigInteger readUnsignedLongLE(final ByteBuf byteBuf) {
         long value = byteBuf.readLongLE();
-        return 0L <= value ? BigInteger.valueOf(value) : MAX_BIG_INTEGER_VALUE.add(BigInteger.valueOf(1L + value));
+        return value >= 0L ? BigInteger.valueOf(value) : MAX_BIG_INTEGER_VALUE.add(BigInteger.valueOf(1L + value));
     }
     
     private static void decodeJsonObject(final boolean isSmall, final ByteBuf byteBuf, final StringBuilder stringBuilder) {
@@ -115,7 +115,7 @@ public final class MySQLJsonValueDecoder {
             keys[i] = decodeKeyEntry(isSmall, byteBuf);
         }
         for (int i = 0; i < count; i++) {
-            if (0 < i) {
+            if (i > 0) {
                 stringBuilder.append(',');
             }
             outputString(keys[i], stringBuilder);
@@ -130,7 +130,7 @@ public final class MySQLJsonValueDecoder {
         int count = getIntBasedObjectSize(byteBuf, isSmall);
         getIntBasedObjectSize(byteBuf, isSmall);
         for (int i = 0; i < count; i++) {
-            if (0 < i) {
+            if (i > 0) {
                 stringBuilder.append(',');
             }
             decodeValueEntry(isSmall, byteBuf, stringBuilder);

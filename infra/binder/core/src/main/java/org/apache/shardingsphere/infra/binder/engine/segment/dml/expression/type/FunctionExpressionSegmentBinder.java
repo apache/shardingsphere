@@ -70,7 +70,7 @@ public final class FunctionExpressionSegmentBinder {
             result.getParameters().add(ExpressionSegmentBinder.bind(each, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts));
         }
         segment.getWindow().ifPresent(optional -> result.setWindow(WindowItemSegmentBinder.bind(optional, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts)));
-        segment.getFilter().ifPresent(filter -> result.setFilter(ExpressionSegmentBinder.bind(filter, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts)));
+        segment.getFilter().ifPresent(optional -> result.setFilter(ExpressionSegmentBinder.bind(optional, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts)));
         result.setIgnoreNulls(segment.isIgnoreNulls());
         result.setVersionDependent(segment.isVersionDependent());
         return result;

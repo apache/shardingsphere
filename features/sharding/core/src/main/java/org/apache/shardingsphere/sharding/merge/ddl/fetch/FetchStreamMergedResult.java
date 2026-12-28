@@ -143,9 +143,7 @@ public final class FetchStreamMergedResult extends StreamMergedResult {
     
     private void addOrderedResultSetsToQueue(final List<FetchOrderByValueGroup> fetchOrderByValueGroups, final List<QueryResult> queryResults) {
         for (FetchOrderByValueGroup each : fetchOrderByValueGroups) {
-            for (OrderByValue orderByValue : each.getOrderByValues()) {
-                orderByValuesQueue.offer(orderByValue);
-            }
+            orderByValuesQueue.addAll(each.getOrderByValues());
         }
         setCurrentQueryResult(orderByValuesQueue.isEmpty() ? queryResults.get(0) : orderByValuesQueue.peek().getQueryResult());
     }
@@ -167,15 +165,6 @@ public final class FetchStreamMergedResult extends StreamMergedResult {
         connectionContext.getCursorContext().getMinGroupRowCounts().put(cursorName, Math.max(minResultSetRowCount, 0L));
     }
     
-    private void handleExecutedAllDirections(final ConnectionContext connectionContext, final String cursorName) {
-        if (connectionContext.getCursorContext().getExecutedAllDirections().containsKey(cursorName)) {
-            isExecutedAllDirection = true;
-        }
-        if (DirectionType.isAllDirectionType(directionType)) {
-            connectionContext.getCursorContext().getExecutedAllDirections().put(cursorName, true);
-        }
-    }
-    
     private long getGroupRowCount(final FetchOrderByValueGroup fetchOrderByValueGroup) {
         long result = 0L;
         for (OrderByValue each : fetchOrderByValueGroup.getOrderByValues()) {
@@ -185,5 +174,14 @@ public final class FetchStreamMergedResult extends StreamMergedResult {
             }
         }
         return result;
+    }
+    
+    private void handleExecutedAllDirections(final ConnectionContext connectionContext, final String cursorName) {
+        if (connectionContext.getCursorContext().getExecutedAllDirections().containsKey(cursorName)) {
+            isExecutedAllDirection = true;
+        }
+        if (DirectionType.isAllDirectionType(directionType)) {
+            connectionContext.getCursorContext().getExecutedAllDirections().put(cursorName, true);
+        }
     }
 }

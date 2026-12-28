@@ -115,6 +115,21 @@ public final class ShardingSpherePipelineDataSourceConfiguration implements Pipe
         return result.toString();
     }
     
+    @SuppressWarnings("unchecked")
+    private Map<String, DataSourcePoolProperties> createDataSourcePoolPropertiesMap(final Map<String, Map<String, Object>> dataSources) {
+        Map<String, DataSourcePoolProperties> result = new LinkedHashMap<>(dataSources.size(), 1F);
+        YamlDataSourceConfigurationSwapper swapper = new YamlDataSourceConfigurationSwapper();
+        Optional<JdbcQueryPropertiesExtension> extension = DatabaseTypedSPILoader.findService(JdbcQueryPropertiesExtension.class, databaseType);
+        dataSources.forEach((key, value) -> {
+            Map<String, Object> customPoolProps = (Map<String, Object>) value.get("customPoolProps");
+            DataSourcePoolProperties poolProps = swapper.swapToDataSourcePoolProperties(value);
+            Map<String, Object> localProps = poolProps.getAllLocalProperties();
+            extension.ifPresent(optional -> appendJdbcQueryProperties(localProps, optional));
+            result.put(key, adjustDataSourcePoolProperties(poolProps.getPoolClassName(), localProps, null == customPoolProps ? Collections.emptyMap() : customPoolProps));
+        });
+        return result;
+    }
+    
     private void appendJdbcQueryProperties(final Map<String, Object> dataSourceProps, final JdbcQueryPropertiesExtension extension) {
         String jdbcUrlKey = dataSourceProps.containsKey("url") ? "url" : "jdbcUrl";
         String jdbcUrl = dataSourceProps.get(jdbcUrlKey).toString();
@@ -123,27 +138,12 @@ public final class ShardingSpherePipelineDataSourceConfiguration implements Pipe
         dataSourceProps.put(jdbcUrlKey, new JdbcUrlAppender().appendQueryProperties(jdbcUrl, queryProps));
     }
     
-    private DataSourcePoolProperties adjustDataSourcePoolProperties(final DataSourcePoolProperties dataSourcePoolProps, final Optional<JdbcQueryPropertiesExtension> extension,
-                                                                    final Map<String, Object> customPoolProps) {
-        Map<String, Object> localProps = dataSourcePoolProps.getAllLocalProperties();
-        extension.ifPresent(optional -> appendJdbcQueryProperties(localProps, optional));
+    private DataSourcePoolProperties adjustDataSourcePoolProperties(final String poolClassName, final Map<String, Object> localProps, final Map<String, Object> customPoolProps) {
         for (String each : Arrays.asList("minPoolSize", "minimumIdle")) {
             localProps.put(each, "1");
         }
         localProps.putAll(customPoolProps);
-        return new DataSourcePoolProperties(dataSourcePoolProps.getPoolClassName(), localProps);
-    }
-    
-    @SuppressWarnings("unchecked")
-    private Map<String, DataSourcePoolProperties> createDataSourcePoolPropertiesMap(final Map<String, Map<String, Object>> dataSources) {
-        Map<String, DataSourcePoolProperties> result = new LinkedHashMap<>(dataSources.size(), 1F);
-        YamlDataSourceConfigurationSwapper swapper = new YamlDataSourceConfigurationSwapper();
-        Optional<JdbcQueryPropertiesExtension> extension = DatabaseTypedSPILoader.findService(JdbcQueryPropertiesExtension.class, databaseType);
-        dataSources.forEach((key, value) -> {
-            Map<String, Object> customPoolProps = (Map<String, Object>) value.get("customPoolProps");
-            result.put(key, adjustDataSourcePoolProperties(swapper.swapToDataSourcePoolProperties(value), extension, null == customPoolProps ? Collections.emptyMap() : customPoolProps));
-        });
-        return result;
+        return new DataSourcePoolProperties(poolClassName, localProps);
     }
     
     @Override

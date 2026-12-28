@@ -46,6 +46,7 @@ import org.apache.shardingsphere.sqlfederation.spi.SQLFederationDecider;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 
@@ -67,7 +68,7 @@ public final class ShardingSQLFederationDecider implements SQLFederationDecider<
         throw new UnsupportedSQLOperationException(String.format("unsupported SQL statement %s in sql federation", sqlStatementContext.getSqlStatement().getClass().getSimpleName()));
     }
     
-    private boolean decide0(final SelectStatementContext selectStatementContext, final List<Object> parameters, final RuleMetaData globalRuleMetaData, final ShardingSphereDatabase database,
+    private boolean decide0(final SelectStatementContext selectStatementContext, final List<Object> params, final RuleMetaData globalRuleMetaData, final ShardingSphereDatabase database,
                             final ShardingRule rule, final Collection<DataNode> includedDataNodes) {
         Collection<String> tableNames = rule.getShardingLogicTableNames(selectStatementContext.getTablesContext().getTableNames());
         if (tableNames.isEmpty()) {
@@ -75,10 +76,10 @@ public final class ShardingSQLFederationDecider implements SQLFederationDecider<
         }
         appendTableDataNodes(rule, database, tableNames, includedDataNodes);
         boolean allShardingTables = isAllShardingTables(selectStatementContext, tableNames);
-        if (allShardingTables && isSubqueryAllSameShardingConditions(selectStatementContext, parameters, globalRuleMetaData, database, rule)) {
+        if (allShardingTables && isSubqueryAllSameShardingConditions(selectStatementContext, params, globalRuleMetaData, database, rule)) {
             return false;
         }
-        if (allShardingTables && isSingleOrJoinWithSameEqualityShardingCondition(selectStatementContext, parameters, globalRuleMetaData, database, rule, tableNames)) {
+        if (allShardingTables && isSingleOrJoinWithSameEqualityShardingCondition(selectStatementContext, params, globalRuleMetaData, database, rule, tableNames)) {
             return false;
         }
         if (selectStatementContext.isContainsSubquery() || selectStatementContext.isContainsHaving()
@@ -94,7 +95,7 @@ public final class ShardingSQLFederationDecider implements SQLFederationDecider<
         return tableNames.size() > 1 && !rule.isBindingTablesUseShardingColumnsJoin(selectStatementContext, tableNames);
     }
     
-    private boolean isSingleOrJoinWithSameEqualityShardingCondition(final SelectStatementContext selectStatementContext, final List<Object> parameters, final RuleMetaData globalRuleMetaData,
+    private boolean isSingleOrJoinWithSameEqualityShardingCondition(final SelectStatementContext selectStatementContext, final List<Object> params, final RuleMetaData globalRuleMetaData,
                                                                     final ShardingSphereDatabase database, final ShardingRule rule, final Collection<String> tableNames) {
         if (selectStatementContext.isContainsSubquery() || selectStatementContext.isContainsCombine()) {
             return false;
@@ -103,7 +104,7 @@ public final class ShardingSQLFederationDecider implements SQLFederationDecider<
         if (isConfigDatabaseAndTableShardingStrategy(tableNames, rule)) {
             return false;
         }
-        ShardingConditions shardingConditions = createShardingConditions(selectStatementContext, parameters, globalRuleMetaData, database, rule);
+        ShardingConditions shardingConditions = createShardingConditions(selectStatementContext, params, globalRuleMetaData, database, rule);
         shardingConditions.merge();
         if (!shardingConditions.isSameShardingCondition()) {
             return false;
@@ -115,9 +116,9 @@ public final class ShardingSQLFederationDecider implements SQLFederationDecider<
             return true;
         }
         Collection<ShardingTableReferenceRuleConfiguration> bindingTableGroups = Collections.singleton(new ShardingTableReferenceRuleConfiguration("", Joiner.on(",").join(tableNames)));
-        BindingTableCheckedConfiguration configuration = new BindingTableCheckedConfiguration(rule.getDataSourceNames(), rule.getShardingAlgorithms(), rule.getConfiguration().getShardingAlgorithms(),
+        BindingTableCheckedConfiguration config = new BindingTableCheckedConfiguration(rule.getDataSourceNames(), rule.getShardingAlgorithms(), rule.getConfiguration().getShardingAlgorithms(),
                 bindingTableGroups, rule.getDefaultDatabaseShardingStrategyConfig(), rule.getDefaultTableShardingStrategyConfig(), rule.getDefaultShardingColumn());
-        return new ShardingRuleChecker(rule).isValidBindingTableConfiguration(rule.getShardingTables(), configuration);
+        return new ShardingRuleChecker(rule).isValidBindingTableConfiguration(rule.getShardingTables(), config);
     }
     
     private boolean isConfigDatabaseAndTableShardingStrategy(final Collection<String> tableNames, final ShardingRule rule) {
@@ -138,30 +139,44 @@ public final class ShardingSQLFederationDecider implements SQLFederationDecider<
     private boolean isAllEqualitySameShardingValues(final ShardingConditions shardingConditions, final Collection<String> tableNames) {
         Object sampleValue = null;
         Collection<String> shardingTableNames = new CaseInsensitiveSet<>(tableNames);
-        for (ShardingCondition each : shardingConditions.getConditions()) {
-            for (ShardingConditionValue value : each.getValues()) {
-                if (value instanceof RangeShardingConditionValue || value instanceof AlwaysFalseShardingConditionValue) {
+        Iterator<ShardingCondition> conditions = shardingConditions.getConditions().iterator();
+        Iterator<ShardingConditionValue> conditionValues = nextConditionValues(conditions);
+        while (conditionValues.hasNext()) {
+            ShardingConditionValue value = conditionValues.next();
+            if (value instanceof RangeShardingConditionValue || value instanceof AlwaysFalseShardingConditionValue) {
+                return false;
+            }
+            if (value instanceof ListShardingConditionValue) {
+                ListShardingConditionValue<?> values = (ListShardingConditionValue<?>) value;
+                if (1 != values.getValues().size()) {
                     return false;
                 }
-                if (value instanceof ListShardingConditionValue) {
-                    ListShardingConditionValue<?> values = (ListShardingConditionValue<?>) value;
-                    if (1 != values.getValues().size()) {
-                        return false;
-                    }
-                    Object currentValue = values.getValues().iterator().next();
-                    if (null == sampleValue) {
-                        sampleValue = currentValue;
-                    } else if (!sampleValue.equals(currentValue)) {
-                        return false;
-                    }
-                    shardingTableNames.remove(value.getTableName());
+                Object currentValue = values.getValues().iterator().next();
+                if (null == sampleValue) {
+                    sampleValue = currentValue;
+                } else if (!sampleValue.equals(currentValue)) {
+                    return false;
                 }
+                shardingTableNames.remove(value.getTableName());
+            }
+            if (!conditionValues.hasNext()) {
+                conditionValues = nextConditionValues(conditions);
             }
         }
         return shardingTableNames.isEmpty();
     }
     
-    private boolean isSubqueryAllSameShardingConditions(final SelectStatementContext selectStatementContext, final List<Object> parameters, final RuleMetaData globalRuleMetaData,
+    private Iterator<ShardingConditionValue> nextConditionValues(final Iterator<ShardingCondition> conditions) {
+        while (conditions.hasNext()) {
+            Collection<ShardingConditionValue> values = conditions.next().getValues();
+            if (!values.isEmpty()) {
+                return values.iterator();
+            }
+        }
+        return Collections.emptyIterator();
+    }
+    
+    private boolean isSubqueryAllSameShardingConditions(final SelectStatementContext selectStatementContext, final List<Object> params, final RuleMetaData globalRuleMetaData,
                                                         final ShardingSphereDatabase database, final ShardingRule rule) {
         if (!selectStatementContext.isContainsSubquery()) {
             return false;
@@ -169,7 +184,7 @@ public final class ShardingSQLFederationDecider implements SQLFederationDecider<
         if (selectStatementContext.isContainsCombine()) {
             return false;
         }
-        ShardingConditions shardingConditions = createShardingConditions(selectStatementContext, parameters, globalRuleMetaData, database, rule);
+        ShardingConditions shardingConditions = createShardingConditions(selectStatementContext, params, globalRuleMetaData, database, rule);
         return shardingConditions.isSameShardingCondition();
     }
     
@@ -177,9 +192,9 @@ public final class ShardingSQLFederationDecider implements SQLFederationDecider<
         return tableNames.size() == selectStatementContext.getTablesContext().getTableNames().size();
     }
     
-    private ShardingConditions createShardingConditions(final SelectStatementContext selectStatementContext, final List<Object> parameters, final RuleMetaData globalRuleMetaData,
+    private ShardingConditions createShardingConditions(final SelectStatementContext selectStatementContext, final List<Object> params, final RuleMetaData globalRuleMetaData,
                                                         final ShardingSphereDatabase database, final ShardingRule rule) {
-        List<ShardingCondition> shardingConditions = new ShardingConditionEngine(globalRuleMetaData, database, rule).createShardingConditions(selectStatementContext, parameters);
+        List<ShardingCondition> shardingConditions = new ShardingConditionEngine(globalRuleMetaData, database, rule).createShardingConditions(selectStatementContext, params);
         ShardingConditions result = new ShardingConditions(shardingConditions, selectStatementContext, rule);
         if (result.isNeedMerge()) {
             result.merge();

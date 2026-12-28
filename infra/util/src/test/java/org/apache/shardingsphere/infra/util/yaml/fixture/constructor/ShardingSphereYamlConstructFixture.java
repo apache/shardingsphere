@@ -21,6 +21,9 @@ import org.apache.shardingsphere.infra.util.yaml.constructor.ShardingSphereYamlC
 import org.apache.shardingsphere.infra.util.yaml.fixture.pojo.CustomizedClassFixture;
 import org.yaml.snakeyaml.nodes.Node;
 
+/**
+ * ShardingSphere YAML construct fixture.
+ */
 public final class ShardingSphereYamlConstructFixture implements ShardingSphereYamlConstruct {
     
     @Override

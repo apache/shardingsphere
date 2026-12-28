@@ -251,29 +251,15 @@ class ResourceSwitchManagerTest {
     }
     
     private static Stream<Arguments> provideRegisterStorageUnitArguments() {
-        return Stream.of(
-                Arguments.of(0, 1),
-                Arguments.of(1, 1),
-                Arguments.of(1, 2),
-                Arguments.of(3, 1),
-                Arguments.of(3, 3));
+        return Stream.of(Arguments.of(0, 1), Arguments.of(1, 1), Arguments.of(1, 2), Arguments.of(3, 1), Arguments.of(3, 3));
     }
     
     private static Stream<Arguments> provideAlterStorageUnitArguments() {
-        return Stream.of(
-                Arguments.of(1, 1),
-                Arguments.of(3, 1),
-                Arguments.of(3, 2),
-                Arguments.of(5, 3));
+        return Stream.of(Arguments.of(1, 1), Arguments.of(3, 1), Arguments.of(3, 2), Arguments.of(5, 3));
     }
     
     private static Stream<Arguments> provideUnregisterStorageUnitArguments() {
-        return Stream.of(
-                Arguments.of(1, 0),
-                Arguments.of(1, 1),
-                Arguments.of(3, 1),
-                Arguments.of(3, 2),
-                Arguments.of(5, 5));
+        return Stream.of(Arguments.of(1, 0), Arguments.of(1, 1), Arguments.of(3, 1), Arguments.of(3, 2), Arguments.of(5, 5));
     }
     
     private ResourceMetaData createResourceMetaDataWithMultipleUnits(final int count) {

@@ -132,27 +132,24 @@ public final class SQLRewriteEngineTestParametersBuilder {
         Collection<SQLRewriteEngineTestParameters> result = new LinkedList<>();
         for (RewriteAssertionEntity each : rootAssertions.getAssertions()) {
             String ruleFile = Strings.isNullOrEmpty(each.getYamlRule()) ? rootAssertions.getYamlRule() : each.getYamlRule();
-            for (String databaseType : getDatabaseTypes(each.getDatabaseTypes())) {
-                String actualRuleFile = resolveRuleFile(ruleFile, databaseType);
-                boolean success = setSQLIfSQLFileNotNull(each);
-                if (success) {
-                    appendLiteralCases(type, fileName, actualRuleFile, each, databaseType, result);
-                    continue;
-                }
-                result.add(new SQLRewriteEngineTestParameters(type, each.getId(), fileName, actualRuleFile, each.getInput().getSql(),
-                        createParameters(each.getInput().getParameters(), each.getInput().getSql()), createOutputSQLs(each.getOutputs()), createOutputGroupedParameters(each.getOutputs()),
-                        databaseType, getSQLExecuteType(each)));
-            }
+            appendTestParameters(type, fileName, ruleFile, each, result);
         }
         return result;
     }
     
-    private static SQLExecuteType getSQLExecuteType(final RewriteAssertionEntity each) {
-        return null == each.getInput().getParameters() || each.getInput().getParameters().isEmpty() ? SQLExecuteType.LITERAL : SQLExecuteType.PLACEHOLDER;
-    }
-    
-    private static String resolveRuleFile(final String ruleFile, final String databaseType) {
-        return ruleFile.replace(DATABASE_TYPE_PLACEHOLDER, databaseType).replace(DATABASE_TYPE_LOWER_PLACEHOLDER, databaseType.toLowerCase(Locale.ENGLISH));
+    private static void appendTestParameters(final String type, final String fileName, final String ruleFile, final RewriteAssertionEntity assertion,
+                                             final Collection<SQLRewriteEngineTestParameters> params) {
+        for (String each : getDatabaseTypes(assertion.getDatabaseTypes())) {
+            String actualRuleFile = resolveRuleFile(ruleFile, each);
+            boolean success = setSQLIfSQLFileNotNull(assertion);
+            if (success) {
+                appendLiteralCases(type, fileName, actualRuleFile, assertion, each, params);
+                continue;
+            }
+            params.add(new SQLRewriteEngineTestParameters(type, assertion.getId(), fileName, actualRuleFile, assertion.getInput().getSql(),
+                    createParameters(assertion.getInput().getParameters(), assertion.getInput().getSql()), createOutputSQLs(assertion.getOutputs()),
+                    createOutputGroupedParameters(assertion.getOutputs()), each, getSQLExecuteType(assertion)));
+        }
     }
     
     private static Collection<String> getDatabaseTypes(final String databaseTypes) {
@@ -161,6 +158,10 @@ public final class SQLRewriteEngineTestParametersBuilder {
     
     private static Collection<String> getAllDatabaseTypes() {
         return Arrays.asList("MySQL", "PostgreSQL", "Oracle", "SQLServer", "SQL92", "openGauss");
+    }
+    
+    private static String resolveRuleFile(final String ruleFile, final String databaseType) {
+        return ruleFile.replace(DATABASE_TYPE_PLACEHOLDER, databaseType).replace(DATABASE_TYPE_LOWER_PLACEHOLDER, databaseType.toLowerCase(Locale.ENGLISH));
     }
     
     private static boolean setSQLIfSQLFileNotNull(final RewriteAssertionEntity entity) {
@@ -193,6 +194,10 @@ public final class SQLRewriteEngineTestParametersBuilder {
                     getLiteralSQL(assertionEntity.getInput().getSql(), assertionEntity.getInput().getParameters()), Collections.emptyList(), createLiteralOutputSQLs(assertionEntity.getOutputs()),
                     createLiteralOutputGroupedParameters(assertionEntity.getOutputs()), databaseType, SQLExecuteType.LITERAL));
         }
+    }
+    
+    private static SQLExecuteType getSQLExecuteType(final RewriteAssertionEntity each) {
+        return null == each.getInput().getParameters() || each.getInput().getParameters().isEmpty() ? SQLExecuteType.LITERAL : SQLExecuteType.PLACEHOLDER;
     }
     
     private static String getLiteralSQL(final String sql, final String parameters) {

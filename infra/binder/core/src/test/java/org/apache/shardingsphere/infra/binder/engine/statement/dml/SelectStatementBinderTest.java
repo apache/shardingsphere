@@ -276,8 +276,7 @@ class SelectStatementBinderTest {
         SelectStatement selectStatement = SelectStatement.builder().databaseType(protocolType).projections(projections).from(createAliasedSimpleTableSegment("t_order", "o")).build();
         try (MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader = mockStatic(DatabaseTypedSPILoader.class)) {
             databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.getService(DialectDatabaseMetaData.class, protocolType)).thenReturn(dialectDatabaseMetaData);
-            SelectStatement actual = new SelectStatementBinder().bind(selectStatement,
-                    new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
+            SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
             ProjectionSegment actualProjection = actual.getProjections().getProjections().iterator().next();
             assertThat(actualProjection, isA(ExpressionProjectionSegment.class));
             assertThat(((ExpressionProjectionSegment) actualProjection).getText(), is("o"));
@@ -324,14 +323,12 @@ class SelectStatementBinderTest {
         projections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("order_id"))));
         HierarchicalQuerySegment hierarchicalQuerySegment = new HierarchicalQuerySegment(0, 0);
         hierarchicalQuerySegment.setNoCycle(true);
-        hierarchicalQuerySegment.setStartWith(new BinaryOperationExpression(
-                0, 0, new ColumnSegment(0, 0, new IdentifierValue("user_id")), new LiteralExpressionSegment(0, 0, 1), "=", "user_id = 1"));
+        hierarchicalQuerySegment.setStartWith(new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("user_id")), new LiteralExpressionSegment(0, 0, 1), "=", "user_id = 1"));
         hierarchicalQuerySegment.setConnectBy(new BinaryOperationExpression(
                 0, 0, new ColumnSegment(0, 0, new IdentifierValue("order_id")), new ColumnSegment(0, 0, new IdentifierValue("user_id")), "=", "order_id = user_id"));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(projections)
                 .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))).hierarchicalQuery(hierarchicalQuerySegment).build();
-        SelectStatement actual = new SelectStatementBinder().bind(selectStatement,
-                new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
         assertTrue(actual.getHierarchicalQuery().isPresent());
         assertThat(actual.getHierarchicalQuery().get(), not(hierarchicalQuerySegment));
         assertTrue(actual.getHierarchicalQuery().get().isNoCycle());
@@ -358,10 +355,8 @@ class SelectStatementBinderTest {
         ColumnSegment partitionColumnSegment = new ColumnSegment(0, 0, new IdentifierValue("user_id"));
         FunctionSegment lengthFunction = new FunctionSegment(0, 0, "LENGTH", "LENGTH(user_name)");
         lengthFunction.getParameters().add(new ColumnSegment(0, 0, new IdentifierValue("user_name")));
-        ExpressionOrderByItemSegment expressionOrderByItemSegment =
-                new ExpressionOrderByItemSegment(0, 0, "LENGTH(user_name)", OrderDirection.ASC, null, lengthFunction);
-        ColumnOrderByItemSegment columnOrderByItemSegment =
-                new ColumnOrderByItemSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id")), OrderDirection.ASC, null);
+        ExpressionOrderByItemSegment expressionOrderByItemSegment = new ExpressionOrderByItemSegment(0, 0, "LENGTH(user_name)", OrderDirection.ASC, null, lengthFunction);
+        ColumnOrderByItemSegment columnOrderByItemSegment = new ColumnOrderByItemSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id")), OrderDirection.ASC, null);
         WindowItemSegment windowItemSegment = new WindowItemSegment(0, 0);
         windowItemSegment.setWindowName(new IdentifierValue("w"));
         windowItemSegment.setPartitionListSegments(Collections.singleton(partitionColumnSegment));
@@ -370,8 +365,7 @@ class SelectStatementBinderTest {
         windowSegment.getItemSegments().add(windowItemSegment);
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(projections)
                 .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))).window(windowSegment).build();
-        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(),
-                "foo_db", new HintValueContext(), selectStatement));
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
         assertTrue(actual.getWindow().isPresent());
         assertThat(actual.getWindow().get(), not(windowSegment));
         WindowItemSegment actualWindowItem = actual.getWindow().get().getItemSegments().iterator().next();
@@ -397,8 +391,7 @@ class SelectStatementBinderTest {
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(projections)
                 .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))).build();
         selectStatement.getTransformSegments().add(transformSegment);
-        SelectStatement actual = new SelectStatementBinder().bind(selectStatement,
-                new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
         FunctionSegment actualTransformSegment = actual.getTransformSegments().iterator().next();
         assertThat(actualTransformSegment, not(transformSegment));
         ColumnSegment actualParameter = (ColumnSegment) actualTransformSegment.getParameters().iterator().next();
@@ -422,8 +415,7 @@ class SelectStatementBinderTest {
         projections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id"))));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(projections)
                 .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))).where(new WhereSegment(0, 0, whereExpression)).build();
-        SelectStatement actual = new SelectStatementBinder().bind(selectStatement,
-                new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
         BinaryOperationExpression actualWhereExpression = (BinaryOperationExpression) actual.getWhere().get().getExpr();
         ListExpression actualLikeExpression = (ListExpression) actualWhereExpression.getRight();
         SubqueryExpressionSegment actualSubqueryExpression = (SubqueryExpressionSegment) actualLikeExpression.getItems().iterator().next();
@@ -438,8 +430,7 @@ class SelectStatementBinderTest {
     void assertBindWithSameNameAsPhysicalTable() {
         ProjectionsSegment withProjections = new ProjectionsSegment(0, 0);
         withProjections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id"))));
-        ExpressionProjectionSegment userNameProjection = new ExpressionProjectionSegment(0, 0, "UPPER(user_name)",
-                new FunctionSegment(0, 0, "UPPER", "UPPER(user_name)"));
+        ExpressionProjectionSegment userNameProjection = new ExpressionProjectionSegment(0, 0, "UPPER(user_name)", new FunctionSegment(0, 0, "UPPER", "UPPER(user_name)"));
         ((FunctionSegment) userNameProjection.getExpr()).getParameters().add(new ColumnSegment(0, 0, new IdentifierValue("user_name")));
         userNameProjection.setAlias(new AliasSegment(0, 0, new IdentifierValue("user_name")));
         withProjections.getProjections().add(userNameProjection);
@@ -476,14 +467,12 @@ class SelectStatementBinderTest {
         withProjections.getProjections().add(userNameProjection);
         SelectStatement withSelectStatement = SelectStatement.builder().databaseType(databaseType).projections(withProjections)
                 .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))).build();
-        WithSegment withSegment = new WithSegment(0, 0,
-                new LinkedList<>(Collections.singleton(createCommonTableExpression("ifnulled", withSelectStatement))), false);
+        WithSegment withSegment = new WithSegment(0, 0, new LinkedList<>(Collections.singleton(createCommonTableExpression("ifnulled", withSelectStatement))), false);
         ProjectionsSegment projections = new ProjectionsSegment(0, 0);
         projections.getProjections().add(new ShorthandProjectionSegment(0, 0));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).with(withSegment).projections(projections)
                 .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("ifnulled")))).build();
-        SelectStatement actual = new SelectStatementBinder().bind(selectStatement,
-                new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
         ProjectionSegment actualProjection = actual.getProjections().getProjections().iterator().next();
         List<ProjectionSegment> actualProjectionSegments = new ArrayList<>(((ShorthandProjectionSegment) actualProjection).getActualProjectionSegments());
         assertThat(((ColumnProjectionSegment) actualProjectionSegments.get(1)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
@@ -507,12 +496,10 @@ class SelectStatementBinderTest {
         subqueryTableSegment.setAlias(new AliasSegment(0, 0, new IdentifierValue("text")));
         ProjectionsSegment projections = new ProjectionsSegment(0, 0);
         projections.getProjections().add(new ShorthandProjectionSegment(0, 0));
-        BinaryOperationExpression whereExpression =
-                new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("a")), new LiteralExpressionSegment(0, 0, ""), "=", "a = ''");
+        BinaryOperationExpression whereExpression = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("a")), new LiteralExpressionSegment(0, 0, ""), "=", "a = ''");
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(projections).from(subqueryTableSegment)
                 .where(new WhereSegment(0, 0, whereExpression)).build();
-        SelectStatement actual = new SelectStatementBinder().bind(selectStatement,
-                new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
         ProjectionSegment actualProjection = actual.getProjections().getProjections().iterator().next();
         List<ProjectionSegment> actualProjectionSegments = new ArrayList<>(((ShorthandProjectionSegment) actualProjection).getActualProjectionSegments());
         ColumnSegment actualCaseWhenProjection = ((ColumnProjectionSegment) actualProjectionSegments.get(1)).getColumn();
@@ -535,14 +522,12 @@ class SelectStatementBinderTest {
         withProjections.getProjections().add(maxOrderIdProjection);
         SelectStatement withSelectStatement = SelectStatement.builder().databaseType(databaseType).projections(withProjections)
                 .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))).build();
-        WithSegment withSegment = new WithSegment(0, 0,
-                new LinkedList<>(Collections.singleton(createCommonTableExpression("max_order", withSelectStatement))), false);
+        WithSegment withSegment = new WithSegment(0, 0, new LinkedList<>(Collections.singleton(createCommonTableExpression("max_order", withSelectStatement))), false);
         ProjectionsSegment projections = new ProjectionsSegment(0, 0);
         projections.getProjections().add(new ShorthandProjectionSegment(0, 0));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).with(withSegment).projections(projections)
                 .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("max_order")))).build();
-        SelectStatement actual = new SelectStatementBinder().bind(selectStatement,
-                new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
         ProjectionSegment actualProjection = actual.getProjections().getProjections().iterator().next();
         List<ProjectionSegment> actualProjectionSegments = new ArrayList<>(((ShorthandProjectionSegment) actualProjection).getActualProjectionSegments());
         assertThat(((ColumnProjectionSegment) actualProjectionSegments.get(1)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is(""));
@@ -555,15 +540,13 @@ class SelectStatementBinderTest {
         withProjections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id"))));
         SelectStatement withSelectStatement = SelectStatement.builder().databaseType(databaseType).projections(withProjections)
                 .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))).build();
-        WithSegment withSegment = new WithSegment(0, 0,
-                new LinkedList<>(Collections.singleton(createCommonTableExpression("order_users", withSelectStatement))), false);
+        WithSegment withSegment = new WithSegment(0, 0, new LinkedList<>(Collections.singleton(createCommonTableExpression("order_users", withSelectStatement))), false);
         ProjectionsSegment projections = new ProjectionsSegment(0, 0);
         projections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id"))));
         projections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_name"))));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).with(withSegment).projections(projections)
                 .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))).build();
-        SelectStatement actual = new SelectStatementBinder().bind(selectStatement,
-                new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
         List<ProjectionSegment> actualProjections = new ArrayList<>(actual.getProjections().getProjections());
         assertThat(((ColumnProjectionSegment) actualProjections.get(0)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
         assertThat(((ColumnProjectionSegment) actualProjections.get(1)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
@@ -621,8 +604,7 @@ class SelectStatementBinderTest {
         WithSegment withSegment = new WithSegment(0, 0, new LinkedList<>(Collections.singleton(commonTableExpressionSegment)), true);
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).with(withSegment).projections(createOrderProjections())
                 .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("product_tree")))).build();
-        SelectStatement actual = new SelectStatementBinder().bind(selectStatement,
-                new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
         List<ProjectionSegment> actualProjections = new ArrayList<>(actual.getProjections().getProjections());
         assertThat(((ColumnProjectionSegment) actualProjections.get(0)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
         assertThat(((ColumnProjectionSegment) actualProjections.get(1)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
@@ -649,8 +631,7 @@ class SelectStatementBinderTest {
         WithSegment withSegment = new WithSegment(0, 0, new LinkedList<>(Collections.singleton(commonTableExpressionSegment)), true);
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).with(withSegment).projections(createOrderProjections())
                 .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("product_tree")))).build();
-        SelectStatement actual = new SelectStatementBinder().bind(selectStatement,
-                new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaData(), "foo_db", new HintValueContext(), selectStatement));
         CommonTableExpressionSegment actualCommonTableExpression = actual.getWith().get().getCommonTableExpressions().iterator().next();
         ColumnSegment actualSearchColumn = actualCommonTableExpression.getSearchColumns().iterator().next();
         assertThat(actualSearchColumn.getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
@@ -718,16 +699,14 @@ class SelectStatementBinderTest {
         ColumnProjectionSegment orderCountProjection = new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id")));
         orderCountProjection.setAlias(new AliasSegment(0, 0, new IdentifierValue("order_cnt")));
         projections.getProjections().add(orderCountProjection);
-        return SelectStatement.builder().databaseType(databaseType).projections(projections)
-                .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))).build();
+        return SelectStatement.builder().databaseType(databaseType).projections(projections).from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))).build();
     }
     
     private SelectStatement createUserInfoSelectStatement() {
         ProjectionsSegment projections = new ProjectionsSegment(0, 0);
         projections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id"))));
         projections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_name"))));
-        return SelectStatement.builder().databaseType(databaseType).projections(projections)
-                .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))).build();
+        return SelectStatement.builder().databaseType(databaseType).projections(projections).from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))).build();
     }
     
     private SimpleTableSegment createAliasedSimpleTableSegment(final String tableName, final String alias) {

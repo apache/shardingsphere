@@ -59,8 +59,7 @@ class PipelineShardingColumnsExtractorTest {
         ruleConfig.getTables().add(getTableRuleConfiguration("t_ignored"));
         ruleConfig.getAutoTables().add(getShardingAutoTableRuleConfiguration("t_auto"));
         ruleConfig.getAutoTables().add(getShardingAutoTableRuleConfiguration("t_ignored_auto"));
-        Collection<ShardingSphereIdentifier> logicTables = Arrays.asList(
-                new ShardingSphereIdentifier("T_EXPLICIT"), new ShardingSphereIdentifier("t_default"), new ShardingSphereIdentifier("t_auto"));
+        Collection<ShardingSphereIdentifier> logicTables = Arrays.asList(new ShardingSphereIdentifier("T_EXPLICIT"), new ShardingSphereIdentifier("t_default"), new ShardingSphereIdentifier("t_auto"));
         Map<ShardingSphereIdentifier, Collection<String>> actual = extractor.getTableAndRequiredColumnsMap(ruleConfig, logicTables);
         assertThat(actual.size(), is(3));
         assertThat(actual.get(new ShardingSphereIdentifier("t_explicit")), containsInAnyOrder("user_id", "order_id", "item_id"));

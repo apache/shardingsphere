@@ -73,8 +73,7 @@ class SchemaTableMetaDataAggregatorTest {
     @Test
     void assertAggregateWithViolationThrowsException() {
         SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
-        Map<String, Collection<TableMetaData>> input = Collections.singletonMap("foo_tbl",
-                Arrays.asList(createTableMetaData("foo_tbl_a", "foo_col_a"), createTableMetaData("foo_tbl_b", "foo_col_b")));
+        Map<String, Collection<TableMetaData>> input = Collections.singletonMap("foo_tbl", Arrays.asList(createTableMetaData("foo_tbl_a", "foo_col_a"), createTableMetaData("foo_tbl_b", "foo_col_b")));
         RuleAndStorageMetaDataMismatchedException actual = assertThrows(RuleAndStorageMetaDataMismatchedException.class, () -> aggregator.aggregate(input));
         assertTrue(actual.getMessage().contains("foo_tbl"));
         assertTrue(actual.getMessage().contains("foo_tbl_b"));

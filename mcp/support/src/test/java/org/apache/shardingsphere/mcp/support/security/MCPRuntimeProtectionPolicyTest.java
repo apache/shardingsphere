@@ -73,8 +73,7 @@ class MCPRuntimeProtectionPolicyTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertGetMaxCompletionRequestsPerMinuteWithInvalidValueCases")
     void assertGetMaxCompletionRequestsPerMinuteWithInvalidValue(final String name, final String configuredValue) {
-        assertInvalidProperty(MCPRuntimeProtectionPolicy.MAX_COMPLETION_REQUESTS_PER_MINUTE_PROPERTY, configuredValue,
-                MCPRuntimeProtectionPolicy::getMaxCompletionRequestsPerMinute);
+        assertInvalidProperty(MCPRuntimeProtectionPolicy.MAX_COMPLETION_REQUESTS_PER_MINUTE_PROPERTY, configuredValue, MCPRuntimeProtectionPolicy::getMaxCompletionRequestsPerMinute);
     }
     
     @Test
@@ -119,9 +118,7 @@ class MCPRuntimeProtectionPolicyTest {
     }
     
     private static Stream<Arguments> assertGetMaxToolCallsPerSessionCases() {
-        return Stream.of(
-                Arguments.of("configured value", "8", 8),
-                Arguments.of("missing value falls back to default", null, MCPRuntimeProtectionPolicy.DEFAULT_MAX_TOOL_CALLS_PER_SESSION));
+        return Stream.of(Arguments.of("configured value", "8", 8), Arguments.of("missing value falls back to default", null, MCPRuntimeProtectionPolicy.DEFAULT_MAX_TOOL_CALLS_PER_SESSION));
     }
     
     private static Stream<Arguments> assertGetMaxToolCallsPerSessionWithInvalidValueCases() {

@@ -58,10 +58,10 @@ class YamlRuntimeDatabaseConfigurationsSwapperTest {
     
     @Test
     void assertSwapToObjectWithNullRuntimeDatabaseConfiguration() {
-        Map<String, YamlRuntimeDatabaseConfiguration> yamlRuntimeConfiguration = new LinkedHashMap<>(1, 1F);
-        yamlRuntimeConfiguration.put("logic_db", null);
+        Map<String, YamlRuntimeDatabaseConfiguration> yamlRuntimeConfig = new LinkedHashMap<>(1, 1F);
+        yamlRuntimeConfig.put("logic_db", null);
         
-        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> swapper.swapToObject(yamlRuntimeConfiguration));
+        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> swapper.swapToObject(yamlRuntimeConfig));
         
         assertThat(actual.getMessage(), is("MCP runtime database configuration cannot be null."));
     }

@@ -83,8 +83,7 @@ class GovernanceMetadataQueryServiceTest {
     @Test
     void assertQueryRulesUsedStorageUnit() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
-        when(queryFacade.query("logic_db", "SHOW RULES USED STORAGE UNIT write_ds FROM logic_db"))
-                .thenReturn(List.of(Map.of("type", "readwrite_splitting", "name", "ms_group_0")));
+        when(queryFacade.query("logic_db", "SHOW RULES USED STORAGE UNIT write_ds FROM logic_db")).thenReturn(List.of(Map.of("type", "readwrite_splitting", "name", "ms_group_0")));
         List<Map<String, Object>> actual = service.queryRulesUsedStorageUnit(queryFacade, "logic_db", "write_ds");
         assertThat(actual, is(List.of(Map.of("type", "readwrite_splitting", "name", "ms_group_0"))));
     }

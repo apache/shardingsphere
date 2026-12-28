@@ -413,8 +413,7 @@ class ColumnExtractorTest {
     }
     
     private static XmlSerializeFunctionSegment createXmlSerializeFunctionSegment(final String parameterColumnName, final String attributeColumnName) {
-        return new XmlSerializeFunctionSegment(0, 0, "XMLSERIALIZE", createXmlElementFunctionSegment(parameterColumnName, attributeColumnName),
-                "VARCHAR2(100)", null, null, null, "XMLSERIALIZE(...)");
+        return new XmlSerializeFunctionSegment(0, 0, "XMLSERIALIZE", createXmlElementFunctionSegment(parameterColumnName, attributeColumnName), "VARCHAR2(100)", null, null, null, "XMLSERIALIZE(...)");
     }
     
     private static ColumnSegment createColumnSegment(final String columnName) {

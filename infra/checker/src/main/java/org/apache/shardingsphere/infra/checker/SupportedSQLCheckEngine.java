@@ -24,6 +24,7 @@ import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSp
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Map.Entry;
 
@@ -40,21 +41,27 @@ public final class SupportedSQLCheckEngine {
      * @param sqlStatementContext to be checked SQL statement context
      * @param database database
      */
-    @SuppressWarnings({"rawtypes", "unchecked"})
+    @SuppressWarnings("rawtypes")
     public void checkSQL(final Collection<ShardingSphereRule> rules, final SQLStatementContext sqlStatementContext, final ShardingSphereDatabase database) {
         ShardingSphereSchema currentSchema = getCurrentSchema(sqlStatementContext, database);
         for (Entry<ShardingSphereRule, SupportedSQLCheckersBuilder> entry : OrderedSPILoader.getServices(SupportedSQLCheckersBuilder.class, rules).entrySet()) {
-            Collection<SupportedSQLChecker> checkers = entry.getValue().getSupportedSQLCheckers();
-            for (SupportedSQLChecker each : checkers) {
-                if (each.isCheck(sqlStatementContext)) {
-                    each.check(entry.getKey(), database, currentSchema, sqlStatementContext);
-                }
-            }
+            checkRule(entry.getKey(), entry.getValue(), sqlStatementContext, database, currentSchema);
         }
     }
     
     private ShardingSphereSchema getCurrentSchema(final SQLStatementContext sqlStatementContext, final ShardingSphereDatabase database) {
         ShardingSphereSchema defaultSchema = database.findDefaultSchema().orElse(null);
         return sqlStatementContext.getTablesContext().getIdentifierSchemaName().map(database::getSchema).orElse(defaultSchema);
+    }
+    
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private void checkRule(final ShardingSphereRule rule, final SupportedSQLCheckersBuilder checkersBuilder, final SQLStatementContext sqlStatementContext, final ShardingSphereDatabase database,
+                           @Nullable final ShardingSphereSchema currentSchema) {
+        Collection<SupportedSQLChecker> checkers = checkersBuilder.getSupportedSQLCheckers();
+        for (SupportedSQLChecker each : checkers) {
+            if (each.isCheck(sqlStatementContext)) {
+                each.check(rule, database, currentSchema, sqlStatementContext);
+            }
+        }
     }
 }

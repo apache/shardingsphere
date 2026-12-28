@@ -17,12 +17,15 @@
 
 package org.apache.shardingsphere.infra.spi.type.ordered.fixture.impl;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.infra.spi.type.ordered.fixture.OrderedInterfaceFixture;
 
 import java.util.Objects;
 
-@AllArgsConstructor
+/**
+ * Comparable ordered interface fixture.
+ */
+@RequiredArgsConstructor
 public final class ComparableOrderedInterfaceFixtureImpl implements OrderedInterfaceFixture {
     
     private final String value;

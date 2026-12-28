@@ -61,11 +61,11 @@ public final class DorisAlterWorkloadGroupStatementAssert {
         if (null == expected.getProperties()) {
             return;
         }
-        PropertiesSegment actualProperties = actual.getProperties();
-        SQLSegmentAssert.assertIs(assertContext, actualProperties, expected.getProperties());
-        assertThat(assertContext.getText("Properties size assertion error: "), actualProperties.getProperties().size(), is(expected.getProperties().getProperties().size()));
+        PropertiesSegment actualProps = actual.getProperties();
+        SQLSegmentAssert.assertIs(assertContext, actualProps, expected.getProperties());
+        assertThat(assertContext.getText("Properties size assertion error: "), actualProps.getProperties().size(), is(expected.getProperties().getProperties().size()));
         for (int i = 0; i < expected.getProperties().getProperties().size(); i++) {
-            assertProperty(assertContext, actualProperties.getProperties().get(i), expected.getProperties().getProperties().get(i));
+            assertProperty(assertContext, actualProps.getProperties().get(i), expected.getProperties().getProperties().get(i));
         }
     }
     

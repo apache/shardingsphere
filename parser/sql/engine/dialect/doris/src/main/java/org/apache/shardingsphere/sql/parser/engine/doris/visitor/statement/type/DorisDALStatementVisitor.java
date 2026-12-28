@@ -596,13 +596,15 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitKill(final KillContext ctx) {
-        String processId;
-        if (null != ctx.NUMBER_()) {
-            processId = ctx.NUMBER_().getText();
-        } else {
-            processId = null == ctx.AT_() ? ctx.IDENTIFIER_().getText() : ctx.AT_().getText() + ctx.IDENTIFIER_().getText();
-        }
+        String processId = getProcessId(ctx);
         return new MySQLKillStatement(getDatabaseType(), processId, null);
+    }
+    
+    private String getProcessId(final KillContext ctx) {
+        if (null != ctx.NUMBER_()) {
+            return ctx.NUMBER_().getText();
+        }
+        return null == ctx.AT_() ? ctx.IDENTIFIER_().getText() : ctx.AT_().getText() + ctx.IDENTIFIER_().getText();
     }
     
     @Override
@@ -631,8 +633,8 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
             return new MySQLInstallPluginStatement(getDatabaseType(), ((IdentifierValue) visit(ctx.pluginName())).getValue());
         }
         String source = getPluginSource(ctx.pluginSource());
-        Map<String, String> properties = null == ctx.pluginPropertiesList() ? null : extractPluginProperties(ctx.pluginPropertiesList());
-        return new MySQLInstallPluginStatement(getDatabaseType(), source, properties);
+        Map<String, String> props = null == ctx.pluginPropertiesList() ? null : extractPluginProperties(ctx.pluginPropertiesList());
+        return new MySQLInstallPluginStatement(getDatabaseType(), source, props);
     }
     
     private String getPluginSource(final PluginSourceContext ctx) {
@@ -1243,25 +1245,25 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     @Override
     public ASTNode visitAlterResource(final AlterResourceContext ctx) {
         String resourceName = getResourceName(ctx.resourceName());
-        Properties properties = new Properties();
+        Properties props = new Properties();
         for (PropertyAssignmentContext each : ctx.propertyAssignments().propertyAssignment()) {
             String key = getPropertyKey(each.propertyKey());
             String value = getPropertyValue(each.propertyValue());
-            properties.setProperty(key, value);
+            props.setProperty(key, value);
         }
-        return new DorisAlterResourceStatement(getDatabaseType(), resourceName, properties);
+        return new DorisAlterResourceStatement(getDatabaseType(), resourceName, props);
     }
     
     @Override
     public ASTNode visitCreateResource(final CreateResourceContext ctx) {
         String resourceName = getResourceName(ctx.resourceName());
-        Properties properties = new Properties();
+        Properties props = new Properties();
         for (PropertyAssignmentContext each : ctx.propertyAssignments().propertyAssignment()) {
             String key = getPropertyKey(each.propertyKey());
             String value = getPropertyValue(each.propertyValue());
-            properties.setProperty(key, value);
+            props.setProperty(key, value);
         }
-        return new DorisCreateResourceStatement(getDatabaseType(), resourceName, properties);
+        return new DorisCreateResourceStatement(getDatabaseType(), resourceName, props);
     }
     
     private String getResourceName(final ResourceNameContext ctx) {
@@ -1534,17 +1536,17 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         return result;
     }
     
-    private void setShowResourcesWhereClause(final DorisShowResourcesStatement result, final ShowResourcesWhereClauseContext ctx) {
+    private void setShowResourcesWhereClause(final DorisShowResourcesStatement statement, final ShowResourcesWhereClauseContext ctx) {
         ShowResourcesNameWhereConditionContext nameWhereCondition = ctx.showResourcesWhereCondition().showResourcesNameWhereCondition();
         if (null != nameWhereCondition) {
             String type = null == nameWhereCondition.LIKE() ? "=" : "LIKE";
             String value = SQLUtils.getExactlyValue(nameWhereCondition.string_().getText());
-            result.setNameCondition(new ShowResourcesNameConditionSegment(nameWhereCondition.start.getStartIndex(), nameWhereCondition.stop.getStopIndex(), type, value));
+            statement.setNameCondition(new ShowResourcesNameConditionSegment(nameWhereCondition.start.getStartIndex(), nameWhereCondition.stop.getStopIndex(), type, value));
         }
         ShowResourcesResourceTypeWhereConditionContext resourceTypeWhereCondition = ctx.showResourcesWhereCondition().showResourcesResourceTypeWhereCondition();
         if (null != resourceTypeWhereCondition) {
             String value = SQLUtils.getExactlyValue(resourceTypeWhereCondition.string_().getText());
-            result.setResourceTypeCondition(new ShowResourcesResourceTypeConditionSegment(resourceTypeWhereCondition.start.getStartIndex(), resourceTypeWhereCondition.stop.getStopIndex(), value));
+            statement.setResourceTypeCondition(new ShowResourcesResourceTypeConditionSegment(resourceTypeWhereCondition.start.getStartIndex(), resourceTypeWhereCondition.stop.getStopIndex(), value));
         }
     }
     

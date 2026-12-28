@@ -230,10 +230,14 @@ public final class DockerStorageContainer extends DockerE2EContainer implements 
     public Map<String, String> getLinkReplacements() {
         Map<String, String> result = new HashMap<>();
         for (String each : getNetworkAliases()) {
-            for (Integer exposedPort : getExposedPorts()) {
-                result.put(each + ":" + exposedPort, getHost() + ":" + getMappedPort(exposedPort));
-            }
+            addLinkReplacements(result, each);
         }
         return result;
+    }
+    
+    private void addLinkReplacements(final Map<String, String> replacements, final String alias) {
+        for (Integer each : getExposedPorts()) {
+            replacements.put(alias + ":" + each, getHost() + ":" + getMappedPort(each));
+        }
     }
 }

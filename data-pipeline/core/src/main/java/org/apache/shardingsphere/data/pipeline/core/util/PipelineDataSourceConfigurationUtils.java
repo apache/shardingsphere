@@ -129,9 +129,9 @@ public final class PipelineDataSourceConfigurationUtils {
                 continue;
             }
             DataSourcePoolProperties jobPoolProps = entry.getValue();
-            getChangedMaxPoolSize(jobPoolProps, livePoolProps).ifPresent(maxPoolSize -> {
+            getChangedMaxPoolSize(jobPoolProps, livePoolProps).ifPresent(optional -> {
                 Map<String, Object> props = jobPoolProps.getAllLocalProperties();
-                updateMaxPoolSize(jobId, entry.getKey(), jobPoolProps, props, maxPoolSize);
+                updateMaxPoolSize(jobId, entry.getKey(), jobPoolProps, props, optional);
                 entry.setValue(new DataSourcePoolProperties(jobPoolProps.getPoolClassName(), props));
             });
         }

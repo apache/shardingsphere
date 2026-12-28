@@ -19,5 +19,8 @@ package org.apache.shardingsphere.mode.fixture;
 
 import org.apache.shardingsphere.infra.config.rule.function.DistributedRuleConfiguration;
 
+/**
+ * Mode rule configuration fixture.
+ */
 public final class ModeRuleConfigurationFixture implements DistributedRuleConfiguration {
 }

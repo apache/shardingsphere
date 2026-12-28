@@ -144,6 +144,7 @@
 1. Sharding: Fix logic table lookup for MySQL SHOW CREATE TABLE and SHOW INDEX - [#39856](https://github.com/apache/shardingsphere/pull/39856)
 1. Sharding: Fix duplicate rows in cross-shard SELECT DISTINCT when NULLs sort first by default - [#40001](https://github.com/apache/shardingsphere/issues/40001)
 1. Sharding: Fix MOD sharding with zero padding missing target tables under JVM default format locales that use non-ASCII digits - [#40646](https://github.com/apache/shardingsphere/issues/40646)
+1. Pipeline: Fix consistency check failure on NaN and infinite `real` and `double precision` values - [#40685](https://github.com/apache/shardingsphere/pull/40685)
 
 ### Enhancements
 

@@ -38,6 +38,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.Iden
 
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedList;
@@ -63,15 +64,20 @@ public final class GroupByMemoryMergedResult extends MemoryMergedResult<Sharding
         Map<GroupByValue, MemoryQueryResultRow> dataMap = new HashMap<>(1024, 1F);
         Map<GroupByValue, Map<AggregationProjection, AggregationUnit>> aggregationMap = new HashMap<>(1024, 1F);
         for (QueryResult each : queryResults) {
-            while (each.next()) {
-                GroupByValue groupByValue = new GroupByValue(each, selectStatementContext.getGroupByContext().getItems());
-                initForFirstGroupByValue(selectStatementContext, each, groupByValue, dataMap, aggregationMap);
-                aggregate(selectStatementContext, each, groupByValue, aggregationMap);
-            }
+            aggregateQueryResult(selectStatementContext, each, dataMap, aggregationMap);
         }
         setAggregationValueToMemoryRow(selectStatementContext, dataMap, aggregationMap);
         List<Boolean> valueCaseSensitive = queryResults.isEmpty() ? Collections.emptyList() : getValueCaseSensitive(queryResults.iterator().next(), selectStatementContext, schema);
         return getMemoryResultSetRows(selectStatementContext, dataMap, valueCaseSensitive);
+    }
+    
+    private void aggregateQueryResult(final SelectStatementContext selectStatementContext, final QueryResult queryResult, final Map<GroupByValue, MemoryQueryResultRow> dataMap,
+                                      final Map<GroupByValue, Map<AggregationProjection, AggregationUnit>> aggregationMap) throws SQLException {
+        while (queryResult.next()) {
+            GroupByValue groupByValue = new GroupByValue(queryResult, selectStatementContext.getGroupByContext().getItems());
+            initForFirstGroupByValue(selectStatementContext, queryResult, groupByValue, dataMap, aggregationMap);
+            aggregate(selectStatementContext, queryResult, groupByValue, aggregationMap);
+        }
     }
     
     private void initForFirstGroupByValue(final SelectStatementContext selectStatementContext, final QueryResult queryResult,
@@ -92,20 +98,29 @@ public final class GroupByMemoryMergedResult extends MemoryMergedResult<Sharding
             if (each.getDerivedAggregationProjections().isEmpty()) {
                 values.add(AggregationValueUtils.getValue(queryResult, each));
             } else {
-                for (AggregationProjection derived : each.getDerivedAggregationProjections()) {
-                    values.add(AggregationValueUtils.getValue(queryResult, derived));
-                }
+                addDerivedValues(queryResult, each, values);
             }
             aggregationMap.get(groupByValue).get(each).merge(values);
+        }
+    }
+    
+    private void addDerivedValues(final QueryResult queryResult, final AggregationProjection projection, final Collection<Comparable<?>> values) throws SQLException {
+        for (AggregationProjection each : projection.getDerivedAggregationProjections()) {
+            values.add(AggregationValueUtils.getValue(queryResult, each));
         }
     }
     
     private void setAggregationValueToMemoryRow(final SelectStatementContext selectStatementContext,
                                                 final Map<GroupByValue, MemoryQueryResultRow> dataMap, final Map<GroupByValue, Map<AggregationProjection, AggregationUnit>> aggregationMap) {
         for (Entry<GroupByValue, MemoryQueryResultRow> entry : dataMap.entrySet()) {
-            for (AggregationProjection each : selectStatementContext.getProjectionsContext().getAggregationProjections()) {
-                entry.getValue().setCell(each.getIndex(), aggregationMap.get(entry.getKey()).get(each).getResult());
-            }
+            setAggregationValues(selectStatementContext, entry.getKey(), entry.getValue(), aggregationMap);
+        }
+    }
+    
+    private void setAggregationValues(final SelectStatementContext selectStatementContext, final GroupByValue groupByValue, final MemoryQueryResultRow row,
+                                      final Map<GroupByValue, Map<AggregationProjection, AggregationUnit>> aggregationMap) {
+        for (AggregationProjection each : selectStatementContext.getProjectionsContext().getAggregationProjections()) {
+            row.setCell(each.getIndex(), aggregationMap.get(groupByValue).get(each).getResult());
         }
     }
     

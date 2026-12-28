@@ -72,7 +72,7 @@ class DMLShardingConditionsShardingAuditAlgorithmTest {
         when(sqlStatementContext.getTablesContext().getTableNames()).thenReturn(Collections.singleton("foo_tbl"));
         when(sqlStatementContext.getSqlStatement()).thenReturn(mock(DMLStatement.class));
         ShardingRule rule = mock(ShardingRule.class);
-        when(rule.isShardingTable("foo_tbl")).thenReturn(true);
+        when(rule.containsShardingTable(Collections.singleton("foo_tbl"))).thenReturn(true);
         when(database.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.singleton(rule)));
         assertThrows(DMLWithoutShardingKeyException.class, () -> shardingAuditAlgorithm.check(sqlStatementContext, Collections.emptyList(), mock(RuleMetaData.class), database));
     }

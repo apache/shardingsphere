@@ -20,6 +20,9 @@ package org.apache.shardingsphere.sqlfederation.provider.calcite.resultset.fixtu
 import org.apache.calcite.sql.type.SqlTypeName;
 import org.apache.shardingsphere.sqlfederation.resultset.converter.DialectSQLFederationColumnTypeConverter;
 
+/**
+ * Dialect SQL federation column type converter fixture.
+ */
 public final class DialectSQLFederationColumnTypeConverterFixture implements DialectSQLFederationColumnTypeConverter {
     
     @Override

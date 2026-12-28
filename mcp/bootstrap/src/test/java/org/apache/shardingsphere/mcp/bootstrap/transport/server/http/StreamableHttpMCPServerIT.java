@@ -170,8 +170,7 @@ class StreamableHttpMCPServerIT {
         String subjectHeader = "X-Test-Subject";
         String sourceHeader = "X-Test-Source";
         String attributeHeaderPrefix = "X-Test-Attr-";
-        startServer(new HttpTransportConfiguration("127.0.0.1", 0, "/mcp",
-                new SessionAttributionSourceConfiguration(subjectHeader, sourceHeader, attributeHeaderPrefix)));
+        startServer(new HttpTransportConfiguration("127.0.0.1", 0, "/mcp", new SessionAttributionSourceConfiguration(subjectHeader, sourceHeader, attributeHeaderPrefix)));
         Map<String, String> attributionHeaders = Map.of(subjectHeader, "subject", sourceHeader, "gateway", attributeHeaderPrefix + "Region", "ap-south");
         String sessionId = initializeSession(attributionHeaders);
         Map<String, String> changedHeaders = new LinkedHashMap<>(attributionHeaders);
@@ -186,8 +185,7 @@ class StreamableHttpMCPServerIT {
     }
     
     private void startServer(final HttpTransportConfiguration configuration) throws IOException {
-        MCPRuntimeContext runtimeContext = new MCPRuntimeContext(new MCPSessionManager(Collections.emptyMap()), new MCPDatabaseCapabilityProvider(Collections.emptyMap()),
-                MCPTransportType.HTTP);
+        MCPRuntimeContext runtimeContext = new MCPRuntimeContext(new MCPSessionManager(Collections.emptyMap()), new MCPDatabaseCapabilityProvider(Collections.emptyMap()), MCPTransportType.HTTP);
         server = new StreamableHttpMCPServer(configuration, runtimeContext);
         server.start();
         endpoint = URI.create("http://127.0.0.1:" + server.getLocalPort() + configuration.getEndpointPath());
@@ -211,8 +209,7 @@ class StreamableHttpMCPServerIT {
         return sendPost(createCapabilitiesPayload(), createSessionHeaders(sessionId));
     }
     
-    private HttpResponse<String> sendRequest(final String sessionId, final String requestId, final String method,
-                                             final Map<String, Object> params) throws IOException, InterruptedException {
+    private HttpResponse<String> sendRequest(final String sessionId, final String requestId, final String method, final Map<String, Object> params) throws IOException, InterruptedException {
         return sendPost(Map.of("jsonrpc", "2.0", "id", requestId, "method", method, "params", params), createSessionHeaders(sessionId));
     }
     

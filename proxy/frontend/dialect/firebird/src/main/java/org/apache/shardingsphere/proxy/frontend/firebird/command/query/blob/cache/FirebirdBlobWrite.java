@@ -22,6 +22,9 @@ import lombok.RequiredArgsConstructor;
 
 import java.io.ByteArrayOutputStream;
 
+/**
+ * State of a Firebird BLOB write.
+ */
 @RequiredArgsConstructor
 public final class FirebirdBlobWrite {
     

@@ -58,7 +58,7 @@ class ShardingSphereDatabaseFactoryTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
-    private final DatabaseType postgreSQLDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+    private final DatabaseType postgresqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
     
     private final ConfigurationProperties props = new ConfigurationProperties(new Properties());
     
@@ -141,7 +141,7 @@ class ShardingSphereDatabaseFactoryTest {
     
     @Test
     void assertCreateSystemDatabaseUsesProtocolAwareLookup() {
-        ShardingSphereDatabase database = ShardingSphereDatabaseFactory.create("foo_db", postgreSQLDatabaseType, new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = ShardingSphereDatabaseFactory.create("foo_db", postgresqlDatabaseType, new ConfigurationProperties(new Properties()));
         assertTrue(database.containsSchema("PUBLIC"));
     }
     

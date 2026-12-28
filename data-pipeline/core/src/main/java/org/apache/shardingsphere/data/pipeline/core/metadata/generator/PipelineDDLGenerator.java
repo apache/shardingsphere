@@ -50,8 +50,7 @@ public final class PipelineDDLGenerator {
     public static List<String> generateLogicDDL(final DatabaseType databaseType, final DataSource sourceDataSource,
                                                 final String schemaName, final String sourceTableName, final String targetTableName) throws SQLException {
         long startTimeMillis = System.currentTimeMillis();
-        List<String> result = new ArrayList<>(DatabaseTypedSPILoader.getService(DialectPipelineSQLBuilder.class, databaseType)
-                .buildCreateTableSQLs(sourceDataSource, schemaName, sourceTableName));
+        List<String> result = new ArrayList<>(DatabaseTypedSPILoader.getService(DialectPipelineSQLBuilder.class, databaseType).buildCreateTableSQLs(sourceDataSource, schemaName, sourceTableName));
         log.info("generateLogicDDL, databaseType={}, schemaName={}, sourceTableName={}, targetTableName={}, cost {} ms",
                 databaseType.getType(), schemaName, sourceTableName, targetTableName, System.currentTimeMillis() - startTimeMillis);
         return result;

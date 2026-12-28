@@ -86,7 +86,7 @@ class SQLRewriteContextTest {
     
     @SuppressWarnings("rawtypes")
     @Mock
-    private OptionalSQLTokenGenerator optionalSQLTokenGenerator;
+    private OptionalSQLTokenGenerator singleSQLTokenGenerator;
     
     @SuppressWarnings("rawtypes")
     @Mock
@@ -106,7 +106,7 @@ class SQLRewriteContextTest {
         when(sqlStatement.getDatabaseType()).thenReturn(databaseType);
         when(sqlStatement.getAttributes()).thenReturn(new SQLStatementAttributes());
         when(sqlStatementContext.getSqlStatement()).thenReturn(sqlStatement);
-        when(optionalSQLTokenGenerator.generateSQLToken(sqlStatementContext)).thenReturn(sqlToken);
+        when(singleSQLTokenGenerator.generateSQLToken(sqlStatementContext)).thenReturn(sqlToken);
         when(collectionSQLTokenGenerator.generateSQLTokens(sqlStatementContext)).thenReturn(Collections.singleton(sqlToken));
         when(database.getName()).thenReturn("foo_db");
         when(database.getAllSchemas()).thenReturn(Collections.singleton(new ShardingSphereSchema("test", mock(DatabaseType.class))));
@@ -260,7 +260,7 @@ class SQLRewriteContextTest {
         when(queryContext.getParameters()).thenReturn(Collections.singletonList(1));
         when(queryContext.getHintValueContext()).thenReturn(hintValueContext);
         SQLRewriteContext sqlRewriteContext = new SQLRewriteContext(database, queryContext);
-        sqlRewriteContext.addSQLTokenGenerators(Collections.singleton(optionalSQLTokenGenerator));
+        sqlRewriteContext.addSQLTokenGenerators(Collections.singleton(singleSQLTokenGenerator));
         sqlRewriteContext.generateSQLTokens();
         assertFalse(sqlRewriteContext.getSqlTokens().isEmpty());
         assertThat(sqlRewriteContext.getSqlTokens().get(0), isA(SQLToken.class));

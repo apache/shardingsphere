@@ -83,7 +83,7 @@ public final class RemoveTokenGenerator implements CollectionSQLTokenGenerator<S
             OwnerSegment ownerSegment = each.getOwner().get();
             if (dialectDatabaseMetaData.getSchemaOption().getDefaultSchema().isPresent()) {
                 ownerSegment.getOwner().filter(databaseName -> !databaseName.getOwner().isPresent())
-                        .ifPresent(databaseName -> result.add(new RemoveToken(databaseName.getStartIndex(), ownerSegment.getStartIndex() - 1)));
+                        .ifPresent(optional -> result.add(new RemoveToken(optional.getStartIndex(), ownerSegment.getStartIndex() - 1)));
             } else {
                 result.add(new RemoveToken(ownerSegment.getStartIndex(), each.getTableName().getStartIndex() - 1));
             }

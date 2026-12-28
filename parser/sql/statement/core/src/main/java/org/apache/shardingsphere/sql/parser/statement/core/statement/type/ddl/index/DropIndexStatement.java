@@ -91,7 +91,7 @@ public final class DropIndexStatement extends DDLStatement {
         return Optional.ofNullable(lockTable);
     }
     
-    private class DropIndexIndexSQLStatementAttribute implements IndexSQLStatementAttribute {
+    private final class DropIndexIndexSQLStatementAttribute implements IndexSQLStatementAttribute {
         
         @Override
         public Collection<IndexSegment> getIndexes() {

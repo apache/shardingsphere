@@ -77,14 +77,8 @@ public final class JDBCExampleGenerator {
         YamlExampleConfiguration exampleConfig = buildExampleConfiguration();
         YamlExampleConfigurationValidator.validate(exampleConfig);
         String outputPath = buildOutputPath(exampleConfig);
-        for (String eachMode : exampleConfig.getModes()) {
-            for (String eachTransaction : exampleConfig.getTransactions()) {
-                for (String eachFramework : exampleConfig.getFrameworks()) {
-                    for (String eachFeature : GenerateUtils.generateCombination(exampleConfig.getFeatures())) {
-                        doGenerate(templateConfig, buildDataModel(exampleConfig.getProps(), eachMode, eachTransaction, eachFramework, eachFeature), outputPath);
-                    }
-                }
-            }
+        for (String each : exampleConfig.getModes()) {
+            generateTransactions(exampleConfig, outputPath, each);
         }
     }
     
@@ -139,6 +133,25 @@ public final class JDBCExampleGenerator {
             return file.getParent() + "/generated-sources/" + PROJECT_PATH;
         }
         return exampleConfig.getOutput() + PROJECT_PATH;
+    }
+    
+    private void generateTransactions(final YamlExampleConfiguration exampleConfig, final String outputPath, final String mode) throws IOException, TemplateException {
+        for (String each : exampleConfig.getTransactions()) {
+            generateFrameworks(exampleConfig, outputPath, mode, each);
+        }
+    }
+    
+    private void generateFrameworks(final YamlExampleConfiguration exampleConfig, final String outputPath, final String mode, final String transaction) throws IOException, TemplateException {
+        for (String each : exampleConfig.getFrameworks()) {
+            generateFeatures(exampleConfig, outputPath, mode, transaction, each);
+        }
+    }
+    
+    private void generateFeatures(final YamlExampleConfiguration exampleConfig, final String outputPath, final String mode, final String transaction,
+                                  final String framework) throws IOException, TemplateException {
+        for (String each : GenerateUtils.generateCombination(exampleConfig.getFeatures())) {
+            doGenerate(templateConfig, buildDataModel(exampleConfig.getProps(), mode, transaction, framework, each), outputPath);
+        }
     }
     
     private void doGenerate(final Configuration templateConfig, final Map<String, String> dataModel, final String relativePath) throws IOException, TemplateException {

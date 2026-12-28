@@ -17,15 +17,15 @@
 
 package org.apache.shardingsphere.distsql.handler.executor.spi.query.fixture;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.distsql.statement.DistSQLStatement;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 
 /**
  * Fixture DistSQL query statement.
  */
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Getter
 public final class FixtureDistSQLQueryStatement extends DistSQLStatement {
     

@@ -98,8 +98,7 @@ public final class OracleDDLStatementAssert {
         } else if (actual instanceof OraclePurgeStatement) {
             OraclePurgeStatementAssert.assertIs(assertContext, (OraclePurgeStatement) actual, (OraclePurgeStatementTestCase) expected);
         } else if (expected instanceof OracleCreateIndexTypeStatementTestCase) {
-            assertThat(assertContext.getText("Actual statement should be OracleCreateIndexTypeStatement."),
-                    actual, isA(OracleCreateIndexTypeStatement.class));
+            assertThat(assertContext.getText("Actual statement should be OracleCreateIndexTypeStatement."), actual, isA(OracleCreateIndexTypeStatement.class));
         }
     }
 }

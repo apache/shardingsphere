@@ -114,8 +114,6 @@ public final class MCPArtifactUtils {
     
     private static String redactAndBoundRuntimeLog(final String content) {
         String redactedContent = redact(content, List.of());
-        return redactedContent.length() <= MAX_RUNTIME_LOG_CHARS
-                ? redactedContent
-                : TRUNCATION_MARKER + redactedContent.substring(redactedContent.length() - MAX_RUNTIME_LOG_CHARS);
+        return redactedContent.length() <= MAX_RUNTIME_LOG_CHARS ? redactedContent : TRUNCATION_MARKER + redactedContent.substring(redactedContent.length() - MAX_RUNTIME_LOG_CHARS);
     }
 }

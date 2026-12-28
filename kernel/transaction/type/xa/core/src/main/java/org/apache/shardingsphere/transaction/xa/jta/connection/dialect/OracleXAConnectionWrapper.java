@@ -41,6 +41,11 @@ public final class OracleXAConnectionWrapper implements XAConnectionWrapper {
         return createXAConnection(connection.unwrap(jdbcConnectionClass));
     }
     
+    @SneakyThrows(ReflectiveOperationException.class)
+    private XAConnection createXAConnection(final Connection connection) {
+        return (XAConnection) xaConnectionConstructor.newInstance(connection);
+    }
+    
     @Override
     public void init(final Properties props) {
         loadReflection();
@@ -60,11 +65,6 @@ public final class OracleXAConnectionWrapper implements XAConnectionWrapper {
     @SneakyThrows(ReflectiveOperationException.class)
     private Constructor<?> getXAConnectionConstructor() {
         return Class.forName("oracle.jdbc.xa.client.OracleXAConnection").getConstructor(Connection.class);
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    private XAConnection createXAConnection(final Connection connection) {
-        return (XAConnection) xaConnectionConstructor.newInstance(connection);
     }
     
     @Override

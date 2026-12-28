@@ -26,6 +26,9 @@ import org.apache.shardingsphere.sqltranslator.spi.SQLTranslator;
 
 import java.util.List;
 
+/**
+ * SQL translator fixture.
+ */
 public final class SQLTranslatorFixture implements SQLTranslator {
     
     @Override

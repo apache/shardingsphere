@@ -424,13 +424,17 @@ public final class DriverDatabaseConnectionManager implements DatabaseConnection
                 postConnectionCreationMethodInvocationRecorder.replay(connection);
                 result.add(connection);
             } catch (final SQLException ex) {
-                for (Connection each : result) {
-                    each.close();
-                }
+                closeCreatedConnections(result);
                 throw new OverallConnectionNotEnoughException(connectionSize, result.size(), ex).toSQLException();
             }
         }
         return result;
+    }
+    
+    private void closeCreatedConnections(final Collection<Connection> connections) throws SQLException {
+        for (Connection each : connections) {
+            each.close();
+        }
     }
     
     private Connection createConnection(final String databaseName, final String dataSourceName, final DataSource dataSource,

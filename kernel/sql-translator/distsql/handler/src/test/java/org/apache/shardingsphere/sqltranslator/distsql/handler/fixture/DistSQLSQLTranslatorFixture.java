@@ -26,6 +26,9 @@ import org.apache.shardingsphere.sqltranslator.spi.SQLTranslator;
 
 import java.util.List;
 
+/**
+ * DistSQL SQL translator fixture.
+ */
 public final class DistSQLSQLTranslatorFixture implements SQLTranslator {
     
     @Override

@@ -74,8 +74,7 @@ public final class PostgreSQLIncrementalDumper extends AbstractPipelineLifecycle
     
     private List<AbstractRowEvent> rowEvents = new LinkedList<>();
     
-    public PostgreSQLIncrementalDumper(final IncrementalDumperContext dumperContext, final IngestPosition position,
-                                       final PipelineChannel channel, final PipelineTableMetaDataLoader metaDataLoader) {
+    public PostgreSQLIncrementalDumper(final IncrementalDumperContext dumperContext, final IngestPosition position, final PipelineChannel channel, final PipelineTableMetaDataLoader metaDataLoader) {
         this.dumperContext = dumperContext;
         walPosition = new AtomicReference<>((WALPosition) position);
         this.channel = channel;

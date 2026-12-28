@@ -70,8 +70,7 @@ public final class DataNode {
      * @param dataNode data node use {@code .} to split schema name and table name
      */
     public DataNode(final String databaseName, final DatabaseType databaseType, final String dataNode) {
-        this(DefaultSchemaNameResolver.resolveProtocol(databaseType, databaseName),
-                new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getSchemaOption(), dataNode);
+        this(DefaultSchemaNameResolver.resolveProtocol(databaseType, databaseName), new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getSchemaOption(), dataNode);
     }
     
     private DataNode(final String defaultSchemaName, final DialectSchemaOption schemaOption, final String dataNode) {

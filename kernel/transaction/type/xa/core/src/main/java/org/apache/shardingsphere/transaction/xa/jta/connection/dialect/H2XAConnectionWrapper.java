@@ -48,6 +48,11 @@ public final class H2XAConnectionWrapper implements XAConnectionWrapper {
         return createXAConnection(connection.unwrap(jdbcConnectionClass));
     }
     
+    @SneakyThrows(ReflectiveOperationException.class)
+    private XAConnection createXAConnection(final Connection connection) {
+        return (XAConnection) xaConnectionConstructor.newInstance(dataSourceFactory, nextIdMethod.invoke(null, XA_DATA_SOURCE_TRACE_TYPE_ID), connection);
+    }
+    
     @Override
     public void init(final Properties props) {
         loadReflection();
@@ -84,11 +89,6 @@ public final class H2XAConnectionWrapper implements XAConnectionWrapper {
     @SneakyThrows(ReflectiveOperationException.class)
     private Object createDataSourceFactory() {
         return Class.forName("org.h2.jdbcx.JdbcDataSourceFactory").getDeclaredConstructor().newInstance();
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    private XAConnection createXAConnection(final Connection connection) {
-        return (XAConnection) xaConnectionConstructor.newInstance(dataSourceFactory, nextIdMethod.invoke(null, XA_DATA_SOURCE_TRACE_TYPE_ID), connection);
     }
     
     @Override

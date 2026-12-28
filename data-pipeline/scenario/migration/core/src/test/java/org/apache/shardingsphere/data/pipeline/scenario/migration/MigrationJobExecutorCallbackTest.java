@@ -107,8 +107,7 @@ class MigrationJobExecutorCallbackTest {
             mockDatabaseTypeFactory(databaseTypeFactory);
             mockGovernanceFacade(pipelineAPIFactory, createSourceDataSourceYaml(10, 20));
             mockProxyContext(pipelineContextManager);
-            MigrationJobItemContext actual = new MigrationJobExecutorCallback().buildJobItemContext(createJobConfiguration(), 0, null, mockProcessContext(),
-                    mock(PipelineDataSourceManager.class));
+            MigrationJobItemContext actual = new MigrationJobExecutorCallback().buildJobItemContext(createJobConfiguration(), 0, null, mockProcessContext(), mock(PipelineDataSourceManager.class));
             MigrationTaskConfiguration actualTaskConfig = actual.getTaskConfig();
             assertThat(getMaxPoolSize((StandardPipelineDataSourceConfiguration) actualTaskConfig.getDumperContext().getCommonContext().getDataSourceConfig()), is("10"));
             ImporterConfiguration actualImporterConfig = actualTaskConfig.getImporterConfig();
@@ -142,8 +141,7 @@ class MigrationJobExecutorCallbackTest {
             ruleConfigs.add(ruleConfig);
             mockGovernanceFacade(pipelineAPIFactory, createSourceDataSourceYaml(10, 20));
             mockProxyContext(pipelineContextManager);
-            MigrationJobItemContext actual = new MigrationJobExecutorCallback().buildJobItemContext(
-                    jobConfig, 0, null, mockProcessContext(), mock(PipelineDataSourceManager.class));
+            MigrationJobItemContext actual = new MigrationJobExecutorCallback().buildJobItemContext(jobConfig, 0, null, mockProcessContext(), mock(PipelineDataSourceManager.class));
             assertThat(capturedRuleConfigs.get(), sameInstance(ruleConfigs));
             assertThat(actual.getTaskConfig().getImporterConfig().getShardingColumns("t_order"), is(Collections.singleton("id")));
         }
@@ -161,8 +159,7 @@ class MigrationJobExecutorCallbackTest {
             storageUnits.put(SOURCE_DATA_SOURCE_NAME, mock(StorageUnit.class));
             storageUnits.put(TARGET_DATA_SOURCE_NAME, mockStorageUnit(30, 40));
             mockProxyContext(pipelineContextManager, storageUnits);
-            MigrationJobItemContext actual = new MigrationJobExecutorCallback().buildJobItemContext(createJobConfiguration(), 0, null, mockProcessContext(),
-                    mock(PipelineDataSourceManager.class));
+            MigrationJobItemContext actual = new MigrationJobExecutorCallback().buildJobItemContext(createJobConfiguration(), 0, null, mockProcessContext(), mock(PipelineDataSourceManager.class));
             MigrationTaskConfiguration actualTaskConfig = actual.getTaskConfig();
             assertThat(getMaxPoolSize((StandardPipelineDataSourceConfiguration) actualTaskConfig.getDumperContext().getCommonContext().getDataSourceConfig()), is("2"));
             ImporterConfiguration actualImporterConfig = actualTaskConfig.getImporterConfig();
@@ -189,8 +186,7 @@ class MigrationJobExecutorCallbackTest {
             CreateTableConfiguration actualCreateTableConfig = actual.getTaskConfig().getCreateTableConfigurations().iterator().next();
             assertThat(actualCreateTableConfig.getSourceName(), is(new QualifiedTable("UPPER_SCHEMA", "UPPER_TABLE")));
             assertThat(actualCreateTableConfig.getTargetName(), is(new QualifiedTable("upper_schema", "t_order")));
-            assertThat(actual.getTaskConfig().getImporterConfig().getTableAndSchemaNameMapper().getQualifiedTables(),
-                    is(Collections.singletonList(new QualifiedTable("upper_schema", "t_order"))));
+            assertThat(actual.getTaskConfig().getImporterConfig().getTableAndSchemaNameMapper().getQualifiedTables(), is(Collections.singletonList(new QualifiedTable("upper_schema", "t_order"))));
         }
     }
     
@@ -211,8 +207,7 @@ class MigrationJobExecutorCallbackTest {
                     .thenReturn(IdentifierCasePolicyFactory.newLowerCaseInsensitivePolicySet().getPolicy(IdentifierScope.TABLE));
             normalizeEngine.when(() -> IdentifierNormalizeEngine.resolvePolicy(any(DatabaseType.class), same(targetDataSource), eq(IdentifierScope.TABLE)))
                     .thenReturn(IdentifierCasePolicyFactory.newSensitivePolicySet().getPolicy(IdentifierScope.TABLE));
-            MigrationJobItemContext actual = new MigrationJobExecutorCallback().buildJobItemContext(
-                    createMySQLJobConfiguration(), 0, null, mockProcessContext(), dataSourceManager);
+            MigrationJobItemContext actual = new MigrationJobExecutorCallback().buildJobItemContext(createMySQLJobConfiguration(), 0, null, mockProcessContext(), dataSourceManager);
             CreateTableConfiguration actualCreateTableConfig = actual.getTaskConfig().getCreateTableConfigurations().iterator().next();
             assertThat(actualCreateTableConfig.getTargetName(), is(new QualifiedTable(null, "T_ORDER")));
             normalizeEngine.verify(() -> IdentifierNormalizeEngine.resolvePolicy(any(DatabaseType.class), same(targetDataSource), eq(IdentifierScope.TABLE)));
@@ -311,8 +306,7 @@ class MigrationJobExecutorCallbackTest {
     
     private TransmissionProcessContext mockProcessContext() {
         TransmissionProcessContext result = mock(TransmissionProcessContext.class);
-        when(result.getProcessConfiguration()).thenReturn(new PipelineProcessConfiguration(new PipelineReadConfiguration(1, 10, 10, null),
-                new PipelineWriteConfiguration(1, 50, null), null));
+        when(result.getProcessConfiguration()).thenReturn(new PipelineProcessConfiguration(new PipelineReadConfiguration(1, 10, 10, null), new PipelineWriteConfiguration(1, 50, null), null));
         return result;
     }
     

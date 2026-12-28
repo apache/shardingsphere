@@ -80,14 +80,17 @@ class DropShardingKeyGeneratorExecutorTest {
     void assertExecuteWithUsed() {
         ShardingRuleConfiguration currentRuleConfig = new ShardingRuleConfiguration();
         currentRuleConfig.getKeyGenerators().put("uuid_key_generator", new AlgorithmConfiguration("UUID", null));
-        currentRuleConfig.getKeyGenerateStrategies().put("uuid_key_generator",
-                new ColumnKeyGenerateStrategiesRuleConfiguration("uuid_key_generator", "auto_table", "order_id"));
+        currentRuleConfig.getKeyGenerateStrategies().put("uuid_key_generator", new ColumnKeyGenerateStrategiesRuleConfiguration("uuid_key_generator", "auto_table", "order_id"));
         currentRuleConfig.getAutoTables().add(createShardingAutoTableRuleConfiguration());
         ShardingRule rule = mock(ShardingRule.class);
         when(rule.getConfiguration()).thenReturn(currentRuleConfig);
         executor.setRule(rule);
         DropShardingKeyGeneratorStatement sqlStatement = new DropShardingKeyGeneratorStatement(false, Collections.singleton("uuid_key_generator"));
         assertThrows(InUsedAlgorithmException.class, () -> executor.checkBeforeUpdate(sqlStatement));
+    }
+    
+    private ShardingAutoTableRuleConfiguration createShardingAutoTableRuleConfiguration() {
+        return new ShardingAutoTableRuleConfiguration("auto_table", null);
     }
     
     @Test
@@ -100,9 +103,5 @@ class DropShardingKeyGeneratorExecutorTest {
         executor.setRule(rule);
         DropShardingKeyGeneratorStatement sqlStatement = new DropShardingKeyGeneratorStatement(false, Collections.singleton("uuid_key_generator"));
         assertThrows(InUsedAlgorithmException.class, () -> executor.checkBeforeUpdate(sqlStatement));
-    }
-    
-    private ShardingAutoTableRuleConfiguration createShardingAutoTableRuleConfiguration() {
-        return new ShardingAutoTableRuleConfiguration("auto_table", null);
     }
 }

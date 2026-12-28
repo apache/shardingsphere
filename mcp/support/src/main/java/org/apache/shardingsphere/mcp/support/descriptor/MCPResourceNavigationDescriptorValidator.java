@@ -44,9 +44,9 @@ public final class MCPResourceNavigationDescriptorValidator {
         Set<String> publicIdentifiers = createPublicIdentifiers(catalog);
         Set<String> registered = new HashSet<>();
         for (MCPResourceNavigationDescriptor each : descriptors) {
-            ShardingSpherePreconditions.checkState(publicIdentifiers.contains(each.getFrom()),
+            ShardingSpherePreconditions.checkContains(publicIdentifiers, each.getFrom(),
                     () -> new IllegalStateException(String.format("Resource navigation references unknown source `%s`.", each.getFrom())));
-            ShardingSpherePreconditions.checkState(publicIdentifiers.contains(each.getTo()),
+            ShardingSpherePreconditions.checkContains(publicIdentifiers, each.getTo(),
                     () -> new IllegalStateException(String.format("Resource navigation references unknown target `%s`.", each.getTo())));
             ShardingSpherePreconditions.checkState(each.getRequiredArguments().size() == new HashSet<>(each.getRequiredArguments()).size(), () -> new IllegalStateException(
                     String.format("Resource navigation `%s` to `%s` must not contain duplicate required arguments.", each.getFrom(), each.getTo())));

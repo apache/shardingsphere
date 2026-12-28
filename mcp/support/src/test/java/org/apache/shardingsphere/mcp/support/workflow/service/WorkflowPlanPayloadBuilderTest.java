@@ -128,8 +128,7 @@ class WorkflowPlanPayloadBuilderTest {
         snapshot.getPropertyRequirements().add(new AlgorithmPropertyRequirement("assisted_query", "salt", true, true, "assist key", ""));
         snapshot.getPropertyRequirements().add(new AlgorithmPropertyRequirement("like_query", "token", true, true, "like key", ""));
         snapshot.getPropertyRequirements().add(new AlgorithmPropertyRequirement("primary", "mode", true, false, "mode", ""));
-        snapshot.getIssues().add(new WorkflowIssue("code", "warning", "clarifying", "message", "action", true,
-                Map.of("missing_properties", List.of("aes-key-value", "salt", "token", "mode"))));
+        snapshot.getIssues().add(new WorkflowIssue("code", "warning", "clarifying", "message", "action", true, Map.of("missing_properties", List.of("aes-key-value", "salt", "token", "mode"))));
         Map<String, Object> actual = WorkflowPlanPayloadBuilder.build(snapshot);
         assertThat(actual.get("missing_required_inputs"), is(List.of("primary_algorithm_properties.aes-key-value", "assisted_query_algorithm_properties.salt",
                 "like_query_algorithm_properties.token", "primary_algorithm_properties.mode")));

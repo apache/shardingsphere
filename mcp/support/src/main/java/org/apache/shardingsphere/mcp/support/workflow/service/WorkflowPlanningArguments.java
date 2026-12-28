@@ -84,6 +84,17 @@ public final class WorkflowPlanningArguments {
         return Collections.emptyMap();
     }
     
+    private Map<String, String> createMapArgument(final Map<?, ?> rawValue) {
+        Map<String, String> result = new LinkedHashMap<>(rawValue.size(), 1F);
+        for (Entry<?, ?> entry : rawValue.entrySet()) {
+            String actualKey = Objects.toString(entry.getKey(), "").trim();
+            if (!actualKey.isEmpty()) {
+                result.put(actualKey, Objects.toString(entry.getValue(), "").trim());
+            }
+        }
+        return result;
+    }
+    
     /**
      * Get algorithm property map argument.
      *
@@ -103,17 +114,6 @@ public final class WorkflowPlanningArguments {
      */
     public Map<String, SecretReferenceValue> getSecretReferenceMapArgument(final String name) {
         return WorkflowSecretReferenceUtils.createSecretReferences(arguments.get(name));
-    }
-    
-    private Map<String, String> createMapArgument(final Map<?, ?> rawValue) {
-        Map<String, String> result = new LinkedHashMap<>(rawValue.size(), 1F);
-        for (Entry<?, ?> entry : rawValue.entrySet()) {
-            String actualKey = Objects.toString(entry.getKey(), "").trim();
-            if (!actualKey.isEmpty()) {
-                result.put(actualKey, Objects.toString(entry.getValue(), "").trim());
-            }
-        }
-        return result;
     }
     
 }

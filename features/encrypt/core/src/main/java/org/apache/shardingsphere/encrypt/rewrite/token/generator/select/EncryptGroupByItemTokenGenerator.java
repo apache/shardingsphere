@@ -84,9 +84,9 @@ public final class EncryptGroupByItemTokenGenerator implements CollectionSQLToke
     private Collection<SQLToken> generateGroupBySQLTokens(final SelectStatementContext selectStatementContext) {
         Collection<SQLToken> result = new LinkedList<>();
         GroupByContext groupByContext = selectStatementContext.getGroupByContext();
-        for (OrderByItem item : groupByContext.getItems()) {
-            if (item.getSegment() instanceof ColumnOrderByItemSegment) {
-                ColumnSegment columnSegment = ((ColumnOrderByItemSegment) item.getSegment()).getColumn();
+        for (OrderByItem each : groupByContext.getItems()) {
+            if (each.getSegment() instanceof ColumnOrderByItemSegment) {
+                ColumnSegment columnSegment = ((ColumnOrderByItemSegment) each.getSegment()).getColumn();
                 generateSQLToken(columnSegment, selectStatementContext).ifPresent(result::add);
             }
         }

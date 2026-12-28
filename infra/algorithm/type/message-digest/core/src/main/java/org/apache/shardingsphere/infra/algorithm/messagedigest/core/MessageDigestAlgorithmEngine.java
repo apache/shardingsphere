@@ -46,6 +46,14 @@ public final class MessageDigestAlgorithmEngine {
         return null == result || preferBinaryType ? result : encode(result, encoder);
     }
     
+    private static String encode(final byte[] value, final String encoder) {
+        return BASE64.equalsIgnoreCase(encoder) ? Base64.getEncoder().encodeToString(value) : encodeHex(value);
+    }
+    
+    private static String encodeHex(final byte[] value) {
+        return Hex.encodeHexString(value);
+    }
+    
     /**
      * Calculate encoded length.
      *
@@ -55,13 +63,5 @@ public final class MessageDigestAlgorithmEngine {
      */
     public static int calculateEncodedLength(final int byteLength, final String encoder) {
         return BASE64.equalsIgnoreCase(encoder) ? 4 * ((byteLength + 2) / 3) : byteLength << 1;
-    }
-    
-    private static String encode(final byte[] value, final String encoder) {
-        return BASE64.equalsIgnoreCase(encoder) ? Base64.getEncoder().encodeToString(value) : encodeHex(value);
-    }
-    
-    private static String encodeHex(final byte[] value) {
-        return Hex.encodeHexString(value);
     }
 }

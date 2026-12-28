@@ -50,8 +50,7 @@ public final class DorisDescFunctionStatementAssert {
     private static void assertFunctionName(final SQLCaseAssertContext assertContext, final DorisDescFunctionStatement actual, final DorisDescFunctionStatementTestCase expected) {
         if (null != expected.getFunctionName()) {
             assertTrue(actual.getFunctionName().isPresent(), assertContext.getText("Function name should not be null"));
-            assertThat(assertContext.getText("Function name assertion error: "), actual.getFunctionName().get().getIdentifier().getValue(),
-                    is(expected.getFunctionName().getFunctionName()));
+            assertThat(assertContext.getText("Function name assertion error: "), actual.getFunctionName().get().getIdentifier().getValue(), is(expected.getFunctionName().getFunctionName()));
             SQLSegmentAssert.assertIs(assertContext, actual.getFunctionName().get(), expected.getFunctionName());
             if (null == expected.getFunctionName().getOwner()) {
                 assertFalse(actual.getFunctionName().get().getOwner().isPresent(), assertContext.getText("Actual function owner should not exist."));

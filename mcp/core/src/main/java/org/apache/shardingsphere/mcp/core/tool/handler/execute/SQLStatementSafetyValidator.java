@@ -123,13 +123,12 @@ final class SQLStatementSafetyValidator {
     }
     
     private boolean isMetadataIntrospectionStatement(final String upperSql) {
-        return "SHOW".equals(upperSql) || upperSql.startsWith("SHOW ") || "DESCRIBE".equals(upperSql) || upperSql.startsWith("DESCRIBE ")
-                || "DESC".equals(upperSql) || upperSql.startsWith("DESC ");
+        return "SHOW".equals(upperSql) || upperSql.startsWith("SHOW ") || "DESCRIBE".equals(upperSql) || upperSql.startsWith("DESCRIBE ") || "DESC".equals(upperSql) || upperSql.startsWith("DESC ");
     }
     
     private boolean isAlterSystemStatement(final String upperSql) {
         String[] words = WHITESPACE_PATTERN.split(upperSql, 3);
-        return 2 <= words.length && "ALTER".equals(words[0]) && "SYSTEM".equals(words[1]);
+        return words.length >= 2 && "ALTER".equals(words[0]) && "SYSTEM".equals(words[1]);
     }
     
     private String extractStatementType(final String upperSql) {

@@ -23,6 +23,9 @@ import org.antlr.v4.runtime.atn.ATN;
 import org.apache.shardingsphere.sql.parser.api.ASTNode;
 import org.apache.shardingsphere.sql.parser.api.parser.SQLParser;
 
+/**
+ * Parser fixture.
+ */
 public final class ParserFixture extends Parser implements SQLParser {
     
     public ParserFixture(final TokenStream input) {

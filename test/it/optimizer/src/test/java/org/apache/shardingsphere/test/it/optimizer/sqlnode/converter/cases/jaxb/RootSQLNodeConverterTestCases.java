@@ -50,14 +50,16 @@ public final class RootSQLNodeConverterTestCases {
     public Map<String, SQLNodeConverterTestCase> getTestCases() {
         Map<String, SQLNodeConverterTestCase> result = new HashMap<>(testCases.size(), 1F);
         for (SQLNodeConverterTestCase each : testCases) {
-            Collection<String> databaseTypes = getDatabaseTypes(each);
-            for (String sqlCaseType : getSQLCaseTypes(each)) {
-                for (String databaseType : databaseTypes) {
-                    result.put(each.getSqlCaseId() + "_" + sqlCaseType + "_" + databaseType, each);
-                }
-            }
+            addTestCasesBySQLType(each, result);
         }
         return result;
+    }
+    
+    private void addTestCasesBySQLType(final SQLNodeConverterTestCase testCase, final Map<String, SQLNodeConverterTestCase> cases) {
+        Collection<String> databaseTypes = getDatabaseTypes(testCase);
+        for (String each : getSQLCaseTypes(testCase)) {
+            addTestCasesByDatabaseType(testCase, each, databaseTypes, cases);
+        }
     }
     
     private static Collection<String> getDatabaseTypes(final SQLNodeConverterTestCase each) {
@@ -68,5 +70,12 @@ public final class RootSQLNodeConverterTestCases {
     private static Collection<String> getSQLCaseTypes(final SQLNodeConverterTestCase each) {
         return Strings.isNullOrEmpty(each.getSqlCaseTypes()) ? Arrays.stream(SQLCaseType.values()).map(Enum::name).collect(Collectors.toList())
                 : Splitter.on(",").trimResults().splitToList(each.getSqlCaseTypes());
+    }
+    
+    private void addTestCasesByDatabaseType(final SQLNodeConverterTestCase testCase, final String sqlCaseType, final Collection<String> databaseTypes,
+                                            final Map<String, SQLNodeConverterTestCase> cases) {
+        for (String each : databaseTypes) {
+            cases.put(testCase.getSqlCaseId() + "_" + sqlCaseType + "_" + each, testCase);
+        }
     }
 }

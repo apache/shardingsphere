@@ -76,8 +76,7 @@ public final class MCPJdbcDatabaseProfileLoader {
         } catch (final SQLException ex) {
             throw RuntimeDatabaseConnectionException.connectionFailed(databaseName, ex);
         }
-        return new RuntimeDatabaseProfile(databaseName, databaseType.getType(), databaseVersion, transactionCapability,
-                createIdentifierContext(databaseName, databaseType, runtimeDatabaseConfig));
+        return new RuntimeDatabaseProfile(databaseName, databaseType.getType(), databaseVersion, transactionCapability, createIdentifierContext(databaseName, databaseType, runtimeDatabaseConfig));
     }
     
     private TransactionCapability loadTransactionCapability(final DatabaseMetaData databaseMetaData) throws SQLException {
@@ -87,8 +86,7 @@ public final class MCPJdbcDatabaseProfileLoader {
         return databaseMetaData.supportsSavepoints() ? TransactionCapability.LOCAL_WITH_SAVEPOINT : TransactionCapability.LOCAL;
     }
     
-    private DatabaseIdentifierContext createIdentifierContext(final String databaseName, final DatabaseType databaseType,
-                                                              final RuntimeDatabaseConfiguration runtimeDatabaseConfig) {
+    private DatabaseIdentifierContext createIdentifierContext(final String databaseName, final DatabaseType databaseType, final RuntimeDatabaseConfiguration runtimeDatabaseConfig) {
         return DatabaseIdentifierContextFactory.create(databaseType, new RuntimeDatabaseDataSource(databaseName, runtimeDatabaseConfig));
     }
     

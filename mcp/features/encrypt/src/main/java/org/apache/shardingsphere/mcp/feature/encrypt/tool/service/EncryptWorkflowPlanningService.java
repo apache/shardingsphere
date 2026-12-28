@@ -153,6 +153,11 @@ public final class EncryptWorkflowPlanningService {
         snapshot.setFeatureData(new RuleWorkflowFeatureData(List.of()));
     }
     
+    private void addDropLifecycleWarnings(final WorkflowContextSnapshot snapshot) {
+        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.ENCRYPT_DROP_SCOPE_LIMITED, "warning", WorkflowLifecycle.STEP_PLANNING_ARTIFACTS,
+                "Encrypt drop only removes the rule. MCP will not restore historical plaintext data.", "Review business impact before execution.", true, Map.of()));
+    }
+    
     private boolean planNonDrop(final MCPFeatureQueryFacade queryFacade, final ClarifiedIntent clarifiedIntent, final EncryptWorkflowRequest request,
                                 final List<Map<String, Object>> existingRules, final WorkflowContextSnapshot snapshot) {
         planAlgorithms(queryFacade, request, snapshot);
@@ -193,11 +198,6 @@ public final class EncryptWorkflowPlanningService {
         snapshot.getRuleArtifacts().addAll(ruleDistSQLPlanningService.planEncryptRule(request));
     }
     
-    private void addDropLifecycleWarnings(final WorkflowContextSnapshot snapshot) {
-        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.ENCRYPT_DROP_SCOPE_LIMITED, "warning", WorkflowLifecycle.STEP_PLANNING_ARTIFACTS,
-                "Encrypt drop only removes the rule. MCP will not restore historical plaintext data.", "Review business impact before execution.", true, Map.of()));
-    }
-    
     private Map<String, Object> createExpectedTargetRule(final EncryptWorkflowRequest request) {
         Map<String, Object> result = new LinkedHashMap<>(10, 1F);
         result.put("logic_column", request.getColumn());
@@ -220,10 +220,6 @@ public final class EncryptWorkflowPlanningService {
         applyRecommendedAlgorithms(request, algorithmCandidates);
     }
     
-    private List<AlgorithmPropertyRequirement> findPropertyRequirements(final EncryptWorkflowRequest request) {
-        return algorithmPropertyTemplateService.findRequirements(request.getAlgorithmType(), request.getOptions().getAssistedQueryAlgorithmType(), request.getOptions().getLikeQueryAlgorithmType());
-    }
-    
     private void applyRecommendedAlgorithms(final EncryptWorkflowRequest request, final List<AlgorithmCandidate> algorithmCandidates) {
         for (AlgorithmCandidate each : algorithmCandidates) {
             if (EncryptFeatureDefinition.ALGORITHM_ROLE_PRIMARY.equals(each.getAlgorithmRole())) {
@@ -238,6 +234,10 @@ public final class EncryptWorkflowPlanningService {
                 request.getOptions().setLikeQueryAlgorithmType(each.getAlgorithmType());
             }
         }
+    }
+    
+    private List<AlgorithmPropertyRequirement> findPropertyRequirements(final EncryptWorkflowRequest request) {
+        return algorithmPropertyTemplateService.findRequirements(request.getAlgorithmType(), request.getOptions().getAssistedQueryAlgorithmType(), request.getOptions().getLikeQueryAlgorithmType());
     }
     
     private boolean ensureRequiredRuleInputs(final EncryptWorkflowRequest request, final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot) {

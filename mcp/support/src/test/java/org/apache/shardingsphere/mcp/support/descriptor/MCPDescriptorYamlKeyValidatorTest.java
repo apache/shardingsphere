@@ -261,14 +261,12 @@ class MCPDescriptorYamlKeyValidatorTest {
     }
     
     private void assertUnknownKey(final String yamlContent, final String expectedKeyPath) {
-        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class,
-                () -> MCPDescriptorYamlKeyValidator.validate("test.yaml", toBytes(yamlContent)));
+        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> MCPDescriptorYamlKeyValidator.validate("test.yaml", toBytes(yamlContent)));
         assertThat(actual.getMessage(), is(String.format("MCP descriptor resource `test.yaml` contains unknown key `%s`.", expectedKeyPath)));
     }
     
     private void assertValidationError(final String yamlContent, final String expectedMessage) {
-        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class,
-                () -> MCPDescriptorYamlKeyValidator.validate("test.yaml", toBytes(yamlContent)));
+        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> MCPDescriptorYamlKeyValidator.validate("test.yaml", toBytes(yamlContent)));
         assertThat(actual.getMessage(), is(expectedMessage));
     }
     

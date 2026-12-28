@@ -19,8 +19,8 @@ package org.apache.shardingsphere.database.protocol.firebird.packet.command.quer
 
 import io.netty.buffer.ByteBuf;
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
@@ -32,7 +32,7 @@ import java.util.List;
 /**
  * Firebird batch message format parser, port of {@code PARSE_msg_format} / {@code parse_format} from Firebird {@code parser.cpp}.
  */
-@AllArgsConstructor(access = AccessLevel.PRIVATE)
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 @Getter
 public final class FirebirdParseBatchBlr {
     
@@ -57,6 +57,13 @@ public final class FirebirdParseBatchBlr {
         FirebirdParseBatchBlr result = parseForFraming(blr, blrLength);
         validateSupported(result.fields);
         return result;
+    }
+    
+    private static void validateSupported(final List<FirebirdBatchColumnDescriptor> fields) {
+        for (FirebirdBatchColumnDescriptor each : fields) {
+            // TODO Implement BATCH_REGBLOB, BATCH_BLOB_STREAM and BATCH_SET_BPB before accepting BLOB fields.
+            ShardingSpherePreconditions.checkState(FirebirdBinaryColumnType.BLOB != each.getType(), () -> new DatabaseProtocolException("BLOB fields are not supported in Firebird batch operations"));
+        }
     }
     
     /**
@@ -97,13 +104,6 @@ public final class FirebirdParseBatchBlr {
     
     private static int remainingWithinBlr(final ByteBuf buffer, final int startReaderIndex, final int blrLength) {
         return blrLength - (buffer.readerIndex() - startReaderIndex);
-    }
-    
-    private static void validateSupported(final List<FirebirdBatchColumnDescriptor> fields) {
-        for (FirebirdBatchColumnDescriptor each : fields) {
-            // TODO Implement BATCH_REGBLOB, BATCH_BLOB_STREAM and BATCH_SET_BPB before accepting BLOB fields.
-            ShardingSpherePreconditions.checkState(FirebirdBinaryColumnType.BLOB != each.getType(), () -> new DatabaseProtocolException("BLOB fields are not supported in Firebird batch operations"));
-        }
     }
     
     private static FirebirdParseBatchBlr parseFormat(final ByteBuf buffer) {

@@ -91,18 +91,12 @@ class MergeStatementConverterTest {
             table.setAlias(new AliasSegment(0, 0, new IdentifierValue("u")));
         }
         SetAssignmentSegment setAssignment = createSetAssignmentSegment();
-        return UpdateStatement.builder()
-                .databaseType(databaseType)
-                .table(table)
-                .setAssignment(setAssignment)
-                .where(new WhereSegment(0, 0, new ParameterMarkerExpressionSegment(0, 0, 0)))
-                .build();
+        return UpdateStatement.builder().databaseType(databaseType).table(table).setAssignment(setAssignment).where(new WhereSegment(0, 0, new ParameterMarkerExpressionSegment(0, 0, 0))).build();
     }
     
     private SetAssignmentSegment createSetAssignmentSegment() {
         ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("col"));
-        ColumnAssignmentSegment columnAssignmentSegment = new ColumnAssignmentSegment(0, 0, Collections.singletonList(columnSegment),
-                new ParameterMarkerExpressionSegment(0, 0, 0));
+        ColumnAssignmentSegment columnAssignmentSegment = new ColumnAssignmentSegment(0, 0, Collections.singletonList(columnSegment), new ParameterMarkerExpressionSegment(0, 0, 0));
         return new SetAssignmentSegment(0, 0, Collections.singleton(columnAssignmentSegment));
     }
     

@@ -146,8 +146,7 @@ class CreateTableStatementBinderTest {
         when(sourceSchema.containsTable(sourceTableName)).thenReturn(true);
         when(sourceSchema.containsTable(targetTableName)).thenReturn(false);
         when(sourceSchema.getTable(sourceTableName)).thenReturn(sourceTable);
-        when(sourceTable.getAllColumns()).thenReturn(Collections.singletonList(
-                new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false)));
+        when(sourceTable.getAllColumns()).thenReturn(Collections.singletonList(new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false)));
         ShardingSphereSchema anotherSchema = mock(ShardingSphereSchema.class);
         when(anotherSchema.getName()).thenReturn("analytics");
         when(anotherSchema.containsTable(sourceTableName)).thenReturn(false);
@@ -178,8 +177,7 @@ class CreateTableStatementBinderTest {
         when(sourceSchema.getName()).thenReturn(sourceSchemaName.getValue());
         when(sourceSchema.containsTable(sourceTableName)).thenReturn(true);
         when(sourceSchema.getTable(sourceTableName)).thenReturn(sourceTable);
-        when(sourceTable.getAllColumns()).thenReturn(Collections.singletonList(
-                new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false)));
+        when(sourceTable.getAllColumns()).thenReturn(Collections.singletonList(new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false)));
         ShardingSphereDatabase currentDatabase = mock(ShardingSphereDatabase.class);
         when(currentDatabase.containsSchema(currentSchemaName)).thenReturn(true);
         when(currentDatabase.containsSchema(sourceDatabaseName)).thenReturn(false);
@@ -215,8 +213,7 @@ class CreateTableStatementBinderTest {
         when(sourceSchema.getName()).thenReturn(sourceSchemaName.getValue());
         when(sourceSchema.containsTable(sourceTableName)).thenReturn(true);
         when(sourceSchema.getTable(sourceTableName)).thenReturn(sourceTable);
-        when(sourceTable.getAllColumns()).thenReturn(Collections.singletonList(
-                new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false)));
+        when(sourceTable.getAllColumns()).thenReturn(Collections.singletonList(new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false)));
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
         when(database.containsSchema(currentSchemaName)).thenReturn(true);
         when(database.containsSchema(sourceSchemaName)).thenReturn(true);

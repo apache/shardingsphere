@@ -128,7 +128,7 @@ public final class TransmissionTasksRunner implements PipelineTasksRunner {
         incrementalTasks.forEach(PipelineTask::stop);
     }
     
-    private class InventoryTaskExecuteCallback implements ExecuteCallback {
+    private final class InventoryTaskExecuteCallback implements ExecuteCallback {
         
         @Override
         public void onSuccess() {

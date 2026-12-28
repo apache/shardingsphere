@@ -43,9 +43,7 @@ class MemoryDataRowEnumeratorTest {
         Collection<ShardingSphereColumn> columns = Arrays.asList(
                 new ShardingSphereColumn("id", Types.INTEGER, true, false, false, true, false, true),
                 new ShardingSphereColumn("name", Types.VARCHAR, false, false, false, true, false, true));
-        Collection<RowStatistics> rows = Arrays.asList(
-                new RowStatistics(Arrays.asList(1, "foo_name")),
-                new RowStatistics(Arrays.asList(2, "bar_name")));
+        Collection<RowStatistics> rows = Arrays.asList(new RowStatistics(Arrays.asList(1, "foo_name")), new RowStatistics(Arrays.asList(2, "bar_name")));
         MemoryDataRowEnumerator enumerator = new MemoryDataRowEnumerator(rows, columns, databaseType);
         assertNull(enumerator.current());
         assertTrue(enumerator.moveNext());

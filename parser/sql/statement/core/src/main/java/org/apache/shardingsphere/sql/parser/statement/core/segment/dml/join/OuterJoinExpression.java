@@ -27,7 +27,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.Expr
  */
 @RequiredArgsConstructor
 @Getter
-public class OuterJoinExpression implements ExpressionSegment {
+public final class OuterJoinExpression implements ExpressionSegment {
     
     private final int startIndex;
     

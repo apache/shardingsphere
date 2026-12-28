@@ -55,10 +55,7 @@ class SystemSchemasTest {
     
     @Container
     @AutoClose
-    private final GenericContainer<?> postgres = new GenericContainer<>("postgres:18.4-trixie")
-            .withEnv("POSTGRES_PASSWORD", "example")
-            .withNetwork(network)
-            .withNetworkAliases("some-postgres");
+    private final GenericContainer<?> postgres = new GenericContainer<>("postgres:18.4-trixie").withEnv("POSTGRES_PASSWORD", "example").withNetwork(network).withNetworkAliases("some-postgres");
     
     @Container
     @AutoClose
@@ -132,9 +129,7 @@ class SystemSchemasTest {
             DriverManager.getConnection(jdbcUrlPrefix).close();
             return true;
         });
-        try (
-                Connection connection = DriverManager.getConnection(jdbcUrlPrefix);
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection(jdbcUrlPrefix); Statement statement = connection.createStatement()) {
             statement.execute("CREATE DATABASE demo_ds_0");
             statement.execute("CREATE DATABASE demo_ds_1");
             statement.execute("CREATE DATABASE demo_ds_2");

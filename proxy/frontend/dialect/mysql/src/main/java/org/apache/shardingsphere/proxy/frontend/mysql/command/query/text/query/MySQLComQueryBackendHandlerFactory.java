@@ -92,6 +92,16 @@ final class MySQLComQueryBackendHandlerFactory {
         return extractionResult.getBinaryLiteralValues().isEmpty() ? Optional.empty() : Optional.of(extractionResult);
     }
     
+    private static boolean requiresBinaryLiteralInspection(final String sql) {
+        for (int i = 0; i < sql.length(); i++) {
+            char current = sql.charAt(i);
+            if (MALFORMED_INPUT_REPLACEMENT == current || '_' == current && sql.regionMatches(true, i, BINARY_INTRODUCER, 0, BINARY_INTRODUCER.length())) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
     private static ProxyBackendHandler createSingleStatementHandler(final DatabaseType databaseType, final String sql, final SQLStatement sqlStatement,
                                                                     final List<Object> binaryLiteralValues, final MySQLComQueryPacket packet,
                                                                     final ConnectionSession connectionSession) throws SQLException {
@@ -105,16 +115,6 @@ final class MySQLComQueryBackendHandlerFactory {
         }
         QueryContext queryContext = new QueryContext(sqlStatementContext, sql, binaryLiteralValues, packet.getHintValueContext(), connectionSession.getConnectionContext(), metaData, true);
         return ProxyBackendHandlerFactory.newInstance(databaseType, queryContext, connectionSession, true);
-    }
-    
-    private static boolean requiresBinaryLiteralInspection(final String sql) {
-        for (int i = 0; i < sql.length(); i++) {
-            char current = sql.charAt(i);
-            if (MALFORMED_INPUT_REPLACEMENT == current || '_' == current && sql.regionMatches(true, i, BINARY_INTRODUCER, 0, BINARY_INTRODUCER.length())) {
-                return true;
-            }
-        }
-        return false;
     }
     
     private static boolean areMultiStatements(final ConnectionSession connectionSession, final SQLStatement sqlStatement, final String sql) {

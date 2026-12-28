@@ -26,7 +26,7 @@ import org.apache.shardingsphere.data.pipeline.core.pojo.TransmissionJobItemInfo
  */
 @RequiredArgsConstructor
 @Getter
-public class CDCJobItemInfo {
+public final class CDCJobItemInfo {
     
     private final TransmissionJobItemInfo transmissionJobItemInfo;
     

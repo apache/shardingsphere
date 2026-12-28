@@ -23,6 +23,9 @@ import io.netty.buffer.UnpooledHeapByteBuf;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
+/**
+ * Byte buffer test utilities.
+ */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ByteBufTestUtils {
     

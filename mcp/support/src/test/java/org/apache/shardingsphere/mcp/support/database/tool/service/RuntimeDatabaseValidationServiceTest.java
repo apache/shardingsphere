@@ -158,9 +158,9 @@ class RuntimeDatabaseValidationServiceTest {
         when(getMetadataLoader().load(any(), any(RuntimeDatabaseConfiguration.class), any(RuntimeDatabaseProfile.class))).thenReturn(createMetadata("logic_db"));
         RuntimeDatabaseValidationResult actual = service.validate(new RuntimeDatabaseValidationRequest("logic_db"), ignored -> Optional.of(runtimeDatabaseConfig));
         assertThat(actual.getStatus(), is("ready"));
-        ArgumentCaptor<RuntimeDatabaseConfiguration> configurationCaptor = ArgumentCaptor.forClass(RuntimeDatabaseConfiguration.class);
-        verify(profileLoader).load(any(), configurationCaptor.capture());
-        assertThat(configurationCaptor.getValue(), is(runtimeDatabaseConfig));
+        ArgumentCaptor<RuntimeDatabaseConfiguration> configCaptor = ArgumentCaptor.forClass(RuntimeDatabaseConfiguration.class);
+        verify(profileLoader).load(any(), configCaptor.capture());
+        assertThat(configCaptor.getValue(), is(runtimeDatabaseConfig));
     }
     
     @Test

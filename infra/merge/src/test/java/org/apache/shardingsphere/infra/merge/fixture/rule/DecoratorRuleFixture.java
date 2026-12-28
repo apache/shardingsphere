@@ -22,6 +22,9 @@ import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * Decorator rule fixture.
+ */
 public final class DecoratorRuleFixture implements ShardingSphereRule {
     
     @Override
