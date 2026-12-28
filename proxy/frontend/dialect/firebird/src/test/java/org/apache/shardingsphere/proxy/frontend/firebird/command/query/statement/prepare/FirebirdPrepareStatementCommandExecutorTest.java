@@ -708,6 +708,43 @@ class FirebirdPrepareStatementCommandExecutorTest {
         verify(codePayload).writeInt4LE(FirebirdBinaryColumnType.INT64.getValue() + 1);
     }
     
+    @Test
+    void assertDescribeNotNullableColumnKeepsPlainType() throws Exception {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        replaceWithNullabilitySchema(database);
+        when(packet.getSQL()).thenReturn("SELECT id, name FROM t_null");
+        mockDescribeRequest(FirebirdSQLInfoPacketType.SELECT);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeSelect().size(), is(2));
+        FirebirdPacketPayload idPayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeSelect().get(0).write(idPayload);
+        verify(idPayload).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue());
+        FirebirdPacketPayload namePayload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeSelect().get(1).write(namePayload);
+        verify(namePayload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+    }
+    
+    @Test
+    void assertDescribeNotNullableParameterKeepsPlainType() throws Exception {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        replaceWithNullabilitySchema(database);
+        when(packet.getSQL()).thenReturn("SELECT id FROM t_null WHERE id = ?");
+        mockDescribeRequest(FirebirdSQLInfoPacketType.BIND);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeBind().size(), is(1));
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeBind().get(0).write(payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue());
+    }
+    
+    private void replaceWithNullabilitySchema(final ShardingSphereDatabase database) {
+        ShardingSphereColumn idColumn = new ShardingSphereColumn("id", Types.INTEGER, true, false, true, true, false, false);
+        ShardingSphereColumn nameColumn = new ShardingSphereColumn("name", Types.VARCHAR, false, false, true, true, false, true);
+        ShardingSphereTable table = new ShardingSphereTable("t_null", Arrays.asList(idColumn, nameColumn), Collections.emptyList(), Collections.emptyList());
+        database.addSchema(new ShardingSphereSchema("foo_db", databaseType, Collections.singleton(table), Collections.emptyList()));
+        when(database.findDefaultSchema()).thenCallRealMethod();
+    }
+    
     private static Stream<Arguments> describeWithSchemaReplacementArguments() {
         return Stream.of(
                 Arguments.of("Select columns", "SELECT id, code FROM foo_tbl", FirebirdSQLInfoPacketType.SELECT),
