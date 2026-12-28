@@ -114,6 +114,10 @@ public final class ShowShardingTableRuleExecutor implements DistSQLQueryExecutor
                 getAllowHintDisable(ruleConfig, shardingAutoTableRuleConfig.getAuditStrategy()));
     }
     
+    private String getStrategyType(final ShardingStrategyConfiguration shardingStrategyConfig) {
+        return shardingStrategyConfig.getType();
+    }
+    
     private String getShardingColumn(final ShardingStrategyConfiguration shardingStrategyConfig) {
         if (shardingStrategyConfig instanceof StandardShardingStrategyConfiguration) {
             return ((StandardShardingStrategyConfiguration) shardingStrategyConfig).getShardingColumn();
@@ -136,10 +140,6 @@ public final class ShowShardingTableRuleExecutor implements DistSQLQueryExecutor
     
     private AlgorithmConfiguration getAlgorithmConfiguration(final ShardingRuleConfiguration ruleConfig, final String algorithmName) {
         return ruleConfig.getShardingAlgorithms().get(algorithmName);
-    }
-    
-    private String getStrategyType(final ShardingStrategyConfiguration shardingStrategyConfig) {
-        return shardingStrategyConfig.getType();
     }
     
     private Optional<ShardingStrategyConfiguration> getTableShardingStrategy(final ShardingRuleConfiguration ruleConfig, final ShardingStrategyConfiguration shardingStrategyConfig) {

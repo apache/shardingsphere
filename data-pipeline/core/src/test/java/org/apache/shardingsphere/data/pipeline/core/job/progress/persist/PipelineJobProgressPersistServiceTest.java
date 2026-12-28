@@ -68,7 +68,6 @@ import static org.mockito.Mockito.when;
 @LogCaptureSettings(suppressOutput = true)
 class PipelineJobProgressPersistServiceTest {
     
-    @SuppressWarnings("unchecked")
     @AfterEach
     void tearDown() {
         getJobProgressPersistMap().clear();
