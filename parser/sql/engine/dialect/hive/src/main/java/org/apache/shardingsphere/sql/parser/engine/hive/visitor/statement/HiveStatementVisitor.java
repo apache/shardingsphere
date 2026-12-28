@@ -46,8 +46,8 @@ import org.apache.shardingsphere.sql.parser.autogen.HiveStatementParser.OwnerCon
 import org.apache.shardingsphere.sql.parser.autogen.HiveStatementParser.ParameterMarkerContext;
 import org.apache.shardingsphere.sql.parser.autogen.HiveStatementParser.PredicateContext;
 import org.apache.shardingsphere.sql.parser.autogen.HiveStatementParser.SimpleExprContext;
+import org.apache.shardingsphere.sql.parser.autogen.HiveStatementParser.StringContext;
 import org.apache.shardingsphere.sql.parser.autogen.HiveStatementParser.StringLiteralsContext;
-import org.apache.shardingsphere.sql.parser.autogen.HiveStatementParser.String_Context;
 import org.apache.shardingsphere.sql.parser.autogen.HiveStatementParser.TableListContext;
 import org.apache.shardingsphere.sql.parser.autogen.HiveStatementParser.TableNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.HiveStatementParser.TemporalLiteralsContext;
@@ -143,7 +143,7 @@ public abstract class HiveStatementVisitor extends HiveStatementBaseVisitor<ASTN
     }
     
     @Override
-    public ASTNode visitString_(final String_Context ctx) {
+    public ASTNode visitString(final StringContext ctx) {
         return new StringLiteralValue(ctx.getText());
     }
     

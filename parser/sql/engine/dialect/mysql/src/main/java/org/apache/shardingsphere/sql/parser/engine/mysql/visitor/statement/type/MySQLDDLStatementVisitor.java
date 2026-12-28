@@ -305,7 +305,7 @@ public final class MySQLDDLStatementVisitor extends MySQLStatementVisitor implem
             if (null != each.engineRef()) {
                 result.setEngine((EngineSegment) visit(each.engineRef()));
             } else if (null != each.COMMENT()) {
-                result.setCommentSegment(new CommentSegment(each.string_().getText(), each.string_().getStart().getStartIndex(), each.string_().getStop().getStopIndex()));
+                result.setCommentSegment(new CommentSegment(each.string().getText(), each.string().getStart().getStartIndex(), each.string().getStop().getStopIndex()));
             } else if (null != each.defaultCharset()) {
                 Optional.ofNullable(each.defaultCharset().charsetName()).map(CharsetNameContext::textOrIdentifier).map(TextOrIdentifierContext::identifier)
                         .ifPresent(optional -> result.setCharsetName(optional.getText()));

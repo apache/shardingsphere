@@ -51,8 +51,8 @@ import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.Precis
 import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.PredicateContext;
 import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.SchemaNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.SimpleExprContext;
+import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.StringContext;
 import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.StringLiteralsContext;
-import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.String_Context;
 import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.TableListContext;
 import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.TableNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.PrestoStatementParser.TemporalLiteralsContext;
@@ -150,7 +150,7 @@ public abstract class PrestoStatementVisitor extends PrestoStatementBaseVisitor<
     }
     
     @Override
-    public ASTNode visitString_(final String_Context ctx) {
+    public ASTNode visitString(final StringContext ctx) {
         return new StringLiteralValue(ctx.getText());
     }
     
