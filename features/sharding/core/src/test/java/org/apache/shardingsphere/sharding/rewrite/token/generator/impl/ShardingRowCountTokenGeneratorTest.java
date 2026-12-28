@@ -21,11 +21,15 @@ import org.apache.shardingsphere.infra.binder.context.segment.select.pagination.
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.sharding.rewrite.token.pojo.RowCountToken;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.NumberLiteralPaginationValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.ParameterMarkerPaginationValueSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ExpressionLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.NumberLiteralLimitValueSegment;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.Optional;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -68,6 +72,22 @@ class ShardingRowCountTokenGeneratorTest {
     void assertGenerateSQLToken() {
         RowCountToken actual = generator.generateSQLToken(mockSelectStatementContext());
         assertThat(actual.toString(), is(String.valueOf(20L)));
+    }
+    
+    @Test
+    void assertGenerateSQLTokenWithExpressionLimitValueSegment() {
+        ExpressionLimitValueSegment offsetSegment = new ExpressionLimitValueSegment(19, 23, new BinaryOperationExpression(20, 22, new LiteralExpressionSegment(20, 20, 1),
+                new LiteralExpressionSegment(22, 22, 1), "+", "1+1"));
+        ExpressionLimitValueSegment rowCountSegment = new ExpressionLimitValueSegment(13, 17, new BinaryOperationExpression(14, 16, new LiteralExpressionSegment(14, 14, 1),
+                new LiteralExpressionSegment(16, 16, 1), "+", "1+1"));
+        SelectStatementContext selectStatementContext = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
+        when(selectStatementContext.getPaginationContext()).thenReturn(new PaginationContext(offsetSegment, rowCountSegment, Collections.emptyList()));
+        when(selectStatementContext.isSameGroupByAndOrderByItems()).thenReturn(true);
+        assertTrue(generator.isGenerateSQLToken(selectStatementContext));
+        RowCountToken actual = generator.generateSQLToken(selectStatementContext);
+        assertThat(actual.getStartIndex(), is(13));
+        assertThat(actual.getStopIndex(), is(17));
+        assertThat(actual.toString(), is("4"));
     }
     
     private SelectStatementContext mockSelectStatementContext() {

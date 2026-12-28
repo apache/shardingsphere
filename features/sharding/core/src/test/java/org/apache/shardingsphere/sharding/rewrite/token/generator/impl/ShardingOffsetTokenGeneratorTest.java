@@ -20,11 +20,16 @@ package org.apache.shardingsphere.sharding.rewrite.token.generator.impl;
 import org.apache.shardingsphere.infra.binder.context.segment.select.pagination.PaginationContext;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
+import org.apache.shardingsphere.sharding.rewrite.token.pojo.OffsetToken;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.NumberLiteralPaginationValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.PaginationValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.ParameterMarkerPaginationValueSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ExpressionLimitValueSegment;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.Optional;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -66,6 +71,19 @@ class ShardingOffsetTokenGeneratorTest {
     @Test
     void assertGenerateSQLToken() {
         assertThat(generator.generateSQLToken(mockSelectStatementContext()).toString(), is("2"));
+    }
+    
+    @Test
+    void assertGenerateSQLTokenWithExpressionLimitValueSegment() {
+        ExpressionLimitValueSegment offsetSegment = new ExpressionLimitValueSegment(12, 16, new BinaryOperationExpression(13, 15, new LiteralExpressionSegment(13, 13, 2),
+                new LiteralExpressionSegment(15, 15, 2), "+", "2+2"));
+        SelectStatementContext selectStatementContext = mock(SelectStatementContext.class);
+        when(selectStatementContext.getPaginationContext()).thenReturn(new PaginationContext(offsetSegment, null, Collections.emptyList()));
+        assertTrue(generator.isGenerateSQLToken(selectStatementContext));
+        OffsetToken actual = generator.generateSQLToken(selectStatementContext);
+        assertThat(actual.getStartIndex(), is(12));
+        assertThat(actual.getStopIndex(), is(16));
+        assertThat(actual.toString(), is("0"));
     }
     
     private SelectStatementContext mockSelectStatementContext() {
