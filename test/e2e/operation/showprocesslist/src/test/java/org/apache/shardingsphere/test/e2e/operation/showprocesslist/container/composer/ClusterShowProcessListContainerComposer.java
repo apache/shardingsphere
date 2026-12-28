@@ -80,7 +80,8 @@ public final class ClusterShowProcessListContainerComposer implements AutoClosea
     
     private Map<String, String> getMountedResources(final String scenario, final DatabaseType databaseType, final Mode mode, final String refCenterType) {
         Map<String, String> result = new HashMap<>(2, 1F);
-        result.put(isClusterMode(mode) ? String.format("/env/common/cluster/proxy/%s/conf/", refCenterType.toLowerCase())
+        result.put(isClusterMode(mode)
+                ? String.format("/env/common/cluster/proxy/%s/conf/", refCenterType.toLowerCase())
                 : "/env/common/standalone/proxy/conf/", ProxyContainerConstants.CONFIG_PATH_IN_CONTAINER);
         result.put("/env/scenario/" + scenario + "/proxy/conf/" + databaseType.getType().toLowerCase(), ProxyContainerConstants.CONFIG_PATH_IN_CONTAINER);
         return result;

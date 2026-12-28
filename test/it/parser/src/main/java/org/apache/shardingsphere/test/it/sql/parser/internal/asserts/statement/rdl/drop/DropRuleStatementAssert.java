@@ -77,8 +77,7 @@ public final class DropRuleStatementAssert {
      */
     public static void assertIs(final SQLCaseAssertContext assertContext, final DropRuleStatement actual, final SQLParserTestCase expected) {
         if (actual instanceof DropShardingKeyGenerateStrategyStatement || expected instanceof DropShardingKeyGenerateStrategyStatementTestCase) {
-            DropShardingKeyGenerateStrategyStatementAssert.assertIs(
-                    assertContext, (DropShardingKeyGenerateStrategyStatement) actual, (DropShardingKeyGenerateStrategyStatementTestCase) expected);
+            DropShardingKeyGenerateStrategyStatementAssert.assertIs(assertContext, (DropShardingKeyGenerateStrategyStatement) actual, (DropShardingKeyGenerateStrategyStatementTestCase) expected);
         } else if (actual instanceof DropDefaultShardingStrategyStatement) {
             DropDefaultShardingStrategyStatementAssert.assertIs(assertContext, (DropDefaultShardingStrategyStatement) actual, (DropDefaultShardingStrategyStatementTestCase) expected);
         } else if (actual instanceof DropEncryptRuleStatement) {

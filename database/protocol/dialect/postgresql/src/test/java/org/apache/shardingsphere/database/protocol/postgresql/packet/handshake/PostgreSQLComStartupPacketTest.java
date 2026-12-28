@@ -37,10 +37,10 @@ class PostgreSQLComStartupPacketTest {
     
     @Test
     void assertNewPostgreSQLComStartupPacket() {
-        Map<String, String> parametersMap = createParametersMap();
-        int packetMessageLength = getPacketMessageLength(parametersMap);
+        Map<String, String> paramsMap = createParametersMap();
+        int packetMessageLength = getPacketMessageLength(paramsMap);
         ByteBuf byteBuf = ByteBufTestUtils.createByteBuf(packetMessageLength);
-        PostgreSQLPacketPayload payload = createPayload(parametersMap, packetMessageLength, byteBuf);
+        PostgreSQLPacketPayload payload = createPayload(paramsMap, packetMessageLength, byteBuf);
         PostgreSQLComStartupPacket actual = new PostgreSQLComStartupPacket(payload);
         assertThat(actual.getDatabase(), is("test_db"));
         assertThat(actual.getUsername(), is("postgres"));
@@ -50,10 +50,10 @@ class PostgreSQLComStartupPacketTest {
     
     @Test
     void assertGetConnectionAttributes() {
-        Map<String, String> parametersMap = createParametersMap();
-        parametersMap.put("application_name", "foo_app");
-        int packetMessageLength = getPacketMessageLength(parametersMap);
-        PostgreSQLPacketPayload payload = createPayload(parametersMap, packetMessageLength, ByteBufTestUtils.createByteBuf(packetMessageLength));
+        Map<String, String> paramsMap = createParametersMap();
+        paramsMap.put("application_name", "foo_app");
+        int packetMessageLength = getPacketMessageLength(paramsMap);
+        PostgreSQLPacketPayload payload = createPayload(paramsMap, packetMessageLength, ByteBufTestUtils.createByteBuf(packetMessageLength));
         assertThat(new PostgreSQLComStartupPacket(payload).getConnectionAttributes(), is(Collections.singletonMap("application_name", "foo_app")));
     }
     

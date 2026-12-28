@@ -60,7 +60,7 @@ public final class MySQLNullBitmap {
      * @return parameter is null or not null
      */
     public boolean isNullParameter(final int index) {
-        return (nullBitmap[getBytePosition(index)] & (1 << getBitPosition(index))) != 0;
+        return 0 != (nullBitmap[getBytePosition(index)] & (1 << getBitPosition(index)));
     }
     
     /**

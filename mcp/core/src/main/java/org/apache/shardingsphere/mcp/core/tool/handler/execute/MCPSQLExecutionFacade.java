@@ -18,7 +18,7 @@
 package org.apache.shardingsphere.mcp.core.tool.handler.execute;
 
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
@@ -43,7 +43,7 @@ import java.util.Optional;
 /**
  * MCP SQL execution facade.
  */
-@AllArgsConstructor(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class MCPSQLExecutionFacade implements MCPFeatureExecutionFacade {
     
     private final MCPDatabaseCapabilityProvider databaseCapabilityProvider;
@@ -95,10 +95,8 @@ public final class MCPSQLExecutionFacade implements MCPFeatureExecutionFacade {
         return databaseCapability.orElseThrow();
     }
     
-    private SQLExecutionResult executeInternal(final SQLExecutionRequest executionRequest, final ClassificationResult classificationResult,
-                                               final MCPDatabaseCapability databaseCapability) {
-        ShardingSpherePreconditions.checkContains(databaseCapability.getSupportedStatementClasses(), classificationResult.getStatementClass(),
-                StatementClassNotSupportedException::new);
+    private SQLExecutionResult executeInternal(final SQLExecutionRequest executionRequest, final ClassificationResult classificationResult, final MCPDatabaseCapability databaseCapability) {
+        ShardingSpherePreconditions.checkContains(databaseCapability.getSupportedStatementClasses(), classificationResult.getStatementClass(), StatementClassNotSupportedException::new);
         checkCrossSchemaSql(executionRequest, databaseCapability, classificationResult);
         return switch (classificationResult.getStatementClass()) {
             case TRANSACTION_CONTROL, SAVEPOINT -> transactionStatementExecutor.execute(

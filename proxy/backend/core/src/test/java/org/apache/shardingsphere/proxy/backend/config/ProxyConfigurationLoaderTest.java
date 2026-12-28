@@ -137,10 +137,10 @@ class ProxyConfigurationLoaderTest {
     void assertLoadWithUnknownRuleTagName(@TempDir final Path tempDir) throws IOException {
         new YamlRuleConfigurationSwapperEngine().swapToRuleConfigurations(Collections.emptyList());
         Collection<YamlRuleConfigurationSwapper> originalSwappers = ShardingSphereServiceLoader.getServiceInstances(YamlRuleConfigurationSwapper.class);
-        AtomicInteger yamlRuleConfigurationSwapperCallTimes = new AtomicInteger();
+        AtomicInteger yamlRuleConfigSwapperCallTimes = new AtomicInteger();
         try (MockedStatic<ShardingSphereServiceLoader> mockedStatic = mockStatic(ShardingSphereServiceLoader.class, CALLS_REAL_METHODS)) {
             mockedStatic.when(() -> ShardingSphereServiceLoader.getServiceInstances(YamlRuleConfigurationSwapper.class))
-                    .thenAnswer(invocation -> yamlRuleConfigurationSwapperCallTimes.getAndIncrement() < 2 ? originalSwappers : Collections.emptyList());
+                    .thenAnswer(invocation -> yamlRuleConfigSwapperCallTimes.getAndIncrement() < 2 ? originalSwappers : Collections.emptyList());
             writeConfigurationFile(tempDir, "global.yaml", "");
             writeConfigurationFile(tempDir, "database-unknown-rule-tag.yaml", "databaseName: unknown_rule_tag_db\n"
                     + "dataSources:\n"
@@ -178,16 +178,12 @@ class ProxyConfigurationLoaderTest {
         writeConfigurationFile(tempDir, "global.yaml", "");
         writeConfigurationFile(tempDir, "database-invalid.yaml", "databaseName: invalid-db\n");
         IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> ProxyConfigurationLoader.load(tempDir.toString()));
-        assertThat(actual.getMessage(),
-                is("Database name `invalid-db` is invalid, the database name should start with a letter and can contain letters, numbers and underscores only."));
+        assertThat(actual.getMessage(), is("Database name `invalid-db` is invalid, the database name should start with a letter and can contain letters, numbers and underscores only."));
     }
     
     @Test
     void assertLoadWithCompatibleServerYamlOnly(@TempDir final Path tempDir) throws IOException {
-        writeConfigurationFile(tempDir, "server.yaml", "authority:\n"
-                + "  users:\n"
-                + "    - user: root\n"
-                + "      password: root\n");
+        writeConfigurationFile(tempDir, "server.yaml", "authority:\n" + "  users:\n" + "    - user: root\n" + "      password: root\n");
         ProxyConfigurationLoadResult actual = ProxyConfigurationLoader.load(tempDir.toString());
         assertNotNull(actual.getProperties());
         assertFalse(actual.getRules().isEmpty());

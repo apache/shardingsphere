@@ -152,9 +152,7 @@ class SQLFederationEngineTest {
         SQLFederationDecider decider = mock(SQLFederationDecider.class);
         Map<ShardingSphereRule, SQLFederationDecider> deciders = Collections.singletonMap(rule, decider);
         ShardingSphereMetaData metaData = createMetaData(provider, new SQLFederationRuleConfiguration(false, cacheOption, null), databaseRules, true);
-        try (
-                MockedStatic<OrderedSPILoader> loader = mockStatic(OrderedSPILoader.class);
-                SQLFederationEngine engine = new SQLFederationEngine("foo_db", "foo_schema", metaData, mock(), mock())) {
+        try (MockedStatic<OrderedSPILoader> loader = mockStatic(OrderedSPILoader.class); SQLFederationEngine engine = new SQLFederationEngine("foo_db", "foo_schema", metaData, mock(), mock())) {
             loader.when(() -> OrderedSPILoader.getServices(SQLFederationDecider.class, databaseRules)).thenReturn(deciders);
             assertFalse(engine.decide(queryContext, mock(RuleMetaData.class)));
             verify(decider).decide(any(), any(), any(), any(), eq(rule), any());
@@ -179,9 +177,7 @@ class SQLFederationEngineTest {
         deciders.put(firstRule, firstDecider);
         deciders.put(secondRule, secondDecider);
         ShardingSphereMetaData metaData = createMetaData(provider, new SQLFederationRuleConfiguration(false, cacheOption, null), databaseRules, true);
-        try (
-                MockedStatic<OrderedSPILoader> loader = mockStatic(OrderedSPILoader.class);
-                SQLFederationEngine engine = new SQLFederationEngine("foo_db", "foo_schema", metaData, mock(), mock())) {
+        try (MockedStatic<OrderedSPILoader> loader = mockStatic(OrderedSPILoader.class); SQLFederationEngine engine = new SQLFederationEngine("foo_db", "foo_schema", metaData, mock(), mock())) {
             loader.when(() -> OrderedSPILoader.getServices(SQLFederationDecider.class, databaseRules)).thenReturn(deciders);
             assertTrue(engine.decide(queryContext, mock(RuleMetaData.class)));
             verify(firstDecider).decide(any(), any(), any(), any(), eq(firstRule), any());

@@ -126,6 +126,12 @@ class DistSQLQueryProxyBackendHandlerTest {
         assertDoesNotThrow(() -> new DistSQLQueryProxyBackendHandler(createSqlStatement(), mock(), mock(ConnectionSession.class, RETURNS_DEEP_STUBS), contextManager).execute());
     }
     
+    private Collection<ShardingSphereTable> createTables() {
+        Collection<ShardingSphereColumn> columns = Collections.singletonList(new ShardingSphereColumn("order_id", 0, false, false, false, true, false, false));
+        Collection<ShardingSphereIndex> indexes = Collections.singletonList(new ShardingSphereIndex("primary", Collections.emptyList(), false));
+        return Collections.singleton(new ShardingSphereTable("t_order", columns, indexes, Collections.emptyList()));
+    }
+    
     @Test
     void assertExecutePreviewWithQualifiedTableAndNoDatabase() throws SQLException {
         DatabaseType mysqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
@@ -161,12 +167,6 @@ class DistSQLQueryProxyBackendHandlerTest {
             assertFalse(connectionContext.getCurrentDatabaseName().isPresent());
             assertFalse(handler.next());
         }
-    }
-    
-    private Collection<ShardingSphereTable> createTables() {
-        Collection<ShardingSphereColumn> columns = Collections.singletonList(new ShardingSphereColumn("order_id", 0, false, false, false, true, false, false));
-        Collection<ShardingSphereIndex> indexes = Collections.singletonList(new ShardingSphereIndex("primary", Collections.emptyList(), false));
-        return Collections.singleton(new ShardingSphereTable("t_order", columns, indexes, Collections.emptyList()));
     }
     
     private ShowTableMetaDataStatement createSqlStatement() {

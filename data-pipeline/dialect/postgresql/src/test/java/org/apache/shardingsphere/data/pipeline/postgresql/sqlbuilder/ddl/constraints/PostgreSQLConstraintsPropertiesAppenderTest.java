@@ -92,46 +92,6 @@ class PostgreSQLConstraintsPropertiesAppenderTest {
         assertThat(exclusionConstraint.get("include"), is(Collections.singletonList("excl_inc")));
     }
     
-    @Test
-    void assertAppendWithoutIncludeWhenVersionLowerThan11() {
-        PostgreSQLDDLTemplateExecutor templateExecutor = mock(PostgreSQLDDLTemplateExecutor.class);
-        when(templateExecutor.getMajorVersion()).thenReturn(10);
-        when(templateExecutor.executeByTemplate(anyMap(), anyString())).thenAnswer(invocation -> mockExecuteByTemplateWithoutInclude(invocation.getArgument(1)));
-        Map<String, Object> context = createContext(false);
-        createAppender(templateExecutor).append(context);
-        Collection<Map<String, Object>> primaryKeys = (Collection<Map<String, Object>>) context.get("primary_key");
-        assertThat(primaryKeys.size(), is(1));
-        assertThat(primaryKeys.iterator().next().get("include"), is(Collections.emptyList()));
-        Collection<Map<String, Object>> uniqueConstraints = (Collection<Map<String, Object>>) context.get("unique_constraint");
-        assertThat(uniqueConstraints.size(), is(1));
-        Collection<Map<String, Object>> exclusionConstraints = (Collection<Map<String, Object>>) context.get("exclude_constraint");
-        assertThat(exclusionConstraints.size(), is(1));
-        assertThat(exclusionConstraints.iterator().next().get("include"), is(Collections.emptyList()));
-    }
-    
-    private Map<String, Object> createParentTable() {
-        Map<String, Object> result = new HashMap<>(2, 1F);
-        result.put("schema", "remote_schema");
-        result.put("table", "remote_table");
-        return result;
-    }
-    
-    private Map<String, Object> createContext(final boolean relispartition) {
-        Map<String, Object> result = new HashMap<>(4, 1F);
-        result.put("did", 2L);
-        result.put("tid", 1L);
-        result.put("cid", 3L);
-        result.put("relispartition", relispartition);
-        return result;
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    private PostgreSQLConstraintsPropertiesAppender createAppender(final PostgreSQLDDLTemplateExecutor templateExecutor) {
-        PostgreSQLConstraintsPropertiesAppender result = new PostgreSQLConstraintsPropertiesAppender(mock(Connection.class), 0, 0);
-        Plugins.getMemberAccessor().set(PostgreSQLConstraintsPropertiesAppender.class.getDeclaredField("templateExecutor"), result, templateExecutor);
-        return result;
-    }
-    
     private Collection<Map<String, Object>> mockExecuteByTemplateFullCoverage(final Map<String, Object> params, final String path) {
         switch (path) {
             case "component/index_constraint/%s/properties.ftl":
@@ -178,6 +138,69 @@ class PostgreSQLConstraintsPropertiesAppenderTest {
         remained.put("col_count", 1);
         remained.put("conislocal", false);
         return Arrays.asList(filtered, remained);
+    }
+    
+    private Map<String, Object> createParentTable() {
+        Map<String, Object> result = new HashMap<>(2, 1F);
+        result.put("schema", "remote_schema");
+        result.put("table", "remote_table");
+        return result;
+    }
+    
+    @Test
+    void assertAppendWithoutIncludeWhenVersionLowerThan11() {
+        PostgreSQLDDLTemplateExecutor templateExecutor = mock(PostgreSQLDDLTemplateExecutor.class);
+        when(templateExecutor.getMajorVersion()).thenReturn(10);
+        when(templateExecutor.executeByTemplate(anyMap(), anyString())).thenAnswer(invocation -> mockExecuteByTemplateWithoutInclude(invocation.getArgument(1)));
+        Map<String, Object> context = createContext(false);
+        createAppender(templateExecutor).append(context);
+        Collection<Map<String, Object>> primaryKeys = (Collection<Map<String, Object>>) context.get("primary_key");
+        assertThat(primaryKeys.size(), is(1));
+        assertThat(primaryKeys.iterator().next().get("include"), is(Collections.emptyList()));
+        Collection<Map<String, Object>> uniqueConstraints = (Collection<Map<String, Object>>) context.get("unique_constraint");
+        assertThat(uniqueConstraints.size(), is(1));
+        Collection<Map<String, Object>> exclusionConstraints = (Collection<Map<String, Object>>) context.get("exclude_constraint");
+        assertThat(exclusionConstraints.size(), is(1));
+        assertThat(exclusionConstraints.iterator().next().get("include"), is(Collections.emptyList()));
+    }
+    
+    private Collection<Map<String, Object>> mockExecuteByTemplateWithoutInclude(final String path) {
+        switch (path) {
+            case "component/index_constraint/%s/properties.ftl":
+                return createSingleConstraintProps();
+            case "component/index_constraint/%s/get_costraint_cols.ftl":
+                return Collections.singletonList(Collections.singletonMap("column", "\"only_col\""));
+            case "component/exclusion_constraint/%s/properties.ftl":
+                return Collections.singletonList(createExclusionConstraintProps());
+            case "component/exclusion_constraint/%s/get_constraint_cols.ftl":
+                return Collections.singletonList(createSimpleExclusionColumn());
+            default:
+                return Collections.emptyList();
+        }
+    }
+    
+    private Collection<Map<String, Object>> createSingleConstraintProps() {
+        Map<String, Object> remained = new HashMap<>(3, 1F);
+        remained.put("oid", 5L);
+        remained.put("col_count", 1);
+        remained.put("conislocal", false);
+        return Collections.singletonList(remained);
+    }
+    
+    private Map<String, Object> createContext(final boolean relispartition) {
+        Map<String, Object> result = new HashMap<>(4, 1F);
+        result.put("did", 2L);
+        result.put("tid", 1L);
+        result.put("cid", 3L);
+        result.put("relispartition", relispartition);
+        return result;
+    }
+    
+    @SneakyThrows(ReflectiveOperationException.class)
+    private PostgreSQLConstraintsPropertiesAppender createAppender(final PostgreSQLDDLTemplateExecutor templateExecutor) {
+        PostgreSQLConstraintsPropertiesAppender result = new PostgreSQLConstraintsPropertiesAppender(mock(Connection.class), 0, 0);
+        Plugins.getMemberAccessor().set(PostgreSQLConstraintsPropertiesAppender.class.getDeclaredField("templateExecutor"), result, templateExecutor);
+        return result;
     }
     
     private Map<String, Object> createExclusionConstraintProps() {
@@ -267,29 +290,6 @@ class PostgreSQLConstraintsPropertiesAppenderTest {
             column.put("column", "another_col");
         }
         return Collections.singletonList(column);
-    }
-    
-    private Collection<Map<String, Object>> mockExecuteByTemplateWithoutInclude(final String path) {
-        switch (path) {
-            case "component/index_constraint/%s/properties.ftl":
-                return createSingleConstraintProps();
-            case "component/index_constraint/%s/get_costraint_cols.ftl":
-                return Collections.singletonList(Collections.singletonMap("column", "\"only_col\""));
-            case "component/exclusion_constraint/%s/properties.ftl":
-                return Collections.singletonList(createExclusionConstraintProps());
-            case "component/exclusion_constraint/%s/get_constraint_cols.ftl":
-                return Collections.singletonList(createSimpleExclusionColumn());
-            default:
-                return Collections.emptyList();
-        }
-    }
-    
-    private Collection<Map<String, Object>> createSingleConstraintProps() {
-        Map<String, Object> remained = new HashMap<>(3, 1F);
-        remained.put("oid", 5L);
-        remained.put("col_count", 1);
-        remained.put("conislocal", false);
-        return Collections.singletonList(remained);
     }
     
     private Map<String, Object> createSimpleExclusionColumn() {

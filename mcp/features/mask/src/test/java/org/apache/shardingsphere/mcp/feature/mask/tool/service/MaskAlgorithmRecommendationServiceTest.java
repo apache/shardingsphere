@@ -60,13 +60,10 @@ class MaskAlgorithmRecommendationServiceTest {
     void assertRecommendMaskAlgorithmsWithBuiltInDefault() {
         WorkflowRequest request = new WorkflowRequest();
         List<WorkflowIssue> issues = new LinkedList<>();
-        List<AlgorithmCandidate> actual = service.recommendMaskAlgorithms(request, List.of(
-                Map.of("type", "MASK_FROM_X_TO_Y"),
-                Map.of("type", "KEEP_FIRST_N_LAST_M")), issues);
+        List<AlgorithmCandidate> actual = service.recommendMaskAlgorithms(request, List.of(Map.of("type", "MASK_FROM_X_TO_Y"), Map.of("type", "KEEP_FIRST_N_LAST_M")), issues);
         assertThat(actual.size(), is(1));
         assertThat(actual.get(0).getAlgorithmType(), is("KEEP_FIRST_N_LAST_M"));
-        assertThat(actual.get(0).getRecommendationReason(), is(
-                "Selected from algorithms reported by the current Proxy using the built-in mask default."));
+        assertThat(actual.get(0).getRecommendationReason(), is("Selected from algorithms reported by the current Proxy using the built-in mask default."));
     }
     
     @Test

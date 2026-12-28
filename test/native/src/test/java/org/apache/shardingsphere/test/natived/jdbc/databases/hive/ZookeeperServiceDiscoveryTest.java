@@ -59,10 +59,7 @@ class ZookeeperServiceDiscoveryTest {
     
     @Container
     @AutoClose
-    private final GenericContainer<?> zookeeperContainer = new GenericContainer<>("zookeeper:3.9.4-jre-17")
-            .withNetwork(network)
-            .withNetworkAliases("foo")
-            .withExposedPorts(2181);
+    private final GenericContainer<?> zookeeperContainer = new GenericContainer<>("zookeeper:3.9.4-jre-17").withNetwork(network).withNetworkAliases("foo").withExposedPorts(2181);
     
     private final String systemPropKeyPrefix = "fixture.test-native.yaml.database.hive.zsd.";
     
@@ -135,15 +132,6 @@ class ZookeeperServiceDiscoveryTest {
         }
     }
     
-    private void initEnvironment() throws SQLException {
-        testShardingService.getOrderRepository().createIcebergTableInHiveServer2();
-        testShardingService.getOrderItemRepository().createIcebergTableInHiveServer2();
-        testShardingService.getAddressRepository().createIcebergTableInHiveServer2();
-        testShardingService.getOrderRepository().truncateTable();
-        testShardingService.getOrderItemRepository().truncateTable();
-        testShardingService.getAddressRepository().truncateTable();
-    }
-    
     private DataSource createLogicDataSource(final Integer hiveServer2Port) throws SQLException {
         initRealDatabase(hiveServer2Port);
         HikariConfig config = new HikariConfig();
@@ -155,11 +143,19 @@ class ZookeeperServiceDiscoveryTest {
         return new HikariDataSource(config);
     }
     
+    private void initEnvironment() throws SQLException {
+        testShardingService.getOrderRepository().createIcebergTableInHiveServer2();
+        testShardingService.getOrderItemRepository().createIcebergTableInHiveServer2();
+        testShardingService.getAddressRepository().createIcebergTableInHiveServer2();
+        testShardingService.getOrderRepository().truncateTable();
+        testShardingService.getOrderItemRepository().truncateTable();
+        testShardingService.getAddressRepository().truncateTable();
+    }
+    
     private void initRealDatabase(final int hiveServer2Port) throws SQLException {
         String connectString = zookeeperContainer.getHost() + ":" + zookeeperContainer.getMappedPort(2181);
         Awaitility.await().atMost(Duration.ofMinutes(2L)).ignoreExceptions().until(() -> {
-            try (
-                    CuratorFramework client = CuratorFrameworkFactory.builder().connectString(connectString).retryPolicy(new ExponentialBackoffRetry(1000, 3)).build()) {
+            try (CuratorFramework client = CuratorFrameworkFactory.builder().connectString(connectString).retryPolicy(new ExponentialBackoffRetry(1000, 3)).build()) {
                 client.start();
                 List<String> children = client.getChildren().forPath("/hiveserver2");
                 assertThat(children.size(), is(1));
@@ -170,9 +166,7 @@ class ZookeeperServiceDiscoveryTest {
             DriverManager.getConnection(jdbcUrlPrefix + jdbcUrlSuffix).close();
             return true;
         });
-        try (
-                Connection connection = DriverManager.getConnection(jdbcUrlPrefix + jdbcUrlSuffix);
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection(jdbcUrlPrefix + jdbcUrlSuffix); Statement statement = connection.createStatement()) {
             statement.execute("CREATE DATABASE demo_ds_0");
             statement.execute("CREATE DATABASE demo_ds_1");
             statement.execute("CREATE DATABASE demo_ds_2");

@@ -49,8 +49,7 @@ public final class TableRuleAssert {
             assertNull(actual, assertContext.getText("Actual table rule should not exist."));
         } else {
             assertNotNull(actual, assertContext.getText("Actual table rule should exist."));
-            assertThat(assertContext.getText(String.format("`%s`'s table rule segment assertion error: ", actual.getClass().getSimpleName())),
-                    actual.getLogicTable(), is(expected.getName()));
+            assertThat(assertContext.getText(String.format("`%s`'s table rule segment assertion error: ", actual.getClass().getSimpleName())), actual.getLogicTable(), is(expected.getName()));
             assertThat(assertContext.getText(String.format("`%s`'s table rule segment assertion error: ", actual.getClass().getSimpleName())),
                     actual.getDataSourceNodes(), is(expected.getDataNodes()));
             assertShardingStrategy(assertContext, actual.getTableStrategySegment(), expected.getTableStrategy());
@@ -59,8 +58,7 @@ public final class TableRuleAssert {
                 KeyGenerateStrategyAssert.assertIs(assertContext, actual.getKeyGenerateStrategySegment(), expected.getKeyGenerateStrategyColumn(), expected.getKeyGeneratorName(),
                         expected.getKeyGenerateStrategy());
             } else if (null != actual.getKeyGenerateStrategySegment()) {
-                assertThat(assertContext.getText("Key generate column assertion error: "),
-                        actual.getKeyGenerateStrategySegment().getKeyGenerateColumn(), is(expected.getKeyGenerateStrategyColumn()));
+                assertThat(assertContext.getText("Key generate column assertion error: "), actual.getKeyGenerateStrategySegment().getKeyGenerateColumn(), is(expected.getKeyGenerateStrategyColumn()));
             }
             AuditStrategyAssert.assertIs(assertContext, actual.getAuditStrategySegment(), expected.getAuditStrategy());
         }

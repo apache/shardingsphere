@@ -18,7 +18,7 @@
 package org.apache.shardingsphere.data.pipeline.core.metadata.generator;
 
 import com.google.common.base.Strings;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.data.pipeline.core.sqlbuilder.segment.PipelineSQLSegmentBuilder;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
@@ -58,7 +58,7 @@ import java.util.stream.Collectors;
 /**
  * Pipeline DDL decorator.
  */
-@AllArgsConstructor
+@RequiredArgsConstructor
 public final class PipelineDDLDecorator {
     
     private static final String SET_SEARCH_PATH_PREFIX = "set search_path";
@@ -151,8 +151,10 @@ public final class PipelineDDLDecorator {
                     : Collections.emptyList();
         }
         Collection<ShardingSphereSchema> matchedSchemas = database.getAllSchemas().stream().filter(each -> each.containsTable(targetTableName)).collect(Collectors.toList());
-        return 1 == matchedSchemas.size() ? matchedSchemas.iterator().next().getTable(targetTableName).getAllIndexes().stream()
-                .map(each -> each.getName()).collect(Collectors.toList()) : Collections.emptyList();
+        return 1 == matchedSchemas.size()
+                ? matchedSchemas.iterator().next().getTable(targetTableName).getAllIndexes().stream()
+                        .map(each -> each.getName()).collect(Collectors.toList())
+                : Collections.emptyList();
     }
     
     private void appendFromTable(final Map<SQLSegment, String> replaceMap, final String schemaName, final String targetTableName, final SQLStatementContext sqlStatementContext) {
@@ -167,7 +169,7 @@ public final class PipelineDDLDecorator {
                 continue;
             }
             if (!Strings.isNullOrEmpty(schemaName)) {
-                each.getOwner().ifPresent(owner -> replaceMap.put(owner, sqlSegmentBuilder.getEscapedActualIdentifier(schemaName)));
+                each.getOwner().ifPresent(optional -> replaceMap.put(optional, sqlSegmentBuilder.getEscapedActualIdentifier(schemaName)));
             }
             if (!targetTableName.equals(each.getTableName().getIdentifier().getValue())) {
                 replaceMap.put(each.getTableName(), targetTableName);
@@ -251,8 +253,7 @@ public final class PipelineDDLDecorator {
     
     private String replaceTableNameWithPrefix(final String sql, final String schemaName, final SQLParserEngine parserEngine) {
         SQLStatement sqlStatement = parserEngine.parse(sql, true);
-        if (sqlStatement instanceof CreateTableStatement || sqlStatement instanceof CreateIndexStatement
-                || sqlStatement instanceof AlterTableStatement || sqlStatement instanceof CommentStatement) {
+        if (sqlStatement instanceof CreateTableStatement || sqlStatement instanceof CreateIndexStatement || sqlStatement instanceof AlterTableStatement || sqlStatement instanceof CommentStatement) {
             TableExtractor tableExtractor = new TableExtractor();
             tableExtractor.extractTablesFromSQLStatement(sqlStatement);
             Optional<SimpleTableSegment> simpleTableSegment = tableExtractor.getTableContext().stream().filter(SimpleTableSegment.class::isInstance).map(SimpleTableSegment.class::cast).findFirst();

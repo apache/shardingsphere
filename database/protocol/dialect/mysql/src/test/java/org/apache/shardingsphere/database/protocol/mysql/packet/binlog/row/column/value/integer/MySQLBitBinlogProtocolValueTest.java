@@ -64,11 +64,7 @@ class MySQLBitBinlogProtocolValueTest {
         
         @Override
         public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
-            return Stream.of(
-                    Arguments.of(1, 1, 1L),
-                    Arguments.of(516, 3, 1L),
-                    Arguments.of(1280, 5, 1L),
-                    Arguments.of(2048, 8, -1L));
+            return Stream.of(Arguments.of(1, 1, 1L), Arguments.of(516, 3, 1L), Arguments.of(1280, 5, 1L), Arguments.of(2048, 8, -1L));
         }
     }
 }

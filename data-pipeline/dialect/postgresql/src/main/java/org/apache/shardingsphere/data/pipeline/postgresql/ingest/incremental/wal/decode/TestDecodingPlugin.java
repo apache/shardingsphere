@@ -50,17 +50,20 @@ public final class TestDecodingPlugin implements DecodingPlugin {
     
     @Override
     public AbstractWALEvent decode(final ByteBuffer data, final BaseLogSequenceNumber logSequenceNumber) {
-        AbstractWALEvent result;
-        String type = readEventType(data);
-        if (type.startsWith("BEGIN")) {
-            result = new BeginTXEvent(Long.parseLong(readNextSegment(data)), null);
-        } else if (type.startsWith("COMMIT")) {
-            result = new CommitTXEvent(Long.parseLong(readNextSegment(data)), null);
-        } else {
-            result = "table".equals(type) ? readTableEvent(data) : new PlaceholderEvent();
-        }
+        AbstractWALEvent result = readEvent(data);
         result.setLogSequenceNumber(logSequenceNumber);
         return result;
+    }
+    
+    private AbstractWALEvent readEvent(final ByteBuffer data) {
+        String type = readEventType(data);
+        if (type.startsWith("BEGIN")) {
+            return new BeginTXEvent(Long.parseLong(readNextSegment(data)), null);
+        }
+        if (type.startsWith("COMMIT")) {
+            return new CommitTXEvent(Long.parseLong(readNextSegment(data)), null);
+        }
+        return "table".equals(type) ? readTableEvent(data) : new PlaceholderEvent();
     }
     
     private String readEventType(final ByteBuffer data) {
@@ -74,7 +77,7 @@ public final class TestDecodingPlugin implements DecodingPlugin {
         try {
             type = PipelineSQLOperationType.valueOf(rowEventType);
         } catch (final IllegalArgumentException ex) {
-            throw new IngestException("Unknown rowEventType: " + rowEventType);
+            throw new IngestException(new StringBuilder("Unknown rowEventType: ").append(rowEventType).toString());
         }
         AbstractRowEvent result;
         switch (type) {
@@ -88,12 +91,21 @@ public final class TestDecodingPlugin implements DecodingPlugin {
                 result = readDeleteRowEvent(data);
                 break;
             default:
-                throw new IngestException("Unknown rowEventType: " + rowEventType);
+                throw new IngestException(new StringBuilder("Unknown rowEventType: ").append(rowEventType).toString());
         }
         String[] tableMetaData = tableName.split("\\.");
         result.setSchemaName(tableMetaData[0]);
         result.setTableName(tableMetaData[1].substring(0, tableMetaData[1].length() - 1));
         return result;
+    }
+    
+    private String readTableName(final ByteBuffer data) {
+        return readNextSegment(data);
+    }
+    
+    private String readRowEventType(final ByteBuffer data) {
+        String result = readNextSegment(data);
+        return result.substring(0, result.length() - 1);
     }
     
     private AbstractRowEvent readWriteRowEvent(final ByteBuffer data) {
@@ -124,15 +136,6 @@ public final class TestDecodingPlugin implements DecodingPlugin {
         }
         result.setPrimaryKeys(afterColumns);
         return result;
-    }
-    
-    private String readTableName(final ByteBuffer data) {
-        return readNextSegment(data);
-    }
-    
-    private String readRowEventType(final ByteBuffer data) {
-        String result = readNextSegment(data);
-        return result.substring(0, result.length() - 1);
     }
     
     private Object readColumn(final ByteBuffer data) {

@@ -78,8 +78,7 @@ class MCPJdbcTransactionStatementExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertExecuteCases")
-    void assertExecute(final String name, final String sql, final SupportedMCPStatement statementClass, final String expectedStatementType,
-                       final String savepointName) throws SQLException {
+    void assertExecute(final String name, final String sql, final SupportedMCPStatement statementClass, final String expectedStatementType, final String savepointName) throws SQLException {
         Connection connection = mock(Connection.class);
         Savepoint savepoint = mock(Savepoint.class);
         RuntimeDatabaseConfiguration runtimeDatabaseConfig = mock(RuntimeDatabaseConfiguration.class);
@@ -97,6 +96,19 @@ class MCPJdbcTransactionStatementExecutorTest {
         assertThat(actual.getAppliedTimeoutMs(), is(0));
         assertThat(actual.getNormalizedSql(), is(sql));
         assertDatabaseExecution(sql, sessionManager, runtimeDatabaseConfig, connection, savepoint);
+    }
+    
+    private void prepareTransactionState(final String sql, final MCPSessionManager sessionManager, final Connection connection, final Savepoint savepoint) throws SQLException {
+        if ("BEGIN".equals(sql) || "START TRANSACTION".equals(sql)) {
+            return;
+        }
+        sessionManager.getTransactionResourceManager().beginTransaction("session-1", "logic_db");
+        if (sql.startsWith("SAVEPOINT") || sql.startsWith("ROLLBACK TO SAVEPOINT") || sql.startsWith("RELEASE SAVEPOINT")) {
+            when(connection.setSavepoint("SP_1")).thenReturn(savepoint);
+        }
+        if (sql.startsWith("ROLLBACK TO SAVEPOINT") || sql.startsWith("RELEASE SAVEPOINT")) {
+            sessionManager.getTransactionResourceManager().createSavepoint("session-1", "sp_1");
+        }
     }
     
     static Stream<Arguments> assertExecuteCases() {
@@ -119,6 +131,10 @@ class MCPJdbcTransactionStatementExecutorTest {
                 () -> executor.execute("session-1", "warehouse", createCapabilityWithoutSavepoint(),
                         new ClassificationResult(SupportedMCPStatement.SAVEPOINT, "SAVEPOINT", "SAVEPOINT sp_1", "sp_1", List.of(), false)));
         assertThat(actual.getMessage(), is("Savepoint is not supported."));
+    }
+    
+    private MCPDatabaseCapability createCapabilityWithoutSavepoint() {
+        return createCapability(TransactionCapability.LOCAL);
     }
     
     @Test
@@ -174,23 +190,6 @@ class MCPJdbcTransactionStatementExecutorTest {
         when(result.supportsTransactionControl()).thenReturn(TransactionCapability.NONE != transactionCapability);
         when(result.supportsSavepoint()).thenReturn(TransactionCapability.LOCAL_WITH_SAVEPOINT == transactionCapability);
         return result;
-    }
-    
-    private MCPDatabaseCapability createCapabilityWithoutSavepoint() {
-        return createCapability(TransactionCapability.LOCAL);
-    }
-    
-    private void prepareTransactionState(final String sql, final MCPSessionManager sessionManager, final Connection connection, final Savepoint savepoint) throws SQLException {
-        if ("BEGIN".equals(sql) || "START TRANSACTION".equals(sql)) {
-            return;
-        }
-        sessionManager.getTransactionResourceManager().beginTransaction("session-1", "logic_db");
-        if (sql.startsWith("SAVEPOINT") || sql.startsWith("ROLLBACK TO SAVEPOINT") || sql.startsWith("RELEASE SAVEPOINT")) {
-            when(connection.setSavepoint("SP_1")).thenReturn(savepoint);
-        }
-        if (sql.startsWith("ROLLBACK TO SAVEPOINT") || sql.startsWith("RELEASE SAVEPOINT")) {
-            sessionManager.getTransactionResourceManager().createSavepoint("session-1", "sp_1");
-        }
     }
     
     private void assertDatabaseExecution(final String sql, final MCPSessionManager sessionManager, final RuntimeDatabaseConfiguration runtimeDatabaseConfig,

@@ -65,8 +65,7 @@ class WorkflowApplyResponseBuilderTest {
     
     @Test
     void assertBuildManualResponse() {
-        Map<String, Object> manualArtifactPackage = Map.of(
-                WorkflowArtifactPayloadUtils.PAYLOAD_KEY_DISTSQL_ARTIFACTS, List.of(Map.of("sql", "CREATE ENCRYPT RULE orders")));
+        Map<String, Object> manualArtifactPackage = Map.of(WorkflowArtifactPayloadUtils.PAYLOAD_KEY_DISTSQL_ARTIFACTS, List.of(Map.of("sql", "CREATE ENCRYPT RULE orders")));
         Map<String, Object> actual = new WorkflowApplyResponseBuilder().build(createSnapshot("encrypt.rule"), WorkflowLifecycle.STATUS_AWAITING_MANUAL_EXECUTION, "manual-only",
                 List.of(), List.of(), manualArtifactPackage);
         assertThat(actual.get("response_mode"), is("manual_only"));

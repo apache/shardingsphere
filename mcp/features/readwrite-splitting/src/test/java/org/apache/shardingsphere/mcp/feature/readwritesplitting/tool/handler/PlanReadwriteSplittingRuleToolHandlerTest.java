@@ -72,26 +72,8 @@ class PlanReadwriteSplittingRuleToolHandlerTest {
     
     @Test
     void assertHandleWithTopLevelLoadBalancerProperties() {
-        ReadwriteSplittingRuleWorkflowRequest actual = handle(Map.of("database", "logic_db",
-                "load_balancer_properties", Map.of("read_ds_0", "2")));
+        ReadwriteSplittingRuleWorkflowRequest actual = handle(Map.of("database", "logic_db", "load_balancer_properties", Map.of("read_ds_0", "2")));
         assertThat(actual.getLoadBalancerProperties(), is(Map.of("read_ds_0", "2")));
-    }
-    
-    @Test
-    void assertHandleWithArtifacts() {
-        try (
-                MockedConstruction<ReadwriteSplittingRuleWorkflowPlanningService> ignored = mockConstruction(
-                        ReadwriteSplittingRuleWorkflowPlanningService.class, (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot()))) {
-            MCPSuccessPayload actual = new PlanReadwriteSplittingRuleToolHandler().handle(
-                    createWorkflowContextFixture().requestContext, Map.of("database", "logic_db", "rule", "readwrite_ds"));
-            Map<String, Object> actualPayload = actual.toPayload();
-            assertTrue(String.valueOf(((Map<?, ?>) ((List<?>) actualPayload.get("distsql_artifacts")).getFirst()).get("sql")).contains("CREATE READWRITE_SPLITTING RULE"));
-            List<?> actualResourcesToRead = (List<?>) actualPayload.get("resources_to_read");
-            assertTrue(extractResourceUris(actualResourcesToRead).contains("shardingsphere://features/readwrite-splitting/databases/logic_db/rules"));
-            assertThat(findResourceKind(actualResourcesToRead, "shardingsphere://features/readwrite-splitting/databases/logic_db/rules"), is("rule"));
-            assertThat(findResourceKind(actualResourcesToRead, "shardingsphere://features/readwrite-splitting/load-balance-algorithm-plugins"), is("algorithm"));
-            assertThat(((Map<?, ?>) actualPayload.get("proxy_topology_hint")).get("expected_runtime_view"), is("proxy_rule_distsql"));
-        }
     }
     
     private ReadwriteSplittingRuleWorkflowRequest handle(final Map<String, Object> arguments) {
@@ -103,6 +85,22 @@ class PlanReadwriteSplittingRuleToolHandlerTest {
             ArgumentCaptor<ReadwriteSplittingRuleWorkflowRequest> requestCaptor = ArgumentCaptor.forClass(ReadwriteSplittingRuleWorkflowRequest.class);
             verify(mocked.constructed().getFirst()).plan(eq(fixture.workflowSessionContext), eq(fixture.queryFacade), requestCaptor.capture());
             return requestCaptor.getValue();
+        }
+    }
+    
+    @Test
+    void assertHandleWithArtifacts() {
+        try (
+                MockedConstruction<ReadwriteSplittingRuleWorkflowPlanningService> ignored = mockConstruction(
+                        ReadwriteSplittingRuleWorkflowPlanningService.class, (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot()))) {
+            MCPSuccessPayload actual = new PlanReadwriteSplittingRuleToolHandler().handle(createWorkflowContextFixture().requestContext, Map.of("database", "logic_db", "rule", "readwrite_ds"));
+            Map<String, Object> actualPayload = actual.toPayload();
+            assertTrue(String.valueOf(((Map<?, ?>) ((List<?>) actualPayload.get("distsql_artifacts")).getFirst()).get("sql")).contains("CREATE READWRITE_SPLITTING RULE"));
+            List<?> actualResourcesToRead = (List<?>) actualPayload.get("resources_to_read");
+            assertTrue(extractResourceUris(actualResourcesToRead).contains("shardingsphere://features/readwrite-splitting/databases/logic_db/rules"));
+            assertThat(findResourceKind(actualResourcesToRead, "shardingsphere://features/readwrite-splitting/databases/logic_db/rules"), is("rule"));
+            assertThat(findResourceKind(actualResourcesToRead, "shardingsphere://features/readwrite-splitting/load-balance-algorithm-plugins"), is("algorithm"));
+            assertThat(((Map<?, ?>) actualPayload.get("proxy_topology_hint")).get("expected_runtime_view"), is("proxy_rule_distsql"));
         }
     }
     
@@ -149,7 +147,6 @@ class PlanReadwriteSplittingRuleToolHandlerTest {
         return new WorkflowContextFixture(result, workflowSessionContext, queryFacade);
     }
     
-    private record WorkflowContextFixture(MCPFeatureRequestContext requestContext, WorkflowSessionContext workflowSessionContext,
-                                          MCPFeatureQueryFacade queryFacade) {
+    private record WorkflowContextFixture(MCPFeatureRequestContext requestContext, WorkflowSessionContext workflowSessionContext, MCPFeatureQueryFacade queryFacade) {
     }
 }

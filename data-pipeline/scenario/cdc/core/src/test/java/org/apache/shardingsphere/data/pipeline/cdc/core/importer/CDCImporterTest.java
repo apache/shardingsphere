@@ -210,11 +210,7 @@ class CDCImporterTest {
     private List<List<Record>> captureAckRecords(final PipelineChannel channel, final int expectedTimes) {
         ArgumentCaptor<List> captor = ArgumentCaptor.forClass(List.class);
         verify(channel, times(expectedTimes)).ack(captor.capture());
-        return captor.getAllValues().stream().map(each -> {
-            @SuppressWarnings("unchecked")
-            List<Record> records = (List<Record>) each;
-            return records;
-        }).collect(Collectors.toList());
+        return captor.getAllValues().stream().map(each -> (List<Record>) each).collect(Collectors.toList());
     }
     
     private List<Integer> captureProgressCounts(final PipelineJobProgressListener listener, final int expectedTimes) {

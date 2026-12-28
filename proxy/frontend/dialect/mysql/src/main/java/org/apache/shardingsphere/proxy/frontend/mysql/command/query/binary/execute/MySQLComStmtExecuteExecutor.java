@@ -104,6 +104,15 @@ public final class MySQLComStmtExecuteExecutor implements QueryCommandExecutor {
         return responseHeader instanceof QueryResponseHeader ? processQuery((QueryResponseHeader) responseHeader) : processUpdate((UpdateResponseHeader) responseHeader);
     }
     
+    private MySQLServerPreparedStatement updateAndGetPreparedStatement() {
+        MySQLServerPreparedStatement result = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(packet.getStatementId());
+        if (MySQLNewParametersBoundFlag.PARAMETER_TYPE_EXIST == packet.getNewParametersBoundFlag()) {
+            result.getParameterTypes().clear();
+            result.getParameterTypes().addAll(packet.getNewParameterTypes());
+        }
+        return result;
+    }
+    
     private List<Object> readParameters(final MySQLServerPreparedStatement preparedStatement, final Set<Integer> longDataIndexes) throws SQLException {
         return packet.readParameters(getParameterTypes(preparedStatement), longDataIndexes, preparedStatement.getParameterColumnTypes());
     }
@@ -138,15 +147,6 @@ public final class MySQLComStmtExecuteExecutor implements QueryCommandExecutor {
             }
         }
         return true;
-    }
-    
-    private MySQLServerPreparedStatement updateAndGetPreparedStatement() {
-        MySQLServerPreparedStatement result = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(packet.getStatementId());
-        if (MySQLNewParametersBoundFlag.PARAMETER_TYPE_EXIST == packet.getNewParametersBoundFlag()) {
-            result.getParameterTypes().clear();
-            result.getParameterTypes().addAll(packet.getNewParameterTypes());
-        }
-        return result;
     }
     
     @HighFrequencyInvocation

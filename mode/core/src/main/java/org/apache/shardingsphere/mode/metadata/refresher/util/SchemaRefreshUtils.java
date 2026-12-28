@@ -59,6 +59,10 @@ public final class SchemaRefreshUtils {
         return matchedSchemaName.orElseGet(() -> database.getIdentifierContext().normalizeProtocol(IdentifierScope.SCHEMA, schemaIdentifier));
     }
     
+    private static IdentifierValue getRawSchemaName(final ShardingSphereDatabase database, final SQLStatementContext sqlStatementContext) {
+        return sqlStatementContext.getTablesContext().getIdentifierSchemaName().orElseGet(() -> new IdentifierValue(database.getDefaultSchemaName()));
+    }
+    
     /**
      * Get actual schema names.
      *
@@ -75,10 +79,5 @@ public final class SchemaRefreshUtils {
             }
         }
         return result;
-    }
-    
-    private static IdentifierValue getRawSchemaName(final ShardingSphereDatabase database, final SQLStatementContext sqlStatementContext) {
-        return sqlStatementContext.getTablesContext().getIdentifierSchemaName()
-                .orElseGet(() -> new IdentifierValue(database.getDefaultSchemaName()));
     }
 }

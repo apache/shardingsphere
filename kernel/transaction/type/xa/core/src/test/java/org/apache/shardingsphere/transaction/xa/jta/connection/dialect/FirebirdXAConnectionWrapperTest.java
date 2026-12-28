@@ -59,15 +59,15 @@ class FirebirdXAConnectionWrapperTest {
         assertThat(actual.getXAResource(), sameInstance(expected));
     }
     
-    private XADataSource createXADataSource() {
-        DialectTransactionOption transactionOption = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getTransactionOption();
-        DataSource dataSource = DataSourceUtils.build(HikariDataSource.class, databaseType, "foo_ds");
-        return new DataSourceSwapper(databaseType, transactionOption.getXaDriverClassNames()).swap(dataSource);
-    }
-    
     private Connection mockConnection() throws SQLException {
         Connection result = mock(Connection.class);
         when(result.unwrap(FBConnection.class)).thenReturn(mock(FBConnection.class, RETURNS_DEEP_STUBS));
         return result;
+    }
+    
+    private XADataSource createXADataSource() {
+        DialectTransactionOption transactionOption = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getTransactionOption();
+        DataSource dataSource = DataSourceUtils.build(HikariDataSource.class, databaseType, "foo_ds");
+        return new DataSourceSwapper(databaseType, transactionOption.getXaDriverClassNames()).swap(dataSource);
     }
 }

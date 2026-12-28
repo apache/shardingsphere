@@ -158,9 +158,9 @@ class RuntimeDatabaseValidationServiceTest {
         when(getMetadataLoader().load(any(), any(RuntimeDatabaseConfiguration.class), any(RuntimeDatabaseProfile.class))).thenReturn(createMetadata("logic_db"));
         RuntimeDatabaseValidationResult actual = service.validate(new RuntimeDatabaseValidationRequest("logic_db"), ignored -> Optional.of(runtimeDatabaseConfig));
         assertThat(actual.getStatus(), is("ready"));
-        ArgumentCaptor<RuntimeDatabaseConfiguration> configurationCaptor = ArgumentCaptor.forClass(RuntimeDatabaseConfiguration.class);
-        verify(profileLoader).load(any(), configurationCaptor.capture());
-        assertThat(configurationCaptor.getValue(), is(runtimeDatabaseConfig));
+        ArgumentCaptor<RuntimeDatabaseConfiguration> configCaptor = ArgumentCaptor.forClass(RuntimeDatabaseConfiguration.class);
+        verify(profileLoader).load(any(), configCaptor.capture());
+        assertThat(configCaptor.getValue(), is(runtimeDatabaseConfig));
     }
     
     @Test
@@ -169,8 +169,7 @@ class RuntimeDatabaseValidationServiceTest {
         MCPJdbcDatabaseProfileLoader profileLoader = getProfileLoader();
         MCPJdbcMetadataLoader metadataLoader = getMetadataLoader();
         RuntimeDatabaseConfiguration runtimeDatabaseConfig = createRuntimeDatabaseConfiguration();
-        IdentifierCasePolicySet identifierCasePolicySet = new IdentifierCasePolicySet(
-                IdentifierCasePolicyFactory.newSensitivePolicySet().getPolicy(IdentifierScope.TABLE),
+        IdentifierCasePolicySet identifierCasePolicySet = new IdentifierCasePolicySet(IdentifierCasePolicyFactory.newSensitivePolicySet().getPolicy(IdentifierScope.TABLE),
                 Map.of(IdentifierScope.SCHEMA, IdentifierCasePolicyFactory.newInsensitivePolicySet().getPolicy(IdentifierScope.SCHEMA)));
         when(profileLoader.load(any(), any(RuntimeDatabaseConfiguration.class)))
                 .thenReturn(new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
@@ -204,8 +203,7 @@ class RuntimeDatabaseValidationServiceTest {
         Connection connection = mock(Connection.class);
         when(runtimeDatabaseConfig.openConnection("logic_db")).thenReturn(connection);
         when(connection.getCatalog()).thenReturn("Logic_DB");
-        IdentifierCasePolicySet identifierCasePolicySet = new IdentifierCasePolicySet(
-                IdentifierCasePolicyFactory.newInsensitivePolicySet().getPolicy(IdentifierScope.TABLE),
+        IdentifierCasePolicySet identifierCasePolicySet = new IdentifierCasePolicySet(IdentifierCasePolicyFactory.newInsensitivePolicySet().getPolicy(IdentifierScope.TABLE),
                 Map.of(IdentifierScope.SCHEMA, IdentifierCasePolicyFactory.newSensitivePolicySet().getPolicy(IdentifierScope.SCHEMA)));
         when(getProfileLoader().load(any(), any(RuntimeDatabaseConfiguration.class)))
                 .thenReturn(new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,

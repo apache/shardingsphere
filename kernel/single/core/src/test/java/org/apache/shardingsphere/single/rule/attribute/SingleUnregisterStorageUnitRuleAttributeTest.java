@@ -35,9 +35,6 @@ class SingleUnregisterStorageUnitRuleAttributeTest {
     }
     
     private static Stream<Arguments> ignoreUsageCheckArguments() {
-        return Stream.of(
-                Arguments.of("single tables ignored", true, false),
-                Arguments.of("broadcast tables ignored only", false, true),
-                Arguments.of("both disabled", false, false));
+        return Stream.of(Arguments.of("single tables ignored", true, false), Arguments.of("broadcast tables ignored only", false, true), Arguments.of("both disabled", false, false));
     }
 }

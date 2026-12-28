@@ -63,7 +63,7 @@ import static org.mockito.Mockito.withSettings;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class ShardingSphereMetaDataTest {
     
-    private final DatabaseType postgreSQLDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+    private final DatabaseType postgresqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
     
     private final DatabaseType oracleDatabaseType = TypedSPILoader.getService(DatabaseType.class, "Oracle");
     
@@ -83,10 +83,10 @@ class ShardingSphereMetaDataTest {
     @Test
     void assertAddDatabaseWithInsensitiveLookup() {
         ConfigurationProperties configProps = new ConfigurationProperties(new Properties());
-        ShardingSphereDatabase database = mockDatabase("foo_db", postgreSQLDatabaseType);
-        when(ShardingSphereDatabaseFactory.create("foo_db", postgreSQLDatabaseType, configProps)).thenReturn(database);
-        ShardingSphereMetaData metaData = createMetaData(postgreSQLDatabaseType);
-        metaData.addDatabase("foo_db", postgreSQLDatabaseType, configProps);
+        ShardingSphereDatabase database = mockDatabase("foo_db", postgresqlDatabaseType);
+        when(ShardingSphereDatabaseFactory.create("foo_db", postgresqlDatabaseType, configProps)).thenReturn(database);
+        ShardingSphereMetaData metaData = createMetaData(postgresqlDatabaseType);
+        metaData.addDatabase("foo_db", postgresqlDatabaseType, configProps);
         assertTrue(metaData.containsDatabase("FOO_DB"));
     }
     
@@ -112,7 +112,7 @@ class ShardingSphereMetaDataTest {
     
     @Test
     void assertDropDatabaseWithInsensitiveLookup() {
-        ShardingSphereMetaData metaData = createMetaData(postgreSQLDatabaseType, mockDatabase("foo_db", postgreSQLDatabaseType));
+        ShardingSphereMetaData metaData = createMetaData(postgresqlDatabaseType, mockDatabase("foo_db", postgresqlDatabaseType));
         metaData.dropDatabase("FOO_DB");
         assertFalse(metaData.containsDatabase("foo_db"));
     }
@@ -129,7 +129,7 @@ class ShardingSphereMetaDataTest {
     
     @Test
     void assertContainsDatabaseWithInsensitiveLookup() {
-        assertTrue(createMetaData(postgreSQLDatabaseType, mockDatabase("foo_db", postgreSQLDatabaseType)).containsDatabase("FOO_DB"));
+        assertTrue(createMetaData(postgresqlDatabaseType, mockDatabase("foo_db", postgresqlDatabaseType)).containsDatabase("FOO_DB"));
     }
     
     @Test
@@ -173,8 +173,8 @@ class ShardingSphereMetaDataTest {
     
     @Test
     void assertGetDatabaseWithInsensitiveLookup() {
-        ShardingSphereDatabase database = mockDatabase("foo_db", postgreSQLDatabaseType);
-        assertThat(createMetaData(postgreSQLDatabaseType, database).getDatabase("FOO_DB"), is(database));
+        ShardingSphereDatabase database = mockDatabase("foo_db", postgresqlDatabaseType);
+        assertThat(createMetaData(postgresqlDatabaseType, database).getDatabase("FOO_DB"), is(database));
     }
     
     @Test
@@ -201,15 +201,15 @@ class ShardingSphereMetaDataTest {
     
     @Test
     void assertPutDatabaseWithInsensitiveLookup() {
-        ShardingSphereMetaData metaData = createMetaData(postgreSQLDatabaseType);
-        ShardingSphereDatabase database = mockDatabase("foo_db", postgreSQLDatabaseType);
+        ShardingSphereMetaData metaData = createMetaData(postgresqlDatabaseType);
+        ShardingSphereDatabase database = mockDatabase("foo_db", postgresqlDatabaseType);
         metaData.putDatabase(database);
         assertThat(metaData.getDatabase("FOO_DB"), is(database));
     }
     
     @Test
     void assertLegacyConstructorUsesInsensitiveLookup() {
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase("foo_db", postgreSQLDatabaseType)),
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase("foo_db", postgresqlDatabaseType)),
                 new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()));
         assertTrue(metaData.containsDatabase("FOO_DB"));
     }

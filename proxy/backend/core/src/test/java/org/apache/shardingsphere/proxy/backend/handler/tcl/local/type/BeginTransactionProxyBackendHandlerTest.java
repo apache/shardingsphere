@@ -69,7 +69,7 @@ class BeginTransactionProxyBackendHandlerTest {
     
     @Test
     void assertBeginWithNestedTransactionCommit() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true, "public");
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(true, "public");
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setInTransaction(true);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
@@ -89,7 +89,7 @@ class BeginTransactionProxyBackendHandlerTest {
     
     @Test
     void assertThrowWhenNestedTransactionUnsupportedWithDefaultSchema() {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false, "public");
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false, "public");
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setInTransaction(true);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
@@ -106,7 +106,7 @@ class BeginTransactionProxyBackendHandlerTest {
     
     @Test
     void assertBeginWhenDefaultSchemaNotPresent() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false, null);
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false, null);
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setInTransaction(true);
         ConnectionSession connectionSession = mock(ConnectionSession.class);

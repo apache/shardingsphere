@@ -51,8 +51,8 @@ public final class OpenGaussComBatchBindExecutor implements CommandExecutor {
         connectionSession.getDatabaseConnectionManager().handleAutoCommit();
         PostgreSQLServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(packet.getStatementId());
         List<List<Object>> parameterSets = packet.readParameterSets(preparedStatement.getParameterTypes());
-        List<Object> sampleParameters = parameterSets.isEmpty() ? Collections.emptyList() : parameterSets.iterator().next();
-        PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(connectionSession, preparedStatement, sampleParameters);
+        List<Object> sampleParams = parameterSets.isEmpty() ? Collections.emptyList() : parameterSets.iterator().next();
+        PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(connectionSession, preparedStatement, sampleParams);
         int updateCount = new PostgreSQLBatchedStatementsExecutor(connectionSession, preparedStatement, parameterSets).executeBatch();
         return Arrays.asList(PostgreSQLBindCompletePacket.getInstance(), createCommandComplete(preparedStatement.getSqlStatementContext().getSqlStatement(), updateCount));
     }

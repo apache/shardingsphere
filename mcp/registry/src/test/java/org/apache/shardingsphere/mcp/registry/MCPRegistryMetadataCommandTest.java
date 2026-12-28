@@ -257,8 +257,7 @@ class MCPRegistryMetadataCommandTest {
     void assertExecuteValidatesDockerfileMetadata() throws IOException {
         Path serverPath = createServerJson(createServerMetadata());
         Path dockerfilePath = createDockerfile(createDockerfileContent());
-        assertDoesNotThrow(() -> MCPRegistryMetadataCommand.execute(
-                "--path", serverPath.toString(), "--validate-only", "--allow-snapshot", "--dockerfile-path", dockerfilePath.toString()));
+        assertDoesNotThrow(() -> MCPRegistryMetadataCommand.execute("--path", serverPath.toString(), "--validate-only", "--allow-snapshot", "--dockerfile-path", dockerfilePath.toString()));
     }
     
     @Test
@@ -291,8 +290,7 @@ class MCPRegistryMetadataCommandTest {
     
     @Test
     void assertExecuteRejectsMissingDockerfileImageVersionArgument() throws IOException {
-        assertDockerfileMetadataRejected(createDockerfileContent().replace("ARG MCP_IMAGE_VERSION=unknown", "ARG MCP_IMAGE_VERSION=latest"),
-                "Dockerfile must define ARG MCP_IMAGE_VERSION=unknown.");
+        assertDockerfileMetadataRejected(createDockerfileContent().replace("ARG MCP_IMAGE_VERSION=unknown", "ARG MCP_IMAGE_VERSION=latest"), "Dockerfile must define ARG MCP_IMAGE_VERSION=unknown.");
     }
     
     @Test
@@ -414,13 +412,13 @@ class MCPRegistryMetadataCommandTest {
         return (List<Map<String, Object>>) server.get("packages");
     }
     
+    private Map<String, Object> getConfigEnvironmentVariable(final Map<String, Object> server) {
+        return getEnvironmentVariables(server, 0).stream().filter(each -> "SHARDINGSPHERE_MCP_CONFIG".equals(each.get("name"))).findFirst().orElseThrow();
+    }
+    
     @SuppressWarnings("unchecked")
     private List<Map<String, Object>> getEnvironmentVariables(final Map<String, Object> server, final int packageIndex) {
         return (List<Map<String, Object>>) getPackages(server).get(packageIndex).get("environmentVariables");
-    }
-    
-    private Map<String, Object> getConfigEnvironmentVariable(final Map<String, Object> server) {
-        return getEnvironmentVariables(server, 0).stream().filter(each -> "SHARDINGSPHERE_MCP_CONFIG".equals(each.get("name"))).findFirst().orElseThrow();
     }
     
     @SuppressWarnings("unchecked")

@@ -22,6 +22,9 @@ import org.apache.shardingsphere.authority.model.ShardingSpherePrivileges;
 import org.apache.shardingsphere.authority.spi.PrivilegeProvider;
 import org.apache.shardingsphere.infra.metadata.user.Grantee;
 
+/**
+ * Privilege provider fixture.
+ */
 public final class PrivilegeProviderFixture implements PrivilegeProvider {
     
     @Override

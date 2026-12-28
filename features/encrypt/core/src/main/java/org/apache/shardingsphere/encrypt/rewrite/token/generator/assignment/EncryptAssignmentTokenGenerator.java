@@ -17,7 +17,7 @@
 
 package org.apache.shardingsphere.encrypt.rewrite.token.generator.assignment;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
@@ -54,7 +54,7 @@ import java.util.Optional;
  * Assignment generator for encrypt.
  */
 @HighFrequencyInvocation
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Slf4j
 public final class EncryptAssignmentTokenGenerator {
     
@@ -84,12 +84,12 @@ public final class EncryptAssignmentTokenGenerator {
                 checkUnsupportedAssignment(each);
                 continue;
             }
-            findEncryptTable(assignedColumn).ifPresent(encryptTable -> {
+            findEncryptTable(assignedColumn).ifPresent(optional -> {
                 String columnName = assignedColumn.getIdentifier().getValue();
-                if (encryptTable.isEncryptColumn(columnName)) {
+                if (optional.isEncryptColumn(columnName)) {
                     ExpressionSegment value = each.getValue();
                     ShardingSpherePreconditions.checkState(null == value || !isUnsupportedExpression(value), () -> new UnsupportedSQLOperationException(UNSUPPORTED_ASSIGNMENT_MESSAGE));
-                    result.addAll(generateAssignmentSQLTokens(schemaName, encryptTable.getTable(), encryptTable.getEncryptColumn(columnName), each, quoteCharacter));
+                    result.addAll(generateAssignmentSQLTokens(schemaName, optional.getTable(), optional.getEncryptColumn(columnName), each, quoteCharacter));
                 }
             });
         }
@@ -134,12 +134,6 @@ public final class EncryptAssignmentTokenGenerator {
         return result;
     }
     
-    private String getColumnName(final ColumnSegment columnSegment, final EncryptDerivedColumnSuffix derivedColumnSuffix, final String actualColumnName) {
-        return TableSourceType.TEMPORARY_TABLE == columnSegment.getColumnBoundInfo().getTableSourceType()
-                ? derivedColumnSuffix.getDerivedColumnName(columnSegment.getIdentifier().getValue(), database.getIdentifierContext())
-                : actualColumnName;
-    }
-    
     private EncryptAssignmentToken generateLiteralSQLToken(final String schemaName, final String tableName, final EncryptColumn encryptColumn, final ColumnAssignmentSegment segment,
                                                            final QuoteCharacter quoteCharacter) {
         ColumnSegment leftColumn = getAssignedColumn(segment);
@@ -150,12 +144,12 @@ public final class EncryptAssignmentTokenGenerator {
     }
     
     private void addLiteralSQLToken(final String schemaName, final String tableName, final EncryptColumn encryptColumn, final String targetColumnName, final EncryptDerivedColumnSuffix suffix,
-                                    final EncryptLiteralAssignmentToken result, final Object literalValue) {
+                                    final EncryptLiteralAssignmentToken assignmentToken, final Object literalValue) {
         if (null == suffix) {
-            result.addAssignment(targetColumnName, literalValue);
+            assignmentToken.addAssignment(targetColumnName, literalValue);
         } else {
             Object encryptValue = encrypt(encryptColumn, suffix, database.getName(), schemaName, tableName, encryptColumn.getName(), literalValue);
-            result.addAssignment(targetColumnName, encryptValue);
+            assignmentToken.addAssignment(targetColumnName, encryptValue);
         }
     }
     
@@ -184,6 +178,12 @@ public final class EncryptAssignmentTokenGenerator {
                 .ifPresent(optional -> consumer.accept(getColumnName(leftColumn, EncryptDerivedColumnSuffix.ASSISTED_QUERY, optional.getName()), EncryptDerivedColumnSuffix.ASSISTED_QUERY));
         encryptColumn.getLikeQuery()
                 .ifPresent(optional -> consumer.accept(getColumnName(leftColumn, EncryptDerivedColumnSuffix.LIKE_QUERY, optional.getName()), EncryptDerivedColumnSuffix.LIKE_QUERY));
+    }
+    
+    private String getColumnName(final ColumnSegment columnSegment, final EncryptDerivedColumnSuffix derivedColumnSuffix, final String actualColumnName) {
+        return TableSourceType.TEMPORARY_TABLE == columnSegment.getColumnBoundInfo().getTableSourceType()
+                ? derivedColumnSuffix.getDerivedColumnName(columnSegment.getIdentifier().getValue(), database.getIdentifierContext())
+                : actualColumnName;
     }
     
     private ColumnSegment getAssignedColumn(final ColumnAssignmentSegment assignmentSegment) {

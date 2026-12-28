@@ -552,7 +552,6 @@ typeDescriptionArgument
     | TYPE OF COLUMN (tableName | viewName) DOT_ columnName
     ;
 
-
 externalModule
     : EQ_ externalModuleName NOT_ functionName (NOT_ information)? EQ_
     ;

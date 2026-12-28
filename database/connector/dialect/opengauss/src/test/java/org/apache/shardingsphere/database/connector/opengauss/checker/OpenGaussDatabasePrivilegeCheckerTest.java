@@ -66,8 +66,7 @@ class OpenGaussDatabasePrivilegeCheckerTest {
     
     @Test
     void assertCheckWhenUserMissing() {
-        MissingRequiredUserException actual = assertThrows(MissingRequiredUserException.class,
-                () -> checker.check(mockPipelineDataSource("ghost", false, "f", "f", "f"), PrivilegeCheckType.PIPELINE));
+        MissingRequiredUserException actual = assertThrows(MissingRequiredUserException.class, () -> checker.check(mockPipelineDataSource("ghost", false, "f", "f", "f"), PrivilegeCheckType.PIPELINE));
         assertThat(actual.getMessage(), is("User 'ghost' does not exist"));
     }
     

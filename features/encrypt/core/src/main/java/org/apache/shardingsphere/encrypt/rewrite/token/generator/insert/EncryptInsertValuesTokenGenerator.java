@@ -199,6 +199,10 @@ public final class EncryptInsertValuesTokenGenerator implements OptionalSQLToken
         return Optional.empty();
     }
     
+    private boolean isDefaultExpression(final ExpressionSegment valueExpression) {
+        return null != valueExpression.getText() && DEFAULT_EXPRESSION.equalsIgnoreCase(valueExpression.getText().trim());
+    }
+    
     private Optional<String> getOriginalSQLExpressionText(final ExpressionSegment valueExpression) {
         if (null == sqlRewriteContext || valueExpression.getStartIndex() < 0 || valueExpression.getStopIndex() >= sqlRewriteContext.getSql().length()) {
             return Optional.empty();
@@ -234,10 +238,6 @@ public final class EncryptInsertValuesTokenGenerator implements OptionalSQLToken
             return Optional.of(new EncryptInsertAttachableColumnToken(columnIndex, createColumnSegment((ColumnSegment) valueExpression, derivedColumnName)));
         }
         return Optional.of(new EncryptInsertAttachableColumnToken(columnIndex, valueExpression));
-    }
-    
-    private boolean isDefaultExpression(final ExpressionSegment valueExpression) {
-        return null != valueExpression.getText() && DEFAULT_EXPRESSION.equalsIgnoreCase(valueExpression.getText().trim());
     }
     
     private ExpressionSegment createDefaultExpression(final ExpressionSegment valueExpression) {

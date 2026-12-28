@@ -49,8 +49,7 @@ public final class PackagedDistributionPluginFixtureSupport {
             "shardingsphere-mcp-feature-encrypt", "shardingsphere-mcp-feature-mask", "shardingsphere-mcp-feature-broadcast",
             "shardingsphere-mcp-feature-readwrite-splitting", "shardingsphere-mcp-feature-shadow", "shardingsphere-mcp-feature-sharding");
     
-    private static final List<Class<?>> FIXTURE_PLUGIN_CLASSES = List.of(
-            PluginFixtureHandlerProvider.class, PluginFixturePingToolHandler.class, PluginFixtureStatusResourceHandler.class);
+    private static final List<Class<?>> FIXTURE_PLUGIN_CLASSES = List.of(PluginFixtureHandlerProvider.class, PluginFixturePingToolHandler.class, PluginFixtureStatusResourceHandler.class);
     
     private static final String DESCRIPTOR_CONTENT = """
             resources:
@@ -124,6 +123,11 @@ public final class PackagedDistributionPluginFixtureSupport {
         return result;
     }
     
+    private static void writeDirectoryEntry(final JarOutputStream output, final String entryName) throws IOException {
+        output.putNextEntry(new JarEntry(entryName));
+        output.closeEntry();
+    }
+    
     /**
      * Remove official feature jars from packaged distribution libraries.
      *
@@ -159,11 +163,6 @@ public final class PackagedDistributionPluginFixtureSupport {
     private static void writeEntry(final JarOutputStream output, final String entryName, final byte[] content) throws IOException {
         output.putNextEntry(new JarEntry(entryName));
         output.write(content);
-        output.closeEntry();
-    }
-    
-    private static void writeDirectoryEntry(final JarOutputStream output, final String entryName) throws IOException {
-        output.putNextEntry(new JarEntry(entryName));
         output.closeEntry();
     }
 }

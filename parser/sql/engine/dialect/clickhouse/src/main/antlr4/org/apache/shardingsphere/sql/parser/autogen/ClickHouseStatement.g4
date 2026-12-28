@@ -17,14 +17,14 @@
 
 grammar ClickHouseStatement;
 
-import DMLStatement, DDLStatement;
+import ClickHouseDMLStatement, ClickHouseDDLStatement;
 
 execute
     : (select
-    | insert
-    | update
-    | delete
-    | createTable
-    | dropTable
-    ) SEMI_? EOF
+      | insert
+      | update
+      | delete
+      | createTable
+      | dropTable
+      ) SEMI_? EOF
     ;

@@ -33,6 +33,9 @@ import java.sql.SQLException;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Abstract migration end-to-end test.
+ */
 @Getter
 @Slf4j
 public abstract class AbstractMigrationE2EIT {

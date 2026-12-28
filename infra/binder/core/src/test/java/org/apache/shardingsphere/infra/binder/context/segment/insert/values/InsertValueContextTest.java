@@ -74,8 +74,8 @@ class InsertValueContextTest {
     @Test
     void assertGetLiteralValueWhenParameterIsNull() {
         Collection<ExpressionSegment> assignments = makeParameterMarkerExpressionSegment();
-        int parametersOffset = 0;
-        InsertValueContext insertValueContext = new InsertValueContext(assignments, Collections.singletonList(null), parametersOffset);
+        int paramsOffset = 0;
+        InsertValueContext insertValueContext = new InsertValueContext(assignments, Collections.singletonList(null), paramsOffset);
         Optional<Object> literalValue = insertValueContext.getLiteralValue(0);
         assertThat(false, is(literalValue.isPresent()));
     }

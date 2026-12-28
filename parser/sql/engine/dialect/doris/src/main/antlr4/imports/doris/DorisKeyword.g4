@@ -79,17 +79,21 @@ AND
     : A N D
     ;
 
+// DORIS ADDED BEGIN
 ANN
     : A N N
     ;
+// DORIS ADDED END
 
 ANY
     : A N Y
     ;
 
+// DORIS ADDED BEGIN
 APPEND
     : A P P E N D
     ;
+// DORIS ADDED END
 
 ARRAY
     : A R R A Y
@@ -145,9 +149,11 @@ ASSIGN_GTIDS_TO_ANONYMOUS_TRANSACTIONS
     : A S S I G N UL_ G T I D S UL_ T O UL_ A N O N Y M O U S UL_ T R A N S A C T I O N S
     ;
 
+// DORIS ADDED BEGIN
 ALIAS
     : A L I A S
     ;
+// DORIS ADDED END
 
 // DORIS ADDED BEGIN
 BITOR
@@ -205,9 +211,11 @@ BITMAP
     ;
 // DORIS ADDED END
 
+// DORIS ADDED BEGIN
 BITMAP_UNION
     : B I T M A P UL_ U N I O N
     ;
+// DORIS ADDED END
 
 BLOB
     : B L O B
@@ -229,6 +237,7 @@ BOTH
     : B O T H
     ;
 
+// DORIS ADDED BEGIN
 BRIEF
     : B R I E F
     ;
@@ -236,6 +245,7 @@ BRIEF
 BROKER
     : B R O K E R
     ;
+// DORIS ADDED END
 
 BTREE
     : B T R E E
@@ -245,6 +255,7 @@ BUCKETS
     : B U C K E T S
     ;
 
+// DORIS ADDED BEGIN
 BUILD
     : B U I L D
     ;
@@ -252,6 +263,7 @@ BUILD
 BUILTIN
     : B U I L T I N
     ;
+// DORIS ADDED END
 
 BY
     : B Y
@@ -269,9 +281,11 @@ CALL
     : C A L L
     ;
 
+// DORIS ADDED BEGIN
 CANCEL
     : C A N C E L
     ;
+// DORIS ADDED END
 
 CASCADE
     : C A S C A D E
@@ -285,9 +299,11 @@ CASE
     : C A S E
     ;
 
+// DORIS ADDED BEGIN
 CATALOG
     : C A T A L O G
     ;
+// DORIS ADDED END
 
 CATALOG_NAME
     : C A T A L O G UL_ N A M E
@@ -349,9 +365,11 @@ CLIENT
     : C L I E N T
     ;
 
+// DORIS ADDED BEGIN
 CLEAN
     : C L E A N
     ;
+// DORIS ADDED END
 
 CLONE
     : C L O N E
@@ -377,9 +395,11 @@ COLLATION
     : C O L L A T I O N
     ;
 
+// DORIS ADDED BEGIN
 COLOCATE
     : C O L O C A T E
     ;
+// DORIS ADDED END
 
 COLUMN
     : C O L U M N
@@ -435,9 +455,11 @@ COMPRESSION
     : C O M P R E S S I O N
     ;
 
+// DORIS ADDED BEGIN
 COMPRESS_TYPE
     : C O M P R E S S UL_ T Y P E
     ;
+// DORIS ADDED END
 
 CONCURRENT
     : C O N C U R R E N T
@@ -559,6 +581,7 @@ DATETIME
     : D A T E T I M E
     ;
 
+// DORIS ADDED BEGIN
 DATETIMEV2
     : D A T E T I M E V '2'
     ;
@@ -566,6 +589,7 @@ DATETIMEV2
 DATEV2
     : D A T E V '2'
     ;
+// DORIS ADDED END
 
 DAY
     : D A Y
@@ -725,9 +749,11 @@ DISTRIBUTED
     ;
 // DORIS ADDED END
 
+// DORIS ADDED BEGIN
 DISTRIBUTION
     : D I S T R I B U T I O N
     ;
+// DORIS ADDED END
 
 DYNAMIC
     : D Y N A M I C
@@ -761,6 +787,7 @@ ENCRYPTION
     : E N C R Y P T I O N
     ;
 
+// DORIS ADDED BEGIN
 ENCRYPTKEY
     : E N C R Y P T K E Y
     ;
@@ -768,6 +795,7 @@ ENCRYPTKEY
 ENCRYPTKEYS
     : E N C R Y P T K E Y S
     ;
+// DORIS ADDED END
 
 END
     : E N D
@@ -866,12 +894,14 @@ EXPORT
     ;
 
 EXTENDED
-    :  E X T E N D E D
+    : E X T E N D E D
     ;
 
+// DORIS ADDED BEGIN
 EXTERNAL
     : E X T E R N A L
     ;
+// DORIS ADDED END
 
 // DORIS ADDED BEGIN
 EXTRACT_URL_PARAMETER
@@ -899,9 +929,11 @@ FAULTS
     : F A U L T S
     ;
 
+// DORIS ADDED BEGIN
 FEATURE
     : F E A T U R E
     ;
+// DORIS ADDED END
 
 FETCH
     : F E T C H
@@ -979,9 +1011,11 @@ FOUND
     : F O U N D
     ;
 
+// DORIS ADDED BEGIN
 FOLLOWER
     : F O L L O W E R
     ;
+// DORIS ADDED END
 
 FROM
     : F R O M
@@ -999,9 +1033,11 @@ FUNCTION
     : F U N C T I O N
     ;
 
+// DORIS ADDED BEGIN
 FUNCTIONS
     : F U N C T I O N S
     ;
+// DORIS ADDED END
 
 GENERAL
     : G E N E R A L
@@ -1087,9 +1123,11 @@ HAVING
     : H A V I N G
     ;
 
+// DORIS ADDED BEGIN
 HDFS
     : H D F S
     ;
+// DORIS ADDED END
 
 HELP
     : H E L P
@@ -1099,6 +1137,7 @@ HIGH_PRIORITY
     : H I G H UL_ P R I O R I T Y
     ;
 
+// DORIS ADDED BEGIN
 HLL
     : H L L
     ;
@@ -1106,6 +1145,7 @@ HLL
 HLL_UNION
     : H L L UL_ U N I O N
     ;
+// DORIS ADDED END
 
 HISTOGRAM
     : H I S T O G R A M
@@ -1223,9 +1263,11 @@ INSTR
     ;
 // DORIS ADDED END
 
+// DORIS ADDED BEGIN
 INVERTED
     : I N V E R T E D
     ;
+// DORIS ADDED END
 
 INT
     : I N T
@@ -1311,9 +1353,11 @@ ITERATE
     : I T E R A T E
     ;
 
+// DORIS ADDED BEGIN
 INTERMEDIATE
     : I N T E R M E D I A T E
     ;
+// DORIS ADDED END
 
 JOIN
     : J O I N
@@ -1331,6 +1375,7 @@ JSON_VALUE
     : J S O N UL_ V A L U E
     ;
 
+// DORIS ADDED BEGIN
 JOB
     : J O B
     ;
@@ -1338,6 +1383,7 @@ JOB
 KAFKA
     : K A F K A
     ;
+// DORIS ADDED END
 
 KEY
     : K E Y
@@ -1355,25 +1401,31 @@ KILL
     : K I L L
     ;
 
+// DORIS ADDED BEGIN
 LABEL
     : L A B E L
     ;
+// DORIS ADDED END
 
 LAG
     : L A G
     ;
 
+// DORIS ADDED BEGIN
 LDAP
     : L D A P
     ;
+// DORIS ADDED END
 
 LANGUAGE
     : L A N G U A G E
     ;
 
+// DORIS ADDED BEGIN
 LARGEINT
     : L A R G E I N T
     ;
+// DORIS ADDED END
 
 LAST
     : L A S T
@@ -1443,9 +1495,11 @@ LOAD
     : L O A D
     ;
 
+// DORIS ADDED BEGIN
 LOAD_JOB_ID
     : L O A D UL_ J O B UL_ I D
     ;
+// DORIS ADDED END
 
 LOCAL
     : L O C A L
@@ -1471,9 +1525,11 @@ LOCKS
     : L O C K S
     ;
 
+// DORIS ADDED BEGIN
 LOCATION
     : L O C A T I O N
     ;
+// DORIS ADDED END
 
 LOGFILE
     : L O G F I L E
@@ -1761,11 +1817,13 @@ MUTEX
     : M U T E X
     ;
 
+// DORIS ADDED BEGIN
 MYSQL
     : M Y S Q L
     ;
+// DORIS ADDED END
 
-Doris_ERRNO
+DORIS_ERRNO
     : M Y S Q L UL_ E R R N O
     ;
 
@@ -1805,9 +1863,11 @@ NDBCLUSTER
     : N D B C L U S T E R
     ;
 
+// DORIS ADDED BEGIN
 NEGATIVE
     : N E G A T I V E
     ;
+// DORIS ADDED END
 
 NESTED
     : N E S T E D
@@ -1829,10 +1889,11 @@ NEXT
     : N E X T
     ;
 
+// DORIS ADDED BEGIN
 NGRAM_BF
     : N G R A M UL_ B F
     ;
-
+// DORIS ADDED END
 
 NO
     : N O
@@ -1998,9 +2059,11 @@ OWNER
     : O W N E R
     ;
 
+// DORIS ADDED BEGIN
 OBSERVER
     : O B S E R V E R
     ;
+// DORIS ADDED END
 
 PACK_KEYS
     : P A C K UL_ K E Y S
@@ -2042,6 +2105,7 @@ PATH
     : P A T H
     ;
 
+// DORIS ADDED BEGIN
 PAUSE
     : P A U S E
     ;
@@ -2049,6 +2113,7 @@ PAUSE
 PERCENT
     : P E R C E N T
     ;
+// DORIS ADDED END
 
 PERCENT_RANK
     : P E R C E N T UL_ R A N K
@@ -2100,9 +2165,11 @@ PORT
     : P O R T
     ;
 
+// DORIS ADDED BEGIN
 POSTGRES
     : P O S T G R E S
     ;
+// DORIS ADDED END
 
 PRECEDES
     : P R E C E D E S
@@ -2140,9 +2207,11 @@ PRIVILEGE_CHECKS_USER
     : P R I V I L E G E UL_ C H E C K S UL_ U S E R
     ;
 
+// DORIS ADDED BEGIN
 PROC
     : P R O C
     ;
+// DORIS ADDED END
 
 PROCEDURE
     : P R O C E D U R E
@@ -2178,6 +2247,7 @@ PURGE
     : P U R G E
     ;
 
+// DORIS ADDED BEGIN
 PARAMETER
     : P A R A M E T E R
     ;
@@ -2185,6 +2255,7 @@ PARAMETER
 POLICY
     : P O L I C Y
     ;
+// DORIS ADDED END
 
 QUARTER
     : Q U A R T E R
@@ -2198,9 +2269,11 @@ QUICK
     : Q U I C K
     ;
 
+// DORIS ADDED BEGIN
 QUOTA
     : Q U O T A
     ;
+// DORIS ADDED END
 
 RANDOM
     : R A N D O M
@@ -2234,9 +2307,11 @@ REAL
     : R E A L
     ;
 
+// DORIS ADDED BEGIN
 REBALANCE
     : R E B A L A N C E
     ;
+// DORIS ADDED END
 
 REBUILD
     : R E B U I L D
@@ -2266,9 +2341,11 @@ REFERENCES
     : R E F E R E N C E S
     ;
 
+// DORIS ADDED BEGIN
 REFRESH
     : R E F R E S H
     ;
+// DORIS ADDED END
 
 REGEXP
     : R E G E X P
@@ -2352,9 +2429,11 @@ REPLICATE_DO_TABLE
     : R E P L I C A T E UL_ D O UL_ T A B L E
     ;
 
+// DORIS ADDED BEGIN
 REPLACE_IF_NOT_NULL
     : R E P L A C E UL_ I F UL_ N O T UL_ N U L L
     ;
+// DORIS ADDED END
 
 REPLICATE_IGNORE_DB
     : R E P L I C A T E UL_ I G N O R E UL_ D B
@@ -2380,9 +2459,11 @@ REPLICATION
     : R E P L I C A T I O N
     ;
 
+// DORIS ADDED BEGIN
 REPOSITORY
     : R E P O S I T O R Y
     ;
+// DORIS ADDED END
 
 REQUIRE
     : R E Q U I R E
@@ -2526,9 +2607,11 @@ RTREE
     : R T R E E
     ;
 
+// DORIS ADDED BEGIN
 SAMPLE
     : S A M P L E
     ;
+// DORIS ADDED END
 
 SAVEPOINT
     : S A V E P O I N T
@@ -2736,9 +2819,11 @@ SQL_BUFFER_RESULT
     : S Q L UL_ B U F F E R UL_ R E S U L T
     ;
 
+// DORIS ADDED BEGIN
 SQL_BLOCK_RULE
     : S Q L UL_ B L O C K UL_ R U L E
     ;
+// DORIS ADDED END
 
 SQL_CALC_FOUND_ROWS
     : S Q L UL_ C A L C UL_ F O U N D UL_ R O W S
@@ -2812,9 +2897,11 @@ STARTS
     : S T A R T S
     ;
 
+// DORIS ADDED BEGIN
 STATS
     : S T A T S
     ;
+// DORIS ADDED END
 
 STATS_AUTO_RECALC
     : S T A T S UL_ A U T O UL_ R E C A L C
@@ -2828,9 +2915,11 @@ STATS_SAMPLE_PAGES
     : S T A T S UL_ S A M P L E UL_ P A G E S
     ;
 
+// DORIS ADDED BEGIN
 STATE
     : S T A T E
     ;
+// DORIS ADDED END
 
 STATUS
     : S T A T U S
@@ -2856,9 +2945,11 @@ STREAM
     : S T R E A M
     ;
 
+// DORIS ADDED BEGIN
 STREAMING
     : S T R E A M I N G
     ;
+// DORIS ADDED END
 
 STRING
     : S T R I N G
@@ -2898,17 +2989,21 @@ SWAPS
     : S W A P S
     ;
 
+// DORIS ADDED BEGIN
 SWITCH
     : S W I T C H
     ;
+// DORIS ADDED END
 
 SWITCHES
     : S W I T C H E S
     ;
 
+// DORIS ADDED BEGIN
 SYNC
-    :S Y N C
+    : S Y N C
     ;
+// DORIS ADDED END
 
 SYSTEM
     : S Y S T E M
@@ -3042,6 +3137,7 @@ TABLE_NAME
     : T A B L E UL_ N A M E
     ;
 
+// DORIS ADDED BEGIN
 TABLET
     : T A B L E T
     ;
@@ -3049,6 +3145,7 @@ TABLET
 TASK
     : T A S K
     ;
+// DORIS ADDED END
 
 TEMPORARY
     : T E M P O R A R Y
@@ -3122,9 +3219,11 @@ TRAILING
     : T R A I L I N G
     ;
 
+// DORIS ADDED BEGIN
 TRASH
     : T R A S H
     ;
+// DORIS ADDED END
 
 TRANSACTION
     : T R A N S A C T I O N
@@ -3202,9 +3301,11 @@ UNLOCK
     : U N L O C K
     ;
 
+// DORIS ADDED BEGIN
 UNSET
     : U N S E T
     ;
+// DORIS ADDED END
 
 UNSIGNED
     : U N S I G N E D
@@ -3290,9 +3391,11 @@ VARCHARACTER
     : V A R C H A R A C T E R
     ;
 
+// DORIS ADDED BEGIN
 VARIABLE
     : V A R I A B L E
     ;
+// DORIS ADDED END
 
 VARIABLES
     : V A R I A B L E S
@@ -3306,6 +3409,7 @@ VCPU
     : V C P U
     ;
 
+// DORIS ADDED BEGIN
 VERBOSE
     : V E R B O S E
     ;
@@ -3313,6 +3417,7 @@ VERBOSE
 VERSION
     : V E R S I O N
     ;
+// DORIS ADDED END
 
 VIEW
     : V I E W
@@ -3435,6 +3540,7 @@ JSON_CONTAINS
 JSON_CONTAINS_PATH
     : J S O N UL_ C O N T A I N S UL_ P A T H
     ;
+
 JSON_DEPTH
     : J S O N UL_ D E P T H
     ;
@@ -3543,4 +3649,6 @@ FACTOR
     : F A C T O R
     ;
 
-NOW: N O W;
+NOW
+    : N O W
+    ;

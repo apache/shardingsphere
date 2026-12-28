@@ -27,10 +27,13 @@ import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.Iden
 
 import java.util.Collection;
 
+/**
+ * Window definition item segment.
+ */
 @RequiredArgsConstructor
 @Getter
 @Setter
-public class WindowItemSegment implements SQLSegment {
+public final class WindowItemSegment implements SQLSegment {
     
     private final int startIndex;
     

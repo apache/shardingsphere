@@ -33,6 +33,7 @@ import org.apache.shardingsphere.mcp.support.database.metadata.model.MCPSequence
 import org.apache.shardingsphere.mcp.support.database.spi.MCPFeatureQueryFacade;
 import org.apache.shardingsphere.mcp.support.database.spi.MCPMetadataQueryFacade;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -68,7 +69,7 @@ final class MetadataSearchCollector {
     
     private List<MetadataSearchHit> collect(final String databaseName, final String schemaName, final SupportedMCPMetadataObjectType objectType) {
         return switch (objectType) {
-            case DATABASE -> metadataQueryFacade.queryDatabase(databaseName).map(each -> List.of(createSearchHit(each))).orElseGet(List::of);
+            case DATABASE -> metadataQueryFacade.queryDatabase(databaseName).map(optional -> List.of(createSearchHit(optional))).orElseGet(List::of);
             case STORAGE_UNIT -> queryStorageUnitSearchHits(databaseName);
             case SCHEMA, TABLE, VIEW, COLUMN, INDEX, SEQUENCE -> metadataQueryFacade.isSupportedMetadataObjectType(databaseName, objectType)
                     ? querySearchHits(databaseName, objectType, schemaName)
@@ -132,21 +133,23 @@ final class MetadataSearchCollector {
     
     private List<MetadataSearchHit> queryColumnSearchHits(final String databaseName, final String schemaName) {
         List<MetadataSearchHit> result = new LinkedList<>();
-        List<String> schemaNames = schemaName.isEmpty()
-                ? metadataQueryFacade.querySchemas(databaseName).stream().map(ShardingSphereSchema::getName).toList()
-                : List.of(schemaName);
+        List<String> schemaNames = schemaName.isEmpty() ? metadataQueryFacade.querySchemas(databaseName).stream().map(ShardingSphereSchema::getName).toList() : List.of(schemaName);
         for (String each : schemaNames) {
-            Map<String, TableType> relationTypes = createRelationTypes(databaseName, each);
-            for (MCPColumnMetadata column : metadataQueryFacade.querySchemaColumns(databaseName, each)) {
-                TableType relationType = relationTypes.get(column.getRelationName());
-                if (TableType.TABLE == relationType) {
-                    result.add(createColumnSearchHit(databaseName, each, column.getRelationName(), "", column));
-                } else if (TableType.VIEW == relationType) {
-                    result.add(createColumnSearchHit(databaseName, each, "", column.getRelationName(), column));
-                }
-            }
+            addColumnSearchHits(databaseName, each, result);
         }
         return result;
+    }
+    
+    private void addColumnSearchHits(final String databaseName, final String schemaName, final Collection<MetadataSearchHit> hits) {
+        Map<String, TableType> relationTypes = createRelationTypes(databaseName, schemaName);
+        for (MCPColumnMetadata each : metadataQueryFacade.querySchemaColumns(databaseName, schemaName)) {
+            TableType relationType = relationTypes.get(each.getRelationName());
+            if (TableType.TABLE == relationType) {
+                hits.add(createColumnSearchHit(databaseName, schemaName, each.getRelationName(), "", each));
+            } else if (TableType.VIEW == relationType) {
+                hits.add(createColumnSearchHit(databaseName, schemaName, "", each.getRelationName(), each));
+            }
+        }
     }
     
     private Map<String, TableType> createRelationTypes(final String databaseName, final String schemaName) {
@@ -194,8 +197,7 @@ final class MetadataSearchCollector {
         return createSearchHit(database, schema, SupportedMCPMetadataObjectType.SEQUENCE, "", "", sequence.getSequence());
     }
     
-    private MetadataSearchHit createSearchHit(final String database, final String schema, final SupportedMCPMetadataObjectType objectType,
-                                              final String table, final String view, final String name) {
+    private MetadataSearchHit createSearchHit(final String database, final String schema, final SupportedMCPMetadataObjectType objectType, final String table, final String view, final String name) {
         MetadataSearchResourceUriFactory.MetadataResourceUris resourceUris = resourceUriFactory.create(database, schema, objectType, table, view, name);
         return MetadataSearchHit.builder()
                 .database(database)

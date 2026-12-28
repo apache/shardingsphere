@@ -49,6 +49,11 @@ public final class FirebirdBlobWriteCache {
     
     private final Map<Integer, Map<Long, FirebirdBlobWrite>> writesById = new ConcurrentHashMap<>(16);
     
+    /**
+     * Get the shared BLOB write cache.
+     *
+     * @return BLOB write cache
+     */
     public static FirebirdBlobWriteCache getInstance() {
         return INSTANCE;
     }

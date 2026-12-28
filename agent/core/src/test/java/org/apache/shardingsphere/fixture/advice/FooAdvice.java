@@ -25,6 +25,9 @@ import org.apache.shardingsphere.agent.api.advice.type.StaticMethodAdvice;
 
 import java.util.List;
 
+/**
+ * Foo advice fixture.
+ */
 @SuppressWarnings("unchecked")
 public final class FooAdvice implements ConstructorAdvice, InstanceMethodAdvice, StaticMethodAdvice {
     

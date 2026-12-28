@@ -51,10 +51,6 @@ public final class MySQLStringBinlogProtocolValue implements MySQLBinlogProtocol
         }
     }
     
-    private int readActualLength(final int length, final MySQLPacketPayload payload) {
-        return length < 256 ? payload.getByteBuf().readUnsignedByte() : payload.getByteBuf().readUnsignedShortLE();
-    }
-    
     private Serializable readEnumValue(final int meta, final MySQLPacketPayload payload) {
         switch (meta) {
             case 1:
@@ -64,5 +60,9 @@ public final class MySQLStringBinlogProtocolValue implements MySQLBinlogProtocol
             default:
                 throw new UnsupportedSQLOperationException(String.format("MySQL Enum meta in binlog only include value 1 or 2, but actual is %s", meta));
         }
+    }
+    
+    private int readActualLength(final int length, final MySQLPacketPayload payload) {
+        return length < 256 ? payload.getByteBuf().readUnsignedByte() : payload.getByteBuf().readUnsignedShortLE();
     }
 }

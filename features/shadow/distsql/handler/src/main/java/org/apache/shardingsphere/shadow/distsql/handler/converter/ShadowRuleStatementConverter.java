@@ -56,6 +56,21 @@ public final class ShadowRuleStatementConverter {
         return result;
     }
     
+    private static Map<String, AlgorithmConfiguration> getShadowAlgorithms(final Collection<ShadowRuleSegment> segments) {
+        return segments.stream().flatMap(each -> each.getShadowTableRules().values().stream()).flatMap(Collection::stream)
+                .collect(Collectors.toMap(ShadowAlgorithmSegment::getAlgorithmName, ShadowRuleStatementConverter::buildAlgorithmConfiguration));
+    }
+    
+    private static AlgorithmConfiguration buildAlgorithmConfiguration(final ShadowAlgorithmSegment segment) {
+        return new AlgorithmConfiguration(segment.getAlgorithmSegment().getName(), segment.getAlgorithmSegment().getProps());
+    }
+    
+    private static Collection<ShadowDataSourceConfiguration> getDataSource(final Collection<ShadowRuleSegment> segments) {
+        Collection<ShadowDataSourceConfiguration> result = new LinkedList<>();
+        segments.forEach(each -> result.add(new ShadowDataSourceConfiguration(each.getRuleName(), each.getSource(), each.getShadow())));
+        return result;
+    }
+    
     private static Map<String, ShadowTableConfiguration> getTables(final Collection<ShadowRuleSegment> segments) {
         Map<String, ShadowTableConfiguration> result = new HashMap<>();
         segments.forEach(each -> {
@@ -68,20 +83,5 @@ public final class ShadowRuleStatementConverter {
     
     private static ShadowTableConfiguration buildShadowTableConfiguration(final String ruleName, final Collection<ShadowAlgorithmSegment> algorithmSegments) {
         return new ShadowTableConfiguration(new ArrayList<>(Collections.singleton(ruleName)), algorithmSegments.stream().map(ShadowAlgorithmSegment::getAlgorithmName).collect(Collectors.toList()));
-    }
-    
-    private static Collection<ShadowDataSourceConfiguration> getDataSource(final Collection<ShadowRuleSegment> segments) {
-        Collection<ShadowDataSourceConfiguration> result = new LinkedList<>();
-        segments.forEach(each -> result.add(new ShadowDataSourceConfiguration(each.getRuleName(), each.getSource(), each.getShadow())));
-        return result;
-    }
-    
-    private static Map<String, AlgorithmConfiguration> getShadowAlgorithms(final Collection<ShadowRuleSegment> segments) {
-        return segments.stream().flatMap(each -> each.getShadowTableRules().values().stream()).flatMap(Collection::stream)
-                .collect(Collectors.toMap(ShadowAlgorithmSegment::getAlgorithmName, ShadowRuleStatementConverter::buildAlgorithmConfiguration));
-    }
-    
-    private static AlgorithmConfiguration buildAlgorithmConfiguration(final ShadowAlgorithmSegment segment) {
-        return new AlgorithmConfiguration(segment.getAlgorithmSegment().getName(), segment.getAlgorithmSegment().getProps());
     }
 }

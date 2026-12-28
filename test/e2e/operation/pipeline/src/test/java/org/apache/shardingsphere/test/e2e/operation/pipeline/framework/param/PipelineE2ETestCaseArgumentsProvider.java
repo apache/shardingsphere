@@ -56,8 +56,7 @@ public final class PipelineE2ETestCaseArgumentsProvider implements ArgumentsProv
                 : databaseImages.stream().flatMap(each -> provideArguments(databaseType, each, databaseSettings.tableStructures(), databaseSettings.storageContainerCount()).stream()).toList();
     }
     
-    private Collection<Arguments> provideArguments(final DatabaseType databaseType, final String databaseContainerImage,
-                                                   final String[] tableStructures, final int storageContainerCount) {
+    private Collection<Arguments> provideArguments(final DatabaseType databaseType, final String databaseContainerImage, final String[] tableStructures, final int storageContainerCount) {
         return Arrays.stream(tableStructures).map(each -> Arguments.of(new PipelineTestParameter(databaseType, databaseContainerImage, each, storageContainerCount))).toList();
     }
 }

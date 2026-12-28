@@ -226,13 +226,17 @@ public final class RuleMetaData {
                                                     final Map<String, Collection<Class<? extends ShardingSphereRule>>> toBeMergedStorageUnitNameAndRules) {
         for (Entry<String, Collection<Class<? extends ShardingSphereRule>>> entry : toBeMergedStorageUnitNameAndRules.entrySet()) {
             if (storageUnitNameAndRules.containsKey(entry.getKey())) {
-                for (Class<? extends ShardingSphereRule> each : entry.getValue()) {
-                    if (!storageUnitNameAndRules.get(entry.getKey()).contains(each)) {
-                        storageUnitNameAndRules.get(entry.getKey()).add(each);
-                    }
-                }
+                mergeRules(storageUnitNameAndRules.get(entry.getKey()), entry.getValue());
             } else {
                 storageUnitNameAndRules.put(entry.getKey(), entry.getValue());
+            }
+        }
+    }
+    
+    private void mergeRules(final Collection<Class<? extends ShardingSphereRule>> rules, final Collection<Class<? extends ShardingSphereRule>> additionalRules) {
+        for (Class<? extends ShardingSphereRule> each : additionalRules) {
+            if (!rules.contains(each)) {
+                rules.add(each);
             }
         }
     }

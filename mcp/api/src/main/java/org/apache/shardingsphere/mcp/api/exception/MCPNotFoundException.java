@@ -20,7 +20,7 @@ package org.apache.shardingsphere.mcp.api.exception;
 /**
  * Exception for MCP resources that do not exist.
  */
-public class MCPNotFoundException extends ShardingSphereMCPException {
+public abstract class MCPNotFoundException extends ShardingSphereMCPException {
     
     private static final long serialVersionUID = 3956075105502101218L;
     

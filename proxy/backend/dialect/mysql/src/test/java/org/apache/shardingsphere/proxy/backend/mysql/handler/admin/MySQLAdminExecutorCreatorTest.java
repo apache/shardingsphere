@@ -425,7 +425,6 @@ class MySQLAdminExecutorCreatorTest {
         ShardingSphereDatabase database =
                 new ShardingSphereDatabase("db_0", databaseType, resourceMetaData, mock(RuleMetaData.class), Collections.emptyList(), new ConfigurationProperties(new Properties()));
         initProxyContext(Collections.singleton(database));
-        
         SelectStatement selectStatement = mock(SelectStatement.class);
         when(selectStatement.getFrom()).thenReturn(Optional.empty());
         ProjectionsSegment projectionsSegment = mock(ProjectionsSegment.class);
@@ -436,7 +435,6 @@ class MySQLAdminExecutorCreatorTest {
         when(selectStatement.getProjections()).thenReturn(projectionsSegment);
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        
         Optional<DatabaseAdminExecutor> actual =
                 new MySQLAdminExecutorCreator().create(sqlStatementContext, "SELECT database(),schema(),left(user(),instr(concat(user(),'@'),'@')-1)", null, Collections.emptyList());
         assertThat(actual, is(Optional.empty()));
@@ -454,10 +452,8 @@ class MySQLAdminExecutorCreatorTest {
                 new ExpressionProjectionSegment(0, 10, "@@session.version", v1),
                 new ExpressionProjectionSegment(0, 10, "@@session.transaction_isolation", v2)));
         when(selectStatement.getProjections()).thenReturn(projectionsSegment);
-        
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(selectStatement);
-        
         Optional<DatabaseAdminExecutor> actual = new MySQLAdminExecutorCreator().create(
                 sqlStatementContext, "SELECT @@session.version, @@session.transaction_isolation", null, Collections.emptyList());
         assertTrue(actual.isPresent());

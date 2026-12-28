@@ -60,7 +60,7 @@ ALTER
     ;
 
 RULE
-    :  R U L E
+    : R U L E
     ;
 
 READ

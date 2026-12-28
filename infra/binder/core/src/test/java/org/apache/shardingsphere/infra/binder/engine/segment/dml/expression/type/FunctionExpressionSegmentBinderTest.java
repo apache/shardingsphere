@@ -92,9 +92,9 @@ class FunctionExpressionSegmentBinderTest {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts = LinkedHashMultimap.create();
         when(ExpressionSegmentBinder.bind(parameterToBind, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts)).thenReturn(boundParameter);
         FunctionSegment actual = FunctionExpressionSegmentBinder.bind(functionSegment, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts);
-        Iterator<ExpressionSegment> parameters = actual.getParameters().iterator();
-        assertThat(parameters.next(), is(skippedParameter));
-        assertThat(parameters.next(), is(boundParameter));
+        Iterator<ExpressionSegment> params = actual.getParameters().iterator();
+        assertThat(params.next(), is(skippedParameter));
+        assertThat(params.next(), is(boundParameter));
         assertThat(actual.getOwner(), is(ownerSegment));
         assertTrue(actual.getWindow().isPresent());
         assertThat(actual.getWindow().get().getStartIndex(), is(windowItemSegment.getStartIndex()));
@@ -116,9 +116,9 @@ class FunctionExpressionSegmentBinderTest {
         when(ExpressionSegmentBinder.bind(firstParameter, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts)).thenReturn(boundFirstParameter);
         when(ExpressionSegmentBinder.bind(secondParameter, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts)).thenReturn(boundSecondParameter);
         FunctionSegment actual = FunctionExpressionSegmentBinder.bind(functionSegment, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts);
-        Iterator<ExpressionSegment> parameters = actual.getParameters().iterator();
-        assertThat(parameters.next(), is(boundFirstParameter));
-        assertThat(parameters.next(), is(boundSecondParameter));
+        Iterator<ExpressionSegment> params = actual.getParameters().iterator();
+        assertThat(params.next(), is(boundFirstParameter));
+        assertThat(params.next(), is(boundSecondParameter));
     }
     
     @Test

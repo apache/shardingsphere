@@ -47,6 +47,9 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * External SQL parser integration test.
+ */
 public abstract class ExternalSQLParserIT {
     
     @ParameterizedTest(name = "{0} ({1}) -> {2}")

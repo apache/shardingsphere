@@ -23,6 +23,9 @@ import org.apache.shardingsphere.database.connector.core.metadata.database.metad
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.option.IdentifierPatternType;
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.option.version.DialectProtocolVersionOption;
 
+/**
+ * Dialect database metadata fixture.
+ */
 public final class DialectDatabaseMetaDataFixture implements DialectDatabaseMetaData {
     
     @Override

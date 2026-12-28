@@ -94,9 +94,7 @@ public final class MetaDataLoader {
             result = loadByDefault(material);
         }
         for (SchemaMetaData each : result) {
-            for (TableMetaData table : each.getTables()) {
-                table.setStorageUnitName(material.getStorageUnitName());
-            }
+            setStorageUnitName(each, material);
         }
         return result;
     }
@@ -107,6 +105,12 @@ public final class MetaDataLoader {
             TableMetaDataLoader.loadNormalized(material.getDataSource(), each, material.getStorageType()).ifPresent(tableMetaData::add);
         }
         return Collections.singleton(new SchemaMetaData(material.getDefaultSchemaName(), tableMetaData));
+    }
+    
+    private static void setStorageUnitName(final SchemaMetaData schema, final MetaDataLoaderMaterial material) {
+        for (TableMetaData each : schema.getTables()) {
+            each.setStorageUnitName(material.getStorageUnitName());
+        }
     }
     
     private static void merge(final Map<String, SchemaMetaData> schemaMetaDataMap, final Collection<SchemaMetaData> addedSchemaMetaDataList) {

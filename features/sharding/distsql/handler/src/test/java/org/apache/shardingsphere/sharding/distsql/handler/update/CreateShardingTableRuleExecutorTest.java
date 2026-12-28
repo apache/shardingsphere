@@ -94,6 +94,13 @@ class CreateShardingTableRuleExecutorTest {
         executor.setDatabase(database);
     }
     
+    private Map<String, DataSource> createDataSource() {
+        Map<String, DataSource> result = new HashMap<>(2, 1F);
+        result.put("ds_0", new MockedDataSource());
+        result.put("ds_1", new MockedDataSource());
+        return result;
+    }
+    
     @Test
     void assertBuildToBeCreatedRuleConfiguration() {
         ShardingRule rule = mock(ShardingRule.class);
@@ -306,6 +313,13 @@ class CreateShardingTableRuleExecutorTest {
         assertThat(actual.getKeyGenerateStrategies().get("t_order_ref_input_product_id").getKeyGeneratorName(), is("existing_snowflake"));
     }
     
+    private TableRuleSegment createTableRuleWithReferencedKeyGenerator() {
+        TableRuleSegment result = new TableRuleSegment("t_order_ref_input", Collections.singleton("ds_${0..1}.t_order_ref_${0..1}"),
+                new KeyGenerateStrategySegment("product_id", "existing_snowflake"), null);
+        result.setTableStrategySegment(new ShardingStrategySegment("standard", "product_id", new AlgorithmSegment("CORE.STANDARD.FIXTURE", new Properties())));
+        return result;
+    }
+    
     private AutoTableRuleSegment createCompleteAutoTableRule() {
         AutoTableRuleSegment result = new AutoTableRuleSegment("t_order_item_input", Collections.singleton("logic_ds"),
                 new KeyGenerateStrategySegment("product_id", new AlgorithmSegment("DISTSQL.FIXTURE", new Properties())), null);
@@ -343,20 +357,6 @@ class CreateShardingTableRuleExecutorTest {
     private ShardingAutoTableRuleConfiguration createAutoTableRuleConfiguration() {
         ShardingAutoTableRuleConfiguration result = new ShardingAutoTableRuleConfiguration("t_order_item", "ds_0");
         result.setShardingStrategy(new StandardShardingStrategyConfiguration("order_id", "t_order_mod_test"));
-        return result;
-    }
-    
-    private TableRuleSegment createTableRuleWithReferencedKeyGenerator() {
-        TableRuleSegment result = new TableRuleSegment("t_order_ref_input", Collections.singleton("ds_${0..1}.t_order_ref_${0..1}"),
-                new KeyGenerateStrategySegment("product_id", "existing_snowflake"), null);
-        result.setTableStrategySegment(new ShardingStrategySegment("standard", "product_id", new AlgorithmSegment("CORE.STANDARD.FIXTURE", new Properties())));
-        return result;
-    }
-    
-    private Map<String, DataSource> createDataSource() {
-        Map<String, DataSource> result = new HashMap<>(2, 1F);
-        result.put("ds_0", new MockedDataSource());
-        result.put("ds_1", new MockedDataSource());
         return result;
     }
     

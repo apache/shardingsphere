@@ -19,6 +19,9 @@ package org.apache.shardingsphere.infra.spi.type.ordered.fixture.impl;
 
 import org.apache.shardingsphere.infra.spi.type.ordered.fixture.OrderedSPIFixture;
 
+/**
+ * Parent ordered SPI fixture.
+ */
 public final class ParentOrderedSPIFixtureImpl implements OrderedSPIFixture<ParentOrderedInterfaceFixtureImpl> {
     
     @Override

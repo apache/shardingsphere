@@ -40,8 +40,7 @@ public final class MaskAlgorithmRecommendationService {
      * @param issues workflow issues
      * @return selected candidates
      */
-    public List<AlgorithmCandidate> recommendMaskAlgorithms(final WorkflowRequest request, final List<Map<String, Object>> algorithms,
-                                                            final List<WorkflowIssue> issues) {
+    public List<AlgorithmCandidate> recommendMaskAlgorithms(final WorkflowRequest request, final List<Map<String, Object>> algorithms, final List<WorkflowIssue> issues) {
         String actualAlgorithmType = WorkflowAlgorithmUtils.normalizeAlgorithmType(request.getAlgorithmType());
         if (!actualAlgorithmType.isEmpty()) {
             if (WorkflowAlgorithmUtils.containsAlgorithm(algorithms, actualAlgorithmType)) {

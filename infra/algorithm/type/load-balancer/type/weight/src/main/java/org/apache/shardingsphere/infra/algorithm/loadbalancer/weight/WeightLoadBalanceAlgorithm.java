@@ -81,17 +81,6 @@ public final class WeightLoadBalanceAlgorithm implements LoadBalanceAlgorithm {
     }
     
     @HighFrequencyInvocation
-    private String getAvailableTargetName(final List<String> availableTargetNames, final double[] weight) {
-        double randomWeight = ThreadLocalRandom.current().nextDouble(0D, 1D);
-        int index = Arrays.binarySearch(weight, randomWeight);
-        if (index < 0) {
-            index = -index - 1;
-            return index < weight.length && randomWeight < weight[index] ? availableTargetNames.get(index) : availableTargetNames.get(availableTargetNames.size() - 1);
-        }
-        return availableTargetNames.get(index);
-    }
-    
-    @HighFrequencyInvocation
     private double[] initWeight(final List<String> availableTargetNames) {
         double[] result = getWeights(availableTargetNames);
         Preconditions.checkState(!(0 != result.length && Math.abs(result[result.length - 1] - 1.0D) >= ACCURACY_THRESHOLD),
@@ -119,6 +108,18 @@ public final class WeightLoadBalanceAlgorithm implements LoadBalanceAlgorithm {
     }
     
     @HighFrequencyInvocation
+    private double getWeightValue(final String readDataSourceName) {
+        double result = weightConfigMap.get(readDataSourceName);
+        if (Double.isInfinite(result)) {
+            result = 10000.0D;
+        }
+        if (Double.isNaN(result)) {
+            result = 1.0D;
+        }
+        return result;
+    }
+    
+    @HighFrequencyInvocation
     private double[] calculateWeight(final double[] exactWeights) {
         double[] result = new double[exactWeights.length];
         double randomRange = 0D;
@@ -130,15 +131,14 @@ public final class WeightLoadBalanceAlgorithm implements LoadBalanceAlgorithm {
     }
     
     @HighFrequencyInvocation
-    private double getWeightValue(final String readDataSourceName) {
-        double result = weightConfigMap.get(readDataSourceName);
-        if (Double.isInfinite(result)) {
-            result = 10000.0D;
+    private String getAvailableTargetName(final List<String> availableTargetNames, final double[] weight) {
+        double randomWeight = ThreadLocalRandom.current().nextDouble(0D, 1D);
+        int index = Arrays.binarySearch(weight, randomWeight);
+        if (index < 0) {
+            index = -index - 1;
+            return index < weight.length && randomWeight < weight[index] ? availableTargetNames.get(index) : availableTargetNames.get(availableTargetNames.size() - 1);
         }
-        if (Double.isNaN(result)) {
-            result = 1.0D;
-        }
-        return result;
+        return availableTargetNames.get(index);
     }
     
     @Override

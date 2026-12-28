@@ -117,6 +117,12 @@ class PipelineContextManagerLifecycleListenerTest {
         }
     }
     
+    private JobBriefInfo createJobBriefInfo(final String jobName) {
+        JobBriefInfo result = new JobBriefInfo();
+        result.setJobName(jobName);
+        return result;
+    }
+    
     @Test
     void assertInitializeWithoutCoordinatorRegistryCenterProvider() {
         ContextManager contextManager = mockContextManager();
@@ -190,12 +196,6 @@ class PipelineContextManagerLifecycleListenerTest {
         when(result.getPreSelectedDatabaseName()).thenReturn("foo_db");
         when(result.getComputeNodeInstanceContext().getInstance().getMetaData().getType()).thenReturn(InstanceType.JDBC);
         lenient().when(result.getComputeNodeInstanceContext().getModeConfiguration().getRepository().getType()).thenReturn("FIXTURE");
-        return result;
-    }
-    
-    private JobBriefInfo createJobBriefInfo(final String jobName) {
-        JobBriefInfo result = new JobBriefInfo();
-        result.setJobName(jobName);
         return result;
     }
 }

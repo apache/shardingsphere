@@ -127,6 +127,14 @@ class MCPCompletionServiceTest {
         assertThat(((Map<?, ?>) ((List<?>) actual.getMeta().get(MCPShardingSphereMetadataKeys.VALUE_DETAILS)).getFirst()).get("rankingReason"), is("recent-plan-first-for-plan_id"));
     }
     
+    private WorkflowContextSnapshot createSnapshot(final String planId, final String status, final Instant updateTime) {
+        WorkflowContextSnapshot result = new WorkflowContextSnapshot();
+        result.setPlanId(planId);
+        result.setStatus(status);
+        result.setUpdateTime(updateTime);
+        return result;
+    }
+    
     @Test
     void assertCompleteCapsMaxValues() {
         MCPCompletionResult actual = complete(mock(WorkflowSessionContext.class), createDescriptor("foo_prompt", "value", 101), "value", "value-", new LinkedHashMap<>(),
@@ -156,8 +164,7 @@ class MCPCompletionServiceTest {
     void assertCompleteRequiresActiveSession() {
         MCPRuntimeContext runtimeContext = createRuntimeContext(mock(WorkflowSessionContext.class));
         MCPCompletionService completionService = createCompletionService(runtimeContext, List.of(new SizedCompletionHandler()));
-        assertThrows(MCPSessionNotExistedException.class,
-                () -> completionService.complete("missing-session", createDescriptor("foo_prompt", "value", 50), "value", "", new LinkedHashMap<>()));
+        assertThrows(MCPSessionNotExistedException.class, () -> completionService.complete("missing-session", createDescriptor("foo_prompt", "value", 50), "value", "", new LinkedHashMap<>()));
     }
     
     @Test
@@ -239,14 +246,6 @@ class MCPCompletionServiceTest {
         return result;
     }
     
-    private WorkflowContextSnapshot createSnapshot(final String planId, final String status, final Instant updateTime) {
-        WorkflowContextSnapshot result = new WorkflowContextSnapshot();
-        result.setPlanId(planId);
-        result.setStatus(status);
-        result.setUpdateTime(updateTime);
-        return result;
-    }
-    
     private void restoreProperty(final String propertyName, final String previous) {
         if (null == previous) {
             System.clearProperty(propertyName);
@@ -273,8 +272,7 @@ class MCPCompletionServiceTest {
         }
         
         private List<MCPCompletionCandidate> createCandidates() {
-            return IntStream.rangeClosed(1, 101)
-                    .mapToObj(each -> new MCPCompletionCandidate(String.format("value-%03d", each), "value", "test-provider")).toList();
+            return IntStream.rangeClosed(1, 101).mapToObj(each -> new MCPCompletionCandidate(String.format("value-%03d", each), "value", "test-provider")).toList();
         }
     }
     

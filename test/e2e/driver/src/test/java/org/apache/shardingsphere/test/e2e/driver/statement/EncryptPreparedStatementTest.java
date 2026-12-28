@@ -176,9 +176,7 @@ class EncryptPreparedStatementTest extends AbstractEncryptDriverTest {
     }
     
     private void assertResultSet(final int resultSetCount, final int id, final Object pwd, final Object assistPwd) throws SQLException {
-        try (
-                Connection connection = getActualDataSources().get("encrypt").getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = getActualDataSources().get("encrypt").getConnection(); Statement statement = connection.createStatement()) {
             ResultSet resultSet = statement.executeQuery(SELECT_ALL_ACTUAL_SQL);
             int count = 1;
             while (resultSet.next()) {

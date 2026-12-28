@@ -136,14 +136,14 @@ public final class JDBCRepositorySQLLoader {
         return result;
     }
     
-    private static void parseSQLElements(final XMLStreamReader reader, final JDBCRepositorySQL result) throws XMLStreamException {
+    private static void parseSQLElements(final XMLStreamReader reader, final JDBCRepositorySQL repositorySQL) throws XMLStreamException {
         while (reader.hasNext()) {
             int event = reader.next();
             if (XMLStreamConstants.DTD == event) {
                 throw new XMLStreamException("DTD is not allowed.");
             }
             if (XMLStreamConstants.START_ELEMENT == event) {
-                parseSQLElement(reader, result);
+                parseSQLElement(reader, repositorySQL);
             } else if (XMLStreamConstants.END_ELEMENT == event) {
                 validateDocumentEnd(reader);
                 return;
@@ -152,29 +152,29 @@ public final class JDBCRepositorySQLLoader {
         throw new XMLStreamException("JDBC repository SQL root element is not closed.");
     }
     
-    private static void parseSQLElement(final XMLStreamReader reader, final JDBCRepositorySQL result) throws XMLStreamException {
+    private static void parseSQLElement(final XMLStreamReader reader, final JDBCRepositorySQL repositorySQL) throws XMLStreamException {
         String elementName = reader.getLocalName();
         if (0 != reader.getAttributeCount()) {
             throw new XMLStreamException("Unexpected attribute on JDBC repository SQL element: " + elementName);
         }
         switch (elementName) {
             case "create-table":
-                result.setCreateTableSQL(reader.getElementText());
+                repositorySQL.setCreateTableSQL(reader.getElementText());
                 break;
             case "select-by-key":
-                result.setSelectByKeySQL(reader.getElementText());
+                repositorySQL.setSelectByKeySQL(reader.getElementText());
                 break;
             case "select-by-parent":
-                result.setSelectByParentKeySQL(reader.getElementText());
+                repositorySQL.setSelectByParentKeySQL(reader.getElementText());
                 break;
             case "insert":
-                result.setInsertSQL(reader.getElementText());
+                repositorySQL.setInsertSQL(reader.getElementText());
                 break;
             case "update":
-                result.setUpdateSQL(reader.getElementText());
+                repositorySQL.setUpdateSQL(reader.getElementText());
                 break;
             case "delete":
-                result.setDeleteSQL(reader.getElementText());
+                repositorySQL.setDeleteSQL(reader.getElementText());
                 break;
             default:
                 throw new XMLStreamException("Unexpected JDBC repository SQL element: " + elementName);

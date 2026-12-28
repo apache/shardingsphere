@@ -25,6 +25,9 @@ import javax.xml.bind.annotation.XmlAccessorType;
 import javax.xml.bind.annotation.XmlAttribute;
 import javax.xml.bind.annotation.XmlValue;
 
+/**
+ * Cursor SQL.
+ */
 @Getter
 @Setter
 @XmlAccessorType(XmlAccessType.FIELD)

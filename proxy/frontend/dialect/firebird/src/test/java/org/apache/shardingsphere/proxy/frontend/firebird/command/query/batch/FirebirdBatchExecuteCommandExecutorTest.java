@@ -170,6 +170,12 @@ class FirebirdBatchExecuteCommandExecutorTest {
         }
     }
     
+    private ByteBuf createBatchBlr() {
+        return Unpooled.wrappedBuffer(new byte[]{
+                (byte) BlrConstants.blr_version5, (byte) BlrConstants.blr_begin, (byte) BlrConstants.blr_message, 0,
+                2, 0, (byte) BlrConstants.blr_long, 0, (byte) BlrConstants.blr_short, 0, (byte) BlrConstants.blr_end, (byte) BlrConstants.blr_eoc});
+    }
+    
     @Test
     void assertExecuteWithFailedMessage() throws ReflectiveOperationException, SQLException {
         when(connectionSession.getConnectionId()).thenReturn(CONNECTION_ID);
@@ -282,12 +288,6 @@ class FirebirdBatchExecuteCommandExecutorTest {
     
     private int[] getUpdateCounts(final FirebirdBatchCompletionStateResponse response) throws ReflectiveOperationException {
         return (int[]) Plugins.getMemberAccessor().get(FirebirdBatchCompletionStateResponse.class.getDeclaredField("updateCounts"), response);
-    }
-    
-    private ByteBuf createBatchBlr() {
-        return Unpooled.wrappedBuffer(new byte[]{
-                (byte) BlrConstants.blr_version5, (byte) BlrConstants.blr_begin, (byte) BlrConstants.blr_message, 0,
-                2, 0, (byte) BlrConstants.blr_long, 0, (byte) BlrConstants.blr_short, 0, (byte) BlrConstants.blr_end, (byte) BlrConstants.blr_eoc});
     }
     
     @SuppressWarnings("unchecked")

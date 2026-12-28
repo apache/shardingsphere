@@ -59,7 +59,7 @@ class HttpProxySecretReferenceWorkflowE2EIT extends AbstractHttpProxyWorkflowE2E
             assertThat(String.valueOf(applyResponse.get("status")), is("failed"));
             assertThat(String.valueOf(applyResponse.get("category")), is(MCPDiagnosticCategory.SECRET_REFERENCE_MANUAL_EXECUTION_REQUIRED));
             assertModelFacingPayloadContract(applyResponse);
-            assertThat(getObjectListOrEmpty(applyResponse.get("step_results")).size(), is(0));
+            assertTrue(getObjectListOrEmpty(applyResponse.get("step_results")).isEmpty());
             assertSecretReferenceRedacted(applyResponse);
             assertTrue(getPayloadItems(interactionClient.readResource(String.format(RULES_RESOURCE_URI, getLogicalDatabaseName()))).isEmpty());
         }

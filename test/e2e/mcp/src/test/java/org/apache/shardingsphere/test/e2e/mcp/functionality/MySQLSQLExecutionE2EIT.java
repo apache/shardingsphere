@@ -41,8 +41,7 @@ class MySQLSQLExecutionE2EIT extends AbstractMySQLRuntimeE2EIT {
     @Test
     void assertExecuteUpdate() throws SQLException, IOException, InterruptedException {
         try (MCPInteractionClient interactionClient = createOpenedInteractionClient()) {
-            Map<String, Object> actual = interactionClient.call("database_gateway_execute_update",
-                    createExecuteUpdateArguments("UPDATE orders SET status = 'PENDING' WHERE order_id = 1"));
+            Map<String, Object> actual = interactionClient.call("database_gateway_execute_update", createExecuteUpdateArguments("UPDATE orders SET status = 'PENDING' WHERE order_id = 1"));
             assertThat(String.valueOf(actual.get("result_kind")), is("update_count"));
             assertThat(String.valueOf(actual.get("affected_rows")), is("1"));
             assertThat(MySQLRuntimeTestSupport.querySingleString(getContainer(), String.format("SELECT status FROM %s.orders WHERE order_id = 1", getPhysicalSchemaName())), is("PENDING"));
@@ -53,8 +52,7 @@ class MySQLSQLExecutionE2EIT extends AbstractMySQLRuntimeE2EIT {
     void assertExecuteRollback() throws SQLException, IOException, InterruptedException {
         try (MCPInteractionClient interactionClient = createOpenedInteractionClient()) {
             Map<String, Object> beginResponse = interactionClient.call("database_gateway_execute_update", createExecuteUpdateArguments("BEGIN"));
-            interactionClient.call("database_gateway_execute_update",
-                    createExecuteUpdateArguments("UPDATE orders SET status = 'PENDING' WHERE order_id = 1"));
+            interactionClient.call("database_gateway_execute_update", createExecuteUpdateArguments("UPDATE orders SET status = 'PENDING' WHERE order_id = 1"));
             Map<String, Object> rollbackResponse = interactionClient.call("database_gateway_execute_update", createExecuteUpdateArguments("ROLLBACK"));
             assertThat(String.valueOf(beginResponse.get("summary")), is("Transaction started."));
             assertThat(String.valueOf(rollbackResponse.get("summary")), is("Transaction rolled back."));
@@ -66,11 +64,9 @@ class MySQLSQLExecutionE2EIT extends AbstractMySQLRuntimeE2EIT {
     void assertExecuteSavepointFlow() throws SQLException, IOException, InterruptedException {
         try (MCPInteractionClient interactionClient = createOpenedInteractionClient()) {
             interactionClient.call("database_gateway_execute_update", createExecuteUpdateArguments("BEGIN"));
-            interactionClient.call("database_gateway_execute_update",
-                    createExecuteUpdateArguments("UPDATE orders SET status = 'PENDING' WHERE order_id = 1"));
+            interactionClient.call("database_gateway_execute_update", createExecuteUpdateArguments("UPDATE orders SET status = 'PENDING' WHERE order_id = 1"));
             Map<String, Object> savepointResponse = interactionClient.call("database_gateway_execute_update", createExecuteUpdateArguments("SAVEPOINT sp_1"));
-            interactionClient.call("database_gateway_execute_update",
-                    createExecuteUpdateArguments("UPDATE orders SET status = 'DONE' WHERE order_id = 1"));
+            interactionClient.call("database_gateway_execute_update", createExecuteUpdateArguments("UPDATE orders SET status = 'DONE' WHERE order_id = 1"));
             Map<String, Object> rollbackResponse = interactionClient.call("database_gateway_execute_update", createExecuteUpdateArguments("ROLLBACK TO SAVEPOINT sp_1"));
             Map<String, Object> commitResponse = interactionClient.call("database_gateway_execute_update", createExecuteUpdateArguments("COMMIT"));
             assertThat(String.valueOf(savepointResponse.get("summary")), is("Savepoint created."));
@@ -96,8 +92,7 @@ class MySQLSQLExecutionE2EIT extends AbstractMySQLRuntimeE2EIT {
     @Test
     void assertExecuteDdlRefreshesMetadata() throws IOException, InterruptedException {
         try (MCPInteractionClient interactionClient = createOpenedInteractionClient()) {
-            Map<String, Object> executeResponse = interactionClient.call("database_gateway_execute_update",
-                    createExecuteUpdateArguments("CREATE TABLE orders_archive (order_id INT PRIMARY KEY)"));
+            Map<String, Object> executeResponse = interactionClient.call("database_gateway_execute_update", createExecuteUpdateArguments("CREATE TABLE orders_archive (order_id INT PRIMARY KEY)"));
             Map<String, Object> actualItem = MCPPayloadAssertions.getSingleItem(interactionClient.readResource(
                     "shardingsphere://databases/logic_db/schemas/logic_db/tables/orders_archive"));
             assertThat(String.valueOf(executeResponse.get("summary")), is("Statement executed."));
@@ -109,8 +104,7 @@ class MySQLSQLExecutionE2EIT extends AbstractMySQLRuntimeE2EIT {
     void assertCloseRollsBackPendingTransaction() throws SQLException, IOException, InterruptedException {
         try (MCPInteractionClient interactionClient = createOpenedInteractionClient()) {
             interactionClient.call("database_gateway_execute_update", createExecuteUpdateArguments("BEGIN"));
-            interactionClient.call("database_gateway_execute_update",
-                    createExecuteUpdateArguments("UPDATE orders SET status = 'PENDING' WHERE order_id = 1"));
+            interactionClient.call("database_gateway_execute_update", createExecuteUpdateArguments("UPDATE orders SET status = 'PENDING' WHERE order_id = 1"));
             interactionClient.close();
             assertThat(MySQLRuntimeTestSupport.querySingleString(getContainer(), String.format("SELECT status FROM %s.orders WHERE order_id = 1", getPhysicalSchemaName())), is("NEW"));
         }
@@ -128,8 +122,7 @@ class MySQLSQLExecutionE2EIT extends AbstractMySQLRuntimeE2EIT {
     @Test
     void assertRefreshMetadataVisibleForTargetDatabaseOnly() throws IOException, InterruptedException {
         try (MCPInteractionClient firstInteractionClient = createOpenedInteractionClient(createPreparedProgrammaticRuntimeDatabases())) {
-            firstInteractionClient.call("database_gateway_execute_update",
-                    createExecuteUpdateArguments(LOGICAL_DATABASE_NAME, "CREATE TABLE orders_archive (order_id INT PRIMARY KEY)"));
+            firstInteractionClient.call("database_gateway_execute_update", createExecuteUpdateArguments(LOGICAL_DATABASE_NAME, "CREATE TABLE orders_archive (order_id INT PRIMARY KEY)"));
             List<String> firstSessionTableNames = readTableNames(firstInteractionClient, LOGICAL_DATABASE_NAME);
             try (MCPInteractionClient secondInteractionClient = createOpenedInteractionClient(createPreparedProgrammaticRuntimeDatabases())) {
                 List<String> secondSessionTableNames = readTableNames(secondInteractionClient, LOGICAL_DATABASE_NAME);

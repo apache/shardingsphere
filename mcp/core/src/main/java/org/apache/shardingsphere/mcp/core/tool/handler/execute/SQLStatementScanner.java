@@ -146,6 +146,27 @@ final class SQLStatementScanner {
         return nextIndex < sql.length() && containsExecutableCommentMarker(sql.substring(nextIndex));
     }
     
+    private boolean containsExecutableCommentMarker(final String text) {
+        int currentIndex = 0;
+        while (currentIndex < text.length()) {
+            if (text.startsWith("--", currentIndex) || '#' == text.charAt(currentIndex)) {
+                int lineEndIndex = text.indexOf('\n', currentIndex + 1);
+                currentIndex = -1 == lineEndIndex ? text.length() : lineEndIndex + 1;
+                continue;
+            }
+            if (!text.startsWith("/*", currentIndex)) {
+                currentIndex++;
+                continue;
+            }
+            if (startsWithExecutableCommentMarker(text.substring(currentIndex))) {
+                return true;
+            }
+            int commentEndIndex = text.indexOf("*/", currentIndex + 2);
+            currentIndex = -1 == commentEndIndex ? text.length() : commentEndIndex + 2;
+        }
+        return false;
+    }
+    
     boolean startsWithKeyword(final String keyword) {
         return !visibleTokens.isEmpty() && isKeyword(visibleTokens.get(0), keyword);
     }
@@ -200,7 +221,7 @@ final class SQLStatementScanner {
     }
     
     private boolean isQuotedIdentifier(final String text) {
-        if (2 > text.length()) {
+        if (text.length() < 2) {
             return false;
         }
         char firstChar = text.charAt(0);
@@ -210,27 +231,6 @@ final class SQLStatementScanner {
             case '[' -> ']' == lastChar;
             default -> false;
         };
-    }
-    
-    private boolean containsExecutableCommentMarker(final String text) {
-        int currentIndex = 0;
-        while (currentIndex < text.length()) {
-            if (text.startsWith("--", currentIndex) || '#' == text.charAt(currentIndex)) {
-                int lineEndIndex = text.indexOf('\n', currentIndex + 1);
-                currentIndex = -1 == lineEndIndex ? text.length() : lineEndIndex + 1;
-                continue;
-            }
-            if (!text.startsWith("/*", currentIndex)) {
-                currentIndex++;
-                continue;
-            }
-            if (startsWithExecutableCommentMarker(text.substring(currentIndex))) {
-                return true;
-            }
-            int commentEndIndex = text.indexOf("*/", currentIndex + 2);
-            currentIndex = -1 == commentEndIndex ? text.length() : commentEndIndex + 2;
-        }
-        return false;
     }
     
     private int findStatementEndIndex(final List<Token> tokens, final int sqlLength) {
@@ -306,6 +306,10 @@ final class SQLStatementScanner {
         return result;
     }
     
+    private String getTokenName(final Token token) {
+        return ((Lexer) token.getTokenSource()).getVocabulary().getSymbolicName(token.getType());
+    }
+    
     private int findBlockCommentEnd(final String sql, final List<Token> tokens, final int startIndex) {
         Token start = tokens.get(startIndex);
         if (!"/".equals(start.getText()) || startIndex + 1 >= tokens.size() || !"*".equals(tokens.get(startIndex + 1).getText())
@@ -354,21 +358,16 @@ final class SQLStatementScanner {
             }
             if ("[".equals(each.getText())) {
                 bracketDepth++;
-            } else if ("]".equals(each.getText()) && 0 < bracketDepth) {
+            } else if ("]".equals(each.getText()) && bracketDepth > 0) {
                 bracketDepth--;
             }
-            if ("/".equals(each.getText()) && index + 1 < tokens.size() && "*".equals(tokens.get(index + 1).getText())
-                    && tokens.get(index + 1).getStartIndex() == each.getStopIndex() + 1) {
+            if ("/".equals(each.getText()) && index + 1 < tokens.size() && "*".equals(tokens.get(index + 1).getText()) && tokens.get(index + 1).getStartIndex() == each.getStopIndex() + 1) {
                 throw new MCPUnsupportedSQLStatementException();
             }
         }
-        if (0 < bracketDepth) {
+        if (bracketDepth > 0) {
             throw new MCPUnsupportedSQLStatementException();
         }
-    }
-    
-    private String getTokenName(final Token token) {
-        return ((Lexer) token.getTokenSource()).getVocabulary().getSymbolicName(token.getType());
     }
     
     private List<Token> getTokens(final String sql) {

@@ -140,16 +140,16 @@ class StreamableHttpMCPServerTest {
         return new StreamableHttpMCPServer(createConfig(port), createRuntimeContext());
     }
     
+    private HttpTransportConfiguration createConfig(final int port) {
+        return new HttpTransportConfiguration("127.0.0.1", port, "/mcp");
+    }
+    
     private MCPSyncServerFactory getSyncServerFactory() {
         return mockedSyncServerFactories.constructed().getFirst();
     }
     
     private StreamableHttpMCPServlet getTransportServlet() {
         return mockedTransportServlets.constructed().getFirst();
-    }
-    
-    private HttpTransportConfiguration createConfig(final int port) {
-        return new HttpTransportConfiguration("127.0.0.1", port, "/mcp");
     }
     
     private MCPRuntimeContext createRuntimeContext() {

@@ -66,7 +66,7 @@ public final class DeleteStatementAssert {
         assertTable(assertContext, actual, expected);
         assertOutput(assertContext, actual, expected);
         assertWhereClause(assertContext, actual, expected);
-        ErrorLoggingClauseAssert.assertIs(assertContext, actual.getErrorLogging(), expected.getErrorLoggingClause());
+        ErrorLoggingClauseAssert.assertIs(assertContext, actual.getErrorLogging().orElse(null), expected.getErrorLoggingClause());
         assertOrderByClause(assertContext, actual, expected);
         assertLimitClause(assertContext, actual, expected);
     }

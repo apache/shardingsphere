@@ -55,28 +55,28 @@ class OpenGaussSQLFederationFunctionRegisterTest {
         assertFunction(schemaPlus.getFunctions("pg_get_userbyid"), PostgreSQLSystemFunction.class, "pgGetUserById");
     }
     
-    @Test
-    void assertDelegateOnlyWhenNotPgCatalog() {
-        SchemaPlus schemaPlus = Frameworks.createRootSchema(true);
-        register.registerFunction(schemaPlus, "public");
-        assertThat(schemaPlus.getFunctions("gs_password_deadline").size(), is(0));
-        assertThat(schemaPlus.getFunctions("intervaltonum").size(), is(0));
-        assertThat(schemaPlus.getFunctions("gs_password_notifyTime").size(), is(0));
-        assertThat(schemaPlus.getFunctions("version").size(), is(0));
-        assertThat(schemaPlus.getFunctions("opengauss_version").size(), is(0));
-        assertThat(schemaPlus.getFunctions("pg_table_is_visible").size(), is(0));
-        assertThat(schemaPlus.getFunctions("pg_get_userbyid").size(), is(0));
-    }
-    
-    @Test
-    void assertGetUnsupportedFunctionNames() {
-        assertThat(register.getUnsupportedFunctionNames(), contains("NLSSORT"));
-    }
-    
     private void assertFunction(final Collection<Function> functions, final Class<?> expectedClass, final String expectedMethod) {
         assertThat(functions.size(), is(1));
         ScalarFunctionImpl actualFunction = (ScalarFunctionImpl) functions.iterator().next();
         assertTrue(expectedClass.isAssignableFrom(actualFunction.method.getDeclaringClass()));
         assertThat(actualFunction.method.getName(), is(expectedMethod));
+    }
+    
+    @Test
+    void assertDelegateOnlyWhenNotPgCatalog() {
+        SchemaPlus schemaPlus = Frameworks.createRootSchema(true);
+        register.registerFunction(schemaPlus, "public");
+        assertTrue(schemaPlus.getFunctions("gs_password_deadline").isEmpty());
+        assertTrue(schemaPlus.getFunctions("intervaltonum").isEmpty());
+        assertTrue(schemaPlus.getFunctions("gs_password_notifyTime").isEmpty());
+        assertTrue(schemaPlus.getFunctions("version").isEmpty());
+        assertTrue(schemaPlus.getFunctions("opengauss_version").isEmpty());
+        assertTrue(schemaPlus.getFunctions("pg_table_is_visible").isEmpty());
+        assertTrue(schemaPlus.getFunctions("pg_get_userbyid").isEmpty());
+    }
+    
+    @Test
+    void assertGetUnsupportedFunctionNames() {
+        assertThat(register.getUnsupportedFunctionNames(), contains("NLSSORT"));
     }
 }
