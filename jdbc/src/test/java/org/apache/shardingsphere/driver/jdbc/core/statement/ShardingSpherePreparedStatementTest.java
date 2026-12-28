@@ -38,6 +38,7 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.parser.rule.SQLParserRule;
 import org.apache.shardingsphere.parser.rule.builder.DefaultSQLParserRuleConfigurationBuilder;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.DMLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.CommitStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.RollbackStatement;
 import org.apache.shardingsphere.sqlfederation.rule.SQLFederationRule;
@@ -220,6 +221,32 @@ class ShardingSpherePreparedStatementTest {
         ((Collection<Comparable<?>>) Plugins.getMemberAccessor().get(ShardingSpherePreparedStatement.class.getDeclaredField("generatedValues"), preparedStatement)).add(1L);
         preparedStatement.executeBatch();
         assertFalse(preparedStatement.getGeneratedKeys().next());
+    }
+    
+    @Test
+    void assertExecuteBatchBeginsTransactionWhenAutoCommitIsFalse() throws SQLException {
+        DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "SQL92");
+        ShardingSpherePreparedStatement preparedStatement = createPreparedStatementWithSQLStatement(new DMLStatement(databaseType) {
+        });
+        preparedStatement.executeBatch();
+        verify(preparedStatement.getConnection()).beginTransactionIfNeededWhenAutoCommitFalse();
+    }
+    
+    @Test
+    void assertExecuteBatchMarksPostgreSQLTransactionFailed() throws SQLException, ReflectiveOperationException {
+        ShardingSpherePreparedStatement preparedStatement = createPreparedStatementWithSQLStatement(new SQLStatement(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL")));
+        TransactionConnectionContext transactionContext = preparedStatement.getConnection().getDatabaseConnectionManager().getConnectionContext().getTransactionContext();
+        when(transactionContext.isInTransaction()).thenReturn(true);
+        DriverExecuteBatchExecutor batchExecutor = mock(DriverExecuteBatchExecutor.class);
+        Plugins.getMemberAccessor().set(ShardingSpherePreparedStatement.class.getDeclaredField("executeBatchExecutor"), preparedStatement, batchExecutor);
+        SQLException expected = new SQLException("foo_failure");
+        when(batchExecutor.executeBatch(any(), any(), any(), any(), any(), any(), any())).thenThrow(expected);
+        try (
+                MockedConstruction<DatabaseTypeRegistry> ignored = mockConstruction(DatabaseTypeRegistry.class, withSettings().defaultAnswer(RETURNS_DEEP_STUBS),
+                        (mock, context) -> when(mock.getDialectDatabaseMetaData().getSchemaOption().getDefaultSchema()).thenReturn(Optional.of("public")))) {
+            assertThat(assertThrows(SQLException.class, preparedStatement::executeBatch), sameInstance(expected));
+            verify(transactionContext).setExceptionOccur(true);
+        }
     }
     
     @Test
