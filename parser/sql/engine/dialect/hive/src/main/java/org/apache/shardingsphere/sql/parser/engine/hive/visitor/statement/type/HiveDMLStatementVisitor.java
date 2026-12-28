@@ -428,6 +428,15 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
         return result;
     }
     
+    private boolean isDistinct(final QuerySpecificationContext ctx) {
+        for (SelectSpecificationContext each : ctx.selectSpecification()) {
+            if (((BooleanLiteralValue) visit(each)).getValue()) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
     @Override
     public ASTNode visitTransformMapReduceQuerySpecification(final TransformMapReduceQuerySpecificationContext ctx) {
         SelectStatement.SelectStatementBuilder selectStatementBuilder = SelectStatement.builder().databaseType(getDatabaseType())
@@ -1266,6 +1275,22 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
         return InsertStatement.builder().databaseType(getDatabaseType()).insertColumns(insertColumns).values(createInsertValuesSegments(ctx.assignmentValues())).build();
     }
     
+    private InsertColumnsSegment createInsertColumns(final InsertSelectColumnsContext insertSelectColumns, final int defaultIndex) {
+        if (null == insertSelectColumns) {
+            return new InsertColumnsSegment(defaultIndex, defaultIndex, Collections.emptyList());
+        }
+        return new InsertColumnsSegment(insertSelectColumns.LP_().getSymbol().getStartIndex(), insertSelectColumns.RP_().getSymbol().getStopIndex(),
+                null == insertSelectColumns.fields() ? Collections.emptyList() : createInsertColumns(insertSelectColumns.fields()));
+    }
+    
+    private List<ColumnSegment> createInsertColumns(final FieldsContext fields) {
+        List<ColumnSegment> result = new LinkedList<>();
+        for (InsertIdentifierContext each : fields.insertIdentifier()) {
+            result.add((ColumnSegment) visit(each));
+        }
+        return result;
+    }
+    
     private Collection<InsertValuesSegment> createInsertValuesSegments(final Collection<AssignmentValuesContext> assignmentValuesContexts) {
         Collection<InsertValuesSegment> result = new LinkedList<>();
         for (AssignmentValuesContext each : assignmentValuesContexts) {
@@ -1281,22 +1306,6 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
             columns.add((ColumnAssignmentSegment) visit(each));
         }
         return new OnDuplicateKeyColumnsSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), columns);
-    }
-    
-    private List<ColumnSegment> createInsertColumns(final FieldsContext fields) {
-        List<ColumnSegment> result = new LinkedList<>();
-        for (InsertIdentifierContext each : fields.insertIdentifier()) {
-            result.add((ColumnSegment) visit(each));
-        }
-        return result;
-    }
-    
-    private InsertColumnsSegment createInsertColumns(final InsertSelectColumnsContext insertSelectColumns, final int defaultIndex) {
-        if (null == insertSelectColumns) {
-            return new InsertColumnsSegment(defaultIndex, defaultIndex, Collections.emptyList());
-        }
-        return new InsertColumnsSegment(insertSelectColumns.LP_().getSymbol().getStartIndex(), insertSelectColumns.RP_().getSymbol().getStopIndex(),
-                null == insertSelectColumns.fields() ? Collections.emptyList() : createInsertColumns(insertSelectColumns.fields()));
     }
     
     @Override
@@ -1467,15 +1476,6 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
         return result;
     }
     
-    private boolean isDistinct(final QuerySpecificationContext ctx) {
-        for (SelectSpecificationContext each : ctx.selectSpecification()) {
-            if (((BooleanLiteralValue) visit(each)).getValue()) {
-                return true;
-            }
-        }
-        return false;
-    }
-    
     @Override
     public ASTNode visitSelectSpecification(final SelectSpecificationContext ctx) {
         if (null != ctx.duplicateSpecification()) {
@@ -1586,11 +1586,6 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
         return result;
     }
     
-    @Override
-    public ASTNode visitAlias(final AliasContext ctx) {
-        return new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), new IdentifierValue(ctx.textOrIdentifier().getText()));
-    }
-    
     private ASTNode createProjection(final ProjectionContext ctx, final AliasSegment alias, final ASTNode projection) {
         if (projection instanceof AggregationProjectionSegment) {
             ((AggregationProjectionSegment) projection).setAlias(alias);
@@ -1666,6 +1661,11 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
     }
     
     @Override
+    public ASTNode visitAlias(final AliasContext ctx) {
+        return new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), new IdentifierValue(ctx.textOrIdentifier().getText()));
+    }
+    
+    @Override
     public ASTNode visitFromClause(final FromClauseContext ctx) {
         return visit(ctx.tableReferences());
     }
@@ -1732,30 +1732,6 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
         return result;
     }
     
-    @Override
-    public ASTNode visitTableFactor(final TableFactorContext ctx) {
-        if (null != ctx.subquery()) {
-            SelectStatement subquery = (SelectStatement) visit(ctx.subquery());
-            SubquerySegment subquerySegment = new SubquerySegment(ctx.subquery().start.getStartIndex(), ctx.subquery().stop.getStopIndex(), subquery, getOriginalText(ctx.subquery()));
-            SubqueryTableSegment result = new SubqueryTableSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), subquerySegment);
-            if (null != ctx.alias()) {
-                result.setAlias((AliasSegment) visit(ctx.alias()));
-            }
-            return result;
-        }
-        if (null != ctx.tableName()) {
-            SimpleTableSegment result = (SimpleTableSegment) visit(ctx.tableName());
-            if (null != ctx.tableSample() && null != ctx.tableSample().tableSampleClause().expr()) {
-                result.setTableSampleExpression((ExpressionSegment) visit(ctx.tableSample().tableSampleClause().expr()));
-            }
-            if (null != ctx.alias()) {
-                result.setAlias((AliasSegment) visit(ctx.alias()));
-            }
-            return result;
-        }
-        return visit(ctx.tableReferences());
-    }
-    
     private JoinTableSegment visitJoinedTable(final JoinedTableContext ctx, final TableSegment tableSegment) {
         JoinTableSegment result = new JoinTableSegment();
         result.setLeft(tableSegment);
@@ -1806,6 +1782,30 @@ public final class HiveDMLStatementVisitor extends HiveStatementVisitor implemen
             joinTable.setUsing(ctx.columnNames().columnName().stream().map(each -> (ColumnSegment) visit(each)).collect(Collectors.toList()));
         }
         return joinTable;
+    }
+    
+    @Override
+    public ASTNode visitTableFactor(final TableFactorContext ctx) {
+        if (null != ctx.subquery()) {
+            SelectStatement subquery = (SelectStatement) visit(ctx.subquery());
+            SubquerySegment subquerySegment = new SubquerySegment(ctx.subquery().start.getStartIndex(), ctx.subquery().stop.getStopIndex(), subquery, getOriginalText(ctx.subquery()));
+            SubqueryTableSegment result = new SubqueryTableSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), subquerySegment);
+            if (null != ctx.alias()) {
+                result.setAlias((AliasSegment) visit(ctx.alias()));
+            }
+            return result;
+        }
+        if (null != ctx.tableName()) {
+            SimpleTableSegment result = (SimpleTableSegment) visit(ctx.tableName());
+            if (null != ctx.tableSample() && null != ctx.tableSample().tableSampleClause().expr()) {
+                result.setTableSampleExpression((ExpressionSegment) visit(ctx.tableSample().tableSampleClause().expr()));
+            }
+            if (null != ctx.alias()) {
+                result.setAlias((AliasSegment) visit(ctx.alias()));
+            }
+            return result;
+        }
+        return visit(ctx.tableReferences());
     }
     
     @Override

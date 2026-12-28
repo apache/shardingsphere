@@ -169,6 +169,12 @@ public final class InsertClauseShardingConditionEngine {
         return result instanceof ParameterMarkerExpressionSegment && params.get(((ParameterMarkerExpressionSegment) result).getParameterMarkerIndex()) instanceof Integer ? result : expressionSegment;
     }
     
+    private Object getShardingValue(final SimpleExpressionSegment expressionSegment, final List<Object> params) {
+        return expressionSegment instanceof ParameterMarkerExpressionSegment
+                ? params.get(((ParameterMarkerExpressionSegment) expressionSegment).getParameterMarkerIndex())
+                : ((LiteralExpressionSegment) expressionSegment).getLiterals();
+    }
+    
     private void generateShardingCondition(final CommonExpressionSegment expressionSegment, final ShardingCondition condition, final String shardingColumn, final String tableName) {
         try {
             Integer value = Integer.valueOf(expressionSegment.getText());
@@ -176,12 +182,6 @@ public final class InsertClauseShardingConditionEngine {
         } catch (final NumberFormatException ex) {
             condition.getValues().add(new ListShardingConditionValue<>(shardingColumn, tableName, Collections.singletonList(expressionSegment.getText())));
         }
-    }
-    
-    private Object getShardingValue(final SimpleExpressionSegment expressionSegment, final List<Object> params) {
-        return expressionSegment instanceof ParameterMarkerExpressionSegment
-                ? params.get(((ParameterMarkerExpressionSegment) expressionSegment).getParameterMarkerIndex())
-                : ((LiteralExpressionSegment) expressionSegment).getLiterals();
     }
     
     private List<ShardingCondition> createShardingConditionsWithInsertSelect(final InsertStatementContext sqlStatementContext, final List<Object> params) {
