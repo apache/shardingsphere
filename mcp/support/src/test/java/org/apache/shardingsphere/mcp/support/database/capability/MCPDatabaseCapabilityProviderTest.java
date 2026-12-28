@@ -103,10 +103,9 @@ class MCPDatabaseCapabilityProviderTest {
     @Test
     void assertPreserveScopedIdentifierCasePolicies() {
         IdentifierCasePolicySet insensitivePolicySet = IdentifierCasePolicyFactory.newInsensitivePolicySet();
-        IdentifierCasePolicySet scopedPolicySet = new IdentifierCasePolicySet(
-                insensitivePolicySet.getPolicy(IdentifierScope.TABLE),
-                Map.of(IdentifierScope.TABLE, IdentifierCasePolicyFactory.newSensitivePolicySet().getPolicy(IdentifierScope.TABLE),
-                        IdentifierScope.COLUMN, insensitivePolicySet.getPolicy(IdentifierScope.COLUMN)));
+        IdentifierCasePolicySet scopedPolicySet = new IdentifierCasePolicySet(insensitivePolicySet.getPolicy(IdentifierScope.TABLE),
+                Map.of(IdentifierScope.TABLE, IdentifierCasePolicyFactory.newSensitivePolicySet().getPolicy(IdentifierScope.TABLE), IdentifierScope.COLUMN,
+                        insensitivePolicySet.getPolicy(IdentifierScope.COLUMN)));
         CapabilityFixture capabilityFixture = new CapabilityFixture(true, true, DialectSchemaSemantics.DATABASE_AS_SCHEMA);
         MCPDatabaseCapabilityProvider provider = createCapabilityProvider(
                 Map.of("logic_db", createDatabaseProfile("logic_db", "MySQL", capabilityFixture, scopedPolicySet)), Map.of("MySQL", capabilityFixture));

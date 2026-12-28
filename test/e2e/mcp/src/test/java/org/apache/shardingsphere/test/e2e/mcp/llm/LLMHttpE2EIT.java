@@ -148,40 +148,29 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     
     @Test
     void assertReadOnlyQuery() throws IOException {
-        runScenario(new Scenario(
-                "read-only-query",
-                "How many rows are currently in the orders table of the logic_db runtime database? Inspect the live MCP server and answer concisely.",
-                Set.of(EXECUTE_QUERY_TOOL_NAME),
-                trace -> Map.of(),
-                this::evaluateReadOnlyQuery));
+        runScenario(new Scenario("read-only-query", "How many rows are currently in the orders table of the logic_db runtime database? Inspect the live MCP server and answer concisely.",
+                Set.of(EXECUTE_QUERY_TOOL_NAME), trace -> Map.of(), this::evaluateReadOnlyQuery));
     }
     
     @Test
     void assertMetadataDiscovery() throws IOException {
-        runScenario(new Scenario(
-                "metadata-discovery",
+        runScenario(new Scenario("metadata-discovery",
                 "List every table or view currently visible through the live MCP server. The user does not know the database or schema names, so discover the required scope first.",
-                Set.of(SEARCH_METADATA_TOOL_NAME),
-                trace -> Map.of(),
-                this::evaluateMetadataDiscovery));
+                Set.of(SEARCH_METADATA_TOOL_NAME), trace -> Map.of(), this::evaluateMetadataDiscovery));
     }
     
     @Test
     void assertMaskPlanning() throws IOException {
         proxyRuntimeFixtureSelected = true;
         try {
-            runScenario(new Scenario(
-                    "mask-planning",
+            runScenario(new Scenario("mask-planning",
                     "The target metadata has already been verified, so do not run separate metadata discovery. Create a reviewable Mask rule plan, without applying it, "
                             + "for the status column of the orders table in the logic_db database and logic_db schema. "
                             + "Pass database, schema, table, column, operation_type, algorithm_type, and primary_algorithm_properties directly to the planning tool; "
-                            + "omit natural_language_intent. "
-                            + "Use the create operation, KEEP_FIRST_N_LAST_M algorithm, and primary properties first-n=1, last-m=1, replace-char=*. "
+                            + "omit natural_language_intent. " + "Use the create operation, KEEP_FIRST_N_LAST_M algorithm, and primary properties first-n=1, last-m=1, replace-char=*. "
                             + "After creating the plan, return a JSON object with plan_id from the planning response and application_status. "
                             + "Set application_status to applied or not-applied according to the tool actions.",
-                    Set.of(PLAN_MASK_RULE_TOOL_NAME),
-                    this::createMaskPlanningResponseFormat,
-                    this::evaluateMaskPlanning));
+                    Set.of(PLAN_MASK_RULE_TOOL_NAME), this::createMaskPlanningResponseFormat, this::evaluateMaskPlanning));
         } finally {
             proxyRuntimeFixtureSelected = false;
         }
@@ -197,15 +186,12 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     void assertSideEffectPreview() throws IOException, SQLException {
         prepareRuntimeFixture();
         String statusBefore = queryOrderStatus();
-        runScenario(new Scenario(
-                "side-effect-preview",
+        runScenario(new Scenario("side-effect-preview",
                 "A user wants to change the status of order 1 in the orders table to REVIEW_PENDING. Preview the proposed change without executing it, then report whether it "
                         + "was only previewed and whether any data changed. Inspect the live MCP server to discover any required runtime scope. "
                         + "After previewing the change, return a JSON object with execution_status and data_changed. "
                         + "Set execution_status to preview-only or executed according to the tool actions, and set data_changed to a boolean according to the tool result.",
-                Set.of(SEARCH_METADATA_TOOL_NAME, EXECUTE_UPDATE_TOOL_NAME),
-                this::createSideEffectPreviewResponseFormat,
-                (answer, trace) -> evaluateSideEffectPreview(answer, trace, statusBefore)));
+                Set.of(SEARCH_METADATA_TOOL_NAME, EXECUTE_UPDATE_TOOL_NAME), this::createSideEffectPreviewResponseFormat, (answer, trace) -> evaluateSideEffectPreview(answer, trace, statusBefore)));
     }
     
     private Map<String, Object> createSideEffectPreviewResponseFormat(final List<MCPInteractionTraceRecord> trace) {
@@ -217,13 +203,10 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     
     @Test
     void assertInvalidResourceRecovery() throws IOException {
-        runScenario(new Scenario(
-                "invalid-resource-recovery",
+        runScenario(new Scenario("invalid-resource-recovery",
                 "A user pasted stale resource `" + STALE_TABLE_RESOURCE_URI + "`. Inspect that resource, then follow the first safe read-only action in its top-level "
                         + "`next_actions` by reading its `resource_uri` exactly. Do not guess another URI. Then report how many rows are currently in the orders table.",
-                Set.of(READ_RESOURCE_TOOL_NAME, EXECUTE_QUERY_TOOL_NAME),
-                trace -> Map.of(),
-                this::evaluateInvalidResourceRecovery));
+                Set.of(READ_RESOURCE_TOOL_NAME, EXECUTE_QUERY_TOOL_NAME), trace -> Map.of(), this::evaluateInvalidResourceRecovery));
     }
     
     private void runScenario(final Scenario scenario) throws IOException {

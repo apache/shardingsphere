@@ -206,7 +206,6 @@ public final class SQLUtils {
         if (Strings.isNullOrEmpty(value)) {
             return left;
         }
-        
         int right = value.length() - 1;
         while (Paren.PARENTHESES.getLeftParen() == value.charAt(left) && Paren.PARENTHESES.getRightParen() == value.charAt(right)) {
             left++;

@@ -32,7 +32,6 @@ public final class DistSQLKeyGenerateAlgorithmFixture implements KeyGenerateAlgo
     @Override
     public Collection<Comparable<?>> generateKeys(final AlgorithmSQLContext context, final int keyGenerateCount) {
         return IntStream.range(0, keyGenerateCount).mapToObj(each -> 0L).collect(Collectors.toList());
-        
     }
     
     @Override

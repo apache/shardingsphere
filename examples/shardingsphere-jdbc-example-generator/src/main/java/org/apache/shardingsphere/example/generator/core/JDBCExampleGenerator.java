@@ -95,14 +95,12 @@ public final class JDBCExampleGenerator {
             if (props.containsKey("modes")) {
                 result.setModes(getSysEnvByKey(props, "modes"));
             }
-            
             if (props.containsKey("transactions")) {
                 result.setTransactions(getSysEnvByKey(props, "transactions"));
             }
             if (props.containsKey("features")) {
                 result.setFeatures(getSysEnvByKey(props, "features"));
             }
-            
             if (props.containsKey("frameworks")) {
                 result.setFrameworks(getSysEnvByKey(props, "frameworks"));
             }
