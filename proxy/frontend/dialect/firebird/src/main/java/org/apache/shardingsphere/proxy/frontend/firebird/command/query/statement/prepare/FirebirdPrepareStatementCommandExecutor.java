@@ -115,6 +115,12 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     
     private static final ShardingSphereTable LITERAL_TABLE = new ShardingSphereTable(null, Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
     
+    private static final String RDB_DB_KEY = "RDB$DB_KEY";
+    
+    private static final String RDB_RECORD_VERSION = "RDB$RECORD_VERSION";
+    
+    private static final int RDB_DB_KEY_LENGTH = 8;
+    
     private final FirebirdPrepareStatementPacket packet;
     
     private final ConnectionSession connectionSession;
@@ -242,10 +248,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         int columnCount = 0;
         for (Projection each : getProjections(sqlStatementContext, database, schema)) {
             if (each instanceof ColumnProjection) {
-                String tableName = ((ColumnProjection) each).getOriginalTable().getValue();
-                ShardingSphereTable table = getTable(tableName.isEmpty() ? getTableNames(sqlStatementContext).iterator().next() : tableName, database, schema);
-                ShardingSphereColumn column = table.getColumn(((ColumnProjection) each).getOriginalColumn().getValue());
-                processColumn(describeColumns, requestedItems, table, column, ((ColumnProjection) each).getOwner().orElse(null), each.getAlias().orElse(null), ++columnCount);
+                processColumnProjection((ColumnProjection) each, sqlStatementContext, database, schema, describeColumns, requestedItems, ++columnCount);
             } else if (each instanceof ExpressionProjection) {
                 processExpressionProjection((ExpressionProjection) each, describeColumns, requestedItems, ++columnCount);
             } else if (each instanceof AggregationProjection) {
@@ -256,6 +259,33 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                 processCustomColumn(null, subquery.getColumnName(), subquery.getAlias().orElse(null), Types.INTEGER, describeColumns, requestedItems, ++columnCount);
             }
         }
+    }
+    
+    private void processColumnProjection(final ColumnProjection projection, final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database,
+                                         final Supplier<Optional<ShardingSphereSchema>> schema, final Collection<FirebirdReturnColumnPacket> describeColumns,
+                                         final Collection<FirebirdSQLInfoPacketType> requestedItems, final int columnCount) {
+        String tableName = projection.getOriginalTable().getValue();
+        ShardingSphereTable table = getTable(tableName.isEmpty() ? getTableNames(sqlStatementContext).iterator().next() : tableName, database, schema);
+        ShardingSphereColumn column = table.getColumn(projection.getOriginalColumn().getValue());
+        if (null == column && isPseudoColumn(projection.getOriginalColumn().getValue())) {
+            processPseudoColumn(projection, table, describeColumns, requestedItems, columnCount);
+            return;
+        }
+        processColumn(describeColumns, requestedItems, table, column, projection.getOwner().orElse(null), projection.getAlias().orElse(null), columnCount);
+    }
+    
+    private boolean isPseudoColumn(final String columnName) {
+        return RDB_DB_KEY.equalsIgnoreCase(columnName) || RDB_RECORD_VERSION.equalsIgnoreCase(columnName);
+    }
+    
+    private void processPseudoColumn(final ColumnProjection projection, final ShardingSphereTable table, final Collection<FirebirdReturnColumnPacket> describeColumns,
+                                     final Collection<FirebirdSQLInfoPacketType> requestedItems, final int columnCount) {
+        boolean dbKey = RDB_DB_KEY.equalsIgnoreCase(projection.getOriginalColumn().getValue());
+        String columnName = dbKey ? RDB_DB_KEY : RDB_RECORD_VERSION;
+        String columnAlias = projection.getAlias().map(IdentifierValue::getValue).orElse(columnName);
+        String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
+        ShardingSphereColumn column = new ShardingSphereColumn(columnName, dbKey ? Types.BINARY : Types.BIGINT, false, false, true, true, false, false);
+        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, columnCount, table, column, table.getName(), columnAlias, owner, dbKey ? RDB_DB_KEY_LENGTH : null, false, null));
     }
     
     private Collection<Projection> getProjections(final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database,

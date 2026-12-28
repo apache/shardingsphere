@@ -31,5 +31,7 @@ class FirebirdFunctionOptionTest {
         assertTrue(functionOption.getUnparenthesizedFunctionNames().contains("CURRENT_TIME"));
         assertTrue(functionOption.getUnparenthesizedFunctionNames().contains("CURRENT_TIMESTAMP"));
         assertTrue(functionOption.getUnparenthesizedFunctionNames().contains("CURRENT_USER"));
+        assertTrue(functionOption.getUnparenthesizedFunctionNames().contains("RDB$DB_KEY"));
+        assertTrue(functionOption.getUnparenthesizedFunctionNames().contains("RDB$RECORD_VERSION"));
     }
 }
