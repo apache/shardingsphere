@@ -147,7 +147,7 @@
 1. Pipeline: Fix consistency check failure on NaN and infinite `real` and `double precision` values - [#40685](https://github.com/apache/shardingsphere/pull/40685)
 1. Pipeline: Fix MySQL `caching_sha2_password` RSA full authentication failure for passwords of 20 bytes or more - [#40712](https://github.com/apache/shardingsphere/pull/40712)
 1. Pipeline: Fix lost deletes when `DataRecordGroupEngine` merges updates followed by deletes - [#40683](https://github.com/apache/shardingsphere/pull/40683)
-1. Pipeline: Send the task initialization failure cause to the CDC sink before stopping the job - [#PR](https://github.com/apache/shardingsphere/pull/PR)
+1. Pipeline: Send the task initialization failure cause to the CDC sink before stopping the job - [#40733](https://github.com/apache/shardingsphere/pull/40733)
 
 ### Enhancements
 
