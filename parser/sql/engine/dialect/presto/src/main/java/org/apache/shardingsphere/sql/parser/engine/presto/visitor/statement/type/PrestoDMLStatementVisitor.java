@@ -493,7 +493,7 @@ public final class PrestoDMLStatementVisitor extends PrestoStatementVisitor impl
                 visit(each);
             }
         } else {
-            functionName = null == ctx.JSON_SEPARATOR() ? ctx.JSON_UNQUOTED_SEPARATOR().getText() : ctx.JSON_SEPARATOR().getText();
+            functionName = null == ctx.JSON_SEPARATOR_() ? ctx.JSON_UNQUOTED_SEPARATOR_().getText() : ctx.JSON_SEPARATOR_().getText();
         }
         return new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), functionName, getOriginalText(ctx));
     }
@@ -935,7 +935,7 @@ public final class PrestoDMLStatementVisitor extends PrestoStatementVisitor impl
     
     @Override
     public ASTNode visitBlobValue(final BlobValueContext ctx) {
-        return new StringLiteralValue(ctx.string_().getText());
+        return new StringLiteralValue(ctx.string().getText());
     }
     
     @Override

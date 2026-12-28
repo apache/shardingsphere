@@ -130,8 +130,8 @@ import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.Shortha
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.SimpleExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.SingleTableClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.SpecialFunctionContext;
+import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.StringContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.StringLiteralsContext;
-import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.String_Context;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.SubqueryContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.SubstringFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.SystemVariableContext;
@@ -314,7 +314,7 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
     }
     
     @Override
-    public ASTNode visitString_(final String_Context ctx) {
+    public ASTNode visitString(final StringContext ctx) {
         return new StringLiteralValue(ctx.getText());
     }
     
@@ -438,7 +438,7 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
     @Override
     public final ASTNode visitViewColumnDefinition(final ViewColumnDefinitionContext ctx) {
         ColumnSegment column = (ColumnSegment) visit(ctx.columnName());
-        String comment = null == ctx.COMMENT() ? null : SQLUtils.getExactlyValue(ctx.string_().getText());
+        String comment = null == ctx.COMMENT() ? null : SQLUtils.getExactlyValue(ctx.string().getText());
         return new ViewColumnSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), column, comment);
     }
     
@@ -520,14 +520,6 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
         return visit(ctx.predicate());
     }
     
-    private ASTNode createAssignmentSegment(final BooleanPrimaryContext ctx) {
-        ExpressionSegment left = (ExpressionSegment) visit(ctx.booleanPrimary());
-        ExpressionSegment right = (ExpressionSegment) visit(ctx.predicate());
-        String operator = ctx.assignmentOperator().getText();
-        String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
-        return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, text);
-    }
-    
     private ASTNode createCompareSegment(final BooleanPrimaryContext ctx) {
         ExpressionSegment left = (ExpressionSegment) visit(ctx.booleanPrimary());
         ExpressionSegment right = null == ctx.predicate()
@@ -535,6 +527,14 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
                         new SubquerySegment(ctx.subquery().start.getStartIndex(), ctx.subquery().stop.getStopIndex(), (SelectStatement) visit(ctx.subquery()), getOriginalText(ctx.subquery())))
                 : (ExpressionSegment) visit(ctx.predicate());
         String operator = null == ctx.SAFE_EQ_() ? ctx.comparisonOperator().getText() : ctx.SAFE_EQ_().getText();
+        String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
+        return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, text);
+    }
+    
+    private ASTNode createAssignmentSegment(final BooleanPrimaryContext ctx) {
+        ExpressionSegment left = (ExpressionSegment) visit(ctx.booleanPrimary());
+        ExpressionSegment right = (ExpressionSegment) visit(ctx.predicate());
+        String operator = ctx.assignmentOperator().getText();
         String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
         return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, text);
     }
@@ -839,7 +839,7 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
     @Override
     public ASTNode visitSelectIntoExpression(final SelectIntoExpressionContext ctx) {
         if (null != ctx.OUTFILE()) {
-            String filePath = ctx.string_().getText();
+            String filePath = ctx.string().getText();
             filePath = SQLUtils.getExactlyValue(filePath);
             String characterSet = null;
             if (null != ctx.charsetName()) {
@@ -861,8 +861,8 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
             if (null != ctx.outfileProperties()) {
                 props = new LinkedHashMap<>();
                 for (OutfilePropertyContext each : ctx.outfileProperties().outfileProperty()) {
-                    String key = SQLUtils.getExactlyValue(each.string_(0).getText());
-                    String value = SQLUtils.getExactlyValue(each.string_(1).getText());
+                    String key = SQLUtils.getExactlyValue(each.string(0).getText());
+                    String value = SQLUtils.getExactlyValue(each.string(1).getText());
                     props.put(key, value);
                 }
             }
@@ -880,14 +880,14 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
         boolean hasEnclosureModifier = false;
         for (SelectFieldsIntoContext each : ctx.selectFieldsInto()) {
             if (null != each.TERMINATED()) {
-                terminatedBy = SQLUtils.getExactlyValue(each.string_().getText());
+                terminatedBy = SQLUtils.getExactlyValue(each.string().getText());
             }
             if (null != each.ENCLOSED()) {
-                enclosedBy = SQLUtils.getExactlyValue(each.string_().getText());
+                enclosedBy = SQLUtils.getExactlyValue(each.string().getText());
                 hasEnclosureModifier = null != each.OPTIONALLY();
             }
             if (null != each.ESCAPED()) {
-                escapedBy = SQLUtils.getExactlyValue(each.string_().getText());
+                escapedBy = SQLUtils.getExactlyValue(each.string().getText());
             }
         }
         return new OutfileColumnsSegment(startIndex, stopIndex, terminatedBy, enclosedBy, escapedBy, hasEnclosureModifier);
@@ -900,10 +900,10 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
         String terminatedBy = null;
         for (SelectLinesIntoContext each : ctx.selectLinesInto()) {
             if (null != each.STARTING()) {
-                startingBy = SQLUtils.getExactlyValue(each.string_().getText());
+                startingBy = SQLUtils.getExactlyValue(each.string().getText());
             }
             if (null != each.TERMINATED()) {
-                terminatedBy = SQLUtils.getExactlyValue(each.string_().getText());
+                terminatedBy = SQLUtils.getExactlyValue(each.string().getText());
             }
         }
         return new OutfileLinesSegment(startIndex, stopIndex, startingBy, terminatedBy);
@@ -1095,7 +1095,7 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
         AggregationType type = AggregationType.valueOf(aggregationType.toUpperCase());
         String separator = null;
         if (null != ctx.separatorName()) {
-            separator = new StringLiteralValue(ctx.separatorName().string_().getText()).getValue();
+            separator = new StringLiteralValue(ctx.separatorName().string().getText()).getValue();
         }
         AggregationProjectionSegment result = null == ctx.distinct()
                 ? new AggregationProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx), separator)
@@ -1134,9 +1134,9 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
                 result.getParameters().add((ExpressionSegment) visit(each));
             }
         } else {
-            TerminalNode separator = ctx.JSON_SEPARATOR();
+            TerminalNode separator = ctx.JSON_SEPARATOR_();
             if (null == separator) {
-                separator = ctx.JSON_UNQUOTED_SEPARATOR();
+                separator = ctx.JSON_UNQUOTED_SEPARATOR_();
             }
             result = null == separator ? (FunctionSegment) visitJsonTableFunction(ctx.jsonTableFunction()) : createJsonSeparatorFunction(separator.getText(), ctx);
         }
@@ -1791,7 +1791,7 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
     
     @Override
     public ASTNode visitBlobValue(final BlobValueContext ctx) {
-        return new StringLiteralValue(ctx.string_().getText());
+        return new StringLiteralValue(ctx.string().getText());
     }
     
     @Override
@@ -1930,11 +1930,6 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
         return result;
     }
     
-    @Override
-    public ASTNode visitAlias(final AliasContext ctx) {
-        return new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), new IdentifierValue(ctx.textOrIdentifier().getText()));
-    }
-    
     private ASTNode createProjection(final ProjectionContext ctx, final AliasSegment alias, final ExpressionSegment projection) {
         if (projection instanceof AggregationProjectionSegment) {
             ((AggregationProjectionSegment) projection).setAlias(alias);
@@ -1996,6 +1991,11 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
         ExpressionProjectionSegment result = new ExpressionProjectionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getOriginalText(ctx.expr()), projection);
         result.setAlias(alias);
         return result;
+    }
+    
+    @Override
+    public ASTNode visitAlias(final AliasContext ctx) {
+        return new AliasSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), new IdentifierValue(ctx.textOrIdentifier().getText()));
     }
     
     @Override

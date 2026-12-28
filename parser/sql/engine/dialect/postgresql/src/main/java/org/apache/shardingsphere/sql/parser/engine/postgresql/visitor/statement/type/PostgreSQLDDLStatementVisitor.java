@@ -1385,19 +1385,19 @@ public final class PostgreSQLDDLStatementVisitor extends PostgreSQLStatementVisi
     }
     
     @SuppressWarnings("unchecked")
+    private CommentStatement commentOnTable(final CommentContext ctx) {
+        Iterator<NameSegment> nameSegmentIterator = ((CollectionValue<NameSegment>) visit(ctx.commentClauses().anyName())).getValue().iterator();
+        return CommentStatement.builder().databaseType(getDatabaseType()).comment(new IdentifierValue(ctx.commentClauses().commentText().getText()))
+                .table(createTableSegment(nameSegmentIterator)).build();
+    }
+    
+    @SuppressWarnings("unchecked")
     private CommentStatement commentOnColumn(final CommentContext ctx) {
         Iterator<NameSegment> nameSegmentIterator = ((CollectionValue<NameSegment>) visit(ctx.commentClauses().anyName())).getValue().iterator();
         CommentStatement.CommentStatementBuilder result = CommentStatement.builder().databaseType(getDatabaseType()).comment(new IdentifierValue(ctx.commentClauses().commentText().getText()));
         Optional<NameSegment> columnName = nameSegmentIterator.hasNext() ? Optional.of(nameSegmentIterator.next()) : Optional.empty();
         columnName.ifPresent(optional -> result.column(new ColumnSegment(optional.getStartIndex(), optional.getStopIndex(), optional.getIdentifier())));
         return result.table(createTableSegment(nameSegmentIterator)).build();
-    }
-    
-    @SuppressWarnings("unchecked")
-    private CommentStatement commentOnTable(final CommentContext ctx) {
-        Iterator<NameSegment> nameSegmentIterator = ((CollectionValue<NameSegment>) visit(ctx.commentClauses().anyName())).getValue().iterator();
-        return CommentStatement.builder().databaseType(getDatabaseType()).comment(new IdentifierValue(ctx.commentClauses().commentText().getText()))
-                .table(createTableSegment(nameSegmentIterator)).build();
     }
     
     private SimpleTableSegment createTableSegment(final Iterator<NameSegment> nameSegmentIterator) {

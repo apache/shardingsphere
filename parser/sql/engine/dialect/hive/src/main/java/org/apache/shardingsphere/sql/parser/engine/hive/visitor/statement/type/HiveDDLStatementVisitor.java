@@ -145,7 +145,7 @@ public final class HiveDDLStatementVisitor extends HiveStatementVisitor implemen
             result.replaceColumnDefinition(repSeg);
         }
         if (null != ctx.COMPACT()) {
-            String compactionType = ctx.string_().getText().replace("'", "");
+            String compactionType = ctx.string().getText().replace("'", "");
             if (!isValidCompactionType(compactionType)) {
                 throw new IllegalArgumentException("Invalid compaction type. Must be 'MAJOR', 'MINOR' or 'REBALANCE'");
             }
@@ -161,10 +161,10 @@ public final class HiveDDLStatementVisitor extends HiveStatementVisitor implemen
         }
         if (null != ctx.tableRollback()) {
             int startIndex = ctx.tableRollback().EXECUTE().getSymbol().getStartIndex();
-            if (null != ctx.tableRollback().string_()) {
-                int stringStartIndex = ctx.tableRollback().string_().getStart().getStartIndex();
-                int stringStopIndex = ctx.tableRollback().string_().getStop().getStopIndex();
-                LiteralExpressionSegment timestamp = new LiteralExpressionSegment(stringStartIndex, stringStopIndex, new StringLiteralValue(ctx.tableRollback().string_().getText()).getValue());
+            if (null != ctx.tableRollback().string()) {
+                int stringStartIndex = ctx.tableRollback().string().getStart().getStartIndex();
+                int stringStopIndex = ctx.tableRollback().string().getStop().getStopIndex();
+                LiteralExpressionSegment timestamp = new LiteralExpressionSegment(stringStartIndex, stringStopIndex, new StringLiteralValue(ctx.tableRollback().string().getText()).getValue());
                 result.tableRollbackDefinition(new TableRollbackDefinitionSegment(startIndex, stringStopIndex, timestamp, null));
             } else {
                 int numberStartIndex = ctx.tableRollback().NUMBER_().getSymbol().getStartIndex();
@@ -332,7 +332,7 @@ public final class HiveDDLStatementVisitor extends HiveStatementVisitor implemen
         CreateViewStatement result = new CreateViewStatement(getDatabaseType());
         result.setView((SimpleTableSegment) visit(ctx.viewNameWithDb()));
         if (null != ctx.commentClause() && !ctx.commentClause().isEmpty()) {
-            result.setViewDefinition(ctx.commentClause(ctx.commentClause().size() - 1).string_().getText().replace("'", ""));
+            result.setViewDefinition(ctx.commentClause(ctx.commentClause().size() - 1).string().getText().replace("'", ""));
         }
         if (null != ctx.tblProperties()) {
             result.setViewDefinition(getText(ctx.tblProperties()));
