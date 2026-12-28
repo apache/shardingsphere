@@ -31,6 +31,7 @@ import org.apache.shardingsphere.transaction.rule.TransactionRule;
 import org.apache.shardingsphere.transaction.spi.ShardingSphereDistributedTransactionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -55,6 +56,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -330,5 +332,33 @@ class DriverDatabaseConnectionManagerTest {
         databaseConnectionManager.getConnectionContext().getTransactionContext().setExceptionOccur(true);
         assertThrows(SQLException.class, () -> databaseConnectionManager.rollback(savepoint));
         assertTrue(databaseConnectionManager.getConnectionContext().getTransactionContext().isExceptionOccur());
+    }
+    
+    @Test
+    void assertSetSavepointsInOrderOnConnectionCreatedLater() throws SQLException {
+        databaseConnectionManager.setSavepoint("foo_savepoint");
+        Savepoint innerSavepoint = databaseConnectionManager.setSavepoint();
+        Connection actual = databaseConnectionManager.getConnections("foo_db", "ds", 0, 1, ConnectionMode.MEMORY_STRICTLY).get(0);
+        InOrder inOrder = inOrder(actual);
+        inOrder.verify(actual).setSavepoint("foo_savepoint");
+        inOrder.verify(actual).setSavepoint(innerSavepoint.getSavepointName());
+    }
+    
+    @Test
+    void assertSetOnlyUnreleasedSavepointOnConnectionCreatedLater() throws SQLException {
+        databaseConnectionManager.setSavepoint("foo_savepoint");
+        databaseConnectionManager.releaseSavepoint(databaseConnectionManager.setSavepoint("bar_savepoint"));
+        Connection actual = databaseConnectionManager.getConnections("foo_db", "ds", 0, 1, ConnectionMode.MEMORY_STRICTLY).get(0);
+        verify(actual).setSavepoint("foo_savepoint");
+        verify(actual, never()).setSavepoint("bar_savepoint");
+    }
+    
+    @Test
+    void assertSetNoSavepointOnConnectionCreatedAfterCommit() throws SQLException {
+        databaseConnectionManager.begin();
+        databaseConnectionManager.setSavepoint("foo_savepoint");
+        databaseConnectionManager.commit();
+        Connection actual = databaseConnectionManager.getConnections("foo_db", "ds", 0, 1, ConnectionMode.MEMORY_STRICTLY).get(0);
+        verify(actual, never()).setSavepoint("foo_savepoint");
     }
 }
