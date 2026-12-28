@@ -19,6 +19,7 @@ package org.apache.shardingsphere.driver.jdbc.core.statement;
 
 import lombok.SneakyThrows;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
 import org.apache.shardingsphere.database.exception.core.SQLExceptionTransformEngine;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.NoDatabaseSelectedException;
@@ -33,6 +34,7 @@ import org.apache.shardingsphere.infra.exception.external.sql.ShardingSphereSQLE
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
+import org.apache.shardingsphere.infra.session.connection.transaction.TransactionConnectionContext;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.parser.rule.SQLParserRule;
@@ -40,9 +42,11 @@ import org.apache.shardingsphere.parser.rule.builder.DefaultSQLParserRuleConfigu
 import org.apache.shardingsphere.sqlfederation.rule.SQLFederationRule;
 import org.apache.shardingsphere.sqlfederation.rule.builder.DefaultSQLFederationRuleConfigurationBuilder;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.ThrowingConsumer;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.mockito.internal.configuration.plugins.Plugins;
 
@@ -73,10 +77,12 @@ import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 class ShardingSphereStatementTest {
     
@@ -398,6 +404,42 @@ class ShardingSphereStatementTest {
             mockedEngine.when(() -> SQLExceptionTransformEngine.toSQLException(cause, databaseType)).thenReturn(expected);
             assertThat(assertThrows(SQLException.class, () -> statement.executeUpdate("SELECT 1")), sameInstance(expected));
         }
+    }
+    
+    @Test
+    void assertExecuteQueryWithParseFailureInTransaction() {
+        ShardingSphereStatement statement = createStatement(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
+        TransactionConnectionContext transactionContext = statement.getConnection().getDatabaseConnectionManager().getConnectionContext().getTransactionContext();
+        when(transactionContext.isInTransaction()).thenReturn(true);
+        try (MockedConstruction<DatabaseTypeRegistry> ignored = mockDatabaseTypeRegistryWithDefaultSchema()) {
+            assertThrows(SQLException.class, () -> statement.executeQuery("foo_invalid_sql"));
+            verify(transactionContext).setExceptionOccur(true);
+        }
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("provideExecuteOverloads")
+    void assertExecuteWithParseFailureInTransaction(final String name, final ThrowingConsumer<ShardingSphereStatement> execution) {
+        ShardingSphereStatement statement = createStatement(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
+        TransactionConnectionContext transactionContext = statement.getConnection().getDatabaseConnectionManager().getConnectionContext().getTransactionContext();
+        when(transactionContext.isInTransaction()).thenReturn(true);
+        try (MockedConstruction<DatabaseTypeRegistry> ignored = mockDatabaseTypeRegistryWithDefaultSchema()) {
+            assertThrows(SQLException.class, () -> execution.accept(statement));
+            verify(transactionContext).setExceptionOccur(true);
+        }
+    }
+    
+    private MockedConstruction<DatabaseTypeRegistry> mockDatabaseTypeRegistryWithDefaultSchema() {
+        return mockConstruction(DatabaseTypeRegistry.class, withSettings().defaultAnswer(RETURNS_DEEP_STUBS),
+                (mock, context) -> when(mock.getDialectDatabaseMetaData().getSchemaOption().getDefaultSchema()).thenReturn(Optional.of("public")));
+    }
+    
+    private static Stream<Arguments> provideExecuteOverloads() {
+        return Stream.of(
+                Arguments.of("SQL only", (ThrowingConsumer<ShardingSphereStatement>) statement -> statement.execute("foo_invalid_sql")),
+                Arguments.of("auto-generated keys", (ThrowingConsumer<ShardingSphereStatement>) statement -> statement.execute("foo_invalid_sql", Statement.RETURN_GENERATED_KEYS)),
+                Arguments.of("column indexes", (ThrowingConsumer<ShardingSphereStatement>) statement -> statement.execute("foo_invalid_sql", new int[]{1})),
+                Arguments.of("column names", (ThrowingConsumer<ShardingSphereStatement>) statement -> statement.execute("foo_invalid_sql", new String[]{"id"})));
     }
     
     private ShardingSphereStatement createStatement(final DatabaseType databaseType) {
