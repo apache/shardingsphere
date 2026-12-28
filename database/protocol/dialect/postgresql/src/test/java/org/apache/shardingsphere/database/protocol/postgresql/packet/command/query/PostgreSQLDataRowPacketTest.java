@@ -17,8 +17,11 @@
 
 package org.apache.shardingsphere.database.protocol.postgresql.packet.command.query;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
 import org.apache.shardingsphere.database.protocol.binary.BinaryCell;
 import org.apache.shardingsphere.database.protocol.payload.PacketPayload;
+import org.apache.shardingsphere.database.protocol.postgresql.packet.ByteBufTestUtils;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.PostgreSQLBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.postgresql.packet.identifier.PostgreSQLMessagePacketType;
 import org.apache.shardingsphere.database.protocol.postgresql.payload.PostgreSQLPacketPayload;
@@ -130,6 +133,18 @@ class PostgreSQLDataRowPacketTest {
         verify(payload).writeInt2(1);
         verify(payload).writeInt4(4);
         verify(payload).writeInt4(value);
+    }
+    
+    @Test
+    void assertWriteWithBinaryTextArrayValue() {
+        ByteBuf actual = ByteBufTestUtils.createByteBuf(36);
+        PostgreSQLDataRowPacket packet = new PostgreSQLDataRowPacket(Collections.singleton(new BinaryCell(PostgreSQLBinaryColumnType.TEXT_ARRAY, new String[]{"a", null})));
+        try {
+            packet.write((PacketPayload) new PostgreSQLPacketPayload(actual, StandardCharsets.UTF_8));
+            assertThat(ByteBufUtil.hexDump(actual), is("00010000001d00000001000000010000001900000002000000010000000161ffffffff"));
+        } finally {
+            actual.release();
+        }
     }
     
     @Test
