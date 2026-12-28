@@ -39,12 +39,12 @@ import java.math.BigInteger;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -125,7 +125,7 @@ class ModShardingAlgorithmTest {
     }
     
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"ar-EG", "fa-IR"})
+    @ValueSource(strings = {"ar-EG", "fa-IR", "bn-BD"})
     void assertPreciseDoShardingWithZeroPaddingAndNonAsciiDigitFormatLocale(final String formatLocale) {
         ModShardingAlgorithm algorithm = (ModShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "MOD",
                 PropertiesBuilder.build(new Property("sharding-count", "16"), new Property("zero-padding", Boolean.TRUE.toString())));
@@ -140,7 +140,7 @@ class ModShardingAlgorithmTest {
     
     @SuppressWarnings("unchecked")
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"ar-EG", "fa-IR"})
+    @ValueSource(strings = {"ar-EG", "fa-IR", "bn-BD"})
     void assertRangeDoShardingWithZeroPaddingAndNonAsciiDigitFormatLocale(final String formatLocale) {
         ModShardingAlgorithm algorithm = (ModShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "MOD",
                 PropertiesBuilder.build(new Property("sharding-count", "16"), new Property("zero-padding", Boolean.TRUE.toString())));
@@ -149,7 +149,7 @@ class ModShardingAlgorithmTest {
         try {
             Collection<String> actual = algorithm.doSharding(createZeroPaddingTargetNames(),
                     new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, (Range<Comparable<?>>) (Range<?>) Range.closed(19L, 20L)));
-            assertThat(actual, is(new LinkedHashSet<>(Arrays.asList("t_order_03", "t_order_04"))));
+            assertThat(actual, containsInAnyOrder("t_order_03", "t_order_04"));
         } finally {
             Locale.setDefault(Locale.Category.FORMAT, defaultFormatLocale);
         }
