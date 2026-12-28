@@ -29,7 +29,11 @@ insertValuesClause
     ;
 
 updateOrInsertValuesClause
-    : (LP_ columnName (COMMA_ columnName)* RP_)? VALUES LP_ assignmentValue (COMMA_ assignmentValue)* RP_
+    : (LP_ columnName (COMMA_ columnName)* RP_)? VALUES LP_ updateOrInsertValue (COMMA_ updateOrInsertValue)* RP_
+    ;
+
+updateOrInsertValue
+    : parameterMarker | stringLiterals | numberLiterals | hexadecimalLiterals | bitValueLiterals | booleanLiterals | nullValueLiterals
     ;
 
 insertSelectClause

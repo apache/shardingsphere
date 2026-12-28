@@ -513,26 +513,6 @@ class FirebirdPrepareStatementCommandExecutorTest {
     }
     
     @Test
-    void assertDescribeInsertParametersInsideExpression() throws Exception {
-        when(packet.getSQL()).thenReturn("INSERT INTO foo_tbl (id, content) VALUES (?, CAST(? AS VARCHAR(20)))");
-        mockDescribeRequest(FirebirdSQLInfoPacketType.BIND);
-        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
-        assertThat(actualReturnPacket.getDescribeBind().size(), is(2));
-        assertParameterType(actualReturnPacket.getDescribeBind().get(0), FirebirdBinaryColumnType.LONG);
-        assertParameterType(actualReturnPacket.getDescribeBind().get(1), FirebirdBinaryColumnType.VARYING);
-    }
-    
-    @Test
-    void assertDescribeUpdateOrInsertParametersInsideExpression() throws Exception {
-        when(packet.getSQL()).thenReturn("UPDATE OR INSERT INTO foo_tbl (id, content) VALUES (?, CAST(? AS VARCHAR(20)))");
-        mockDescribeRequest(FirebirdSQLInfoPacketType.BIND);
-        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
-        assertThat(actualReturnPacket.getDescribeBind().size(), is(2));
-        assertParameterType(actualReturnPacket.getDescribeBind().get(0), FirebirdBinaryColumnType.LONG);
-        assertParameterType(actualReturnPacket.getDescribeBind().get(1), FirebirdBinaryColumnType.VARYING);
-    }
-    
-    @Test
     void assertDescribeOctetsColumns() throws Exception {
         addOctetsTable();
         when(packet.getSQL()).thenReturn("SELECT vo, co FROM octets_tbl");

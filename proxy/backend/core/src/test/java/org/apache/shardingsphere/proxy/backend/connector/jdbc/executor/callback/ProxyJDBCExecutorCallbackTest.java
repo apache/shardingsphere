@@ -307,7 +307,6 @@ class ProxyJDBCExecutorCallbackTest {
     void assertExecuteSQLInsertDoesNotAddExecutionRecordCounts() throws ReflectiveOperationException, SQLException {
         setContextManager(mock(ContextManager.class));
         Statement statement = mock(Statement.class);
-        when(statement.getUpdateCount()).thenReturn(1);
         SQLStatement insertStatement = InsertStatement.builder().databaseType(databaseType).build();
         ProxyJDBCExecutorCallback callback = mockCallback(insertStatement, databaseType, ignored -> Optional.empty(), false, false, false);
         try (MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class)) {
@@ -462,8 +461,8 @@ class ProxyJDBCExecutorCallbackTest {
     }
     
     private ProxyJDBCExecutorCallback mockCallback(final SQLStatement sqlStatement, final DatabaseType protocolType,
-                                                   final Function<DatabaseType, Optional<DialectJdbcQueryResultFactory>> queryResultFactorySelector,
-                                                   final boolean isReturnGeneratedKeys, final boolean fetchMetaData, final Boolean... executeResults) throws SQLException {
+                                                   final Function<DatabaseType, Optional<DialectJdbcQueryResultFactory>> queryResultFactorySelector, final boolean isReturnGeneratedKeys,
+                                                   final boolean fetchMetaData, final Boolean... executeResults) throws SQLException {
         ProxyJDBCExecutorCallback result = mock(ProxyJDBCExecutorCallback.class, withSettings().useConstructor(protocolType, resourceMetaData, sqlStatement, databaseProxyConnector,
                 isReturnGeneratedKeys, false, fetchMetaData, queryResultFactorySelector).defaultAnswer(CALLS_REAL_METHODS));
         Queue<Boolean> executeResultQueue = new ArrayDeque<>(Arrays.asList(executeResults));

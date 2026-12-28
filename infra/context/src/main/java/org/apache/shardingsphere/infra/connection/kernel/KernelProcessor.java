@@ -21,6 +21,7 @@ import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.checker.SupportedSQLCheckEngine;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionContext;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionContextBuilder;
@@ -31,10 +32,14 @@ import org.apache.shardingsphere.infra.rewrite.SQLRewriteEntry;
 import org.apache.shardingsphere.infra.rewrite.engine.result.SQLRewriteResult;
 import org.apache.shardingsphere.infra.route.context.RouteContext;
 import org.apache.shardingsphere.infra.route.engine.SQLRouteEngine;
+import org.apache.shardingsphere.infra.rule.attribute.datanode.DataNodeRuleAttribute;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.CreateTableStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.DropTableStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
+
+import java.util.Collections;
 
 /**
  * Kernel processor.
@@ -61,6 +66,7 @@ public final class KernelProcessor {
     
     private void check(final QueryContext queryContext) {
         checkUnsupportedTemporaryTableDDL(queryContext);
+        checkUnsupportedUpdateOrInsert(queryContext);
         if (queryContext.getHintValueContext().isSkipMetadataValidate()) {
             return;
         }
@@ -76,6 +82,21 @@ public final class KernelProcessor {
         if (sqlStatement instanceof DropTableStatement && ((DropTableStatement) sqlStatement).isTemporary()) {
             throw new UnsupportedSQLOperationException("DROP TEMPORARY TABLE");
         }
+    }
+    
+    private void checkUnsupportedUpdateOrInsert(final QueryContext queryContext) {
+        SQLStatement sqlStatement = queryContext.getSqlStatementContext().getSqlStatement();
+        if (sqlStatement instanceof InsertStatement && ((InsertStatement) sqlStatement).isUpdateOrInsert()) {
+            String tableName = ((InsertStatement) sqlStatement).getTable().map(optional -> optional.getTableName().getIdentifier().getValue()).orElse("");
+            for (DataNodeRuleAttribute each : queryContext.getUsedDatabase().getRuleMetaData().getAttributes(DataNodeRuleAttribute.class)) {
+                ShardingSpherePreconditions.checkState(!isDistributedTable(each, tableName), () -> new UnsupportedSQLOperationException("UPDATE OR INSERT on a table distributed across data nodes"));
+            }
+        }
+    }
+    
+    private boolean isDistributedTable(final DataNodeRuleAttribute dataNodeRuleAttribute, final String tableName) {
+        return !dataNodeRuleAttribute.getDataNodesByTableName(tableName).isEmpty() && !dataNodeRuleAttribute.isReplicaBasedDistribution()
+                && dataNodeRuleAttribute.isNeedAccumulate(Collections.singleton(tableName));
     }
     
     private RouteContext route(final QueryContext queryContext, final RuleMetaData globalRuleMetaData, final ConfigurationProperties props) {

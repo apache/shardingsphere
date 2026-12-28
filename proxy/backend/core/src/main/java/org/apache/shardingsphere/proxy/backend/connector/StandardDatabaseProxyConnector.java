@@ -189,11 +189,13 @@ public final class StandardDatabaseProxyConnector implements DatabaseProxyConnec
     }
     
     @Override
+    @HighFrequencyInvocation
     public void add(final UpdateResult updateResult, final ExecutionRecordCounts recordCounts) {
         updateResultRecordCounts.put(updateResult, recordCounts);
     }
     
     @Override
+    @HighFrequencyInvocation
     public Optional<ExecutionRecordCounts> getExecutionRecordCounts() {
         return executionRecordCounts;
     }

@@ -65,6 +65,7 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Tabl
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.TableReferenceContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.TableReferencesContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.UpdateContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.UpdateOrInsertValueContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.UpdateOrInsertValuesClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.WhereClauseContext;
 import org.apache.shardingsphere.sql.parser.engine.firebird.visitor.statement.FirebirdStatementVisitor;
@@ -114,6 +115,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.In
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.MergeStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.UpdateStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.util.SQLUtils;
 import org.apache.shardingsphere.sql.parser.statement.core.value.collection.CollectionValue;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.apache.shardingsphere.sql.parser.statement.core.value.literal.impl.BooleanLiteralValue;
@@ -180,11 +182,24 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
             insertColumns = new InsertColumnsSegment(ctx.start.getStartIndex(), ctx.RP_(0).getSymbol().getStopIndex(), columnSegments);
         }
         List<ExpressionSegment> valueSegments = new LinkedList<>();
-        for (AssignmentValueContext each : ctx.assignmentValue()) {
+        for (UpdateOrInsertValueContext each : ctx.updateOrInsertValue()) {
             valueSegments.add((ExpressionSegment) visit(each));
         }
         InsertValuesSegment values = new InsertValuesSegment(ctx.LP_(ctx.LP_().size() - 1).getSymbol().getStartIndex(), ctx.stop.getStopIndex(), valueSegments);
         return InsertStatement.builder().databaseType(getDatabaseType()).insertColumns(insertColumns).values(Collections.singletonList(values)).build();
+    }
+    
+    @Override
+    public ASTNode visitUpdateOrInsertValue(final UpdateOrInsertValueContext ctx) {
+        int startIndex = ctx.getStart().getStartIndex();
+        int stopIndex = ctx.getStop().getStopIndex();
+        if (null == ctx.parameterMarker()) {
+            return SQLUtils.createLiteralExpression(visit(ctx.getChild(0)), startIndex, stopIndex, getOriginalText(ctx));
+        }
+        ParameterMarkerValue parameterMarker = (ParameterMarkerValue) visit(ctx.parameterMarker());
+        ParameterMarkerExpressionSegment result = new ParameterMarkerExpressionSegment(startIndex, stopIndex, parameterMarker.getValue(), parameterMarker.getType());
+        getParameterMarkerSegments().add(result);
+        return result;
     }
     
     @Override

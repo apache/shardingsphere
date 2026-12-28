@@ -29,6 +29,7 @@ import org.apache.shardingsphere.database.protocol.firebird.packet.command.query
 import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdGenericResponsePacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdSQLResponsePacket;
 import org.apache.shardingsphere.database.protocol.packet.DatabasePacket;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.aware.ParameterAware;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
@@ -150,6 +151,7 @@ public final class FirebirdExecuteStatementCommandExecutor implements CommandExe
         }
     }
     
+    @HighFrequencyInvocation
     private void setExecutionRecordCounts(final FirebirdServerPreparedStatement preparedStatement, final long updateCount) {
         SQLStatement sqlStatement = preparedStatement.getSqlStatementContext().getSqlStatement();
         if (sqlStatement instanceof InsertStatement && ((InsertStatement) sqlStatement).isUpdateOrInsert()) {

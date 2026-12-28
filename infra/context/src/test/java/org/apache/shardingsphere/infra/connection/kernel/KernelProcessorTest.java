@@ -23,6 +23,7 @@ import org.apache.shardingsphere.infra.binder.context.statement.type.CommonSQLSt
 import org.apache.shardingsphere.infra.checker.SupportedSQLCheckEngine;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
+import org.apache.shardingsphere.infra.datanode.DataNode;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionContext;
 import org.apache.shardingsphere.infra.executor.sql.log.SQLLogger;
@@ -34,6 +35,7 @@ import org.apache.shardingsphere.infra.metadata.database.resource.unit.StorageUn
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.rule.attribute.RuleAttributes;
+import org.apache.shardingsphere.infra.rule.attribute.datanode.DataNodeRuleAttribute;
 import org.apache.shardingsphere.infra.rule.attribute.datasource.aggregate.AggregatedDataSourceRuleAttribute;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
@@ -45,6 +47,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.CreateTableStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.DropTableStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.InsertStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.apache.shardingsphere.sqltranslator.context.SQLTranslatorContext;
@@ -123,6 +126,62 @@ class KernelProcessorTest {
             assertTrue(mockedCheckEngines.constructed().isEmpty());
             mockedSQLLogger.verifyNoInteractions();
         }
+    }
+    
+    @Test
+    void assertGenerateExecutionContextWithUpdateOrInsertOnDistributedTableWhenSkipMetadataValidate() {
+        QueryContext queryContext = createUpdateOrInsertQueryContext(mockDataNodeRuleAttribute(2, false, true), true, "");
+        assertThrows(UnsupportedSQLOperationException.class, () -> new KernelProcessor().generateExecutionContext(queryContext, createRuleMetaData(), createProps(false)));
+    }
+    
+    @Test
+    void assertGenerateExecutionContextWithUpdateOrInsertOnDistributedTableWithDataSourceHint() {
+        QueryContext queryContext = createUpdateOrInsertQueryContext(mockDataNodeRuleAttribute(2, false, true), false, "ds_0");
+        assertThrows(UnsupportedSQLOperationException.class, () -> new KernelProcessor().generateExecutionContext(queryContext, createRuleMetaData(), createProps(false)));
+    }
+    
+    @Test
+    void assertGenerateExecutionContextWithUpdateOrInsertOnReplicaBasedTable() {
+        QueryContext queryContext = createUpdateOrInsertQueryContext(mockDataNodeRuleAttribute(2, true, true), true, "");
+        assertThat(new KernelProcessor().generateExecutionContext(queryContext, createRuleMetaData(), createProps(false)).getExecutionUnits().size(), is(1));
+    }
+    
+    @Test
+    void assertGenerateExecutionContextWithUpdateOrInsertOnNonAccumulatedTable() {
+        QueryContext queryContext = createUpdateOrInsertQueryContext(mockDataNodeRuleAttribute(1, false, false), true, "");
+        assertThat(new KernelProcessor().generateExecutionContext(queryContext, createRuleMetaData(), createProps(false)).getExecutionUnits().size(), is(1));
+    }
+    
+    private DataNodeRuleAttribute mockDataNodeRuleAttribute(final int dataNodeCount, final boolean replicaBased, final boolean needAccumulate) {
+        DataNodeRuleAttribute result = mock(DataNodeRuleAttribute.class);
+        when(result.getDataNodesByTableName("t_order")).thenReturn(Collections.nCopies(dataNodeCount, mock(DataNode.class)));
+        when(result.isReplicaBasedDistribution()).thenReturn(replicaBased);
+        when(result.isNeedAccumulate(Collections.singleton("t_order"))).thenReturn(needAccumulate);
+        return result;
+    }
+    
+    private RuleMetaData createRuleMetaData() {
+        return new RuleMetaData(Arrays.asList(mockSQLTranslatorRule(), mockAggregatedDataSourceRule()));
+    }
+    
+    private QueryContext createUpdateOrInsertQueryContext(final DataNodeRuleAttribute dataNodeRuleAttribute, final boolean skipMetadataValidate, final String dataSourceName) {
+        HintValueContext hintValueContext = new HintValueContext();
+        hintValueContext.setSkipMetadataValidate(skipMetadataValidate);
+        hintValueContext.setDataSourceName(dataSourceName);
+        ConnectionContext connectionContext = mock(ConnectionContext.class);
+        when(connectionContext.getCurrentDatabaseName()).thenReturn(Optional.of("foo_db"));
+        ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class);
+        ResourceMetaData resourceMetaData = mock(ResourceMetaData.class, RETURNS_DEEP_STUBS);
+        when(resourceMetaData.getStorageUnits()).thenReturn(Collections.singletonMap("ds_0", mock(StorageUnit.class, RETURNS_DEEP_STUBS)));
+        ShardingSphereRule dataNodeRule = mock(ShardingSphereRule.class);
+        when(dataNodeRule.getAttributes()).thenReturn(new RuleAttributes(dataNodeRuleAttribute));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, resourceMetaData,
+                new RuleMetaData(Arrays.asList(mockSQLTranslatorRule(), mockAggregatedDataSourceRule(), dataNodeRule)), Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        when(metaData.getDatabase("foo_db")).thenReturn(database);
+        when(metaData.getProps()).thenReturn(new ConfigurationProperties(new Properties()));
+        SimpleTableSegment table = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")));
+        SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(InsertStatement.builder().databaseType(databaseType).table(table).updateOrInsert(true).build());
+        return new QueryContext(sqlStatementContext, "UPDATE OR INSERT INTO t_order VALUES (1)", Collections.emptyList(), hintValueContext, connectionContext, metaData);
     }
     
     private SQLTranslatorRule mockSQLTranslatorRule() {

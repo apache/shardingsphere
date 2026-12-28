@@ -4862,6 +4862,28 @@
             </value>
         </values>
     </insert>
+    
+    <insert sql-case-id="update_or_insert_with_signed_null_and_decimal_literals_firebird" update-or-insert="true">
+        <table name="t_order" start-index="22" stop-index="28" />
+        <columns start-index="30" stop-index="46">
+            <column name="id" start-index="31" stop-index="32" />
+            <column name="status" start-index="35" stop-index="40" />
+            <column name="qty" start-index="43" stop-index="45" />
+        </columns>
+        <values>
+            <value>
+                <assignment-value>
+                    <literal-expression value="-1" start-index="56" stop-index="57" />
+                </assignment-value>
+                <assignment-value>
+                    <literal-expression value="null" start-index="60" stop-index="63" />
+                </assignment-value>
+                <assignment-value>
+                    <literal-expression value="2.5" start-index="66" stop-index="68" />
+                </assignment-value>
+            </value>
+        </values>
+    </insert>
 
     <insert sql-case-id="insert_with_geom_collection_function">
         <table name="t1" start-index="12" stop-index="13" />

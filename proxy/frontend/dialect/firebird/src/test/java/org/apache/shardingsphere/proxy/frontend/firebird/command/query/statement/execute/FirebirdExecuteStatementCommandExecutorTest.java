@@ -268,7 +268,6 @@ class FirebirdExecuteStatementCommandExecutorTest {
         executor = new FirebirdExecuteStatementCommandExecutor(packet, connectionSession);
         UpdateResponseHeader responseHeader = new UpdateResponseHeader(updateOrInsertContext.getSqlStatement(), Collections.singleton(new UpdateResult(1, 0L)));
         when(databaseProxyConnector.execute()).thenReturn(responseHeader);
-        when(databaseProxyConnector.getExecutionRecordCounts()).thenReturn(Optional.empty());
         when(ProxyBackendHandlerFactory.newInstance(eq(DATABASE_TYPE), any(QueryContext.class), eq(connectionSession), eq(true))).thenReturn(databaseProxyConnector);
         executor.execute();
         FirebirdServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(3);
