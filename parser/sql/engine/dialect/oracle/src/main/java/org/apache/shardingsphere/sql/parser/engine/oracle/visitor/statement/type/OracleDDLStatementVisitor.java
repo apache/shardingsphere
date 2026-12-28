@@ -721,10 +721,12 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
     @Override
     public ASTNode visitAlterTablespace(final AlterTablespaceContext ctx) {
         return new AlterTablespaceStatement(getDatabaseType(),
-                null == ctx.tablespaceName() ? null
+                null == ctx.tablespaceName()
+                        ? null
                         : new TablespaceSegment(
                                 ctx.tablespaceName().getStart().getStartIndex(), ctx.tablespaceName().getStop().getStopIndex(), (IdentifierValue) visit(ctx.tablespaceName())),
-                null == ctx.newTablespaceName() ? null
+                null == ctx.newTablespaceName()
+                        ? null
                         : new TablespaceSegment(
                                 ctx.newTablespaceName().getStart().getStartIndex(), ctx.newTablespaceName().getStop().getStopIndex(), (IdentifierValue) visit(ctx.newTablespaceName())));
     }
@@ -2438,7 +2440,8 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         }
         
         private void registerQualifiedVariable(final RuleNode scope, final String scopeName, final String variableName) {
-            ParseTree schemaName = scope instanceof PlsqlFunctionSourceContext ? ((PlsqlFunctionSourceContext) scope).function().owner()
+            ParseTree schemaName = scope instanceof PlsqlFunctionSourceContext
+                    ? ((PlsqlFunctionSourceContext) scope).function().owner()
                     : ((ParserRuleContext) scope).getRuleContext(SchemaNameContext.class, 0);
             if (null != schemaName) {
                 registerVariable(Arrays.asList(normalizeVariableName(schemaName.getText()), scopeName, variableName));
@@ -2551,7 +2554,8 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         }
         
         private boolean isLocalRowtypeAttribute(final ObjectNameContext ctx) {
-            return null == ctx.owner() ? variableNames.containsKey(Collections.singletonList(normalizeVariableName(ctx.name().getText())))
+            return null == ctx.owner()
+                    ? variableNames.containsKey(Collections.singletonList(normalizeVariableName(ctx.name().getText())))
                     : variableNames.containsKey(Arrays.asList(normalizeVariableName(ctx.owner().getText()), normalizeVariableName(ctx.name().getText())));
         }
         

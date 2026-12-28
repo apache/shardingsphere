@@ -128,7 +128,8 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
     
     private List<MCPCompletionCandidate> completeSchemas(final MCPFeatureRequestContext handlerContext, final Map<String, String> contextArgs) {
         String database = contextArgs.getOrDefault("database", "");
-        return database.isEmpty() ? List.of()
+        return database.isEmpty()
+                ? List.of()
                 : handlerContext.getMetadataQueryFacade().querySchemas(database).stream().map(ShardingSphereSchema::getName)
                         .map(each -> new MCPCompletionCandidate(each, "schema", "metadata")).toList();
     }
@@ -136,7 +137,8 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
     private List<MCPCompletionCandidate> completeTables(final MCPFeatureRequestContext handlerContext, final Map<String, String> contextArgs) {
         String database = contextArgs.getOrDefault("database", "");
         String schema = getSchema(contextArgs);
-        return database.isEmpty() || schema.isEmpty() ? List.of()
+        return database.isEmpty() || schema.isEmpty()
+                ? List.of()
                 : handlerContext.getMetadataQueryFacade().queryTables(database, schema).stream().map(ShardingSphereTable::getName)
                         .map(each -> new MCPCompletionCandidate(each, "logical table", "metadata")).toList();
     }
@@ -145,7 +147,8 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
         String database = contextArgs.getOrDefault("database", "");
         String schema = getSchema(contextArgs);
         String table = contextArgs.getOrDefault("table", "");
-        return database.isEmpty() || schema.isEmpty() || table.isEmpty() ? List.of()
+        return database.isEmpty() || schema.isEmpty() || table.isEmpty()
+                ? List.of()
                 : handlerContext.getMetadataQueryFacade().queryTableColumns(database, schema, table).stream().map(MCPColumnMetadata::getName)
                         .map(each -> new MCPCompletionCandidate(each, "column", "metadata")).toList();
     }

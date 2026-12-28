@@ -1172,7 +1172,8 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     @Override
     public ASTNode visitShowDataSkew(final ShowDataSkewContext ctx) {
         SimpleTableSegment table = ((FromTableSegment) visit(ctx.fromTable())).getTable();
-        Collection<PartitionSegment> partitions = ctx.partitionName().isEmpty() ? Collections.emptyList()
+        Collection<PartitionSegment> partitions = ctx.partitionName().isEmpty()
+                ? Collections.emptyList()
                 : ctx.partitionName().stream().map(each -> (PartitionSegment) visit(each)).collect(Collectors.toList());
         DorisShowDataSkewStatement result = new DorisShowDataSkewStatement(getDatabaseType(), table, partitions);
         result.addParameterMarkers(getParameterMarkerSegments());

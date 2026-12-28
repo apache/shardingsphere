@@ -702,7 +702,8 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
             if (null != ctx.userIdentifierOrText().AT_()) {
                 TextOrIdentifierContext hostContext = ctx.userIdentifierOrText().textOrIdentifier(1);
                 String host = null == hostContext ? "" : hostContext.getStart().getText();
-                host = null == ctx.userIdentifierOrText().textOrIdentifier(2) ? host
+                host = null == ctx.userIdentifierOrText().textOrIdentifier(2)
+                        ? host
                         : ctx.userIdentifierOrText().textOrIdentifier().stream().skip(1).map(ParseTree::getText).collect(Collectors.joining("."));
                 result.setHost(new IdentifierValue(host).getValue());
             }
