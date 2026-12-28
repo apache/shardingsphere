@@ -64,8 +64,7 @@ public final class SetTransactionStatementAssert {
             return;
         }
         assertTrue(actual.getIsolationLevel().isPresent(), assertContext.getText("Actual transaction isolation level should exist."));
-        assertThat(assertContext.getText("Transaction isolation level assertion error."), actual.getIsolationLevel().get(),
-                is(TransactionIsolationLevel.valueOf(expected.getIsolationLevel())));
+        assertThat(assertContext.getText("Transaction isolation level assertion error."), actual.getIsolationLevel().get(), is(TransactionIsolationLevel.valueOf(expected.getIsolationLevel())));
     }
     
     private static void assertAccessMode(final SQLCaseAssertContext assertContext, final SetTransactionStatement actual, final SetTransactionStatementTestCase expected) {

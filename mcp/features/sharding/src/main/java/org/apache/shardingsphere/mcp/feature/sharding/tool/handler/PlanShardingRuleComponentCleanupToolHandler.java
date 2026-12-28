@@ -46,7 +46,6 @@ public final class PlanShardingRuleComponentCleanupToolHandler extends AbstractS
     
     @Override
     protected WorkflowContextSnapshot plan(final MCPFeatureRequestContext requestContext, final ShardingWorkflowRequest request) {
-        return planningService.planComponentCleanup(
-                requestContext.getWorkflowSessionContext(), requestContext.getQueryFacade(), request);
+        return planningService.planComponentCleanup(requestContext.getWorkflowSessionContext(), requestContext.getQueryFacade(), request);
     }
 }

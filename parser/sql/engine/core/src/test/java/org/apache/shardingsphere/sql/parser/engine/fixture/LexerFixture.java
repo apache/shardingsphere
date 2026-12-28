@@ -22,6 +22,9 @@ import org.antlr.v4.runtime.Lexer;
 import org.antlr.v4.runtime.atn.ATN;
 import org.apache.shardingsphere.sql.parser.api.parser.SQLLexer;
 
+/**
+ * Lexer fixture.
+ */
 public final class LexerFixture extends Lexer implements SQLLexer {
     
     public LexerFixture(final CharStream input) {

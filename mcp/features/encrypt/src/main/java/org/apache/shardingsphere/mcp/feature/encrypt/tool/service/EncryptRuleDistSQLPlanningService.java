@@ -40,26 +40,6 @@ public final class EncryptRuleDistSQLPlanningService {
         return List.of(new RuleArtifact(WorkflowLifecycle.OPERATION_CREATE, createEncryptRuleSql(request.getTable(), List.of(createTargetEncryptColumnSegment(request)))));
     }
     
-    /**
-     * Plan encrypt drop artifact.
-     *
-     * @param request workflow request
-     * @return rule artifacts
-     */
-    public List<RuleArtifact> planEncryptDropRule(final EncryptWorkflowRequest request) {
-        validateEncryptDropIdentifiers(request);
-        return List.of(new RuleArtifact(WorkflowLifecycle.OPERATION_DROP, createDropRuleSql(request.getTable())));
-    }
-    
-    private String createDropRuleSql(final String tableName) {
-        return String.format("DROP ENCRYPT RULE %s", WorkflowSQLUtils.formatGeneratedRuleDistSQLIdentifier(tableName));
-    }
-    
-    private String createEncryptRuleSql(final String tableName, final List<String> columnSegments) {
-        return String.format("CREATE ENCRYPT RULE %s (%sCOLUMNS(%s%s%s))", WorkflowSQLUtils.formatGeneratedRuleDistSQLIdentifier(tableName), System.lineSeparator(), System.lineSeparator(),
-                String.join(", " + System.lineSeparator(), columnSegments), System.lineSeparator());
-    }
-    
     private void validateEncryptIdentifiers(final EncryptWorkflowRequest request) {
         WorkflowSQLUtils.checkSupportedIdentifier("table", request.getTable());
         WorkflowSQLUtils.checkSupportedIdentifier("column", request.getColumn());
@@ -72,9 +52,29 @@ public final class EncryptRuleDistSQLPlanningService {
         }
     }
     
+    private String createEncryptRuleSql(final String tableName, final List<String> columnSegments) {
+        return String.format("CREATE ENCRYPT RULE %s (%sCOLUMNS(%s%s%s))", WorkflowSQLUtils.formatGeneratedRuleDistSQLIdentifier(tableName), System.lineSeparator(), System.lineSeparator(),
+                String.join(", " + System.lineSeparator(), columnSegments), System.lineSeparator());
+    }
+    
+    /**
+     * Plan encrypt drop artifact.
+     *
+     * @param request workflow request
+     * @return rule artifacts
+     */
+    public List<RuleArtifact> planEncryptDropRule(final EncryptWorkflowRequest request) {
+        validateEncryptDropIdentifiers(request);
+        return List.of(new RuleArtifact(WorkflowLifecycle.OPERATION_DROP, createDropRuleSql(request.getTable())));
+    }
+    
     private void validateEncryptDropIdentifiers(final EncryptWorkflowRequest request) {
         WorkflowSQLUtils.checkSupportedIdentifier("table", request.getTable());
         WorkflowSQLUtils.checkSupportedIdentifier("column", request.getColumn());
+    }
+    
+    private String createDropRuleSql(final String tableName) {
+        return String.format("DROP ENCRYPT RULE %s", WorkflowSQLUtils.formatGeneratedRuleDistSQLIdentifier(tableName));
     }
     
     private String createTargetEncryptColumnSegment(final EncryptWorkflowRequest request) {

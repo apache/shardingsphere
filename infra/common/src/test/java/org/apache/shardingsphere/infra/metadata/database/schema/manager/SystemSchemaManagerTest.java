@@ -55,8 +55,7 @@ class SystemSchemaManagerTest {
     @SneakyThrows(ReflectiveOperationException.class)
     @SuppressWarnings("unchecked")
     private static Map<String, DialectSystemSchemaManager> getSystemSchemaManagerMap() {
-        return (Map<String, DialectSystemSchemaManager>) Plugins.getMemberAccessor()
-                .get(SystemSchemaManager.class.getDeclaredField("DATABASE_TYPE_AND_SYSTEM_SCHEMA_MANAGER_MAP"), null);
+        return (Map<String, DialectSystemSchemaManager>) Plugins.getMemberAccessor().get(SystemSchemaManager.class.getDeclaredField("DATABASE_TYPE_AND_SYSTEM_SCHEMA_MANAGER_MAP"), null);
     }
     
     @ParameterizedTest(name = "{0}")

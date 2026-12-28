@@ -92,8 +92,7 @@ class MCPDescriptorCatalogYamlSwapperTest {
         yamlAnnotations.setAudience(List.of("assistant"));
         yamlAnnotations.setLastModified("2026-05-13T00:00:00");
         YamlMCPDescriptorCatalog yamlCatalog = createYamlCatalogWithResourceAnnotations(yamlAnnotations);
-        assertYamlValidationError(yamlCatalog,
-                "MCP descriptor catalog property `resources[0].annotations.lastModified` must be an ISO 8601 timestamp with an explicit offset or UTC marker.");
+        assertYamlValidationError(yamlCatalog, "MCP descriptor catalog property `resources[0].annotations.lastModified` must be an ISO 8601 timestamp with an explicit offset or UTC marker.");
     }
     
     @Test
@@ -106,6 +105,15 @@ class MCPDescriptorCatalogYamlSwapperTest {
         YamlMCPDescriptorCatalog yamlCatalog = new YamlMCPDescriptorCatalog();
         yamlCatalog.setTools(List.of(yamlTool));
         assertYamlValidationError(yamlCatalog, "MCP descriptor catalog property `tools[0].annotations` cannot be both read-only and destructive.");
+    }
+    
+    private YamlMCPToolAnnotations createYamlToolAnnotations() {
+        YamlMCPToolAnnotations result = new YamlMCPToolAnnotations();
+        result.setReadOnlyHint(true);
+        result.setDestructiveHint(false);
+        result.setIdempotentHint(true);
+        result.setOpenWorldHint(true);
+        return result;
     }
     
     @Test
@@ -124,6 +132,15 @@ class MCPDescriptorCatalogYamlSwapperTest {
         YamlMCPDescriptorCatalog yamlCatalog = new YamlMCPDescriptorCatalog();
         yamlCatalog.setCompletionTargets(List.of(yamlCompletionTarget));
         assertYamlValidationError(yamlCatalog, "MCP descriptor catalog property `completionTargets[0].maxValues` must not exceed 100.");
+    }
+    
+    private YamlMCPCompletionTargetDescriptor createYamlCompletionTargetDescriptor() {
+        YamlMCPCompletionTargetDescriptor result = new YamlMCPCompletionTargetDescriptor();
+        result.setReferenceType("resource");
+        result.setReference("shardingsphere://databases/{database}");
+        result.setArguments(List.of("database"));
+        result.setMaxValues(100);
+        return result;
     }
     
     @Test
@@ -197,21 +214,9 @@ class MCPDescriptorCatalogYamlSwapperTest {
         return result;
     }
     
-    private YamlMCPToolAnnotations createYamlToolAnnotations() {
-        YamlMCPToolAnnotations result = new YamlMCPToolAnnotations();
-        result.setReadOnlyHint(true);
-        result.setDestructiveHint(false);
-        result.setIdempotentHint(true);
-        result.setOpenWorldHint(true);
-        return result;
-    }
-    
-    private YamlMCPCompletionTargetDescriptor createYamlCompletionTargetDescriptor() {
-        YamlMCPCompletionTargetDescriptor result = new YamlMCPCompletionTargetDescriptor();
-        result.setReferenceType("resource");
-        result.setReference("shardingsphere://databases/{database}");
-        result.setArguments(List.of("database"));
-        result.setMaxValues(100);
+    private Map<String, Object> createSchema() {
+        Map<String, Object> result = new LinkedHashMap<>(1, 1F);
+        result.put("type", "object");
         return result;
     }
     
@@ -238,12 +243,6 @@ class MCPDescriptorCatalogYamlSwapperTest {
     private YamlMCPPromptBindingDescriptor createYamlPromptBinding() {
         YamlMCPPromptBindingDescriptor result = new YamlMCPPromptBindingDescriptor();
         result.setTemplateResource("META-INF/shardingsphere-mcp/prompts/inspect-metadata.md");
-        return result;
-    }
-    
-    private Map<String, Object> createSchema() {
-        Map<String, Object> result = new LinkedHashMap<>(1, 1F);
-        result.put("type", "object");
         return result;
     }
 }

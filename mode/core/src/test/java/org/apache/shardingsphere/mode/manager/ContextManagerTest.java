@@ -248,8 +248,7 @@ class ContextManagerTest {
         setPersistServiceFacade(persistServiceFacade);
         ShardingSphereSchema emptySchema = new ShardingSphereSchema("foo_schema", databaseType);
         try (MockedStatic<GenericSchemaBuilder> schemaBuilderMock = mockStatic(GenericSchemaBuilder.class)) {
-            schemaBuilderMock.when(() -> GenericSchemaBuilder.build(any(DatabaseType.class), any(GenericSchemaBuilderMaterial.class)))
-                    .thenReturn(Collections.singletonMap("foo_schema", emptySchema));
+            schemaBuilderMock.when(() -> GenericSchemaBuilder.build(any(DatabaseType.class), any(GenericSchemaBuilderMaterial.class))).thenReturn(Collections.singletonMap("foo_schema", emptySchema));
             contextManager.reloadSchema(database, "foo_schema", "foo_ds");
         }
         verify(database).dropSchema("foo_schema");

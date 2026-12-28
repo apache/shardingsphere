@@ -113,7 +113,6 @@ class ReadwriteSplittingStatusWorkflowValidationServiceTest {
     }
     
     private Map<?, ?> getValidationSection(final Map<String, Object> payload, final String layer) {
-        return ((List<?>) payload.get("sections")).stream().map(each -> (Map<?, ?>) each)
-                .filter(each -> layer.equals(each.get("layer"))).findFirst().orElse(Map.of());
+        return ((List<?>) payload.get("sections")).stream().map(each -> (Map<?, ?>) each).filter(each -> layer.equals(each.get("layer"))).findFirst().orElse(Map.of());
     }
 }

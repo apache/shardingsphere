@@ -73,8 +73,7 @@ class EncryptInsertValueParameterRewriterTest {
     
     private InsertStatementContext createSQLStatementContext(final List<List<Object>> groupedParams) {
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
-        InsertStatement insertStatement = InsertStatement.builder().databaseType(databaseType)
-                .table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_table")))).build();
+        InsertStatement insertStatement = InsertStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_table")))).build();
         InsertStatementContext result = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
         when(result.getSqlStatement()).thenReturn(insertStatement);
         when(result.getTablesContext().getSchemaName()).thenReturn(Optional.empty());

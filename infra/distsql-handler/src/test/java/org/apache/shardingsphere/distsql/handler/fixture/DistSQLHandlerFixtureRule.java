@@ -31,6 +31,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/**
+ * DistSQL handler fixture rule.
+ */
 public final class DistSQLHandlerFixtureRule implements ShardingSphereRule {
     
     @Override

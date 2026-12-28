@@ -55,8 +55,7 @@ class EncryptInsertOnDuplicateKeyUpdateValueParameterRewriterTest {
         when(cipherColumnItem.encrypt("foo_db", "foo_default_schema", "foo_table", "foo_column", "foo_value")).thenReturn("foo_cipher_value");
         EncryptRule rule = mockEncryptRule(cipherColumnItem);
         StandardParameterBuilder paramBuilder = new StandardParameterBuilder(Collections.singletonList("foo_value"));
-        new EncryptInsertOnDuplicateKeyUpdateValueParameterRewriter(rule, database)
-                .rewrite(paramBuilder, createSQLStatementContext(), Collections.singletonList("foo_value"));
+        new EncryptInsertOnDuplicateKeyUpdateValueParameterRewriter(rule, database).rewrite(paramBuilder, createSQLStatementContext(), Collections.singletonList("foo_value"));
         assertThat(paramBuilder.getParameters(), is(Collections.singletonList("foo_cipher_value")));
     }
     
@@ -73,8 +72,7 @@ class EncryptInsertOnDuplicateKeyUpdateValueParameterRewriterTest {
     
     private InsertStatementContext createSQLStatementContext() {
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
-        InsertStatement insertStatement = InsertStatement.builder().databaseType(databaseType)
-                .table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_table")))).build();
+        InsertStatement insertStatement = InsertStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_table")))).build();
         InsertStatementContext result = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
         when(result.getSqlStatement()).thenReturn(insertStatement);
         when(result.getTablesContext().getSchemaName()).thenReturn(Optional.empty());

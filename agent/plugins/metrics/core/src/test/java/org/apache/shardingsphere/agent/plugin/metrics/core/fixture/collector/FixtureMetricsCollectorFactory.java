@@ -21,6 +21,9 @@ import org.apache.shardingsphere.agent.plugin.metrics.core.collector.MetricsColl
 import org.apache.shardingsphere.agent.plugin.metrics.core.collector.MetricsCollectorFactory;
 import org.apache.shardingsphere.agent.plugin.metrics.core.config.MetricConfiguration;
 
+/**
+ * Metrics collector factory fixture.
+ */
 public final class FixtureMetricsCollectorFactory implements MetricsCollectorFactory {
     
     @Override

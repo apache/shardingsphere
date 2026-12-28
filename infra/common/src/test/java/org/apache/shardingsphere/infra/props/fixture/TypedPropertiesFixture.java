@@ -21,6 +21,9 @@ import org.apache.shardingsphere.infra.props.TypedProperties;
 
 import java.util.Properties;
 
+/**
+ * Typed properties fixture.
+ */
 public final class TypedPropertiesFixture extends TypedProperties<TypedPropertyKeyFixture> {
     
     public TypedPropertiesFixture(final Properties props) {

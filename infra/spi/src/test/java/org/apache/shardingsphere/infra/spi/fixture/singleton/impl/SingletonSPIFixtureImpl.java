@@ -19,5 +19,8 @@ package org.apache.shardingsphere.infra.spi.fixture.singleton.impl;
 
 import org.apache.shardingsphere.infra.spi.fixture.singleton.SingletonSPIFixture;
 
+/**
+ * Singleton SPI fixture.
+ */
 public final class SingletonSPIFixtureImpl implements SingletonSPIFixture {
 }

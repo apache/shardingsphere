@@ -77,8 +77,7 @@ public final class CalciteSQLFederationProvider implements SQLFederationProvider
     
     @HighFrequencyInvocation
     @Override
-    public SQLFederationExecutor createPreviewExecutor(final String currentDatabaseName, final String currentSchemaName, final ShardingSphereStatistics statistics,
-                                                       final ProcessEngine processEngine) {
+    public SQLFederationExecutor createPreviewExecutor(final String currentDatabaseName, final String currentSchemaName, final ShardingSphereStatistics statistics, final ProcessEngine processEngine) {
         return new CalciteSQLFederationExecutor(currentDatabaseName, currentSchemaName, statistics, processEngine, this);
     }
     

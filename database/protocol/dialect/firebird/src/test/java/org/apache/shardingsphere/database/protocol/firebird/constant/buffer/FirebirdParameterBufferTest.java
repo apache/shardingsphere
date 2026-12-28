@@ -67,7 +67,7 @@ class FirebirdParameterBufferTest {
         String expectedString = "sharding";
         buffer.writeByte(expectedString.length());
         buffer.writeCharSequence(expectedString, StandardCharsets.UTF_8);
-        FirebirdParameterBuffer parameterBuffer = new FirebirdParameterBuffer(createValueOf(), version -> version == 1);
+        FirebirdParameterBuffer parameterBuffer = new FirebirdParameterBuffer(createValueOf(), version -> 1 == version);
         parameterBuffer.parseBuffer(buffer);
         assertThat(parameterBuffer.getVersion(), is(1));
         assertThat(parameterBuffer.<Integer>getValue(intType), is(123));
@@ -88,7 +88,7 @@ class FirebirdParameterBufferTest {
         String expectedString = "firebird";
         buffer.writeIntLE(expectedString.length());
         buffer.writeCharSequence(expectedString, StandardCharsets.UTF_8);
-        FirebirdParameterBuffer parameterBuffer = new FirebirdParameterBuffer(createValueOf(), version -> version == 1);
+        FirebirdParameterBuffer parameterBuffer = new FirebirdParameterBuffer(createValueOf(), version -> 1 == version);
         parameterBuffer.parseBuffer(buffer);
         assertThat(parameterBuffer.getVersion(), is(2));
         assertThat(parameterBuffer.<Integer>getValue(intType), is(789));
@@ -128,7 +128,7 @@ class FirebirdParameterBufferTest {
         ByteBuf buffer = Unpooled.buffer();
         buffer.writeByte(1);
         buffer.writeByte(4);
-        FirebirdParameterBuffer parameterBuffer = new FirebirdParameterBuffer(createValueOf(), version -> version == 1);
+        FirebirdParameterBuffer parameterBuffer = new FirebirdParameterBuffer(createValueOf(), version -> 1 == version);
         assertThrows(DatabaseProtocolException.class, () -> parameterBuffer.parseBuffer(buffer));
     }
     

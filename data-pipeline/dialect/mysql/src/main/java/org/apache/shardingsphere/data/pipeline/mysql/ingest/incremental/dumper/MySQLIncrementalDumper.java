@@ -153,41 +153,7 @@ public final class MySQLIncrementalDumper extends AbstractPipelineLifecycleRunna
         List<DataRecord> result = new LinkedList<>();
         for (Serializable[] each : event.getAfterRows()) {
             DataRecord dataRecord = createDataRecord(PipelineSQLOperationType.INSERT, event, each.length);
-            for (int i = 0; i < each.length; i++) {
-                PipelineColumnMetaData columnMetaData = tableMetaData.getColumnMetaData(i + 1);
-                dataRecord.addColumn(new NormalColumn(columnMetaData.getName(), MySQLBinlogDataHandler.handle(columnMetaData, each[i]), true, columnMetaData.isUniqueKey()));
-            }
-            result.add(dataRecord);
-        }
-        return result;
-    }
-    
-    private List<DataRecord> handleUpdateRowsEvent(final MySQLUpdateRowsBinlogEvent event, final PipelineTableMetaData tableMetaData) {
-        List<DataRecord> result = new LinkedList<>();
-        for (int i = 0; i < event.getBeforeRows().size(); i++) {
-            Serializable[] beforeValues = event.getBeforeRows().get(i);
-            Serializable[] afterValues = event.getAfterRows().get(i);
-            DataRecord dataRecord = createDataRecord(PipelineSQLOperationType.UPDATE, event, beforeValues.length);
-            for (int j = 0; j < beforeValues.length; j++) {
-                PipelineColumnMetaData columnMetaData = tableMetaData.getColumnMetaData(j + 1);
-                Serializable oldValue = MySQLBinlogDataHandler.handle(columnMetaData, beforeValues[j]);
-                Serializable newValue = MySQLBinlogDataHandler.handle(columnMetaData, afterValues[j]);
-                boolean updated = !Objects.deepEquals(newValue, oldValue);
-                dataRecord.addColumn(new NormalColumn(columnMetaData.getName(), oldValue, newValue, updated, columnMetaData.isUniqueKey()));
-            }
-            result.add(dataRecord);
-        }
-        return result;
-    }
-    
-    private List<DataRecord> handleDeleteRowsEvent(final MySQLDeleteRowsBinlogEvent event, final PipelineTableMetaData tableMetaData) {
-        List<DataRecord> result = new LinkedList<>();
-        for (Serializable[] each : event.getBeforeRows()) {
-            DataRecord dataRecord = createDataRecord(PipelineSQLOperationType.DELETE, event, each.length);
-            for (int i = 0, length = each.length; i < length; i++) {
-                PipelineColumnMetaData columnMetaData = tableMetaData.getColumnMetaData(i + 1);
-                dataRecord.addColumn(new NormalColumn(columnMetaData.getName(), MySQLBinlogDataHandler.handle(columnMetaData, each[i]), null, true, columnMetaData.isUniqueKey()));
-            }
+            addInsertColumns(dataRecord, tableMetaData, each);
             result.add(dataRecord);
         }
         return result;
@@ -200,6 +166,52 @@ public final class MySQLIncrementalDumper extends AbstractPipelineLifecycleRunna
         result.setActualTableName(rowsEvent.getTableName());
         result.setCommitTime(rowsEvent.getTimestamp() * 1000L);
         return result;
+    }
+    
+    private void addInsertColumns(final DataRecord dataRecord, final PipelineTableMetaData tableMetaData, final Serializable[] values) {
+        for (int i = 0; i < values.length; i++) {
+            PipelineColumnMetaData columnMetaData = tableMetaData.getColumnMetaData(i + 1);
+            dataRecord.addColumn(new NormalColumn(columnMetaData.getName(), MySQLBinlogDataHandler.handle(columnMetaData, values[i]), true, columnMetaData.isUniqueKey()));
+        }
+    }
+    
+    private List<DataRecord> handleUpdateRowsEvent(final MySQLUpdateRowsBinlogEvent event, final PipelineTableMetaData tableMetaData) {
+        List<DataRecord> result = new LinkedList<>();
+        for (int i = 0; i < event.getBeforeRows().size(); i++) {
+            Serializable[] beforeValues = event.getBeforeRows().get(i);
+            Serializable[] afterValues = event.getAfterRows().get(i);
+            DataRecord dataRecord = createDataRecord(PipelineSQLOperationType.UPDATE, event, beforeValues.length);
+            addUpdateColumns(dataRecord, tableMetaData, beforeValues, afterValues);
+            result.add(dataRecord);
+        }
+        return result;
+    }
+    
+    private void addUpdateColumns(final DataRecord dataRecord, final PipelineTableMetaData tableMetaData, final Serializable[] beforeValues, final Serializable[] afterValues) {
+        for (int j = 0; j < beforeValues.length; j++) {
+            PipelineColumnMetaData columnMetaData = tableMetaData.getColumnMetaData(j + 1);
+            Serializable oldValue = MySQLBinlogDataHandler.handle(columnMetaData, beforeValues[j]);
+            Serializable newValue = MySQLBinlogDataHandler.handle(columnMetaData, afterValues[j]);
+            boolean updated = !Objects.deepEquals(newValue, oldValue);
+            dataRecord.addColumn(new NormalColumn(columnMetaData.getName(), oldValue, newValue, updated, columnMetaData.isUniqueKey()));
+        }
+    }
+    
+    private List<DataRecord> handleDeleteRowsEvent(final MySQLDeleteRowsBinlogEvent event, final PipelineTableMetaData tableMetaData) {
+        List<DataRecord> result = new LinkedList<>();
+        for (Serializable[] each : event.getBeforeRows()) {
+            DataRecord dataRecord = createDataRecord(PipelineSQLOperationType.DELETE, event, each.length);
+            addDeleteColumns(dataRecord, tableMetaData, each);
+            result.add(dataRecord);
+        }
+        return result;
+    }
+    
+    private void addDeleteColumns(final DataRecord dataRecord, final PipelineTableMetaData tableMetaData, final Serializable[] values) {
+        for (int i = 0, length = values.length; i < length; i++) {
+            PipelineColumnMetaData columnMetaData = tableMetaData.getColumnMetaData(i + 1);
+            dataRecord.addColumn(new NormalColumn(columnMetaData.getName(), MySQLBinlogDataHandler.handle(columnMetaData, values[i]), null, true, columnMetaData.isUniqueKey()));
+        }
     }
     
     @Override

@@ -96,6 +96,12 @@ public final class ShowShardingTableRuleExecutor implements DistSQLQueryExecutor
                 getAllowHintDisable(ruleConfig, shardingTableRuleConfig.getAuditStrategy()));
     }
     
+    private Optional<ShardingStrategyConfiguration> getDatabaseShardingStrategy(final ShardingRuleConfiguration ruleConfig, final ShardingTableRuleConfiguration shardingTableRuleConfig) {
+        return null == shardingTableRuleConfig.getDatabaseShardingStrategy()
+                ? Optional.ofNullable(ruleConfig.getDefaultDatabaseShardingStrategy())
+                : Optional.of(shardingTableRuleConfig.getDatabaseShardingStrategy());
+    }
+    
     private LocalDataQueryResultRow buildAutoTableRowData(final ShardingRuleConfiguration ruleConfig, final ShardingAutoTableRuleConfiguration shardingAutoTableRuleConfig) {
         Optional<ShardingStrategyConfiguration> tableShardingStrategyConfig = getTableShardingStrategy(ruleConfig, shardingAutoTableRuleConfig.getShardingStrategy());
         KeyGenerateStrategyConfiguration keyGenerateStrategyConfig = getTableKeyGenerateStrategyConfiguration(ruleConfig, shardingAutoTableRuleConfig.getLogicTable()).orElse(null);
@@ -126,12 +132,6 @@ public final class ShowShardingTableRuleExecutor implements DistSQLQueryExecutor
         return shardingStrategyConfig instanceof NoneShardingStrategyConfiguration
                 ? new Properties()
                 : getAlgorithmConfiguration(ruleConfig, shardingStrategyConfig.getShardingAlgorithmName()).getProps();
-    }
-    
-    private Optional<ShardingStrategyConfiguration> getDatabaseShardingStrategy(final ShardingRuleConfiguration ruleConfig, final ShardingTableRuleConfiguration shardingTableRuleConfig) {
-        return null == shardingTableRuleConfig.getDatabaseShardingStrategy()
-                ? Optional.ofNullable(ruleConfig.getDefaultDatabaseShardingStrategy())
-                : Optional.of(shardingTableRuleConfig.getDatabaseShardingStrategy());
     }
     
     private AlgorithmConfiguration getAlgorithmConfiguration(final ShardingRuleConfiguration ruleConfig, final String algorithmName) {
@@ -170,7 +170,7 @@ public final class ShowShardingTableRuleExecutor implements DistSQLQueryExecutor
     private Optional<KeyGenerateStrategyConfiguration> getTableKeyGenerateStrategyConfiguration(final ShardingRuleConfiguration ruleConfig, final String logicTable) {
         return ruleConfig.getKeyGenerateStrategies().values().stream().filter(ColumnKeyGenerateStrategiesRuleConfiguration.class::isInstance)
                 .map(ColumnKeyGenerateStrategiesRuleConfiguration.class::cast).filter(each -> logicTable.equalsIgnoreCase(each.getLogicTable())).findFirst()
-                .map(each -> new KeyGenerateStrategyConfiguration(each.getKeyGenerateColumn(), each.getKeyGeneratorName()));
+                .map(optional -> new KeyGenerateStrategyConfiguration(optional.getKeyGenerateColumn(), optional.getKeyGeneratorName()));
     }
     
     private String getAuditorTypes(final ShardingRuleConfiguration ruleConfig, final ShardingAuditStrategyConfiguration shardingAuditStrategyConfig) {

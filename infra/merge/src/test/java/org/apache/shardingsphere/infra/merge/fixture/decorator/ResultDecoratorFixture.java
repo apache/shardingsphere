@@ -29,6 +29,9 @@ import java.sql.SQLException;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/**
+ * Result decorator fixture.
+ */
 public final class ResultDecoratorFixture implements ResultDecorator {
     
     @Override

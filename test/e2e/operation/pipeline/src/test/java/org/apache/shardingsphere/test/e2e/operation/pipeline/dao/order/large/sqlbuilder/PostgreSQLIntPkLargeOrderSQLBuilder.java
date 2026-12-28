@@ -32,6 +32,9 @@ import java.util.List;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * PostgreSQL SQL builder for large order tables with integer primary keys.
+ */
 public final class PostgreSQLIntPkLargeOrderSQLBuilder implements IntPkLargeOrderSQLBuilder {
     
     @Override

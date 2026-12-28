@@ -55,9 +55,7 @@ public final class MySQLTime2BinlogProtocolValue implements MySQLBinlogProtocolV
         int minute = (wholeSeconds >> 6) % (1 << 6);
         int second = wholeSeconds % (1 << 6);
         int micros = (int) (magnitude % (1 << 24));
-        return packedTime > 0L && hour < 24
-                ? LocalTime.of(hour, minute, second, micros * 1000)
-                : formatOutOfLocalTimeRange(packedTime < 0L, hour, minute, second, micros);
+        return packedTime > 0L && hour < 24 ? LocalTime.of(hour, minute, second, micros * 1000) : formatOutOfLocalTimeRange(packedTime < 0L, hour, minute, second, micros);
     }
     
     /**

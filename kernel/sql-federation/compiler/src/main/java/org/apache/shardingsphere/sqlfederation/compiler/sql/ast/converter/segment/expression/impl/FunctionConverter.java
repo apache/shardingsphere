@@ -73,9 +73,7 @@ public final class FunctionConverter {
         }
         List<SqlOperator> functions = new LinkedList<>();
         SqlStdOperatorTable.instance().lookupOperatorOverloads(functionName, null, SqlSyntax.FUNCTION, functions, SqlNameMatchers.withCaseSensitive(false));
-        SqlOperator operator = functions.isEmpty()
-                ? new SqlUnresolvedFunction(functionName, null, null, null, null, SqlFunctionCategory.USER_DEFINED_FUNCTION)
-                : functions.iterator().next();
+        SqlOperator operator = functions.isEmpty() ? new SqlUnresolvedFunction(functionName, null, null, null, null, SqlFunctionCategory.USER_DEFINED_FUNCTION) : functions.iterator().next();
         SqlNode result = new SqlBasicCall(operator, getFunctionParameters(segment.getParameters()), SqlParserPos.ZERO);
         if (segment.isIgnoreNulls()) {
             result = new SqlBasicCall(SqlStdOperatorTable.IGNORE_NULLS, new SqlNode[]{result}, SqlParserPos.ZERO);
@@ -87,16 +85,16 @@ public final class FunctionConverter {
         return result;
     }
     
-    private static boolean isSystemDateTimeFunctionWithoutParentheses(final FunctionSegment segment) {
-        String functionName = segment.getFunctionName();
-        return null == segment.getOwner() && segment.getParameters().isEmpty() && segment.getText().equalsIgnoreCase(functionName)
-                && ("SYSDATE".equalsIgnoreCase(functionName) || "SYSTIMESTAMP".equalsIgnoreCase(functionName));
-    }
-    
     private static List<String> getQualifiedFunctionNames(final FunctionSegment segment) {
         List<String> result = null == segment.getOwner() ? new LinkedList<>() : OwnerConverter.convert(segment.getOwner());
         result.add(segment.getFunctionName());
         return result;
+    }
+    
+    private static boolean isSystemDateTimeFunctionWithoutParentheses(final FunctionSegment segment) {
+        String functionName = segment.getFunctionName();
+        return null == segment.getOwner() && segment.getParameters().isEmpty() && segment.getText().equalsIgnoreCase(functionName)
+                && ("SYSDATE".equalsIgnoreCase(functionName) || "SYSTIMESTAMP".equalsIgnoreCase(functionName));
     }
     
     private static List<SqlNode> getFunctionParameters(final Collection<ExpressionSegment> sqlSegments) {

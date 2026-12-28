@@ -55,6 +55,15 @@ final class MCPGuidancePayloadBuilder {
         return result;
     }
     
+    private static Map<String, Object> createOfficialDiscoveryMethods() {
+        Map<String, Object> result = new LinkedHashMap<>(4, 1F);
+        result.put("tools", "tools/list");
+        result.put("resources", "resources/list");
+        result.put("resource_templates", "resources/templates/list");
+        result.put("prompts", "prompts/list");
+        return result;
+    }
+    
     static Map<String, Object> createModelContract() {
         Map<String, Object> result = new LinkedHashMap<>(12, 1F);
         result.put("metadata_first_resource", "shardingsphere://databases");
@@ -85,6 +94,17 @@ final class MCPGuidancePayloadBuilder {
                 createNextActionContractEntry("terminal", "Stop the current MCP flow and report the result."));
     }
     
+    private static Map<String, Object> createNextActionContractEntry(final String actionType, final String description) {
+        Collection<String> requiredFields = MCPModelFacingPayloadContract.getNextActionRequiredFields(actionType);
+        Collection<String> nonRequiredFields = MCPModelFacingPayloadContract.getNextActionAllowedFields(actionType).stream().filter(each -> !requiredFields.contains(each)).toList();
+        Map<String, Object> result = new LinkedHashMap<>(4, 1F);
+        result.put("type", actionType);
+        result.put("required_fields", requiredFields);
+        result.put("optional_fields", nonRequiredFields);
+        result.put("description", description);
+        return result;
+    }
+    
     static List<Map<String, Object>> createCommonFlows() {
         return List.of(
                 createCommonFlow("inspect_metadata", List.of("resources/list", "resources/templates/list", "read_resource shardingsphere://databases",
@@ -112,6 +132,14 @@ final class MCPGuidancePayloadBuilder {
                         "Do not invent replacement calls while structured recovery actions are present."));
     }
     
+    private static Map<String, Object> createCommonFlow(final String flowId, final List<String> steps, final String stopCondition) {
+        Map<String, Object> result = new LinkedHashMap<>(3, 1F);
+        result.put("flow_id", flowId);
+        result.put("steps", steps);
+        result.put("stop_condition", stopCondition);
+        return result;
+    }
+    
     static Map<String, Object> createSecurityHints() {
         Map<String, Object> result = new LinkedHashMap<>(4, 1F);
         result.put("http_transport", "Streamable HTTP is unauthenticated by default; prefer loopback binding or put remote exposure behind a trusted gateway.");
@@ -131,34 +159,6 @@ final class MCPGuidancePayloadBuilder {
         result.put("runtime_protection", MCPRuntimeProtectionPolicy.createRuntimeProtectionPayload());
         result.put("abuse_guard", "Every tool call is counted before dispatch, including invalid calls, so runaway model loops stop at the session quota.");
         result.put("external_model_boundary", "The MCP runtime never calls external model providers; live LLM E2E clients call configured endpoints outside the server.");
-        return result;
-    }
-    
-    private static Map<String, Object> createOfficialDiscoveryMethods() {
-        Map<String, Object> result = new LinkedHashMap<>(4, 1F);
-        result.put("tools", "tools/list");
-        result.put("resources", "resources/list");
-        result.put("resource_templates", "resources/templates/list");
-        result.put("prompts", "prompts/list");
-        return result;
-    }
-    
-    private static Map<String, Object> createNextActionContractEntry(final String actionType, final String description) {
-        Collection<String> requiredFields = MCPModelFacingPayloadContract.getNextActionRequiredFields(actionType);
-        List<String> optionalFields = MCPModelFacingPayloadContract.getNextActionAllowedFields(actionType).stream().filter(each -> !requiredFields.contains(each)).toList();
-        Map<String, Object> result = new LinkedHashMap<>(4, 1F);
-        result.put("type", actionType);
-        result.put("required_fields", requiredFields);
-        result.put("optional_fields", optionalFields);
-        result.put("description", description);
-        return result;
-    }
-    
-    private static Map<String, Object> createCommonFlow(final String flowId, final List<String> steps, final String stopCondition) {
-        Map<String, Object> result = new LinkedHashMap<>(3, 1F);
-        result.put("flow_id", flowId);
-        result.put("steps", steps);
-        result.put("stop_condition", stopCondition);
         return result;
     }
 }

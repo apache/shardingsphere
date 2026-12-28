@@ -248,6 +248,10 @@ class ExportMetaDataExecutorTest {
         assertProps(actualServerConfig.getProps(), expectedServerConfig.getProps());
     }
     
+    private YamlProxyServerConfiguration convertToYamlProxyServerConfig(final String serverConfig) {
+        return YamlEngine.unmarshal(serverConfig, YamlProxyServerConfiguration.class);
+    }
+    
     private void assertRules(final Collection<YamlRuleConfiguration> actual, final Collection<YamlRuleConfiguration> expected) {
         if (null == expected) {
             assertNull(actual);
@@ -336,10 +340,6 @@ class ExportMetaDataExecutorTest {
     
     private ExportedClusterInfo convertToExportedClusterInfo(final String base64String) {
         return JsonEngine.unmarshal(new String(Base64.decodeBase64(base64String)), ExportedClusterInfo.class);
-    }
-    
-    private YamlProxyServerConfiguration convertToYamlProxyServerConfig(final String serverConfig) {
-        return YamlEngine.unmarshal(serverConfig, YamlProxyServerConfiguration.class);
     }
     
     private YamlDatabaseConfiguration convertToYamlDatabaseConfig(final String databaseConfig) {

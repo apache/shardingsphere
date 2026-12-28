@@ -28,13 +28,7 @@ public final class EncryptConvertDistSQLConstants {
     
     public static final String CREATE_ENCRYPT_RULE = "CREATE ENCRYPT RULE";
     
-    public static final String ENCRYPT_TABLE = " %s ("
-            + System.lineSeparator()
-            + "COLUMNS("
-            + System.lineSeparator()
-            + "%s"
-            + System.lineSeparator()
-            + "))";
+    public static final String ENCRYPT_TABLE = " %s (" + System.lineSeparator() + "COLUMNS(" + System.lineSeparator() + "%s" + System.lineSeparator() + "))";
     
     public static final String ENCRYPT_COLUMN = "(NAME=%s, %s, %s)";
     

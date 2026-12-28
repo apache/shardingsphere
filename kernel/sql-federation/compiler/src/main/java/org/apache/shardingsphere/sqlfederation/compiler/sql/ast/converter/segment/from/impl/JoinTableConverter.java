@@ -56,20 +56,6 @@ public final class JoinTableConverter {
         return Optional.of(new SqlJoin(SqlParserPos.ZERO, left, SqlLiteral.createBoolean(segment.isNatural(), SqlParserPos.ZERO), joinType, right, conditionType, condition.orElse(null)));
     }
     
-    private static SqlLiteral convertJoinType(final JoinTableSegment segment) {
-        String joinTypeName = null == segment.getJoinType() ? JoinType.INNER.name() : segment.getJoinType();
-        return JoinType.INNER.name().equals(joinTypeName) && !segment.isNatural() && null == segment.getCondition() && segment.getUsing().isEmpty()
-                ? JoinType.COMMA.symbol(SqlParserPos.ZERO)
-                : JoinType.valueOf(joinTypeName).symbol(SqlParserPos.ZERO);
-    }
-    
-    private static SqlLiteral convertConditionType(final JoinTableSegment segment) {
-        if (!segment.getUsing().isEmpty()) {
-            return JoinConditionType.USING.symbol(SqlParserPos.ZERO);
-        }
-        return null == segment.getCondition() ? JoinConditionType.NONE.symbol(SqlParserPos.ZERO) : JoinConditionType.ON.symbol(SqlParserPos.ZERO);
-    }
-    
     private static Optional<SqlNode> convertJoinCondition(final JoinTableSegment segment) {
         if (null != segment.getCondition()) {
             return ExpressionConverter.convert(segment.getCondition());
@@ -79,5 +65,19 @@ public final class JoinTableConverter {
         }
         Collection<SqlNode> sqlNodes = segment.getUsing().stream().map(ColumnConverter::convert).collect(Collectors.toList());
         return Optional.of(new SqlNodeList(sqlNodes, SqlParserPos.ZERO));
+    }
+    
+    private static SqlLiteral convertConditionType(final JoinTableSegment segment) {
+        if (!segment.getUsing().isEmpty()) {
+            return JoinConditionType.USING.symbol(SqlParserPos.ZERO);
+        }
+        return null == segment.getCondition() ? JoinConditionType.NONE.symbol(SqlParserPos.ZERO) : JoinConditionType.ON.symbol(SqlParserPos.ZERO);
+    }
+    
+    private static SqlLiteral convertJoinType(final JoinTableSegment segment) {
+        String joinTypeName = null == segment.getJoinType() ? JoinType.INNER.name() : segment.getJoinType();
+        return JoinType.INNER.name().equals(joinTypeName) && !segment.isNatural() && null == segment.getCondition() && segment.getUsing().isEmpty()
+                ? JoinType.COMMA.symbol(SqlParserPos.ZERO)
+                : JoinType.valueOf(joinTypeName).symbol(SqlParserPos.ZERO);
     }
 }

@@ -115,6 +115,10 @@ public final class EncryptWorkflowPlanningService {
                 resolveIntent(result), "Encrypt workflow plan.", INTERACTION_STEPS, VALIDATION_LAYERS);
     }
     
+    private RuleWorkflowFeatureData getWorkflowState(final WorkflowContextSnapshot snapshot) {
+        return null == snapshot.getFeatureData() ? new RuleWorkflowFeatureData() : snapshot.getFeatureData();
+    }
+    
     private ClarifiedIntent resolveIntent(final EncryptWorkflowRequest request) {
         ClarifiedIntent result = planningSupport.createOperationIntent(request, WorkflowLifecycle.OPERATION_CREATE);
         if (WorkflowLifecycle.OPERATION_CREATE.equalsIgnoreCase(result.getOperationType())) {
@@ -130,10 +134,6 @@ public final class EncryptWorkflowPlanningService {
             clarifiedIntent.getUnresolvedFields().add(fieldName);
             clarifiedIntent.getClarificationMessages().add(message);
         }
-    }
-    
-    private RuleWorkflowFeatureData getWorkflowState(final WorkflowContextSnapshot snapshot) {
-        return null == snapshot.getFeatureData() ? new RuleWorkflowFeatureData() : snapshot.getFeatureData();
     }
     
     private boolean ensureLifecycleState(final ClarifiedIntent clarifiedIntent, final EncryptWorkflowRequest request,
@@ -153,6 +153,11 @@ public final class EncryptWorkflowPlanningService {
         snapshot.setFeatureData(new RuleWorkflowFeatureData(List.of()));
     }
     
+    private void addDropLifecycleWarnings(final WorkflowContextSnapshot snapshot) {
+        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.ENCRYPT_DROP_SCOPE_LIMITED, "warning", WorkflowLifecycle.STEP_PLANNING_ARTIFACTS,
+                "Encrypt drop only removes the rule. MCP will not restore historical plaintext data.", "Review business impact before execution.", true, Map.of()));
+    }
+    
     private boolean planNonDrop(final MCPFeatureQueryFacade queryFacade, final ClarifiedIntent clarifiedIntent, final EncryptWorkflowRequest request,
                                 final List<Map<String, Object>> existingRules, final WorkflowContextSnapshot snapshot) {
         planAlgorithms(queryFacade, request, snapshot);
@@ -169,6 +174,29 @@ public final class EncryptWorkflowPlanningService {
         planEncryptArtifacts(request, snapshot);
         snapshot.setFeatureData(new RuleWorkflowFeatureData(List.of(createExpectedTargetRule(request))));
         return true;
+    }
+    
+    private void planAlgorithms(final MCPFeatureQueryFacade queryFacade, final EncryptWorkflowRequest request, final WorkflowContextSnapshot snapshot) {
+        List<Map<String, Object>> encryptAlgorithms = ruleInspectionService.queryEncryptAlgorithms(queryFacade);
+        List<AlgorithmCandidate> algorithmCandidates = algorithmRecommendationService.recommendEncryptAlgorithms(request, encryptAlgorithms, snapshot.getIssues());
+        snapshot.getAlgorithmCandidates().addAll(algorithmCandidates);
+        applyRecommendedAlgorithms(request, algorithmCandidates);
+    }
+    
+    private void applyRecommendedAlgorithms(final EncryptWorkflowRequest request, final List<AlgorithmCandidate> algorithmCandidates) {
+        for (AlgorithmCandidate each : algorithmCandidates) {
+            if (EncryptFeatureDefinition.ALGORITHM_ROLE_PRIMARY.equals(each.getAlgorithmRole())) {
+                request.setAlgorithmType(each.getAlgorithmType());
+                continue;
+            }
+            if (EncryptFeatureDefinition.ALGORITHM_ROLE_ASSISTED_QUERY.equals(each.getAlgorithmRole())) {
+                request.getOptions().setAssistedQueryAlgorithmType(each.getAlgorithmType());
+                continue;
+            }
+            if (EncryptFeatureDefinition.ALGORITHM_ROLE_LIKE_QUERY.equals(each.getAlgorithmRole())) {
+                request.getOptions().setLikeQueryAlgorithmType(each.getAlgorithmType());
+            }
+        }
     }
     
     private boolean ensureSupportedRuleRewrite(final MCPFeatureQueryFacade queryFacade, final EncryptWorkflowRequest request,
@@ -193,11 +221,6 @@ public final class EncryptWorkflowPlanningService {
         snapshot.getRuleArtifacts().addAll(ruleDistSQLPlanningService.planEncryptRule(request));
     }
     
-    private void addDropLifecycleWarnings(final WorkflowContextSnapshot snapshot) {
-        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.ENCRYPT_DROP_SCOPE_LIMITED, "warning", WorkflowLifecycle.STEP_PLANNING_ARTIFACTS,
-                "Encrypt drop only removes the rule. MCP will not restore historical plaintext data.", "Review business impact before execution.", true, Map.of()));
-    }
-    
     private Map<String, Object> createExpectedTargetRule(final EncryptWorkflowRequest request) {
         Map<String, Object> result = new LinkedHashMap<>(10, 1F);
         result.put("logic_column", request.getColumn());
@@ -213,31 +236,8 @@ public final class EncryptWorkflowPlanningService {
         return result;
     }
     
-    private void planAlgorithms(final MCPFeatureQueryFacade queryFacade, final EncryptWorkflowRequest request, final WorkflowContextSnapshot snapshot) {
-        List<Map<String, Object>> encryptAlgorithms = ruleInspectionService.queryEncryptAlgorithms(queryFacade);
-        List<AlgorithmCandidate> algorithmCandidates = algorithmRecommendationService.recommendEncryptAlgorithms(request, encryptAlgorithms, snapshot.getIssues());
-        snapshot.getAlgorithmCandidates().addAll(algorithmCandidates);
-        applyRecommendedAlgorithms(request, algorithmCandidates);
-    }
-    
     private List<AlgorithmPropertyRequirement> findPropertyRequirements(final EncryptWorkflowRequest request) {
         return algorithmPropertyTemplateService.findRequirements(request.getAlgorithmType(), request.getOptions().getAssistedQueryAlgorithmType(), request.getOptions().getLikeQueryAlgorithmType());
-    }
-    
-    private void applyRecommendedAlgorithms(final EncryptWorkflowRequest request, final List<AlgorithmCandidate> algorithmCandidates) {
-        for (AlgorithmCandidate each : algorithmCandidates) {
-            if (EncryptFeatureDefinition.ALGORITHM_ROLE_PRIMARY.equals(each.getAlgorithmRole())) {
-                request.setAlgorithmType(each.getAlgorithmType());
-                continue;
-            }
-            if (EncryptFeatureDefinition.ALGORITHM_ROLE_ASSISTED_QUERY.equals(each.getAlgorithmRole())) {
-                request.getOptions().setAssistedQueryAlgorithmType(each.getAlgorithmType());
-                continue;
-            }
-            if (EncryptFeatureDefinition.ALGORITHM_ROLE_LIKE_QUERY.equals(each.getAlgorithmRole())) {
-                request.getOptions().setLikeQueryAlgorithmType(each.getAlgorithmType());
-            }
-        }
     }
     
     private boolean ensureRequiredRuleInputs(final EncryptWorkflowRequest request, final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot) {

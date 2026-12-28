@@ -22,6 +22,9 @@ import org.apache.shardingsphere.infra.config.rule.scope.DatabaseRuleConfigurati
 
 import javax.validation.constraints.NotBlank;
 
+/**
+ * Database rule configuration fixture.
+ */
 public final class FixtureDatabaseRuleConfiguration implements DatabaseRuleConfiguration {
     
     @Setter

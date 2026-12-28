@@ -72,8 +72,6 @@ public abstract class AbstractSQLBuilder implements SQLBuilder {
         builder.append(getConjunctionText(sqlTokens, sql.length(), currentSQLTokenIndex));
     }
     
-    protected abstract String getSQLTokenText(SQLToken sqlToken);
-    
     private String getConjunctionText(final List<SQLToken> sqlTokens, final int sqlLength, final int currentSQLTokenIndex) {
         SQLToken sqlToken = sqlTokens.get(currentSQLTokenIndex);
         int startIndex = getStartIndex(sqlToken, sqlLength);
@@ -98,4 +96,6 @@ public abstract class AbstractSQLBuilder implements SQLBuilder {
     private Optional<SQLToken> getNextSQLToken(final List<SQLToken> sqlTokens, final int currentSQLTokenIndex) {
         return sqlTokens.size() - 1 == currentSQLTokenIndex ? Optional.empty() : Optional.ofNullable(sqlTokens.get(currentSQLTokenIndex + 1));
     }
+    
+    protected abstract String getSQLTokenText(SQLToken sqlToken);
 }

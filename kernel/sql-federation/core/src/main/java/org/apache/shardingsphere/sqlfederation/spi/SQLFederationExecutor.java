@@ -40,8 +40,7 @@ public interface SQLFederationExecutor extends AutoCloseable {
      * @param federationContext federation context
      * @return query result set
      */
-    ResultSet executeQuery(DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine,
-                           JDBCExecutorCallback<? extends ExecuteResult> callback, SQLFederationContext federationContext);
+    ResultSet executeQuery(DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine, JDBCExecutorCallback<? extends ExecuteResult> callback, SQLFederationContext federationContext);
     
     @Override
     void close() throws SQLException;

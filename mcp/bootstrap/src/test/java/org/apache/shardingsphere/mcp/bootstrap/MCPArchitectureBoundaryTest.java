@@ -119,8 +119,7 @@ class MCPArchitectureBoundaryTest {
     
     private void assertNoPackageImport(final Path sourceDirectory, final Collection<String> forbiddenImports, final String message) throws IOException {
         try (Stream<Path> paths = Files.walk(sourceDirectory)) {
-            List<Path> actualViolations = paths.filter(Files::isRegularFile).filter(each -> each.toString().endsWith(".java"))
-                    .filter(each -> containsPackageImport(each, forbiddenImports)).toList();
+            List<Path> actualViolations = paths.filter(Files::isRegularFile).filter(each -> each.toString().endsWith(".java")).filter(each -> containsPackageImport(each, forbiddenImports)).toList();
             assertTrue(actualViolations.isEmpty(), () -> message + ": " + actualViolations);
         }
     }

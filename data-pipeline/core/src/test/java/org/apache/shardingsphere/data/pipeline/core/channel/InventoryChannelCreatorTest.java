@@ -33,7 +33,6 @@ class InventoryChannelCreatorTest {
     
     @Test
     void assertCreate() {
-        assertThat(InventoryChannelCreator.create(new AlgorithmConfiguration("MEMORY", new Properties()), 1, new AtomicReference<>(mock(IngestPosition.class))),
-                isA(MemoryPipelineChannel.class));
+        assertThat(InventoryChannelCreator.create(new AlgorithmConfiguration("MEMORY", new Properties()), 1, new AtomicReference<>(mock(IngestPosition.class))), isA(MemoryPipelineChannel.class));
     }
 }

@@ -79,11 +79,11 @@ TREE
     : T R E E
     ;
 
-Doris_MAIN
+DORIS_MAIN
     : M Y S Q L UL_ M A I N
     ;
 
-Doris_ADMIN
+DORIS_ADMIN
     : M Y S Q L UL_ A D M I N
     ;
 

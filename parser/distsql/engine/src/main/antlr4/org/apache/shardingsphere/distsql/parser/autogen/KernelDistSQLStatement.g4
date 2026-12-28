@@ -21,33 +21,33 @@ import Symbol, RALStatement, RDLStatement, RQLStatement;
 
 execute
     : (registerStorageUnit
-    | alterStorageUnit
-    | unregisterStorageUnit
-    | showStorageUnits
-    | showRulesUsedStorageUnit
-    | setDistVariable
-    | showDistVariable
-    | showDistVariables
-    | enableComputeNode
-    | disableComputeNode
-    | showComputeNodes
-    | showComputeNodeInfo
-    | showComputeNodeMode
-    | alterComputeNode
-    | showLogicalTables
-    | refreshDatabaseMetadata
-    | refreshTableMetadata
-    | showTableMetadata
-    | exportDatabaseConfiguration
-    | importDatabaseConfiguration
-    | exportMetaData
-    | importMetaData
-    | exportStorageNodes
-    | convertYamlConfiguration
-    | lockCluster
-    | unlockCluster
-    | showPluginImplementations
-    | showKeyGenerateAlgorithmPlugins
-    | showLoadBalanceAlgorithmPlugins
-    ) SEMI_? EOF
+      | alterStorageUnit
+      | unregisterStorageUnit
+      | showStorageUnits
+      | showRulesUsedStorageUnit
+      | setDistVariable
+      | showDistVariable
+      | showDistVariables
+      | enableComputeNode
+      | disableComputeNode
+      | showComputeNodes
+      | showComputeNodeInfo
+      | showComputeNodeMode
+      | alterComputeNode
+      | showLogicalTables
+      | refreshDatabaseMetadata
+      | refreshTableMetadata
+      | showTableMetadata
+      | exportDatabaseConfiguration
+      | importDatabaseConfiguration
+      | exportMetaData
+      | importMetaData
+      | exportStorageNodes
+      | convertYamlConfiguration
+      | lockCluster
+      | unlockCluster
+      | showPluginImplementations
+      | showKeyGenerateAlgorithmPlugins
+      | showLoadBalanceAlgorithmPlugins
+      ) SEMI_? EOF
     ;

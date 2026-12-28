@@ -100,6 +100,13 @@ class DistSQLProxyBackendHandlerFactoryTest {
         when(connectionSession.getUsedDatabaseName()).thenReturn("foo_db");
     }
     
+    private ShardingSphereDatabase mockDatabase() {
+        ShardingSphereDatabase result = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
+        when(result.getResourceMetaData().getNotExistedDataSources(any())).thenReturn(Collections.emptyList());
+        when(result.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.emptyList()));
+        return result;
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("newInstanceSupportedStatements")
     void assertNewInstanceWithSupportedStatements(final String caseName, final Class<? extends DistSQLStatement> statementClass, final Class<?> expectedHandlerClass) {
@@ -109,13 +116,6 @@ class DistSQLProxyBackendHandlerFactoryTest {
     @Test
     void assertNewInstanceWithUnsupportedStatement() {
         assertThrows(UnsupportedSQLOperationException.class, () -> DistSQLProxyBackendHandlerFactory.newInstance(mock(DistSQLStatement.class, RETURNS_DEEP_STUBS), mock(), connectionSession));
-    }
-    
-    private ShardingSphereDatabase mockDatabase() {
-        ShardingSphereDatabase result = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        when(result.getResourceMetaData().getNotExistedDataSources(any())).thenReturn(Collections.emptyList());
-        when(result.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.emptyList()));
-        return result;
     }
     
     private ContextManager mockContextManager(final ShardingSphereDatabase database) {

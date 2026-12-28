@@ -91,22 +91,6 @@ class PrestoMetaDataLoaderTest {
         verify(viewMetaDataStatement).setString(2, "foo_schema");
     }
     
-    @Test
-    void assertLoadWithTableFilter() throws SQLException {
-        Connection connectionWithTables = mockConnectionWithTables();
-        DataSource dataSource = mock(DataSource.class);
-        when(dataSource.getConnection()).thenReturn(connectionWithTables);
-        when(DataTypeRegistry.getDataType("Presto", "json")).thenReturn(Optional.of(Types.JAVA_OBJECT));
-        Collection<SchemaMetaData> actualWithTables = loader.load(new MetaDataLoaderMaterial(Collections.singletonList("target_table"), "ds_0", dataSource, databaseType, "def_schema"));
-        SchemaMetaData actualSchema = actualWithTables.iterator().next();
-        TableMetaData actualTable = actualSchema.getTables().iterator().next();
-        ColumnMetaData actualColumn = actualTable.getColumns().iterator().next();
-        assertThat(actualTable.getName(), is("target_table"));
-        assertThat(actualTable.getType(), is(TableType.TABLE));
-        assertThat(actualColumn.getDataType(), is(Types.JAVA_OBJECT));
-        assertFalse(actualColumn.isCaseSensitive());
-    }
-    
     private Connection mockConnectionWithoutTables(final PreparedStatement columnMetaDataStatement, final PreparedStatement viewMetaDataStatement) throws SQLException {
         Connection result = mock(Connection.class);
         ResultSet resultSet = mockResultSetWithoutTables();
@@ -133,6 +117,22 @@ class PrestoMetaDataLoaderTest {
         when(result.getString("DATA_TYPE")).thenReturn("int", "varchar");
         when(result.getString("IS_NULLABLE")).thenReturn("YES", "NO");
         return result;
+    }
+    
+    @Test
+    void assertLoadWithTableFilter() throws SQLException {
+        Connection connectionWithTables = mockConnectionWithTables();
+        DataSource dataSource = mock(DataSource.class);
+        when(dataSource.getConnection()).thenReturn(connectionWithTables);
+        when(DataTypeRegistry.getDataType("Presto", "json")).thenReturn(Optional.of(Types.JAVA_OBJECT));
+        Collection<SchemaMetaData> actualWithTables = loader.load(new MetaDataLoaderMaterial(Collections.singletonList("target_table"), "ds_0", dataSource, databaseType, "def_schema"));
+        SchemaMetaData actualSchema = actualWithTables.iterator().next();
+        TableMetaData actualTable = actualSchema.getTables().iterator().next();
+        ColumnMetaData actualColumn = actualTable.getColumns().iterator().next();
+        assertThat(actualTable.getName(), is("target_table"));
+        assertThat(actualTable.getType(), is(TableType.TABLE));
+        assertThat(actualColumn.getDataType(), is(Types.JAVA_OBJECT));
+        assertFalse(actualColumn.isCaseSensitive());
     }
     
     private Connection mockConnectionWithTables() throws SQLException {

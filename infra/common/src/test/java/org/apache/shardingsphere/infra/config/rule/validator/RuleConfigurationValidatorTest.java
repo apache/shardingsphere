@@ -51,8 +51,7 @@ class RuleConfigurationValidatorTest {
     
     @Test
     void assertValidateRuleConfigurationWithViolation() {
-        InvalidRuleConfigurationException actual = assertThrows(InvalidRuleConfigurationException.class,
-                () -> RuleConfigurationValidator.validate(new FixtureRuleConfiguration("")));
+        InvalidRuleConfigurationException actual = assertThrows(InvalidRuleConfigurationException.class, () -> RuleConfigurationValidator.validate(new FixtureRuleConfiguration("")));
         assertThat(actual.getMessage(), containsString("Invalid 'FixtureRuleConfiguration' rule"));
         assertThat(actual.getMessage(), containsString("Property `nested.name`"));
         SQLException actualSQLException = actual.toSQLException();
@@ -62,8 +61,7 @@ class RuleConfigurationValidatorTest {
     
     @Test
     void assertValidateRuleConfigurationsWithViolation() {
-        assertThrows(InvalidRuleConfigurationException.class,
-                () -> RuleConfigurationValidator.validate(Arrays.asList(new FixtureRuleConfiguration("fixture"), new FixtureRuleConfiguration(""))));
+        assertThrows(InvalidRuleConfigurationException.class, () -> RuleConfigurationValidator.validate(Arrays.asList(new FixtureRuleConfiguration("fixture"), new FixtureRuleConfiguration(""))));
     }
     
     @Test
@@ -76,8 +74,7 @@ class RuleConfigurationValidatorTest {
     
     @Test
     void assertValidateRuleConfigurationWithValidationException() {
-        RuleConfigurationValidationException actual = assertThrows(RuleConfigurationValidationException.class,
-                () -> RuleConfigurationValidator.validate(new MissingSPIClassRuleConfiguration()));
+        RuleConfigurationValidationException actual = assertThrows(RuleConfigurationValidationException.class, () -> RuleConfigurationValidator.validate(new MissingSPIClassRuleConfiguration()));
         assertThat(actual.getCause(), isA(ValidationException.class));
         SQLException actualSQLException = actual.toSQLException();
         assertThat(actualSQLException.getSQLState(), is(XOpenSQLState.GENERAL_ERROR.getValue()));
@@ -86,8 +83,7 @@ class RuleConfigurationValidatorTest {
     
     @Test
     void assertValidateDefaultGroupBeforeTypeGroup() {
-        InvalidRuleConfigurationException actual = assertThrows(InvalidRuleConfigurationException.class,
-                () -> RuleConfigurationValidator.validate(new TypeValidationFixtureRuleConfiguration("")));
+        InvalidRuleConfigurationException actual = assertThrows(InvalidRuleConfigurationException.class, () -> RuleConfigurationValidator.validate(new TypeValidationFixtureRuleConfiguration("")));
         assertThat(actual.getMessage(), containsString("Property `name`"));
         assertFalse(actual.getMessage().contains("contains invalid type configuration"));
     }

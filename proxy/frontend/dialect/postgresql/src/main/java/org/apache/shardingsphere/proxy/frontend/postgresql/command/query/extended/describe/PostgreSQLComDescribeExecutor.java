@@ -128,24 +128,10 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
         String logicTableName = insertStatement.getTable().map(optional -> optional.getTableName().getIdentifier().getValue()).orElse("");
         ShardingSphereTable table = getTableFromMetaData(connectionSession.getUsedDatabaseName(), insertStatement, logicTableName);
         List<ShardingSphereIdentifier> columnNamesOfInsert = getColumnNamesOfInsertStatement(insertStatement, table);
-        preparedStatement.setRowDescription(returningSegment.isPresent()
-                ? describeReturning(returningSegment.get(), table, preparedStatement)
-                : PostgreSQLNoDataPacket.getInstance());
+        preparedStatement.setRowDescription(returningSegment.isPresent() ? describeReturning(returningSegment.get(), table, preparedStatement) : PostgreSQLNoDataPacket.getInstance());
         int parameterMarkerIndex = 0;
         for (InsertValuesSegment each : insertStatement.getValues()) {
-            for (int i = 0; i < each.getValues().size(); i++) {
-                ExpressionSegment value = each.getValues().get(i);
-                if (!(value instanceof ParameterMarkerExpressionSegment)) {
-                    continue;
-                }
-                if (!unspecifiedTypeParameterIndexes.contains(parameterMarkerIndex)) {
-                    parameterMarkerIndex++;
-                    continue;
-                }
-                String columnName = columnNamesOfInsert.get(i).toString();
-                ShardingSpherePreconditions.checkState(table.containsColumn(columnName), () -> new ColumnNotFoundException(logicTableName, columnName));
-                preparedStatement.getParameterTypes().set(parameterMarkerIndex++, PostgreSQLBinaryColumnType.valueOfJDBCType(table.getColumn(columnName).getDataType()));
-            }
+            parameterMarkerIndex = setInsertParameterTypes(preparedStatement, each, unspecifiedTypeParameterIndexes, logicTableName, table, columnNamesOfInsert, parameterMarkerIndex);
         }
     }
     
@@ -198,6 +184,25 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
         for (ShardingSphereColumn each : table.getAllColumns()) {
             columns.add(new PostgreSQLColumnDescription(each.getName(), 0, each.getDataType(), estimateColumnLength(each.getDataType()), ""));
         }
+    }
+    
+    private int setInsertParameterTypes(final PostgreSQLServerPreparedStatement preparedStatement, final InsertValuesSegment row, final Collection<Integer> unspecifiedTypeParameterIndexes,
+                                        final String logicTableName, final ShardingSphereTable table, final List<ShardingSphereIdentifier> columnNamesOfInsert, final int offset) {
+        int result = offset;
+        for (int i = 0; i < row.getValues().size(); i++) {
+            ExpressionSegment value = row.getValues().get(i);
+            if (!(value instanceof ParameterMarkerExpressionSegment)) {
+                continue;
+            }
+            if (!unspecifiedTypeParameterIndexes.contains(result)) {
+                result++;
+                continue;
+            }
+            String columnName = columnNamesOfInsert.get(i).toString();
+            ShardingSpherePreconditions.checkState(table.containsColumn(columnName), () -> new ColumnNotFoundException(logicTableName, columnName));
+            preparedStatement.getParameterTypes().set(result++, PostgreSQLBinaryColumnType.valueOfJDBCType(table.getColumn(columnName).getDataType()));
+        }
+        return result;
     }
     
     private ShardingSphereColumn generateDefaultColumn(final ColumnProjectionSegment segment) {

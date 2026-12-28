@@ -77,6 +77,14 @@ class AlterReadwriteSplittingRuleExecutorTest {
         assertDoesNotThrow(() -> executor.checkBeforeUpdate(createSQLStatement(Arrays.asList("read_ds_0", "read_ds_1"), new Properties())));
     }
     
+    private void mockCheckBeforeUpdateDependencies() {
+        when(database.getName()).thenReturn("test_db");
+        when(database.getResourceMetaData()).thenReturn(resourceMetaData);
+        lenient().when(resourceMetaData.getStorageUnits()).thenReturn(Collections.emptyMap());
+        when(resourceMetaData.getNotExistedDataSources(any())).thenReturn(Collections.emptySet());
+        when(database.getRuleMetaData().getAttributes(DataSourceMapperRuleAttribute.class)).thenReturn(Collections.emptyList());
+    }
+    
     @Test
     void assertBuildToBeAlteredRuleConfiguration() {
         ReadwriteSplittingRuleConfiguration actual = executor.buildToBeAlteredRuleConfiguration(createSQLStatement(Arrays.asList("read_ds_0", "read_ds_1"), new Properties()));
@@ -90,7 +98,7 @@ class AlterReadwriteSplittingRuleExecutorTest {
         ReadwriteSplittingRuleConfiguration ruleConfig = createCurrentRuleConfiguration();
         setRule(ruleConfig);
         ReadwriteSplittingRuleConfiguration actual = executor.buildToBeDroppedRuleConfiguration(ruleConfig);
-        assertThat(actual.getDataSourceGroups().size(), is(0));
+        assertTrue(actual.getDataSourceGroups().isEmpty());
         assertThat(actual.getLoadBalancers().size(), is(1));
         assertTrue(actual.getLoadBalancers().containsKey("unused_lb"));
     }
@@ -118,13 +126,5 @@ class AlterReadwriteSplittingRuleExecutorTest {
         ReadwriteSplittingRule rule = mock(ReadwriteSplittingRule.class);
         when(rule.getConfiguration()).thenReturn(ruleConfig);
         executor.setRule(rule);
-    }
-    
-    private void mockCheckBeforeUpdateDependencies() {
-        when(database.getName()).thenReturn("test_db");
-        when(database.getResourceMetaData()).thenReturn(resourceMetaData);
-        lenient().when(resourceMetaData.getStorageUnits()).thenReturn(Collections.emptyMap());
-        when(resourceMetaData.getNotExistedDataSources(any())).thenReturn(Collections.emptySet());
-        when(database.getRuleMetaData().getAttributes(DataSourceMapperRuleAttribute.class)).thenReturn(Collections.emptyList());
     }
 }

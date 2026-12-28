@@ -17,8 +17,8 @@
 
 package org.apache.shardingsphere.sharding.distsql.segment.strategy;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.distsql.segment.AlgorithmSegment;
 import org.apache.shardingsphere.distsql.segment.DistSQLSegment;
 
@@ -27,7 +27,7 @@ import java.util.Optional;
 /**
  * Key generate strategy segment.
  */
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Getter
 public final class KeyGenerateStrategySegment implements DistSQLSegment {
     

@@ -62,8 +62,7 @@ class ShardingSphereYamlConstructorTest {
     
     @Test
     void assertToObjectWithDuplicateKeys() {
-        assertThrows(DuplicateKeyException.class, () -> new Yaml(new ShardingSphereYamlConstructor(YamlConfigurationFixture.class))
-                .loadAs("value: foo\nvalue: bar\n", YamlConfigurationFixture.class));
+        assertThrows(DuplicateKeyException.class, () -> new Yaml(new ShardingSphereYamlConstructor(YamlConfigurationFixture.class)).loadAs("value: foo\nvalue: bar\n", YamlConfigurationFixture.class));
     }
     
     @Test

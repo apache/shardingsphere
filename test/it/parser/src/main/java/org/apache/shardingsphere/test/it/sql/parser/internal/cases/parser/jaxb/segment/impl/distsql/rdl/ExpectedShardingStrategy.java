@@ -25,6 +25,9 @@ import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.s
 import javax.xml.bind.annotation.XmlAttribute;
 import javax.xml.bind.annotation.XmlElement;
 
+/**
+ * Expected sharding strategy.
+ */
 @Getter
 @Setter
 public final class ExpectedShardingStrategy extends AbstractExpectedIdentifierSQLSegment {

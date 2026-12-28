@@ -59,22 +59,31 @@ public final class MCPUriPathSegmentUtils {
                 index++;
                 continue;
             }
-            ByteArrayOutputStream encodedBytes = new ByteArrayOutputStream();
-            while (index < pathSegment.length() && '%' == pathSegment.charAt(index)) {
-                Optional<Integer> decodedByte = decodePercentEncodedByte(pathSegment, index);
-                if (decodedByte.isEmpty()) {
-                    return Optional.empty();
-                }
-                encodedBytes.write(decodedByte.get());
-                index += 3;
-            }
-            Optional<String> decodedText = decodeUtf8(encodedBytes.toByteArray());
-            if (decodedText.isEmpty()) {
+            index = appendPercentEncodedText(pathSegment, index, result);
+            if (index < 0) {
                 return Optional.empty();
             }
-            result.append(decodedText.get());
         }
         return Optional.of(result.toString());
+    }
+    
+    private static int appendPercentEncodedText(final String pathSegment, final int startIndex, final StringBuilder target) {
+        int result = startIndex;
+        ByteArrayOutputStream encodedBytes = new ByteArrayOutputStream();
+        while (result < pathSegment.length() && '%' == pathSegment.charAt(result)) {
+            Optional<Integer> decodedByte = decodePercentEncodedByte(pathSegment, result);
+            if (decodedByte.isEmpty()) {
+                return -1;
+            }
+            encodedBytes.write(decodedByte.get());
+            result += 3;
+        }
+        Optional<String> decodedText = decodeUtf8(encodedBytes.toByteArray());
+        if (decodedText.isEmpty()) {
+            return -1;
+        }
+        target.append(decodedText.get());
+        return result;
     }
     
     private static Optional<Integer> decodePercentEncodedByte(final String pathSegment, final int percentIndex) {
@@ -83,7 +92,7 @@ public final class MCPUriPathSegmentUtils {
         }
         int high = Character.digit(pathSegment.charAt(percentIndex + 1), 16);
         int low = Character.digit(pathSegment.charAt(percentIndex + 2), 16);
-        return 0 > high || 0 > low ? Optional.empty() : Optional.of((high << 4) | low);
+        return high < 0 || low < 0 ? Optional.empty() : Optional.of((high << 4) | low);
     }
     
     private static Optional<String> decodeUtf8(final byte[] encodedBytes) {

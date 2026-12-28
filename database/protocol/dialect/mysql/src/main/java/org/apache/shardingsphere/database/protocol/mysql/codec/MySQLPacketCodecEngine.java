@@ -103,13 +103,13 @@ public final class MySQLPacketCodecEngine implements DatabasePacketCodecEngine {
         }
     }
     
+    private ByteBuf prepareMessageHeader(final ByteBuf out) {
+        return out.writeInt(0);
+    }
+    
     private Charset getResultCharset(final ChannelHandlerContext context) {
         Charset result = context.channel().attr(MySQLConstants.RESULT_CHARSET_ATTRIBUTE_KEY).get();
         return null == result ? context.channel().attr(CommonConstants.CHARSET_ATTRIBUTE_KEY).get() : result;
-    }
-    
-    private ByteBuf prepareMessageHeader(final ByteBuf out) {
-        return out.writeInt(0);
     }
     
     private void updateMessageHeader(final ByteBuf byteBuf, final int sequenceId) {

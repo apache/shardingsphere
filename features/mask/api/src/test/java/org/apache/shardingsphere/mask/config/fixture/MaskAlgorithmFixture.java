@@ -19,6 +19,9 @@ package org.apache.shardingsphere.mask.config.fixture;
 
 import org.apache.shardingsphere.mask.spi.MaskAlgorithm;
 
+/**
+ * Mask algorithm fixture.
+ */
 public final class MaskAlgorithmFixture implements MaskAlgorithm<Object, Object> {
     
     @Override

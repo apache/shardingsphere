@@ -60,35 +60,6 @@ class ExplainStatementConverterTest {
         assertThat(((SqlExplain) actual).getExplicandum(), isA(SqlNode.class));
     }
     
-    @Test
-    void assertConvertDeleteStatement() {
-        ExplainStatement explainStatement = new ExplainStatement(databaseType, createDeleteStatement());
-        SqlNode actual = new ExplainStatementConverter().convert(explainStatement);
-        assertThat(((SqlExplain) actual).getExplicandum(), isA(SqlNode.class));
-    }
-    
-    @Test
-    void assertConvertUpdateStatement() {
-        ExplainStatement explainStatement = new ExplainStatement(databaseType, createUpdateStatement());
-        SqlNode actual = new ExplainStatementConverter().convert(explainStatement);
-        assertThat(((SqlExplain) actual).getExplicandum(), isA(SqlNode.class));
-    }
-    
-    @Test
-    void assertConvertInsertStatement() {
-        ExplainStatement explainStatement = new ExplainStatement(databaseType, createInsertStatement());
-        SqlNode actual = new ExplainStatementConverter().convert(explainStatement);
-        assertThat(((SqlExplain) actual).getExplicandum(), isA(SqlNode.class));
-    }
-    
-    @Test
-    void assertConvertUnsupportedSQLStatementThrowsException() {
-        DCLStatement mockStatement = mock(DCLStatement.class, withSettings().defaultAnswer(CALLS_REAL_METHODS));
-        when(mockStatement.getDatabaseType()).thenReturn(databaseType);
-        ExplainStatement explainStatement = new ExplainStatement(databaseType, mockStatement);
-        assertThrows(IllegalStateException.class, () -> new ExplainStatementConverter().convert(explainStatement));
-    }
-    
     private SelectStatement createSelectStatement() {
         return SelectStatement.builder()
                 .databaseType(databaseType)
@@ -97,8 +68,28 @@ class ExplainStatementConverterTest {
                 .build();
     }
     
+    private ProjectionsSegment createProjectionsSegment() {
+        ProjectionsSegment result = new ProjectionsSegment(0, 0);
+        result.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("col"))));
+        return result;
+    }
+    
+    @Test
+    void assertConvertDeleteStatement() {
+        ExplainStatement explainStatement = new ExplainStatement(databaseType, createDeleteStatement());
+        SqlNode actual = new ExplainStatementConverter().convert(explainStatement);
+        assertThat(((SqlExplain) actual).getExplicandum(), isA(SqlNode.class));
+    }
+    
     private DeleteStatement createDeleteStatement() {
         return DeleteStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_delete")))).build();
+    }
+    
+    @Test
+    void assertConvertUpdateStatement() {
+        ExplainStatement explainStatement = new ExplainStatement(databaseType, createUpdateStatement());
+        SqlNode actual = new ExplainStatementConverter().convert(explainStatement);
+        assertThat(((SqlExplain) actual).getExplicandum(), isA(SqlNode.class));
     }
     
     private UpdateStatement createUpdateStatement() {
@@ -110,14 +101,23 @@ class ExplainStatementConverterTest {
                 .build();
     }
     
+    @Test
+    void assertConvertInsertStatement() {
+        ExplainStatement explainStatement = new ExplainStatement(databaseType, createInsertStatement());
+        SqlNode actual = new ExplainStatementConverter().convert(explainStatement);
+        assertThat(((SqlExplain) actual).getExplicandum(), isA(SqlNode.class));
+    }
+    
     private InsertStatement createInsertStatement() {
         return InsertStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_insert"))))
                 .values(Collections.singletonList(new InsertValuesSegment(0, 0, Collections.singletonList(new ParameterMarkerExpressionSegment(0, 0, 0))))).build();
     }
     
-    private ProjectionsSegment createProjectionsSegment() {
-        ProjectionsSegment result = new ProjectionsSegment(0, 0);
-        result.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("col"))));
-        return result;
+    @Test
+    void assertConvertUnsupportedSQLStatementThrowsException() {
+        DCLStatement mockStatement = mock(DCLStatement.class, withSettings().defaultAnswer(CALLS_REAL_METHODS));
+        when(mockStatement.getDatabaseType()).thenReturn(databaseType);
+        ExplainStatement explainStatement = new ExplainStatement(databaseType, mockStatement);
+        assertThrows(IllegalStateException.class, () -> new ExplainStatementConverter().convert(explainStatement));
     }
 }

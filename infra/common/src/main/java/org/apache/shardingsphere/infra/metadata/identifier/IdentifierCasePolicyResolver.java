@@ -57,8 +57,7 @@ public final class IdentifierCasePolicyResolver {
     
     private static IdentifierCasePolicySet resolve(final DatabaseType databaseType, final DataSource dataSource) {
         IdentifierCasePolicyProviderContext context = new IdentifierCasePolicyProviderContext(databaseType, dataSource);
-        return DatabaseTypedSPILoader.findService(IdentifierCasePolicyProvider.class, databaseType)
-                .map(each -> each.provide(context))
+        return DatabaseTypedSPILoader.findService(IdentifierCasePolicyProvider.class, databaseType).map(optional -> optional.provide(context))
                 .orElseGet(IdentifierCasePolicyFactory::newInsensitivePolicySet);
     }
 }

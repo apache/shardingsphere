@@ -101,6 +101,5 @@ public final class MCPShardingSphereMetadataKeys {
     
     public static final String ARGUMENT_PROVENANCE = PREFIX + "argument-provenance";
     
-    public static final Collection<String> TYPED_RESOURCE_METADATA_KEYS = Set.of(
-            RESOURCE_KIND, OBJECT_SCOPE, FEATURE, URI_VARIABLES, RELATED_TOOLS, RELATED_RESOURCE_URIS, USE_BEFORE);
+    public static final Collection<String> TYPED_RESOURCE_METADATA_KEYS = Set.of(RESOURCE_KIND, OBJECT_SCOPE, FEATURE, URI_VARIABLES, RELATED_TOOLS, RELATED_RESOURCE_URIS, USE_BEFORE);
 }

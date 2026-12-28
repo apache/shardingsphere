@@ -85,16 +85,9 @@ final class MCPCallToolResultFactory {
             builder.addContent(createResourceLink(each));
             emittedCount++;
         }
-        if (0 < candidates.totalCount()) {
+        if (candidates.totalCount() > 0) {
             builder.meta(createResourceLinksMeta(emittedCount, candidates.totalCount()));
         }
-    }
-    
-    private Map<String, Object> createResourceLinksMeta(final int emittedCount, final int totalCount) {
-        return Map.of(
-                MCPShardingSphereMetadataKeys.RESOURCE_LINKS_EMITTED, emittedCount,
-                MCPShardingSphereMetadataKeys.RESOURCE_LINKS_OMITTED, Math.max(0, totalCount - emittedCount),
-                MCPShardingSphereMetadataKeys.RESOURCE_LINK_LIMIT, RESOURCE_LINK_LIMIT);
     }
     
     private McpSchema.ResourceLink createResourceLink(final MCPResourceLinkCandidateCollector.ResourceLinkCandidate candidate) {
@@ -111,6 +104,13 @@ final class MCPCallToolResultFactory {
     private String resolveResourceLinkName(final String uri) {
         int separatorIndex = uri.lastIndexOf('/');
         return separatorIndex < 0 || separatorIndex == uri.length() - 1 ? uri : uri.substring(separatorIndex + 1);
+    }
+    
+    private Map<String, Object> createResourceLinksMeta(final int emittedCount, final int totalCount) {
+        return Map.of(
+                MCPShardingSphereMetadataKeys.RESOURCE_LINKS_EMITTED, emittedCount,
+                MCPShardingSphereMetadataKeys.RESOURCE_LINKS_OMITTED, Math.max(0, totalCount - emittedCount),
+                MCPShardingSphereMetadataKeys.RESOURCE_LINK_LIMIT, RESOURCE_LINK_LIMIT);
     }
     
     private Map<String, Object> createResourceLinkMeta(final MCPResourceLinkCandidateCollector.ResourceLinkCandidate candidate) {

@@ -79,7 +79,7 @@ class StorageUnitManagerTest {
     
     @Test
     void assertRegisterSuccess() {
-        final MetaDataContexts metaDataContexts = mockMetaDataContexts();
+        MetaDataContexts metaDataContexts = mockMetaDataContexts();
         ResourceSwitchManager resourceSwitchManager = mock(ResourceSwitchManager.class);
         SwitchingResource switchingResource = new SwitchingResource(Collections.emptyMap(), Collections.emptyMap(), Collections.emptyList(), Collections.emptyMap());
         when(resourceSwitchManager.switchByRegisterStorageUnit(any(ResourceMetaData.class), any(Map.class), anyBoolean())).thenReturn(switchingResource);
@@ -134,7 +134,7 @@ class StorageUnitManagerTest {
     
     @Test
     void assertAlterSuccess() {
-        final MetaDataContexts metaDataContexts = mockMetaDataContexts();
+        MetaDataContexts metaDataContexts = mockMetaDataContexts();
         ResourceSwitchManager resourceSwitchManager = mock(ResourceSwitchManager.class);
         SwitchingResource switchingResource = new SwitchingResource(Collections.emptyMap(), Collections.emptyMap(), Collections.emptyList(), Collections.emptyMap());
         when(resourceSwitchManager.switchByAlterStorageUnit(any(ResourceMetaData.class), any(Map.class), anyBoolean())).thenReturn(switchingResource);
@@ -169,7 +169,7 @@ class StorageUnitManagerTest {
     
     @Test
     void assertUnregisterSuccess() {
-        final MetaDataContexts metaDataContexts = mockMetaDataContexts();
+        MetaDataContexts metaDataContexts = mockMetaDataContexts();
         ResourceSwitchManager resourceSwitchManager = mock(ResourceSwitchManager.class);
         SwitchingResource switchingResource = new SwitchingResource(Collections.emptyMap(), Collections.emptyMap(), Collections.emptyList(), Collections.emptyMap());
         when(resourceSwitchManager.switchByUnregisterStorageUnit(any(ResourceMetaData.class), any(Collection.class))).thenReturn(switchingResource);

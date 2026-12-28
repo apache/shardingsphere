@@ -59,6 +59,18 @@ public final class EncryptWorkflowRequest extends WorkflowRequest {
         return result;
     }
     
+    private static EncryptWorkflowRequest copyPreviousRequest(final WorkflowRequest previousRequest) {
+        if (null == previousRequest) {
+            return new EncryptWorkflowRequest();
+        }
+        if (previousRequest instanceof EncryptWorkflowRequest request) {
+            return request.copy();
+        }
+        EncryptWorkflowRequest result = new EncryptWorkflowRequest();
+        copyFieldsTo(previousRequest, result);
+        return result;
+    }
+    
     @Override
     public Map<String, String> getAlgorithmProperties(final String algorithmRole) {
         Map<String, String> result = options.getAlgorithmProperties(algorithmRole);
@@ -80,20 +92,7 @@ public final class EncryptWorkflowRequest extends WorkflowRequest {
         return result.isEmpty() ? super.getSecretReferences(algorithmRole) : result;
     }
     
-    private static EncryptWorkflowRequest copyPreviousRequest(final WorkflowRequest previousRequest) {
-        if (null == previousRequest) {
-            return new EncryptWorkflowRequest();
-        }
-        if (previousRequest instanceof EncryptWorkflowRequest request) {
-            return request.copy();
-        }
-        EncryptWorkflowRequest result = new EncryptWorkflowRequest();
-        copyFieldsTo(previousRequest, result);
-        return result;
-    }
-    
-    private void appendSecretReferences(final Map<String, Map<String, SecretReferenceValue>> target, final String algorithmRole,
-                                        final Map<String, SecretReferenceValue> secretReferences) {
+    private void appendSecretReferences(final Map<String, Map<String, SecretReferenceValue>> target, final String algorithmRole, final Map<String, SecretReferenceValue> secretReferences) {
         if (!secretReferences.isEmpty()) {
             target.put(algorithmRole, secretReferences);
         }

@@ -85,14 +85,6 @@ public final class SingleRouteEngine {
         }
     }
     
-    private Collection<DataNode> getDataNodes(final RouteContext routeContext) {
-        Collection<DataNode> result = new LinkedList<>();
-        for (Collection<DataNode> each : routeContext.getOriginalDataNodes()) {
-            result.addAll(each);
-        }
-        return result;
-    }
-    
     private void routeDDLStatement(final RouteContext routeContext, final SingleRule rule, final ShardingSphereDatabase database) {
         if (sqlStatement instanceof CreateTableStatement) {
             QualifiedTable table = singleTables.iterator().next();
@@ -112,11 +104,18 @@ public final class SingleRouteEngine {
     private void routeDDLStatementWithExistTable(final RouteContext routeContext, final boolean containsIfNotExists, final DataNode dataNode, final QualifiedTable table) {
         if (containsIfNotExists || hintValueContext.isSkipMetadataValidate()) {
             String dataSourceName = dataNode.getDataSourceName();
-            routeContext.getRouteUnits()
-                    .add(new RouteUnit(new RouteMapper(dataSourceName, dataSourceName), Collections.singleton(new RouteMapper(table.getTableName(), table.getTableName()))));
+            routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper(dataSourceName, dataSourceName), Collections.singleton(new RouteMapper(table.getTableName(), table.getTableName()))));
         } else {
             throw new TableExistsException(table.getTableName());
         }
+    }
+    
+    private Collection<DataNode> getDataNodes(final RouteContext routeContext) {
+        Collection<DataNode> result = new LinkedList<>();
+        for (Collection<DataNode> each : routeContext.getOriginalDataNodes()) {
+            result.addAll(each);
+        }
+        return result;
     }
     
     private void fillRouteContext(final SingleRule singleRule, final RouteContext routeContext, final Collection<QualifiedTable> logicTables, final ShardingSphereDatabase database) {

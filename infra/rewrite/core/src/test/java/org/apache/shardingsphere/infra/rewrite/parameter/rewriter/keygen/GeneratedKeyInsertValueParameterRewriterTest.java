@@ -82,6 +82,16 @@ class GeneratedKeyInsertValueParameterRewriterTest {
         assertThat(((GroupedParameterBuilder) groupedParamBuilder).getParameterBuilders().get(0).getAddedIndexAndParameters().get(TEST_PARAMETER_COUNT), hasItem(TEST_GENERATED_VALUE));
     }
     
+    private InsertStatementContext getInsertStatementContext() {
+        InsertStatementContext result = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
+        when(result.getGeneratedKeyContext().isPresent()).thenReturn(true);
+        when(result.getGeneratedKeyContext().get().getColumnName()).thenReturn("testColumnName");
+        when(result.getGeneratedKeyContext().get().getGeneratedValues()).thenReturn(Collections.singleton(TEST_GENERATED_VALUE));
+        when(result.getGroupedParameters()).thenReturn(Collections.singletonList(Collections.singletonList("testGroupedParameter")));
+        when(result.getInsertValueContexts().get(0).getParameterCount()).thenReturn(TEST_PARAMETER_COUNT);
+        return result;
+    }
+    
     private ParameterBuilder getParameterBuilder() {
         StandardParameterBuilder standardParamBuilder = mock(StandardParameterBuilder.class);
         Map<Integer, Collection<Object>> addedIndexAndParams = new HashMap<>();
@@ -93,16 +103,6 @@ class GeneratedKeyInsertValueParameterRewriterTest {
         }).when(standardParamBuilder).addAddedParameters(anyInt(), anyCollection());
         GroupedParameterBuilder result = mock(GroupedParameterBuilder.class);
         when(result.getParameterBuilders()).thenReturn(Collections.singletonList(standardParamBuilder));
-        return result;
-    }
-    
-    private InsertStatementContext getInsertStatementContext() {
-        InsertStatementContext result = mock(InsertStatementContext.class, RETURNS_DEEP_STUBS);
-        when(result.getGeneratedKeyContext().isPresent()).thenReturn(true);
-        when(result.getGeneratedKeyContext().get().getColumnName()).thenReturn("testColumnName");
-        when(result.getGeneratedKeyContext().get().getGeneratedValues()).thenReturn(Collections.singleton(TEST_GENERATED_VALUE));
-        when(result.getGroupedParameters()).thenReturn(Collections.singletonList(Collections.singletonList("testGroupedParameter")));
-        when(result.getInsertValueContexts().get(0).getParameterCount()).thenReturn(TEST_PARAMETER_COUNT);
         return result;
     }
 }

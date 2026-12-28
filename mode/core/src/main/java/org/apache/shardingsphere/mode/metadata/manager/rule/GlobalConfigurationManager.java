@@ -103,15 +103,15 @@ public final class GlobalConfigurationManager {
         }
     }
     
-    private boolean isMetadataIdentifierCaseSensitivityChanged(final Properties props) {
-        MetadataIdentifierCaseSensitivity currentValue = metaDataContexts.getMetaData().getTemporaryProps().getValue(TemporaryConfigurationPropertyKey.METADATA_IDENTIFIER_CASE_SENSITIVITY);
-        MetadataIdentifierCaseSensitivity newValue = new TemporaryConfigurationProperties(props).getValue(TemporaryConfigurationPropertyKey.METADATA_IDENTIFIER_CASE_SENSITIVITY);
-        return currentValue != newValue;
-    }
-    
     private boolean isProxyMetaDataCollectorCronChanged(final Properties props) {
         String currentValue = metaDataContexts.getMetaData().getTemporaryProps().getValue(TemporaryConfigurationPropertyKey.PROXY_META_DATA_COLLECTOR_CRON);
         String newValue = new TemporaryConfigurationProperties(props).getValue(TemporaryConfigurationPropertyKey.PROXY_META_DATA_COLLECTOR_CRON);
         return !currentValue.equalsIgnoreCase(newValue);
+    }
+    
+    private boolean isMetadataIdentifierCaseSensitivityChanged(final Properties props) {
+        MetadataIdentifierCaseSensitivity currentValue = metaDataContexts.getMetaData().getTemporaryProps().getValue(TemporaryConfigurationPropertyKey.METADATA_IDENTIFIER_CASE_SENSITIVITY);
+        MetadataIdentifierCaseSensitivity newValue = new TemporaryConfigurationProperties(props).getValue(TemporaryConfigurationPropertyKey.METADATA_IDENTIFIER_CASE_SENSITIVITY);
+        return currentValue != newValue;
     }
 }

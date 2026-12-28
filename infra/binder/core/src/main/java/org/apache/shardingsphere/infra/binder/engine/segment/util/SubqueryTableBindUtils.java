@@ -111,6 +111,18 @@ public final class SubqueryTableBindUtils {
         return result;
     }
     
+    private static TableSourceType getTableSourceTypeFromInputColumn(final ColumnSegmentBoundInfo inputColumnBoundInfo) {
+        return null == inputColumnBoundInfo ? TableSourceType.TEMPORARY_TABLE : inputColumnBoundInfo.getTableSourceType();
+    }
+    
+    private static String getColumnNameFromExpression(final ExpressionSegment expressionSegment, final DatabaseType databaseType) {
+        ProjectionIdentifierExtractEngine extractEngine = new ProjectionIdentifierExtractEngine(databaseType);
+        if (expressionSegment instanceof AliasAvailable && ((AliasAvailable) expressionSegment).getAlias().isPresent()) {
+            return extractEngine.getIdentifierValue(((AliasAvailable) expressionSegment).getAlias().get());
+        }
+        return extractEngine.getColumnNameFromExpression(expressionSegment);
+    }
+    
     private static boolean isReturnedColumnDerivedExpression(final ExpressionSegment expressionSegment) {
         if (expressionSegment instanceof ExpressionProjectionSegment) {
             return isReturnedColumnDerivedExpression(((ExpressionProjectionSegment) expressionSegment).getExpr());
@@ -152,17 +164,5 @@ public final class SubqueryTableBindUtils {
         ColumnSegmentBoundInfo columnBoundInfo = columnSegments.iterator().next().getColumnBoundInfo();
         TableSegmentBoundInfo tableBoundInfo = new TableSegmentBoundInfo(columnBoundInfo.getOriginalDatabase(), columnBoundInfo.getOriginalSchema());
         columnSegment.setColumnBoundInfo(new ColumnSegmentBoundInfo(tableBoundInfo, columnBoundInfo.getOriginalTable(), columnBoundInfo.getOriginalColumn(), TableSourceType.TEMPORARY_TABLE));
-    }
-    
-    private static TableSourceType getTableSourceTypeFromInputColumn(final ColumnSegmentBoundInfo inputColumnBoundInfo) {
-        return null == inputColumnBoundInfo ? TableSourceType.TEMPORARY_TABLE : inputColumnBoundInfo.getTableSourceType();
-    }
-    
-    private static String getColumnNameFromExpression(final ExpressionSegment expressionSegment, final DatabaseType databaseType) {
-        ProjectionIdentifierExtractEngine extractEngine = new ProjectionIdentifierExtractEngine(databaseType);
-        if (expressionSegment instanceof AliasAvailable && ((AliasAvailable) expressionSegment).getAlias().isPresent()) {
-            return extractEngine.getIdentifierValue(((AliasAvailable) expressionSegment).getAlias().get());
-        }
-        return extractEngine.getColumnNameFromExpression(expressionSegment);
     }
 }

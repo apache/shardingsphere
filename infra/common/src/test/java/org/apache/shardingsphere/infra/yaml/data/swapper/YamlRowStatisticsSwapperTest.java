@@ -49,8 +49,7 @@ class YamlRowStatisticsSwapperTest {
     @MethodSource("getSwapToYamlConfigurationArguments")
     void assertSwapToYamlConfigurationWithDataType(final String name, final int dataType, final Object input, final Object expected) {
         ShardingSphereColumn column = new ShardingSphereColumn("foo_col", dataType, false, false, false, true, false, true);
-        YamlRowStatistics actual = new YamlRowStatisticsSwapper(Collections.singletonList(column))
-                .swapToYamlConfiguration(new RowStatistics("foo_unique_key", Collections.singletonList(input)));
+        YamlRowStatistics actual = new YamlRowStatisticsSwapper(Collections.singletonList(column)).swapToYamlConfiguration(new RowStatistics("foo_unique_key", Collections.singletonList(input)));
         assertThat(actual.getRows(), contains(expected));
     }
     

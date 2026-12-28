@@ -103,6 +103,10 @@ public final class ShardingTableRuleStatementConverter {
         return result;
     }
     
+    private static String getKeyGenerateStrategyName(final String tableName, final String keyGenerateColumn) {
+        return String.format("%s_%s", tableName, keyGenerateColumn).toLowerCase();
+    }
+    
     private static Map<String, AlgorithmConfiguration> createAuditorConfiguration(final AbstractTableRuleSegment ruleSegment) {
         Map<String, AlgorithmConfiguration> result = new HashMap<>();
         Optional.ofNullable(ruleSegment.getAuditStrategySegment()).ifPresent(optional -> {
@@ -148,8 +152,7 @@ public final class ShardingTableRuleStatementConverter {
     private static ShardingAutoTableRuleConfiguration createAutoTableRuleConfiguration(final AutoTableRuleSegment ruleSegment) {
         ShardingAutoTableRuleConfiguration result = new ShardingAutoTableRuleConfiguration(ruleSegment.getLogicTable(), String.join(",", ruleSegment.getDataSourceNodes()));
         result.setShardingStrategy(createAutoTableStrategyConfiguration(ruleSegment));
-        Optional.ofNullable(ruleSegment.getAuditStrategySegment())
-                .ifPresent(optional -> result.setAuditStrategy(createShardingAuditStrategyConfiguration(ruleSegment.getAuditStrategySegment())));
+        Optional.ofNullable(ruleSegment.getAuditStrategySegment()).ifPresent(optional -> result.setAuditStrategy(createShardingAuditStrategyConfiguration(ruleSegment.getAuditStrategySegment())));
         return result;
     }
     
@@ -167,8 +170,7 @@ public final class ShardingTableRuleStatementConverter {
         Optional.ofNullable(ruleSegment.getDatabaseStrategySegment())
                 .ifPresent(optional -> result.setDatabaseShardingStrategy(createShardingStrategyConfiguration(ruleSegment.getLogicTable(),
                         ShardingStrategyLevelType.DATABASE, optional.getType(), optional)));
-        Optional.ofNullable(ruleSegment.getAuditStrategySegment())
-                .ifPresent(optional -> result.setAuditStrategy(createShardingAuditStrategyConfiguration(optional)));
+        Optional.ofNullable(ruleSegment.getAuditStrategySegment()).ifPresent(optional -> result.setAuditStrategy(createShardingAuditStrategyConfiguration(optional)));
         return result;
     }
     
@@ -213,10 +215,6 @@ public final class ShardingTableRuleStatementConverter {
     
     private static String getKeyGeneratorName(final String tableName, final KeyGenerateStrategySegment strategySegment) {
         return strategySegment.getKeyGeneratorName().orElseGet(() -> getKeyGeneratorName(tableName, strategySegment.getKeyGenerateAlgorithmSegment().getName()));
-    }
-    
-    private static String getKeyGenerateStrategyName(final String tableName, final String keyGenerateColumn) {
-        return String.format("%s_%s", tableName, keyGenerateColumn).toLowerCase();
     }
     
     /**

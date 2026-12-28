@@ -82,9 +82,9 @@ public final class CommandExecutorTask implements Runnable {
             // CHECKSTYLE:ON
             processException(ex);
             // CHECKSTYLE:OFF
-        } catch (final Error error) {
+        } catch (final Error ex) {
             // CHECKSTYLE:ON
-            processException(new RuntimeException(error));
+            processException(new RuntimeException(ex));
         } finally {
             finish(isNeedFlush, sqlShowEnabled);
         }

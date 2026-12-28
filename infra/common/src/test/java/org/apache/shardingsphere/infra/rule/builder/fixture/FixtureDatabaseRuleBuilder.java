@@ -26,6 +26,9 @@ import org.apache.shardingsphere.infra.rule.builder.database.DatabaseRuleBuilder
 
 import java.util.Collection;
 
+/**
+ * Database rule builder fixture.
+ */
 public final class FixtureDatabaseRuleBuilder implements DatabaseRuleBuilder<FixtureDatabaseRuleConfiguration> {
     
     @Override

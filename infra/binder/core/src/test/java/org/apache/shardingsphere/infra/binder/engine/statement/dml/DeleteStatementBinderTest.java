@@ -118,9 +118,7 @@ class DeleteStatementBinderTest {
         ReturningSegment expectedReturning = new ReturningSegment(0, 0, new ProjectionsSegment(0, 0));
         DeleteStatement statement = DeleteStatement.builder().databaseType(databaseType).table(table).returning(returning).build();
         SQLStatementBinderContext binderContext = mock(SQLStatementBinderContext.class);
-        try (
-                MockedStatic<TableSegmentBinder> tableBinder = mockStatic(TableSegmentBinder.class);
-                MockedStatic<ReturningSegmentBinder> returningBinder = mockStatic(ReturningSegmentBinder.class)) {
+        try (MockedStatic<TableSegmentBinder> tableBinder = mockStatic(TableSegmentBinder.class); MockedStatic<ReturningSegmentBinder> returningBinder = mockStatic(ReturningSegmentBinder.class)) {
             tableBinder.when(() -> TableSegmentBinder.bind(eq(table), same(binderContext), any(), any())).thenReturn(table);
             returningBinder.when(() -> ReturningSegmentBinder.bind(eq(returning), same(binderContext), same(relationTable), any(), any())).thenReturn(expectedReturning);
             DeleteStatement actual = new DeleteStatementBinder().bind(statement, binderContext);
@@ -138,8 +136,7 @@ class DeleteStatementBinderTest {
                 .orderBy(new OrderBySegment(0, 0, Collections.singletonList(new ColumnOrderByItemSegment(
                         new ColumnSegment(0, 0, new IdentifierValue("user_id")), OrderDirection.ASC, null))))
                 .build();
-        DeleteStatement actual = new DeleteStatementBinder().bind(deleteStatement, new SQLStatementBinderContext(createMetaData(),
-                "foo_db", new HintValueContext(), deleteStatement));
+        DeleteStatement actual = new DeleteStatementBinder().bind(deleteStatement, new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(), deleteStatement));
         ColumnOrderByItemSegment actualOrderByItem = (ColumnOrderByItemSegment) actual.getOrderBy().get().getOrderByItems().iterator().next();
         assertThat(actualOrderByItem.getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
     }
@@ -154,8 +151,7 @@ class DeleteStatementBinderTest {
     private SelectStatement createWithSelectStatement() {
         ProjectionsSegment projections = new ProjectionsSegment(0, 0);
         projections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id"))));
-        return SelectStatement.builder().databaseType(databaseType).projections(projections)
-                .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))).build();
+        return SelectStatement.builder().databaseType(databaseType).projections(projections).from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))).build();
     }
     
     private ShardingSphereMetaData createMetaData() {
@@ -167,14 +163,12 @@ class DeleteStatementBinderTest {
                 new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false),
                 new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false),
                 new ShardingSphereColumn("status", Types.INTEGER, false, false, false, true, false, false)));
-        when(schema.getTable("t_user").getAllColumns()).thenReturn(Collections.singletonList(
-                new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false)));
+        when(schema.getTable("t_user").getAllColumns()).thenReturn(Collections.singletonList(new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false)));
         when(schema.getTable(tOrder).getAllColumns()).thenReturn(Arrays.asList(
                 new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false),
                 new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false),
                 new ShardingSphereColumn("status", Types.INTEGER, false, false, false, true, false, false)));
-        when(schema.getTable(tUser).getAllColumns()).thenReturn(Collections.singletonList(
-                new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false)));
+        when(schema.getTable(tUser).getAllColumns()).thenReturn(Collections.singletonList(new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false)));
         ShardingSphereMetaData result = mock(ShardingSphereMetaData.class, RETURNS_DEEP_STUBS);
         when(result.getDatabase("foo_db").getSchema("foo_db")).thenReturn(schema);
         when(result.getDatabase(fooDatabase).getSchema(fooDatabase)).thenReturn(schema);

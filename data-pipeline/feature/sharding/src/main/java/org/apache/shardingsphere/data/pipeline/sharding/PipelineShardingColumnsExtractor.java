@@ -41,8 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class PipelineShardingColumnsExtractor implements PipelineRequiredColumnsExtractor<ShardingRuleConfiguration> {
     
     @Override
-    public Map<ShardingSphereIdentifier, Collection<String>> getTableAndRequiredColumnsMap(final ShardingRuleConfiguration ruleConfig,
-                                                                                           final Collection<ShardingSphereIdentifier> logicTableNames) {
+    public Map<ShardingSphereIdentifier, Collection<String>> getTableAndRequiredColumnsMap(final ShardingRuleConfiguration ruleConfig, final Collection<ShardingSphereIdentifier> logicTableNames) {
         Set<String> defaultDatabaseShardingColumns = extractShardingColumns(ruleConfig.getDefaultDatabaseShardingStrategy());
         Set<String> defaultTableShardingColumns = extractShardingColumns(ruleConfig.getDefaultTableShardingStrategy());
         // TODO check is it need to be ConcurrentHashMap?

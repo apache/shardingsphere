@@ -70,6 +70,10 @@ public final class WorkflowPlanPayloadBuilder {
         return result;
     }
     
+    private static String resolveResponseMode(final WorkflowContextSnapshot snapshot) {
+        return WorkflowLifecycle.STATUS_FAILED.equals(snapshot.getStatus()) ? "terminal" : "planning";
+    }
+    
     private static String createSummary(final WorkflowContextSnapshot snapshot) {
         String workflowKind = snapshot.getWorkflowKind().getValue();
         if (WorkflowLifecycle.STATUS_CLARIFYING.equals(snapshot.getStatus())) {
@@ -84,48 +88,11 @@ public final class WorkflowPlanPayloadBuilder {
         return String.format("Workflow plan `%s` for %s is `%s`.", snapshot.getPlanId(), workflowKind, snapshot.getStatus());
     }
     
-    /**
-     * Build one workflow-plan payload map with generated artifacts.
-     *
-     * @param snapshot workflow snapshot
-     * @param request workflow request
-     * @return workflow-plan payload with generated artifacts
-     */
-    public static Map<String, Object> buildWithArtifacts(final WorkflowContextSnapshot snapshot, final WorkflowRequest request) {
-        Map<String, Object> result = build(snapshot);
-        result.putAll(WorkflowArtifactPayloadUtils.createArtifactPayload(snapshot, request));
-        return result;
-    }
-    
-    private static String resolveResponseMode(final WorkflowContextSnapshot snapshot) {
-        return WorkflowLifecycle.STATUS_FAILED.equals(snapshot.getStatus()) ? "terminal" : "planning";
-    }
-    
-    private static void appendSecretReferenceSummary(final Map<String, Object> result, final WorkflowContextSnapshot snapshot) {
-        if (null == snapshot.getRequest()) {
-            return;
-        }
-        Map<String, Object> summary = WorkflowArtifactMaskUtils.createSecretReferenceSummary(snapshot.getRequest());
-        if ((Boolean) summary.get("required")) {
-            result.put("secret_reference_summary", summary);
-        }
-    }
-    
     private static Map<String, Object> createIntentInference(final ClarifiedIntent clarifiedIntent) {
         Map<String, Object> result = new LinkedHashMap<>(3, 1F);
         result.put(WorkflowFieldNames.OPERATION_TYPE, clarifiedIntent.getOperationType());
         result.put("inferred_values", clarifiedIntent.getInferredValues());
         result.put("unresolved_fields", clarifiedIntent.getUnresolvedFields());
-        return result;
-    }
-    
-    private static Map<String, Object> createReviewFocus(final WorkflowContextSnapshot snapshot) {
-        Map<String, Object> result = new LinkedHashMap<>(5, 1F);
-        boolean manualOnly = WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY.equals(snapshot.getInteractionPlan().getExecutionMode());
-        result.put("artifact_categories", createReviewArtifactCategories(snapshot));
-        result.put("side_effect_scope", createReviewSideEffectScope(snapshot));
-        result.put("manual_only", manualOnly);
-        result.put("next_review_action", createNextReviewAction(snapshot));
         return result;
     }
     
@@ -150,31 +117,22 @@ public final class WorkflowPlanPayloadBuilder {
         return result;
     }
     
-    private static String resolveModeProvenance(final String fieldName, final String value) {
-        if (value.isEmpty() || isDefaultMode(fieldName, value)) {
-            return "server_defaulted";
-        }
-        return "user_provided";
-    }
-    
-    private static boolean isDefaultMode(final String fieldName, final String value) {
-        return WorkflowFieldNames.DELIVERY_MODE.equals(fieldName)
-                ? WorkflowLifecycle.DELIVERY_MODE_ALL_AT_ONCE.equals(value)
-                : WorkflowLifecycle.EXECUTION_MODE_REVIEW_THEN_EXECUTE.equals(value);
+    private static void putUserProvided(final Map<String, Object> target, final String key, final String value) {
+        putArgumentProvenance(target, key, value, "user_provided");
     }
     
     private static Map<String, Object> getInferredValues(final WorkflowContextSnapshot snapshot) {
         return null == snapshot.getClarifiedIntent() ? Map.of() : snapshot.getClarifiedIntent().getInferredValues();
     }
     
-    private static void putUserProvided(final Map<String, Object> target, final String key, final String value) {
-        putArgumentProvenance(target, key, value, "user_provided");
-    }
-    
-    private static void putArgumentProvenance(final Map<String, Object> target, final String key, final String value, final String provenance) {
-        if (!value.isEmpty()) {
-            target.put(key, provenance);
-        }
+    private static Map<String, Object> createReviewFocus(final WorkflowContextSnapshot snapshot) {
+        Map<String, Object> result = new LinkedHashMap<>(5, 1F);
+        boolean manualOnly = WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY.equals(snapshot.getInteractionPlan().getExecutionMode());
+        result.put("artifact_categories", createReviewArtifactCategories(snapshot));
+        result.put("side_effect_scope", createReviewSideEffectScope(snapshot));
+        result.put("manual_only", manualOnly);
+        result.put("next_review_action", createNextReviewAction(snapshot));
+        return result;
     }
     
     private static List<String> createReviewArtifactCategories(final WorkflowContextSnapshot snapshot) {
@@ -186,6 +144,46 @@ public final class WorkflowPlanPayloadBuilder {
             result.add("algorithm_properties");
         }
         return result;
+    }
+    
+    private static void appendSecretReferenceSummary(final Map<String, Object> payload, final WorkflowContextSnapshot snapshot) {
+        if (null == snapshot.getRequest()) {
+            return;
+        }
+        Map<String, Object> summary = WorkflowArtifactMaskUtils.createSecretReferenceSummary(snapshot.getRequest());
+        if ((Boolean) summary.get("required")) {
+            payload.put("secret_reference_summary", summary);
+        }
+    }
+    
+    /**
+     * Build one workflow-plan payload map with generated artifacts.
+     *
+     * @param snapshot workflow snapshot
+     * @param request workflow request
+     * @return workflow-plan payload with generated artifacts
+     */
+    public static Map<String, Object> buildWithArtifacts(final WorkflowContextSnapshot snapshot, final WorkflowRequest request) {
+        Map<String, Object> result = build(snapshot);
+        result.putAll(WorkflowArtifactPayloadUtils.createArtifactPayload(snapshot, request));
+        return result;
+    }
+    
+    private static String resolveModeProvenance(final String fieldName, final String value) {
+        if (value.isEmpty() || isDefaultMode(fieldName, value)) {
+            return "server_defaulted";
+        }
+        return "user_provided";
+    }
+    
+    private static boolean isDefaultMode(final String fieldName, final String value) {
+        return WorkflowFieldNames.DELIVERY_MODE.equals(fieldName) ? WorkflowLifecycle.DELIVERY_MODE_ALL_AT_ONCE.equals(value) : WorkflowLifecycle.EXECUTION_MODE_REVIEW_THEN_EXECUTE.equals(value);
+    }
+    
+    private static void putArgumentProvenance(final Map<String, Object> target, final String key, final String value, final String provenance) {
+        if (!value.isEmpty()) {
+            target.put(key, provenance);
+        }
     }
     
     private static List<String> createReviewSideEffectScope(final WorkflowContextSnapshot snapshot) {

@@ -69,9 +69,7 @@ class ShardingSphereDriverTest {
     
     @Test
     void assertDriverWorks() throws SQLException {
-        try (
-                Connection connection = DriverManager.getConnection("jdbc:shardingsphere:classpath:config/driver/driver-fixture-h2-mysql.yaml");
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection("jdbc:shardingsphere:classpath:config/driver/driver-fixture-h2-mysql.yaml"); Statement statement = connection.createStatement()) {
             assertThat(connection, isA(ShardingSphereConnection.class));
             statement.execute("DROP TABLE IF EXISTS t_order");
             statement.execute("CREATE TABLE t_order (order_id INT PRIMARY KEY, user_id INT)");
@@ -118,9 +116,7 @@ class ShardingSphereDriverTest {
     
     @Test
     void assertVarbinaryColumnWorks() throws SQLException {
-        try (
-                Connection connection = DriverManager.getConnection("jdbc:shardingsphere:classpath:config/driver/driver-fixture-h2-mysql.yaml");
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection("jdbc:shardingsphere:classpath:config/driver/driver-fixture-h2-mysql.yaml"); Statement statement = connection.createStatement()) {
             assertThat(connection, isA(ShardingSphereConnection.class));
             statement.execute("DROP TABLE IF EXISTS t_order");
             statement.execute("CREATE TABLE t_order (order_id VARBINARY(64) PRIMARY KEY, user_id INT)");
@@ -138,9 +134,7 @@ class ShardingSphereDriverTest {
     
     @Test
     void assertDatabaseNameTransparentWithHintManager() throws SQLException {
-        try (
-                Connection connection = DriverManager.getConnection("jdbc:shardingsphere:classpath:config/driver/driver-fixture-h2-mysql.yaml");
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection("jdbc:shardingsphere:classpath:config/driver/driver-fixture-h2-mysql.yaml"); Statement statement = connection.createStatement()) {
             assertThat(connection, isA(ShardingSphereConnection.class));
             statement.execute("DROP TABLE IF EXISTS t_order");
             statement.execute("CREATE TABLE t_order (order_id INT PRIMARY KEY, user_id INT)");
@@ -182,9 +176,7 @@ class ShardingSphereDriverTest {
     }
     
     private void executeAndCloseSecondaryStatement(final Connection connection) throws SQLException {
-        try (
-                Statement secondaryStatement = connection.createStatement();
-                ResultSet secondaryResultSet = secondaryStatement.executeQuery("SELECT COUNT(1) FROM t_order")) {
+        try (Statement secondaryStatement = connection.createStatement(); ResultSet secondaryResultSet = secondaryStatement.executeQuery("SELECT COUNT(1) FROM t_order")) {
             assertTrue(secondaryResultSet.next());
             assertThat(secondaryResultSet.getInt(1), is(2));
         }
@@ -210,15 +202,12 @@ class ShardingSphereDriverTest {
     
     private Multimap<?, ?> getCachedConnections(final Connection connection) throws ReflectiveOperationException {
         DriverDatabaseConnectionManager databaseConnectionManager = ((ShardingSphereConnection) connection).getDatabaseConnectionManager();
-        return (Multimap<?, ?>) Plugins.getMemberAccessor().get(
-                DriverDatabaseConnectionManager.class.getDeclaredField("cachedConnections"), databaseConnectionManager);
+        return (Multimap<?, ?>) Plugins.getMemberAccessor().get(DriverDatabaseConnectionManager.class.getDeclaredField("cachedConnections"), databaseConnectionManager);
     }
     
     @Test
     void assertGetMaxRowsWhenSetMaxRowsForStatement() throws SQLException {
-        try (
-                Connection connection = DriverManager.getConnection("jdbc:shardingsphere:classpath:config/driver/driver-fixture-h2-mysql.yaml");
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection("jdbc:shardingsphere:classpath:config/driver/driver-fixture-h2-mysql.yaml"); Statement statement = connection.createStatement()) {
             assertThat(connection, isA(ShardingSphereConnection.class));
             statement.setMaxRows(100);
             assertThat(statement.getMaxRows(), is(100));
@@ -237,9 +226,7 @@ class ShardingSphereDriverTest {
     
     @Test
     void assertGetMaxRowsWhenSetMaxRowsForPreparedStatement() throws SQLException {
-        try (
-                Connection connection = DriverManager.getConnection("jdbc:shardingsphere:classpath:config/driver/driver-fixture-h2-mysql.yaml");
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection("jdbc:shardingsphere:classpath:config/driver/driver-fixture-h2-mysql.yaml"); Statement statement = connection.createStatement()) {
             assertThat(connection, isA(ShardingSphereConnection.class));
             statement.execute("DROP TABLE IF EXISTS t_max_rows_ps_test");
             statement.execute("CREATE TABLE t_max_rows_ps_test (id INT PRIMARY KEY, name VARCHAR(50) NOT NULL)");

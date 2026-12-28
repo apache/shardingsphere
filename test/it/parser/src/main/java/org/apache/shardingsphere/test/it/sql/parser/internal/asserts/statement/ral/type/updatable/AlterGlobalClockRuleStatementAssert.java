@@ -53,12 +53,10 @@ public final class AlterGlobalClockRuleStatementAssert {
             assertNull(actual, assertContext.getText("Actual global clock rule should not exist."));
         } else {
             assertNotNull(actual, assertContext.getText("Actual global clock rule should exist."));
-            assertThat(assertContext.getText(String.format("Actual type should be %s , but it was %s", expected.getType(), actual.getType())),
-                    actual.getType(), is(expected.getType()));
+            assertThat(assertContext.getText(String.format("Actual type should be %s , but it was %s", expected.getType(), actual.getType())), actual.getType(), is(expected.getType()));
             assertThat(assertContext.getText(String.format("Actual provider should be %s , but it was %s", expected.getProvider(), actual.getProvider())),
                     actual.getProvider(), is(expected.getProvider()));
-            assertThat(assertContext.getText(String.format("Actual enabled should be %s , but it was %s", expected.isEnabled(), actual.isEnabled())),
-                    actual.isEnabled(), is(expected.isEnabled()));
+            assertThat(assertContext.getText(String.format("Actual enabled should be %s , but it was %s", expected.isEnabled(), actual.isEnabled())), actual.isEnabled(), is(expected.isEnabled()));
             assertThat(assertContext.getText(String.format("Actual properties size should be %s , but it was %s", expected.getProperties().size(), actual.getProps().size())),
                     actual.getProps().size(), is(expected.getProperties().size()));
         }

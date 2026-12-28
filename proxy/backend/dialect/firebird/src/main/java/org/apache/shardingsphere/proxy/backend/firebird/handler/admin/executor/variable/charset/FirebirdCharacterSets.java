@@ -87,9 +87,7 @@ public enum FirebirdCharacterSets {
         Map<String, FirebirdCharacterSets> map = new HashMap<>(64, 1F);
         for (FirebirdCharacterSets each : values()) {
             map.put(each.name(), each);
-            for (String eachAlias : each.aliases) {
-                map.put(eachAlias.toUpperCase(), each);
-            }
+            registerAliases(map, each);
         }
         CHARACTER_SETS_MAP = map;
     }
@@ -106,6 +104,12 @@ public enum FirebirdCharacterSets {
         }
         charset = result;
         this.aliases = aliases;
+    }
+    
+    private static void registerAliases(final Map<String, FirebirdCharacterSets> map, final FirebirdCharacterSets characterSet) {
+        for (String each : characterSet.aliases) {
+            map.put(each.toUpperCase(), characterSet);
+        }
     }
     
     /**

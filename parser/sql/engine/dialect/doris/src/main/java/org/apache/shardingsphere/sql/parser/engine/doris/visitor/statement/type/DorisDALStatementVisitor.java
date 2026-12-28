@@ -511,7 +511,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitChannelOption(final ChannelOptionContext ctx) {
-        return visit(ctx.string_());
+        return visit(ctx.string());
     }
     
     @Override
@@ -596,13 +596,15 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitKill(final KillContext ctx) {
-        String processId;
-        if (null != ctx.NUMBER_()) {
-            processId = ctx.NUMBER_().getText();
-        } else {
-            processId = null == ctx.AT_() ? ctx.IDENTIFIER_().getText() : ctx.AT_().getText() + ctx.IDENTIFIER_().getText();
-        }
+        String processId = getProcessId(ctx);
         return new MySQLKillStatement(getDatabaseType(), processId, null);
+    }
+    
+    private String getProcessId(final KillContext ctx) {
+        if (null != ctx.NUMBER_()) {
+            return ctx.NUMBER_().getText();
+        }
+        return null == ctx.AT_() ? ctx.IDENTIFIER_().getText() : ctx.AT_().getText() + ctx.IDENTIFIER_().getText();
     }
     
     @Override
@@ -631,15 +633,15 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
             return new MySQLInstallPluginStatement(getDatabaseType(), ((IdentifierValue) visit(ctx.pluginName())).getValue());
         }
         String source = getPluginSource(ctx.pluginSource());
-        Map<String, String> properties = null == ctx.pluginPropertiesList() ? null : extractPluginProperties(ctx.pluginPropertiesList());
-        return new MySQLInstallPluginStatement(getDatabaseType(), source, properties);
+        Map<String, String> props = null == ctx.pluginPropertiesList() ? null : extractPluginProperties(ctx.pluginPropertiesList());
+        return new MySQLInstallPluginStatement(getDatabaseType(), source, props);
     }
     
     private String getPluginSource(final PluginSourceContext ctx) {
         if (null != ctx.identifier()) {
             return ((IdentifierValue) visit(ctx.identifier())).getValue();
         }
-        return ((StringLiteralValue) visit(ctx.string_())).getValue();
+        return ((StringLiteralValue) visit(ctx.string())).getValue();
     }
     
     private Map<String, String> extractPluginProperties(final PluginPropertiesListContext ctx) {
@@ -656,7 +658,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         if (null != ctx.identifier()) {
             return ((IdentifierValue) visit(ctx.identifier())).getValue();
         }
-        return ((StringLiteralValue) visit(ctx.string_())).getValue();
+        return ((StringLiteralValue) visit(ctx.string())).getValue();
     }
     
     private String getPluginPropertyValue(final PluginPropertyValueContext ctx) {
@@ -684,7 +686,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
             cloneInstanceSegment.setUsername(((StringLiteralValue) visitUsername(cloneInstance.username())).getValue());
             cloneInstanceSegment.setHostname(((StringLiteralValue) visit(cloneInstance.hostname())).getValue());
             cloneInstanceSegment.setPort(new NumberLiteralValue(cloneInstance.port().NUMBER_().getText()).getValue().intValue());
-            cloneInstanceSegment.setPassword(((StringLiteralValue) visit(ctx.string_())).getValue());
+            cloneInstanceSegment.setPassword(((StringLiteralValue) visit(ctx.string())).getValue());
             if (null != ctx.SSL() && null == ctx.NO()) {
                 cloneInstanceSegment.setSslRequired(true);
             }
@@ -884,7 +886,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitShowRelaylogEvent(final ShowRelaylogEventContext ctx) {
-        return new MySQLShowRelayLogEventsStatement(getDatabaseType(), null == ctx.logName() ? null : ((StringLiteralValue) visit(ctx.logName().stringLiterals().string_())).getValue(),
+        return new MySQLShowRelayLogEventsStatement(getDatabaseType(), null == ctx.logName() ? null : ((StringLiteralValue) visit(ctx.logName().stringLiterals().string())).getValue(),
                 null == ctx.limitClause() ? null : (LimitSegment) visit(ctx.limitClause()), null == ctx.channelName() ? null : ((IdentifierValue) visit(ctx.channelName())).getValue());
     }
     
@@ -1170,7 +1172,8 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     @Override
     public ASTNode visitShowDataSkew(final ShowDataSkewContext ctx) {
         SimpleTableSegment table = ((FromTableSegment) visit(ctx.fromTable())).getTable();
-        Collection<PartitionSegment> partitions = ctx.partitionName().isEmpty() ? Collections.emptyList()
+        Collection<PartitionSegment> partitions = ctx.partitionName().isEmpty()
+                ? Collections.emptyList()
                 : ctx.partitionName().stream().map(each -> (PartitionSegment) visit(each)).collect(Collectors.toList());
         DorisShowDataSkewStatement result = new DorisShowDataSkewStatement(getDatabaseType(), table, partitions);
         result.addParameterMarkers(getParameterMarkerSegments());
@@ -1184,12 +1187,12 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitInstallComponent(final InstallComponentContext ctx) {
-        return new MySQLInstallComponentStatement(getDatabaseType(), ctx.componentName().stream().map(each -> ((StringLiteralValue) visit(each.string_())).getValue()).collect(Collectors.toList()));
+        return new MySQLInstallComponentStatement(getDatabaseType(), ctx.componentName().stream().map(each -> ((StringLiteralValue) visit(each.string())).getValue()).collect(Collectors.toList()));
     }
     
     @Override
     public ASTNode visitUninstallComponent(final UninstallComponentContext ctx) {
-        return new MySQLUninstallComponentStatement(getDatabaseType(), ctx.componentName().stream().map(each -> ((StringLiteralValue) visit(each.string_())).getValue()).collect(Collectors.toList()));
+        return new MySQLUninstallComponentStatement(getDatabaseType(), ctx.componentName().stream().map(each -> ((StringLiteralValue) visit(each.string())).getValue()).collect(Collectors.toList()));
     }
     
     @Override
@@ -1230,7 +1233,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         IdentifierValue identifierValue = (IdentifierValue) visit(repositoryNameCtx);
         result.setRepositoryName(new RepositoryNameSegment(repositoryNameCtx.start.getStartIndex(), repositoryNameCtx.stop.getStopIndex(), identifierValue));
         result.setStorageType(null == ctx.S3() ? "HDFS" : "S3");
-        result.setLocation(((StringLiteralValue) visit(ctx.string_())).getValue());
+        result.setLocation(((StringLiteralValue) visit(ctx.string())).getValue());
         result.setProperties(extractPropertiesSegment(ctx.propertiesClause()));
         return result;
     }
@@ -1243,39 +1246,39 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     @Override
     public ASTNode visitAlterResource(final AlterResourceContext ctx) {
         String resourceName = getResourceName(ctx.resourceName());
-        Properties properties = new Properties();
+        Properties props = new Properties();
         for (PropertyAssignmentContext each : ctx.propertyAssignments().propertyAssignment()) {
             String key = getPropertyKey(each.propertyKey());
             String value = getPropertyValue(each.propertyValue());
-            properties.setProperty(key, value);
+            props.setProperty(key, value);
         }
-        return new DorisAlterResourceStatement(getDatabaseType(), resourceName, properties);
+        return new DorisAlterResourceStatement(getDatabaseType(), resourceName, props);
     }
     
     @Override
     public ASTNode visitCreateResource(final CreateResourceContext ctx) {
         String resourceName = getResourceName(ctx.resourceName());
-        Properties properties = new Properties();
+        Properties props = new Properties();
         for (PropertyAssignmentContext each : ctx.propertyAssignments().propertyAssignment()) {
             String key = getPropertyKey(each.propertyKey());
             String value = getPropertyValue(each.propertyValue());
-            properties.setProperty(key, value);
+            props.setProperty(key, value);
         }
-        return new DorisCreateResourceStatement(getDatabaseType(), resourceName, properties);
+        return new DorisCreateResourceStatement(getDatabaseType(), resourceName, props);
     }
     
     private String getResourceName(final ResourceNameContext ctx) {
         if (null != ctx.identifier()) {
             return ((IdentifierValue) visit(ctx.identifier())).getValue();
         }
-        return ((StringLiteralValue) visit(ctx.string_())).getValue();
+        return ((StringLiteralValue) visit(ctx.string())).getValue();
     }
     
     private String getPropertyKey(final PropertyKeyContext ctx) {
         if (null != ctx.identifier()) {
             return ((IdentifierValue) visit(ctx.identifier())).getValue();
         }
-        return ((StringLiteralValue) visit(ctx.string_())).getValue();
+        return ((StringLiteralValue) visit(ctx.string())).getValue();
     }
     
     private String getPropertyValue(final PropertyValueContext ctx) {
@@ -1317,8 +1320,8 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     @Override
     public ASTNode visitAdminCleanTrash(final AdminCleanTrashContext ctx) {
         DorisAdminCleanTrashStatement result = new DorisAdminCleanTrashStatement(getDatabaseType());
-        if (null != ctx.string_()) {
-            ctx.string_().forEach(each -> result.getBackends().add(SQLUtils.getExactlyValue(each.getText())));
+        if (null != ctx.string()) {
+            ctx.string().forEach(each -> result.getBackends().add(SQLUtils.getExactlyValue(each.getText())));
         }
         return result;
     }
@@ -1326,8 +1329,8 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     @Override
     public ASTNode visitAdminRebalanceDisk(final AdminRebalanceDiskContext ctx) {
         DorisAdminRebalanceDiskStatement result = new DorisAdminRebalanceDiskStatement(getDatabaseType());
-        if (null != ctx.string_()) {
-            ctx.string_().forEach(each -> result.getBackends().add(SQLUtils.getExactlyValue(each.getText())));
+        if (null != ctx.string()) {
+            ctx.string().forEach(each -> result.getBackends().add(SQLUtils.getExactlyValue(each.getText())));
         }
         return result;
     }
@@ -1335,8 +1338,8 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     @Override
     public ASTNode visitAdminCancelRebalanceDisk(final AdminCancelRebalanceDiskContext ctx) {
         DorisAdminCancelRebalanceDiskStatement result = new DorisAdminCancelRebalanceDiskStatement(getDatabaseType());
-        if (null != ctx.string_()) {
-            ctx.string_().forEach(each -> result.getBackends().add(SQLUtils.getExactlyValue(each.getText())));
+        if (null != ctx.string()) {
+            ctx.string().forEach(each -> result.getBackends().add(SQLUtils.getExactlyValue(each.getText())));
         }
         return result;
     }
@@ -1371,7 +1374,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     @Override
     public ASTNode visitDorisAlterSystemAction(final DorisAlterSystemActionContext ctx) {
         String action = getDorisAlterSystemAction(ctx);
-        String target = SQLUtils.getExactlyValue(ctx.string_().getText());
+        String target = SQLUtils.getExactlyValue(ctx.string().getText());
         return new DorisAlterSystemStatement(getDatabaseType(), action, target);
     }
     
@@ -1534,17 +1537,17 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         return result;
     }
     
-    private void setShowResourcesWhereClause(final DorisShowResourcesStatement result, final ShowResourcesWhereClauseContext ctx) {
+    private void setShowResourcesWhereClause(final DorisShowResourcesStatement statement, final ShowResourcesWhereClauseContext ctx) {
         ShowResourcesNameWhereConditionContext nameWhereCondition = ctx.showResourcesWhereCondition().showResourcesNameWhereCondition();
         if (null != nameWhereCondition) {
             String type = null == nameWhereCondition.LIKE() ? "=" : "LIKE";
-            String value = SQLUtils.getExactlyValue(nameWhereCondition.string_().getText());
-            result.setNameCondition(new ShowResourcesNameConditionSegment(nameWhereCondition.start.getStartIndex(), nameWhereCondition.stop.getStopIndex(), type, value));
+            String value = SQLUtils.getExactlyValue(nameWhereCondition.string().getText());
+            statement.setNameCondition(new ShowResourcesNameConditionSegment(nameWhereCondition.start.getStartIndex(), nameWhereCondition.stop.getStopIndex(), type, value));
         }
         ShowResourcesResourceTypeWhereConditionContext resourceTypeWhereCondition = ctx.showResourcesWhereCondition().showResourcesResourceTypeWhereCondition();
         if (null != resourceTypeWhereCondition) {
-            String value = SQLUtils.getExactlyValue(resourceTypeWhereCondition.string_().getText());
-            result.setResourceTypeCondition(new ShowResourcesResourceTypeConditionSegment(resourceTypeWhereCondition.start.getStartIndex(), resourceTypeWhereCondition.stop.getStopIndex(), value));
+            String value = SQLUtils.getExactlyValue(resourceTypeWhereCondition.string().getText());
+            statement.setResourceTypeCondition(new ShowResourcesResourceTypeConditionSegment(resourceTypeWhereCondition.start.getStartIndex(), resourceTypeWhereCondition.stop.getStopIndex(), value));
         }
     }
     
@@ -1709,7 +1712,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitShowProc(final ShowProcContext ctx) {
-        String procPath = SQLUtils.getExactlyValue(ctx.string_().getText());
+        String procPath = SQLUtils.getExactlyValue(ctx.string().getText());
         DorisShowProcStatement result = new DorisShowProcStatement(getDatabaseType(), procPath);
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
@@ -1757,8 +1760,8 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     @Override
     public ASTNode visitShowTrash(final ShowTrashContext ctx) {
         DorisShowTrashStatement result = new DorisShowTrashStatement(getDatabaseType());
-        if (null != ctx.string_()) {
-            ctx.string_().forEach(each -> result.getBackends().add(SQLUtils.getExactlyValue(each.getText())));
+        if (null != ctx.string()) {
+            ctx.string().forEach(each -> result.getBackends().add(SQLUtils.getExactlyValue(each.getText())));
         }
         return result;
     }
@@ -1827,7 +1830,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
             } else {
                 result.setConditionType("LABEL");
             }
-            result.setConditionValue(SQLUtils.getExactlyValue(condCtx.string_().getText()));
+            result.setConditionValue(SQLUtils.getExactlyValue(condCtx.string().getText()));
         }
         return result;
     }
@@ -1847,7 +1850,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
             } else {
                 result.setConditionType("LABEL");
             }
-            result.setConditionValue(SQLUtils.getExactlyValue(condCtx.string_().getText()));
+            result.setConditionValue(SQLUtils.getExactlyValue(condCtx.string().getText()));
         }
         return result;
     }

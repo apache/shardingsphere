@@ -272,6 +272,21 @@ class MCPJdbcTransactionResourceManagerTest {
         verify(connection).close();
     }
     
+    private Connection createTransactionalConnection(final TransactionState state) throws SQLException {
+        Connection result = mock(Connection.class);
+        Statement statement = mock(Statement.class);
+        when(result.createStatement()).thenReturn(statement);
+        when(statement.execute("UPDATE public.orders SET status = 'PROCESSING' WHERE order_id = 1")).thenAnswer(invocation -> {
+            state.update("PROCESSING");
+            return true;
+        });
+        doAnswer(invocation -> {
+            state.rollback();
+            return null;
+        }).when(result).rollback();
+        return result;
+    }
+    
     @Test
     void assertCloseSessionWithoutTransaction() {
         assertDoesNotThrow(() -> new MCPJdbcTransactionResourceManager(Collections.emptyMap()).closeSession("session-1"));
@@ -294,21 +309,6 @@ class MCPJdbcTransactionResourceManagerTest {
         RuntimeDatabaseConfiguration runtimeDatabaseConfig = mock(RuntimeDatabaseConfiguration.class);
         when(runtimeDatabaseConfig.openConnection("logic_db")).thenReturn(connection);
         return new MCPJdbcTransactionResourceManager(Map.of("logic_db", runtimeDatabaseConfig));
-    }
-    
-    private Connection createTransactionalConnection(final TransactionState state) throws SQLException {
-        Connection result = mock(Connection.class);
-        Statement statement = mock(Statement.class);
-        when(result.createStatement()).thenReturn(statement);
-        when(statement.execute("UPDATE public.orders SET status = 'PROCESSING' WHERE order_id = 1")).thenAnswer(invocation -> {
-            state.update("PROCESSING");
-            return true;
-        });
-        doAnswer(invocation -> {
-            state.rollback();
-            return null;
-        }).when(result).rollback();
-        return result;
     }
     
     private static Stream<Arguments> assertFindTransactionConnectionCases() {
