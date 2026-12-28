@@ -73,6 +73,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.InOrder;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -102,10 +103,12 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -188,6 +191,64 @@ class CDCJobTest {
             jobRegistryMocked.verify(() -> PipelineJobRegistry.stop("foo_job_id"));
         }
         logCaptureAssertion.assertErrorLog(actualException -> assertThat(((ThrowableProxy) actualException).getThrowable(), sameInstance(expectedException)));
+    }
+    
+    @Test
+    void assertExecuteInitTasksFailureNotifiesSinkOnceBeforeStoppingJob() {
+        CDCJobConfiguration jobConfig = mockJobConfiguration(Arrays.asList(
+                new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("logic_tbl", Collections.singletonList(new DataNode("ds_0.tbl_0"))))),
+                new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("logic_tbl", Collections.singletonList(new DataNode("ds_0.tbl_1")))))));
+        ShardingContext shardingContext = mockShardingContext("param");
+        prepareJobTypeAndContext(jobConfig);
+        RuntimeException expectedException = new RuntimeException("init failed");
+        try (
+                MockedConstruction<PipelineProcessConfigurationPersistService> ignoredProcess = mockPersistService(
+                        new PipelineProcessConfiguration(new PipelineReadConfiguration(1, 1, 1, null), new PipelineWriteConfiguration(1, 1, null), null));
+                MockedConstruction<CDCJobPreparer> ignoredPreparer = mockConstruction(CDCJobPreparer.class, (mock, context) -> doThrow(expectedException).when(mock).initTasks(anyCollection()));
+                MockedStatic<PipelineJobRegistry> jobRegistryMocked = mockStatic(PipelineJobRegistry.class)) {
+            when(PipelineAPIFactory.getPipelineGovernanceFacade(CONTEXT_KEY)).thenReturn(mock(PipelineGovernanceFacade.class, RETURNS_DEEP_STUBS));
+            when(PipelineDistributedBarrier.getInstance(CONTEXT_KEY)).thenReturn(mock(PipelineDistributedBarrier.class));
+            when(OrderedSPILoader.getServices(eq(PipelineRequiredColumnsExtractor.class), anyCollection())).thenReturn(Collections.emptyMap());
+            when(PipelineDataSourceConfigurationFactory.newInstance(anyString(), anyString())).thenReturn(mock(PipelineDataSourceConfiguration.class));
+            CDCSink sink = mock(CDCSink.class);
+            CDCJob job = new CDCJob(sink);
+            assertThat(assertThrows(RuntimeException.class, () -> job.execute(shardingContext)), sameInstance(expectedException));
+            InOrder inOrder = inOrder(sink, PipelineJobRegistry.class);
+            inOrder.verify(sink).onFailure(expectedException);
+            inOrder.verify(jobRegistryMocked, () -> PipelineJobRegistry.stop("foo_job_id"), times(2));
+            verify(sink).onFailure(expectedException);
+        }
+    }
+    
+    @Test
+    void assertExecuteInitTasksFailureWithNotificationFailureStopsAndDisablesJob() {
+        CDCJobConfiguration jobConfig = mockJobConfiguration(Arrays.asList(
+                new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("logic_tbl", Collections.singletonList(new DataNode("ds_0.tbl_0"))))),
+                new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("logic_tbl", Collections.singletonList(new DataNode("ds_0.tbl_1")))))));
+        ShardingContext shardingContext = mockShardingContext("param");
+        prepareJobTypeAndContext(jobConfig);
+        CDCJobAPI jobAPI = mock(CDCJobAPI.class);
+        RuntimeException expectedException = new RuntimeException("init failed");
+        RuntimeException notificationException = new IllegalStateException("notification failed");
+        try (
+                MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class);
+                MockedConstruction<PipelineProcessConfigurationPersistService> ignoredProcess = mockPersistService(
+                        new PipelineProcessConfiguration(new PipelineReadConfiguration(1, 1, 1, null), new PipelineWriteConfiguration(1, 1, null), null));
+                MockedConstruction<CDCJobPreparer> ignoredPreparer = mockConstruction(CDCJobPreparer.class, (mock, context) -> doThrow(expectedException).when(mock).initTasks(anyCollection()));
+                MockedStatic<PipelineJobRegistry> jobRegistryMocked = mockStatic(PipelineJobRegistry.class)) {
+            typedSPILoader.when(() -> TypedSPILoader.getService(TransmissionJobAPI.class, "STREAMING")).thenReturn(jobAPI);
+            when(PipelineAPIFactory.getPipelineGovernanceFacade(CONTEXT_KEY)).thenReturn(mock(PipelineGovernanceFacade.class, RETURNS_DEEP_STUBS));
+            when(PipelineDistributedBarrier.getInstance(CONTEXT_KEY)).thenReturn(mock(PipelineDistributedBarrier.class));
+            when(OrderedSPILoader.getServices(eq(PipelineRequiredColumnsExtractor.class), anyCollection())).thenReturn(Collections.emptyMap());
+            when(PipelineDataSourceConfigurationFactory.newInstance(anyString(), anyString())).thenReturn(mock(PipelineDataSourceConfiguration.class));
+            CDCSink sink = mock(CDCSink.class);
+            doThrow(notificationException).when(sink).onFailure(expectedException);
+            CDCJob job = new CDCJob(sink);
+            assertThat(assertThrows(RuntimeException.class, () -> job.execute(shardingContext)), sameInstance(expectedException));
+            assertThat(expectedException.getSuppressed(), is(new Throwable[]{notificationException}));
+            jobRegistryMocked.verify(() -> PipelineJobRegistry.stop("foo_job_id"), times(2));
+            verify(jobAPI, times(2)).disable("foo_job_id");
+        }
     }
     
     @SuppressWarnings({"rawtypes", "unchecked"})
