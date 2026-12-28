@@ -116,6 +116,10 @@ class ProjectionsContextTest {
         assertThat(items.size(), is(1));
     }
     
+    private AggregationProjection getAggregationProjection() {
+        return new AggregationProjection(AggregationType.COUNT, new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "(column)"), new IdentifierValue("c"), mock(DatabaseType.class));
+    }
+    
     @Test
     void assertGetAggregationDistinctProjections() {
         Projection projection = getAggregationDistinctProjection();
@@ -124,17 +128,13 @@ class ProjectionsContextTest {
         assertThat(items.size(), is(1));
     }
     
-    private ColumnProjection getColumnProjection() {
-        return new ColumnProjection("table", "name", null, mock(DatabaseType.class));
-    }
-    
-    private AggregationProjection getAggregationProjection() {
-        return new AggregationProjection(AggregationType.COUNT, new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "(column)"), new IdentifierValue("c"), mock(DatabaseType.class));
-    }
-    
     private AggregationDistinctProjection getAggregationDistinctProjection() {
         return new AggregationDistinctProjection(
                 0, 0, AggregationType.COUNT, new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "(DISTINCT column)"), new IdentifierValue("c"), "column", mock(DatabaseType.class));
+    }
+    
+    private ColumnProjection getColumnProjection() {
+        return new ColumnProjection("table", "name", null, mock(DatabaseType.class));
     }
     
     @Test

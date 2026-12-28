@@ -212,16 +212,6 @@ public final class ShardingRuleChecker {
         return algorithmConfiguration1.equals(algorithmConfiguration2);
     }
     
-    private AlgorithmConfiguration getAlgorithmConfiguration(final ShardingTable shardingTable, final boolean databaseAlgorithm, final BindingTableCheckedConfiguration checkedConfig) {
-        ShardingStrategyConfiguration shardingStrategyConfig = databaseAlgorithm
-                ? shardingRule.getDatabaseShardingStrategyConfiguration(shardingTable)
-                : shardingRule.getTableShardingStrategyConfiguration(shardingTable);
-        if (null == shardingStrategyConfig) {
-            return null;
-        }
-        return checkedConfig.getAlgorithmConfigs().get(shardingStrategyConfig.getShardingAlgorithmName());
-    }
-    
     private Optional<String> getAlgorithmExpression(final ShardingTable shardingTable, final boolean databaseAlgorithm, final BindingTableCheckedConfiguration checkedConfig) {
         ShardingStrategyConfiguration shardingStrategyConfig = databaseAlgorithm
                 ? shardingRule.getDatabaseShardingStrategyConfiguration(shardingTable)
@@ -241,6 +231,16 @@ public final class ShardingRuleChecker {
             shardingColumn = ((StandardShardingStrategyConfiguration) shardingStrategyConfig).getShardingColumn();
         }
         return null == shardingColumn ? "" : shardingColumn;
+    }
+    
+    private AlgorithmConfiguration getAlgorithmConfiguration(final ShardingTable shardingTable, final boolean databaseAlgorithm, final BindingTableCheckedConfiguration checkedConfig) {
+        ShardingStrategyConfiguration shardingStrategyConfig = databaseAlgorithm
+                ? shardingRule.getDatabaseShardingStrategyConfiguration(shardingTable)
+                : shardingRule.getTableShardingStrategyConfiguration(shardingTable);
+        if (null == shardingStrategyConfig) {
+            return null;
+        }
+        return checkedConfig.getAlgorithmConfigs().get(shardingStrategyConfig.getShardingAlgorithmName());
     }
     
     /**

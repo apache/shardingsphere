@@ -84,13 +84,13 @@ public final class ShowReadwriteSplittingRuleExecutor implements DistSQLQueryExe
                 loadBalancer.map(AlgorithmConfiguration::getProps).orElse(null));
     }
     
+    private String getWriteDataSourceName(final ReadwriteSplittingDataSourceGroupRuleConfiguration dataSourceGroupRuleConfig, final Map<String, String> exportDataSources) {
+        return null == exportDataSources ? dataSourceGroupRuleConfig.getWriteDataSourceName() : exportDataSources.get(ExportableItemConstants.PRIMARY_DATA_SOURCE_NAME);
+    }
+    
     private Map<String, AlgorithmConfiguration> getLoadBalancers(final ReadwriteSplittingRuleConfiguration ruleConfig) {
         Map<String, AlgorithmConfiguration> loadBalancers = ruleConfig.getLoadBalancers();
         return null == loadBalancers ? Collections.emptyMap() : loadBalancers;
-    }
-    
-    private String getWriteDataSourceName(final ReadwriteSplittingDataSourceGroupRuleConfiguration dataSourceGroupRuleConfig, final Map<String, String> exportDataSources) {
-        return null == exportDataSources ? dataSourceGroupRuleConfig.getWriteDataSourceName() : exportDataSources.get(ExportableItemConstants.PRIMARY_DATA_SOURCE_NAME);
     }
     
     private String getReadDataSourceNames(final ReadwriteSplittingDataSourceGroupRuleConfiguration dataSourceGroupRuleConfig, final Map<String, String> exportDataSources) {

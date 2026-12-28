@@ -135,16 +135,16 @@ class MCPToolDescriptorValidationUtilsTest {
         return new MCPToolDescriptor("fixture_tool", "Fixture Tool", "Fixture tool.", inputSchema, outputSchema, createAnnotations(), Map.of());
     }
     
-    private MCPToolAnnotations createAnnotations() {
-        return MCPToolAnnotations.builder().title("Fixture Tool").readOnlyHint(true).destructiveHint(false).idempotentHint(true).openWorldHint(false).build();
-    }
-    
     private Map<String, Object> createOutputProperties(final Collection<String> outputFields) {
         Map<String, Object> result = new LinkedHashMap<>();
         for (String each : outputFields) {
             result.put(each, Map.of("type", "string", "description", each + " field."));
         }
         return result;
+    }
+    
+    private MCPToolAnnotations createAnnotations() {
+        return MCPToolAnnotations.builder().title("Fixture Tool").readOnlyHint(true).destructiveHint(false).idempotentHint(true).openWorldHint(false).build();
     }
     
     private Map<String, Object> createWorkflowPlanMeta() {

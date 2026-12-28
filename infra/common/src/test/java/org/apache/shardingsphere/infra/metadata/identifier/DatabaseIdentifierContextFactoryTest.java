@@ -460,37 +460,6 @@ class DatabaseIdentifierContextFactoryTest {
                         new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "T_ORDER", "t_order", true));
     }
     
-    private static Stream<Arguments> createWithSupportedDatabaseSchemaLookupArguments() {
-        return Stream.of(
-                createNormalizedLookupArguments("mysql schema", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_schema", "`"),
-                createLowerCaseLookupArguments("postgresql schema", POSTGRESQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, "foo_schema", "\""),
-                createLowerCaseLookupArguments("postgresql protocol openGauss storage schema", POSTGRESQL_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_schema", "\""),
-                createLowerCaseLookupArguments("openGauss schema", OPEN_GAUSS_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_schema", "\""),
-                createLowerCaseLookupArguments("openGauss protocol postgresql storage schema", OPEN_GAUSS_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, "foo_schema", "\""),
-                createUpperCaseLookupArguments("oracle schema", ORACLE_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, "foo_schema", "\""))
-                .flatMap(each -> each);
-    }
-    
-    private static Stream<Arguments> createWithSupportedDatabaseTableLookupArguments() {
-        return Stream.of(
-                createNormalizedLookupArguments("mysql table lower_case_table_names=1", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_tbl", "`"),
-                createNormalizedLookupArguments("mysql table lower_case_table_names=2", MYSQL_DATABASE_TYPE, MYSQL_QUOTED_INSENSITIVE_RESOURCE_META_DATA, "foo_tbl", "`"),
-                createLowerCaseLookupArguments("postgresql table", POSTGRESQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, "foo_tbl", "\""),
-                createLowerCaseLookupArguments("openGauss table", OPEN_GAUSS_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_tbl", "\""),
-                createUpperCaseLookupArguments("oracle table", ORACLE_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, "foo_tbl", "\""))
-                .flatMap(each -> each);
-    }
-    
-    private static Stream<Arguments> createWithSupportedDatabaseColumnLookupArguments() {
-        return Stream.of(
-                createNormalizedLookupArguments("mysql column lower_case_table_names=1", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_col", "`"),
-                createNormalizedLookupArguments("mysql column lower_case_table_names=2", MYSQL_DATABASE_TYPE, MYSQL_QUOTED_INSENSITIVE_RESOURCE_META_DATA, "foo_col", "`"),
-                createLowerCaseLookupArguments("postgresql column", POSTGRESQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, "foo_col", "\""),
-                createLowerCaseLookupArguments("openGauss column", OPEN_GAUSS_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_col", "\""),
-                createUpperCaseLookupArguments("oracle column", ORACLE_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, "foo_col", "\""))
-                .flatMap(each -> each);
-    }
-    
     private static Stream<Arguments> refreshWithResourceMetaDataAndPropsArguments() {
         return Stream.of(
                 Arguments.of("null resource metadata and empty props refresh to insensitive rules", DATABASE_TYPE, null, new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "Foo",
@@ -504,12 +473,47 @@ class DatabaseIdentifierContextFactoryTest {
         return createWithSupportedDatabaseSchemaLookupArguments();
     }
     
+    private static Stream<Arguments> createWithSupportedDatabaseSchemaLookupArguments() {
+        return Stream.of(
+                createNormalizedLookupArguments("mysql schema", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_schema", "`"),
+                createLowerCaseLookupArguments("postgresql schema", POSTGRESQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, "foo_schema", "\""),
+                createLowerCaseLookupArguments("postgresql protocol openGauss storage schema", POSTGRESQL_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_schema", "\""),
+                createLowerCaseLookupArguments("openGauss schema", OPEN_GAUSS_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_schema", "\""),
+                createLowerCaseLookupArguments("openGauss protocol postgresql storage schema", OPEN_GAUSS_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, "foo_schema", "\""),
+                createUpperCaseLookupArguments("oracle schema", ORACLE_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, "foo_schema", "\""))
+                .flatMap(each -> each);
+    }
+    
     private static Stream<Arguments> refreshWithSupportedDatabaseTableLookupArguments() {
         return createWithSupportedDatabaseTableLookupArguments();
     }
     
+    private static Stream<Arguments> createWithSupportedDatabaseTableLookupArguments() {
+        return Stream.of(
+                createNormalizedLookupArguments("mysql table lower_case_table_names=1", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_tbl", "`"),
+                createNormalizedLookupArguments("mysql table lower_case_table_names=2", MYSQL_DATABASE_TYPE, MYSQL_QUOTED_INSENSITIVE_RESOURCE_META_DATA, "foo_tbl", "`"),
+                createLowerCaseLookupArguments("postgresql table", POSTGRESQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, "foo_tbl", "\""),
+                createLowerCaseLookupArguments("openGauss table", OPEN_GAUSS_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_tbl", "\""),
+                createUpperCaseLookupArguments("oracle table", ORACLE_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, "foo_tbl", "\""))
+                .flatMap(each -> each);
+    }
+    
     private static Stream<Arguments> refreshWithSupportedDatabaseColumnLookupArguments() {
         return createWithSupportedDatabaseColumnLookupArguments();
+    }
+    
+    private static Stream<Arguments> createWithSupportedDatabaseColumnLookupArguments() {
+        return Stream.of(
+                createNormalizedLookupArguments("mysql column lower_case_table_names=1", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_col", "`"),
+                createNormalizedLookupArguments("mysql column lower_case_table_names=2", MYSQL_DATABASE_TYPE, MYSQL_QUOTED_INSENSITIVE_RESOURCE_META_DATA, "foo_col", "`"),
+                createLowerCaseLookupArguments("postgresql column", POSTGRESQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, "foo_col", "\""),
+                createLowerCaseLookupArguments("openGauss column", OPEN_GAUSS_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_col", "\""),
+                createUpperCaseLookupArguments("oracle column", ORACLE_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, "foo_col", "\""))
+                .flatMap(each -> each);
+    }
+    
+    private static Stream<Arguments> refreshWithMixedStoredCaseSchemaLookupArguments() {
+        return createWithMixedStoredCaseSchemaLookupArguments();
     }
     
     private static Stream<Arguments> createWithMixedStoredCaseSchemaLookupArguments() {
@@ -523,6 +527,10 @@ class DatabaseIdentifierContextFactoryTest {
                 .flatMap(each -> each);
     }
     
+    private static Stream<Arguments> refreshWithMixedStoredCaseTableLookupArguments() {
+        return createWithMixedStoredCaseTableLookupArguments();
+    }
+    
     private static Stream<Arguments> createWithMixedStoredCaseTableLookupArguments() {
         return Stream.of(
                 createNormalizedMixedLookupArguments("mysql table lower_case_table_names=1", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_tbl", "`"),
@@ -533,6 +541,10 @@ class DatabaseIdentifierContextFactoryTest {
                 .flatMap(each -> each);
     }
     
+    private static Stream<Arguments> refreshWithMixedStoredCaseColumnLookupArguments() {
+        return createWithMixedStoredCaseColumnLookupArguments();
+    }
+    
     private static Stream<Arguments> createWithMixedStoredCaseColumnLookupArguments() {
         return Stream.of(
                 createNormalizedMixedLookupArguments("mysql column lower_case_table_names=1", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_col", "`"),
@@ -541,18 +553,6 @@ class DatabaseIdentifierContextFactoryTest {
                 createLowerCaseMixedLookupArguments("openGauss column", OPEN_GAUSS_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_col", "\""),
                 createUpperCaseMixedLookupArguments("oracle column", ORACLE_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, "foo_col", "\""))
                 .flatMap(each -> each);
-    }
-    
-    private static Stream<Arguments> refreshWithMixedStoredCaseSchemaLookupArguments() {
-        return createWithMixedStoredCaseSchemaLookupArguments();
-    }
-    
-    private static Stream<Arguments> refreshWithMixedStoredCaseTableLookupArguments() {
-        return createWithMixedStoredCaseTableLookupArguments();
-    }
-    
-    private static Stream<Arguments> refreshWithMixedStoredCaseColumnLookupArguments() {
-        return createWithMixedStoredCaseColumnLookupArguments();
     }
     
     private static ConfigurationProperties createConfigurationProperties(final MetadataIdentifierCaseSensitivity caseSensitivity) {

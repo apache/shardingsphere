@@ -99,13 +99,6 @@ class MetadataQueryServiceTest {
         metadataQueryService = new MetadataQueryService(databaseCapabilityProvider, new RequestScopedMetadataContext(runtimeDatabases, databaseCapabilityProvider));
     }
     
-    @AfterEach
-    void closeMocks() {
-        databaseTypedSPILoader.close();
-        typedSPILoader.close();
-        databaseTypeFactory.close();
-    }
-    
     private void mockDatabaseType(final String databaseType, final boolean sequenceSupported) {
         DatabaseType databaseTypeFromSPI = mock(DatabaseType.class);
         when(databaseTypeFromSPI.getType()).thenReturn(databaseType);
@@ -125,6 +118,13 @@ class MetadataQueryServiceTest {
         when(result.getSchemaOption()).thenReturn(new DefaultSchemaOption(false, null, DialectSchemaSemantics.NATIVE_SCHEMA));
         databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.findService(DialectDatabaseMetaData.class, databaseType)).thenReturn(Optional.of(result));
         databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType)).thenReturn(result);
+    }
+    
+    @AfterEach
+    void closeMocks() {
+        databaseTypedSPILoader.close();
+        typedSPILoader.close();
+        databaseTypeFactory.close();
     }
     
     @Test
@@ -426,6 +426,25 @@ class MetadataQueryServiceTest {
         return result;
     }
     
+    private static ResultSet createResultSet(final List<Map<String, Object>> rows) throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        AtomicInteger rowIndex = new AtomicInteger(-1);
+        when(result.next()).thenAnswer(invocation -> rowIndex.incrementAndGet() < rows.size());
+        when(result.getString(anyString())).thenAnswer(invocation -> {
+            Object value = rows.get(rowIndex.get()).get(invocation.getArgument(0, String.class));
+            return null == value ? null : value.toString();
+        });
+        when(result.getInt(anyString())).thenAnswer(invocation -> getNumber(rows, rowIndex.get(), invocation.getArgument(0, String.class)).intValue());
+        when(result.getShort(anyString())).thenAnswer(invocation -> getNumber(rows, rowIndex.get(), invocation.getArgument(0, String.class)).shortValue());
+        when(result.getBoolean(anyString())).thenAnswer(invocation -> Boolean.TRUE.equals(rows.get(rowIndex.get()).get(invocation.getArgument(0, String.class))));
+        return result;
+    }
+    
+    private static Number getNumber(final List<Map<String, Object>> rows, final int rowIndex, final String columnLabel) {
+        Object value = rows.get(rowIndex).get(columnLabel);
+        return value instanceof Number ? (Number) value : 0;
+    }
+    
     private static List<Map<String, Object>> createTableRows(final DatabaseFixture databaseMetadata) {
         List<Map<String, Object>> result = new LinkedList<>();
         for (SchemaFixture each : databaseMetadata.schemas()) {
@@ -458,6 +477,22 @@ class MetadataQueryServiceTest {
         return result;
     }
     
+    private static String unescapePattern(final String value) {
+        StringBuilder result = new StringBuilder(value.length());
+        boolean escaped = false;
+        for (char each : value.toCharArray()) {
+            if (escaped) {
+                result.append(each);
+                escaped = false;
+            } else if ('\\' == each) {
+                escaped = true;
+            } else {
+                result.append(each);
+            }
+        }
+        return escaped ? result.append('\\').toString() : result.toString();
+    }
+    
     private static void appendColumnRows(final List<Map<String, Object>> result, final List<TableFixture> relations, final String relationName) {
         for (TableFixture each : relations) {
             if (relationName.isEmpty() || each.name().equals(relationName)) {
@@ -475,22 +510,6 @@ class MetadataQueryServiceTest {
     private static Map<String, Object> createColumnRow(final String relationName, final String columnName, final int ordinalPosition) {
         return Map.of("TABLE_NAME", relationName, "COLUMN_NAME", columnName, "ORDINAL_POSITION", ordinalPosition,
                 "DATA_TYPE", Types.INTEGER, "TYPE_NAME", "INT", "NULLABLE", DatabaseMetaData.columnNullable);
-    }
-    
-    private static String unescapePattern(final String value) {
-        StringBuilder result = new StringBuilder(value.length());
-        boolean escaped = false;
-        for (char each : value.toCharArray()) {
-            if (escaped) {
-                result.append(each);
-                escaped = false;
-            } else if ('\\' == each) {
-                escaped = true;
-            } else {
-                result.append(each);
-            }
-        }
-        return escaped ? result.append('\\').toString() : result.toString();
     }
     
     private static List<Map<String, Object>> createIndexRows(final DatabaseFixture databaseMetadata, final String tableName) {
@@ -528,25 +547,6 @@ class MetadataQueryServiceTest {
         for (String each : schema.sequences()) {
             rows.add(Map.of("SEQUENCE_SCHEMA", schema.schema(), "SEQUENCE_NAME", each));
         }
-    }
-    
-    private static ResultSet createResultSet(final List<Map<String, Object>> rows) throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        AtomicInteger rowIndex = new AtomicInteger(-1);
-        when(result.next()).thenAnswer(invocation -> rowIndex.incrementAndGet() < rows.size());
-        when(result.getString(anyString())).thenAnswer(invocation -> {
-            Object value = rows.get(rowIndex.get()).get(invocation.getArgument(0, String.class));
-            return null == value ? null : value.toString();
-        });
-        when(result.getInt(anyString())).thenAnswer(invocation -> getNumber(rows, rowIndex.get(), invocation.getArgument(0, String.class)).intValue());
-        when(result.getShort(anyString())).thenAnswer(invocation -> getNumber(rows, rowIndex.get(), invocation.getArgument(0, String.class)).shortValue());
-        when(result.getBoolean(anyString())).thenAnswer(invocation -> Boolean.TRUE.equals(rows.get(rowIndex.get()).get(invocation.getArgument(0, String.class))));
-        return result;
-    }
-    
-    private static Number getNumber(final List<Map<String, Object>> rows, final int rowIndex, final String columnLabel) {
-        Object value = rows.get(rowIndex).get(columnLabel);
-        return value instanceof Number ? (Number) value : 0;
     }
     
     private record DatabaseFixture(String database, String databaseType, String databaseVersion, List<SchemaFixture> schemas) {

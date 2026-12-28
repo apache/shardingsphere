@@ -63,6 +63,118 @@ public final class WorkflowGuidancePayloadBuilder {
         payload.put(MCPPayloadFieldNames.NEXT_ACTIONS, createPlanningNextActions(snapshot, missingRequiredInputs));
     }
     
+    private static List<String> createMissingRequiredInputs(final WorkflowContextSnapshot snapshot) {
+        List<String> result = new LinkedList<>();
+        ClarifiedIntent clarifiedIntent = snapshot.getClarifiedIntent();
+        for (String each : clarifiedIntent.getUnresolvedFields()) {
+            String missingInput = normalizeMissingInput(snapshot, each);
+            if (!result.contains(missingInput)) {
+                result.add(missingInput);
+            }
+        }
+        for (WorkflowIssue each : snapshot.getIssues()) {
+            addMissingInputsFromIssue(result, snapshot, each);
+        }
+        if (result.isEmpty() && !clarifiedIntent.getClarificationMessages().isEmpty()) {
+            result.add("user_clarification");
+        }
+        return result;
+    }
+    
+    private static String normalizeMissingInput(final WorkflowContextSnapshot snapshot, final String fieldName) {
+        if (!fieldName.startsWith("algorithm_properties.")) {
+            return fieldName;
+        }
+        return resolveAlgorithmPropertyInput(snapshot, fieldName.substring("algorithm_properties.".length()));
+    }
+    
+    private static void addMissingInputsFromIssue(final Collection<String> missingInputs, final WorkflowContextSnapshot snapshot, final WorkflowIssue issue) {
+        addRequiredIdentifierInput(missingInputs, issue, WorkflowIssueCode.DATABASE_REQUIRED, WorkflowFieldNames.DATABASE);
+        addRequiredIdentifierInput(missingInputs, issue, WorkflowIssueCode.TABLE_REQUIRED, WorkflowFieldNames.TABLE);
+        addRequiredIdentifierInput(missingInputs, issue, WorkflowIssueCode.COLUMN_REQUIRED, WorkflowFieldNames.COLUMN);
+        Object missingRuleInputs = issue.getDetails().get("missing_inputs");
+        if (missingRuleInputs instanceof Collection) {
+            for (Object each : (Collection<?>) missingRuleInputs) {
+                String missingInput = String.valueOf(each);
+                if (!missingInputs.contains(missingInput)) {
+                    missingInputs.add(missingInput);
+                }
+            }
+        }
+        Object missingProps = issue.getDetails().get("missing_properties");
+        if (missingProps instanceof Collection) {
+            for (Object each : (Collection<?>) missingProps) {
+                String missingInput = resolveAlgorithmPropertyInput(snapshot, String.valueOf(each));
+                if (!missingInputs.contains(missingInput)) {
+                    missingInputs.add(missingInput);
+                }
+            }
+        }
+    }
+    
+    private static void addRequiredIdentifierInput(final Collection<String> missingInputs, final WorkflowIssue issue, final String issueCode, final String fieldName) {
+        if (issueCode.equals(issue.getCode()) && !missingInputs.contains(fieldName)) {
+            missingInputs.add(fieldName);
+        }
+    }
+    
+    private static List<Map<String, Object>> createClarificationQuestions(final WorkflowContextSnapshot snapshot, final List<String> missingRequiredInputs) {
+        List<Map<String, Object>> result = new LinkedList<>();
+        List<String> clarificationMessages = snapshot.getClarifiedIntent().getClarificationMessages();
+        for (int i = 0; i < missingRequiredInputs.size(); i++) {
+            String fieldName = missingRequiredInputs.get(i);
+            result.add(createClarificationQuestion(snapshot, fieldName, i < clarificationMessages.size() ? clarificationMessages.get(i) : ""));
+        }
+        return result;
+    }
+    
+    private static Map<String, Object> createClarificationQuestion(final WorkflowContextSnapshot snapshot, final String fieldName, final String clarificationMessage) {
+        Map<String, Object> result = new LinkedHashMap<>(6, 1F);
+        boolean secret = isSecretClarificationField(snapshot, fieldName);
+        String inputType = resolveClarificationInputType(fieldName, secret);
+        result.put(MCPPayloadFieldNames.FIELD, fieldName);
+        result.put("question_key", fieldName.replace('.', '_'));
+        result.put(MCPPayloadFieldNames.INPUT_TYPE, inputType);
+        if ("boolean".equals(inputType)) {
+            result.put(MCPPayloadFieldNames.ALLOWED_VALUES, List.of(true, false));
+        }
+        result.put(MCPPayloadFieldNames.SECRET, secret);
+        result.put(MCPPayloadFieldNames.DISPLAY_MESSAGE, clarificationMessage.isBlank() ? String.format("Please provide `%s`.", fieldName) : clarificationMessage);
+        return result;
+    }
+    
+    private static boolean isSecretClarificationField(final WorkflowContextSnapshot snapshot, final String fieldName) {
+        String propertyKey = resolveAlgorithmPropertyKey(fieldName);
+        if (propertyKey.isEmpty()) {
+            return false;
+        }
+        for (AlgorithmPropertyRequirement each : snapshot.getPropertyRequirements()) {
+            if (propertyKey.equals(each.getPropertyKey())) {
+                return each.isSecret();
+            }
+        }
+        return true;
+    }
+    
+    private static String resolveAlgorithmPropertyKey(final String fieldName) {
+        int separatorIndex = fieldName.indexOf('.');
+        if (-1 == separatorIndex) {
+            return "";
+        }
+        String argumentName = fieldName.substring(0, separatorIndex);
+        if ("algorithm_properties".equals(argumentName) || argumentName.endsWith("_algorithm_properties")) {
+            return fieldName.substring(separatorIndex + 1);
+        }
+        return "";
+    }
+    
+    private static String resolveClarificationInputType(final String fieldName, final boolean secret) {
+        if (secret) {
+            return "secret";
+        }
+        return fieldName.startsWith("requires_") ? "boolean" : "string";
+    }
+    
     private static Map<String, Object> createProxyTopologyHint(final WorkflowContextSnapshot snapshot) {
         Map<String, Object> result = new LinkedHashMap<>(4, 1F);
         result.put("expected_runtime_view", "proxy_rule_distsql");
@@ -136,118 +248,6 @@ public final class WorkflowGuidancePayloadBuilder {
     
     private static boolean isManualOnlyWorkflow(final WorkflowContextSnapshot snapshot) {
         return null != snapshot.getRequest() && WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY.equalsIgnoreCase(snapshot.getRequest().getExecutionMode());
-    }
-    
-    private static List<String> createMissingRequiredInputs(final WorkflowContextSnapshot snapshot) {
-        List<String> result = new LinkedList<>();
-        ClarifiedIntent clarifiedIntent = snapshot.getClarifiedIntent();
-        for (String each : clarifiedIntent.getUnresolvedFields()) {
-            String missingInput = normalizeMissingInput(snapshot, each);
-            if (!result.contains(missingInput)) {
-                result.add(missingInput);
-            }
-        }
-        for (WorkflowIssue each : snapshot.getIssues()) {
-            addMissingInputsFromIssue(result, snapshot, each);
-        }
-        if (result.isEmpty() && !clarifiedIntent.getClarificationMessages().isEmpty()) {
-            result.add("user_clarification");
-        }
-        return result;
-    }
-    
-    private static List<Map<String, Object>> createClarificationQuestions(final WorkflowContextSnapshot snapshot, final List<String> missingRequiredInputs) {
-        List<Map<String, Object>> result = new LinkedList<>();
-        List<String> clarificationMessages = snapshot.getClarifiedIntent().getClarificationMessages();
-        for (int i = 0; i < missingRequiredInputs.size(); i++) {
-            String fieldName = missingRequiredInputs.get(i);
-            result.add(createClarificationQuestion(snapshot, fieldName, i < clarificationMessages.size() ? clarificationMessages.get(i) : ""));
-        }
-        return result;
-    }
-    
-    private static Map<String, Object> createClarificationQuestion(final WorkflowContextSnapshot snapshot, final String fieldName, final String clarificationMessage) {
-        Map<String, Object> result = new LinkedHashMap<>(6, 1F);
-        boolean secret = isSecretClarificationField(snapshot, fieldName);
-        String inputType = resolveClarificationInputType(fieldName, secret);
-        result.put(MCPPayloadFieldNames.FIELD, fieldName);
-        result.put("question_key", fieldName.replace('.', '_'));
-        result.put(MCPPayloadFieldNames.INPUT_TYPE, inputType);
-        if ("boolean".equals(inputType)) {
-            result.put(MCPPayloadFieldNames.ALLOWED_VALUES, List.of(true, false));
-        }
-        result.put(MCPPayloadFieldNames.SECRET, secret);
-        result.put(MCPPayloadFieldNames.DISPLAY_MESSAGE, clarificationMessage.isBlank() ? String.format("Please provide `%s`.", fieldName) : clarificationMessage);
-        return result;
-    }
-    
-    private static String resolveClarificationInputType(final String fieldName, final boolean secret) {
-        if (secret) {
-            return "secret";
-        }
-        return fieldName.startsWith("requires_") ? "boolean" : "string";
-    }
-    
-    private static boolean isSecretClarificationField(final WorkflowContextSnapshot snapshot, final String fieldName) {
-        String propertyKey = resolveAlgorithmPropertyKey(fieldName);
-        if (propertyKey.isEmpty()) {
-            return false;
-        }
-        for (AlgorithmPropertyRequirement each : snapshot.getPropertyRequirements()) {
-            if (propertyKey.equals(each.getPropertyKey())) {
-                return each.isSecret();
-            }
-        }
-        return true;
-    }
-    
-    private static String resolveAlgorithmPropertyKey(final String fieldName) {
-        int separatorIndex = fieldName.indexOf('.');
-        if (-1 == separatorIndex) {
-            return "";
-        }
-        String argumentName = fieldName.substring(0, separatorIndex);
-        if ("algorithm_properties".equals(argumentName) || argumentName.endsWith("_algorithm_properties")) {
-            return fieldName.substring(separatorIndex + 1);
-        }
-        return "";
-    }
-    
-    private static void addMissingInputsFromIssue(final Collection<String> missingInputs, final WorkflowContextSnapshot snapshot, final WorkflowIssue issue) {
-        addRequiredIdentifierInput(missingInputs, issue, WorkflowIssueCode.DATABASE_REQUIRED, WorkflowFieldNames.DATABASE);
-        addRequiredIdentifierInput(missingInputs, issue, WorkflowIssueCode.TABLE_REQUIRED, WorkflowFieldNames.TABLE);
-        addRequiredIdentifierInput(missingInputs, issue, WorkflowIssueCode.COLUMN_REQUIRED, WorkflowFieldNames.COLUMN);
-        Object missingRuleInputs = issue.getDetails().get("missing_inputs");
-        if (missingRuleInputs instanceof Collection) {
-            for (Object each : (Collection<?>) missingRuleInputs) {
-                String missingInput = String.valueOf(each);
-                if (!missingInputs.contains(missingInput)) {
-                    missingInputs.add(missingInput);
-                }
-            }
-        }
-        Object missingProps = issue.getDetails().get("missing_properties");
-        if (missingProps instanceof Collection) {
-            for (Object each : (Collection<?>) missingProps) {
-                String missingInput = resolveAlgorithmPropertyInput(snapshot, String.valueOf(each));
-                if (!missingInputs.contains(missingInput)) {
-                    missingInputs.add(missingInput);
-                }
-            }
-        }
-    }
-    
-    private static void addRequiredIdentifierInput(final Collection<String> missingInputs, final WorkflowIssue issue, final String issueCode, final String fieldName) {
-        if (issueCode.equals(issue.getCode()) && !missingInputs.contains(fieldName)) {
-            missingInputs.add(fieldName);
-        }
-    }
-    
-    private static String normalizeMissingInput(final WorkflowContextSnapshot snapshot, final String fieldName) {
-        if (!fieldName.startsWith("algorithm_properties.")) {
-            return fieldName;
-        }
-        return resolveAlgorithmPropertyInput(snapshot, fieldName.substring("algorithm_properties.".length()));
     }
     
     private static String resolveAlgorithmPropertyInput(final WorkflowContextSnapshot snapshot, final String propertyKey) {

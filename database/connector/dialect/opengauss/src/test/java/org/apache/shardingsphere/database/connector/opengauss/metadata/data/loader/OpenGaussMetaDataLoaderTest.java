@@ -105,13 +105,6 @@ class OpenGaussMetaDataLoaderTest {
         assertTableMetaDataMap(schemaMetaData, expectedTableType, expectedNameColumnCaseSensitive);
     }
     
-    private ResultSet mockSchemaMetaDataResultSet() throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, false);
-        when(result.getString("TABLE_SCHEM")).thenReturn("public");
-        return result;
-    }
-    
     @SuppressWarnings("JDBCResourceOpenedButNotSafelyClosed")
     private DataSource mockDataSource() throws SQLException {
         DataSource result = mock(DataSource.class, RETURNS_DEEP_STUBS);
@@ -125,6 +118,13 @@ class OpenGaussMetaDataLoaderTest {
         when(result.next()).thenReturn(true, true, false);
         when(result.getString("TYPE_NAME")).thenReturn("int4", "varchar");
         when(result.getInt("DATA_TYPE")).thenReturn(Types.INTEGER, Types.VARCHAR);
+        return result;
+    }
+    
+    private ResultSet mockSchemaMetaDataResultSet() throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, false);
+        when(result.getString("TABLE_SCHEM")).thenReturn("public");
         return result;
     }
     
@@ -143,28 +143,6 @@ class OpenGaussMetaDataLoaderTest {
         when(result.getString("tablename")).thenReturn("tbl");
         when(result.getString("indexname")).thenReturn("id");
         when(result.getString("schemaname")).thenReturn("public");
-        return result;
-    }
-    
-    private static ResultSet mockAdvanceIndexMetaDataResultSet() throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, true, false);
-        when(result.getString("table_name")).thenReturn("tbl", "tbl");
-        when(result.getString("column_name")).thenReturn("name", "id");
-        when(result.getString("index_name")).thenReturn("id", "id");
-        when(result.getString("index_schema")).thenReturn("public", "public");
-        when(result.getBoolean("is_unique")).thenReturn(true, true);
-        return result;
-    }
-    
-    private static ResultSet mockAdvanceIndexMetaDataResultSetWithUnmatchedRows() throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, true, true, true, false);
-        when(result.getString("table_name")).thenReturn("tbl", "tbl", "tbl", "tbl");
-        when(result.getString("column_name")).thenReturn("id", "id", "name", "id");
-        when(result.getString("index_name")).thenReturn("missing_index", "not_matched", "id", "id");
-        when(result.getString("index_schema")).thenReturn("ignored_schema", "public", "public", "public");
-        when(result.getBoolean("is_unique")).thenReturn(false, true, true, true);
         return result;
     }
     
@@ -244,6 +222,28 @@ class OpenGaussMetaDataLoaderTest {
         when(result.getString("is_nullable")).thenReturn("NO", "YES");
         when(result.getString("collation_schema")).thenReturn(null, nameColumnCollationSchema);
         when(result.getString("collation_name")).thenReturn(nameColumnCollationName);
+        return result;
+    }
+    
+    private static ResultSet mockAdvanceIndexMetaDataResultSet() throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, true, false);
+        when(result.getString("table_name")).thenReturn("tbl", "tbl");
+        when(result.getString("column_name")).thenReturn("name", "id");
+        when(result.getString("index_name")).thenReturn("id", "id");
+        when(result.getString("index_schema")).thenReturn("public", "public");
+        when(result.getBoolean("is_unique")).thenReturn(true, true);
+        return result;
+    }
+    
+    private static ResultSet mockAdvanceIndexMetaDataResultSetWithUnmatchedRows() throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, true, true, true, false);
+        when(result.getString("table_name")).thenReturn("tbl", "tbl", "tbl", "tbl");
+        when(result.getString("column_name")).thenReturn("id", "id", "name", "id");
+        when(result.getString("index_name")).thenReturn("missing_index", "not_matched", "id", "id");
+        when(result.getString("index_schema")).thenReturn("ignored_schema", "public", "public", "public");
+        when(result.getBoolean("is_unique")).thenReturn(false, true, true, true);
         return result;
     }
 }

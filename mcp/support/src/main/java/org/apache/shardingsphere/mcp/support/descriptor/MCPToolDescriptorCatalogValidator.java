@@ -140,6 +140,72 @@ public final class MCPToolDescriptorCatalogValidator {
         }
     }
     
+    private static void validateDestructiveToolDescriptor(final MCPToolDescriptor descriptor) {
+        if (!descriptor.getAnnotations().isDestructiveHint()) {
+            return;
+        }
+        Map<?, ?> executionMode = MCPToolDescriptorValidationUtils.findToolInputProperty(descriptor, MCPPayloadFieldNames.EXECUTION_MODE).orElseThrow(
+                () -> new IllegalStateException(String.format("Destructive tool `%s` must declare execution_mode.", descriptor.getName())));
+        ShardingSpherePreconditions.checkState(MCPToolDescriptorValidationUtils.isRequiredToolInput(descriptor, MCPPayloadFieldNames.EXECUTION_MODE),
+                () -> new IllegalStateException(String.format("Destructive tool `%s` execution_mode must be required.", descriptor.getName())));
+        Collection<?> executionModes = executionMode.get("enum") instanceof Collection ? (Collection<?>) executionMode.get("enum") : List.of();
+        ShardingSpherePreconditions.checkContains(executionModes, "preview",
+                () -> new IllegalStateException(String.format("Destructive tool `%s` execution_mode must allow preview.", descriptor.getName())));
+        ShardingSpherePreconditions.checkNotContains(executionModes, "auto-execute",
+                () -> new IllegalStateException(String.format("Destructive tool `%s` execution_mode must not expose auto-execute.", descriptor.getName())));
+    }
+    
+    private static void validateNonDestructiveExecutionMode(final MCPToolDescriptor descriptor) {
+        if (descriptor.getAnnotations().isDestructiveHint()) {
+            return;
+        }
+        Optional<Map<?, ?>> executionMode = MCPToolDescriptorValidationUtils.findToolInputProperty(descriptor, MCPPayloadFieldNames.EXECUTION_MODE);
+        if (executionMode.isEmpty()) {
+            return;
+        }
+        Collection<?> executionModes = executionMode.get().get("enum") instanceof Collection ? (Collection<?>) executionMode.get().get("enum") : List.of();
+        ShardingSpherePreconditions.checkNotContains(executionModes, "preview",
+                () -> new IllegalStateException(String.format("Non-destructive tool `%s` execution_mode must not expose preview.", descriptor.getName())));
+        ShardingSpherePreconditions.checkNotContains(executionModes, "auto-execute",
+                () -> new IllegalStateException(String.format("Non-destructive tool `%s` execution_mode must not expose auto-execute.", descriptor.getName())));
+    }
+    
+    private static void validateRelatedResourceUris(final MCPToolDescriptor descriptor, final Set<String> resourceIdentifiers, final Set<String> shardingSphereResourceIdentifiers) {
+        Object value = descriptor.getMeta().get(MCPShardingSphereMetadataKeys.RELATED_RESOURCE_URIS);
+        if (null == value) {
+            return;
+        }
+        ShardingSpherePreconditions.checkState(value instanceof Collection,
+                () -> new IllegalStateException(String.format("Tool `%s` metadata `%s` must be a list.", descriptor.getName(), MCPShardingSphereMetadataKeys.RELATED_RESOURCE_URIS)));
+        for (Object each : (Collection<?>) value) {
+            String uri = String.valueOf(each);
+            ShardingSpherePreconditions.checkContains(resourceIdentifiers, uri,
+                    () -> new IllegalStateException(String.format("Tool `%s` metadata `%s` references unknown resource `%s`.", descriptor.getName(),
+                            MCPShardingSphereMetadataKeys.RELATED_RESOURCE_URIS, uri)));
+            ShardingSpherePreconditions.checkContains(shardingSphereResourceIdentifiers, uri,
+                    () -> new IllegalStateException(String.format("Tool `%s` metadata `%s` references resource `%s` without ShardingSphere metadata.", descriptor.getName(),
+                            MCPShardingSphereMetadataKeys.RELATED_RESOURCE_URIS, uri)));
+        }
+    }
+    
+    private static void validatePlanningToolRuntimeDescriptors(final Map<String, MCPToolDescriptor> descriptors, final Collection<MCPToolRuntimeDescriptor> runtimeDescriptors) {
+        Map<String, String> workflowKinds = new LinkedHashMap<>(runtimeDescriptors.size(), 1F);
+        for (MCPToolRuntimeDescriptor each : runtimeDescriptors) {
+            if (!"plan".equals(each.getWorkflowRole())) {
+                continue;
+            }
+            MCPToolDescriptor descriptor = descriptors.get(each.getToolName());
+            ShardingSpherePreconditions.checkNotNull(descriptor,
+                    () -> new IllegalStateException(String.format("Planning runtime tool `%s` must reference a registered tool descriptor.", each.getToolName())));
+            Object workflowKind = descriptor.getMeta().get(MCPShardingSphereMetadataKeys.WORKFLOW_KIND);
+            ShardingSpherePreconditions.checkState(null != workflowKind && !workflowKind.toString().isBlank(),
+                    () -> new IllegalStateException(String.format("Planning tool `%s` metadata must declare `%s`.", each.getToolName(), MCPShardingSphereMetadataKeys.WORKFLOW_KIND)));
+            String previousToolName = workflowKinds.putIfAbsent(workflowKind.toString(), each.getToolName());
+            ShardingSpherePreconditions.checkState(null == previousToolName, () -> new IllegalStateException(
+                    String.format("Planning workflow kind `%s` is used by both `%s` and `%s`.", workflowKind, previousToolName, each.getToolName())));
+        }
+    }
+    
     private static void validateExecuteQueryDescriptor(final MCPToolDescriptor descriptor) {
         MCPToolDescriptorValidationUtils.validateRequiredOutputFields(descriptor, List.of("response_mode", "result_kind", "statement_class", "statement_type", "status", "returned_row_count",
                 "applied_max_rows", "applied_timeout_ms", "truncated", MCPPayloadFieldNames.NEXT_ACTIONS));
@@ -227,42 +293,6 @@ public final class MCPToolDescriptorCatalogValidator {
         MCPToolDescriptorValidationUtils.validateRequiredWorkflowPlanMetaFields(descriptor);
     }
     
-    private static void validateRelatedResourceUris(final MCPToolDescriptor descriptor, final Set<String> resourceIdentifiers, final Set<String> shardingSphereResourceIdentifiers) {
-        Object value = descriptor.getMeta().get(MCPShardingSphereMetadataKeys.RELATED_RESOURCE_URIS);
-        if (null == value) {
-            return;
-        }
-        ShardingSpherePreconditions.checkState(value instanceof Collection,
-                () -> new IllegalStateException(String.format("Tool `%s` metadata `%s` must be a list.", descriptor.getName(), MCPShardingSphereMetadataKeys.RELATED_RESOURCE_URIS)));
-        for (Object each : (Collection<?>) value) {
-            String uri = String.valueOf(each);
-            ShardingSpherePreconditions.checkContains(resourceIdentifiers, uri,
-                    () -> new IllegalStateException(String.format("Tool `%s` metadata `%s` references unknown resource `%s`.", descriptor.getName(),
-                            MCPShardingSphereMetadataKeys.RELATED_RESOURCE_URIS, uri)));
-            ShardingSpherePreconditions.checkContains(shardingSphereResourceIdentifiers, uri,
-                    () -> new IllegalStateException(String.format("Tool `%s` metadata `%s` references resource `%s` without ShardingSphere metadata.", descriptor.getName(),
-                            MCPShardingSphereMetadataKeys.RELATED_RESOURCE_URIS, uri)));
-        }
-    }
-    
-    private static void validatePlanningToolRuntimeDescriptors(final Map<String, MCPToolDescriptor> descriptors, final Collection<MCPToolRuntimeDescriptor> runtimeDescriptors) {
-        Map<String, String> workflowKinds = new LinkedHashMap<>(runtimeDescriptors.size(), 1F);
-        for (MCPToolRuntimeDescriptor each : runtimeDescriptors) {
-            if (!"plan".equals(each.getWorkflowRole())) {
-                continue;
-            }
-            MCPToolDescriptor descriptor = descriptors.get(each.getToolName());
-            ShardingSpherePreconditions.checkNotNull(descriptor,
-                    () -> new IllegalStateException(String.format("Planning runtime tool `%s` must reference a registered tool descriptor.", each.getToolName())));
-            Object workflowKind = descriptor.getMeta().get(MCPShardingSphereMetadataKeys.WORKFLOW_KIND);
-            ShardingSpherePreconditions.checkState(null != workflowKind && !workflowKind.toString().isBlank(),
-                    () -> new IllegalStateException(String.format("Planning tool `%s` metadata must declare `%s`.", each.getToolName(), MCPShardingSphereMetadataKeys.WORKFLOW_KIND)));
-            String previousToolName = workflowKinds.putIfAbsent(workflowKind.toString(), each.getToolName());
-            ShardingSpherePreconditions.checkState(null == previousToolName, () -> new IllegalStateException(
-                    String.format("Planning workflow kind `%s` is used by both `%s` and `%s`.", workflowKind, previousToolName, each.getToolName())));
-        }
-    }
-    
     private static void validatePlanningToolAnnotations(final MCPToolDescriptor descriptor) {
         MCPToolAnnotations annotations = descriptor.getAnnotations();
         ShardingSpherePreconditions.checkState(!annotations.isReadOnlyHint(),
@@ -271,36 +301,6 @@ public final class MCPToolDescriptorCatalogValidator {
                 () -> new IllegalStateException(String.format("Planning tool `%s` annotations.destructiveHint must be false.", descriptor.getName())));
         ShardingSpherePreconditions.checkState(!annotations.isIdempotentHint(),
                 () -> new IllegalStateException(String.format("Planning tool `%s` annotations.idempotentHint must be false.", descriptor.getName())));
-    }
-    
-    private static void validateDestructiveToolDescriptor(final MCPToolDescriptor descriptor) {
-        if (!descriptor.getAnnotations().isDestructiveHint()) {
-            return;
-        }
-        Map<?, ?> executionMode = MCPToolDescriptorValidationUtils.findToolInputProperty(descriptor, MCPPayloadFieldNames.EXECUTION_MODE).orElseThrow(
-                () -> new IllegalStateException(String.format("Destructive tool `%s` must declare execution_mode.", descriptor.getName())));
-        ShardingSpherePreconditions.checkState(MCPToolDescriptorValidationUtils.isRequiredToolInput(descriptor, MCPPayloadFieldNames.EXECUTION_MODE),
-                () -> new IllegalStateException(String.format("Destructive tool `%s` execution_mode must be required.", descriptor.getName())));
-        Collection<?> executionModes = executionMode.get("enum") instanceof Collection ? (Collection<?>) executionMode.get("enum") : List.of();
-        ShardingSpherePreconditions.checkContains(executionModes, "preview",
-                () -> new IllegalStateException(String.format("Destructive tool `%s` execution_mode must allow preview.", descriptor.getName())));
-        ShardingSpherePreconditions.checkNotContains(executionModes, "auto-execute",
-                () -> new IllegalStateException(String.format("Destructive tool `%s` execution_mode must not expose auto-execute.", descriptor.getName())));
-    }
-    
-    private static void validateNonDestructiveExecutionMode(final MCPToolDescriptor descriptor) {
-        if (descriptor.getAnnotations().isDestructiveHint()) {
-            return;
-        }
-        Optional<Map<?, ?>> executionMode = MCPToolDescriptorValidationUtils.findToolInputProperty(descriptor, MCPPayloadFieldNames.EXECUTION_MODE);
-        if (executionMode.isEmpty()) {
-            return;
-        }
-        Collection<?> executionModes = executionMode.get().get("enum") instanceof Collection ? (Collection<?>) executionMode.get().get("enum") : List.of();
-        ShardingSpherePreconditions.checkNotContains(executionModes, "preview",
-                () -> new IllegalStateException(String.format("Non-destructive tool `%s` execution_mode must not expose preview.", descriptor.getName())));
-        ShardingSpherePreconditions.checkNotContains(executionModes, "auto-execute",
-                () -> new IllegalStateException(String.format("Non-destructive tool `%s` execution_mode must not expose auto-execute.", descriptor.getName())));
     }
     
 }

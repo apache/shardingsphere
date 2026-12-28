@@ -72,16 +72,16 @@ final class SQLStatementObjectName {
                 identifiers.size() > 1, namespaceTarget);
     }
     
+    private static void addOwnerIdentifiers(final OwnerSegment owner, final Collection<IdentifierValue> identifiers) {
+        owner.getOwner().ifPresent(optional -> addOwnerIdentifiers(optional, identifiers));
+        identifiers.add(owner.getIdentifier());
+    }
+    
     static SQLStatementObjectName fromNamespace(final List<IdentifierValue> identifiers) {
         return from(identifiers, true);
     }
     
     static SQLStatementObjectName fromNamespace(final IdentifierValue identifier) {
         return new SQLStatementObjectName(identifier.getValue(), identifier.getValue(), identifier.getQuoteCharacter(), false, true);
-    }
-    
-    private static void addOwnerIdentifiers(final OwnerSegment owner, final Collection<IdentifierValue> identifiers) {
-        owner.getOwner().ifPresent(optional -> addOwnerIdentifiers(optional, identifiers));
-        identifiers.add(owner.getIdentifier());
     }
 }

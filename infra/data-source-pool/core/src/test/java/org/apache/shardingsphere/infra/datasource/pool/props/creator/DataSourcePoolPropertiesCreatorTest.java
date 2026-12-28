@@ -150,6 +150,14 @@ class DataSourcePoolPropertiesCreatorTest {
                 expectedMaxPoolSize, expectedMinPoolSize, expectedReadOnly, expectedCustomProperties);
     }
     
+    private void assertConnectionConfiguration(final ConnectionConfiguration actual) {
+        assertThat(actual.getDataSourceClassName(), is(MockedDataSource.class.getName()));
+        assertThat(actual.getDriverClassName(), is(MockedDataSource.class.getName()));
+        assertThat(actual.getUrl(), is("jdbc:mock://127.0.0.1/foo_ds"));
+        assertThat(actual.getUsername(), is("root"));
+        assertThat(actual.getPassword(), is("root"));
+    }
+    
     private void assertPoolConfiguration(final PoolConfiguration actual, final Long expectedConnectionTimeoutMilliseconds,
                                          final Long expectedIdleTimeoutMilliseconds, final Long expectedMaxLifetimeMilliseconds,
                                          final Integer expectedMaxPoolSize, final Integer expectedMinPoolSize,
@@ -162,14 +170,6 @@ class DataSourcePoolPropertiesCreatorTest {
         assertThat(actual.getReadOnly(), is(expectedReadOnly));
         assertThat(actual.getCustomProperties(), is(expectedCustomProperties));
         assertNull(actual.getCustomProperties().getProperty("username"));
-    }
-    
-    private void assertConnectionConfiguration(final ConnectionConfiguration actual) {
-        assertThat(actual.getDataSourceClassName(), is(MockedDataSource.class.getName()));
-        assertThat(actual.getDriverClassName(), is(MockedDataSource.class.getName()));
-        assertThat(actual.getUrl(), is("jdbc:mock://127.0.0.1/foo_ds"));
-        assertThat(actual.getUsername(), is("root"));
-        assertThat(actual.getPassword(), is("root"));
     }
     
     private static Stream<Arguments> createWithDataSourceConfigurationArguments() {
@@ -220,16 +220,6 @@ class DataSourcePoolPropertiesCreatorTest {
                         new Properties()));
     }
     
-    private static Map<String, Object> createBaseProperties() {
-        Map<String, Object> result = new LinkedHashMap<>(16, 1F);
-        result.put("dataSourceClassName", MockedDataSource.class.getName());
-        result.put("driverClassName", MockedDataSource.class.getName());
-        result.put("url", "jdbc:mock://127.0.0.1/foo_ds");
-        result.put("username", "root");
-        result.put("password", "root");
-        return result;
-    }
-    
     private static Map<String, Object> createValidProperties() {
         Map<String, Object> result = createBaseProperties();
         result.put("connectionTimeoutMilliseconds", "120000");
@@ -239,6 +229,16 @@ class DataSourcePoolPropertiesCreatorTest {
         result.put("minPoolSize", 10);
         result.put("readOnly", false);
         result.put("jdbcUrlProperties.socketTimeout", "30");
+        return result;
+    }
+    
+    private static Map<String, Object> createBaseProperties() {
+        Map<String, Object> result = new LinkedHashMap<>(16, 1F);
+        result.put("dataSourceClassName", MockedDataSource.class.getName());
+        result.put("driverClassName", MockedDataSource.class.getName());
+        result.put("url", "jdbc:mock://127.0.0.1/foo_ds");
+        result.put("username", "root");
+        result.put("password", "root");
         return result;
     }
     

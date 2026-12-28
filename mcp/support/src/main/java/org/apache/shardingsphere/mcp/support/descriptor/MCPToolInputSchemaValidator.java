@@ -189,15 +189,6 @@ public final class MCPToolInputSchemaValidator {
         }
     }
     
-    private static void validateIntegerRange(final MCPToolDescriptor descriptor, final Map<?, ?> schema, final String path) {
-        Object minimum = schema.get("minimum");
-        Object maximum = schema.get("maximum");
-        ShardingSpherePreconditions.checkState(isSupportedIntegerValue(minimum) && isSupportedIntegerValue(maximum),
-                () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s` minimum and maximum must be integers in the Java int range.", descriptor.getName(), path)));
-        ShardingSpherePreconditions.checkState(toBigInteger(minimum).compareTo(toBigInteger(maximum)) <= 0,
-                () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s` minimum must not exceed maximum.", descriptor.getName(), path)));
-    }
-    
     private static void validateIntegerDefault(final MCPToolDescriptor descriptor, final Map<?, ?> schema, final String path, final boolean hasRange) {
         Object defaultValue = schema.get("default");
         ShardingSpherePreconditions.checkState(isSupportedIntegerValue(defaultValue),
@@ -210,6 +201,15 @@ public final class MCPToolInputSchemaValidator {
         BigInteger maximum = toBigInteger(schema.get("maximum"));
         ShardingSpherePreconditions.checkState(actual.compareTo(minimum) >= 0 && actual.compareTo(maximum) <= 0,
                 () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s.default` must be within the declared range.", descriptor.getName(), path)));
+    }
+    
+    private static void validateIntegerRange(final MCPToolDescriptor descriptor, final Map<?, ?> schema, final String path) {
+        Object minimum = schema.get("minimum");
+        Object maximum = schema.get("maximum");
+        ShardingSpherePreconditions.checkState(isSupportedIntegerValue(minimum) && isSupportedIntegerValue(maximum),
+                () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s` minimum and maximum must be integers in the Java int range.", descriptor.getName(), path)));
+        ShardingSpherePreconditions.checkState(toBigInteger(minimum).compareTo(toBigInteger(maximum)) <= 0,
+                () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s` minimum must not exceed maximum.", descriptor.getName(), path)));
     }
     
     private static void validateAnnotations(final MCPToolDescriptor descriptor, final Map<?, ?> schema, final String path) {

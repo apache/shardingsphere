@@ -75,6 +75,15 @@ class SPIMatchedCheckIT {
         }
     }
     
+    private Map<Path, Collection<String>> parseSPIImplNames(final Collection<Path> spiDefinePaths) throws IOException {
+        Map<Path, Collection<String>> result = new LinkedHashMap<>();
+        for (Path each : spiDefinePaths) {
+            Collection<String> spiImplNames = Files.readAllLines(each).stream().filter(lineText -> !lineText.startsWith("#") && !lineText.trim().isEmpty()).collect(Collectors.toList());
+            result.put(each, spiImplNames);
+        }
+        return result;
+    }
+    
     private Collection<Path> listSPIDefinePaths(final Path servicesPath) throws IOException {
         try (Stream<Path> pathStream = Files.list(servicesPath)) {
             return pathStream.filter(each -> SPI_PACKAGE_PREFIXES.stream().anyMatch(getSPIName(each)::startsWith)).collect(Collectors.toList());
@@ -83,15 +92,6 @@ class SPIMatchedCheckIT {
     
     private String getSPIName(final Path spiDefinePath) {
         return spiDefinePath.getFileName().toString();
-    }
-    
-    private Map<Path, Collection<String>> parseSPIImplNames(final Collection<Path> spiDefinePaths) throws IOException {
-        Map<Path, Collection<String>> result = new LinkedHashMap<>();
-        for (Path each : spiDefinePaths) {
-            Collection<String> spiImplNames = Files.readAllLines(each).stream().filter(lineText -> !lineText.startsWith("#") && !lineText.trim().isEmpty()).collect(Collectors.toList());
-            result.put(each, spiImplNames);
-        }
-        return result;
     }
     
     private int assertImplementations(final Path spiDefinePath, final Collection<String> implementations) throws ReflectiveOperationException {

@@ -81,19 +81,6 @@ public final class ModelClauseAssert {
         }
     }
     
-    private static void assertModelColumns(final SQLCaseAssertContext assertContext, final List<ModelColumnSegment> actual, final List<ExpectedColumn> expected, final String columnType) {
-        if (expected.isEmpty()) {
-            return;
-        }
-        assertNotNull(actual, assertContext.getText("Actual model " + columnType + " columns should exist."));
-        List<ColumnSegment> actualColumns = new LinkedList<>();
-        for (ModelColumnSegment each : actual) {
-            actualColumns.addAll(ColumnExtractor.extract(each.getExpression()));
-        }
-        assertThat(assertContext.getText("Actual model " + columnType + " columns assertion error: "), actualColumns.size(), is(expected.size()));
-        assertCellAssignmentColumns(assertContext, actualColumns, expected);
-    }
-    
     private static void assertSubquerySegments(final SQLCaseAssertContext assertContext, final List<SubquerySegment> actual, final List<SelectStatementTestCase> expected) {
         int count = 0;
         for (SubquerySegment each : actual) {
@@ -108,6 +95,19 @@ public final class ModelClauseAssert {
             OrderByItemAssert.assertIs(assertContext, each.getOrderByItems(), expected.get(count), "Order by");
             count++;
         }
+    }
+    
+    private static void assertModelColumns(final SQLCaseAssertContext assertContext, final List<ModelColumnSegment> actual, final List<ExpectedColumn> expected, final String columnType) {
+        if (expected.isEmpty()) {
+            return;
+        }
+        assertNotNull(actual, assertContext.getText("Actual model " + columnType + " columns should exist."));
+        List<ColumnSegment> actualColumns = new LinkedList<>();
+        for (ModelColumnSegment each : actual) {
+            actualColumns.addAll(ColumnExtractor.extract(each.getExpression()));
+        }
+        assertThat(assertContext.getText("Actual model " + columnType + " columns assertion error: "), actualColumns.size(), is(expected.size()));
+        assertCellAssignmentColumns(assertContext, actualColumns, expected);
     }
     
     private static void assertCellAssignmentColumns(final SQLCaseAssertContext assertContext, final List<ColumnSegment> actual, final List<ExpectedColumn> expected) {

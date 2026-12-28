@@ -92,11 +92,6 @@ class SQLStatementCompilerIT {
                 EnumerableConvention.INSTANCE);
     }
     
-    private Collection<SqlOperatorTable> getOperatorTables() {
-        SqlOperatorTable operatorTable = SqlLibraryOperatorTableFactory.INSTANCE.getOperatorTable(Arrays.asList(SqlLibrary.STANDARD, SqlLibrary.MYSQL));
-        return Arrays.asList(new MySQLOperatorTable(), operatorTable);
-    }
-    
     private ShardingSphereTable createOrderFederationTableMetaData() {
         ShardingSphereColumn orderIdColumn = new ShardingSphereColumn("order_id", Types.VARCHAR, true, false, false, true, false, false);
         ShardingSphereColumn userIdColumn = new ShardingSphereColumn("user_id", Types.VARCHAR, false, false, false, true, false, false);
@@ -167,14 +162,6 @@ class SQLStatementCompilerIT {
                 Collections.emptyList(), Collections.emptyList());
     }
     
-    private ShardingSphereTable createTProductDetailMetaData() {
-        ShardingSphereColumn detailIdColumn = new ShardingSphereColumn("detail_id", Types.INTEGER, true, false, false, true, false, false);
-        ShardingSphereColumn productIdColumn = new ShardingSphereColumn("product_id", Types.INTEGER, false, false, false, true, false, false);
-        ShardingSphereColumn descriptionColumn = new ShardingSphereColumn("description", Types.VARCHAR, false, false, false, true, false, false);
-        ShardingSphereColumn creationDateColumn = new ShardingSphereColumn("creation_date", Types.DATE, false, false, false, true, false, false);
-        return new ShardingSphereTable("t_product_detail", Arrays.asList(detailIdColumn, productIdColumn, descriptionColumn, creationDateColumn), Collections.emptyList(), Collections.emptyList());
-    }
-    
     private ShardingSphereTable createTProductMetaData() {
         ShardingSphereColumn productIdColumn = new ShardingSphereColumn("product_id", Types.INTEGER, true, false, false, true, false, false);
         ShardingSphereColumn productNameColumn = new ShardingSphereColumn("product_name", Types.VARCHAR, false, false, false, true, false, false);
@@ -184,6 +171,14 @@ class SQLStatementCompilerIT {
         ShardingSphereColumn creationDateColumn = new ShardingSphereColumn("creation_date", Types.DATE, false, false, false, true, false, false);
         return new ShardingSphereTable("t_product", Arrays.asList(productIdColumn, productNameColumn, categoryIdColumn, priceColumn, statusColumn, creationDateColumn),
                 Collections.emptyList(), Collections.emptyList());
+    }
+    
+    private ShardingSphereTable createTProductDetailMetaData() {
+        ShardingSphereColumn detailIdColumn = new ShardingSphereColumn("detail_id", Types.INTEGER, true, false, false, true, false, false);
+        ShardingSphereColumn productIdColumn = new ShardingSphereColumn("product_id", Types.INTEGER, false, false, false, true, false, false);
+        ShardingSphereColumn descriptionColumn = new ShardingSphereColumn("description", Types.VARCHAR, false, false, false, true, false, false);
+        ShardingSphereColumn creationDateColumn = new ShardingSphereColumn("creation_date", Types.DATE, false, false, false, true, false, false);
+        return new ShardingSphereTable("t_product_detail", Arrays.asList(detailIdColumn, productIdColumn, descriptionColumn, creationDateColumn), Collections.emptyList(), Collections.emptyList());
     }
     
     private ShardingSphereTable createMultiTypesFirstTableMetaData() {
@@ -240,6 +235,11 @@ class SQLStatementCompilerIT {
                 realColumn, doubleColumn, numericColumn, decimalColumn, charColumn, varcharColumn, longVarcharColumn, dateColumn, timeColumn, timeStampColumn, binaryColumn,
                 varBinaryColumn, longVarbinaryColumn),
                 Collections.emptyList(), Collections.emptyList());
+    }
+    
+    private Collection<SqlOperatorTable> getOperatorTables() {
+        SqlOperatorTable operatorTable = SqlLibraryOperatorTableFactory.INSTANCE.getOperatorTable(Arrays.asList(SqlLibrary.STANDARD, SqlLibrary.MYSQL));
+        return Arrays.asList(new MySQLOperatorTable(), operatorTable);
     }
     
     @Test

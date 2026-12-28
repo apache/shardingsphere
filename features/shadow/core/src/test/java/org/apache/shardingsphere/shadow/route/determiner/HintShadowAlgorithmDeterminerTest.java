@@ -53,6 +53,10 @@ class HintShadowAlgorithmDeterminerTest {
         return result;
     }
     
+    private ShadowCondition createShadowCondition() {
+        return new ShadowCondition("t_order", ShadowOperationType.INSERT);
+    }
+    
     private ShadowRuleConfiguration createShadowRuleConfiguration() {
         ShadowRuleConfiguration result = new ShadowRuleConfiguration();
         result.setDataSources(createDataSources());
@@ -66,9 +70,5 @@ class HintShadowAlgorithmDeterminerTest {
         result.add(new ShadowDataSourceConfiguration("shadow-data-source-0", "ds", "ds_shadow"));
         result.add(new ShadowDataSourceConfiguration("shadow-data-source-1", "ds1", "ds1_shadow"));
         return result;
-    }
-    
-    private ShadowCondition createShadowCondition() {
-        return new ShadowCondition("t_order", ShadowOperationType.INSERT);
     }
 }

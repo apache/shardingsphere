@@ -71,6 +71,14 @@ class ShardingRuleCheckerTest {
         assertTrue(checker.isValidBindingTableConfiguration(shardingRule.getShardingTables(), checkedConfig));
     }
     
+    private ShardingTableRuleConfiguration createTableRuleConfigurationWithInlineAlgorithm(final String tableName, final String actualDataNodes,
+                                                                                           final String databaseAlgorithmName, final String tableAlgorithmName) {
+        ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration(tableName, actualDataNodes);
+        result.setDatabaseShardingStrategy(new StandardShardingStrategyConfiguration("user_id", databaseAlgorithmName));
+        result.setTableShardingStrategy(new StandardShardingStrategyConfiguration("order_id", tableAlgorithmName));
+        return result;
+    }
+    
     @Test
     void assertIsValidBindingTableConfigurationWithSameDatabaseShardingStrategy() {
         ShardingRuleConfiguration shardingRuleConfig = new ShardingRuleConfiguration();
@@ -139,14 +147,6 @@ class ShardingRuleCheckerTest {
         shardingRuleConfig.getBindingTableGroups().add(new ShardingTableReferenceRuleConfiguration("foo_group_1", "t_order,t_order_item"));
         shardingRuleConfig.getBindingTableGroups().add(new ShardingTableReferenceRuleConfiguration("foo_group_2", "t_product,t_product_detail"));
         assertDoesNotThrow(() -> new ShardingRule(shardingRuleConfig, createDataSources(), mock(ComputeNodeInstanceContext.class, RETURNS_DEEP_STUBS), Collections.emptyList()));
-    }
-    
-    private ShardingTableRuleConfiguration createTableRuleConfigurationWithInlineAlgorithm(final String tableName, final String actualDataNodes,
-                                                                                           final String databaseAlgorithmName, final String tableAlgorithmName) {
-        ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration(tableName, actualDataNodes);
-        result.setDatabaseShardingStrategy(new StandardShardingStrategyConfiguration("user_id", databaseAlgorithmName));
-        result.setTableShardingStrategy(new StandardShardingStrategyConfiguration("order_id", tableAlgorithmName));
-        return result;
     }
     
     private ShardingTableRuleConfiguration createTableRuleConfiguration(final String tableName, final String actualDataNodes) {

@@ -130,48 +130,6 @@ public final class EncryptProjectionTokenGenerator {
         return result;
     }
     
-    private Map<Integer, SelectStatementContext> getSubqueryContexts(final SQLStatementContext sqlStatementContext) {
-        if (sqlStatementContext instanceof SelectStatementContext) {
-            return ((SelectStatementContext) sqlStatementContext).getSubqueryContexts();
-        }
-        return Collections.emptyMap();
-    }
-    
-    private void checkBinaryOperationEncryptor(final BinaryOperationExpression binaryExpression) {
-        SubqueryNestedInBinaryOperationEncryptorChecker.checkIsSame(binaryExpression.getLeft(), binaryExpression.getRight(), rule, "binary operation with subquery");
-    }
-    
-    private void checkInExpressionEncryptor(final InExpression inExpression) {
-        SubqueryNestedInBinaryOperationEncryptorChecker.checkIsSame(inExpression.getLeft(), inExpression.getRight(), rule, "IN expression with subquery");
-    }
-    
-    private void generateExpressionSQLTokens(final ExpressionSegment expressionSegment, final Map<Integer, SelectStatementContext> subqueryContexts,
-                                             final Collection<Integer> processedSubqueryIndexes, final Collection<SQLToken> sqlTokens) {
-        Integer subqueryStartIndex = getSubqueryStartIndex(expressionSegment);
-        if (null != subqueryStartIndex && processedSubqueryIndexes.add(subqueryStartIndex)) {
-            SelectStatementContext subqueryContext = subqueryContexts.get(subqueryStartIndex);
-            if (null != subqueryContext) {
-                sqlTokens.addAll(generateSQLTokens(subqueryContext));
-            }
-        }
-    }
-    
-    private Integer getSubqueryStartIndex(final ExpressionSegment expressionSegment) {
-        if (expressionSegment instanceof SubqueryExpressionSegment) {
-            return ((SubqueryExpressionSegment) expressionSegment).getSubquery().getStartIndex();
-        }
-        if (expressionSegment instanceof SubquerySegment) {
-            return expressionSegment.getStartIndex();
-        }
-        if (expressionSegment instanceof QuantifySubqueryExpression) {
-            return ((QuantifySubqueryExpression) expressionSegment).getSubquery().getStartIndex();
-        }
-        if (expressionSegment instanceof ExistsSubqueryExpression) {
-            return ((ExistsSubqueryExpression) expressionSegment).getSubquery().getStartIndex();
-        }
-        return null;
-    }
-    
     private Collection<SQLToken> generateSelectSQLTokens(final SelectStatementContext selectStatementContext) {
         Collection<SQLToken> result = new LinkedList<>();
         for (ProjectionSegment each : selectStatementContext.getSqlStatement().getProjections().getProjections()) {
@@ -225,20 +183,6 @@ public final class EncryptProjectionTokenGenerator {
         return new SubstitutableColumnNameToken(startIndex, segment.getStopIndex(), projections, databaseType, selectStatementContext.getSqlStatement().getProjections().isTableShorthand());
     }
     
-    private int getStartIndex(final ColumnProjectionSegment columnSegment) {
-        if (columnSegment.getColumn().getLeftParentheses().isPresent()) {
-            return columnSegment.getColumn().getLeftParentheses().get().getStartIndex();
-        }
-        return columnSegment.getColumn().getOwner().isPresent() ? columnSegment.getColumn().getOwner().get().getStartIndex() : columnSegment.getColumn().getStartIndex();
-    }
-    
-    private int getStopIndex(final ColumnProjectionSegment columnSegment) {
-        if (columnSegment.getAliasSegment().isPresent()) {
-            return columnSegment.getAliasSegment().get().getStopIndex();
-        }
-        return columnSegment.getColumn().getRightParentheses().isPresent() ? columnSegment.getColumn().getRightParentheses().get().getStopIndex() : columnSegment.getColumn().getStopIndex();
-    }
-    
     private ColumnProjection buildColumnProjection(final ColumnProjectionSegment segment) {
         IdentifierValue owner = segment.getColumn().getOwner().map(OwnerSegment::getIdentifier).orElse(null);
         return new ColumnProjection(owner, segment.getColumn().getIdentifier(), segment.getAliasName().isPresent() ? segment.getAlias().orElse(null) : null, databaseType,
@@ -272,6 +216,62 @@ public final class EncryptProjectionTokenGenerator {
         IdentifierValue cipherColumnAlias = columnProjection.getAlias().orElse(columnProjection.getName());
         return new ColumnProjection(columnProjection.getOwner().orElse(null), cipherColumnName, cipherColumnAlias,
                 databaseType, columnProjection.getLeftParentheses().orElse(null), columnProjection.getRightParentheses().orElse(null));
+    }
+    
+    private int getStartIndex(final ColumnProjectionSegment columnSegment) {
+        if (columnSegment.getColumn().getLeftParentheses().isPresent()) {
+            return columnSegment.getColumn().getLeftParentheses().get().getStartIndex();
+        }
+        return columnSegment.getColumn().getOwner().isPresent() ? columnSegment.getColumn().getOwner().get().getStartIndex() : columnSegment.getColumn().getStartIndex();
+    }
+    
+    private int getStopIndex(final ColumnProjectionSegment columnSegment) {
+        if (columnSegment.getAliasSegment().isPresent()) {
+            return columnSegment.getAliasSegment().get().getStopIndex();
+        }
+        return columnSegment.getColumn().getRightParentheses().isPresent() ? columnSegment.getColumn().getRightParentheses().get().getStopIndex() : columnSegment.getColumn().getStopIndex();
+    }
+    
+    private Map<Integer, SelectStatementContext> getSubqueryContexts(final SQLStatementContext sqlStatementContext) {
+        if (sqlStatementContext instanceof SelectStatementContext) {
+            return ((SelectStatementContext) sqlStatementContext).getSubqueryContexts();
+        }
+        return Collections.emptyMap();
+    }
+    
+    private void checkBinaryOperationEncryptor(final BinaryOperationExpression binaryExpression) {
+        SubqueryNestedInBinaryOperationEncryptorChecker.checkIsSame(binaryExpression.getLeft(), binaryExpression.getRight(), rule, "binary operation with subquery");
+    }
+    
+    private void generateExpressionSQLTokens(final ExpressionSegment expressionSegment, final Map<Integer, SelectStatementContext> subqueryContexts,
+                                             final Collection<Integer> processedSubqueryIndexes, final Collection<SQLToken> sqlTokens) {
+        Integer subqueryStartIndex = getSubqueryStartIndex(expressionSegment);
+        if (null != subqueryStartIndex && processedSubqueryIndexes.add(subqueryStartIndex)) {
+            SelectStatementContext subqueryContext = subqueryContexts.get(subqueryStartIndex);
+            if (null != subqueryContext) {
+                sqlTokens.addAll(generateSQLTokens(subqueryContext));
+            }
+        }
+    }
+    
+    private Integer getSubqueryStartIndex(final ExpressionSegment expressionSegment) {
+        if (expressionSegment instanceof SubqueryExpressionSegment) {
+            return ((SubqueryExpressionSegment) expressionSegment).getSubquery().getStartIndex();
+        }
+        if (expressionSegment instanceof SubquerySegment) {
+            return expressionSegment.getStartIndex();
+        }
+        if (expressionSegment instanceof QuantifySubqueryExpression) {
+            return ((QuantifySubqueryExpression) expressionSegment).getSubquery().getStartIndex();
+        }
+        if (expressionSegment instanceof ExistsSubqueryExpression) {
+            return ((ExistsSubqueryExpression) expressionSegment).getSubquery().getStartIndex();
+        }
+        return null;
+    }
+    
+    private void checkInExpressionEncryptor(final InExpression inExpression) {
+        SubqueryNestedInBinaryOperationEncryptorChecker.checkIsSame(inExpression.getLeft(), inExpression.getRight(), rule, "IN expression with subquery");
     }
     
     private ColumnProjection generateViewDefinitionProjection(final EncryptColumn encryptColumn, final ColumnProjection columnProjection) {

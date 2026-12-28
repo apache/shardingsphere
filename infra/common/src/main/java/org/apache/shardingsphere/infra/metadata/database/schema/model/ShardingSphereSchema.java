@@ -297,6 +297,13 @@ public final class ShardingSphereSchema {
         viewIndex.rebuild(createViewMap(views));
     }
     
+    private IdentifierIndex<ShardingSphereTable> createLogicalTableIndex(final DatabaseIdentifierContext context) {
+        if (!context.isHeterogeneousTableLookupEnabled()) {
+            return null;
+        }
+        return new IdentifierIndex<>(context, IdentifierScope.LOGICAL_TABLE);
+    }
+    
     /**
      * Judge whether contains index.
      *
@@ -367,12 +374,5 @@ public final class ShardingSphereSchema {
     
     private Map<String, ShardingSphereView> createViewMap(final Collection<ShardingSphereView> views) {
         return views.stream().collect(Collectors.toMap(ShardingSphereView::getName, each -> each, (oldValue, currentValue) -> currentValue, () -> new LinkedHashMap<>(views.size(), 1F)));
-    }
-    
-    private IdentifierIndex<ShardingSphereTable> createLogicalTableIndex(final DatabaseIdentifierContext context) {
-        if (!context.isHeterogeneousTableLookupEnabled()) {
-            return null;
-        }
-        return new IdentifierIndex<>(context, IdentifierScope.LOGICAL_TABLE);
     }
 }

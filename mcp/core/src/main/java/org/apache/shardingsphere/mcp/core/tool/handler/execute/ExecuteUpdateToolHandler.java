@@ -84,6 +84,26 @@ public final class ExecuteUpdateToolHandler implements MCPToolHandler<MCPFeature
                 SQLExecutionToolHandlerSupport.createExecutionRequest(requestContext.getSessionIdentity().getSessionId(), toolArgs, sql, CoreToolNames.EXECUTE_UPDATE)));
     }
     
+    private String resolveExecutionMode(final MCPToolArguments toolArgs) {
+        String result = toolArgs.getStringArgument(MCPPayloadFieldNames.EXECUTION_MODE);
+        if (result.isEmpty()) {
+            throw new MCPExecutionModeRequiredException(CoreToolNames.EXECUTE_UPDATE, EXECUTION_MODES, createPreviewSuggestedArguments(toolArgs));
+        }
+        if (EXECUTION_MODE_EXECUTE.equals(result) || EXECUTION_MODE_PREVIEW.equals(result)) {
+            return result;
+        }
+        throw new MCPInvalidExecutionModeException(CoreToolNames.EXECUTE_UPDATE, EXECUTION_MODES, createPreviewSuggestedArguments(toolArgs));
+    }
+    
+    private Map<String, Object> createPreviewSuggestedArguments(final MCPToolArguments toolArgs) {
+        Map<String, Object> result = new LinkedHashMap<>(4, 1F);
+        SQLExecutionToolHandlerSupport.putIfNotEmpty(result, "database", toolArgs.getStringArgument("database"));
+        SQLExecutionToolHandlerSupport.putIfNotEmpty(result, "schema", toolArgs.getStringArgument("schema"));
+        SQLExecutionToolHandlerSupport.putIfNotEmpty(result, "sql", toolArgs.getStringArgument("sql"));
+        result.put(MCPPayloadFieldNames.EXECUTION_MODE, EXECUTION_MODE_PREVIEW);
+        return result;
+    }
+    
     private ClassificationResult checkUpdateStatement(final MCPFeatureRequestContext requestContext, final MCPToolArguments toolArgs, final String sql) {
         ClassificationResult classificationResult = SQLExecutionToolHandlerSupport.analyze(requestContext, toolArgs, sql);
         if (SQLExecutionToolHandlerSupport.isQueryStatement(classificationResult)) {
@@ -99,17 +119,6 @@ public final class ExecuteUpdateToolHandler implements MCPToolHandler<MCPFeature
         SQLExecutionToolHandlerSupport.putIfNotEmpty(result, "schema", toolArgs.getStringArgument("schema"));
         result.put("sql", classificationResult.getNormalizedSql());
         return result;
-    }
-    
-    private String resolveExecutionMode(final MCPToolArguments toolArgs) {
-        String result = toolArgs.getStringArgument(MCPPayloadFieldNames.EXECUTION_MODE);
-        if (result.isEmpty()) {
-            throw new MCPExecutionModeRequiredException(CoreToolNames.EXECUTE_UPDATE, EXECUTION_MODES, createPreviewSuggestedArguments(toolArgs));
-        }
-        if (EXECUTION_MODE_EXECUTE.equals(result) || EXECUTION_MODE_PREVIEW.equals(result)) {
-            return result;
-        }
-        throw new MCPInvalidExecutionModeException(CoreToolNames.EXECUTE_UPDATE, EXECUTION_MODES, createPreviewSuggestedArguments(toolArgs));
     }
     
     private MCPSuccessPayload createPreviewResponse(final MCPToolArguments toolArgs, final ClassificationResult classificationResult) {
@@ -167,15 +176,6 @@ public final class ExecuteUpdateToolHandler implements MCPToolHandler<MCPFeature
         args.put("sql", classificationResult.getNormalizedSql());
         args.put(MCPPayloadFieldNames.EXECUTION_MODE, EXECUTION_MODE_EXECUTE);
         return args;
-    }
-    
-    private Map<String, Object> createPreviewSuggestedArguments(final MCPToolArguments toolArgs) {
-        Map<String, Object> result = new LinkedHashMap<>(4, 1F);
-        SQLExecutionToolHandlerSupport.putIfNotEmpty(result, "database", toolArgs.getStringArgument("database"));
-        SQLExecutionToolHandlerSupport.putIfNotEmpty(result, "schema", toolArgs.getStringArgument("schema"));
-        SQLExecutionToolHandlerSupport.putIfNotEmpty(result, "sql", toolArgs.getStringArgument("sql"));
-        result.put(MCPPayloadFieldNames.EXECUTION_MODE, EXECUTION_MODE_PREVIEW);
-        return result;
     }
     
     private Map<String, Object> createArgumentProvenance(final Map<String, Object> suggestedArgs) {

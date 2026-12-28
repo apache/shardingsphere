@@ -213,35 +213,6 @@ public final class PostgreSQLColumnPropertiesAppender {
         }
     }
     
-    private void handleLengthPrecision(final Long elemoid, final Map<String, Object> column, final String fullType) {
-        switch (PostgreSQLDDLColumnType.valueOf(elemoid)) {
-            case NUMERIC:
-                setColumnPrecision(column, fullType);
-                break;
-            case DATE, VARCHAR:
-                setColumnLength(column, fullType);
-                break;
-            default:
-                break;
-        }
-    }
-    
-    private void setColumnPrecision(final Map<String, Object> column, final String fullType) {
-        Matcher matcher = LENGTH_PRECISION_PATTERN.matcher(fullType);
-        if (matcher.find()) {
-            column.put("attlen", matcher.group(1));
-            column.put("attprecision", matcher.group(2));
-        }
-    }
-    
-    private static void setColumnLength(final Map<String, Object> column, final String fullType) {
-        Matcher matcher = LENGTH_PATTERN.matcher(fullType);
-        if (matcher.find()) {
-            column.put("attlen", matcher.group(1));
-            column.put("attprecision", null);
-        }
-    }
-    
     private String getFullDataType(final Map<String, Object> column) {
         String namespace = (String) column.get("typnspname");
         String typeName = (String) column.get("typname");
@@ -278,25 +249,6 @@ public final class PostgreSQLColumnPropertiesAppender {
         return typname;
     }
     
-    private String getFullTypeValue(final String name, final String schema, final String length, final String array) {
-        if ("char".equals(name) && "pg_catalog".equals(schema)) {
-            return "\"char\"" + array;
-        }
-        if ("time with time zone".equals(name)) {
-            return "time" + length + " with time zone" + array;
-        }
-        if ("time without time zone".equals(name)) {
-            return "time" + length + " without time zone" + array;
-        }
-        if ("timestamp with time zone".equals(name)) {
-            return "timestamp" + length + " with time zone" + array;
-        }
-        if ("timestamp without time zone".equals(name)) {
-            return "timestamp" + length + " without time zone" + array;
-        }
-        return name + length + array;
-    }
-    
     private String checkTypmod(final Integer typmod, final String name) {
         String result = "(";
         if ("numeric".equals(name)) {
@@ -320,6 +272,54 @@ public final class PostgreSQLColumnPropertiesAppender {
             result += ")";
         }
         return result;
+    }
+    
+    private String getFullTypeValue(final String name, final String schema, final String length, final String array) {
+        if ("char".equals(name) && "pg_catalog".equals(schema)) {
+            return "\"char\"" + array;
+        }
+        if ("time with time zone".equals(name)) {
+            return "time" + length + " with time zone" + array;
+        }
+        if ("time without time zone".equals(name)) {
+            return "time" + length + " without time zone" + array;
+        }
+        if ("timestamp with time zone".equals(name)) {
+            return "timestamp" + length + " with time zone" + array;
+        }
+        if ("timestamp without time zone".equals(name)) {
+            return "timestamp" + length + " without time zone" + array;
+        }
+        return name + length + array;
+    }
+    
+    private void handleLengthPrecision(final Long elemoid, final Map<String, Object> column, final String fullType) {
+        switch (PostgreSQLDDLColumnType.valueOf(elemoid)) {
+            case NUMERIC:
+                setColumnPrecision(column, fullType);
+                break;
+            case DATE, VARCHAR:
+                setColumnLength(column, fullType);
+                break;
+            default:
+                break;
+        }
+    }
+    
+    private void setColumnPrecision(final Map<String, Object> column, final String fullType) {
+        Matcher matcher = LENGTH_PRECISION_PATTERN.matcher(fullType);
+        if (matcher.find()) {
+            column.put("attlen", matcher.group(1));
+            column.put("attprecision", matcher.group(2));
+        }
+    }
+    
+    private static void setColumnLength(final Map<String, Object> column, final String fullType) {
+        Matcher matcher = LENGTH_PATTERN.matcher(fullType);
+        if (matcher.find()) {
+            column.put("attlen", matcher.group(1));
+            column.put("attprecision", null);
+        }
     }
     
     private void formatColumnVariables(final Map<String, Object> column) throws SQLException {

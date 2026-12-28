@@ -83,11 +83,6 @@ public final class PostgreSQLIdentifierUtils {
         return decodeUnicodeEscapes(identifier.substring(UNICODE_QUOTE_PREFIX.length(), endQuoteIndex), getUnicodeEscapeCharacter(identifier.substring(endQuoteIndex + 1)));
     }
     
-    private static char getUnicodeEscapeCharacter(final String uescapeClause) {
-        Matcher matcher = UESCAPE_CLAUSE_PATTERN.matcher(uescapeClause);
-        return matcher.matches() ? matcher.group(1).charAt(0) : DEFAULT_UNICODE_ESCAPE_CHARACTER;
-    }
-    
     private static String decodeUnicodeEscapes(final String content, final char escapeCharacter) {
         StringBuilder result = new StringBuilder(content.length());
         int index = 0;
@@ -108,6 +103,11 @@ public final class PostgreSQLIdentifierUtils {
     
     private static boolean isEscapedEscapeCharacter(final String content, final int escapeIndex, final char escapeCharacter) {
         return escapeIndex + 1 < content.length() && escapeCharacter == content.charAt(escapeIndex + 1);
+    }
+    
+    private static char getUnicodeEscapeCharacter(final String uescapeClause) {
+        Matcher matcher = UESCAPE_CLAUSE_PATTERN.matcher(uescapeClause);
+        return matcher.matches() ? matcher.group(1).charAt(0) : DEFAULT_UNICODE_ESCAPE_CHARACTER;
     }
     
     private static int appendCodePoint(final StringBuilder builder, final String content, final int escapeIndex) {

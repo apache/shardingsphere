@@ -65,15 +65,15 @@ class WorkflowPlanIdCompletionHandlerTest {
         assertThat(actualCandidates.get(1).getRankingReason(), is("recent-plan-first-for-plan_id"));
     }
     
-    private MCPCompletionRequest createRequestContext() {
-        return new MCPCompletionRequest(new MCPCompletionTargetDescriptor("prompt", "recover_workflow", List.of("plan_id"), 50, Map.of()), "plan_id", Map.of());
-    }
-    
     private WorkflowContextSnapshot createSnapshot(final String planId, final String status) {
         WorkflowContextSnapshot result = new WorkflowContextSnapshot();
         result.setPlanId(planId);
         result.setWorkflowKind(WorkflowKind.valueOf("encrypt.rule"));
         result.setStatus(status);
         return result;
+    }
+    
+    private MCPCompletionRequest createRequestContext() {
+        return new MCPCompletionRequest(new MCPCompletionTargetDescriptor("prompt", "recover_workflow", List.of("plan_id"), 50, Map.of()), "plan_id", Map.of());
     }
 }

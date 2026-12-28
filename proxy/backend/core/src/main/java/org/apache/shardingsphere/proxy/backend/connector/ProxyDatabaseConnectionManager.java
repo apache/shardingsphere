@@ -124,6 +124,38 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
         return databaseName.toLowerCase() + "." + dataSourceName;
     }
     
+    private List<Connection> createNewConnections(final String databaseName, final String dataSourceName, final int connectionSize, final ConnectionMode connectionMode) throws SQLException {
+        List<Connection> result = ProxyContext.getInstance().getBackendDataSource()
+                .getConnections(databaseName.toLowerCase(), dataSourceName, connectionSize, connectionMode, this::replayTransactionOptions);
+        setSessionVariablesIfNecessary(result);
+        if (connectionSession.getConnectionContext().getTransactionContext().isTransactionStarted()) {
+            for (Connection each : result) {
+                processConnectionPostProcessors(each);
+            }
+        }
+        return result;
+    }
+    
+    @SuppressWarnings("MagicConstant")
+    private void replayTransactionOptions(final Connection connection) throws SQLException {
+        if (connectionSession.isReadOnly()) {
+            connection.setReadOnly(true);
+        }
+        if (connectionSession.getIsolationLevel().isPresent()) {
+            connection.setTransactionIsolation(TransactionUtils.getTransactionIsolationLevel(connectionSession.getIsolationLevel().get()));
+        }
+    }
+    
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private void executeTransactionHooksAfterCreateConnections(final List<Connection> connections) throws SQLException {
+        if (connectionSession.getTransactionStatus().isInTransaction()) {
+            DatabaseType databaseType = ProxyContext.getInstance().getContextManager().getDatabaseType();
+            for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
+                entry.getValue().afterCreateConnections(entry.getKey(), databaseType, connections, connectionSession.getConnectionContext().getTransactionContext());
+            }
+        }
+    }
+    
     private void replaySessionVariablesIfNecessary(final List<Connection> connections) throws SQLException {
         if (pendingReplayConnections.isEmpty()) {
             return;
@@ -147,28 +179,6 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
         } finally {
             pendingReplayConnections.removeAll(replayConnections);
         }
-    }
-    
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private void executeTransactionHooksAfterCreateConnections(final List<Connection> connections) throws SQLException {
-        if (connectionSession.getTransactionStatus().isInTransaction()) {
-            DatabaseType databaseType = ProxyContext.getInstance().getContextManager().getDatabaseType();
-            for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
-                entry.getValue().afterCreateConnections(entry.getKey(), databaseType, connections, connectionSession.getConnectionContext().getTransactionContext());
-            }
-        }
-    }
-    
-    private List<Connection> createNewConnections(final String databaseName, final String dataSourceName, final int connectionSize, final ConnectionMode connectionMode) throws SQLException {
-        List<Connection> result = ProxyContext.getInstance().getBackendDataSource()
-                .getConnections(databaseName.toLowerCase(), dataSourceName, connectionSize, connectionMode, this::replayTransactionOptions);
-        setSessionVariablesIfNecessary(result);
-        if (connectionSession.getConnectionContext().getTransactionContext().isTransactionStarted()) {
-            for (Connection each : result) {
-                processConnectionPostProcessors(each);
-            }
-        }
-        return result;
     }
     
     private void setSessionVariablesIfNecessary(final List<Connection> connections) throws SQLException {
@@ -225,16 +235,6 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
     private void processConnectionPostProcessors(final Connection target) throws SQLException {
         for (ConnectionPostProcessor each : connectionPostProcessors) {
             each.process(target);
-        }
-    }
-    
-    @SuppressWarnings("MagicConstant")
-    private void replayTransactionOptions(final Connection connection) throws SQLException {
-        if (connectionSession.isReadOnly()) {
-            connection.setReadOnly(true);
-        }
-        if (connectionSession.getIsolationLevel().isPresent()) {
-            connection.setTransactionIsolation(TransactionUtils.getTransactionIsolationLevel(connectionSession.getIsolationLevel().get()));
         }
     }
     
@@ -421,16 +421,6 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
         return result;
     }
     
-    private boolean isClosed(final Connection connection) {
-        try {
-            if (connection.isClosed()) {
-                return true;
-            }
-        } catch (final SQLException ignored) {
-        }
-        return false;
-    }
-    
     private void resetSessionVariablesIfNecessary(final Collection<Connection> values, final Collection<SQLException> exceptions) {
         if (connectionSession.getRequiredSessionVariableRecorder().isEmpty() || values.isEmpty()) {
             return;
@@ -451,5 +441,15 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
             }
         }
         connectionSession.getRequiredSessionVariableRecorder().removeVariablesWithDefaultValue();
+    }
+    
+    private boolean isClosed(final Connection connection) {
+        try {
+            if (connection.isClosed()) {
+                return true;
+            }
+        } catch (final SQLException ignored) {
+        }
+        return false;
     }
 }

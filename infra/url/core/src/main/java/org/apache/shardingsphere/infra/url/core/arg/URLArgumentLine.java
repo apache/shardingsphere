@@ -71,13 +71,6 @@ public final class URLArgumentLine {
         return rightTrim(result);
     }
     
-    private String rightTrim(final StringBuffer buffer) {
-        while (buffer.length() > 0 && Character.isWhitespace(buffer.charAt(buffer.length() - 1))) {
-            buffer.deleteCharAt(buffer.length() - 1);
-        }
-        return buffer.toString();
-    }
-    
     private String getArgumentValue(final String argName, final URLArgumentPlaceholderType type) {
         if (URLArgumentPlaceholderType.ENVIRONMENT == type) {
             return System.getenv(argName);
@@ -86,5 +79,12 @@ public final class URLArgumentLine {
             return System.getProperty(argName);
         }
         return null;
+    }
+    
+    private String rightTrim(final StringBuffer buffer) {
+        while (buffer.length() > 0 && Character.isWhitespace(buffer.charAt(buffer.length() - 1))) {
+            buffer.deleteCharAt(buffer.length() - 1);
+        }
+        return buffer.toString();
     }
 }

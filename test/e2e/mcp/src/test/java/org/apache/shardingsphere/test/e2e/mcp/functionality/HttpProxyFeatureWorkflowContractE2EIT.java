@@ -128,6 +128,16 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
         }
     }
     
+    private void assertStorageUnitsExposeWorkflowTopology(final MCPInteractionClient interactionClient) throws IOException, InterruptedException {
+        List<Map<String, Object>> actualStorageUnits = getPayloadItems(interactionClient.readResource(
+                String.format("shardingsphere://databases/%s/storage-units", getLogicalDatabaseName())));
+        assertThat(actualStorageUnits.stream().map(each -> String.valueOf(each.get("name"))).toList(), hasItems("ds_0", "ds_1", "ds_shadow"));
+        List<Map<String, Object>> actualStorageUnitDetail = getPayloadItems(interactionClient.readResource(
+                String.format("shardingsphere://databases/%s/storage-units/ds_0", getLogicalDatabaseName())));
+        assertThat(actualStorageUnitDetail.size(), is(1));
+        assertThat(String.valueOf(actualStorageUnitDetail.getFirst().get("name")), is("ds_0"));
+    }
+    
     @Test
     void assertReadwriteSplittingLifecycleInClusterMode() throws IOException, InterruptedException {
         useClusterRuntimeFixture();
@@ -149,6 +159,11 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
             assertFalse(getPayloadItems(interactionClient.readResource(String.format(READWRITE_SPLITTING_RULES_RESOURCE_URI, getLogicalDatabaseName())))
                     .stream().anyMatch(each -> "readwrite_ds".equalsIgnoreCase(String.valueOf(each.get("name")))));
         }
+    }
+    
+    private Map<String, Object> createReadwriteSplittingRuleArguments(final String operationType, final String loadBalancerType) {
+        return Map.of("database", getLogicalDatabaseName(), "operation_type", operationType, "rule", "readwrite_ds", "write_storage_unit", "ds_0",
+                "read_storage_units", "ds_1", "transactional_read_query_strategy", "DYNAMIC", "load_balancer_type", loadBalancerType);
     }
     
     @Test
@@ -299,11 +314,6 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
                 "algorithm_properties", Map.of("algorithm-expression", tableName));
     }
     
-    private Map<String, Object> createReadwriteSplittingRuleArguments(final String operationType, final String loadBalancerType) {
-        return Map.of("database", getLogicalDatabaseName(), "operation_type", operationType, "rule", "readwrite_ds", "write_storage_unit", "ds_0",
-                "read_storage_units", "ds_1", "transactional_read_query_strategy", "DYNAMIC", "load_balancer_type", loadBalancerType);
-    }
-    
     private Map<String, Object> createReadwriteSplittingStatusArguments(final String targetStatus) {
         return Map.of("database", getLogicalDatabaseName(), "rule", "readwrite_ds", "storage_unit", "ds_1", "target_status", targetStatus);
     }
@@ -312,16 +322,6 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
         Map<String, Object> actual = findItemByField(getPayloadItems(interactionClient.readResource(String.format(
                 READWRITE_SPLITTING_RULE_STATUS_RESOURCE_URI, getLogicalDatabaseName(), "readwrite_ds"))), "storage_unit", "ds_1");
         assertThat(String.valueOf(actual.get("status")).toUpperCase(Locale.ENGLISH), is(expectedStatus));
-    }
-    
-    private void assertStorageUnitsExposeWorkflowTopology(final MCPInteractionClient interactionClient) throws IOException, InterruptedException {
-        List<Map<String, Object>> actualStorageUnits = getPayloadItems(interactionClient.readResource(
-                String.format("shardingsphere://databases/%s/storage-units", getLogicalDatabaseName())));
-        assertThat(actualStorageUnits.stream().map(each -> String.valueOf(each.get("name"))).toList(), hasItems("ds_0", "ds_1", "ds_shadow"));
-        List<Map<String, Object>> actualStorageUnitDetail = getPayloadItems(interactionClient.readResource(
-                String.format("shardingsphere://databases/%s/storage-units/ds_0", getLogicalDatabaseName())));
-        assertThat(actualStorageUnitDetail.size(), is(1));
-        assertThat(String.valueOf(actualStorageUnitDetail.getFirst().get("name")), is("ds_0"));
     }
     
     private void planApplyAndValidateWorkflow(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> arguments) throws IOException, InterruptedException {

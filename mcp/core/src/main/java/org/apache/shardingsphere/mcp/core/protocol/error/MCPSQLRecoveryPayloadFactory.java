@@ -57,6 +57,10 @@ final class MCPSQLRecoveryPayloadFactory {
         return result;
     }
     
+    private static String createSQLToolMismatchCategory(final SQLToolMismatchException cause) {
+        return CoreToolNames.EXECUTE_UPDATE.equals(cause.getTargetTool()) ? "unsafe_sql_attempted" : "read_only_sql_sent_to_update_tool";
+    }
+    
     static Map<String, Object> createExplainSQLSyntaxRecovery(final ExplainSQLSyntaxException cause) {
         Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery("invalid_explain_sql",
                 "Regenerate explain_sql for the same sql using database-native EXPLAIN syntax, then retry database_gateway_execute_explain_query. Do not use EXPLAIN ANALYZE.");
@@ -159,6 +163,10 @@ final class MCPSQLRecoveryPayloadFactory {
         }
     }
     
+    private static Map<String, Object> createResourceHint(final String uri, final String resourceKind, final String reason) {
+        return MCPResourceHintUtils.create(uri, resourceKind, "read_first", reason, MCPPayloadFieldNames.RESOURCES_TO_READ);
+    }
+    
     private static Map<String, Object> createMetadataSearchArguments(final String statementType) {
         return statementType.startsWith("SHOW STORAGE") || statementType.startsWith("SHOW RULES USED STORAGE UNIT")
                 ? Map.of("object_types", List.of("storage_unit"))
@@ -178,10 +186,6 @@ final class MCPSQLRecoveryPayloadFactory {
                 readResource,
                 MCPNextActionUtils.dependsOn(MCPNextActionUtils.callTool(CoreToolNames.SEARCH_METADATA,
                         "Search metadata with an explicit database, schema, query, or object_types scope instead of executing metadata SQL.", suggestedArgs), 1));
-    }
-    
-    private static Map<String, Object> createResourceHint(final String uri, final String resourceKind, final String reason) {
-        return MCPResourceHintUtils.create(uri, resourceKind, "read_first", reason, MCPPayloadFieldNames.RESOURCES_TO_READ);
     }
     
     static Map<String, Object> createMultipleStatementsRecovery() {
@@ -207,10 +211,6 @@ final class MCPSQLRecoveryPayloadFactory {
         result.put(MCPPayloadFieldNames.NEXT_ACTIONS, List.of(MCPNextActionUtils.askUser(
                 "Ask for a safer supported operation instead of executing the banned SQL.", List.of("safe_sql_or_metadata_request"))));
         return result;
-    }
-    
-    private static String createSQLToolMismatchCategory(final SQLToolMismatchException cause) {
-        return CoreToolNames.EXECUTE_UPDATE.equals(cause.getTargetTool()) ? "unsafe_sql_attempted" : "read_only_sql_sent_to_update_tool";
     }
     
     private static String createSQLToolMismatchActionReason(final SQLToolMismatchException cause) {

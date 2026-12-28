@@ -158,21 +158,6 @@ public final class CalciteSQLFederationExecutor implements SQLFederationExecutor
         }
     }
     
-    private String splitErrorMessage(final Exception ex) {
-        return null == ex.getMessage() ? "" : ex.getMessage().substring(0, Math.min(ex.getMessage().length(), MAX_ERROR_MESSAGE_LENGTH));
-    }
-    
-    private void closeResources(final SQLFederationContext federationContext) {
-        try {
-            processEngine.completeSQLExecution(federationContext.getProcessId());
-            close();
-            // CHECKSTYLE:OFF
-        } catch (final Exception ex) {
-            // CHECKSTYLE:ON
-            log.warn("Failed to close SQL federation engine resources: {}", ex.getMessage());
-        }
-    }
-    
     private void logSQL(final QueryContext queryContext, final ConfigurationProperties props) {
         if (!props.<Boolean>getValue(ConfigurationPropertyKey.SQL_SHOW)) {
             return;
@@ -181,12 +166,6 @@ public final class CalciteSQLFederationExecutor implements SQLFederationExecutor
             log.info("SQL Federation Logic SQL: {} ::: {} ::: {}", queryContext.getSql(), currentDatabaseName, currentSchemaName);
         } else {
             log.info("SQL Federation Logic SQL: {} ::: {} ::: {} ::: {}", queryContext.getSql(), queryContext.getParameters(), currentDatabaseName, currentSchemaName);
-        }
-    }
-    
-    private void logExecutionPlan(final SQLFederationExecutionPlan executionPlan, final ConfigurationProperties props) {
-        if (props.<Boolean>getValue(ConfigurationPropertyKey.SQL_SHOW)) {
-            log.info("SQL Federation Execution Plan: {}", EXECUTION_PLAN_ID_PATTERN.matcher(RelOptUtil.toString(executionPlan.getPhysicalPlan(), SqlExplainLevel.ALL_ATTRIBUTES)).replaceAll(""));
         }
     }
     
@@ -221,6 +200,27 @@ public final class CalciteSQLFederationExecutor implements SQLFederationExecutor
             result.getTableMetaDataVersions().put(Joiner.on(".").join(Arrays.asList(originalDatabase.getValue(), originalSchema.getValue(), table.getName())), 0);
         }
         return result;
+    }
+    
+    private void logExecutionPlan(final SQLFederationExecutionPlan executionPlan, final ConfigurationProperties props) {
+        if (props.<Boolean>getValue(ConfigurationPropertyKey.SQL_SHOW)) {
+            log.info("SQL Federation Execution Plan: {}", EXECUTION_PLAN_ID_PATTERN.matcher(RelOptUtil.toString(executionPlan.getPhysicalPlan(), SqlExplainLevel.ALL_ATTRIBUTES)).replaceAll(""));
+        }
+    }
+    
+    private String splitErrorMessage(final Exception ex) {
+        return null == ex.getMessage() ? "" : ex.getMessage().substring(0, Math.min(ex.getMessage().length(), MAX_ERROR_MESSAGE_LENGTH));
+    }
+    
+    private void closeResources(final SQLFederationContext federationContext) {
+        try {
+            processEngine.completeSQLExecution(federationContext.getProcessId());
+            close();
+            // CHECKSTYLE:OFF
+        } catch (final Exception ex) {
+            // CHECKSTYLE:ON
+            log.warn("Failed to close SQL federation engine resources: {}", ex.getMessage());
+        }
     }
     
     @Override

@@ -78,6 +78,26 @@ class ShowTableMetaDataExecutorTest {
         assertThat(row.getCell(5), is("{\"name\":\"primary\",\"columns\":[],\"unique\":false}"));
     }
     
+    private ShardingSphereDatabase mockDatabase() {
+        ShardingSphereDatabase result = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
+        when(result.getName()).thenReturn("foo_db");
+        ShardingSphereSchema defaultSchema = new ShardingSphereSchema("foo_schema", mock(DatabaseType.class), createTables(), Collections.emptyList());
+        when(result.findDefaultSchema()).thenReturn(Optional.of(defaultSchema));
+        return result;
+    }
+    
+    private Collection<ShardingSphereTable> createTables() {
+        Collection<ShardingSphereColumn> columns = Collections.singletonList(new ShardingSphereColumn("order_id", 0, false, false, false, true, false, false));
+        Collection<ShardingSphereIndex> indexes = Collections.singletonList(new ShardingSphereIndex("primary", Collections.emptyList(), false));
+        return Collections.singleton(new ShardingSphereTable("t_order", columns, indexes, Collections.emptyList()));
+    }
+    
+    private Collection<ShardingSphereTable> createTables(final String tableName) {
+        Collection<ShardingSphereColumn> columns = Collections.singletonList(new ShardingSphereColumn("order_id", 0, false, false, false, true, false, false));
+        Collection<ShardingSphereIndex> indexes = Collections.singletonList(new ShardingSphereIndex("primary", Collections.emptyList(), false));
+        return Collections.singleton(new ShardingSphereTable(tableName, columns, indexes, Collections.emptyList()));
+    }
+    
     @Test
     void assertExecuteWithPostgreSQLQuotedUpperCaseTable() {
         ShowTableMetaDataExecutor executor = new ShowTableMetaDataExecutor();
@@ -110,26 +130,6 @@ class ShowTableMetaDataExecutorTest {
         ShowTableMetaDataExecutor executor = new ShowTableMetaDataExecutor();
         executor.setDatabase(database);
         assertTrue(executor.getRows(createSqlStatement(), mock(ContextManager.class)).isEmpty());
-    }
-    
-    private ShardingSphereDatabase mockDatabase() {
-        ShardingSphereDatabase result = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        when(result.getName()).thenReturn("foo_db");
-        ShardingSphereSchema defaultSchema = new ShardingSphereSchema("foo_schema", mock(DatabaseType.class), createTables(), Collections.emptyList());
-        when(result.findDefaultSchema()).thenReturn(Optional.of(defaultSchema));
-        return result;
-    }
-    
-    private Collection<ShardingSphereTable> createTables() {
-        Collection<ShardingSphereColumn> columns = Collections.singletonList(new ShardingSphereColumn("order_id", 0, false, false, false, true, false, false));
-        Collection<ShardingSphereIndex> indexes = Collections.singletonList(new ShardingSphereIndex("primary", Collections.emptyList(), false));
-        return Collections.singleton(new ShardingSphereTable("t_order", columns, indexes, Collections.emptyList()));
-    }
-    
-    private Collection<ShardingSphereTable> createTables(final String tableName) {
-        Collection<ShardingSphereColumn> columns = Collections.singletonList(new ShardingSphereColumn("order_id", 0, false, false, false, true, false, false));
-        Collection<ShardingSphereIndex> indexes = Collections.singletonList(new ShardingSphereIndex("primary", Collections.emptyList(), false));
-        return Collections.singleton(new ShardingSphereTable(tableName, columns, indexes, Collections.emptyList()));
     }
     
     private ShardingSphereDatabase createDatabase(final String databaseName, final String databaseType, final String schemaName, final String tableName) {

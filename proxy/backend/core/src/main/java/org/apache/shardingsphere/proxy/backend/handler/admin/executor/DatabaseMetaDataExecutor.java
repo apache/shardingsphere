@@ -80,18 +80,6 @@ public class DatabaseMetaDataExecutor implements DatabaseAdminQueryExecutor {
         mergedResult = createMergedResult();
     }
     
-    protected Collection<ShardingSphereDatabase> getDatabases(final ConnectionSession connectionSession, final ShardingSphereMetaData metaData) {
-        AuthorityChecker authorityChecker = new AuthorityChecker(metaData.getGlobalRuleMetaData().getSingleRule(AuthorityRule.class), connectionSession.getConnectionContext().getGrantee());
-        String databaseName = connectionSession.getCurrentDatabaseName();
-        ShardingSphereDatabase database = metaData.getDatabase(databaseName);
-        if (null != database && authorityChecker.isAuthorized(database.getName()) && database.containsDataSource()) {
-            return Collections.singleton(database);
-        }
-        Collection<ShardingSphereDatabase> databases = metaData.getAllDatabases().stream()
-                .filter(each -> authorityChecker.isAuthorized(each.getName())).filter(ShardingSphereDatabase::containsDataSource).collect(Collectors.toList());
-        return databases.isEmpty() ? Collections.emptyList() : Collections.singleton(databases.iterator().next());
-    }
-    
     private void loadMetaData(final ShardingSphereDatabase database) throws SQLException {
         ResourceMetaData resourceMetaData = database.getResourceMetaData();
         Optional<StorageUnit> storageUnit = resourceMetaData.getStorageUnits().values().stream().findFirst();
@@ -132,6 +120,18 @@ public class DatabaseMetaDataExecutor implements DatabaseAdminQueryExecutor {
         if (!rowMap.isEmpty()) {
             rows.add(rowMap);
         }
+    }
+    
+    protected Collection<ShardingSphereDatabase> getDatabases(final ConnectionSession connectionSession, final ShardingSphereMetaData metaData) {
+        AuthorityChecker authorityChecker = new AuthorityChecker(metaData.getGlobalRuleMetaData().getSingleRule(AuthorityRule.class), connectionSession.getConnectionContext().getGrantee());
+        String databaseName = connectionSession.getCurrentDatabaseName();
+        ShardingSphereDatabase database = metaData.getDatabase(databaseName);
+        if (null != database && authorityChecker.isAuthorized(database.getName()) && database.containsDataSource()) {
+            return Collections.singleton(database);
+        }
+        Collection<ShardingSphereDatabase> databases = metaData.getAllDatabases().stream()
+                .filter(each -> authorityChecker.isAuthorized(each.getName())).filter(ShardingSphereDatabase::containsDataSource).collect(Collectors.toList());
+        return databases.isEmpty() ? Collections.emptyList() : Collections.singleton(databases.iterator().next());
     }
     
     protected void preProcess(final ShardingSphereDatabase database, final Map<String, Object> rows, final Map<String, String> alias) throws SQLException {

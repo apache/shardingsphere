@@ -87,15 +87,6 @@ class AcidTableTest {
         testShardingService.cleanEnvironment();
     }
     
-    private void initEnvironment() throws SQLException {
-        testShardingService.getOrderRepository().createAcidTableInHiveServer2();
-        testShardingService.getOrderItemRepository().createAcidTableInHiveServer2();
-        testShardingService.getAddressRepository().createAcidTableInHiveServer2();
-        testShardingService.getOrderRepository().truncateTable();
-        testShardingService.getOrderItemRepository().truncateTable();
-        testShardingService.getAddressRepository().truncateTable();
-    }
-    
     private DataSource createDataSource() throws SQLException {
         Awaitility.await().atMost(Duration.ofMinutes(1L)).ignoreExceptions().until(() -> {
             DriverManager.getConnection(jdbcUrlPrefix).close();
@@ -133,5 +124,14 @@ class AcidTableTest {
         } catch (final SQLException ex) {
             throw new RuntimeException(ex);
         }
+    }
+    
+    private void initEnvironment() throws SQLException {
+        testShardingService.getOrderRepository().createAcidTableInHiveServer2();
+        testShardingService.getOrderItemRepository().createAcidTableInHiveServer2();
+        testShardingService.getAddressRepository().createAcidTableInHiveServer2();
+        testShardingService.getOrderRepository().truncateTable();
+        testShardingService.getOrderItemRepository().truncateTable();
+        testShardingService.getAddressRepository().truncateTable();
     }
 }

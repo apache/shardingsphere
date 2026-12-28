@@ -522,18 +522,18 @@ public abstract class HiveStatementVisitor extends HiveStatementBaseVisitor<ASTN
         return visitRemainSimpleExpr(ctx);
     }
     
-    private String getUnaryOperator(final SimpleExprContext ctx) {
-        if (null != ctx.PLUS_()) {
-            return ctx.PLUS_().getText();
-        }
-        return null == ctx.MINUS_() ? ctx.TILDE_().getText() : ctx.MINUS_().getText();
-    }
-    
     private FunctionSegment createSubscriptExpression(final SimpleExprContext ctx) {
         FunctionSegment result = new FunctionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), "[]", getOriginalText(ctx));
         result.getParameters().add((ExpressionSegment) visit(ctx.simpleExpr(0)));
         result.getParameters().add((ExpressionSegment) visit(ctx.expr(0)));
         return result;
+    }
+    
+    private String getUnaryOperator(final SimpleExprContext ctx) {
+        if (null != ctx.PLUS_()) {
+            return ctx.PLUS_().getText();
+        }
+        return null == ctx.MINUS_() ? ctx.TILDE_().getText() : ctx.MINUS_().getText();
     }
     
     private ASTNode visitRemainSimpleExpr(final SimpleExprContext ctx) {

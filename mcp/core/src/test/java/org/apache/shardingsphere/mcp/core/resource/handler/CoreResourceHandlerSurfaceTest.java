@@ -102,6 +102,11 @@ class CoreResourceHandlerSurfaceTest {
         }
     }
     
+    private <T extends MCPRequestContext> MCPSuccessPayload handle(final MCPResourceHandler<T> handler,
+                                                                   final MCPFeatureRuntimeRequestContext requestContext, final MCPResourceURIVariables uriVariables) {
+        return handler.handle(handler.getContextType().cast(requestContext), uriVariables);
+    }
+    
     @Test
     void assertHandleWithoutIndexMetadata() {
         try (RequestContextFixture requestContextFixture = ResourceTestDataFactory.createRequestContextFixture(runtimeContext, ResourceTestDataFactory.createDatabaseMetadata())) {
@@ -148,11 +153,6 @@ class CoreResourceHandlerSurfaceTest {
     
     private MCPResourceURIVariables parseUriVariables(final String uriTemplate, final String resourceUri) {
         return new MCPUriTemplate(uriTemplate).parse(resourceUri).orElseThrow();
-    }
-    
-    private <T extends MCPRequestContext> MCPSuccessPayload handle(final MCPResourceHandler<T> handler,
-                                                                   final MCPFeatureRuntimeRequestContext requestContext, final MCPResourceURIVariables uriVariables) {
-        return handler.handle(handler.getContextType().cast(requestContext), uriVariables);
     }
     
     private void assertMetadataResponse(final HandlerCase handlerCase, final MCPSuccessPayload actual, final Map<String, Object> actualPayload) {
@@ -212,6 +212,11 @@ class CoreResourceHandlerSurfaceTest {
         return result;
     }
     
+    @SuppressWarnings("unchecked")
+    private List<Object> getMetadataItems(final Map<String, Object> payload) {
+        return (List<Object>) payload.get("items");
+    }
+    
     private String extractMetadataName(final Map<?, ?> metadata) {
         for (String each : List.of("sequence", "index", "column", "view", "table", "schema", "database")) {
             if (metadata.containsKey(each)) {
@@ -225,11 +230,6 @@ class CoreResourceHandlerSurfaceTest {
             return String.valueOf(metadata.get("table_name"));
         }
         return metadata.containsKey("storage_unit_name") ? String.valueOf(metadata.get("storage_unit_name")) : "";
-    }
-    
-    @SuppressWarnings("unchecked")
-    private List<Object> getMetadataItems(final Map<String, Object> payload) {
-        return (List<Object>) payload.get("items");
     }
     
     private static Stream<HandlerCase> handlerCases() {

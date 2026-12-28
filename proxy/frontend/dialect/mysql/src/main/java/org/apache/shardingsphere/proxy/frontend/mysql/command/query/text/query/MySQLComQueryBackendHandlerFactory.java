@@ -102,6 +102,16 @@ final class MySQLComQueryBackendHandlerFactory {
         return false;
     }
     
+    private static boolean areMultiStatements(final ConnectionSession connectionSession, final SQLStatement sqlStatement, final String sql) {
+        return isMultiStatementsEnabled(connectionSession)
+                && isSuitableMultiStatementsSQLStatement(sqlStatement) && MultiSQLSplitter.hasSameTypeMultiStatements(sqlStatement, MultiSQLSplitter.split(sql));
+    }
+    
+    private static boolean isMultiStatementsEnabled(final ConnectionSession connectionSession) {
+        return connectionSession.getAttributeMap().hasAttr(MySQLConstants.OPTION_MULTI_STATEMENTS_ATTRIBUTE_KEY)
+                && MySQLComSetOptionPacket.MYSQL_OPTION_MULTI_STATEMENTS_ON == connectionSession.getAttributeMap().attr(MySQLConstants.OPTION_MULTI_STATEMENTS_ATTRIBUTE_KEY).get();
+    }
+    
     private static ProxyBackendHandler createSingleStatementHandler(final DatabaseType databaseType, final String sql, final SQLStatement sqlStatement,
                                                                     final List<Object> binaryLiteralValues, final MySQLComQueryPacket packet,
                                                                     final ConnectionSession connectionSession) throws SQLException {
@@ -115,16 +125,6 @@ final class MySQLComQueryBackendHandlerFactory {
         }
         QueryContext queryContext = new QueryContext(sqlStatementContext, sql, binaryLiteralValues, packet.getHintValueContext(), connectionSession.getConnectionContext(), metaData, true);
         return ProxyBackendHandlerFactory.newInstance(databaseType, queryContext, connectionSession, true);
-    }
-    
-    private static boolean areMultiStatements(final ConnectionSession connectionSession, final SQLStatement sqlStatement, final String sql) {
-        return isMultiStatementsEnabled(connectionSession)
-                && isSuitableMultiStatementsSQLStatement(sqlStatement) && MultiSQLSplitter.hasSameTypeMultiStatements(sqlStatement, MultiSQLSplitter.split(sql));
-    }
-    
-    private static boolean isMultiStatementsEnabled(final ConnectionSession connectionSession) {
-        return connectionSession.getAttributeMap().hasAttr(MySQLConstants.OPTION_MULTI_STATEMENTS_ATTRIBUTE_KEY)
-                && MySQLComSetOptionPacket.MYSQL_OPTION_MULTI_STATEMENTS_ON == connectionSession.getAttributeMap().attr(MySQLConstants.OPTION_MULTI_STATEMENTS_ATTRIBUTE_KEY).get();
     }
     
     private static boolean isSuitableMultiStatementsSQLStatement(final SQLStatement sqlStatement) {

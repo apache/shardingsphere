@@ -360,6 +360,14 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
         return result;
     }
     
+    private WorkflowRequest createWorkflowRequest() {
+        WorkflowRequest result = new WorkflowRequest();
+        result.setDatabase("logic_db");
+        result.setSchema("public");
+        result.setTable("orders");
+        return result;
+    }
+    
     private MCPSuccessPayload createEncryptPlanResponse() {
         WorkflowContextSnapshot snapshot = createEncryptSnapshot();
         Map<String, Object> payload = WorkflowPlanPayloadBuilder.buildWithArtifacts(snapshot, snapshot.getRequest());
@@ -376,14 +384,6 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
         WorkflowContextSnapshot result = createWorkflowContextSnapshot(EncryptFeatureDefinition.WORKFLOW_KIND, request);
         result.getPropertyRequirements().add(new AlgorithmPropertyRequirement("primary", "aes-key-value", true, true, "key", ""));
         result.getRuleArtifacts().add(new RuleArtifact("create", "CREATE ENCRYPT RULE orders (PROPERTIES('aes-key-value'='123456'))"));
-        return result;
-    }
-    
-    private WorkflowRequest createWorkflowRequest() {
-        WorkflowRequest result = new WorkflowRequest();
-        result.setDatabase("logic_db");
-        result.setSchema("public");
-        result.setTable("orders");
         return result;
     }
     

@@ -111,19 +111,6 @@ public final class MigrationJobExecutorCallback implements DistributedPipelineJo
         return new MigrationTaskConfiguration(incrementalDumperContext.getCommonContext().getDataSourceName(), createTableConfigs, incrementalDumperContext, importerConfig);
     }
     
-    private TableAndSchemaNameMapper getTargetTableAndSchemaNameMapper(final MigrationJobConfiguration jobConfig, final IdentifierCasePolicy targetSchemaIdentifierPolicy,
-                                                                       final IdentifierCasePolicy targetTableIdentifierPolicy) {
-        if (null == jobConfig.getTargetTableSchemaMap()) {
-            return new TableAndSchemaNameMapper(Collections.emptyMap());
-        }
-        Map<String, String> targetTableSchemaMap = new LinkedHashMap<>(jobConfig.getTargetTableSchemaMap().size(), 1F);
-        for (Entry<String, String> entry : jobConfig.getTargetTableSchemaMap().entrySet()) {
-            String schemaName = null == entry.getValue() ? null : IdentifierNormalizeEngine.normalize(targetSchemaIdentifierPolicy, entry.getValue());
-            targetTableSchemaMap.put(IdentifierNormalizeEngine.normalize(targetTableIdentifierPolicy, entry.getKey()), schemaName);
-        }
-        return new TableAndSchemaNameMapper(targetTableSchemaMap);
-    }
-    
     @SuppressWarnings({"rawtypes", "unchecked"})
     private Map<ShardingSphereIdentifier, Collection<String>> getTableAndRequiredColumnsMap(final MigrationJobConfiguration jobConfig) {
         Map<ShardingSphereIdentifier, Collection<String>> result = new HashMap<>();
@@ -163,6 +150,19 @@ public final class MigrationJobExecutorCallback implements DistributedPipelineJo
         int retryTimes = jobConfig.getRetryTimes();
         int concurrency = jobConfig.getConcurrency();
         return new ImporterConfiguration(jobConfig.getTarget(), tableAndRequiredColumnsMap, mapper, batchSize, writeRateLimitAlgorithm, retryTimes, concurrency);
+    }
+    
+    private TableAndSchemaNameMapper getTargetTableAndSchemaNameMapper(final MigrationJobConfiguration jobConfig, final IdentifierCasePolicy targetSchemaIdentifierPolicy,
+                                                                       final IdentifierCasePolicy targetTableIdentifierPolicy) {
+        if (null == jobConfig.getTargetTableSchemaMap()) {
+            return new TableAndSchemaNameMapper(Collections.emptyMap());
+        }
+        Map<String, String> targetTableSchemaMap = new LinkedHashMap<>(jobConfig.getTargetTableSchemaMap().size(), 1F);
+        for (Entry<String, String> entry : jobConfig.getTargetTableSchemaMap().entrySet()) {
+            String schemaName = null == entry.getValue() ? null : IdentifierNormalizeEngine.normalize(targetSchemaIdentifierPolicy, entry.getValue());
+            targetTableSchemaMap.put(IdentifierNormalizeEngine.normalize(targetTableIdentifierPolicy, entry.getKey()), schemaName);
+        }
+        return new TableAndSchemaNameMapper(targetTableSchemaMap);
     }
     
     @Override

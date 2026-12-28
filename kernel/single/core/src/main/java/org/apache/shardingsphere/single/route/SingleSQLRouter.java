@@ -61,6 +61,15 @@ public final class SingleSQLRouter implements EntranceSQLRouter<SingleRule>, Dec
         return new SingleRouteEngine(singleTables, sqlStatementContext.getSqlStatement(), queryContext.getHintValueContext()).route(routeContext, rule, database);
     }
     
+    private RouteContext createSingleDataSourceRouteContext(final SingleRule rule, final ShardingSphereDatabase database, final QueryContext queryContext) {
+        String logicDataSource = rule.getDataSourceNames().iterator().next();
+        String actualDataSource = database.getResourceMetaData().getStorageUnits().keySet().iterator().next();
+        RouteContext result = new RouteContext();
+        Collection<String> tableNames = queryContext.getSqlStatementContext().getTablesContext().getTableNames();
+        result.getRouteUnits().add(new RouteUnit(new RouteMapper(logicDataSource, actualDataSource), createTableMappers(tableNames)));
+        return result;
+    }
+    
     private boolean isAllowedToRouteWithSingleLogicalDataSource(final ShardingSphereDatabase database, final SingleRule rule) {
         return 1 == rule.getDataSourceNames().size() && isOnlySingleDataNodeRuleAttribute(database);
     }
@@ -79,15 +88,6 @@ public final class SingleSQLRouter implements EntranceSQLRouter<SingleRule>, Dec
             return;
         }
         new SingleRouteEngine(singleTables, sqlStatementContext.getSqlStatement(), queryContext.getHintValueContext()).route(routeContext, rule, database);
-    }
-    
-    private RouteContext createSingleDataSourceRouteContext(final SingleRule rule, final ShardingSphereDatabase database, final QueryContext queryContext) {
-        String logicDataSource = rule.getDataSourceNames().iterator().next();
-        String actualDataSource = database.getResourceMetaData().getStorageUnits().keySet().iterator().next();
-        RouteContext result = new RouteContext();
-        Collection<String> tableNames = queryContext.getSqlStatementContext().getTablesContext().getTableNames();
-        result.getRouteUnits().add(new RouteUnit(new RouteMapper(logicDataSource, actualDataSource), createTableMappers(tableNames)));
-        return result;
     }
     
     private RouteContext createSingleLogicalDataSourceRouteContext(final SingleRule rule, final QueryContext queryContext) {

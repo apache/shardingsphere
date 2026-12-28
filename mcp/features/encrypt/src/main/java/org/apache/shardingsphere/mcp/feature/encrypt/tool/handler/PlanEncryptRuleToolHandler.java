@@ -64,35 +64,6 @@ public final class PlanEncryptRuleToolHandler implements MCPToolHandler<MCPFeatu
         return new MCPMapPayload(buildPlanResponse(snapshot));
     }
     
-    private Map<String, Object> buildPlanResponse(final WorkflowContextSnapshot snapshot) {
-        WorkflowRequest request = snapshot.getRequest();
-        Map<String, Object> result = WorkflowPlanPayloadBuilder.buildWithArtifacts(snapshot, request);
-        result.put("masked_property_preview", createMaskedPropertyPreview(snapshot, request));
-        return result;
-    }
-    
-    private Map<String, Object> createMaskedPropertyPreview(final WorkflowContextSnapshot snapshot, final WorkflowRequest request) {
-        List<AlgorithmPropertyRequirement> requirements = createPropertyRequirements(snapshot, request);
-        Map<String, Object> result = new LinkedHashMap<>(4, 1F);
-        putMaskedProperties(result, requirements, request, EncryptFeatureDefinition.ALGORITHM_ROLE_PRIMARY);
-        putMaskedProperties(result, requirements, request, EncryptFeatureDefinition.ALGORITHM_ROLE_ASSISTED_QUERY);
-        putMaskedProperties(result, requirements, request, EncryptFeatureDefinition.ALGORITHM_ROLE_LIKE_QUERY);
-        return result;
-    }
-    
-    private void putMaskedProperties(final Map<String, Object> target, final List<AlgorithmPropertyRequirement> requirements, final WorkflowRequest request, final String role) {
-        List<AlgorithmPropertyRequirement> roleRequirements = requirements.stream().filter(each -> role.equals(each.getAlgorithmRole())).toList();
-        target.put(role, WorkflowArtifactMaskUtils.maskPropertyMap(request.getAlgorithmProperties(role), roleRequirements, request, role));
-    }
-    
-    private List<AlgorithmPropertyRequirement> createPropertyRequirements(final WorkflowContextSnapshot snapshot, final WorkflowRequest request) {
-        if (snapshot.getPropertyRequirements().isEmpty() && request instanceof EncryptWorkflowRequest encryptRequest) {
-            return propertyTemplateService.findRequirements(encryptRequest.getAlgorithmType(), encryptRequest.getOptions().getAssistedQueryAlgorithmType(),
-                    encryptRequest.getOptions().getLikeQueryAlgorithmType());
-        }
-        return snapshot.getPropertyRequirements();
-    }
-    
     private void bindFeatureArguments(final EncryptWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArgs) {
         request.setAlgorithmType(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.ALGORITHM_TYPE));
         request.getOptions().setAssistedQueryAlgorithmType(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.ASSISTED_QUERY_ALGORITHM_TYPE));
@@ -112,6 +83,35 @@ public final class PlanEncryptRuleToolHandler implements MCPToolHandler<MCPFeatu
         request.getOptions().getLikeQueryAlgorithmProperties().putAll(workflowPlanningArgs.getAlgorithmPropertyMapArgument(WorkflowFieldNames.LIKE_QUERY_ALGORITHM_PROPERTIES,
                 EncryptFeatureDefinition.ALGORITHM_ROLE_LIKE_QUERY));
         request.getOptions().getLikeQueryAlgorithmSecretReferences().putAll(workflowPlanningArgs.getSecretReferenceMapArgument(WorkflowFieldNames.LIKE_QUERY_ALGORITHM_PROPERTIES));
+    }
+    
+    private Map<String, Object> buildPlanResponse(final WorkflowContextSnapshot snapshot) {
+        WorkflowRequest request = snapshot.getRequest();
+        Map<String, Object> result = WorkflowPlanPayloadBuilder.buildWithArtifacts(snapshot, request);
+        result.put("masked_property_preview", createMaskedPropertyPreview(snapshot, request));
+        return result;
+    }
+    
+    private Map<String, Object> createMaskedPropertyPreview(final WorkflowContextSnapshot snapshot, final WorkflowRequest request) {
+        List<AlgorithmPropertyRequirement> requirements = createPropertyRequirements(snapshot, request);
+        Map<String, Object> result = new LinkedHashMap<>(4, 1F);
+        putMaskedProperties(result, requirements, request, EncryptFeatureDefinition.ALGORITHM_ROLE_PRIMARY);
+        putMaskedProperties(result, requirements, request, EncryptFeatureDefinition.ALGORITHM_ROLE_ASSISTED_QUERY);
+        putMaskedProperties(result, requirements, request, EncryptFeatureDefinition.ALGORITHM_ROLE_LIKE_QUERY);
+        return result;
+    }
+    
+    private List<AlgorithmPropertyRequirement> createPropertyRequirements(final WorkflowContextSnapshot snapshot, final WorkflowRequest request) {
+        if (snapshot.getPropertyRequirements().isEmpty() && request instanceof EncryptWorkflowRequest encryptRequest) {
+            return propertyTemplateService.findRequirements(encryptRequest.getAlgorithmType(), encryptRequest.getOptions().getAssistedQueryAlgorithmType(),
+                    encryptRequest.getOptions().getLikeQueryAlgorithmType());
+        }
+        return snapshot.getPropertyRequirements();
+    }
+    
+    private void putMaskedProperties(final Map<String, Object> target, final List<AlgorithmPropertyRequirement> requirements, final WorkflowRequest request, final String role) {
+        List<AlgorithmPropertyRequirement> roleRequirements = requirements.stream().filter(each -> role.equals(each.getAlgorithmRole())).toList();
+        target.put(role, WorkflowArtifactMaskUtils.maskPropertyMap(request.getAlgorithmProperties(role), roleRequirements, request, role));
     }
     
 }

@@ -136,6 +136,17 @@ public abstract class TransactionBaseE2EIT {
         }
     }
     
+    private void alterLocalTransactionRule(final TransactionContainerComposer containerComposer) throws SQLException {
+        try (Connection connection = containerComposer.getDataSource().getConnection()) {
+            if (isExpectedTransactionRule(connection, TransactionType.LOCAL, "")) {
+                return;
+            }
+            String alterLocalTransactionRule = commonSQL.getAlterLocalTransactionRule();
+            executeWithLog(connection, alterLocalTransactionRule);
+        }
+        assertTrue(waitExpectedTransactionRule(TransactionType.LOCAL, "", containerComposer));
+    }
+    
     private void doCallTestCases(final TransactionTestParameter testParam, final TransactionContainerComposer containerComposer) {
         for (Class<? extends BaseTransactionTestCase> each : testParam.getTransactionTestCaseClasses()) {
             log.info("Transaction IT {} -> {} test begin.", testParam, each.getSimpleName());
@@ -205,17 +216,6 @@ public abstract class TransactionBaseE2EIT {
      */
     public void dropAccountTable(final Connection connection) throws SQLException {
         executeWithLog(connection, "DROP TABLE IF EXISTS account;");
-    }
-    
-    private void alterLocalTransactionRule(final TransactionContainerComposer containerComposer) throws SQLException {
-        try (Connection connection = containerComposer.getDataSource().getConnection()) {
-            if (isExpectedTransactionRule(connection, TransactionType.LOCAL, "")) {
-                return;
-            }
-            String alterLocalTransactionRule = commonSQL.getAlterLocalTransactionRule();
-            executeWithLog(connection, alterLocalTransactionRule);
-        }
-        assertTrue(waitExpectedTransactionRule(TransactionType.LOCAL, "", containerComposer));
     }
     
     private void alterXaTransactionRule(final String providerType, final TransactionContainerComposer containerComposer) throws SQLException {

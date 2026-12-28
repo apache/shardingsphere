@@ -79,6 +79,14 @@ public final class MCPJdbcDatabaseProfileLoader {
         return new RuntimeDatabaseProfile(databaseName, databaseType.getType(), databaseVersion, transactionCapability, createIdentifierContext(databaseName, databaseType, runtimeDatabaseConfig));
     }
     
+    private DatabaseType loadDatabaseType(final String databaseName, final DatabaseMetaData databaseMetaData) throws SQLException {
+        try {
+            return DatabaseTypeFactory.get(databaseMetaData);
+        } catch (final ShardingSphereExternalException ex) {
+            throw RuntimeDatabaseConnectionException.invalidConfiguration(databaseName, ex);
+        }
+    }
+    
     private TransactionCapability loadTransactionCapability(final DatabaseMetaData databaseMetaData) throws SQLException {
         if (!databaseMetaData.supportsTransactions()) {
             return TransactionCapability.NONE;
@@ -88,14 +96,6 @@ public final class MCPJdbcDatabaseProfileLoader {
     
     private DatabaseIdentifierContext createIdentifierContext(final String databaseName, final DatabaseType databaseType, final RuntimeDatabaseConfiguration runtimeDatabaseConfig) {
         return DatabaseIdentifierContextFactory.create(databaseType, new RuntimeDatabaseDataSource(databaseName, runtimeDatabaseConfig));
-    }
-    
-    private DatabaseType loadDatabaseType(final String databaseName, final DatabaseMetaData databaseMetaData) throws SQLException {
-        try {
-            return DatabaseTypeFactory.get(databaseMetaData);
-        } catch (final ShardingSphereExternalException ex) {
-            throw RuntimeDatabaseConnectionException.invalidConfiguration(databaseName, ex);
-        }
     }
     
     @RequiredArgsConstructor

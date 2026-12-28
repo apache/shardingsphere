@@ -76,10 +76,6 @@ public final class RegisterCenterMetaDataContextsInitFactory extends MetaDataCon
         return create(persistFacade.getGlobalRuleService().load(), globalDataSources, databases, props, persistFacade);
     }
     
-    private Collection<String> getDatabaseNames(final Map<String, DatabaseConfiguration> databaseConfigs) {
-        return instanceContext.getInstance().getMetaData() instanceof JDBCInstanceMetaData ? databaseConfigs.keySet() : persistFacade.getDatabaseMetaDataFacade().getDatabase().loadAllDatabaseNames();
-    }
-    
     private Map<String, DatabaseConfiguration> createEffectiveDatabaseConfigurations(final Collection<String> databaseNames, final Map<String, DatabaseConfiguration> databaseConfigs,
                                                                                      final boolean isInstanceConnectionEnabled) {
         return databaseNames.stream().collect(Collectors.toMap(each -> each, each -> createEffectiveDatabaseConfiguration(each, databaseConfigs, isInstanceConnectionEnabled)));
@@ -96,6 +92,10 @@ public final class RegisterCenterMetaDataContextsInitFactory extends MetaDataCon
         if (databaseConfigs.containsKey(databaseName) && !databaseConfigs.get(databaseName).getStorageUnits().isEmpty()) {
             databaseConfigs.get(databaseName).getDataSources().values().forEach(each -> new DataSourcePoolDestroyer(each).asyncDestroy());
         }
+    }
+    
+    private Collection<String> getDatabaseNames(final Map<String, DatabaseConfiguration> databaseConfigs) {
+        return instanceContext.getInstance().getMetaData() instanceof JDBCInstanceMetaData ? databaseConfigs.keySet() : persistFacade.getDatabaseMetaDataFacade().getDatabase().loadAllDatabaseNames();
     }
     
     private Map<String, Collection<ShardingSphereSchema>> loadSchemas(final Collection<String> databaseNames, final DatabaseType protocolType) {

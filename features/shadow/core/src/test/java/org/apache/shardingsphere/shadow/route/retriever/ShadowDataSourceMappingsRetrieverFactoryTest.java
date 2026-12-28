@@ -74,16 +74,16 @@ class ShadowDataSourceMappingsRetrieverFactoryTest {
         return result;
     }
     
-    private static SQLStatementContext createUpdateSqlStatementContext() {
-        UpdateStatementContext result = mock(UpdateStatementContext.class, RETURNS_DEEP_STUBS);
-        when(result.getSqlStatement()).thenReturn(mock(UpdateStatement.class));
+    private static SQLStatementContext createDeleteSqlStatementContext() {
+        DeleteStatementContext result = mock(DeleteStatementContext.class, RETURNS_DEEP_STUBS);
+        when(result.getSqlStatement()).thenReturn(mock(DeleteStatement.class));
         when(result.getTablesContext().getDatabaseName()).thenReturn(Optional.empty());
         return result;
     }
     
-    private static SQLStatementContext createDeleteSqlStatementContext() {
-        DeleteStatementContext result = mock(DeleteStatementContext.class, RETURNS_DEEP_STUBS);
-        when(result.getSqlStatement()).thenReturn(mock(DeleteStatement.class));
+    private static SQLStatementContext createUpdateSqlStatementContext() {
+        UpdateStatementContext result = mock(UpdateStatementContext.class, RETURNS_DEEP_STUBS);
+        when(result.getSqlStatement()).thenReturn(mock(UpdateStatement.class));
         when(result.getTablesContext().getDatabaseName()).thenReturn(Optional.empty());
         return result;
     }

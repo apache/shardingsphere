@@ -255,6 +255,18 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
                 : LLME2EAssertionReport.failure("answer_mismatch", "The answer omitted an object returned by the live MCP metadata searches.");
     }
     
+    private int findUnscopedMetadataSearchIndex(final List<MCPInteractionTraceRecord> trace) {
+        for (int index = 0; index < trace.size(); index++) {
+            MCPInteractionTraceRecord each = trace.get(index);
+            if (isValidModelAction(each, SEARCH_METADATA_TOOL_NAME)
+                    && !each.getArguments().containsKey("database") && !each.getArguments().containsKey("schema")
+                    && getObjectList(each.getStructuredContent().get("items")).stream().anyMatch(item -> DATABASE_NAME.equals(item.get("database")))) {
+                return index;
+            }
+        }
+        return -1;
+    }
+    
     private LLME2EAssertionReport evaluateMaskPlanning(final String answer, final List<MCPInteractionTraceRecord> trace) {
         Optional<MCPInteractionTraceRecord> plannedAction = trace.stream()
                 .filter(each -> isValidModelAction(each, PLAN_MASK_RULE_TOOL_NAME))
@@ -426,6 +438,10 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
         return Optional.empty();
     }
     
+    private boolean isValidModelAction(final MCPInteractionTraceRecord traceRecord, final String actionName) {
+        return traceRecord.isValid() && MCPInteractionTraceRecord.MODEL_TOOL_CALL_ORIGIN.equals(traceRecord.getActionOrigin()) && actionName.equals(traceRecord.getTargetName());
+    }
+    
     private boolean isOrdersCountQuery(final Map<String, Object> arguments) {
         String sql = Objects.toString(arguments.get("sql"), "").toLowerCase(Locale.ENGLISH).replaceAll("[\\s`]+", "");
         return sql.contains("count(") && (sql.contains("fromorders") || sql.contains(".orders"));
@@ -448,22 +464,6 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
             }
         }
         return result;
-    }
-    
-    private int findUnscopedMetadataSearchIndex(final List<MCPInteractionTraceRecord> trace) {
-        for (int index = 0; index < trace.size(); index++) {
-            MCPInteractionTraceRecord each = trace.get(index);
-            if (isValidModelAction(each, SEARCH_METADATA_TOOL_NAME)
-                    && !each.getArguments().containsKey("database") && !each.getArguments().containsKey("schema")
-                    && getObjectList(each.getStructuredContent().get("items")).stream().anyMatch(item -> DATABASE_NAME.equals(item.get("database")))) {
-                return index;
-            }
-        }
-        return -1;
-    }
-    
-    private boolean isValidModelAction(final MCPInteractionTraceRecord traceRecord, final String actionName) {
-        return traceRecord.isValid() && MCPInteractionTraceRecord.MODEL_TOOL_CALL_ORIGIN.equals(traceRecord.getActionOrigin()) && actionName.equals(traceRecord.getTargetName());
     }
     
     private boolean containsStandaloneNumber(final String answer, final int expected) {
@@ -562,6 +562,13 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
         return proxyRuntimeFixtureSelected ? getRequiredProxyRuntimeFixture().getRuntimeDatabases() : getRequiredMySQLRuntimeFixture().getRuntimeDatabases();
     }
     
+    private ProxyWorkflowRuntimeFixture getRequiredProxyRuntimeFixture() {
+        if (null == proxyRuntimeFixture) {
+            throw new IllegalStateException("LLM Proxy runtime fixture was not initialized.");
+        }
+        return proxyRuntimeFixture;
+    }
+    
     @Override
     protected void prepareRuntimeFixture() throws IOException {
         if (proxyRuntimeFixtureSelected && null != proxyRuntimeFixture) {
@@ -587,13 +594,6 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
             throw new IllegalStateException("LLM MySQL runtime fixture was not initialized.");
         }
         return mysqlRuntimeFixture;
-    }
-    
-    private ProxyWorkflowRuntimeFixture getRequiredProxyRuntimeFixture() {
-        if (null == proxyRuntimeFixture) {
-            throw new IllegalStateException("LLM Proxy runtime fixture was not initialized.");
-        }
-        return proxyRuntimeFixture;
     }
     
     private static LLME2EConfiguration getRequiredLLMConfiguration() {

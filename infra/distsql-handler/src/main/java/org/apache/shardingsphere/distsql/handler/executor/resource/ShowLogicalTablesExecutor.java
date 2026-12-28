@@ -64,16 +64,6 @@ public final class ShowLogicalTablesExecutor implements DistSQLQueryExecutor<Sho
         return getTables(schemaName, sqlStatement).stream().map(each -> getRow(schemaName, each, sqlStatement, dialectDatabaseMetaData)).collect(Collectors.toList());
     }
     
-    private LocalDataQueryResultRow getRow(final IdentifierValue schemaName, final ShardingSphereTable table, final ShowLogicalTablesStatement sqlStatement,
-                                           final DialectDatabaseMetaData dialectDatabaseMetaData) {
-        if (dialectDatabaseMetaData.getSchemaOption().isSchemaAvailable()) {
-            return sqlStatement.isContainsFull()
-                    ? new LocalDataQueryResultRow(table.getName(), table.getType(), schemaName.getValue())
-                    : new LocalDataQueryResultRow(table.getName(), schemaName.getValue());
-        }
-        return sqlStatement.isContainsFull() ? new LocalDataQueryResultRow(table.getName(), table.getType()) : new LocalDataQueryResultRow(table.getName());
-    }
-    
     private Collection<ShardingSphereTable> getTables(final IdentifierValue schemaName, final ShowLogicalTablesStatement sqlStatement) {
         Collection<ShardingSphereTable> tables = database.getSchema(schemaName).getAllTables();
         Collection<ShardingSphereTable> filteredTables = filterByLike(tables, sqlStatement);
@@ -87,6 +77,16 @@ public final class ShowLogicalTablesExecutor implements DistSQLQueryExecutor<Sho
     
     private Optional<Pattern> getLikePattern(final ShowLogicalTablesStatement sqlStatement) {
         return sqlStatement.getLikePattern().map(optional -> Pattern.compile(RegexUtils.convertLikePatternToRegex(optional), Pattern.CASE_INSENSITIVE));
+    }
+    
+    private LocalDataQueryResultRow getRow(final IdentifierValue schemaName, final ShardingSphereTable table, final ShowLogicalTablesStatement sqlStatement,
+                                           final DialectDatabaseMetaData dialectDatabaseMetaData) {
+        if (dialectDatabaseMetaData.getSchemaOption().isSchemaAvailable()) {
+            return sqlStatement.isContainsFull()
+                    ? new LocalDataQueryResultRow(table.getName(), table.getType(), schemaName.getValue())
+                    : new LocalDataQueryResultRow(table.getName(), schemaName.getValue());
+        }
+        return sqlStatement.isContainsFull() ? new LocalDataQueryResultRow(table.getName(), table.getType()) : new LocalDataQueryResultRow(table.getName());
     }
     
     @Override

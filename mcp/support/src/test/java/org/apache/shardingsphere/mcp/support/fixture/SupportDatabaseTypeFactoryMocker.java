@@ -67,6 +67,12 @@ public final class SupportDatabaseTypeFactoryMocker {
         return mockDatabaseType(resolveTypeByURL(url));
     }
     
+    private static DatabaseType mockDatabaseType(final String databaseType) {
+        DatabaseType result = mock(DatabaseType.class);
+        when(result.getType()).thenReturn(databaseType);
+        return result;
+    }
+    
     private static String resolveTypeByURL(final String url) {
         String actualURL = Objects.toString(url, "");
         if (!actualURL.startsWith(JDBC_URL_PREFIX)) {
@@ -75,11 +81,5 @@ public final class SupportDatabaseTypeFactoryMocker {
         String databaseType = actualURL.substring(JDBC_URL_PREFIX.length());
         int delimiterIndex = databaseType.indexOf(':');
         return -1 == delimiterIndex ? databaseType : databaseType.substring(0, delimiterIndex);
-    }
-    
-    private static DatabaseType mockDatabaseType(final String databaseType) {
-        DatabaseType result = mock(DatabaseType.class);
-        when(result.getType()).thenReturn(databaseType);
-        return result;
     }
 }

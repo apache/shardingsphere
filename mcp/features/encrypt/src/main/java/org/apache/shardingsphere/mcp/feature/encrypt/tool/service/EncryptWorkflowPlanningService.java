@@ -115,6 +115,10 @@ public final class EncryptWorkflowPlanningService {
                 resolveIntent(result), "Encrypt workflow plan.", INTERACTION_STEPS, VALIDATION_LAYERS);
     }
     
+    private RuleWorkflowFeatureData getWorkflowState(final WorkflowContextSnapshot snapshot) {
+        return null == snapshot.getFeatureData() ? new RuleWorkflowFeatureData() : snapshot.getFeatureData();
+    }
+    
     private ClarifiedIntent resolveIntent(final EncryptWorkflowRequest request) {
         ClarifiedIntent result = planningSupport.createOperationIntent(request, WorkflowLifecycle.OPERATION_CREATE);
         if (WorkflowLifecycle.OPERATION_CREATE.equalsIgnoreCase(result.getOperationType())) {
@@ -130,10 +134,6 @@ public final class EncryptWorkflowPlanningService {
             clarifiedIntent.getUnresolvedFields().add(fieldName);
             clarifiedIntent.getClarificationMessages().add(message);
         }
-    }
-    
-    private RuleWorkflowFeatureData getWorkflowState(final WorkflowContextSnapshot snapshot) {
-        return null == snapshot.getFeatureData() ? new RuleWorkflowFeatureData() : snapshot.getFeatureData();
     }
     
     private boolean ensureLifecycleState(final ClarifiedIntent clarifiedIntent, final EncryptWorkflowRequest request,
@@ -176,6 +176,29 @@ public final class EncryptWorkflowPlanningService {
         return true;
     }
     
+    private void planAlgorithms(final MCPFeatureQueryFacade queryFacade, final EncryptWorkflowRequest request, final WorkflowContextSnapshot snapshot) {
+        List<Map<String, Object>> encryptAlgorithms = ruleInspectionService.queryEncryptAlgorithms(queryFacade);
+        List<AlgorithmCandidate> algorithmCandidates = algorithmRecommendationService.recommendEncryptAlgorithms(request, encryptAlgorithms, snapshot.getIssues());
+        snapshot.getAlgorithmCandidates().addAll(algorithmCandidates);
+        applyRecommendedAlgorithms(request, algorithmCandidates);
+    }
+    
+    private void applyRecommendedAlgorithms(final EncryptWorkflowRequest request, final List<AlgorithmCandidate> algorithmCandidates) {
+        for (AlgorithmCandidate each : algorithmCandidates) {
+            if (EncryptFeatureDefinition.ALGORITHM_ROLE_PRIMARY.equals(each.getAlgorithmRole())) {
+                request.setAlgorithmType(each.getAlgorithmType());
+                continue;
+            }
+            if (EncryptFeatureDefinition.ALGORITHM_ROLE_ASSISTED_QUERY.equals(each.getAlgorithmRole())) {
+                request.getOptions().setAssistedQueryAlgorithmType(each.getAlgorithmType());
+                continue;
+            }
+            if (EncryptFeatureDefinition.ALGORITHM_ROLE_LIKE_QUERY.equals(each.getAlgorithmRole())) {
+                request.getOptions().setLikeQueryAlgorithmType(each.getAlgorithmType());
+            }
+        }
+    }
+    
     private boolean ensureSupportedRuleRewrite(final MCPFeatureQueryFacade queryFacade, final EncryptWorkflowRequest request,
                                                final List<Map<String, Object>> encryptRules, final WorkflowContextSnapshot snapshot) {
         long remainingRuleCount = encryptRules.stream()
@@ -211,29 +234,6 @@ public final class EncryptWorkflowPlanningService {
         result.put("like_query_type", Boolean.TRUE.equals(request.getOptions().getRequiresLikeQuery()) ? request.getOptions().getLikeQueryAlgorithmType() : "");
         result.put("like_query_props", Boolean.TRUE.equals(request.getOptions().getRequiresLikeQuery()) ? request.getOptions().getLikeQueryAlgorithmProperties() : Map.of());
         return result;
-    }
-    
-    private void planAlgorithms(final MCPFeatureQueryFacade queryFacade, final EncryptWorkflowRequest request, final WorkflowContextSnapshot snapshot) {
-        List<Map<String, Object>> encryptAlgorithms = ruleInspectionService.queryEncryptAlgorithms(queryFacade);
-        List<AlgorithmCandidate> algorithmCandidates = algorithmRecommendationService.recommendEncryptAlgorithms(request, encryptAlgorithms, snapshot.getIssues());
-        snapshot.getAlgorithmCandidates().addAll(algorithmCandidates);
-        applyRecommendedAlgorithms(request, algorithmCandidates);
-    }
-    
-    private void applyRecommendedAlgorithms(final EncryptWorkflowRequest request, final List<AlgorithmCandidate> algorithmCandidates) {
-        for (AlgorithmCandidate each : algorithmCandidates) {
-            if (EncryptFeatureDefinition.ALGORITHM_ROLE_PRIMARY.equals(each.getAlgorithmRole())) {
-                request.setAlgorithmType(each.getAlgorithmType());
-                continue;
-            }
-            if (EncryptFeatureDefinition.ALGORITHM_ROLE_ASSISTED_QUERY.equals(each.getAlgorithmRole())) {
-                request.getOptions().setAssistedQueryAlgorithmType(each.getAlgorithmType());
-                continue;
-            }
-            if (EncryptFeatureDefinition.ALGORITHM_ROLE_LIKE_QUERY.equals(each.getAlgorithmRole())) {
-                request.getOptions().setLikeQueryAlgorithmType(each.getAlgorithmType());
-            }
-        }
     }
     
     private List<AlgorithmPropertyRequirement> findPropertyRequirements(final EncryptWorkflowRequest request) {

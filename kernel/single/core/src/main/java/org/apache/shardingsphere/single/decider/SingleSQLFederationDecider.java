@@ -70,15 +70,6 @@ public final class SingleSQLFederationDecider implements SQLFederationDecider<Si
         return !result;
     }
     
-    private boolean isInnerCommaJoin(final SQLStatement sqlStatement) {
-        SelectStatement selectStatement = (SelectStatement) sqlStatement;
-        if (!selectStatement.getFrom().isPresent() || !(selectStatement.getFrom().get() instanceof JoinTableSegment)) {
-            return true;
-        }
-        JoinTableSegment joinTableSegment = (JoinTableSegment) selectStatement.getFrom().get();
-        return JoinType.INNER.name().equalsIgnoreCase(joinTableSegment.getJoinType()) || JoinType.COMMA.name().equalsIgnoreCase(joinTableSegment.getJoinType());
-    }
-    
     private Collection<QualifiedTable> getSingleTables(final SQLStatementContext sqlStatementContext, final ShardingSphereDatabase database, final SingleRule rule) {
         Collection<QualifiedTable> qualifiedTables = rule.getQualifiedTables(sqlStatementContext, database);
         return rule.getSingleTables(qualifiedTables, database);
@@ -91,6 +82,15 @@ public final class SingleSQLFederationDecider implements SQLFederationDecider<Si
             }
         }
         return false;
+    }
+    
+    private boolean isInnerCommaJoin(final SQLStatement sqlStatement) {
+        SelectStatement selectStatement = (SelectStatement) sqlStatement;
+        if (!selectStatement.getFrom().isPresent() || !(selectStatement.getFrom().get() instanceof JoinTableSegment)) {
+            return true;
+        }
+        JoinTableSegment joinTableSegment = (JoinTableSegment) selectStatement.getFrom().get();
+        return JoinType.INNER.name().equalsIgnoreCase(joinTableSegment.getJoinType()) || JoinType.COMMA.name().equalsIgnoreCase(joinTableSegment.getJoinType());
     }
     
     private Collection<DataNode> getTableDataNodes(final SingleRule rule, final Collection<QualifiedTable> singleTables, final ShardingSphereDatabase database) {

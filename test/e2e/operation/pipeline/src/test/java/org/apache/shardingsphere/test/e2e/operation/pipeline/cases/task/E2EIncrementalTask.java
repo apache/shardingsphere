@@ -186,12 +186,12 @@ public final class E2EIncrementalTask implements Runnable {
         }
     }
     
-    private String generateMySQLJsonValue() {
-        return generatedJsonLiteralNullForUpdate.compareAndSet(false, true) ? PipelineCaseHelper.generateJsonLiteralNull() : PipelineCaseHelper.generateJsonString(32, true);
-    }
-    
-    private List<String> ignoreShardingColumns(final List<String> columnNames) {
-        return new ArrayList<>(columnNames.subList(2, columnNames.size()));
+    private void setNullToAllFields(final Object orderId) throws SQLException {
+        if (databaseType instanceof MySQLDatabaseType) {
+            String sql = SQLBuilderUtils.buildUpdateSQL(ignoreShardingColumns(MYSQL_COLUMN_NAMES), orderQualifiedTableName, "null");
+            log.info("update sql: {}", sql);
+            DataSourceExecuteUtils.execute(dataSource, sql, new Object[]{orderId});
+        }
     }
     
     private void deleteOrderById(final Object orderId) throws SQLException {
@@ -200,12 +200,12 @@ public final class E2EIncrementalTask implements Runnable {
         DataSourceExecuteUtils.execute(dataSource, sql, new Object[]{orderId});
     }
     
-    private void setNullToAllFields(final Object orderId) throws SQLException {
-        if (databaseType instanceof MySQLDatabaseType) {
-            String sql = SQLBuilderUtils.buildUpdateSQL(ignoreShardingColumns(MYSQL_COLUMN_NAMES), orderQualifiedTableName, "null");
-            log.info("update sql: {}", sql);
-            DataSourceExecuteUtils.execute(dataSource, sql, new Object[]{orderId});
-        }
+    private String generateMySQLJsonValue() {
+        return generatedJsonLiteralNullForUpdate.compareAndSet(false, true) ? PipelineCaseHelper.generateJsonLiteralNull() : PipelineCaseHelper.generateJsonString(32, true);
+    }
+    
+    private List<String> ignoreShardingColumns(final List<String> columnNames) {
+        return new ArrayList<>(columnNames.subList(2, columnNames.size()));
     }
     
     private enum IncrementalAction {
