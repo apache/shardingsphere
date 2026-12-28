@@ -17,7 +17,6 @@
 
 package org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.prepare;
 
-import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.FirebirdPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
@@ -26,6 +25,7 @@ import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPack
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereColumn;
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.firebirdsql.gds.ISCConstants;
+import org.jspecify.annotations.Nullable;
 
 import java.sql.Types;
 import java.util.Collection;
@@ -33,7 +33,6 @@ import java.util.Collection;
 /**
  * Firebird return column packet.
  */
-@RequiredArgsConstructor
 public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     
     private final Collection<FirebirdSQLInfoPacketType> requestedItems;
@@ -54,11 +53,41 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     
     private final boolean blobColumn;
     
-    private final Integer blobSubType;
+    private @Nullable final Integer blobSubType;
+    
+    private @Nullable final FirebirdBinaryColumnType columnTypeOverride;
+    
+    private final int columnScale;
+    
+    private @Nullable final Integer columnSubType;
+    
+    public FirebirdReturnColumnPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int index, final ShardingSphereTable table, final ShardingSphereColumn column,
+                                      final String tableAlias, final String columnAlias, final String owner, final Integer columnLength, final boolean blobColumn,
+                                      @Nullable final Integer blobSubType) {
+        this(requestedItems, index, table, column, tableAlias, columnAlias, owner, columnLength, blobColumn, blobSubType, null, 0, null);
+    }
+    
+    public FirebirdReturnColumnPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int index, final ShardingSphereTable table, final ShardingSphereColumn column,
+                                      final String tableAlias, final String columnAlias, final String owner, final Integer columnLength, final boolean blobColumn, @Nullable final Integer blobSubType,
+                                      @Nullable final FirebirdBinaryColumnType columnTypeOverride, final int columnScale, @Nullable final Integer columnSubType) {
+        this.requestedItems = requestedItems;
+        this.index = index;
+        this.table = table;
+        this.column = column;
+        this.tableAlias = tableAlias;
+        this.columnAlias = columnAlias;
+        this.owner = owner;
+        this.columnLength = columnLength;
+        this.blobColumn = blobColumn;
+        this.blobSubType = blobSubType;
+        this.columnTypeOverride = columnTypeOverride;
+        this.columnScale = columnScale;
+        this.columnSubType = columnSubType;
+    }
     
     @Override
     protected void write(final FirebirdPacketPayload payload) {
-        FirebirdBinaryColumnType columnType = blobColumn ? FirebirdBinaryColumnType.BLOB : FirebirdBinaryColumnType.valueOfJDBCType(column.getDataType());
+        FirebirdBinaryColumnType columnType = getColumnType();
         for (FirebirdSQLInfoPacketType each : requestedItems) {
             switch (each) {
                 case SQLDA_SEQ:
@@ -71,7 +100,7 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
                     FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SUB_TYPE, getSubType(columnType), payload);
                     break;
                 case SCALE:
-                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SCALE, 0, payload);
+                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SCALE, columnScale, payload);
                     break;
                 case LENGTH:
                     if (FirebirdBinaryColumnType.VARYING == columnType || FirebirdBinaryColumnType.LEGACY_VARYING == columnType || FirebirdBinaryColumnType.TEXT == columnType
@@ -105,7 +134,17 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
         }
     }
     
+    private FirebirdBinaryColumnType getColumnType() {
+        if (null != columnTypeOverride) {
+            return columnTypeOverride;
+        }
+        return blobColumn ? FirebirdBinaryColumnType.BLOB : FirebirdBinaryColumnType.valueOfJDBCType(column.getDataType());
+    }
+    
     private int getSubType(final FirebirdBinaryColumnType columnType) {
+        if (null != columnSubType) {
+            return columnSubType;
+        }
         if (FirebirdBinaryColumnType.BLOB == columnType) {
             return null == blobSubType ? columnType.getSubtype() : blobSubType;
         }

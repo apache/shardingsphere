@@ -73,6 +73,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Answers;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -96,6 +97,7 @@ import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -245,6 +247,46 @@ class FirebirdPrepareStatementCommandExecutorTest {
         when(packet.getSQL()).thenReturn("DROP DATABASE");
         FirebirdPrepareStatementCommandExecutor executor = new FirebirdPrepareStatementCommandExecutor(packet, connectionSession);
         assertThrows(NoDatabaseSelectedException.class, executor::execute);
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("describeExtractArguments")
+    void assertDescribeExtractReturnTypes(final String name, final String sql, final FirebirdBinaryColumnType expectedType, final int expectedSubType,
+                                          final int expectedScale, final int expectedLength) throws Exception {
+        addSystemSchema(ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().getDatabase("foo_db"));
+        when(packet.getSQL()).thenReturn(sql);
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(
+                FirebirdSQLInfoPacketType.STMT_TYPE,
+                FirebirdSQLInfoPacketType.SELECT,
+                FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.SUB_TYPE,
+                FirebirdSQLInfoPacketType.SUB_TYPE,
+                FirebirdSQLInfoPacketType.SCALE,
+                FirebirdSQLInfoPacketType.SCALE,
+                FirebirdSQLInfoPacketType.LENGTH,
+                FirebirdSQLInfoPacketType.LENGTH,
+                FirebirdSQLInfoPacketType.DESCRIBE_END,
+                FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeSelect().size(), is(1));
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        actualReturnPacket.getDescribeSelect().get(0).write(payload);
+        InOrder inOrder = inOrder(payload);
+        inOrder.verify(payload).writeInt4LE(expectedType.getValue() + 1);
+        inOrder.verify(payload).writeInt4LE(expectedSubType);
+        inOrder.verify(payload).writeInt4LE(expectedScale);
+        inOrder.verify(payload).writeInt4LE(expectedLength);
+    }
+    
+    private static Stream<Arguments> describeExtractArguments() {
+        return Stream.of(
+                Arguments.of("weekday", "SELECT EXTRACT(WEEKDAY FROM CURRENT_DATE) FROM RDB$DATABASE", FirebirdBinaryColumnType.SHORT, 0, 0, 2),
+                Arguments.of("yearday", "SELECT EXTRACT(YEARDAY FROM CURRENT_DATE) FROM RDB$DATABASE", FirebirdBinaryColumnType.SHORT, 0, 0, 2),
+                Arguments.of("second", "SELECT EXTRACT(SECOND FROM CURRENT_TIMESTAMP) FROM RDB$DATABASE", FirebirdBinaryColumnType.LONG, 0, -4, 4),
+                Arguments.of("millisecond", "SELECT EXTRACT(MILLISECOND FROM CURRENT_TIMESTAMP) FROM RDB$DATABASE", FirebirdBinaryColumnType.LONG, 0, -1, 4),
+                Arguments.of("timezone_name", "SELECT EXTRACT(TIMEZONE_NAME FROM CURRENT_TIMESTAMP) FROM RDB$DATABASE", FirebirdBinaryColumnType.VARYING, 2, 0, 32));
     }
     
     @Test
