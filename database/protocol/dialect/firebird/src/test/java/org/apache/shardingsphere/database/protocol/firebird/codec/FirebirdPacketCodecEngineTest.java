@@ -488,6 +488,16 @@ class FirebirdPacketCodecEngineTest {
         assertTrue(getPendingMessages().isEmpty());
     }
     
+    private ByteBuf buildMixedBatchCreate() {
+        ByteBuf blr = Unpooled.buffer()
+                .writeByte(BlrConstants.blr_version5).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0).writeShortLE(6)
+                .writeByte(BlrConstants.blr_text).writeShortLE(3).writeByte(BlrConstants.blr_short).writeByte(0)
+                .writeByte(BlrConstants.blr_varying2).writeShortLE(4).writeShortLE(5).writeByte(BlrConstants.blr_short).writeByte(0)
+                .writeByte(BlrConstants.blr_long).writeByte(0).writeByte(BlrConstants.blr_short).writeByte(0)
+                .writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc);
+        return buildBatchCreate(blr, 22);
+    }
+    
     @Test
     void assertDecodeCoalescedBatchCreateAndSplitMessage() {
         ByteBuf batchMessage = buildBatchMessage(BATCH_STATEMENT_HANDLE, 100);
@@ -595,16 +605,6 @@ class FirebirdPacketCodecEngineTest {
             result.writeInt(each);
         }
         return result;
-    }
-    
-    private ByteBuf buildMixedBatchCreate() {
-        ByteBuf blr = Unpooled.buffer()
-                .writeByte(BlrConstants.blr_version5).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0).writeShortLE(6)
-                .writeByte(BlrConstants.blr_text).writeShortLE(3).writeByte(BlrConstants.blr_short).writeByte(0)
-                .writeByte(BlrConstants.blr_varying2).writeShortLE(4).writeShortLE(5).writeByte(BlrConstants.blr_short).writeByte(0)
-                .writeByte(BlrConstants.blr_long).writeByte(0).writeByte(BlrConstants.blr_short).writeByte(0)
-                .writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc);
-        return buildBatchCreate(blr, 22);
     }
     
     private ByteBuf buildBatchCreate() {

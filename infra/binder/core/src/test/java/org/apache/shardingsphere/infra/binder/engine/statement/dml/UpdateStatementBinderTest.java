@@ -128,6 +128,19 @@ class UpdateStatementBinderTest {
         assertThat(actualOrderByItem.getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
     }
     
+    private WithSegment createWithSegment() {
+        return new WithSegment(0, 0, new LinkedList<>(Collections.singletonList(
+                new CommonTableExpressionSegment(0, 0, new AliasSegment(0, 0, new IdentifierValue("combined_users")),
+                        new SubquerySegment(0, 0, createWithSelectStatement(), ""), null))),
+                false);
+    }
+    
+    private SelectStatement createWithSelectStatement() {
+        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
+        projections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id"))));
+        return SelectStatement.builder().databaseType(databaseType).projections(projections).from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))).build();
+    }
+    
     @Test
     void assertBindUpdateTargetTableAlias() {
         SimpleTableSegment targetTable = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("o")));
@@ -191,19 +204,6 @@ class UpdateStatementBinderTest {
         assertTrue(((SimpleTableSegment) actual.getTable()).getOwner().isPresent());
         assertThat(((SimpleTableSegment) actual.getTable()).getOwner().get().getIdentifier().getValue(), is("foo_db"));
         assertTrue(actual.isTargetTableIsFromAlias());
-    }
-    
-    private WithSegment createWithSegment() {
-        return new WithSegment(0, 0, new LinkedList<>(Collections.singletonList(
-                new CommonTableExpressionSegment(0, 0, new AliasSegment(0, 0, new IdentifierValue("combined_users")),
-                        new SubquerySegment(0, 0, createWithSelectStatement(), ""), null))),
-                false);
-    }
-    
-    private SelectStatement createWithSelectStatement() {
-        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
-        projections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id"))));
-        return SelectStatement.builder().databaseType(databaseType).projections(projections).from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))).build();
     }
     
     @ParameterizedTest(name = "{0}")

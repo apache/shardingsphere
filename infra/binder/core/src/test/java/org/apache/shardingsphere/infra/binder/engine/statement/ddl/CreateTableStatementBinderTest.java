@@ -96,25 +96,6 @@ class CreateTableStatementBinderTest {
         assertThat(actual.getTable().getTableName().getTableBoundInfo().get().getOriginalSchema().getValue(), is("ds_sharding_db"));
     }
     
-    @Test
-    void assertBindSchemaQualifiedCreateTableAsSelectWithCurrentSchema() {
-        CreateTableStatement createTableStatement = createSchemaQualifiedCreateTableAsSelectStatement();
-        CreateTableStatement actual = new CreateTableStatementBinder().bind(createTableStatement, new SQLStatementBinderContext(
-                createSchemaQualifiedHiveMetaData(), "sharding_db", new HintValueContext(), createTableStatement, Collections.emptyList()));
-        assertTrue(actual.getTable().getTableName().getTableBoundInfo().isPresent());
-        assertThat(actual.getTable().getTableName().getTableBoundInfo().get().getOriginalDatabase().getValue(), is("sharding_db"));
-        assertThat(actual.getTable().getTableName().getTableBoundInfo().get().getOriginalSchema().getValue(), is("ds_sharding_db"));
-    }
-    
-    private CreateTableStatement createCreateTableAsSelectStatement() {
-        SimpleTableSegment targetTable = new SimpleTableSegment(new TableNameSegment(0, 6, new IdentifierValue("t_ctas")));
-        SimpleTableSegment sourceTable = new SimpleTableSegment(new TableNameSegment(24, 30, new IdentifierValue("t_order")));
-        ProjectionsSegment projections = new ProjectionsSegment(20, 20);
-        projections.getProjections().add(new ShorthandProjectionSegment(20, 20));
-        SelectStatement selectStatement = SelectStatement.builder().databaseType(hiveDatabaseType).from(sourceTable).projections(projections).build();
-        return CreateTableStatement.builder().databaseType(hiveDatabaseType).table(targetTable).selectStatement(selectStatement).build();
-    }
-    
     private CreateTableStatement createCrossDatabaseCreateTableAsSelectStatement() {
         SimpleTableSegment targetTable = new SimpleTableSegment(new TableNameSegment(0, 6, new IdentifierValue("t_ctas")));
         SimpleTableSegment sourceTable = new SimpleTableSegment(new TableNameSegment(42, 48, new IdentifierValue("t_order")));
@@ -125,10 +106,29 @@ class CreateTableStatementBinderTest {
         return CreateTableStatement.builder().databaseType(hiveDatabaseType).table(targetTable).selectStatement(selectStatement).build();
     }
     
+    @Test
+    void assertBindSchemaQualifiedCreateTableAsSelectWithCurrentSchema() {
+        CreateTableStatement createTableStatement = createSchemaQualifiedCreateTableAsSelectStatement();
+        CreateTableStatement actual = new CreateTableStatementBinder().bind(createTableStatement, new SQLStatementBinderContext(
+                createSchemaQualifiedHiveMetaData(), "sharding_db", new HintValueContext(), createTableStatement, Collections.emptyList()));
+        assertTrue(actual.getTable().getTableName().getTableBoundInfo().isPresent());
+        assertThat(actual.getTable().getTableName().getTableBoundInfo().get().getOriginalDatabase().getValue(), is("sharding_db"));
+        assertThat(actual.getTable().getTableName().getTableBoundInfo().get().getOriginalSchema().getValue(), is("ds_sharding_db"));
+    }
+    
     private CreateTableStatement createSchemaQualifiedCreateTableAsSelectStatement() {
         SimpleTableSegment targetTable = new SimpleTableSegment(new TableNameSegment(0, 6, new IdentifierValue("t_ctas")));
         SimpleTableSegment sourceTable = new SimpleTableSegment(new TableNameSegment(35, 41, new IdentifierValue("t_order")));
         sourceTable.setOwner(new OwnerSegment(25, 34, new IdentifierValue("ds_product")));
+        ProjectionsSegment projections = new ProjectionsSegment(20, 20);
+        projections.getProjections().add(new ShorthandProjectionSegment(20, 20));
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(hiveDatabaseType).from(sourceTable).projections(projections).build();
+        return CreateTableStatement.builder().databaseType(hiveDatabaseType).table(targetTable).selectStatement(selectStatement).build();
+    }
+    
+    private CreateTableStatement createCreateTableAsSelectStatement() {
+        SimpleTableSegment targetTable = new SimpleTableSegment(new TableNameSegment(0, 6, new IdentifierValue("t_ctas")));
+        SimpleTableSegment sourceTable = new SimpleTableSegment(new TableNameSegment(24, 30, new IdentifierValue("t_order")));
         ProjectionsSegment projections = new ProjectionsSegment(20, 20);
         projections.getProjections().add(new ShorthandProjectionSegment(20, 20));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(hiveDatabaseType).from(sourceTable).projections(projections).build();

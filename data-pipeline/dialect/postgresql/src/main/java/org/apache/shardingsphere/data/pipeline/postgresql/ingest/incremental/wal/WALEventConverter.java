@@ -120,6 +120,10 @@ public final class WALEventConverter {
         throw new UnsupportedSQLOperationException("");
     }
     
+    private PlaceholderRecord createPlaceholderRecord(final AbstractWALEvent event) {
+        return new PlaceholderRecord(new WALPosition(event.getLogSequenceNumber()));
+    }
+    
     private ShardingSphereIdentifier getLogicTableName(final String actualTableName, final QuoteCharacter quoteCharacter) {
         Map<String, ShardingSphereIdentifier> tableNameMap = QuoteCharacter.NONE == quoteCharacter ? unquotedTableNameMap : quotedTableNameMap;
         return tableNameMap.get(getLookupKey(actualTableName, quoteCharacter));
@@ -144,10 +148,6 @@ public final class WALEventConverter {
     
     private static boolean isConcreteSchemaName(final String schemaName) {
         return null != schemaName && !schemaName.isEmpty() && !"*".equals(schemaName);
-    }
-    
-    private PlaceholderRecord createPlaceholderRecord(final AbstractWALEvent event) {
-        return new PlaceholderRecord(new WALPosition(event.getLogSequenceNumber()));
     }
     
     private DataRecord handleWriteRowEvent(final WriteRowEvent writeRowEvent, final PipelineTableMetaData tableMetaData, final ShardingSphereIdentifier logicTableName) {

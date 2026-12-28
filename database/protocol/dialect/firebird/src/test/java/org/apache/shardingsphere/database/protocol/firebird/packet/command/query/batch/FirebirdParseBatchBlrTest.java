@@ -146,6 +146,15 @@ class FirebirdParseBatchBlrTest {
                 Arguments.of("boolean", BlrConstants.blr_version5, field(BlrConstants.blr_bool), FirebirdBinaryColumnType.BOOLEAN, 1, 0, 4, 4));
     }
     
+    private static byte[] field(final int... values) {
+        byte[] result = new byte[values.length + 2];
+        for (int i = 0; i < values.length; i++) {
+            result[i] = (byte) values[i];
+        }
+        result[values.length] = (byte) BlrConstants.blr_short;
+        return result;
+    }
+    
     private static Stream<Arguments> blobFieldArguments() {
         return Stream.of(
                 Arguments.of("blob2", new byte[]{(byte) BlrConstants.blr_blob2, 0, 0, 0, 0, (byte) BlrConstants.blr_short, 0}, 0),
@@ -174,25 +183,16 @@ class FirebirdParseBatchBlrTest {
                 Arguments.of("missing_message", header(BlrConstants.blr_version5, BlrConstants.blr_begin, BlrConstants.blr_end), 6, "Expected blr_message"));
     }
     
+    private static byte[] header(final int version, final int begin, final int message) {
+        return append(messageHeader(version, begin, message), 0, 0);
+    }
+    
     private static Stream<Arguments> truncatedBlrArguments() {
         return Stream.of(
                 Arguments.of("missing_count", new byte[]{(byte) BlrConstants.blr_version5, (byte) BlrConstants.blr_begin, (byte) BlrConstants.blr_message, 0}),
                 Arguments.of("truncated_text_length", append(messageHeader(BlrConstants.blr_version5, BlrConstants.blr_begin, BlrConstants.blr_message), 2, 0, BlrConstants.blr_text, 3)),
                 Arguments.of("truncated_null_indicator", append(messageHeader(BlrConstants.blr_version5, BlrConstants.blr_begin, BlrConstants.blr_message),
                         2, 0, BlrConstants.blr_long, 0, BlrConstants.blr_short)));
-    }
-    
-    private static byte[] field(final int... values) {
-        byte[] result = new byte[values.length + 2];
-        for (int i = 0; i < values.length; i++) {
-            result[i] = (byte) values[i];
-        }
-        result[values.length] = (byte) BlrConstants.blr_short;
-        return result;
-    }
-    
-    private static byte[] header(final int version, final int begin, final int message) {
-        return append(messageHeader(version, begin, message), 0, 0);
     }
     
     private static byte[] messageHeader(final int version, final int begin, final int message) {

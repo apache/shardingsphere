@@ -225,6 +225,13 @@ class SelectStatementBinderTest {
                 .getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
     }
     
+    private WhereSegment createWhereSegment() {
+        FunctionSegment functionSegment = new FunctionSegment(0, 0, "nvl", "nvl(status, 0)");
+        functionSegment.getParameters().add(new ColumnSegment(0, 0, new IdentifierValue("status")));
+        functionSegment.getParameters().add(new LiteralExpressionSegment(0, 0, 0));
+        return new WhereSegment(0, 0, new BinaryOperationExpression(0, 0, functionSegment, new LiteralExpressionSegment(0, 0, 0), "=", "nvl(status, 0) = 0"));
+    }
+    
     @Test
     void assertBindWithStatementAttributes() {
         ParameterMarkerExpressionSegment parameterMarker = new ParameterMarkerExpressionSegment(0, 0, 0);
@@ -666,13 +673,6 @@ class SelectStatementBinderTest {
         List<ProjectionSegment> actualProjections = new ArrayList<>(actual.getProjections().getProjections());
         assertThat(((ColumnProjectionSegment) actualProjections.get(0)).getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
         assertThat(((ColumnProjectionSegment) actualProjections.get(1)).getColumn().getColumnBoundInfo().getOriginalColumn().getValue(), is("order_id"));
-    }
-    
-    private WhereSegment createWhereSegment() {
-        FunctionSegment functionSegment = new FunctionSegment(0, 0, "nvl", "nvl(status, 0)");
-        functionSegment.getParameters().add(new ColumnSegment(0, 0, new IdentifierValue("status")));
-        functionSegment.getParameters().add(new LiteralExpressionSegment(0, 0, 0));
-        return new WhereSegment(0, 0, new BinaryOperationExpression(0, 0, functionSegment, new LiteralExpressionSegment(0, 0, 0), "=", "nvl(status, 0) = 0"));
     }
     
     private CommonTableExpressionSegment createCommonTableExpression(final String alias, final SelectStatement selectStatement) {

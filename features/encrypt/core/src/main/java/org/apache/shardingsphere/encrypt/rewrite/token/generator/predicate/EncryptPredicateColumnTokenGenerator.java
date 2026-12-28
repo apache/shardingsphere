@@ -103,6 +103,15 @@ public final class EncryptPredicateColumnTokenGenerator implements CollectionSQL
         return result;
     }
     
+    private Collection<ExpressionSegment> getAllExpressions(final Collection<WhereSegment> whereSegments) {
+        Collection<ExpressionSegment> result = new LinkedList<>();
+        for (WhereSegment each : whereSegments) {
+            Collection<ExpressionSegment> expressions = ExpressionExtractor.extractAllExpressions(each.getExpr());
+            result.addAll(expressions);
+        }
+        return result;
+    }
+    
     private Collection<SQLToken> buildSubstitutableColumnNameTokens(final EncryptColumn encryptColumn, final ColumnSegment columnSegment,
                                                                     final ExpressionSegment expression, final DatabaseType databaseType, final String tableName) {
         int startIndex = columnSegment.getOwner().isPresent() ? columnSegment.getOwner().get().getStopIndex() + 2 : columnSegment.getStartIndex();
@@ -126,15 +135,6 @@ public final class EncryptPredicateColumnTokenGenerator implements CollectionSQL
                 () -> new MissingMatchedEncryptQueryAlgorithmException(tableName, columnSegment.getIdentifier().getValue(), "LIKE"));
         return Collections.singleton(new SubstitutableColumnNameToken(startIndex, stopIndex, createColumnProjections(encryptColumn.getLikeQuery().map(LikeQueryColumnItem::getName)
                 .orElseGet(() -> encryptColumn.getCipher().getName()), columnSegment, EncryptDerivedColumnSuffix.LIKE_QUERY, databaseType), databaseType));
-    }
-    
-    private Collection<ExpressionSegment> getAllExpressions(final Collection<WhereSegment> whereSegments) {
-        Collection<ExpressionSegment> result = new LinkedList<>();
-        for (WhereSegment each : whereSegments) {
-            Collection<ExpressionSegment> expressions = ExpressionExtractor.extractAllExpressions(each.getExpr());
-            result.addAll(expressions);
-        }
-        return result;
     }
     
     private Collection<Projection> createColumnProjections(final String actualColumnName, final ColumnSegment columnSegment, final EncryptDerivedColumnSuffix derivedColumnSuffix,

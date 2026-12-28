@@ -77,6 +77,26 @@ public final class MetadataResourceResponseFactory {
         return new MCPItemsPayload(returnedItems, navigationPayload);
     }
     
+    private Map<String, Object> createNavigationPayload(final MCPResourceDescriptor descriptor, final MCPResourceURIVariables uriVariables) {
+        Map<String, Object> result = new LinkedHashMap<>(4, 1F);
+        String uriTemplate = descriptor.getUriTemplate();
+        Optional<String> selfUri = new MCPUriTemplate(uriTemplate).expandIfComplete(uriVariables);
+        selfUri.ifPresent(optional -> result.put(MCPPayloadFieldNames.SELF_RESOURCE,
+                MCPResourceHintUtils.create(optional, resolveResourceKind(optional), "inspect_self", "Read this metadata resource.", MCPPayloadFieldNames.SELF_RESOURCE)));
+        String parentUri = createParentUri(selfUri.orElse(""));
+        if (!parentUri.isEmpty()) {
+            result.put(MCPPayloadFieldNames.PARENT_RESOURCE, MCPResourceHintUtils.create(parentUri, resolveResourceKind(parentUri), "inspect_parent",
+                    "Read the parent metadata resource before broadening or correcting the request.", MCPPayloadFieldNames.PARENT_RESOURCE));
+        }
+        List<Map<String, Object>> nextResources = MCPDescriptorCatalogIndex.getResourceNavigationDescriptors(uriTemplate).stream()
+                .filter(each -> each.getTo().startsWith("shardingsphere://"))
+                .map(each -> createNextResourceHint(each.getTo(), each.getDescription(), uriVariables)).flatMap(Optional::stream).toList();
+        if (!nextResources.isEmpty()) {
+            result.put(MCPPayloadFieldNames.NEXT_RESOURCES, nextResources);
+        }
+        return result;
+    }
+    
     private boolean isDetailResource(final ShardingSphereMCPResourceMetadata metadata) {
         return "detail".equals(metadata.getResourceKind());
     }
@@ -159,23 +179,6 @@ public final class MetadataResourceResponseFactory {
         return MCPDiagnosticCategory.EMPTY_SCOPE;
     }
     
-    private String resolveDetailEmptyStateCategory(final ShardingSphereMCPResourceMetadata metadata, final MCPResourceURIVariables uriVariables) {
-        if ("schema".equals(metadata.getObjectScope()) && uriVariables.containsVariable("schema")) {
-            return MCPDiagnosticCategory.SCHEMA_NOT_VISIBLE;
-        }
-        if (containsObjectToken(uriVariables)) {
-            return MCPDiagnosticCategory.OBJECT_NOT_VISIBLE;
-        }
-        if ("logical-database".equals(metadata.getObjectScope()) && uriVariables.containsVariable("database")) {
-            return MCPDiagnosticCategory.DATABASE_NOT_VISIBLE;
-        }
-        return MCPDiagnosticCategory.NOT_FOUND;
-    }
-    
-    private boolean containsObjectToken(final MCPResourceURIVariables uriVariables) {
-        return Stream.of("column", "index", "sequence", "view", "storageUnit", "table").anyMatch(uriVariables::containsVariable);
-    }
-    
     private boolean isKnownDatabase(final MCPFeatureRequestContext requestContext, final String databaseName) {
         return Optional.ofNullable(requestContext.getCapabilityFacade()).flatMap(capabilityFacade -> capabilityFacade.findDatabaseProfile(databaseName)).isPresent();
     }
@@ -201,6 +204,14 @@ public final class MetadataResourceResponseFactory {
                 : "No metadata items are visible in this scope. Check metadata permissions if objects are expected.";
     }
     
+    private String getResourceHintUri(final Object value) {
+        if (!(value instanceof Map)) {
+            return "";
+        }
+        Object uri = ((Map<?, ?>) value).get(MCPPayloadFieldNames.URI);
+        return null == uri ? "" : uri.toString();
+    }
+    
     private Map<String, Object> createRecovery(final String category, final MCPResourceURIVariables uriVariables) {
         Map<String, Object> result = new LinkedHashMap<>(3, 1F);
         result.put("recovery_category", normalizeRecoveryCategory(category));
@@ -217,6 +228,23 @@ public final class MetadataResourceResponseFactory {
             return "unavailable_runtime";
         }
         return MCPDiagnosticCategory.EMPTY_SCOPE.equals(category) ? MCPDiagnosticCategory.EMPTY_SCOPE : MCPDiagnosticCategory.NOT_FOUND;
+    }
+    
+    private String resolveDetailEmptyStateCategory(final ShardingSphereMCPResourceMetadata metadata, final MCPResourceURIVariables uriVariables) {
+        if ("schema".equals(metadata.getObjectScope()) && uriVariables.containsVariable("schema")) {
+            return MCPDiagnosticCategory.SCHEMA_NOT_VISIBLE;
+        }
+        if (containsObjectToken(uriVariables)) {
+            return MCPDiagnosticCategory.OBJECT_NOT_VISIBLE;
+        }
+        if ("logical-database".equals(metadata.getObjectScope()) && uriVariables.containsVariable("database")) {
+            return MCPDiagnosticCategory.DATABASE_NOT_VISIBLE;
+        }
+        return MCPDiagnosticCategory.NOT_FOUND;
+    }
+    
+    private boolean containsObjectToken(final MCPResourceURIVariables uriVariables) {
+        return Stream.of("column", "index", "sequence", "view", "storageUnit", "table").anyMatch(uriVariables::containsVariable);
     }
     
     private String createRequestedToken(final MCPResourceURIVariables uriVariables) {
@@ -262,34 +290,6 @@ public final class MetadataResourceResponseFactory {
     
     private String resolveGuidanceScope(final ShardingSphereMCPResourceMetadata metadata) {
         return null == metadata.getObjectScope() ? "logical" : metadata.getObjectScope();
-    }
-    
-    private String getResourceHintUri(final Object value) {
-        if (!(value instanceof Map)) {
-            return "";
-        }
-        Object uri = ((Map<?, ?>) value).get(MCPPayloadFieldNames.URI);
-        return null == uri ? "" : uri.toString();
-    }
-    
-    private Map<String, Object> createNavigationPayload(final MCPResourceDescriptor descriptor, final MCPResourceURIVariables uriVariables) {
-        Map<String, Object> result = new LinkedHashMap<>(4, 1F);
-        String uriTemplate = descriptor.getUriTemplate();
-        Optional<String> selfUri = new MCPUriTemplate(uriTemplate).expandIfComplete(uriVariables);
-        selfUri.ifPresent(optional -> result.put(MCPPayloadFieldNames.SELF_RESOURCE,
-                MCPResourceHintUtils.create(optional, resolveResourceKind(optional), "inspect_self", "Read this metadata resource.", MCPPayloadFieldNames.SELF_RESOURCE)));
-        String parentUri = createParentUri(selfUri.orElse(""));
-        if (!parentUri.isEmpty()) {
-            result.put(MCPPayloadFieldNames.PARENT_RESOURCE, MCPResourceHintUtils.create(parentUri, resolveResourceKind(parentUri), "inspect_parent",
-                    "Read the parent metadata resource before broadening or correcting the request.", MCPPayloadFieldNames.PARENT_RESOURCE));
-        }
-        List<Map<String, Object>> nextResources = MCPDescriptorCatalogIndex.getResourceNavigationDescriptors(uriTemplate).stream()
-                .filter(each -> each.getTo().startsWith("shardingsphere://"))
-                .map(each -> createNextResourceHint(each.getTo(), each.getDescription(), uriVariables)).flatMap(Optional::stream).toList();
-        if (!nextResources.isEmpty()) {
-            result.put(MCPPayloadFieldNames.NEXT_RESOURCES, nextResources);
-        }
-        return result;
     }
     
     private Optional<Map<String, Object>> createNextResourceHint(final String uriTemplate, final String description, final MCPResourceURIVariables variables) {

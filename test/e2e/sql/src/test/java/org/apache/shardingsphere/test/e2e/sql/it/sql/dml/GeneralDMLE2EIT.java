@@ -58,6 +58,12 @@ class GeneralDMLE2EIT extends BaseDMLE2EIT {
         }
     }
     
+    private int executeUpdateForStatement(final SQLE2EITContext context, final Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            return statement.executeUpdate(context.getSQL());
+        }
+    }
+    
     void init(final AssertionTestParameter testParam) throws SQLException, IOException, JAXBException {
         super.init(testParam);
         executeInitSQLs(testParam.getAssertion());
@@ -66,12 +72,6 @@ class GeneralDMLE2EIT extends BaseDMLE2EIT {
     void tearDown(final SQLE2EITContext context) throws SQLException {
         tearDown();
         executeDestroySQLs(context.getAssertion());
-    }
-    
-    private int executeUpdateForStatement(final SQLE2EITContext context, final Connection connection) throws SQLException {
-        try (Statement statement = connection.createStatement()) {
-            return statement.executeUpdate(context.getSQL());
-        }
     }
     
     private int executeUpdateForPreparedStatement(final SQLE2EITContext context, final Connection connection) throws SQLException {

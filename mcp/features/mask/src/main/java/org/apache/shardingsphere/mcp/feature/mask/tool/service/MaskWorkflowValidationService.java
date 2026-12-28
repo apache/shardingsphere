@@ -73,25 +73,6 @@ public final class MaskWorkflowValidationService implements MCPWorkflowRuntimeHa
         return result;
     }
     
-    private void addRuleDistSQLIssues(final List<Map<String, Object>> issues, final WorkflowContextSnapshot snapshot, final String sql, final String displaySql) {
-        if (!isMaskRuleDistSQL(sql)) {
-            return;
-        }
-        WorkflowRequest request = null == snapshot.getRequest() ? new WorkflowRequest() : snapshot.getRequest();
-        if (request.getAlgorithmType().isEmpty()) {
-            return;
-        }
-        if (!WorkflowAlgorithmUtils.isAlgorithmServiceAvailable(MaskAlgorithm.class, request.getAlgorithmType(), request.getPrimaryAlgorithmProperties())) {
-            issues.add(validationSupport.createSQLExecutabilityIssue(String.format("Generated mask DistSQL references algorithm `%s`, but it cannot be loaded or initialized by MaskAlgorithm SPI.",
-                    request.getAlgorithmType()), displaySql));
-        }
-    }
-    
-    private boolean isMaskRuleDistSQL(final String sql) {
-        String actualSQL = sql.trim().toUpperCase(Locale.ENGLISH);
-        return actualSQL.startsWith("CREATE MASK RULE");
-    }
-    
     private ValidationSection validateRules(final WorkflowContextSnapshot snapshot, final List<Map<String, Object>> maskRules,
                                             final ValidationReport validationReport, final MCPFeatureQueryFacade queryFacade) {
         Optional<RuleWorkflowFeatureData> ruleFeatureData = getRuleFeatureData(snapshot);
@@ -132,6 +113,25 @@ public final class MaskWorkflowValidationService implements MCPWorkflowRuntimeHa
         return Optional.ofNullable(snapshot.getFeatureData());
     }
     
+    private void addRuleDistSQLIssues(final List<Map<String, Object>> issues, final WorkflowContextSnapshot snapshot, final String sql, final String displaySql) {
+        if (!isMaskRuleDistSQL(sql)) {
+            return;
+        }
+        WorkflowRequest request = null == snapshot.getRequest() ? new WorkflowRequest() : snapshot.getRequest();
+        if (request.getAlgorithmType().isEmpty()) {
+            return;
+        }
+        if (!WorkflowAlgorithmUtils.isAlgorithmServiceAvailable(MaskAlgorithm.class, request.getAlgorithmType(), request.getPrimaryAlgorithmProperties())) {
+            issues.add(validationSupport.createSQLExecutabilityIssue(String.format("Generated mask DistSQL references algorithm `%s`, but it cannot be loaded or initialized by MaskAlgorithm SPI.",
+                    request.getAlgorithmType()), displaySql));
+        }
+    }
+    
+    private boolean isMaskRuleDistSQL(final String sql) {
+        String actualSQL = sql.trim().toUpperCase(Locale.ENGLISH);
+        return actualSQL.startsWith("CREATE MASK RULE");
+    }
+    
     private ValidationSection validateExpectedRules(final WorkflowContextSnapshot snapshot, final List<Map<String, Object>> expectedRules, final List<Map<String, Object>> actualRules,
                                                     final ValidationReport validationReport, final MCPFeatureQueryFacade queryFacade) {
         List<Map<String, Object>> mismatches = createExpectedRuleMismatches(snapshot, expectedRules, actualRules, queryFacade);
@@ -140,18 +140,6 @@ public final class MaskWorkflowValidationService implements MCPWorkflowRuntimeHa
             return new ValidationSection(WorkflowLifecycle.STATUS_FAILED, createMaskedRules(snapshot, actualRules), "Mask table rule state does not match the planned state.");
         }
         return new ValidationSection(WorkflowLifecycle.STATUS_PASSED, createMaskedRules(snapshot, actualRules), createPassedRuleStateMessage(snapshot));
-    }
-    
-    private String createPassedRuleMessage(final WorkflowContextSnapshot snapshot) {
-        return WorkflowSecretReferenceUtils.hasSecretReferences(snapshot.getRequest())
-                ? "Mask rule matches the planned non-sensitive algorithm state; sensitive properties are present and masked."
-                : "Mask rule matches the planned algorithm.";
-    }
-    
-    private String createPassedRuleStateMessage(final WorkflowContextSnapshot snapshot) {
-        return WorkflowSecretReferenceUtils.hasSecretReferences(snapshot.getRequest())
-                ? "Mask table rule state matches the planned non-sensitive state; sensitive properties are present and masked."
-                : "Mask table rule state matches the planned state.";
     }
     
     private List<Map<String, Object>> createExpectedRuleMismatches(final WorkflowContextSnapshot snapshot, final List<Map<String, Object>> expectedRules,
@@ -180,6 +168,18 @@ public final class MaskWorkflowValidationService implements MCPWorkflowRuntimeHa
     
     private Optional<Map<String, Object>> findRuleByColumn(final List<Map<String, Object>> rules, final MCPFeatureQueryFacade queryFacade, final String databaseName, final String column) {
         return rules.stream().filter(each -> queryFacade.isSameIdentifier(databaseName, IdentifierScope.COLUMN, column, WorkflowRuleValueUtils.getRuleValue(each, "column"))).findFirst();
+    }
+    
+    private String createPassedRuleMessage(final WorkflowContextSnapshot snapshot) {
+        return WorkflowSecretReferenceUtils.hasSecretReferences(snapshot.getRequest())
+                ? "Mask rule matches the planned non-sensitive algorithm state; sensitive properties are present and masked."
+                : "Mask rule matches the planned algorithm.";
+    }
+    
+    private String createPassedRuleStateMessage(final WorkflowContextSnapshot snapshot) {
+        return WorkflowSecretReferenceUtils.hasSecretReferences(snapshot.getRequest())
+                ? "Mask table rule state matches the planned non-sensitive state; sensitive properties are present and masked."
+                : "Mask table rule state matches the planned state.";
     }
     
     private void addExpectedRuleValueMismatches(final List<Map<String, Object>> mismatches, final WorkflowContextSnapshot snapshot, final Map<String, Object> expectedRule,

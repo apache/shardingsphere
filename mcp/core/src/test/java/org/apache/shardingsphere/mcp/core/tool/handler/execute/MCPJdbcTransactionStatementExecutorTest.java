@@ -98,6 +98,19 @@ class MCPJdbcTransactionStatementExecutorTest {
         assertDatabaseExecution(sql, sessionManager, runtimeDatabaseConfig, connection, savepoint);
     }
     
+    private void prepareTransactionState(final String sql, final MCPSessionManager sessionManager, final Connection connection, final Savepoint savepoint) throws SQLException {
+        if ("BEGIN".equals(sql) || "START TRANSACTION".equals(sql)) {
+            return;
+        }
+        sessionManager.getTransactionResourceManager().beginTransaction("session-1", "logic_db");
+        if (sql.startsWith("SAVEPOINT") || sql.startsWith("ROLLBACK TO SAVEPOINT") || sql.startsWith("RELEASE SAVEPOINT")) {
+            when(connection.setSavepoint("SP_1")).thenReturn(savepoint);
+        }
+        if (sql.startsWith("ROLLBACK TO SAVEPOINT") || sql.startsWith("RELEASE SAVEPOINT")) {
+            sessionManager.getTransactionResourceManager().createSavepoint("session-1", "sp_1");
+        }
+    }
+    
     static Stream<Arguments> assertExecuteCases() {
         return Stream.of(
                 Arguments.of("begin", "BEGIN", SupportedMCPStatement.TRANSACTION_CONTROL, "BEGIN", ""),
@@ -177,19 +190,6 @@ class MCPJdbcTransactionStatementExecutorTest {
         when(result.supportsTransactionControl()).thenReturn(TransactionCapability.NONE != transactionCapability);
         when(result.supportsSavepoint()).thenReturn(TransactionCapability.LOCAL_WITH_SAVEPOINT == transactionCapability);
         return result;
-    }
-    
-    private void prepareTransactionState(final String sql, final MCPSessionManager sessionManager, final Connection connection, final Savepoint savepoint) throws SQLException {
-        if ("BEGIN".equals(sql) || "START TRANSACTION".equals(sql)) {
-            return;
-        }
-        sessionManager.getTransactionResourceManager().beginTransaction("session-1", "logic_db");
-        if (sql.startsWith("SAVEPOINT") || sql.startsWith("ROLLBACK TO SAVEPOINT") || sql.startsWith("RELEASE SAVEPOINT")) {
-            when(connection.setSavepoint("SP_1")).thenReturn(savepoint);
-        }
-        if (sql.startsWith("ROLLBACK TO SAVEPOINT") || sql.startsWith("RELEASE SAVEPOINT")) {
-            sessionManager.getTransactionResourceManager().createSavepoint("session-1", "sp_1");
-        }
     }
     
     private void assertDatabaseExecution(final String sql, final MCPSessionManager sessionManager, final RuntimeDatabaseConfiguration runtimeDatabaseConfig,

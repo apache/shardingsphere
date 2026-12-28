@@ -167,6 +167,29 @@ public final class Portal {
         return result;
     }
     
+    private boolean hasNext() throws SQLException {
+        return proxyBackendHandler.next();
+    }
+    
+    private PostgreSQLPacket nextPacket() throws SQLException {
+        return new PostgreSQLDataRowPacket(getData(proxyBackendHandler.getRowData()));
+    }
+    
+    private List<Object> getData(final QueryResponseRow queryResponseRow) {
+        Collection<QueryResponseCell> cells = queryResponseRow.getCells();
+        List<Object> result = new ArrayList<>(cells.size());
+        List<QueryResponseCell> columns = new ArrayList<>(cells);
+        for (int i = 0; i < columns.size(); i++) {
+            PostgreSQLValueFormat format = determineValueFormat(i);
+            result.add(PostgreSQLValueFormat.BINARY == format ? createBinaryCell(columns.get(i)) : getCellData(columns.get(i)));
+        }
+        return result;
+    }
+    
+    private PostgreSQLValueFormat determineValueFormat(final int columnIndex) {
+        return resultFormats.isEmpty() ? PostgreSQLValueFormat.TEXT : resultFormats.get(columnIndex % resultFormats.size());
+    }
+    
     private List<PostgreSQLPacket> createParameterStatusResponse(final SetStatement sqlStatement) {
         List<PostgreSQLPacket> result = new ArrayList<>(2);
         result.add(new PostgreSQLCommandCompletePacket("SET", 0L));
@@ -192,29 +215,6 @@ public final class Portal {
     
     private boolean isClientEncodingVariable(final String variableName) {
         return CLIENT_ENCODING.equalsIgnoreCase(variableName);
-    }
-    
-    private boolean hasNext() throws SQLException {
-        return proxyBackendHandler.next();
-    }
-    
-    private PostgreSQLPacket nextPacket() throws SQLException {
-        return new PostgreSQLDataRowPacket(getData(proxyBackendHandler.getRowData()));
-    }
-    
-    private List<Object> getData(final QueryResponseRow queryResponseRow) {
-        Collection<QueryResponseCell> cells = queryResponseRow.getCells();
-        List<Object> result = new ArrayList<>(cells.size());
-        List<QueryResponseCell> columns = new ArrayList<>(cells);
-        for (int i = 0; i < columns.size(); i++) {
-            PostgreSQLValueFormat format = determineValueFormat(i);
-            result.add(PostgreSQLValueFormat.BINARY == format ? createBinaryCell(columns.get(i)) : getCellData(columns.get(i)));
-        }
-        return result;
-    }
-    
-    private PostgreSQLValueFormat determineValueFormat(final int columnIndex) {
-        return resultFormats.isEmpty() ? PostgreSQLValueFormat.TEXT : resultFormats.get(columnIndex % resultFormats.size());
     }
     
     private BinaryCell createBinaryCell(final QueryResponseCell cell) {

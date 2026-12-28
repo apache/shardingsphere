@@ -84,33 +84,6 @@ final class SQLStatementObjectExtractor {
         return result;
     }
     
-    private void extractDCLTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
-        Collection<PrivilegeObjectSegment> privilegeObjects;
-        if (sqlStatement instanceof GrantStatement grant) {
-            privilegeObjects = grant.getPrivilegeObjects();
-        } else if (sqlStatement instanceof RevokeStatement revoke) {
-            privilegeObjects = revoke.getPrivilegeObjects();
-        } else {
-            return;
-        }
-        for (PrivilegeObjectSegment each : privilegeObjects) {
-            if (!each.getIdentifiers().isEmpty()) {
-                objectNames.add(NAMESPACE_PRIVILEGE_OBJECT_TYPES.contains(each.getObjectType())
-                        ? SQLStatementObjectName.fromNamespace(each.getIdentifiers())
-                        : SQLStatementObjectName.from(each.getIdentifiers()));
-            }
-        }
-    }
-    
-    private void extractQualifiedFunctions(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
-        new SQLStatementTreeWalker(each -> {
-        }, expression -> {
-            if (expression instanceof FunctionSegment function && null != function.getOwner()) {
-                objectNames.add(SQLStatementObjectName.from(function.getOwner(), new IdentifierValue(function.getFunctionName())));
-            }
-        }).walk(sqlStatement);
-    }
-    
     private void extractDirectTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
         if (sqlStatement instanceof InsertStatement insert) {
             insert.getTable().ifPresent(optional -> addTable(optional, objectNames));
@@ -139,6 +112,33 @@ final class SQLStatementObjectExtractor {
         extractSequenceTargets(sqlStatement, objectNames);
     }
     
+    private void extractDCLTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
+        Collection<PrivilegeObjectSegment> privilegeObjects;
+        if (sqlStatement instanceof GrantStatement grant) {
+            privilegeObjects = grant.getPrivilegeObjects();
+        } else if (sqlStatement instanceof RevokeStatement revoke) {
+            privilegeObjects = revoke.getPrivilegeObjects();
+        } else {
+            return;
+        }
+        for (PrivilegeObjectSegment each : privilegeObjects) {
+            if (!each.getIdentifiers().isEmpty()) {
+                objectNames.add(NAMESPACE_PRIVILEGE_OBJECT_TYPES.contains(each.getObjectType())
+                        ? SQLStatementObjectName.fromNamespace(each.getIdentifiers())
+                        : SQLStatementObjectName.from(each.getIdentifiers()));
+            }
+        }
+    }
+    
+    private void extractQualifiedFunctions(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
+        new SQLStatementTreeWalker(each -> {
+        }, expression -> {
+            if (expression instanceof FunctionSegment function && null != function.getOwner()) {
+                objectNames.add(SQLStatementObjectName.from(function.getOwner(), new IdentifierValue(function.getFunctionName())));
+            }
+        }).walk(sqlStatement);
+    }
+    
     private void extractIndexTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
         if (sqlStatement instanceof CreateIndexStatement createIndexStatement) {
             addIndex(createIndexStatement.getIndex(), objectNames);
@@ -152,6 +152,12 @@ final class SQLStatementObjectExtractor {
         }
     }
     
+    private void addIndex(final IndexSegment index, final Collection<SQLStatementObjectName> objectNames) {
+        Optional<OwnerSegment> owner = index.getOwner();
+        IdentifierValue indexName = index.getIndexName().getIdentifier();
+        objectNames.add(owner.isPresent() ? SQLStatementObjectName.from(owner.get(), indexName) : SQLStatementObjectName.from(List.of(indexName)));
+    }
+    
     private void extractDatabaseTargets(final SQLStatement sqlStatement, final Collection<SQLStatementObjectName> objectNames) {
         if (sqlStatement instanceof CreateDatabaseStatement createDatabaseStatement) {
             addNamespaceName(createDatabaseStatement.getDatabaseName(), objectNames);
@@ -160,6 +166,12 @@ final class SQLStatementObjectExtractor {
             alterDatabaseStatement.getRenameDatabaseName().ifPresent(optional -> addNamespaceName(optional, objectNames));
         } else if (sqlStatement instanceof DropDatabaseStatement dropDatabaseStatement) {
             addNamespaceName(dropDatabaseStatement.getDatabaseName(), objectNames);
+        }
+    }
+    
+    private void addNamespaceName(final String name, final Collection<SQLStatementObjectName> objectNames) {
+        if (null != name && !name.isEmpty()) {
+            objectNames.add(SQLStatementObjectName.fromNormalizedNamespaceName(name));
         }
     }
     
@@ -173,6 +185,12 @@ final class SQLStatementObjectExtractor {
             for (IdentifierValue each : dropSchemaStatement.getSchemaNames()) {
                 addNamespaceIdentifier(each, objectNames);
             }
+        }
+    }
+    
+    private void addNamespaceIdentifier(final IdentifierValue identifier, final Collection<SQLStatementObjectName> objectNames) {
+        if (null != identifier) {
+            objectNames.add(SQLStatementObjectName.fromNamespace(identifier));
         }
     }
     
@@ -191,6 +209,12 @@ final class SQLStatementObjectExtractor {
                     throw new MCPUnsupportedSQLStatementException();
                 }
             }
+        }
+    }
+    
+    private void addName(final String name, final Collection<SQLStatementObjectName> objectNames) {
+        if (null != name && !name.isEmpty()) {
+            objectNames.add(SQLStatementObjectName.fromNormalizedName(name));
         }
     }
     
@@ -290,29 +314,5 @@ final class SQLStatementObjectExtractor {
         Optional<OwnerSegment> owner = table.getOwner();
         IdentifierValue tableName = table.getTableName().getIdentifier();
         objectNames.add(owner.isPresent() ? SQLStatementObjectName.from(owner.get(), tableName) : SQLStatementObjectName.from(List.of(tableName)));
-    }
-    
-    private void addIndex(final IndexSegment index, final Collection<SQLStatementObjectName> objectNames) {
-        Optional<OwnerSegment> owner = index.getOwner();
-        IdentifierValue indexName = index.getIndexName().getIdentifier();
-        objectNames.add(owner.isPresent() ? SQLStatementObjectName.from(owner.get(), indexName) : SQLStatementObjectName.from(List.of(indexName)));
-    }
-    
-    private void addName(final String name, final Collection<SQLStatementObjectName> objectNames) {
-        if (null != name && !name.isEmpty()) {
-            objectNames.add(SQLStatementObjectName.fromNormalizedName(name));
-        }
-    }
-    
-    private void addNamespaceName(final String name, final Collection<SQLStatementObjectName> objectNames) {
-        if (null != name && !name.isEmpty()) {
-            objectNames.add(SQLStatementObjectName.fromNormalizedNamespaceName(name));
-        }
-    }
-    
-    private void addNamespaceIdentifier(final IdentifierValue identifier, final Collection<SQLStatementObjectName> objectNames) {
-        if (null != identifier) {
-            objectNames.add(SQLStatementObjectName.fromNamespace(identifier));
-        }
     }
 }

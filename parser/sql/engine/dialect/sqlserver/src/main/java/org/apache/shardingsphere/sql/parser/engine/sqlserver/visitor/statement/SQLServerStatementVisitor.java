@@ -1386,15 +1386,6 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
         return new GroupBySegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), items, null != ctx.ROLLUP(), null != ctx.ROLLUP() || containsGroupingExtension(ctx.groupByItem()));
     }
     
-    private boolean containsGroupingExtension(final Collection<GroupByItemContext> groupByItems) {
-        for (GroupByItemContext each : groupByItems) {
-            if (null != each.rollupCubeClause() || null != each.groupingSetsClause()) {
-                return true;
-            }
-        }
-        return false;
-    }
-    
     private Collection<OrderByItemSegment> generateOrderByItemsFromGroupByItem(final GroupByItemContext ctx) {
         Collection<OrderByItemSegment> result = new LinkedList<>();
         if (null != ctx.expr()) {
@@ -1420,6 +1411,15 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
                     SQLUtils.getExactlyNumber(literalExpression.getLiterals().toString(), 10).intValue(), OrderDirection.ASC, null);
         }
         return new ExpressionOrderByItemSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), getOriginalText(ctx), OrderDirection.ASC, null, (ExpressionSegment) expression);
+    }
+    
+    private boolean containsGroupingExtension(final Collection<GroupByItemContext> groupByItems) {
+        for (GroupByItemContext each : groupByItems) {
+            if (null != each.rollupCubeClause() || null != each.groupingSetsClause()) {
+                return true;
+            }
+        }
+        return false;
     }
     
     private Collection<OrderByItemSegment> generateOrderByItemSegmentsFromRollupCubeClause(final RollupCubeClauseContext ctx) {
@@ -1650,18 +1650,18 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
         return result;
     }
     
-    private ProjectionSegment createScalarExpressionContext(final ScalarExpressionContext context) {
-        ExpressionProjectionSegment result = new ExpressionProjectionSegment(context.start.getStartIndex(), context.stop.getStopIndex(),
-                getOriginalText(context), (ExpressionSegment) visit(context.expr()));
+    private ProjectionSegment createColumnProjectionSegment(final OutputWithColumnContext context) {
+        ColumnSegment column = new ColumnSegment(context.start.getStartIndex(), context.stop.getStopIndex(), new IdentifierValue(context.name().getText()));
+        ColumnProjectionSegment result = new ColumnProjectionSegment(column);
         if (null != context.alias()) {
             result.setAlias(new AliasSegment(context.alias().start.getStartIndex(), context.alias().stop.getStopIndex(), new IdentifierValue(context.alias().getText())));
         }
         return result;
     }
     
-    private ProjectionSegment createColumnProjectionSegment(final OutputWithColumnContext context) {
-        ColumnSegment column = new ColumnSegment(context.start.getStartIndex(), context.stop.getStopIndex(), new IdentifierValue(context.name().getText()));
-        ColumnProjectionSegment result = new ColumnProjectionSegment(column);
+    private ProjectionSegment createScalarExpressionContext(final ScalarExpressionContext context) {
+        ExpressionProjectionSegment result = new ExpressionProjectionSegment(context.start.getStartIndex(), context.stop.getStopIndex(),
+                getOriginalText(context), (ExpressionSegment) visit(context.expr()));
         if (null != context.alias()) {
             result.setAlias(new AliasSegment(context.alias().start.getStartIndex(), context.alias().stop.getStopIndex(), new IdentifierValue(context.alias().getText())));
         }

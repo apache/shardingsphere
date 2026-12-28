@@ -217,12 +217,6 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return null;
     }
     
-    private void skipDescribe() {
-        while (FirebirdSQLInfoPacketType.DESCRIBE_END != packet.getCurrentItem()) {
-            packet.nextItem();
-        }
-    }
-    
     private void processDescribe(final SQLStatementContext sqlStatementContext, final Collection<FirebirdReturnColumnPacket> describeColumns, final boolean returnAll) {
         // TODO add exception if the first item is not DESCRIBE_VARS
         packet.nextItem();
@@ -329,6 +323,12 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             });
         }
         return result;
+    }
+    
+    private void skipDescribe() {
+        while (FirebirdSQLInfoPacketType.DESCRIBE_END != packet.getCurrentItem()) {
+            packet.nextItem();
+        }
     }
     
     private boolean isAliasOf(final String alias, final String tableName, final SQLStatementContext sqlStatementContext) {

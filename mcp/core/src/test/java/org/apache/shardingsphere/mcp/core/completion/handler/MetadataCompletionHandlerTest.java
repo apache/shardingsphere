@@ -89,6 +89,11 @@ class MetadataCompletionHandlerTest {
         assertThat(actual.getMissingContextArguments(), is(List.of()));
     }
     
+    private RuntimeDatabaseProfile createDatabaseMetadata() {
+        return new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
+                new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet()));
+    }
+    
     @Test
     void assertCompleteSchema() {
         MCPMetadataQueryFacade metadataQueryFacade = mock(MCPMetadataQueryFacade.class);
@@ -259,11 +264,6 @@ class MetadataCompletionHandlerTest {
     
     private RuntimeDatabaseProfile createDatabaseProfile(final String database) {
         return new RuntimeDatabaseProfile(database, "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
-                new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet()));
-    }
-    
-    private RuntimeDatabaseProfile createDatabaseMetadata() {
-        return new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
                 new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet()));
     }
     

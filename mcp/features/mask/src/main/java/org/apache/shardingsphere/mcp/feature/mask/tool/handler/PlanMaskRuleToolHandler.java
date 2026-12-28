@@ -62,6 +62,12 @@ public final class PlanMaskRuleToolHandler implements MCPToolHandler<MCPFeatureR
         return new MCPMapPayload(buildPlanResponse(snapshot));
     }
     
+    private void bindFeatureArguments(final WorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArgs) {
+        request.setAlgorithmType(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.ALGORITHM_TYPE));
+        request.getPrimaryAlgorithmProperties().putAll(workflowPlanningArgs.getAlgorithmPropertyMapArgument(WorkflowFieldNames.PRIMARY_ALGORITHM_PROPERTIES, "primary"));
+        request.getPrimaryAlgorithmSecretReferences().putAll(workflowPlanningArgs.getSecretReferenceMapArgument(WorkflowFieldNames.PRIMARY_ALGORITHM_PROPERTIES));
+    }
+    
     private Map<String, Object> buildPlanResponse(final WorkflowContextSnapshot snapshot) {
         WorkflowRequest request = snapshot.getRequest();
         Map<String, Object> result = WorkflowPlanPayloadBuilder.buildWithArtifacts(snapshot, request);
@@ -74,12 +80,6 @@ public final class PlanMaskRuleToolHandler implements MCPToolHandler<MCPFeatureR
         return snapshot.getPropertyRequirements().isEmpty()
                 ? propertyTemplateService.findRequirements(request.getAlgorithmType())
                 : snapshot.getPropertyRequirements().stream().filter(each -> "primary".equals(each.getAlgorithmRole())).toList();
-    }
-    
-    private void bindFeatureArguments(final WorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArgs) {
-        request.setAlgorithmType(workflowPlanningArgs.getStringArgument(WorkflowFieldNames.ALGORITHM_TYPE));
-        request.getPrimaryAlgorithmProperties().putAll(workflowPlanningArgs.getAlgorithmPropertyMapArgument(WorkflowFieldNames.PRIMARY_ALGORITHM_PROPERTIES, "primary"));
-        request.getPrimaryAlgorithmSecretReferences().putAll(workflowPlanningArgs.getSecretReferenceMapArgument(WorkflowFieldNames.PRIMARY_ALGORITHM_PROPERTIES));
     }
     
 }

@@ -63,6 +63,10 @@ class ShadowResourceHandlerTest {
         }
     }
     
+    private static List<Map<String, Object>> createRows(final String kind) {
+        return List.of(Map.of("kind", kind));
+    }
+    
     private static Stream<Arguments> assertHandleArguments() {
         return Stream.of(
                 Arguments.of("rules", (Supplier<ShadowResourceHandler>) ShadowResourceHandler::rules, new MCPResourceURIVariables(Map.of("database", "logic_db")), "rules",
@@ -88,9 +92,5 @@ class ShadowResourceHandlerTest {
                 Arguments.of("plugins", (Supplier<ShadowResourceHandler>) ShadowResourceHandler::algorithmPlugins,
                         new MCPResourceURIVariables(Map.of()), "algorithm_plugins",
                         "shardingsphere://features/shadow/algorithm-plugins"));
-    }
-    
-    private static List<Map<String, Object>> createRows(final String kind) {
-        return List.of(Map.of("kind", kind));
     }
 }

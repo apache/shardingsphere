@@ -85,6 +85,18 @@ public final class TestCaseClassScanner {
         addTestCaseClasses(caseClasses);
     }
     
+    private static void scanClassFiles(final File file) {
+        if (file.isDirectory()) {
+            for (File each : Objects.requireNonNull(file.listFiles())) {
+                scanClassFiles(each);
+            }
+        } else {
+            if (file.getName().endsWith(CLASS_SUFFIX)) {
+                CLASS_FILES.add(file);
+            }
+        }
+    }
+    
     private static void addTestCaseClassesInJars(final URL url, final List<Class<? extends BaseTransactionTestCase>> caseClasses, final String packageName) throws IOException, ClassNotFoundException {
         JarURLConnection connection = (JarURLConnection) url.openConnection();
         if (null == connection) {
@@ -102,18 +114,6 @@ public final class TestCaseClassScanner {
                 String className = jarEntryName.substring(0, jarEntryName.lastIndexOf(".")).replace(File.separator, ".");
                 Class<?> clazz = Class.forName(className);
                 addClass(caseClasses, clazz);
-            }
-        }
-    }
-    
-    private static void scanClassFiles(final File file) {
-        if (file.isDirectory()) {
-            for (File each : Objects.requireNonNull(file.listFiles())) {
-                scanClassFiles(each);
-            }
-        } else {
-            if (file.getName().endsWith(CLASS_SUFFIX)) {
-                CLASS_FILES.add(file);
             }
         }
     }

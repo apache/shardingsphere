@@ -86,10 +86,6 @@ public final class CDCSchemaTableUtils {
         return result;
     }
     
-    private static void mergeSchemaTables(final Map<String, Set<String>> target, final Map<String, Set<String>> source) {
-        source.forEach((schemaName, tableNames) -> target.computeIfAbsent(schemaName, ignored -> new HashSet<>()).addAll(tableNames));
-    }
-    
     private static Map<String, Set<String>> parseTableExpressionWithAllTables(final ShardingSphereDatabase database, final Collection<String> systemSchemas) {
         Map<String, Set<String>> result = new HashMap<>(database.getAllSchemas().size(), 1F);
         for (ShardingSphereSchema each : database.getAllSchemas()) {
@@ -98,6 +94,10 @@ public final class CDCSchemaTableUtils {
             }
         }
         return result;
+    }
+    
+    private static void mergeSchemaTables(final Map<String, Set<String>> target, final Map<String, Set<String>> source) {
+        source.forEach((schemaName, tableNames) -> target.computeIfAbsent(schemaName, ignored -> new HashSet<>()).addAll(tableNames));
     }
     
     private static Map<String, Set<String>> parseTableExpressionWithAllSchema(final ShardingSphereDatabase database, final Collection<String> systemSchemas, final SchemaTable table) {

@@ -149,6 +149,18 @@ public final class PackagedDistributionTestSupport {
         });
     }
     
+    private static void unpackDistributionArchive(final Path archive, final Path workingHome) throws IOException {
+        Files.createDirectories(workingHome.getParent());
+        Path unpackDirectory = Files.createTempDirectory(workingHome.getParent(), "distribution-archive-");
+        try (TarArchiveInputStream input = new TarArchiveInputStream(new GZIPInputStream(Files.newInputStream(archive)))) {
+            new Expander().expand(input, unpackDirectory);
+        }
+        String archiveName = archive.getFileName().toString();
+        String version = archiveName.substring(ARCHIVE_PREFIX.length(), archiveName.length() - ARCHIVE_SUFFIX.length());
+        Files.move(unpackDirectory.resolve(DIST_PATTERN + version), workingHome);
+        Files.delete(unpackDirectory);
+    }
+    
     private static Optional<Path> findBuiltDistributionArchive() throws IOException {
         Path targetDirectory = findRepositoryRoot().resolve("distribution/mcp/target");
         if (!Files.isDirectory(targetDirectory)) {
@@ -165,18 +177,6 @@ public final class PackagedDistributionTestSupport {
         return new IllegalStateException("Packaged MCP distribution archive was not found. Run `" + DISTRIBUTION_PACKAGE_COMMAND
                 + "` first or set `mcp.distribution.home` in env/e2e-env.properties or pass "
                 + "`-Dmcp.distribution.home=/path/to/apache-shardingsphere-mcp-*`. Checked `" + expectedTargetDirectory + "`.");
-    }
-    
-    private static void unpackDistributionArchive(final Path archive, final Path workingHome) throws IOException {
-        Files.createDirectories(workingHome.getParent());
-        Path unpackDirectory = Files.createTempDirectory(workingHome.getParent(), "distribution-archive-");
-        try (TarArchiveInputStream input = new TarArchiveInputStream(new GZIPInputStream(Files.newInputStream(archive)))) {
-            new Expander().expand(input, unpackDirectory);
-        }
-        String archiveName = archive.getFileName().toString();
-        String version = archiveName.substring(ARCHIVE_PREFIX.length(), archiveName.length() - ARCHIVE_SUFFIX.length());
-        Files.move(unpackDirectory.resolve(DIST_PATTERN + version), workingHome);
-        Files.delete(unpackDirectory);
     }
     
     private static void resetRuntimeDirectories(final Path workingHome) throws IOException {

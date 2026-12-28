@@ -103,24 +103,6 @@ public final class EncryptAlgorithmRecommendationService {
         candidates.add(assistedQueryCandidate);
     }
     
-    private void addLikeQueryCandidate(final List<AlgorithmCandidate> candidates, final EncryptWorkflowRequest request, final List<Map<String, Object>> algorithms, final List<WorkflowIssue> issues) {
-        String likeQueryType = resolveLikeQueryAlgorithm(request, algorithms, issues);
-        if (likeQueryType.isEmpty()) {
-            addCapabilityConflictIssue(issues, request.getOptions().getLikeQueryAlgorithmType(),
-                    "No like-query algorithm is available for the current requirement.", "Install or specify a supported like-query algorithm.");
-            return;
-        }
-        AlgorithmCandidate likeQueryCandidate = createEncryptCandidate(EncryptFeatureDefinition.ALGORITHM_ROLE_LIKE_QUERY, likeQueryType, request);
-        candidates.add(likeQueryCandidate);
-    }
-    
-    private void addCapabilityConflictIssue(final List<WorkflowIssue> issues, final String specifiedAlgorithmType, final String message, final String userAction) {
-        if (!specifiedAlgorithmType.isEmpty()) {
-            return;
-        }
-        issues.add(new WorkflowIssue(WorkflowIssueCode.ALGORITHM_CAPABILITY_CONFLICT, "error", WorkflowLifecycle.STEP_SELECTING_ALGORITHM, message, userAction, false, Map.of()));
-    }
-    
     private String resolveAssistedQueryAlgorithm(final EncryptWorkflowRequest request, final List<Map<String, Object>> algorithms, final List<WorkflowIssue> issues) {
         String actualAlgorithmType = WorkflowAlgorithmUtils.normalizeAlgorithmType(request.getOptions().getAssistedQueryAlgorithmType());
         if (!actualAlgorithmType.isEmpty()) {
@@ -137,6 +119,17 @@ public final class EncryptAlgorithmRecommendationService {
             return "";
         }
         return algorithmType;
+    }
+    
+    private void addLikeQueryCandidate(final List<AlgorithmCandidate> candidates, final EncryptWorkflowRequest request, final List<Map<String, Object>> algorithms, final List<WorkflowIssue> issues) {
+        String likeQueryType = resolveLikeQueryAlgorithm(request, algorithms, issues);
+        if (likeQueryType.isEmpty()) {
+            addCapabilityConflictIssue(issues, request.getOptions().getLikeQueryAlgorithmType(),
+                    "No like-query algorithm is available for the current requirement.", "Install or specify a supported like-query algorithm.");
+            return;
+        }
+        AlgorithmCandidate likeQueryCandidate = createEncryptCandidate(EncryptFeatureDefinition.ALGORITHM_ROLE_LIKE_QUERY, likeQueryType, request);
+        candidates.add(likeQueryCandidate);
     }
     
     private String resolveLikeQueryAlgorithm(final EncryptWorkflowRequest request, final List<Map<String, Object>> algorithms, final List<WorkflowIssue> issues) {
@@ -174,6 +167,13 @@ public final class EncryptAlgorithmRecommendationService {
     
     private static Map<String, Boolean> findEncryptCapability(final String algorithmType) {
         return EncryptAlgorithmCatalog.findCapability(algorithmType);
+    }
+    
+    private void addCapabilityConflictIssue(final List<WorkflowIssue> issues, final String specifiedAlgorithmType, final String message, final String userAction) {
+        if (!specifiedAlgorithmType.isEmpty()) {
+            return;
+        }
+        issues.add(new WorkflowIssue(WorkflowIssueCode.ALGORITHM_CAPABILITY_CONFLICT, "error", WorkflowLifecycle.STEP_SELECTING_ALGORITHM, message, userAction, false, Map.of()));
     }
     
     private void addSpecifiedCapabilityConflictIssue(final List<WorkflowIssue> issues, final String message, final String userAction) {

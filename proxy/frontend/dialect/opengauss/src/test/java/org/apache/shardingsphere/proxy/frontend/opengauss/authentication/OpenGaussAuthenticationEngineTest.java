@@ -243,6 +243,11 @@ class OpenGaussAuthenticationEngineTest {
         assertThrows(ProtocolViolationException.class, () -> authenticationEngine.authenticate(channelHandlerContext, payload));
     }
     
+    @SneakyThrows(ReflectiveOperationException.class)
+    private void setAlreadyReceivedStartupMessage(final OpenGaussAuthenticationEngine target) {
+        Plugins.getMemberAccessor().set(OpenGaussAuthenticationEngine.class.getDeclaredField("startupMessageReceived"), target, true);
+    }
+    
     @Test
     void assertLoginWithUnknownDatabase() {
         Map<String, AlgorithmConfiguration> authenticators = Collections.singletonMap(PostgreSQLAuthenticationMethod.MD5.getMethodName(), new AlgorithmConfiguration("MD5", new Properties()));
@@ -426,11 +431,6 @@ class OpenGaussAuthenticationEngineTest {
             result[index] = (byte) (left[index] ^ right[index]);
         }
         return result;
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    private void setAlreadyReceivedStartupMessage(final OpenGaussAuthenticationEngine target) {
-        Plugins.getMemberAccessor().set(OpenGaussAuthenticationEngine.class.getDeclaredField("startupMessageReceived"), target, true);
     }
     
     @SneakyThrows(ReflectiveOperationException.class)

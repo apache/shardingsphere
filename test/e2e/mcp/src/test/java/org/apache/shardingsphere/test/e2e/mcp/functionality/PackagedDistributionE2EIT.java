@@ -149,6 +149,14 @@ class PackagedDistributionE2EIT {
         }
     }
     
+    private PreparedPackagedDistribution preparePackagedDistribution(final String caseName, final RuntimeTransport transport) throws IOException, SQLException, URISyntaxException {
+        prepareMySQLContainer();
+        PreparedPackagedDistribution result = PackagedDistributionTestSupport.prepare(tempDir.resolve(caseName), transport,
+                MySQLRuntimeTestSupport.createRuntimeDatabases(mysqlContainer, LOGICAL_DATABASE_NAME));
+        installMySQLDriver(result.home());
+        return result;
+    }
+    
     @Test
     void assertLaunchContainerOverHttp() throws IOException, InterruptedException, SQLException {
         Path configFile = createDockerConfigurationFile(RuntimeTransport.HTTP);
@@ -191,14 +199,6 @@ class PackagedDistributionE2EIT {
             assertPostgreSQLMetadata(interactionClient);
             assertExecuteQuery(interactionClient, "public");
         }
-    }
-    
-    private PreparedPackagedDistribution preparePackagedDistribution(final String caseName, final RuntimeTransport transport) throws IOException, SQLException, URISyntaxException {
-        prepareMySQLContainer();
-        PreparedPackagedDistribution result = PackagedDistributionTestSupport.prepare(tempDir.resolve(caseName), transport,
-                MySQLRuntimeTestSupport.createRuntimeDatabases(mysqlContainer, LOGICAL_DATABASE_NAME));
-        installMySQLDriver(result.home());
-        return result;
     }
     
     private PreparedPackagedDistribution prepareReusableOfficialPackagedDistribution(final RuntimeTransport transport) throws IOException, SQLException, URISyntaxException {
@@ -260,6 +260,15 @@ class PackagedDistributionE2EIT {
         assertOfficialToolNames(interactionClient.listTools().stream().map(each -> String.valueOf(each.get("name"))).toList());
     }
     
+    private void assertBootstrapDirectoriesCreated(final Path distributionHome) {
+        assertTrue(Files.isDirectory(distributionHome.resolve("data")));
+        assertTrue(Files.isDirectory(distributionHome.resolve("logs")));
+        assertTrue(Files.isDirectory(distributionHome.resolve("plugins")));
+        assertTrue(Files.isRegularFile(distributionHome.resolve("LICENSE")));
+        assertTrue(Files.isRegularFile(distributionHome.resolve("NOTICE")));
+        assertTrue(Files.isDirectory(distributionHome.resolve("licenses")));
+    }
+    
     private void assertContainerRuntime(final RuntimeTransport transport, final MCPInteractionClient interactionClient) throws IOException, InterruptedException {
         assertRuntimeDiagnostics(interactionClient.readResource("shardingsphere://runtime"), transport, "available", "ready");
         assertDatabaseNames(interactionClient.readResource("shardingsphere://databases"));
@@ -271,15 +280,6 @@ class PackagedDistributionE2EIT {
     private void assertDefaultContainerRuntime(final RuntimeTransport transport, final MCPInteractionClient interactionClient) throws IOException, InterruptedException {
         assertRuntimeDiagnostics(interactionClient.readResource("shardingsphere://runtime"), transport, "configuration_required", "invalid_configuration");
         assertOfficialToolNames(interactionClient.listTools().stream().map(each -> String.valueOf(each.get("name"))).toList());
-    }
-    
-    private void assertBootstrapDirectoriesCreated(final Path distributionHome) {
-        assertTrue(Files.isDirectory(distributionHome.resolve("data")));
-        assertTrue(Files.isDirectory(distributionHome.resolve("logs")));
-        assertTrue(Files.isDirectory(distributionHome.resolve("plugins")));
-        assertTrue(Files.isRegularFile(distributionHome.resolve("LICENSE")));
-        assertTrue(Files.isRegularFile(distributionHome.resolve("NOTICE")));
-        assertTrue(Files.isDirectory(distributionHome.resolve("licenses")));
     }
     
     private void assertRemovedExtensionDirectoryAbsent(final Path distributionHome) {

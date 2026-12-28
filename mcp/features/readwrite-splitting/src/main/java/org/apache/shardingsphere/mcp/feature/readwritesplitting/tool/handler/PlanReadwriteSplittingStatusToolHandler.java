@@ -60,6 +60,12 @@ public final class PlanReadwriteSplittingStatusToolHandler implements MCPToolHan
         return new MCPMapPayload(createPlanResponse(snapshot));
     }
     
+    private void bindFeatureArguments(final ReadwriteSplittingStatusWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArgs) {
+        workflowPlanningArgs.applyStringArgument(ReadwriteSplittingFeatureDefinition.RULE_FIELD, request::setRuleName);
+        workflowPlanningArgs.applyStringArgument(ReadwriteSplittingFeatureDefinition.STORAGE_UNIT_FIELD, request::setStorageUnit);
+        workflowPlanningArgs.applyStringArgument(ReadwriteSplittingFeatureDefinition.TARGET_STATUS_FIELD, request::setTargetStatus);
+    }
+    
     private Map<String, Object> createPlanResponse(final WorkflowContextSnapshot snapshot) {
         Map<String, Object> result = WorkflowPlanPayloadBuilder.buildWithArtifacts(snapshot, snapshot.getRequest());
         if (snapshot.getRequest() instanceof final ReadwriteSplittingStatusWorkflowRequest request) {
@@ -127,12 +133,6 @@ public final class PlanReadwriteSplittingStatusToolHandler implements MCPToolHan
             ((Map<?, ?>) value).forEach((key, mapValue) -> result.put(String.valueOf(key), mapValue));
         }
         return result;
-    }
-    
-    private void bindFeatureArguments(final ReadwriteSplittingStatusWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArgs) {
-        workflowPlanningArgs.applyStringArgument(ReadwriteSplittingFeatureDefinition.RULE_FIELD, request::setRuleName);
-        workflowPlanningArgs.applyStringArgument(ReadwriteSplittingFeatureDefinition.STORAGE_UNIT_FIELD, request::setStorageUnit);
-        workflowPlanningArgs.applyStringArgument(ReadwriteSplittingFeatureDefinition.TARGET_STATUS_FIELD, request::setTargetStatus);
     }
     
 }

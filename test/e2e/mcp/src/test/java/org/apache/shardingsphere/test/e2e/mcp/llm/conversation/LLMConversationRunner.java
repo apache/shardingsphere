@@ -102,15 +102,6 @@ public final class LLMConversationRunner {
         }
     }
     
-    private void closeInteractionClient() {
-        try {
-            mcpInteractionClient.close();
-        } catch (final InterruptedException ignored) {
-            Thread.currentThread().interrupt();
-        } catch (final IOException ignored) {
-        }
-    }
-    
     private Result runTurns(final Scenario scenario, final ConversationArtifacts artifacts, final List<Map<String, Object>> toolDefinitions) throws InterruptedException {
         List<LLMChatMessage> messages = new LinkedList<>();
         messages.add(LLMChatMessage.system(SYSTEM_PROMPT));
@@ -138,6 +129,20 @@ public final class LLMConversationRunner {
             }
         }
         return artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("turn_limit_exhausted", "Model did not produce a final answer within the configured turn limit."));
+    }
+    
+    private Result createFinalResult(final Scenario scenario, final String actualAnswer, final ConversationArtifacts artifacts) {
+        artifacts.setActualAnswer(actualAnswer.trim());
+        if (artifacts.getTrace().stream().noneMatch(MCPInteractionTraceRecord::isValid)) {
+            return artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("missing_mcp_evidence", "Model returned an answer without retrieving MCP evidence."));
+        }
+        LLME2EAssertionReport assertionReport;
+        try {
+            assertionReport = scenario.evaluator().apply(artifacts.getActualAnswer(), artifacts.getTrace());
+        } catch (final IllegalArgumentException | IllegalStateException | ClassCastException ex) {
+            assertionReport = LLME2EAssertionReport.failure("invalid_scenario_evidence", ex.getMessage());
+        }
+        return artifacts.createResult(scenario, modelName, assertionReport);
     }
     
     private Optional<Result> executeToolCalls(final Scenario scenario, final int modelTurn, final List<LLMToolCall> toolCalls, final List<LLMChatMessage> messages,
@@ -185,6 +190,15 @@ public final class LLMConversationRunner {
         return READ_RESOURCE_TOOL_NAME.equals(toolName) ? RESOURCE_READ_KIND : TOOL_CALL_KIND;
     }
     
+    private void closeInteractionClient() {
+        try {
+            mcpInteractionClient.close();
+        } catch (final InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        } catch (final IOException ignored) {
+        }
+    }
+    
     private Map<String, Object> executeAction(final String actionName, final Map<String, Object> arguments) throws InterruptedException {
         try {
             return READ_RESOURCE_TOOL_NAME.equals(actionName) ? mcpInteractionClient.readResource(getRequiredResourceUri(arguments)) : mcpInteractionClient.call(actionName, arguments);
@@ -203,20 +217,6 @@ public final class LLMConversationRunner {
     
     private Map<String, Object> getTraceArguments(final String toolName, final Map<String, Object> arguments) {
         return READ_RESOURCE_TOOL_NAME.equals(toolName) ? Map.of("uri", Objects.toString(arguments.get("uri"), "").trim()) : arguments;
-    }
-    
-    private Result createFinalResult(final Scenario scenario, final String actualAnswer, final ConversationArtifacts artifacts) {
-        artifacts.setActualAnswer(actualAnswer.trim());
-        if (artifacts.getTrace().stream().noneMatch(MCPInteractionTraceRecord::isValid)) {
-            return artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("missing_mcp_evidence", "Model returned an answer without retrieving MCP evidence."));
-        }
-        LLME2EAssertionReport assertionReport;
-        try {
-            assertionReport = scenario.evaluator().apply(artifacts.getActualAnswer(), artifacts.getTrace());
-        } catch (final IllegalArgumentException | IllegalStateException | ClassCastException ex) {
-            assertionReport = LLME2EAssertionReport.failure("invalid_scenario_evidence", ex.getMessage());
-        }
-        return artifacts.createResult(scenario, modelName, assertionReport);
     }
     
     /**

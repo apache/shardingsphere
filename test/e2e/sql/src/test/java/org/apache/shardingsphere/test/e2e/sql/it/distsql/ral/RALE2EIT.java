@@ -240,25 +240,6 @@ class RALE2EIT implements SQLE2EIT {
         return YamlEngine.unmarshal(configFile, YamlRootConfiguration.class).getDataSources();
     }
     
-    private ObjectNode getExpectedStorageUnitAttributes(final String attributes, final Map<String, Object> dataSource) {
-        ObjectNode result = JsonEngine.unmarshal(attributes, ObjectNode.class);
-        ObjectNode queryProps = result.putObject("queryProperties");
-        URI uri = URI.create(dataSource.get("url").toString().substring("jdbc:".length()));
-        for (String each : Splitter.on('&').split(uri.getQuery())) {
-            List<String> property = Splitter.on('=').limit(2).splitToList(each);
-            queryProps.put(property.get(0), property.get(1));
-        }
-        return result;
-    }
-    
-    private Collection<String> getIgnoreAssertColumns(final SQLE2EITContext context) {
-        Collection<String> result = new LinkedList<>();
-        for (DataSetMetaData each : context.getDataSet().getMetaDataList()) {
-            result.addAll(each.getColumns().stream().filter(DataSetColumn::isIgnoreAssertData).map(DataSetColumn::getName).collect(Collectors.toList()));
-        }
-        return result;
-    }
-    
     private void assertRows(final ResultSet actual, final Collection<String> notAssertionColumns, final List<DataSetRow> expected) throws SQLException {
         int rowCount = 0;
         ResultSetMetaData actualMetaData = actual.getMetaData();
@@ -284,6 +265,25 @@ class RALE2EIT implements SQLE2EIT {
     private void assertObjectValue(final ResultSet actual, final int columnIndex, final String columnLabel, final String expected) throws SQLException {
         assertThat(String.valueOf(actual.getObject(columnIndex)).trim(), is(expected));
         assertThat(String.valueOf(actual.getObject(columnLabel)).trim(), is(expected));
+    }
+    
+    private Collection<String> getIgnoreAssertColumns(final SQLE2EITContext context) {
+        Collection<String> result = new LinkedList<>();
+        for (DataSetMetaData each : context.getDataSet().getMetaDataList()) {
+            result.addAll(each.getColumns().stream().filter(DataSetColumn::isIgnoreAssertData).map(DataSetColumn::getName).collect(Collectors.toList()));
+        }
+        return result;
+    }
+    
+    private ObjectNode getExpectedStorageUnitAttributes(final String attributes, final Map<String, Object> dataSource) {
+        ObjectNode result = JsonEngine.unmarshal(attributes, ObjectNode.class);
+        ObjectNode queryProps = result.putObject("queryProperties");
+        URI uri = URI.create(dataSource.get("url").toString().substring("jdbc:".length()));
+        for (String each : Splitter.on('&').split(uri.getQuery())) {
+            List<String> property = Splitter.on('=').limit(2).splitToList(each);
+            queryProps.put(property.get(0), property.get(1));
+        }
+        return result;
     }
     
     private static boolean isEnabled() {

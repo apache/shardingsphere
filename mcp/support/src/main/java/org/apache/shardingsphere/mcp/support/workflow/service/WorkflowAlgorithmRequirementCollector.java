@@ -34,6 +34,24 @@ import java.util.Map;
  */
 public final class WorkflowAlgorithmRequirementCollector {
     
+    /**
+     * Judge whether workflow planning can continue to artifact generation.
+     *
+     * @param request workflow request
+     * @param clarifiedIntent clarified intent
+     * @param snapshot workflow snapshot
+     * @param propertyRequirements property requirements
+     * @param fallbackQuestion fallback question
+     * @return whether artifact planning can continue
+     */
+    public boolean isReadyForArtifactPlanning(final WorkflowRequest request, final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot,
+                                              final List<AlgorithmPropertyRequirement> propertyRequirements, final String fallbackQuestion) {
+        if (addFallbackQuestionForBlockingAlgorithmIssues(clarifiedIntent, snapshot, fallbackQuestion) || !clarifiedIntent.getClarificationMessages().isEmpty()) {
+            return false;
+        }
+        return collectPropertyRequirements(request, clarifiedIntent, snapshot, propertyRequirements);
+    }
+    
     private boolean addFallbackQuestionForBlockingAlgorithmIssues(final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot, final String fallbackQuestion) {
         boolean result = snapshot.getIssues().stream().anyMatch(each -> WorkflowLifecycle.STEP_SELECTING_ALGORITHM.equals(each.getStage()) && "error".equals(each.getSeverity()));
         if (result && clarifiedIntent.getClarificationMessages().isEmpty()) {
@@ -56,24 +74,6 @@ public final class WorkflowAlgorithmRequirementCollector {
         snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.REQUIRED_PROPERTY_MISSING, "error", WorkflowLifecycle.STEP_COLLECTING_PROPERTIES,
                 "Required algorithm properties are still missing.", "Provide all required algorithm properties.", true, Map.of("missing_properties", missingRequiredProps)));
         return false;
-    }
-    
-    /**
-     * Judge whether workflow planning can continue to artifact generation.
-     *
-     * @param request workflow request
-     * @param clarifiedIntent clarified intent
-     * @param snapshot workflow snapshot
-     * @param propertyRequirements property requirements
-     * @param fallbackQuestion fallback question
-     * @return whether artifact planning can continue
-     */
-    public boolean isReadyForArtifactPlanning(final WorkflowRequest request, final ClarifiedIntent clarifiedIntent, final WorkflowContextSnapshot snapshot,
-                                              final List<AlgorithmPropertyRequirement> propertyRequirements, final String fallbackQuestion) {
-        if (addFallbackQuestionForBlockingAlgorithmIssues(clarifiedIntent, snapshot, fallbackQuestion) || !clarifiedIntent.getClarificationMessages().isEmpty()) {
-            return false;
-        }
-        return collectPropertyRequirements(request, clarifiedIntent, snapshot, propertyRequirements);
     }
     
     private void applyDefaultProperties(final WorkflowRequest request, final List<AlgorithmPropertyRequirement> propertyRequirements) {

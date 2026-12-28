@@ -161,110 +161,6 @@ public final class ResourceTestDataFactory {
         return createRuntimeContext(createDatabaseMetadata());
     }
     
-    /**
-     * Create request context fixture from metadata.
-     *
-     * @param databaseMetadataList database metadata list
-     * @return request context fixture
-     */
-    public static RequestContextFixture createRequestContextFixture(final List<DatabaseMetadataFixture> databaseMetadataList) {
-        return createRequestContextFixture(createRuntimeContext(databaseMetadataList), databaseMetadataList);
-    }
-    
-    /**
-     * Create request context fixture from runtime context and metadata.
-     *
-     * @param runtimeContext runtime context
-     * @param databaseMetadataList database metadata list
-     * @return request context fixture
-     */
-    public static RequestContextFixture createRequestContextFixture(final MCPRuntimeContext runtimeContext, final List<DatabaseMetadataFixture> databaseMetadataList) {
-        MetadataSPIMocks metadataSPIMocks = mockMetadataSPI(databaseMetadataList);
-        return new RequestContextFixture(new MCPFeatureRuntimeRequestContext(runtimeContext, new MCPSessionIdentity("session-1", "", "", Map.of())), metadataSPIMocks);
-    }
-    
-    private static MetadataSPIMocks mockMetadataSPI(final List<DatabaseMetadataFixture> databaseMetadataList) {
-        MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class, CALLS_REAL_METHODS);
-        MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader = mockStatic(DatabaseTypedSPILoader.class);
-        mockDatabaseTypes(createSequenceSupportByDatabaseType(databaseMetadataList), typedSPILoader, databaseTypedSPILoader);
-        return new MetadataSPIMocks(typedSPILoader, databaseTypedSPILoader);
-    }
-    
-    private static MCPDatabaseCapabilityProvider createDatabaseCapabilityProvider(final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases,
-                                                                                  final List<DatabaseMetadataFixture> databaseMetadataList) {
-        try (
-                MockedStatic<DatabaseTypeFactory> ignored = mockDatabaseTypeFactoryByConnectionMetadata();
-                MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class, CALLS_REAL_METHODS);
-                MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader = mockStatic(DatabaseTypedSPILoader.class)) {
-            mockDatabaseTypes(createSequenceSupportByDatabaseType(databaseMetadataList), typedSPILoader, databaseTypedSPILoader);
-            return new MCPDatabaseCapabilityProvider(runtimeDatabases);
-        }
-    }
-    
-    private static Map<String, Boolean> createSequenceSupportByDatabaseType(final List<DatabaseMetadataFixture> databaseMetadataList) {
-        Map<String, Boolean> result = new LinkedHashMap<>(databaseMetadataList.size(), 1F);
-        for (DatabaseMetadataFixture each : databaseMetadataList) {
-            result.merge(each.databaseType, containsSequence(each), Boolean::logicalOr);
-        }
-        return result;
-    }
-    
-    private static boolean containsSequence(final DatabaseMetadataFixture databaseMetadata) {
-        for (SchemaMetadataFixture each : databaseMetadata.schemas) {
-            if (!each.sequences.isEmpty()) {
-                return true;
-            }
-        }
-        return false;
-    }
-    
-    private static void mockDatabaseTypes(final Map<String, Boolean> sequenceSupportByDatabaseType, final MockedStatic<TypedSPILoader> typedSPILoader,
-                                          final MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader) {
-        for (Entry<String, Boolean> entry : sequenceSupportByDatabaseType.entrySet()) {
-            mockDatabaseType(entry.getKey(), entry.getValue(), typedSPILoader, databaseTypedSPILoader);
-        }
-    }
-    
-    private static void mockDatabaseType(final String databaseType, final boolean sequenceSupported, final MockedStatic<TypedSPILoader> typedSPILoader,
-                                         final MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader) {
-        DatabaseType databaseTypeFromSPI = mock(DatabaseType.class);
-        when(databaseTypeFromSPI.getType()).thenReturn(databaseType);
-        when(databaseTypeFromSPI.getTrunkDatabaseType()).thenReturn(Optional.empty());
-        typedSPILoader.when(() -> TypedSPILoader.findService(DatabaseType.class, databaseType)).thenReturn(Optional.of(databaseTypeFromSPI));
-        typedSPILoader.when(() -> TypedSPILoader.getService(DatabaseType.class, databaseType)).thenReturn(databaseTypeFromSPI);
-        MCPDatabaseCapabilityOption capabilityOption = mock(MCPDatabaseCapabilityOption.class);
-        when(capabilityOption.getType()).thenReturn(databaseType);
-        when(capabilityOption.getSequenceQuery()).thenReturn(sequenceSupported ? Optional.of("SELECT SEQUENCE_SCHEMA, SEQUENCE_NAME FROM TEST_SEQUENCES") : Optional.empty());
-        typedSPILoader.when(() -> TypedSPILoader.findService(MCPDatabaseCapabilityOption.class, databaseType)).thenReturn(Optional.of(capabilityOption));
-        DialectDatabaseMetaData dialectDatabaseMetaData = mock(DialectDatabaseMetaData.class);
-        when(dialectDatabaseMetaData.getSchemaOption()).thenReturn(new DefaultSchemaOption(true, null, DialectSchemaSemantics.NATIVE_SCHEMA));
-        databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.findService(DialectDatabaseMetaData.class, databaseTypeFromSPI)).thenReturn(Optional.of(dialectDatabaseMetaData));
-        databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.getService(DialectDatabaseMetaData.class, databaseTypeFromSPI)).thenReturn(dialectDatabaseMetaData);
-        databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.findService(DialectSystemDatabase.class, databaseTypeFromSPI)).thenReturn(Optional.empty());
-    }
-    
-    private static MockedStatic<DatabaseTypeFactory> mockDatabaseTypeFactoryByConnectionMetadata() {
-        MockedStatic<DatabaseTypeFactory> result = mockStatic(DatabaseTypeFactory.class, CALLS_REAL_METHODS);
-        result.when(() -> DatabaseTypeFactory.get(any(DatabaseMetaData.class))).thenAnswer(invocation -> createDatabaseType(invocation.getArgument(0, DatabaseMetaData.class).getURL()));
-        return result;
-    }
-    
-    private static DatabaseType createDatabaseType(final String url) {
-        DatabaseType result = mock(DatabaseType.class);
-        when(result.getType()).thenReturn(resolveTypeByURL(url));
-        return result;
-    }
-    
-    private static String resolveTypeByURL(final String url) {
-        String actualURL = Objects.toString(url, "");
-        if (!actualURL.startsWith(JDBC_URL_PREFIX)) {
-            return "";
-        }
-        String databaseType = actualURL.substring(JDBC_URL_PREFIX.length());
-        int delimiterIndex = databaseType.indexOf(':');
-        return -1 == delimiterIndex ? databaseType : databaseType.substring(0, delimiterIndex);
-    }
-    
     private static RuntimeDatabaseConfiguration createRuntimeDatabaseConfiguration(final DatabaseMetadataFixture databaseMetadata) {
         RuntimeDatabaseConfiguration result = mock(RuntimeDatabaseConfiguration.class);
         try {
@@ -301,6 +197,25 @@ public final class ResourceTestDataFactory {
         return JDBC_URL_PREFIX + databaseType + ":test";
     }
     
+    private static ResultSet createResultSet(final List<? extends Map<String, ?>> rows) throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        AtomicInteger rowIndex = new AtomicInteger(-1);
+        when(result.next()).thenAnswer(invocation -> rowIndex.incrementAndGet() < rows.size());
+        when(result.getString(anyString())).thenAnswer(invocation -> {
+            Object value = rows.get(rowIndex.get()).get(invocation.getArgument(0, String.class));
+            return null == value ? null : value.toString();
+        });
+        when(result.getInt(anyString())).thenAnswer(invocation -> getNumber(rows, rowIndex.get(), invocation.getArgument(0, String.class)).intValue());
+        when(result.getShort(anyString())).thenAnswer(invocation -> getNumber(rows, rowIndex.get(), invocation.getArgument(0, String.class)).shortValue());
+        when(result.getBoolean(anyString())).thenAnswer(invocation -> Boolean.TRUE.equals(rows.get(rowIndex.get()).get(invocation.getArgument(0, String.class))));
+        return result;
+    }
+    
+    private static Number getNumber(final List<? extends Map<String, ?>> rows, final int rowIndex, final String columnName) {
+        Object value = rows.get(rowIndex).get(columnName);
+        return value instanceof Number ? (Number) value : 0;
+    }
+    
     private static List<Map<String, String>> createTableRows(final DatabaseMetadataFixture databaseMetadata) {
         List<Map<String, String>> result = new LinkedList<>();
         for (SchemaMetadataFixture each : databaseMetadata.schemas) {
@@ -331,6 +246,22 @@ public final class ResourceTestDataFactory {
             appendColumnRows(result, each.views, relationName);
         }
         return result;
+    }
+    
+    private static String unescapePattern(final String value) {
+        StringBuilder result = new StringBuilder(value.length());
+        boolean escaped = false;
+        for (char each : value.toCharArray()) {
+            if (escaped) {
+                result.append(each);
+                escaped = false;
+            } else if ('\\' == each) {
+                escaped = true;
+            } else {
+                result.append(each);
+            }
+        }
+        return escaped ? result.append('\\').toString() : result.toString();
     }
     
     private static void appendColumnRows(final List<Map<String, Object>> result, final List<TableMetadataFixture> objects, final String relationName) {
@@ -385,39 +316,108 @@ public final class ResourceTestDataFactory {
         }
     }
     
-    private static String unescapePattern(final String value) {
-        StringBuilder result = new StringBuilder(value.length());
-        boolean escaped = false;
-        for (char each : value.toCharArray()) {
-            if (escaped) {
-                result.append(each);
-                escaped = false;
-            } else if ('\\' == each) {
-                escaped = true;
-            } else {
-                result.append(each);
-            }
+    private static MCPDatabaseCapabilityProvider createDatabaseCapabilityProvider(final Map<String, RuntimeDatabaseConfiguration> runtimeDatabases,
+                                                                                  final List<DatabaseMetadataFixture> databaseMetadataList) {
+        try (
+                MockedStatic<DatabaseTypeFactory> ignored = mockDatabaseTypeFactoryByConnectionMetadata();
+                MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class, CALLS_REAL_METHODS);
+                MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader = mockStatic(DatabaseTypedSPILoader.class)) {
+            mockDatabaseTypes(createSequenceSupportByDatabaseType(databaseMetadataList), typedSPILoader, databaseTypedSPILoader);
+            return new MCPDatabaseCapabilityProvider(runtimeDatabases);
         }
-        return escaped ? result.append('\\').toString() : result.toString();
     }
     
-    private static ResultSet createResultSet(final List<? extends Map<String, ?>> rows) throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        AtomicInteger rowIndex = new AtomicInteger(-1);
-        when(result.next()).thenAnswer(invocation -> rowIndex.incrementAndGet() < rows.size());
-        when(result.getString(anyString())).thenAnswer(invocation -> {
-            Object value = rows.get(rowIndex.get()).get(invocation.getArgument(0, String.class));
-            return null == value ? null : value.toString();
-        });
-        when(result.getInt(anyString())).thenAnswer(invocation -> getNumber(rows, rowIndex.get(), invocation.getArgument(0, String.class)).intValue());
-        when(result.getShort(anyString())).thenAnswer(invocation -> getNumber(rows, rowIndex.get(), invocation.getArgument(0, String.class)).shortValue());
-        when(result.getBoolean(anyString())).thenAnswer(invocation -> Boolean.TRUE.equals(rows.get(rowIndex.get()).get(invocation.getArgument(0, String.class))));
+    private static MockedStatic<DatabaseTypeFactory> mockDatabaseTypeFactoryByConnectionMetadata() {
+        MockedStatic<DatabaseTypeFactory> result = mockStatic(DatabaseTypeFactory.class, CALLS_REAL_METHODS);
+        result.when(() -> DatabaseTypeFactory.get(any(DatabaseMetaData.class))).thenAnswer(invocation -> createDatabaseType(invocation.getArgument(0, DatabaseMetaData.class).getURL()));
         return result;
     }
     
-    private static Number getNumber(final List<? extends Map<String, ?>> rows, final int rowIndex, final String columnName) {
-        Object value = rows.get(rowIndex).get(columnName);
-        return value instanceof Number ? (Number) value : 0;
+    private static DatabaseType createDatabaseType(final String url) {
+        DatabaseType result = mock(DatabaseType.class);
+        when(result.getType()).thenReturn(resolveTypeByURL(url));
+        return result;
+    }
+    
+    private static String resolveTypeByURL(final String url) {
+        String actualURL = Objects.toString(url, "");
+        if (!actualURL.startsWith(JDBC_URL_PREFIX)) {
+            return "";
+        }
+        String databaseType = actualURL.substring(JDBC_URL_PREFIX.length());
+        int delimiterIndex = databaseType.indexOf(':');
+        return -1 == delimiterIndex ? databaseType : databaseType.substring(0, delimiterIndex);
+    }
+    
+    /**
+     * Create request context fixture from metadata.
+     *
+     * @param databaseMetadataList database metadata list
+     * @return request context fixture
+     */
+    public static RequestContextFixture createRequestContextFixture(final List<DatabaseMetadataFixture> databaseMetadataList) {
+        return createRequestContextFixture(createRuntimeContext(databaseMetadataList), databaseMetadataList);
+    }
+    
+    /**
+     * Create request context fixture from runtime context and metadata.
+     *
+     * @param runtimeContext runtime context
+     * @param databaseMetadataList database metadata list
+     * @return request context fixture
+     */
+    public static RequestContextFixture createRequestContextFixture(final MCPRuntimeContext runtimeContext, final List<DatabaseMetadataFixture> databaseMetadataList) {
+        MetadataSPIMocks metadataSPIMocks = mockMetadataSPI(databaseMetadataList);
+        return new RequestContextFixture(new MCPFeatureRuntimeRequestContext(runtimeContext, new MCPSessionIdentity("session-1", "", "", Map.of())), metadataSPIMocks);
+    }
+    
+    private static MetadataSPIMocks mockMetadataSPI(final List<DatabaseMetadataFixture> databaseMetadataList) {
+        MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class, CALLS_REAL_METHODS);
+        MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader = mockStatic(DatabaseTypedSPILoader.class);
+        mockDatabaseTypes(createSequenceSupportByDatabaseType(databaseMetadataList), typedSPILoader, databaseTypedSPILoader);
+        return new MetadataSPIMocks(typedSPILoader, databaseTypedSPILoader);
+    }
+    
+    private static Map<String, Boolean> createSequenceSupportByDatabaseType(final List<DatabaseMetadataFixture> databaseMetadataList) {
+        Map<String, Boolean> result = new LinkedHashMap<>(databaseMetadataList.size(), 1F);
+        for (DatabaseMetadataFixture each : databaseMetadataList) {
+            result.merge(each.databaseType, containsSequence(each), Boolean::logicalOr);
+        }
+        return result;
+    }
+    
+    private static boolean containsSequence(final DatabaseMetadataFixture databaseMetadata) {
+        for (SchemaMetadataFixture each : databaseMetadata.schemas) {
+            if (!each.sequences.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    private static void mockDatabaseTypes(final Map<String, Boolean> sequenceSupportByDatabaseType, final MockedStatic<TypedSPILoader> typedSPILoader,
+                                          final MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader) {
+        for (Entry<String, Boolean> entry : sequenceSupportByDatabaseType.entrySet()) {
+            mockDatabaseType(entry.getKey(), entry.getValue(), typedSPILoader, databaseTypedSPILoader);
+        }
+    }
+    
+    private static void mockDatabaseType(final String databaseType, final boolean sequenceSupported, final MockedStatic<TypedSPILoader> typedSPILoader,
+                                         final MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader) {
+        DatabaseType databaseTypeFromSPI = mock(DatabaseType.class);
+        when(databaseTypeFromSPI.getType()).thenReturn(databaseType);
+        when(databaseTypeFromSPI.getTrunkDatabaseType()).thenReturn(Optional.empty());
+        typedSPILoader.when(() -> TypedSPILoader.findService(DatabaseType.class, databaseType)).thenReturn(Optional.of(databaseTypeFromSPI));
+        typedSPILoader.when(() -> TypedSPILoader.getService(DatabaseType.class, databaseType)).thenReturn(databaseTypeFromSPI);
+        MCPDatabaseCapabilityOption capabilityOption = mock(MCPDatabaseCapabilityOption.class);
+        when(capabilityOption.getType()).thenReturn(databaseType);
+        when(capabilityOption.getSequenceQuery()).thenReturn(sequenceSupported ? Optional.of("SELECT SEQUENCE_SCHEMA, SEQUENCE_NAME FROM TEST_SEQUENCES") : Optional.empty());
+        typedSPILoader.when(() -> TypedSPILoader.findService(MCPDatabaseCapabilityOption.class, databaseType)).thenReturn(Optional.of(capabilityOption));
+        DialectDatabaseMetaData dialectDatabaseMetaData = mock(DialectDatabaseMetaData.class);
+        when(dialectDatabaseMetaData.getSchemaOption()).thenReturn(new DefaultSchemaOption(true, null, DialectSchemaSemantics.NATIVE_SCHEMA));
+        databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.findService(DialectDatabaseMetaData.class, databaseTypeFromSPI)).thenReturn(Optional.of(dialectDatabaseMetaData));
+        databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.getService(DialectDatabaseMetaData.class, databaseTypeFromSPI)).thenReturn(dialectDatabaseMetaData);
+        databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.findService(DialectSystemDatabase.class, databaseTypeFromSPI)).thenReturn(Optional.empty());
     }
     
     /**

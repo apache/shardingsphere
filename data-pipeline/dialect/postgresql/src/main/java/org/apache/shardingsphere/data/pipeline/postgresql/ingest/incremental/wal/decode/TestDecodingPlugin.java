@@ -99,6 +99,15 @@ public final class TestDecodingPlugin implements DecodingPlugin {
         return result;
     }
     
+    private String readTableName(final ByteBuffer data) {
+        return readNextSegment(data);
+    }
+    
+    private String readRowEventType(final ByteBuffer data) {
+        String result = readNextSegment(data);
+        return result.substring(0, result.length() - 1);
+    }
+    
     private AbstractRowEvent readWriteRowEvent(final ByteBuffer data) {
         WriteRowEvent result = new WriteRowEvent();
         List<Object> afterColumns = new LinkedList<>();
@@ -127,15 +136,6 @@ public final class TestDecodingPlugin implements DecodingPlugin {
         }
         result.setPrimaryKeys(afterColumns);
         return result;
-    }
-    
-    private String readTableName(final ByteBuffer data) {
-        return readNextSegment(data);
-    }
-    
-    private String readRowEventType(final ByteBuffer data) {
-        String result = readNextSegment(data);
-        return result.substring(0, result.length() - 1);
     }
     
     private Object readColumn(final ByteBuffer data) {

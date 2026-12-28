@@ -180,6 +180,11 @@ public final class SQLRewriteEngineTestParametersBuilder {
         return result;
     }
     
+    @SneakyThrows({IOException.class, URISyntaxException.class})
+    private static String getSQLFromFilePath(final URL fileURL) {
+        return Files.readAllLines(Paths.get(fileURL.toURI())).stream().collect(Collectors.joining(System.lineSeparator()));
+    }
+    
     private static void appendLiteralCases(final String type, final String fileName, final String ruleFile, final RewriteAssertionEntity assertionEntity,
                                            final String databaseType, final Collection<SQLRewriteEngineTestParameters> result) {
         if (null == assertionEntity.getInput().getParameters() || assertionEntity.getInput().getParameters().isEmpty()) {
@@ -212,11 +217,6 @@ public final class SQLRewriteEngineTestParametersBuilder {
         return actualValue.startsWith(HEXTORAW_PARAMETER_PREFIX) ? String.format("HEXTORAW('%s')", actualValue.substring(HEXTORAW_PARAMETER_PREFIX.length())) : "'" + actualValue + "'";
     }
     
-    @SneakyThrows({IOException.class, URISyntaxException.class})
-    private static String getSQLFromFilePath(final URL fileURL) {
-        return Files.readAllLines(Paths.get(fileURL.toURI())).stream().collect(Collectors.joining(System.lineSeparator()));
-    }
-    
     private static List<Object> createParameters(final String inputParams, final String sql) {
         if (null == inputParams) {
             return Collections.emptyList();
@@ -226,6 +226,22 @@ public final class SQLRewriteEngineTestParametersBuilder {
         List<Object> result = new ArrayList<>(inputParamValues.size());
         for (int i = 0; i < inputParamValues.size(); i++) {
             result.add(createInputParameter(inputParamValues.get(i), i < ifNullColumnNames.size() ? ifNullColumnNames.get(i) : null));
+        }
+        return result;
+    }
+    
+    private static List<String> splitParameters(final String parameters) {
+        return null == parameters ? Collections.emptyList() : Splitter.on(",").omitEmptyStrings().trimResults().splitToList(parameters);
+    }
+    
+    private static List<String> getIfNullColumnNames(final String sql) {
+        if (null == sql) {
+            return Collections.emptyList();
+        }
+        List<String> result = new LinkedList<>();
+        Matcher matcher = IFNULL_PARAMETER_COLUMN_PATTERN.matcher(sql);
+        while (matcher.find()) {
+            result.add(matcher.group(1).replace("`", ""));
         }
         return result;
     }
@@ -266,22 +282,6 @@ public final class SQLRewriteEngineTestParametersBuilder {
             return NumberUtils.createNumber(actualInputParam);
         }
         return actualInputParam;
-    }
-    
-    private static List<String> splitParameters(final String parameters) {
-        return null == parameters ? Collections.emptyList() : Splitter.on(",").omitEmptyStrings().trimResults().splitToList(parameters);
-    }
-    
-    private static List<String> getIfNullColumnNames(final String sql) {
-        if (null == sql) {
-            return Collections.emptyList();
-        }
-        List<String> result = new LinkedList<>();
-        Matcher matcher = IFNULL_PARAMETER_COLUMN_PATTERN.matcher(sql);
-        while (matcher.find()) {
-            result.add(matcher.group(1).replace("`", ""));
-        }
-        return result;
     }
     
     private static String replaceEscapedChars(final String value) {

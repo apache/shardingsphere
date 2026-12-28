@@ -101,13 +101,13 @@ public final class MySQLSelectWithoutFromAdminExecutorFactory {
         return isUseDatabase ? Optional.empty() : Optional.of(new UnicastResourceShowExecutor(sqlStatement, sql));
     }
     
-    private static boolean hasMultipleProjections(final SelectStatement sqlStatement) {
-        Collection<ProjectionSegment> projections = sqlStatement.getProjections().getProjections();
-        return projections.size() > 1;
-    }
-    
     private static boolean isEmptyResource(final ShardingSphereMetaData metaData) {
         Collection<ShardingSphereDatabase> databases = metaData.getAllDatabases();
         return databases.isEmpty() || databases.stream().noneMatch(ShardingSphereDatabase::containsDataSource);
+    }
+    
+    private static boolean hasMultipleProjections(final SelectStatement sqlStatement) {
+        Collection<ProjectionSegment> projections = sqlStatement.getProjections().getProjections();
+        return projections.size() > 1;
     }
 }

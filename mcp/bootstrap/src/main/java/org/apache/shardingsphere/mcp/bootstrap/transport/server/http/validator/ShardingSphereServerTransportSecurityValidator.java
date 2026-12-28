@@ -57,6 +57,18 @@ public final class ShardingSphereServerTransportSecurityValidator implements Ser
         protocolVersionHeaderConstraint.validate(getFirstHeaderValue(headers, HttpHeaders.PROTOCOL_VERSION));
     }
     
+    private String getFirstHeaderValue(final Map<String, List<String>> headers, final String headerName) {
+        return headers.entrySet().stream()
+                .filter(entry -> headerName.equalsIgnoreCase(entry.getKey()) && !entry.getValue().isEmpty()).findFirst().map(optional -> Objects.toString(optional.getValue().getFirst(), "").trim())
+                .orElse("");
+    }
+    
+    private String getSessionId(final Map<String, List<String>> headers) {
+        return headers.entrySet().stream()
+                .filter(entry -> HttpHeaders.MCP_SESSION_ID.equalsIgnoreCase(entry.getKey()) && !entry.getValue().isEmpty()).findFirst()
+                .map(optional -> Objects.toString(optional.getValue().getFirst(), "")).orElse("");
+    }
+    
     private void validateSessionIdentity(final Map<String, List<String>> headers, final String sessionId) throws ServerTransportSecurityException {
         if (!sessionAttributionResolver.isEnabled()) {
             return;
@@ -72,17 +84,5 @@ public final class ShardingSphereServerTransportSecurityValidator implements Ser
     
     private boolean isSameAttribution(final MCPSessionIdentity expected, final MCPSessionIdentity actual) {
         return expected.getSubject().equals(actual.getSubject()) && expected.getSource().equals(actual.getSource()) && expected.getAttributes().equals(actual.getAttributes());
-    }
-    
-    private String getSessionId(final Map<String, List<String>> headers) {
-        return headers.entrySet().stream()
-                .filter(entry -> HttpHeaders.MCP_SESSION_ID.equalsIgnoreCase(entry.getKey()) && !entry.getValue().isEmpty()).findFirst()
-                .map(optional -> Objects.toString(optional.getValue().getFirst(), "")).orElse("");
-    }
-    
-    private String getFirstHeaderValue(final Map<String, List<String>> headers, final String headerName) {
-        return headers.entrySet().stream()
-                .filter(entry -> headerName.equalsIgnoreCase(entry.getKey()) && !entry.getValue().isEmpty()).findFirst().map(optional -> Objects.toString(optional.getValue().getFirst(), "").trim())
-                .orElse("");
     }
 }

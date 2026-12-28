@@ -134,16 +134,6 @@ public final class XATransactionDataSource implements AutoCloseable {
         enlistedTransactions.get().get(transaction).add(connection);
     }
     
-    private void closeConnection(final Connection connection) {
-        try {
-            connection.close();
-            // CHECKSTYLE:OFF
-        } catch (final Throwable ex) {
-            // CHECKSTYLE:ON
-            log.warn("Failed to close connection after transaction setup failure. Resource: {}", resourceName, ex);
-        }
-    }
-    
     private void registerSynchronization(final Transaction transaction, final Connection connection, final boolean restoreAutoCommit) throws RollbackException, SystemException {
         transaction.registerSynchronization(new Synchronization() {
             
@@ -165,6 +155,16 @@ public final class XATransactionDataSource implements AutoCloseable {
                 enlistedTransactions.get().clear();
             }
         });
+    }
+    
+    private void closeConnection(final Connection connection) {
+        try {
+            connection.close();
+            // CHECKSTYLE:OFF
+        } catch (final Throwable ex) {
+            // CHECKSTYLE:ON
+            log.warn("Failed to close connection after transaction setup failure. Resource: {}", resourceName, ex);
+        }
     }
     
     @Override

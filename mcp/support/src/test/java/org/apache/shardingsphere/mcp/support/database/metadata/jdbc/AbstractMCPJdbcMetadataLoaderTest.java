@@ -422,16 +422,6 @@ abstract class AbstractMCPJdbcMetadataLoaderTest {
         return result;
     }
     
-    private int countSequenceMetadata(final Collection<MCPSequenceMetadata> sequences, final SupportedMCPMetadataObjectType objectType, final String objectName) {
-        int result = 0;
-        for (MCPSequenceMetadata each : sequences) {
-            if (SupportedMCPMetadataObjectType.SEQUENCE == objectType && objectName.equals(each.getSequence())) {
-                result++;
-            }
-        }
-        return result;
-    }
-    
     protected boolean containsMetadata(final MCPMetadataSnapshot snapshot, final SupportedMCPMetadataObjectType objectType, final String objectName) {
         int sequenceCount = 0;
         for (ShardingSphereSchema each : snapshot.getSchemas()) {
@@ -442,6 +432,16 @@ abstract class AbstractMCPJdbcMetadataLoaderTest {
     
     protected boolean containsMetadata(final Collection<ShardingSphereSchema> schemas, final SupportedMCPMetadataObjectType objectType, final String objectName) {
         return countMetadata(schemas, objectType, objectName) > 0;
+    }
+    
+    private int countSequenceMetadata(final Collection<MCPSequenceMetadata> sequences, final SupportedMCPMetadataObjectType objectType, final String objectName) {
+        int result = 0;
+        for (MCPSequenceMetadata each : sequences) {
+            if (SupportedMCPMetadataObjectType.SEQUENCE == objectType && objectName.equals(each.getSequence())) {
+                result++;
+            }
+        }
+        return result;
     }
     
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)

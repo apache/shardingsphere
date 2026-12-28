@@ -132,15 +132,6 @@ class ZookeeperServiceDiscoveryTest {
         }
     }
     
-    private void initEnvironment() throws SQLException {
-        testShardingService.getOrderRepository().createIcebergTableInHiveServer2();
-        testShardingService.getOrderItemRepository().createIcebergTableInHiveServer2();
-        testShardingService.getAddressRepository().createIcebergTableInHiveServer2();
-        testShardingService.getOrderRepository().truncateTable();
-        testShardingService.getOrderItemRepository().truncateTable();
-        testShardingService.getAddressRepository().truncateTable();
-    }
-    
     private DataSource createLogicDataSource(final Integer hiveServer2Port) throws SQLException {
         initRealDatabase(hiveServer2Port);
         HikariConfig config = new HikariConfig();
@@ -150,6 +141,15 @@ class ZookeeperServiceDiscoveryTest {
         System.setProperty(systemPropKeyPrefix + "ds1.jdbc-url", jdbcUrlPrefix + "demo_ds_1" + jdbcUrlSuffix);
         System.setProperty(systemPropKeyPrefix + "ds2.jdbc-url", jdbcUrlPrefix + "demo_ds_2" + jdbcUrlSuffix);
         return new HikariDataSource(config);
+    }
+    
+    private void initEnvironment() throws SQLException {
+        testShardingService.getOrderRepository().createIcebergTableInHiveServer2();
+        testShardingService.getOrderItemRepository().createIcebergTableInHiveServer2();
+        testShardingService.getAddressRepository().createIcebergTableInHiveServer2();
+        testShardingService.getOrderRepository().truncateTable();
+        testShardingService.getOrderItemRepository().truncateTable();
+        testShardingService.getAddressRepository().truncateTable();
     }
     
     private void initRealDatabase(final int hiveServer2Port) throws SQLException {

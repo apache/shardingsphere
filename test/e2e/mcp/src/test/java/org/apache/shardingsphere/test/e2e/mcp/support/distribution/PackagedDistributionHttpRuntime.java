@@ -59,11 +59,6 @@ public final class PackagedDistributionHttpRuntime implements AutoCloseable {
         return new ReadinessProbe(STARTUP_TIMEOUT_MILLIS, STARTUP_POLL_INTERVAL_MILLIS, STARTUP_POLL_INTERVAL_MILLIS).waitUntilReady(this::openInteractionClientIfReady, this::createStartupFailure);
     }
     
-    @Override
-    public void close() {
-        processSupport.close();
-    }
-    
     private ReadinessResult<MCPInteractionClient> openInteractionClientIfReady() throws InterruptedException {
         if (!processSupport.isAlive()) {
             return ReadinessResult.failed(null);
@@ -79,19 +74,6 @@ public final class PackagedDistributionHttpRuntime implements AutoCloseable {
         } catch (final IOException | IllegalStateException ex) {
             closeInteractionClientQuietly(result);
             return ReadinessResult.retry(new IllegalStateException("Packaged MCP HTTP distribution is not ready yet.", ex));
-        }
-    }
-    
-    private IllegalStateException createStartupFailure(final Exception cause, final int ignoredAttemptCount, final long ignoredElapsedMillis) {
-        return new IllegalStateException("Packaged MCP HTTP distribution failed to become ready. output: " + ProcessOutputDiagnostics.format(processSupport.getOutputMessages()), cause);
-    }
-    
-    private void closeInteractionClientQuietly(final MCPInteractionClient interactionClient) {
-        try {
-            interactionClient.close();
-        } catch (final IOException ignored) {
-        } catch (final InterruptedException ignored) {
-            Thread.currentThread().interrupt();
         }
     }
     
@@ -113,5 +95,23 @@ public final class PackagedDistributionHttpRuntime implements AutoCloseable {
             }
         }
         return Optional.empty();
+    }
+    
+    private void closeInteractionClientQuietly(final MCPInteractionClient interactionClient) {
+        try {
+            interactionClient.close();
+        } catch (final IOException ignored) {
+        } catch (final InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+    }
+    
+    @Override
+    public void close() {
+        processSupport.close();
+    }
+    
+    private IllegalStateException createStartupFailure(final Exception cause, final int ignoredAttemptCount, final long ignoredElapsedMillis) {
+        return new IllegalStateException("Packaged MCP HTTP distribution failed to become ready. output: " + ProcessOutputDiagnostics.format(processSupport.getOutputMessages()), cause);
     }
 }

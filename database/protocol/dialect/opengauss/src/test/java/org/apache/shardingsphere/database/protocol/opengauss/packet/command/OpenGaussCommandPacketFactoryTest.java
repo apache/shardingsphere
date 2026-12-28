@@ -87,6 +87,19 @@ class OpenGaussCommandPacketFactoryTest {
         }
     }
     
+    private PostgreSQLPacketPayload createExtendedPayload(final int commandTypeValue) {
+        PostgreSQLPacketPayload result = mock(PostgreSQLPacketPayload.class);
+        ByteBuf byteBuf = mock(ByteBuf.class);
+        when(result.hasCompletePacket()).thenReturn(true, false);
+        when(result.readInt1()).thenReturn(commandTypeValue);
+        when(result.getByteBuf()).thenReturn(byteBuf);
+        when(result.getCharset()).thenReturn(StandardCharsets.UTF_8);
+        when(byteBuf.readerIndex()).thenReturn(0);
+        when(byteBuf.getInt(0)).thenReturn(4);
+        when(byteBuf.readSlice(4)).thenReturn(Unpooled.wrappedBuffer(new byte[]{0, 0, 0, 0}));
+        return result;
+    }
+    
     private static MockedConstruction<?> mockCommandPacketConstruction(final Class<? extends PostgreSQLCommandPacket> expectedPacketClass) {
         if (OpenGaussComBatchBindPacket.class == expectedPacketClass) {
             return mockConstruction(OpenGaussComBatchBindPacket.class);
@@ -113,19 +126,6 @@ class OpenGaussCommandPacketFactoryTest {
             return mockConstruction(PostgreSQLComFlushPacket.class);
         }
         throw new IllegalArgumentException(String.format("Unsupported expected packet class: %s", expectedPacketClass.getName()));
-    }
-    
-    private PostgreSQLPacketPayload createExtendedPayload(final int commandTypeValue) {
-        PostgreSQLPacketPayload result = mock(PostgreSQLPacketPayload.class);
-        ByteBuf byteBuf = mock(ByteBuf.class);
-        when(result.hasCompletePacket()).thenReturn(true, false);
-        when(result.readInt1()).thenReturn(commandTypeValue);
-        when(result.getByteBuf()).thenReturn(byteBuf);
-        when(result.getCharset()).thenReturn(StandardCharsets.UTF_8);
-        when(byteBuf.readerIndex()).thenReturn(0);
-        when(byteBuf.getInt(0)).thenReturn(4);
-        when(byteBuf.readSlice(4)).thenReturn(Unpooled.wrappedBuffer(new byte[]{0, 0, 0, 0}));
-        return result;
     }
     
     private static Stream<Arguments> nonExtendedProtocolCases() {
