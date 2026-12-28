@@ -957,15 +957,6 @@ public final class OracleDMLStatementVisitor extends OracleStatementVisitor impl
         }
     }
     
-    @Override
-    public ASTNode visitModelColumn(final ModelColumnContext ctx) {
-        ModelColumnSegment result = new ModelColumnSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.expr()));
-        if (null != ctx.alias()) {
-            result.setAlias((AliasSegment) visit(ctx.alias()));
-        }
-        return result;
-    }
-    
     private Collection<ColumnSegment> extractColumnValuesFromSingleColumnForLoop(final List<SingleColumnForLoopContext> ctx) {
         Collection<ColumnSegment> result = new LinkedList<>();
         for (SingleColumnForLoopContext each : ctx) {
@@ -998,6 +989,15 @@ public final class OracleDMLStatementVisitor extends OracleStatementVisitor impl
     private SubquerySegment extractSelectSubqueryValueFromMultiColumnForLoop(final MultiColumnForLoopContext ctx) {
         SelectStatement subquery = (SelectStatement) visit(ctx.selectSubquery());
         return new SubquerySegment(ctx.selectSubquery().start.getStartIndex(), ctx.selectSubquery().stop.getStopIndex(), subquery, getOriginalText(ctx.selectSubquery()));
+    }
+    
+    @Override
+    public ASTNode visitModelColumn(final ModelColumnContext ctx) {
+        ModelColumnSegment result = new ModelColumnSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.expr()));
+        if (null != ctx.alias()) {
+            result.setAlias((AliasSegment) visit(ctx.alias()));
+        }
+        return result;
     }
     
     @Override
