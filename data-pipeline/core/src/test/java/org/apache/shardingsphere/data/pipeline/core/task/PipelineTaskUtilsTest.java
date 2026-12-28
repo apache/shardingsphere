@@ -76,7 +76,7 @@ class PipelineTaskUtilsTest {
     }
     
     @Test
-    void assertWaitFutureWithPipelineJobCancelingException() {
+    void assertWaitFuture() {
         CompletableFuture<Void> future = new CompletableFuture<>();
         PipelineJobCancelingException expected = new PipelineJobCancelingException("foo_canceled");
         future.completeExceptionally(expected);

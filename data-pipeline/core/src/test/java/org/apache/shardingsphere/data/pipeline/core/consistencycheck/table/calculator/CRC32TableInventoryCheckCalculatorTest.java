@@ -64,6 +64,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -155,6 +156,24 @@ class CRC32TableInventoryCheckCalculatorTest {
     private void cancelAfterQueryStarted(final CRC32TableInventoryCheckCalculator calculator, final CountDownLatch queryStarted) {
         assertTrue(queryStarted.await(5L, TimeUnit.SECONDS));
         calculator.cancel();
+    }
+    
+    @Test
+    void assertCalculateWithCancelingIgnoredByDriver() throws SQLException {
+        CRC32TableInventoryCheckCalculator calculator = new CRC32TableInventoryCheckCalculator();
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        when(connection.prepareStatement("SELECT CRC32(foo_col) FROM foo_tbl")).thenReturn(preparedStatement);
+        CountDownLatch queryCanceled = new CountDownLatch(1);
+        when(preparedStatement.executeQuery()).thenAnswer(invocation -> {
+            calculator.cancel();
+            throw new SQLException(queryCanceled.await(5L, TimeUnit.SECONDS) ? "Query execution was interrupted" : "Query was not canceled");
+        });
+        doNothing().doAnswer(invocation -> {
+            queryCanceled.countDown();
+            return null;
+        }).when(preparedStatement).cancel();
+        Throwable actual = assertThrows(PipelineTableDataConsistencyCheckLoadingFailedException.class, () -> calculator.calculate(parameter)).getCause();
+        assertThat(actual.getMessage(), is("Query execution was interrupted"));
     }
     
     @Test
