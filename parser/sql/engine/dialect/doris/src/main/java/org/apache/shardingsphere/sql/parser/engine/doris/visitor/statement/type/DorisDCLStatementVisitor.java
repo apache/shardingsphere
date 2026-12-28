@@ -181,7 +181,6 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
     private GrantLevelSegment generateGrantLevel(final GrantIdentifierContext ctx) {
         if (ctx instanceof GrantLevelGlobalContext) {
             return new GrantLevelSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), "*", "*");
-            
         }
         if (ctx instanceof GrantLevelDatabaseGlobalContext) {
             String databaseName = new IdentifierValue(((GrantLevelDatabaseGlobalContext) ctx).databaseName().getText()).getValue();

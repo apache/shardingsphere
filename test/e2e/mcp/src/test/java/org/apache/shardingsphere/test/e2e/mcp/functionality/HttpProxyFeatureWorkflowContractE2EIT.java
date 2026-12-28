@@ -200,7 +200,6 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
             assertFalse(getPayloadItems(interactionClient.readResource(String.format(
                     "shardingsphere://features/sharding/databases/%s/auditors", getLogicalDatabaseName())))
                     .stream().anyMatch(each -> unusedAuditorName.equalsIgnoreCase(String.valueOf(each.get("name")))));
-            
             applyAndValidateWorkflow(interactionClient, SHARDING_PLAN_TOOL_NAME,
                     Map.of("database", getLogicalDatabaseName(), "operation_type", "create", "table", "orders", "column", "order_id",
                             "storage_units", "ds_0,ds_1", "strategy_type", "standard", "algorithm_type", "MOD",
@@ -212,7 +211,6 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
             applyAndValidateWorkflow(interactionClient, SHARDING_PLAN_TOOL_NAME, Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "table", "orders"));
             assertFalse(getPayloadItems(interactionClient.readResource(String.format(SHARDING_TABLE_RULES_RESOURCE_URI, getLogicalDatabaseName())))
                     .stream().anyMatch(each -> "orders".equalsIgnoreCase(String.valueOf(each.get("table")))));
-            
             Map<String, Object> auditedRuleArgs = new LinkedHashMap<>(createShardingTableRuleArguments("orders"));
             auditedRuleArgs.put("auditors", "DML_SHARDING_CONDITIONS");
             auditedRuleArgs.put("allow_hint_disable", "false");

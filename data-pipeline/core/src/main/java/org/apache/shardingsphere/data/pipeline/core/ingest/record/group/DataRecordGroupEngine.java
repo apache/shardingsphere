@@ -163,12 +163,8 @@ public final class DataRecordGroupEngine {
         DataRecord result = new DataRecord(type, tableName, curDataRecord.getPosition(), curDataRecord.getColumnCount());
         mergeBaseFields(curDataRecord, result);
         for (int i = 0; i < curDataRecord.getColumnCount(); i++) {
-            result.addColumn(new NormalColumn(
-                    curDataRecord.getColumn(i).getName(),
-                    preDataRecord.getColumn(i).getOldValue(),
-                    curDataRecord.getColumn(i).getValue(),
-                    preDataRecord.getColumn(i).isUpdated() || curDataRecord.getColumn(i).isUpdated(),
-                    curDataRecord.getColumn(i).isUniqueKey()));
+            result.addColumn(new NormalColumn(curDataRecord.getColumn(i).getName(), preDataRecord.getColumn(i).getOldValue(), curDataRecord.getColumn(i).getValue(),
+                    preDataRecord.getColumn(i).isUpdated() || curDataRecord.getColumn(i).isUpdated(), curDataRecord.getColumn(i).isUniqueKey()));
         }
         return result;
     }
