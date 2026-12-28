@@ -331,12 +331,12 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
         return false;
     }
     
-    private boolean isAlternativeQuoteIndicator(final char ch) {
-        return 'q' == ch || 'Q' == ch;
-    }
-    
     private boolean isNationalOrUnicodeLiteralIndicator(final char ch) {
         return 'n' == ch || 'N' == ch || 'u' == ch || 'U' == ch;
+    }
+    
+    private boolean isAlternativeQuoteIndicator(final char ch) {
+        return 'q' == ch || 'Q' == ch;
     }
     
     private boolean isInvalidAlternativeQuoteDelimiter(final char quoteDelimiter) {
@@ -674,12 +674,11 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
         return result;
     }
     
-    private ASTNode createMultisetExpression(final ExprContext ctx) {
-        ExpressionSegment left = (ColumnSegment) visitColumnName(ctx.multisetExpr().columnName(0));
-        ExpressionSegment right = (ColumnSegment) visitColumnName(ctx.multisetExpr().columnName(1));
+    private ASTNode createBinaryOperationExpression(final ExprContext ctx, final String operator) {
+        ExpressionSegment left = (ExpressionSegment) visit(ctx.expr(0));
+        ExpressionSegment right = (ExpressionSegment) visit(ctx.expr(1));
         String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
-        String keyWord = null == ctx.multisetExpr().DISTINCT() ? "ALL" : "DISTINCT";
-        return new MultisetExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, ctx.multisetExpr().multisetOperator().getText(), keyWord, text);
+        return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, text);
     }
     
     private ASTNode createDatetimeExpression(final ExprContext ctx, final DatetimeExprContext datetimeExpr) {
@@ -693,11 +692,12 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
         return new DatetimeExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, text);
     }
     
-    private ASTNode createBinaryOperationExpression(final ExprContext ctx, final String operator) {
-        ExpressionSegment left = (ExpressionSegment) visit(ctx.expr(0));
-        ExpressionSegment right = (ExpressionSegment) visit(ctx.expr(1));
+    private ASTNode createMultisetExpression(final ExprContext ctx) {
+        ExpressionSegment left = (ColumnSegment) visitColumnName(ctx.multisetExpr().columnName(0));
+        ExpressionSegment right = (ColumnSegment) visitColumnName(ctx.multisetExpr().columnName(1));
         String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
-        return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, operator, text);
+        String keyWord = null == ctx.multisetExpr().DISTINCT() ? "ALL" : "DISTINCT";
+        return new MultisetExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, ctx.multisetExpr().multisetOperator().getText(), keyWord, text);
     }
     
     @Override
