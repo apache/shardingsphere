@@ -72,24 +72,6 @@ class PasswordEncryptionTest {
         assertDoesNotThrow(() -> PasswordEncryption.encryptWithRSAPublicKey(null, getRandomSeed(), "RSA/ECB/OAEPWithSHA-1AndMGF1Padding", mockPublicKey()));
     }
     
-    @Test
-    void assertEncryptWithRSAPublicKeyWithPasswordLongerThanSeed() throws GeneralSecurityException {
-        String password = "password_which_is_longer_than_the_seed_1";
-        byte[] seed = getRandomSeed();
-        KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("RSA");
-        keyPairGenerator.initialize(2048);
-        KeyPair keyPair = keyPairGenerator.generateKeyPair();
-        String publicKey = "-----BEGIN PUBLIC KEY-----\n" + Base64.getEncoder().encodeToString(keyPair.getPublic().getEncoded()) + "\n-----END PUBLIC KEY-----\n";
-        byte[] encryptedPassword = PasswordEncryption.encryptWithRSAPublicKey(password, seed, "RSA/ECB/OAEPWithSHA-1AndMGF1Padding", publicKey);
-        Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPWithSHA-1AndMGF1Padding");
-        cipher.init(Cipher.DECRYPT_MODE, keyPair.getPrivate());
-        byte[] actual = cipher.doFinal(encryptedPassword);
-        for (int i = 0; i < actual.length; i++) {
-            actual[i] ^= seed[i % seed.length];
-        }
-        assertThat(actual, is((password + '\0').getBytes()));
-    }
-    
     private String mockPublicKey() {
         return """
                 -----BEGIN PUBLIC KEY-----
@@ -102,5 +84,23 @@ class PasswordEncryptionTest {
                 UQIDAQAB
                 -----END PUBLIC KEY-----
                 """;
+    }
+    
+    @Test
+    void assertEncryptWithRSAPublicKeyWithPasswordLongerThanSeed() throws GeneralSecurityException {
+        String password = "password_which_is_longer_than_the_seed_1";
+        byte[] seed = getRandomSeed();
+        KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("RSA");
+        keyPairGenerator.initialize(2048);
+        KeyPair keyPair = keyPairGenerator.generateKeyPair();
+        String publicKey = "-----BEGIN PUBLIC KEY-----\n" + Base64.getEncoder().encodeToString(keyPair.getPublic().getEncoded()) + "\n-----END PUBLIC KEY-----\n";
+        byte[] actualEncryptedPassword = PasswordEncryption.encryptWithRSAPublicKey(password, seed, "RSA/ECB/OAEPWithSHA-1AndMGF1Padding", publicKey);
+        Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPWithSHA-1AndMGF1Padding");
+        cipher.init(Cipher.DECRYPT_MODE, keyPair.getPrivate());
+        byte[] actual = cipher.doFinal(actualEncryptedPassword);
+        for (int i = 0; i < actual.length; i++) {
+            actual[i] ^= seed[i % seed.length];
+        }
+        assertThat(actual, is((password + '\0').getBytes()));
     }
 }
