@@ -84,7 +84,7 @@ public final class MockMessageHandler extends ChannelDuplexHandler {
             response.setBody(new RegisterTMResponse(true));
         } else if (requestBody instanceof RegisterRMRequest) {
             response.setBody(new RegisterRMResponse(true));
-        } else if (requestBody == HeartbeatMessage.PING) {
+        } else if (HeartbeatMessage.PING == requestBody) {
             response.setBody(HeartbeatMessage.PONG);
         } else if (requestBody instanceof MergedWarpMessage) {
             setMergeResultMessage(request, response);
@@ -104,7 +104,7 @@ public final class MockMessageHandler extends ChannelDuplexHandler {
             globalRollbackResponse.setGlobalStatus(GlobalStatus.Rollbacked);
             response.setBody(globalRollbackResponse);
         }
-        if (requestBody != HeartbeatMessage.PING) {
+        if (HeartbeatMessage.PING != requestBody) {
             requestQueue.offer(requestBody);
             responseQueue.offer(response.getBody());
         }
@@ -113,7 +113,7 @@ public final class MockMessageHandler extends ChannelDuplexHandler {
     
     private RpcMessage newRpcMessage(final RpcMessage request) {
         RpcMessage result = new RpcMessage();
-        result.setMessageType(request.getBody() == HeartbeatMessage.PING ? ProtocolConstants.MSGTYPE_HEARTBEAT_RESPONSE : ProtocolConstants.MSGTYPE_RESPONSE);
+        result.setMessageType(HeartbeatMessage.PING == request.getBody() ? ProtocolConstants.MSGTYPE_HEARTBEAT_RESPONSE : ProtocolConstants.MSGTYPE_RESPONSE);
         result.setCodec(request.getCodec());
         result.setCompressor(request.getCompressor());
         result.setId(request.getId());

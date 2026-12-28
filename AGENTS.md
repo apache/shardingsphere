@@ -59,17 +59,28 @@ For Docker cleanup, distinguish reproducible images from containers, volumes, an
 
 Evaluate premises that affect correctness, scope, compatibility, safety, or cost. Separate evidence from inference; report contradictory or insufficient evidence and the smallest alternative before acting.
 
-Before editing, record the goal, boundary, acceptance criteria, and required verification. Inspect only the owners, consumers, contracts, tests, configuration, registrations, precedent, and instructions needed to make the change. For non-trivial work, plan only the ordered steps needed to control dependencies and verification.
+Avoid flattery.
+Flag claims evidence contradicts.
+Ask only if analysis leaves a gap that could change the outcome.
 
-Before choosing a solution or drafting content, read the relevant context and establish the current responsibilities.
-For existing artifacts, prefer applicable capabilities and patterns, adding only what the task requires.
-Keep changes at the abstraction and detail appropriate to their surroundings.
+Before editing, record goal, boundary, acceptance criteria and required verification.
+Inspect only needed owners, consumers, contracts, tests, configuration, registrations, precedent and instructions.
+For nontrivial work, plan only ordered steps needed to control dependencies and verification.
+
+Read context and identify current responsibilities before choosing a solution or drafting.
+Prefer applicable capabilities and patterns in existing artifacts.
+Make only required changes.
+Match local abstraction and detail.
 
 ### Strict Scope and Task-Delta Gate
 
 1. An active task is one independent, verifiable objective including its corrections and follow-ups. Start a new baseline only after completion and an explicit independent objective; when ambiguous, stay read-only and confirm. At each turn's start and before renewed analysis, planning, or decisions, check the original request and task record; stop goal or scope drift.
 2. Derive acceptance criteria only from requested outcomes, proven direct prerequisites, and focused regression protection. Do not add cleanup, generalization, consistency work, adjacent fixes, or optional improvements.
-3. Before a file-changing tool, record original status and relevant diffs, infer the smallest owning paths, and freeze `file -> allowed intent -> unmet criterion`. A named module or path is the maximum boundary, and an allowed file does not authorize unrelated hunks. Check each write against its recorded file, intent, and criterion.
+3. Before editing, record initial status and relevant diffs, infer minimal owning paths and freeze `file -> allowed intent -> unmet criterion`.
+   Check each write against this record.
+   Stay within named paths or modules and reject unrelated hunks.
+   Never assume allowed edits are required.
+   Harmless edits need authorization.
 4. Keep the baseline, boundary, and record across follow-ups, reviews, failures, verification, and compaction.
    On resuming, recover open criteria and check recorded evidence.
    Recover missing or conflicting records read-only.

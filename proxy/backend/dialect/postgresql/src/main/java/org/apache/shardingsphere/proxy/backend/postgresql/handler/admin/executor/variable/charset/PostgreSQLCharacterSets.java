@@ -81,9 +81,7 @@ public enum PostgreSQLCharacterSets {
         Map<String, PostgreSQLCharacterSets> map = new HashMap<>(128, 1F);
         for (PostgreSQLCharacterSets each : values()) {
             map.put(each.name(), each);
-            for (String eachAlias : each.aliases) {
-                map.put(eachAlias.toUpperCase(), each);
-            }
+            registerAliases(map, each);
         }
         CHARACTER_SETS_MAP = map;
     }
@@ -100,6 +98,12 @@ public enum PostgreSQLCharacterSets {
         }
         charset = result;
         this.aliases = aliases;
+    }
+    
+    private static void registerAliases(final Map<String, PostgreSQLCharacterSets> characterSets, final PostgreSQLCharacterSets characterSet) {
+        for (String each : characterSet.aliases) {
+            characterSets.put(each.toUpperCase(), characterSet);
+        }
     }
     
     /**

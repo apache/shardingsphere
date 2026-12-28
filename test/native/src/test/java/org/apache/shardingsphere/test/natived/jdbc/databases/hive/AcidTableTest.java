@@ -101,9 +101,7 @@ class AcidTableTest {
             DriverManager.getConnection(jdbcUrlPrefix).close();
             return true;
         });
-        try (
-                Connection connection = DriverManager.getConnection(jdbcUrlPrefix);
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection(jdbcUrlPrefix); Statement statement = connection.createStatement()) {
             statement.execute("CREATE DATABASE demo_ds_0");
             statement.execute("CREATE DATABASE demo_ds_1");
             statement.execute("CREATE DATABASE demo_ds_2");
@@ -128,14 +126,12 @@ class AcidTableTest {
      * @throws RuntimeException SQL exception
      */
     private void initTable(final String databaseName) {
-        try (
-                Connection connection = DriverManager.getConnection(jdbcUrlPrefix + databaseName);
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection(jdbcUrlPrefix + databaseName); Statement statement = connection.createStatement()) {
             statement.execute("set metastore.compactor.initiator.on=true");
             statement.execute("set metastore.compactor.cleaner.on=true");
             statement.execute("set metastore.compactor.worker.threads=1");
-        } catch (final SQLException exception) {
-            throw new RuntimeException(exception);
+        } catch (final SQLException ex) {
+            throw new RuntimeException(ex);
         }
     }
 }

@@ -47,8 +47,7 @@ class MCPDescriptorCatalogYamlLoaderTest {
         try (URLClassLoader classLoader = new URLClassLoader(new URL[]{firstRoot.toUri().toURL(), secondRoot.toUri().toURL()}, null)) {
             Thread.currentThread().setContextClassLoader(classLoader);
             Collection<YamlMCPDescriptorCatalog> actual = MCPDescriptorCatalogYamlLoader.load();
-            assertThat(actual.stream().flatMap(each -> each.getTools().stream()).map(YamlMCPToolDescriptor::getName).toList(),
-                    containsInAnyOrder("first_tool", "second_tool"));
+            assertThat(actual.stream().flatMap(each -> each.getTools().stream()).map(YamlMCPToolDescriptor::getName).toList(), containsInAnyOrder("first_tool", "second_tool"));
         } finally {
             Thread.currentThread().setContextClassLoader(originalClassLoader);
         }

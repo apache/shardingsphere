@@ -355,8 +355,7 @@ class ShardingRuleConfigurationTest {
         ShardingRuleConfiguration unconfiguredTableDatabaseShardingAlgorithm = createValidRuleConfiguration();
         unconfiguredTableDatabaseShardingAlgorithm.getTables().iterator().next().setDatabaseShardingStrategy(new StandardShardingStrategyConfiguration("user_id", "foo_{message}"));
         ShardingRuleConfiguration unconfiguredTableShardingAlgorithm = createValidRuleConfiguration();
-        unconfiguredTableShardingAlgorithm.getTables().iterator().next()
-                .setTableShardingStrategy(new ComplexShardingStrategyConfiguration("order_id,user_id", "bar_complex"));
+        unconfiguredTableShardingAlgorithm.getTables().iterator().next().setTableShardingStrategy(new ComplexShardingStrategyConfiguration("order_id,user_id", "bar_complex"));
         ShardingRuleConfiguration unconfiguredAutoTableShardingAlgorithm = createValidRuleConfiguration();
         unconfiguredAutoTableShardingAlgorithm.getAutoTables().iterator().next().setShardingStrategy(new HintShardingStrategyConfiguration("bar_hint"));
         ShardingRuleConfiguration unconfiguredDefaultDatabaseShardingAlgorithm = createValidRuleConfiguration();
@@ -426,8 +425,7 @@ class ShardingRuleConfigurationTest {
         return result;
     }
     
-    private static ShardingRuleConfiguration createKeyGenerateStrategiesRuleConfiguration(final String name,
-                                                                                          final KeyGenerateStrategiesConfiguration strategyConfig) {
+    private static ShardingRuleConfiguration createKeyGenerateStrategiesRuleConfiguration(final String name, final KeyGenerateStrategiesConfiguration strategyConfig) {
         ShardingRuleConfiguration result = new ShardingRuleConfiguration();
         result.getKeyGenerateStrategies().put(name, strategyConfig);
         return result;

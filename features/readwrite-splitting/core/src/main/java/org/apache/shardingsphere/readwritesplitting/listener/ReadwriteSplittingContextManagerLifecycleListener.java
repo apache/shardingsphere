@@ -31,7 +31,7 @@ import java.util.Map;
  * Readwrite splitting context manager lifecycle listener.
  */
 @ContextManagerLifecycleListenerModeRequired("Cluster")
-public class ReadwriteSplittingContextManagerLifecycleListener implements ContextManagerLifecycleListener {
+public final class ReadwriteSplittingContextManagerLifecycleListener implements ContextManagerLifecycleListener {
     
     @Override
     public void onInitialized(final ContextManager contextManager) {

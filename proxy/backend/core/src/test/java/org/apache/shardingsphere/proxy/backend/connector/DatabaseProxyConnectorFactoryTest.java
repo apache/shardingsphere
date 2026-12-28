@@ -154,8 +154,6 @@ class DatabaseProxyConnectorFactoryTest {
     }
     
     private static Stream<Arguments> driverTypeProvider() {
-        return Stream.of(
-                Arguments.of(true, Collections.emptyList(), JDBCDriverType.PREPARED_STATEMENT),
-                Arguments.of(false, Collections.singletonList(1), JDBCDriverType.PREPARED_STATEMENT));
+        return Stream.of(Arguments.of(true, Collections.emptyList(), JDBCDriverType.PREPARED_STATEMENT), Arguments.of(false, Collections.singletonList(1), JDBCDriverType.PREPARED_STATEMENT));
     }
 }

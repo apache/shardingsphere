@@ -178,7 +178,7 @@ public enum FirebirdDatabaseParameterBufferType implements FirebirdParameterBuff
      * @return is traditional type
      */
     public static boolean isTraditionalType(final int version) {
-        return version == 1;
+        return 1 == version;
     }
     
     /**

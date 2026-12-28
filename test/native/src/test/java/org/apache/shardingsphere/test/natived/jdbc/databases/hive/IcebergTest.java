@@ -46,9 +46,7 @@ class IcebergTest {
     
     @SuppressWarnings("resource")
     @Container
-    private final GenericContainer<?> container = new GenericContainer<>("apache/hive:4.0.1")
-            .withEnv("SERVICE_NAME", "hiveserver2")
-            .withExposedPorts(10000);
+    private final GenericContainer<?> container = new GenericContainer<>("apache/hive:4.0.1").withEnv("SERVICE_NAME", "hiveserver2").withExposedPorts(10000);
     
     private final String systemPropKeyPrefix = "fixture.test-native.yaml.database.hive.iceberg.";
     
@@ -97,9 +95,7 @@ class IcebergTest {
             DriverManager.getConnection(jdbcUrlPrefix).close();
             return true;
         });
-        try (
-                Connection connection = DriverManager.getConnection(jdbcUrlPrefix);
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection(jdbcUrlPrefix); Statement statement = connection.createStatement()) {
             statement.execute("CREATE DATABASE demo_ds_0");
             statement.execute("CREATE DATABASE demo_ds_1");
             statement.execute("CREATE DATABASE demo_ds_2");

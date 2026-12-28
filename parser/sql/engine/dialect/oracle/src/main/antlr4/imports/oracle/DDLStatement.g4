@@ -175,7 +175,8 @@ compilerParametersClause
     ;
 
 dropContext
-    : DROP CONTEXT contextName;
+    : DROP CONTEXT contextName
+    ;
 
 dropTable
     : DROP TABLE tableName (CASCADE CONSTRAINTS)? (PURGE)?
@@ -1365,7 +1366,7 @@ partitioningStorageClause
     ;
 
 lobPartitioningStorage
-    :LOB LP_ lobItem RP_ STORE AS (BASICFILE | SECUREFILE)?
+    : LOB LP_ lobItem RP_ STORE AS (BASICFILE | SECUREFILE)?
     (lobSegname (LP_ TABLESPACE tablespaceName | TABLESPACE SET tablespaceSetName RP_)?
     | LP_ TABLESPACE tablespaceName | TABLESPACE SET tablespaceSetName RP_
     )?
@@ -3630,7 +3631,7 @@ addFilegroupClause
     ;
 
 setFileTypePropertyclause
-    :SET SQ_ (fileType DOT_)? propertyName SQ_ EQ_ SQ_ propertyValue SQ_
+    : SET SQ_ (fileType DOT_)? propertyName SQ_ EQ_ SQ_ propertyValue SQ_
     ;
 
 modifyFilegroupClause

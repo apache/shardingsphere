@@ -58,6 +58,13 @@ class PostgreSQLFrontendEngineTest {
         assertTrue(getPortalContexts().isEmpty());
     }
     
+    @SuppressWarnings("unchecked")
+    @SneakyThrows(ReflectiveOperationException.class)
+    private ConcurrentMap<Integer, PortalContext> getPortalContexts() {
+        return (ConcurrentMap<Integer, PortalContext>) Plugins.getMemberAccessor()
+                .get(PostgreSQLPortalContextRegistry.class.getDeclaredField("portalContexts"), PostgreSQLPortalContextRegistry.getInstance());
+    }
+    
     @Test
     void assertHandleExceptionWhenNeedMarkOccurred() {
         ConnectionSession connectionSession = mock(ConnectionSession.class);
@@ -98,12 +105,5 @@ class PostgreSQLFrontendEngineTest {
         when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
         when(connectionSession.getConnectionContext()).thenReturn(result);
         return result;
-    }
-    
-    @SuppressWarnings("unchecked")
-    @SneakyThrows(ReflectiveOperationException.class)
-    private ConcurrentMap<Integer, PortalContext> getPortalContexts() {
-        return (ConcurrentMap<Integer, PortalContext>) Plugins.getMemberAccessor()
-                .get(PostgreSQLPortalContextRegistry.class.getDeclaredField("portalContexts"), PostgreSQLPortalContextRegistry.getInstance());
     }
 }

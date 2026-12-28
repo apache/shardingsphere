@@ -47,7 +47,7 @@ class RollbackSavepointProxyBackendHandlerTest {
     
     @Test
     void assertRollbackToSavepoint() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData("public");
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData("public");
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setInTransaction(true);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
@@ -68,7 +68,7 @@ class RollbackSavepointProxyBackendHandlerTest {
     
     @Test
     void assertRollbackWithEmptySavepointName() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(null);
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(null);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
         when(connectionSession.getTransactionStatus()).thenReturn(new TransactionStatus());
         when(connectionSession.getProtocolType()).thenReturn(databaseType);
@@ -87,7 +87,7 @@ class RollbackSavepointProxyBackendHandlerTest {
     
     @Test
     void assertExecuteWithInvalidStatus() {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData("public");
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData("public");
         ConnectionSession connectionSession = mock(ConnectionSession.class);
         when(connectionSession.getTransactionStatus()).thenReturn(new TransactionStatus());
         when(connectionSession.getProtocolType()).thenReturn(databaseType);

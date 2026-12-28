@@ -19,7 +19,9 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 import hashlib
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -38,24 +40,295 @@ SNAPSHOT_TOOL_NAMES = frozenset({"Bash", "apply_patch", "exec_command", "write_s
 COMMIT_EXEMPT_SUFFIXES = frozenset({".adoc", ".md", ".rst"})
 PASSING_RESULT = "Mergeable"
 PAUSED_RESULTS = frozenset({"Not Mergeable", "Review Incomplete"})
+PUBLIC_METHOD_JAVADOC = "public"
+JAVA_NON_CODE = re.compile(
+    r'"""(?:\\.|(?!""").)*"""|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|'
+    r'(?P<doc>/\*\*(?!/).*?\*/|///[^\n]*)|//[^\n]*|/\*.*?\*/', re.DOTALL,
+)
+ANNOTATION = re.compile(r"@\s*(?!interface\b)[\w$.]+(?:\s*\()?")
+
+
+def _without_annotations(code: str) -> str:
+    parts = []
+    start = 0
+    for match in ANNOTATION.finditer(code):
+        if match.start() < start:
+            continue
+        parts.append(code[start:match.start()])
+        start = match.end()
+        if match[0].endswith("("):
+            depth = 1
+            while depth and start < len(code) and code[start] != ";":
+                depth += (code[start] == "(") - (code[start] == ")")
+                start += 1
+    parts.append(code[start:])
+    return " ".join(parts)
+
+
+def _restricted_javadocs(source: str, primary_type: str = "") -> dict[str, str]:
+    """Keep declaration order and comment fingerprints, without retaining Java source."""
+    if "/**" not in source and "///" not in source:
+        return {}
+    code = JAVA_NON_CODE.sub(lambda m: "\0" + hashlib.sha256(m["doc"].encode()).hexdigest() + " " if m["doc"] else " ", source)
+    code = _without_annotations(code)
+    if "\0" not in code:
+        return {}
+    code = re.sub(r"=\s*(?:new\s+[\w$.]+(?:\s*\[\])+\s*)?\{(?:[^{};]|\{[^{};]*\})*\}", "=0", code)
+    owners = []
+    constants = {}
+    anonymous = 0
+    result = {}
+    for header, boundary in re.findall(r"([^{};]*)([{};]|$)", code):
+        kind, type_name = owners[-1] if owners else ("", primary_type)
+        owner = ".".join(name for index, (_, name) in enumerate(owners) if name and (index or name != primary_type))
+        if owner and kind != "block":
+            result.setdefault(owner + ".<type>", "")
+        anonymous_class = boundary == "{" and re.search(r"\bnew\s+[^()]+\s*\(.*\)\s*$", header, re.DOTALL)
+        if kind == "constants":
+            # Enum arguments may contain commas. Only the first top-level semicolon ends the constant list.
+            while re.search(r"\([^()]*\)", header):
+                header = re.sub(r"\([^()]*\)", "", header)
+            body = ""
+            for constant in re.finditer(r"(?:^|,)\s*(?:\0([a-f0-9]+)\s*)*([\w$]+)\s*(?=[(,]|$)", header):
+                result[(owner + "." if owner else "") + "enum:" + constant[2]] = constant[1] or ""
+                constants[len(owners)] = constant[2]
+                if constant.end() == len(header):
+                    body = constant[2]
+            if boundary == "{":
+                if not body and anonymous_class:
+                    anonymous += 1
+                    body = "$" + str(anonymous)
+                elif not body and header.rstrip().endswith(")"):
+                    # An argument with its own brace pair split the constant from its class body.
+                    body = constants.get(len(owners), "")
+                owners.append(("class", body) if body else ("block", ""))
+            elif boundary == ";":
+                owners[-1] = ("enum", type_name)
+            elif boundary == "}":
+                owners.pop()
+            continue
+        if boundary == "{":
+            nested = re.search(r"\b(class|interface|record|enum)\s+([\w$]+)", header)
+            if nested:
+                if kind == "block" and not type_name:
+                    anonymous += 1
+                    owners[-1] = ("block", "$" + str(anonymous))
+                owners.append(("constants" if nested[1] == "enum" else nested[1], nested[2]))
+                continue
+            # A braced constructor argument can leave only the end of the argument list here.
+            if anonymous_class or (header.rstrip().endswith(")") and header.count(")") > header.count("(")):
+                assigned = re.search(r"([\w$]+)\s*=\s*new\b", header)
+                if not assigned:
+                    anonymous += 1
+                owners.append(("class", "$" + (assigned[1] if assigned else str(anonymous))))
+            else:
+                owners.append(("block", ""))
+        elif boundary == "}" and owners:
+            owners.pop()
+        if kind == "block":
+            continue
+        docs = re.findall(r"\0([a-f0-9]+)", header)
+        declaration = re.sub(r"\0[a-f0-9]+", "", header).strip()
+        private = bool(re.search(r"\bprivate\b", declaration))
+        prefix, method, parameters = declaration.partition("=")[0].partition("(")
+        prefix = re.sub(r"^(?:(?:public|protected|private|static|final|abstract|synchronized|native|strictfp|default)\b\s*)+", "", prefix)
+        while prefix.startswith("<") and re.search(r"<[^<>]*>", prefix):
+            prefix = re.sub(r"<[^<>]*>", "", prefix).lstrip()
+        names = re.findall(r"[\w$]+", prefix)
+        if not names or {"class", "interface", "record", "enum"}.intersection(names[:-1]):
+            continue
+        member = names[-1]
+        if kind == "record" and names == [type_name] and not method and boundary == "{":
+            member = "<init>(<compact>)"
+        elif method:
+            if ")" not in parameters:
+                continue
+            if names == [type_name] or (not kind and len(names) == 1):
+                member = "<init>"
+            elif not private and (kind == "interface" or re.search(r"\bpublic\b", declaration)):
+                # A visibility change can retain the method's existing documentation.
+                if docs:
+                    docs = [PUBLIC_METHOD_JAVADOC + docs[-1]]
+            elif not kind and not private and "protected" not in declaration and (boundary == ";" or re.search(r"\b(?:default|static)\b", declaration)):
+                # A partial hunk may omit an interface declaration. Check the full file after the write.
+                continue
+            types = re.sub(r"\bfinal\b|\s+[\w$]+(?=\s*(?:,|$))", "", parameters.partition(")")[0])
+            member += "(" + "".join(types.split()) + ")"
+            if boundary == "{":
+                owners[-1] = ("block", re.sub(r"\W+", "$", member))
+        elif private and len(names) >= 2:
+            fields = declaration[declaration.partition("=")[0].rfind(">") + 1:]
+            first = re.findall(r"[\w$]+", re.split(r"[,=]", fields, maxsplit=1)[0])
+            while re.search(r"\([^()]*\)", fields):
+                fields = re.sub(r"\([^()]*\)", "", fields)
+            others = re.findall(r",\s*([^\W\d][\w$]*|\$[\w$]*)\s*(?:\[\]\s*)*(?==|,|$)", fields)
+            member = ",".join([first[-1] if first else member, *others])
+        else:
+            continue
+        result[f"{owner}.{member}" if owner else member] = docs[-1] if docs else ""
+    return result
+
+
+def _javadoc_key(member: str, doc: str, retained_names: set[str]) -> tuple[str, str, str]:
+    declaration, method, _ = member.partition("(")
+    owner, _, name = declaration.rpartition(".")
+    if method:
+        kind = "constructor" if name == "<init>" else "method"
+        if declaration in retained_names:
+            kind += ":" + name
+    else:
+        kind = "constant" if name.startswith("enum:") else "field"
+    return owner, kind, doc.removeprefix(PUBLIC_METHOD_JAVADOC)
+
+
+def _only_owners_renamed(before: dict[str, str], after: dict[str, str]) -> bool:
+    if len(before) != len(after):
+        return False
+    for (old, original), (new, current) in zip(before.items(), after.items()):
+        if original != current or old != new and (old in after or new in before):
+            return False
+        if original and old != new:
+            old_owner = old.partition("(")[0].rpartition(".")[0]
+            new_owner = new.partition("(")[0].rpartition(".")[0]
+            if not old_owner or not new_owner or old[len(old_owner):] != new[len(new_owner):]:
+                return False
+    return True
+
+
+def _added_javadocs(before: dict[str, str], after: dict[str, str]) -> list[str]:
+    retained_names = {key.partition("(")[0] for key in before if "(" in key} & {key.partition("(")[0] for key in after if "(" in key}
+    previous = defaultdict(int)
+    groups = []
+    for key, fingerprint in before.items():
+        if fingerprint and "," in key and "(" not in key:
+            owner, _, names = key.rpartition(".")
+            groups.append((owner, set(names.split(",")), fingerprint))
+        elif fingerprint and key not in after:
+            previous[_javadoc_key(key, fingerprint, retained_names)] += 1
+    # An existing comment retained on a public method cannot also document a new helper.
+    for key, fingerprint in after.items():
+        if fingerprint.startswith(PUBLIC_METHOD_JAVADOC) and before.get(key) != fingerprint:
+            previous[_javadoc_key(key, fingerprint, retained_names)] -= 1
+    result = []
+    for member, doc in after.items():
+        if not doc or doc.startswith(PUBLIC_METHOD_JAVADOC) or before.get(member):
+            continue
+        owner, _, names = member.rpartition(".")
+        if any(owner == scope and doc == original and fields.issuperset(names.split(",")) for scope, fields, original in groups):
+            continue
+        # Each renamed declaration can retain its existing documentation once.
+        if member not in before and ("(" in member or "," not in member):
+            identity = _javadoc_key(member, doc, retained_names)
+            if previous[identity] > 0:
+                previous[identity] -= 1
+                continue
+        result.append(member)
+    return [] if result and _only_owners_renamed(before, after) else result
+
+
+def _file_javadocs(path: Path) -> dict[str, str]:
+    if not path.is_file() or path.is_symlink():
+        return {}
+    return _restricted_javadocs(path.read_text(encoding="utf-8", errors="replace"), path.stem)
+
+
+def _javadoc_permission(event: dict[str, Any], state_directory: Path) -> str:
+    grant = _marker_path(event, state_directory).with_suffix(".javadoc")
+    turn = event.get("turn_id")
+    if event["hook_event_name"] == "UserPromptSubmit":
+        grant.unlink(missing_ok=True)
+        match = re.fullmatch(r"Allow private Javadoc: ([^#\r\n]+\.java)#([\w$.,]+)", event.get("prompt", "").strip())
+        if turn and match:
+            root = _run_git(Path(event["cwd"]), "rev-parse", "--show-toplevel")
+            path = Path(match[1])
+            if root and not path.is_absolute() and ".." not in path.parts:
+                target = Path(os.fsdecode(root.rstrip(b"\r\n"))) / path
+                grant.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                grant.write_text(json.dumps([turn, f"{target}#{match[2]}"]), encoding="utf-8")
+    elif turn and grant.is_file():
+        approved_turn, target = json.loads(grant.read_text(encoding="utf-8"))
+        if turn == approved_turn and re.fullmatch(r"[\w$.,]+", target.rpartition("#")[2]):
+            return target
+    return ""
+
+
+def _blocked_javadoc(target: str) -> dict[str, str]:
+    member = target.rpartition("#")[2]
+    if "(" in member or "enum:" in member:
+        return {"decision": "block", "reason": f"Do not add Javadoc to {target}. Restore the original comment or remove the addition."}
+    return {"decision": "block", "reason": f"Private field Javadoc requires explicit user authorization for {target}. Remove the addition or wait for user authorization."}
+
+
+def _patch_javadoc(event: dict[str, Any], state_directory: Path) -> str:
+    """Check visible patch hunks before writing. PostToolUse checks the actual files."""
+    tool_input = event.get("tool_input")
+    if not isinstance(tool_input, dict):
+        return ""
+    patch = tool_input.get("command") or tool_input.get("patch")
+    if not isinstance(patch, str) or ".java" not in patch:
+        return ""
+    cwd = Path(event.get("cwd") or os.getcwd()) / (tool_input.get("workdir") or "")
+    sections = PATCH_FILE_PATTERN.split(patch)
+    for path, body in zip(sections[1::2], sections[2::2]):
+        if not path.endswith(".java"):
+            continue
+        # Omitted lines can change the enclosing type between hunks.
+        before, after = {}, {}
+        partial = set()
+        for hunk in re.split(r"(?m)^@@.*", body):
+            lines = hunk.splitlines()
+            before.update(_restricted_javadocs("\n".join(line[1:] for line in lines if line.startswith((" ", "-"))), Path(path).stem))
+            updated = "\n".join(line[1:] for line in lines if line.startswith((" ", "+")))
+            members = _restricted_javadocs(updated, Path(path).stem)
+            after.update(members)
+            if members and not re.search(r"\b(?:class|interface|record|enum)\s+" + re.escape(Path(path).stem) + r"\b", updated):
+                partial.update(members)
+        for member in _added_javadocs(before, after):
+            file = (cwd / path).resolve()
+            target = f"{file}#{member}"
+            permission = _javadoc_permission(event, state_directory)
+            if target == permission:
+                continue
+            # Only defer a possible nested match when the enclosing type is missing from the hunk.
+            if member in partial and permission.startswith(f"{file}#") and permission.endswith("." + member):
+                continue
+            root = _path_git_root(file, {})
+            if root and not _run_git(root, "check-ignore", "--", file.relative_to(root).as_posix()):
+                return target
+    return ""
 
 
 def process_event(event: dict[str, Any], state_directory: Path) -> dict[str, str]:
     """Process one Codex hook event."""
     event_name = event.get("hook_event_name")
+    if "UserPromptSubmit" == event_name:
+        _javadoc_permission(event, state_directory)
+        return {}
     if "PreToolUse" == event_name:
+        if event.get("tool_name") == "apply_patch":
+            try:
+                blocked = _patch_javadoc(event, state_directory)
+            except RuntimeError as error:
+                return {"decision": "block", "reason": str(error)}
+            if blocked:
+                return _blocked_javadoc(blocked)
         _record_pre_tool_state(event, state_directory)
         return {}
     if "PostToolUse" == event_name:
-        _record_tool_change(event, state_directory)
-        return {}
+        return _record_tool_change(event, state_directory) or {}
     if "Stop" != event_name:
         return {}
     marker_path = _marker_path(event, state_directory)
     message = event.get("last_assistant_message")
     if not marker_path.exists():
         return {}
-    require_commit = _pending_requires_commit(marker_path)
+    pending = _pending_state(marker_path)
+    require_commit = pending["require_commit"]
+    if pending.get("private_javadocs") and validate_paused_handoff(message):
+        blocked = _check_javadocs(pending["private_javadocs"], _javadoc_permission(event, state_directory))
+        if blocked:
+            marker_path.write_text(json.dumps(pending), encoding="utf-8")
+            return blocked
     passing_failures = validate_handoff(message, require_commit=require_commit)
     if not passing_failures:
         marker_path.unlink()
@@ -72,10 +345,12 @@ def _record_pre_tool_state(event: dict[str, Any], state_directory: Path) -> None
     snapshot_path = _snapshot_path(event, state_directory)
     snapshot_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     snapshot = _repository_snapshot(event)
-    snapshot_path.write_text(json.dumps(snapshot, sort_keys=True), encoding="utf-8")
+    if snapshot:
+        snapshot["private_javadocs"] = {path: _file_javadocs(Path(path)) for path in snapshot["files"] if path.endswith(".java")}
+    snapshot_path.write_text(json.dumps(snapshot), encoding="utf-8")
 
 
-def _record_tool_change(event: dict[str, Any], state_directory: Path) -> None:
+def _record_tool_change(event: dict[str, Any], state_directory: Path) -> dict[str, str] | None:
     if event.get("tool_name") not in SNAPSHOT_TOOL_NAMES:
         return
     snapshot_path = _snapshot_path(event, state_directory)
@@ -101,24 +376,95 @@ def _record_tool_change(event: dict[str, Any], state_directory: Path) -> None:
         each for each in before_files.keys() | after_files.keys()
         if before_files.get(each) != after_files.get(each)
     }
-    if changed_paths:
-        _mark_pending(event, state_directory, require_commit=_requires_commit_message(changed_paths))
+    if not changed_paths:
+        return
+    pending = _pending_state(_marker_path(event, state_directory)).get("private_javadocs", {})
+    previous = before.get("private_javadocs", {})
+    originals = {path: pending.get(path, previous.get(path, before["root"])) for path in changed_paths if path.endswith(".java")}
+    removed = {before_files[path]: path for path in originals if path in before_files and not Path(path).exists()}
+    for path in list(originals):
+        source = removed.pop(after_files.get(path), None)
+        if source:
+            if source in pending:
+                originals[path] = pending[source]
+            else:
+                del originals[path]
+    blocked = _check_javadocs(originals, _javadoc_permission(event, state_directory))
+    if blocked:
+        pending.update(originals)
+    else:
+        for path in originals:
+            pending.pop(path, None)
+    _mark_pending(event, state_directory, _requires_commit_message(changed_paths), pending)
+    return blocked
+
+
+def _check_javadocs(originals: dict[str, Any], permission: str) -> dict[str, str] | None:
+    # Clean files omitted from a shell snapshot carry their Git root until the batch read succeeds.
+    try:
+        current = {path: _file_javadocs(Path(path)) for path in originals}
+        missing = defaultdict(list)
+        for path, original in originals.items():
+            if isinstance(original, str) and (any(current[path].values()) or not Path(path).exists()) and Path(path).is_relative_to(original) and "\n" not in path:
+                missing[Path(original)].append(path)
+        for root, paths in missing.items():
+            queries = "".join(f"HEAD:{Path(path).relative_to(root).as_posix()}\n" for path in paths)
+            data = _run_git(root, "cat-file", "--batch", input_data=os.fsencode(queries))
+            if data is None:
+                raise OSError("Unable to read original Java files")
+            blobs = BytesIO(data)
+            removed = set()
+            for path in paths:
+                header = blobs.readline().split()
+                if len(header) == 3 and header[1] == b"blob":
+                    source = blobs.read(int(header[2]))
+                    if not Path(path).exists():
+                        removed.add(hashlib.sha256(source).digest())
+                    else:
+                        originals[path] = _restricted_javadocs(source.decode("utf-8", errors="replace"), Path(path).stem)
+                    blobs.read(1)
+                else:
+                    originals[path] = {}
+            for path in paths:
+                if removed and current[path]:
+                    digest = hashlib.sha256(Path(path).read_bytes()).digest()
+                    if digest in removed:
+                        originals[path] = current[path]
+                        removed.remove(digest)
+    except OSError:
+        return {"decision": "block", "reason": "Could not compare restricted Javadoc. Verify the affected files before handoff."}
+    blocked = None
+    for path, members in current.items():
+        original = originals[path] if isinstance(originals[path], dict) else {}
+        for member in _added_javadocs(original, members):
+            target = f"{path}#{member}"
+            if target == permission:
+                original[member] = members[member]
+                originals[path] = original
+            elif not blocked:
+                blocked = _blocked_javadoc(target)
+    return blocked
 
 
 def _requires_commit_message(paths: set[str]) -> bool:
     return any(Path(path).suffix.lower() not in COMMIT_EXEMPT_SUFFIXES for path in paths)
 
 
-def _mark_pending(event: dict[str, Any], state_directory: Path, require_commit: bool = True) -> None:
+def _mark_pending(event: dict[str, Any], state_directory: Path, require_commit: bool = True, unresolved: dict[str, Any] | None = None) -> None:
     marker_path = _marker_path(event, state_directory)
     marker_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    require_commit = require_commit or (marker_path.exists() and _pending_requires_commit(marker_path))
-    marker_path.write_text(json.dumps({"require_commit": require_commit}), encoding="utf-8")
+    pending = _pending_state(marker_path)
+    pending["require_commit"] |= require_commit
+    if unresolved is not None:
+        pending["private_javadocs"] = unresolved
+    marker_path.write_text(json.dumps(pending), encoding="utf-8")
 
 
-def _pending_requires_commit(marker_path: Path) -> bool:
+def _pending_state(marker_path: Path) -> dict[str, Any]:
+    if not marker_path.exists():
+        return {"require_commit": False}
     content = marker_path.read_text(encoding="utf-8")
-    return not content or json.loads(content)["require_commit"]
+    return json.loads(content) if content else {"require_commit": True}
 
 
 def _marker_path(event: dict[str, Any], state_directory: Path) -> Path:
@@ -222,11 +568,11 @@ def _path_git_root(path: Path, roots: dict[Path, Path | None]) -> Path | None:
     return root
 
 
-def _run_git(cwd: Path, *arguments: str) -> bytes | None:
+def _run_git(cwd: Path, *arguments: str, input_data: bytes | None = None) -> bytes | None:
     try:
         result = subprocess.run(
             ["git", "-C", str(cwd), *arguments], check=False, stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL, timeout=3,
+            stderr=subprocess.DEVNULL, timeout=3, input=input_data,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None

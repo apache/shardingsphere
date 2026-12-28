@@ -142,6 +142,15 @@ public final class ShardingTableBroadcastRouteEngine implements ShardingRouteEng
         }
     }
     
+    private Collection<RouteUnit> getAllRouteUnits(final ShardingRule shardingRule, final String logicTableName) {
+        Collection<RouteUnit> result = new LinkedList<>();
+        ShardingTable shardingTable = shardingRule.getShardingTable(logicTableName);
+        for (DataNode each : shardingTable.getActualDataNodes()) {
+            result.add(new RouteUnit(new RouteMapper(each.getDataSourceName(), each.getDataSourceName()), Collections.singletonList(new RouteMapper(logicTableName, each.getTableName()))));
+        }
+        return result;
+    }
+    
     private Collection<RouteUnit> getBindingTableRouteUnits(final ShardingRule shardingRule, final Collection<String> tableNames) {
         String primaryTableName = tableNames.iterator().next();
         Collection<RouteUnit> result = new LinkedList<>();
@@ -164,8 +173,7 @@ public final class ShardingTableBroadcastRouteEngine implements ShardingRouteEng
         if (!shardingRuleTableNames.isEmpty()) {
             return shardingRuleTableNames;
         }
-        return sqlStatement.getAttributes().findAttribute(IndexSQLStatementAttribute.class)
-                .map(optional -> getTableNames(database, optional.getIndexes())).orElse(Collections.emptyList());
+        return sqlStatement.getAttributes().findAttribute(IndexSQLStatementAttribute.class).map(optional -> getTableNames(database, optional.getIndexes())).orElse(Collections.emptyList());
     }
     
     private Collection<String> getTableNames(final ShardingSphereDatabase database, final Collection<IndexSegment> indexes) {
@@ -180,15 +188,6 @@ public final class ShardingTableBroadcastRouteEngine implements ShardingRouteEng
         Collection<RouteUnit> result = new LinkedList<>();
         for (String each : shardingRule.getDataSourceNames()) {
             result.add(new RouteUnit(new RouteMapper(each, each), Collections.singletonList(new RouteMapper(broadcastTableName, broadcastTableName))));
-        }
-        return result;
-    }
-    
-    private Collection<RouteUnit> getAllRouteUnits(final ShardingRule shardingRule, final String logicTableName) {
-        Collection<RouteUnit> result = new LinkedList<>();
-        ShardingTable shardingTable = shardingRule.getShardingTable(logicTableName);
-        for (DataNode each : shardingTable.getActualDataNodes()) {
-            result.add(new RouteUnit(new RouteMapper(each.getDataSourceName(), each.getDataSourceName()), Collections.singletonList(new RouteMapper(logicTableName, each.getTableName()))));
         }
         return result;
     }

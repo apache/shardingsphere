@@ -102,8 +102,7 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
     
     private QueryContext createQueryContext(final String sql, final SQLStatement sqlStatement) {
         HintValueContext hintValueContext = SQLHintUtils.extractHint(sql);
-        SQLStatementContext sqlStatementContext = new SQLBindEngine(
-                metaDataContexts.getMetaData(), connectionSession.getCurrentDatabaseName(), hintValueContext).bind(sqlStatement);
+        SQLStatementContext sqlStatementContext = new SQLBindEngine(metaDataContexts.getMetaData(), connectionSession.getCurrentDatabaseName(), hintValueContext).bind(sqlStatement);
         return new QueryContext(sqlStatementContext, sql, Collections.emptyList(), hintValueContext, connectionSession.getConnectionContext(), metaDataContexts.getMetaData());
     }
     
@@ -166,9 +165,13 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
     
     private void executeAddBatch(final ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext) throws SQLException {
         for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
-            for (JDBCExecutionUnit unit : each.getInputs()) {
-                unit.getStorageResource().addBatch(unit.getExecutionUnit().getSqlUnit().getSql());
-            }
+            addBatch(each);
+        }
+    }
+    
+    private void addBatch(final ExecutionGroup<JDBCExecutionUnit> group) throws SQLException {
+        for (JDBCExecutionUnit each : group.getInputs()) {
+            each.getStorageResource().addBatch(each.getExecutionUnit().getSqlUnit().getSql());
         }
     }
     

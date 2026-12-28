@@ -70,8 +70,8 @@ public final class PlanReadwriteSplittingStatusToolHandler implements MCPToolHan
         return result;
     }
     
-    private void replaceIntentInference(final Map<String, Object> result, final ReadwriteSplittingStatusWorkflowRequest request) {
-        Object value = result.get("intent_inference");
+    private void replaceIntentInference(final Map<String, Object> payload, final ReadwriteSplittingStatusWorkflowRequest request) {
+        Object value = payload.get("intent_inference");
         if (!(value instanceof Map<?, ?>)) {
             return;
         }
@@ -81,11 +81,11 @@ public final class PlanReadwriteSplittingStatusToolHandler implements MCPToolHan
             intentInference.put(ReadwriteSplittingFeatureDefinition.TARGET_STATUS_FIELD, request.getTargetStatus());
         }
         intentInference.put("inferred_values", copyStatusFields(intentInference.get("inferred_values")));
-        result.put("intent_inference", intentInference);
+        payload.put("intent_inference", intentInference);
     }
     
-    private void replaceArgumentProvenance(final Map<String, Object> result, final ReadwriteSplittingStatusWorkflowRequest request) {
-        Object value = result.get("argument_provenance");
+    private void replaceArgumentProvenance(final Map<String, Object> payload, final ReadwriteSplittingStatusWorkflowRequest request) {
+        Object value = payload.get("argument_provenance");
         if (!(value instanceof Map<?, ?>)) {
             return;
         }
@@ -94,11 +94,11 @@ public final class PlanReadwriteSplittingStatusToolHandler implements MCPToolHan
         if (!request.getTargetStatus().isEmpty()) {
             argumentProvenance.put(ReadwriteSplittingFeatureDefinition.TARGET_STATUS_FIELD, "user_provided");
         }
-        result.put("argument_provenance", argumentProvenance);
+        payload.put("argument_provenance", argumentProvenance);
     }
     
-    private void replaceDistSQLArtifacts(final Map<String, Object> result) {
-        Object value = result.get("distsql_artifacts");
+    private void replaceDistSQLArtifacts(final Map<String, Object> payload) {
+        Object value = payload.get("distsql_artifacts");
         if (!(value instanceof List<?>)) {
             return;
         }
@@ -106,7 +106,7 @@ public final class PlanReadwriteSplittingStatusToolHandler implements MCPToolHan
         for (Object each : (List<?>) value) {
             artifacts.add(each instanceof Map<?, ?> ? copyStatusFields(each) : each);
         }
-        result.put("distsql_artifacts", artifacts);
+        payload.put("distsql_artifacts", artifacts);
     }
     
     private Map<String, Object> copyStatusFields(final Object value) {
@@ -117,6 +117,10 @@ public final class PlanReadwriteSplittingStatusToolHandler implements MCPToolHan
         return result;
     }
     
+    private String resolveStatusFieldName(final Object fieldName) {
+        return WorkflowFieldNames.OPERATION_TYPE.equals(String.valueOf(fieldName)) ? ReadwriteSplittingFeatureDefinition.TARGET_STATUS_FIELD : String.valueOf(fieldName);
+    }
+    
     private Map<String, Object> copyFields(final Object value) {
         Map<String, Object> result = new LinkedHashMap<>();
         if (value instanceof Map<?, ?>) {
@@ -125,14 +129,10 @@ public final class PlanReadwriteSplittingStatusToolHandler implements MCPToolHan
         return result;
     }
     
-    private String resolveStatusFieldName(final Object fieldName) {
-        return WorkflowFieldNames.OPERATION_TYPE.equals(String.valueOf(fieldName)) ? ReadwriteSplittingFeatureDefinition.TARGET_STATUS_FIELD : String.valueOf(fieldName);
-    }
-    
-    private void bindFeatureArguments(final ReadwriteSplittingStatusWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArguments) {
-        workflowPlanningArguments.applyStringArgument(ReadwriteSplittingFeatureDefinition.RULE_FIELD, request::setRuleName);
-        workflowPlanningArguments.applyStringArgument(ReadwriteSplittingFeatureDefinition.STORAGE_UNIT_FIELD, request::setStorageUnit);
-        workflowPlanningArguments.applyStringArgument(ReadwriteSplittingFeatureDefinition.TARGET_STATUS_FIELD, request::setTargetStatus);
+    private void bindFeatureArguments(final ReadwriteSplittingStatusWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArgs) {
+        workflowPlanningArgs.applyStringArgument(ReadwriteSplittingFeatureDefinition.RULE_FIELD, request::setRuleName);
+        workflowPlanningArgs.applyStringArgument(ReadwriteSplittingFeatureDefinition.STORAGE_UNIT_FIELD, request::setStorageUnit);
+        workflowPlanningArgs.applyStringArgument(ReadwriteSplittingFeatureDefinition.TARGET_STATUS_FIELD, request::setTargetStatus);
     }
     
 }

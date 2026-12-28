@@ -93,9 +93,9 @@ class HttpProxyMaskWorkflowE2EIT extends AbstractHttpProxyWorkflowE2EIT {
             assertThat(String.valueOf(actualPayload.get("status")), is("planned"));
             assertThat(String.valueOf(actualPayload.get("current_step")), is("review"));
             Map<String, Object> maskedPropertyPreview = MCPInteractionPayloads.getRequiredObject(actualPayload, "masked_property_preview");
-            Map<String, Object> primaryProperties = MCPInteractionPayloads.getRequiredObject(maskedPropertyPreview, "primary");
-            assertThat(String.valueOf(primaryProperties.get("from-x")), is("1"));
-            assertThat(String.valueOf(primaryProperties.get("to-y")), is("3"));
+            Map<String, Object> primaryProps = MCPInteractionPayloads.getRequiredObject(maskedPropertyPreview, "primary");
+            assertThat(String.valueOf(primaryProps.get("from-x")), is("1"));
+            assertThat(String.valueOf(primaryProps.get("to-y")), is("3"));
             assertElicitationRequest(actualElicitationRequests);
         }
     }
@@ -105,18 +105,13 @@ class HttpProxyMaskWorkflowE2EIT extends AbstractHttpProxyWorkflowE2EIT {
     }
     
     private McpClientTransport createClientTransport(final RuntimeTransport transport) throws IOException {
-        return RuntimeTransport.HTTP == transport
-                ? MCPClientTransportFactory.createHttpClientTransport(getHttpEndpointUri())
-                : MCPClientTransportFactory.createStdioClientTransport(getConfigFile());
+        return RuntimeTransport.HTTP == transport ? MCPClientTransportFactory.createHttpClientTransport(getHttpEndpointUri()) : MCPClientTransportFactory.createStdioClientTransport(getConfigFile());
     }
     
-    private McpSchema.ElicitResult createElicitationResult(final List<McpSchema.ElicitRequest> elicitationRequests,
-                                                           final McpSchema.ElicitRequest request) {
+    private McpSchema.ElicitResult createElicitationResult(final List<McpSchema.ElicitRequest> elicitationRequests, final McpSchema.ElicitRequest request) {
         elicitationRequests.add(request);
         List<String> requiredFields = getRequiredStringList(request.requestedSchema().get("required"));
-        return new McpSchema.ElicitResult(McpSchema.ElicitResult.Action.ACCEPT, Map.of(
-                requiredFields.getFirst(), "1",
-                requiredFields.get(1), "3"));
+        return new McpSchema.ElicitResult(McpSchema.ElicitResult.Action.ACCEPT, Map.of(requiredFields.getFirst(), "1", requiredFields.get(1), "3"));
     }
     
     private List<String> getRequiredStringList(final Object value) {
@@ -131,12 +126,12 @@ class HttpProxyMaskWorkflowE2EIT extends AbstractHttpProxyWorkflowE2EIT {
         Map<String, Object> actualRequestedSchema = actual.requestedSchema();
         assertThat(actualRequestedSchema.get("type"), is("object"));
         assertFalse((Boolean) actualRequestedSchema.get("additionalProperties"));
-        Map<String, Object> actualProperties = MCPInteractionPayloads.getRequiredObject(actualRequestedSchema, "properties");
-        assertTrue(actualProperties.containsKey("field_1"));
-        assertTrue(actualProperties.containsKey("field_2"));
-        assertThat(String.valueOf(MCPInteractionPayloads.getRequiredObject(actualProperties, "field_1").get("description")), is("Please provide property `from-x`."));
-        assertThat(String.valueOf(MCPInteractionPayloads.getRequiredObject(actualProperties, "field_2").get("description")), is("Please provide property `to-y`."));
-        assertFalse(actualProperties.keySet().stream().map(String::valueOf).anyMatch(each -> each.contains("secret") || each.contains("password") || each.contains("token")));
+        Map<String, Object> actualProps = MCPInteractionPayloads.getRequiredObject(actualRequestedSchema, "properties");
+        assertTrue(actualProps.containsKey("field_1"));
+        assertTrue(actualProps.containsKey("field_2"));
+        assertThat(String.valueOf(MCPInteractionPayloads.getRequiredObject(actualProps, "field_1").get("description")), is("Please provide property `from-x`."));
+        assertThat(String.valueOf(MCPInteractionPayloads.getRequiredObject(actualProps, "field_2").get("description")), is("Please provide property `to-y`."));
+        assertFalse(actualProps.keySet().stream().map(String::valueOf).anyMatch(each -> each.contains("secret") || each.contains("password") || each.contains("token")));
         assertThat(getRequiredStringList(actualRequestedSchema.get("required")), hasItems("field_1", "field_2"));
     }
     
@@ -186,7 +181,7 @@ class HttpProxyMaskWorkflowE2EIT extends AbstractHttpProxyWorkflowE2EIT {
                             "primary_algorithm_properties", Map.of("first-n", "1", "last-m", "1", "replace-char", "#")));
             assertThat(String.valueOf(actualSecondCreatePlanResponse.get("status")), is("clarifying"));
             assertThat(getIssueCodes(actualSecondCreatePlanResponse), hasItem(WorkflowIssueCode.MASK_RULE_REWRITE_LIMITED));
-            assertThat(getObjectListOrEmpty(actualSecondCreatePlanResponse.get("distsql_artifacts")).size(), is(0));
+            assertTrue(getObjectListOrEmpty(actualSecondCreatePlanResponse.get("distsql_artifacts")).isEmpty());
         }
     }
     
@@ -199,7 +194,7 @@ class HttpProxyMaskWorkflowE2EIT extends AbstractHttpProxyWorkflowE2EIT {
             assertThat(String.valueOf(actualClarifyingResponse.get("status")), is("clarifying"));
             assertThat(getIssueCodes(actualClarifyingResponse), hasItem(WorkflowIssueCode.RULE_INPUT_REQUIRED));
             assertThat(getClarificationMessages(actualClarifyingResponse), is(List.of("Please provide operation_type.")));
-            assertThat(getObjectListOrEmpty(actualClarifyingResponse.get("distsql_artifacts")).size(), is(0));
+            assertTrue(getObjectListOrEmpty(actualClarifyingResponse.get("distsql_artifacts")).isEmpty());
             String planId = String.valueOf(actualClarifyingResponse.get("plan_id"));
             Map<String, Object> actualPlannedResponse = interactionClient.call(PLAN_TOOL_NAME,
                     Map.of("plan_id", planId, "operation_type", "create", "algorithm_type", "KEEP_FIRST_N_LAST_M",
@@ -227,12 +222,10 @@ class HttpProxyMaskWorkflowE2EIT extends AbstractHttpProxyWorkflowE2EIT {
             assertValidationPassed(interactionClient.call(VALIDATE_TOOL_NAME, Map.of("plan_id", planId)));
             List<Map<String, Object>> actualMaskPluginItems = getPayloadItems(interactionClient.readResource(ALGORITHMS_RESOURCE_URI));
             assertThat(String.valueOf(findItemByField(actualMaskPluginItems, "type", "MCP_MASK_CUSTOM").get("type")), is("MCP_MASK_CUSTOM"));
-            List<Map<String, Object>> actualMaskRules = getPayloadItems(
-                    interactionClient.readResource(String.format(RULES_RESOURCE_URI, getLogicalDatabaseName())));
+            List<Map<String, Object>> actualMaskRules = getPayloadItems(interactionClient.readResource(String.format(RULES_RESOURCE_URI, getLogicalDatabaseName())));
             Map<String, Object> actualMaskRule = findItemByField(actualMaskRules, "column", "status");
             assertThat(String.valueOf(actualMaskRule.get("algorithm_type")).toUpperCase(Locale.ENGLISH), is("MCP_MASK_CUSTOM"));
-            List<Map<String, Object>> actualSingleRuleItems = getPayloadItems(
-                    interactionClient.readResource(String.format(TABLE_RULES_RESOURCE_URI, getLogicalDatabaseName(), "orders")));
+            List<Map<String, Object>> actualSingleRuleItems = getPayloadItems(interactionClient.readResource(String.format(TABLE_RULES_RESOURCE_URI, getLogicalDatabaseName(), "orders")));
             assertThat(actualSingleRuleItems.size(), is(1));
             assertThat(String.valueOf(actualSingleRuleItems.getFirst().get("column")), is("status"));
         }

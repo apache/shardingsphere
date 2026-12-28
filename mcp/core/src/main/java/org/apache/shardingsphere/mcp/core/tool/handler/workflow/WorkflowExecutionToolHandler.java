@@ -59,24 +59,23 @@ public final class WorkflowExecutionToolHandler implements MCPToolHandler<MCPFea
     
     @Override
     public MCPSuccessPayload handle(final MCPFeatureRequestContext requestContext, final Map<String, Object> arguments) {
-        MCPToolArguments toolArguments = new MCPToolArguments(arguments);
-        String executionMode = toolArguments.getStringArgument(WorkflowFieldNames.EXECUTION_MODE);
+        MCPToolArguments toolArgs = new MCPToolArguments(arguments);
+        String executionMode = toolArgs.getStringArgument(WorkflowFieldNames.EXECUTION_MODE);
         if (executionMode.isEmpty()) {
             throw new MCPExecutionModeRequiredException(WorkflowToolDescriptors.APPLY_TOOL_NAME, List.of(WorkflowLifecycle.EXECUTION_MODE_PREVIEW,
                     WorkflowLifecycle.EXECUTION_MODE_REVIEW_THEN_EXECUTE, WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY),
                     createPreviewSuggestedArguments(arguments));
         }
         WorkflowSessionContext workflowSessionContext = requestContext.getWorkflowSessionContext();
-        WorkflowContextSnapshot snapshot = workflowSessionContext.getRequired(toolArguments.getStringArgument(WorkflowFieldNames.PLAN_ID));
+        WorkflowContextSnapshot snapshot = workflowSessionContext.getRequired(toolArgs.getStringArgument(WorkflowFieldNames.PLAN_ID));
         WorkflowRuntimeDefinition workflowRuntimeDefinition = workflowRuntimeDefinitionRegistry.getRequired(snapshot);
-        return new MCPMapPayload(executionService.apply(workflowSessionContext, requestContext.getQueryFacade(), requestContext.getExecutionFacade(),
-                workflowRuntimeDefinition.getRuntimeHandler(), workflowRuntimeDefinition.getApplyArtifactValidator(),
-                requestContext.getSessionIdentity().getSessionId(),
-                snapshot, toolArguments.getStringCollectionArgument(WorkflowFieldNames.APPROVED_STEPS), executionMode));
+        return new MCPMapPayload(executionService.apply(workflowSessionContext, requestContext.getQueryFacade(), requestContext.getExecutionFacade(), workflowRuntimeDefinition.getRuntimeHandler(),
+                workflowRuntimeDefinition.getApplyArtifactValidator(), requestContext.getSessionIdentity().getSessionId(), snapshot,
+                toolArgs.getStringCollectionArgument(WorkflowFieldNames.APPROVED_STEPS), executionMode));
     }
     
-    private static Map<String, Object> createPreviewSuggestedArguments(final Map<String, Object> arguments) {
-        Map<String, Object> result = new LinkedHashMap<>(arguments);
+    private static Map<String, Object> createPreviewSuggestedArguments(final Map<String, Object> args) {
+        Map<String, Object> result = new LinkedHashMap<>(args);
         result.remove(WorkflowFieldNames.EXECUTION_MODE);
         result.put(WorkflowFieldNames.EXECUTION_MODE, WorkflowLifecycle.EXECUTION_MODE_PREVIEW);
         return result;

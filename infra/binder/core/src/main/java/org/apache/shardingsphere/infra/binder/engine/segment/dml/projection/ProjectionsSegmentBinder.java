@@ -205,8 +205,7 @@ public final class ProjectionsSegmentBinder {
     private static AggregationProjectionSegment bindAggregationProjection(final AggregationProjectionSegment aggregationSegment, final SQLStatementBinderContext binderContext,
                                                                           final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                                                           final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
-        AggregationProjectionSegment result = AggregationProjectionSegmentBinder.bind(
-                aggregationSegment, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts);
+        AggregationProjectionSegment result = AggregationProjectionSegmentBinder.bind(aggregationSegment, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts);
         aggregationSegment.getAliasSegment().ifPresent(result::setAlias);
         return result;
     }

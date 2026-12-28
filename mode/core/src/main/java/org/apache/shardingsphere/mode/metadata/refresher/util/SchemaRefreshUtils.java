@@ -78,7 +78,6 @@ public final class SchemaRefreshUtils {
     }
     
     private static IdentifierValue getRawSchemaName(final ShardingSphereDatabase database, final SQLStatementContext sqlStatementContext) {
-        return sqlStatementContext.getTablesContext().getIdentifierSchemaName()
-                .orElseGet(() -> new IdentifierValue(database.getDefaultSchemaName()));
+        return sqlStatementContext.getTablesContext().getIdentifierSchemaName().orElseGet(() -> new IdentifierValue(database.getDefaultSchemaName()));
     }
 }

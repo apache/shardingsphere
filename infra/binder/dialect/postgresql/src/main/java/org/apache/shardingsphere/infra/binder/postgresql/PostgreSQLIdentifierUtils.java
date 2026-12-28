@@ -110,16 +110,16 @@ public final class PostgreSQLIdentifierUtils {
         return escapeIndex + 1 < content.length() && escapeCharacter == content.charAt(escapeIndex + 1);
     }
     
-    private static int appendCodePoint(final StringBuilder result, final String content, final int escapeIndex) {
+    private static int appendCodePoint(final StringBuilder builder, final String content, final int escapeIndex) {
         boolean isLongEscape = escapeIndex + 1 < content.length() && '+' == content.charAt(escapeIndex + 1);
         int digitsBeginIndex = isLongEscape ? escapeIndex + 2 : escapeIndex + 1;
         int digitsEndIndex = digitsBeginIndex + (isLongEscape ? LONG_UNICODE_ESCAPE_LENGTH : SHORT_UNICODE_ESCAPE_LENGTH);
         OptionalInt codePoint = digitsEndIndex > content.length() ? OptionalInt.empty() : parseCodePoint(content.substring(digitsBeginIndex, digitsEndIndex));
         if (!codePoint.isPresent()) {
-            result.append(content.charAt(escapeIndex));
+            builder.append(content.charAt(escapeIndex));
             return escapeIndex + 1;
         }
-        result.appendCodePoint(codePoint.getAsInt());
+        builder.appendCodePoint(codePoint.getAsInt());
         return digitsEndIndex;
     }
     

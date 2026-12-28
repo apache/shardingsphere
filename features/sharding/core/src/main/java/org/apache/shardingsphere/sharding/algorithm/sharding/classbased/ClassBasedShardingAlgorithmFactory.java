@@ -69,7 +69,7 @@ public final class ClassBasedShardingAlgorithmFactory {
             if (null != each) {
                 try {
                     return Class.forName(className, true, each);
-                } catch (final ClassNotFoundException ex) {
+                } catch (final ClassNotFoundException ignored) {
                     // Try next classloader
                 }
             }

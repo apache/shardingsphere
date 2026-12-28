@@ -102,6 +102,14 @@ class MySQLPacketCodecEngineTest {
         assertThat(((ByteBuf) actual.get(0)).readableBytes(), is(1 << 24));
     }
     
+    private List<ByteBuf> preparePacketMoreThan16MB() {
+        byte[] firstPacketData = new byte[4 + (1 << 24) - 1];
+        firstPacketData[0] = firstPacketData[1] = firstPacketData[2] = (byte) 0xff;
+        firstPacketData[3] = (byte) 0;
+        byte[] secondPacketData = new byte[]{0x00, 0x00, 0x00, 0x01};
+        return Arrays.asList(Unpooled.wrappedBuffer(firstPacketData), Unpooled.wrappedBuffer(secondPacketData));
+    }
+    
     @Test
     void assertDecodePacketMoreThan32MB() {
         MySQLPacketCodecEngine engine = new MySQLPacketCodecEngine();
@@ -113,14 +121,6 @@ class MySQLPacketCodecEngineTest {
         engine.decode(context, packets.get(2), actual);
         assertThat(actual.size(), is(1));
         assertThat(((ByteBuf) actual.get(0)).readableBytes(), is(1 << 25));
-    }
-    
-    private List<ByteBuf> preparePacketMoreThan16MB() {
-        byte[] firstPacketData = new byte[4 + (1 << 24) - 1];
-        firstPacketData[0] = firstPacketData[1] = firstPacketData[2] = (byte) 0xff;
-        firstPacketData[3] = (byte) 0;
-        byte[] secondPacketData = new byte[]{0x00, 0x00, 0x00, 0x01};
-        return Arrays.asList(Unpooled.wrappedBuffer(firstPacketData), Unpooled.wrappedBuffer(secondPacketData));
     }
     
     private List<ByteBuf> preparePacketMoreThan32MB() {
@@ -208,16 +208,10 @@ class MySQLPacketCodecEngineTest {
     }
     
     private static Stream<Arguments> isValidHeaderArguments() {
-        return Stream.of(
-                Arguments.of("exact header size", 4, true),
-                Arguments.of("larger than header size", 50, true),
-                Arguments.of("smaller than header size", 3, false));
+        return Stream.of(Arguments.of("exact header size", 4, true), Arguments.of("larger than header size", 50, true), Arguments.of("smaller than header size", 3, false));
     }
     
     private static Stream<Arguments> decodeArguments() {
-        return Stream.of(
-                Arguments.of("normal packet", 50, 51, 1),
-                Arguments.of("empty payload packet", 0, 1, 1),
-                Arguments.of("sticky packet", 50, 0, 0));
+        return Stream.of(Arguments.of("normal packet", 50, 51, 1), Arguments.of("empty payload packet", 0, 1, 1), Arguments.of("sticky packet", 50, 0, 0));
     }
 }

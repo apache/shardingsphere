@@ -156,10 +156,10 @@ class ParseASTNodeTest {
         when(tokenSource.getInputStream()).thenReturn(charStream);
         when(charStream.getText(any(Interval.class))).thenAnswer(invocation -> {
             Interval interval = invocation.getArgument(0);
-            if (interval.a == 0 && interval.b == 14) {
+            if (0 == interval.a && 14 == interval.b) {
                 return firstComment;
             }
-            if (interval.a == 23 && interval.b == 45) {
+            if (23 == interval.a && 45 == interval.b) {
                 return secondComment;
             }
             return "";

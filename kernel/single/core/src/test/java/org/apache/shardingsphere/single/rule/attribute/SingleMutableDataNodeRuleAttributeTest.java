@@ -105,12 +105,12 @@ class SingleMutableDataNodeRuleAttributeTest {
     @MethodSource("removeWithSchemaNamesArguments")
     void assertRemoveWithSchemaNames(final String name, final Collection<DataNode> initialDataNodes, final Collection<String> schemaNames,
                                      final int expectedDataNodeCount, final Collection<String> expectedTables, final boolean expectedTableInMap, final boolean expectedLogicTableExists) {
-        SingleRuleConfiguration configuration = new SingleRuleConfiguration(new LinkedList<>(new LinkedHashSet<>(createDataNodeStrings(initialDataNodes))), null);
+        SingleRuleConfiguration config = new SingleRuleConfiguration(new LinkedList<>(new LinkedHashSet<>(createDataNodeStrings(initialDataNodes))), null);
         Map<String, Collection<DataNode>> singleTableDataNodes = createSingleTableDataNodes(initialDataNodes);
         SingleTableMapperRuleAttribute tableMapperRuleAttribute = new SingleTableMapperRuleAttribute(singleTableDataNodes.values());
-        SingleMutableDataNodeRuleAttribute ruleAttribute = createRuleAttribute(configuration, Collections.singleton("foo_ds"), singleTableDataNodes, tableMapperRuleAttribute);
+        SingleMutableDataNodeRuleAttribute ruleAttribute = createRuleAttribute(config, Collections.singleton("foo_ds"), singleTableDataNodes, tableMapperRuleAttribute);
         ruleAttribute.remove(schemaNames, "foo_tbl");
-        assertThat(new LinkedList<>(configuration.getTables()), is(new LinkedList<>(expectedTables)));
+        assertThat(new LinkedList<>(config.getTables()), is(new LinkedList<>(expectedTables)));
         if (expectedTableInMap) {
             assertTrue(singleTableDataNodes.containsKey("foo_tbl"));
             assertThat(singleTableDataNodes.get("foo_tbl").size(), is(expectedDataNodeCount));

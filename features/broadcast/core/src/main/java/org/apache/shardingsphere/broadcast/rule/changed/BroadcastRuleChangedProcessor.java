@@ -30,7 +30,7 @@ import java.util.LinkedList;
 /**
  * Broadcast rule changed processor.
  */
-public class BroadcastRuleChangedProcessor implements RuleItemConfigurationChangedProcessor<BroadcastRuleConfiguration, BroadcastRuleConfiguration> {
+public final class BroadcastRuleChangedProcessor implements RuleItemConfigurationChangedProcessor<BroadcastRuleConfiguration, BroadcastRuleConfiguration> {
     
     @SuppressWarnings("unchecked")
     @Override

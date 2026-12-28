@@ -51,9 +51,7 @@ public final class MySQLPipelineDatabaseVariableChecker implements DialectPipeli
     
     @Override
     public void check(final DataSource dataSource) {
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement preparedStatement = connection.prepareStatement(SHOW_VARIABLES_SQL)) {
+        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(SHOW_VARIABLES_SQL)) {
             int parameterIndex = 1;
             for (Entry<String, String> entry : REQUIRED_VARIABLES.entrySet()) {
                 preparedStatement.setString(parameterIndex++, entry.getKey());

@@ -347,7 +347,7 @@ install
     ;
 
 uninstall
-    :uninstallComponent | uninstallPlugin
+    : uninstallComponent | uninstallPlugin
     ;
 
 installComponent

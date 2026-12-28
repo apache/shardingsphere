@@ -25,6 +25,9 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 
+/**
+ * Executor callback fixture.
+ */
 @RequiredArgsConstructor
 public final class ExecutorCallbackFixture implements ExecutorCallback<Object, String> {
     

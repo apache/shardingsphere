@@ -63,12 +63,10 @@ public final class OutputClauseAssert {
     }
     
     private static void assertOutputTableColumnSegment(final SQLCaseAssertContext assertContext, final OutputSegment actual, final ExpectedOutputClause expected) {
-        assertThat(assertContext.getText("Output table columns size assertion error: "),
-                actual.getTableColumns().size(), is(expected.getOutputTableColumns().getColumns().size()));
+        assertThat(assertContext.getText("Output table columns size assertion error: "), actual.getTableColumns().size(), is(expected.getOutputTableColumns().getColumns().size()));
         int count = 0;
         for (ColumnSegment each : actual.getTableColumns()) {
-            assertThat(assertContext.getText("Output table column name assertion error: "),
-                    each.getIdentifier().getValue(), is(expected.getOutputTableColumns().getColumns().get(count).getName()));
+            assertThat(assertContext.getText("Output table column name assertion error: "), each.getIdentifier().getValue(), is(expected.getOutputTableColumns().getColumns().get(count).getName()));
             SQLSegmentAssert.assertIs(assertContext, each, expected.getOutputTableColumns().getColumns().get(count));
             count++;
         }

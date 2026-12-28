@@ -300,7 +300,7 @@ public final class MySQLBinlogClient {
         return Optional.of(future);
     }
     
-    private class MySQLCommandResponseHandler extends ChannelInboundHandlerAdapter {
+    private final class MySQLCommandResponseHandler extends ChannelInboundHandlerAdapter {
         
         @Override
         public void channelRead(final ChannelHandlerContext ctx, final Object msg) {
@@ -318,7 +318,7 @@ public final class MySQLBinlogClient {
         }
     }
     
-    private class MySQLBinlogEventHandler extends ChannelInboundHandlerAdapter {
+    private final class MySQLBinlogEventHandler extends ChannelInboundHandlerAdapter {
         
         private final AtomicReference<MySQLBaseBinlogEvent> lastBinlogEvent;
         
@@ -363,13 +363,6 @@ public final class MySQLBinlogClient {
             tryReconnect();
         }
         
-        @Override
-        public void exceptionCaught(final ChannelHandlerContext ctx, final Throwable cause) {
-            log.error("MySQLBinlogEventHandler protocol resolution error, channel: {}, lastBinlogEvent: {}", ctx.channel(), JsonEngine.marshal(lastBinlogEvent.get()), cause);
-            continuousFailureCount.incrementAndGet();
-            closeChannel(false);
-        }
-        
         private void tryReconnect() {
             if (reconnectRequested.compareAndSet(false, true)) {
                 CompletableFuture.runAsync(this::reconnect).whenComplete((result, ex) -> reconnectRequested.set(false));
@@ -412,6 +405,13 @@ public final class MySQLBinlogClient {
                     ThreadUtils.sleep(Duration.ofMillis(1000L << reconnectTimes));
                 }
             }
+        }
+        
+        @Override
+        public void exceptionCaught(final ChannelHandlerContext ctx, final Throwable cause) {
+            log.error("MySQLBinlogEventHandler protocol resolution error, channel: {}, lastBinlogEvent: {}", ctx.channel(), JsonEngine.marshal(lastBinlogEvent.get()), cause);
+            continuousFailureCount.incrementAndGet();
+            closeChannel(false);
         }
     }
 }

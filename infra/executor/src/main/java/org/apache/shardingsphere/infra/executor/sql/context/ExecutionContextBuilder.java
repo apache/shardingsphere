@@ -51,13 +51,10 @@ public final class ExecutionContextBuilder {
      * @return execution contexts
      */
     public static Collection<ExecutionUnit> build(final ShardingSphereDatabase database, final SQLRewriteResult sqlRewriteResult, final SQLStatementContext sqlStatementContext) {
-        return sqlRewriteResult instanceof GenericSQLRewriteResult
-                ? build(database, (GenericSQLRewriteResult) sqlRewriteResult, sqlStatementContext)
-                : build((RouteSQLRewriteResult) sqlRewriteResult);
+        return sqlRewriteResult instanceof GenericSQLRewriteResult ? build(database, (GenericSQLRewriteResult) sqlRewriteResult, sqlStatementContext) : build((RouteSQLRewriteResult) sqlRewriteResult);
     }
     
-    private static Collection<ExecutionUnit> build(final ShardingSphereDatabase database,
-                                                   final GenericSQLRewriteResult sqlRewriteResult, final SQLStatementContext sqlStatementContext) {
+    private static Collection<ExecutionUnit> build(final ShardingSphereDatabase database, final GenericSQLRewriteResult sqlRewriteResult, final SQLStatementContext sqlStatementContext) {
         Collection<String> instanceDataSourceNames = database.getResourceMetaData().getAllInstanceDataSourceNames();
         if (instanceDataSourceNames.isEmpty()) {
             return Collections.emptyList();
@@ -75,10 +72,6 @@ public final class ExecutionContextBuilder {
         return result;
     }
     
-    private static List<RouteMapper> getGenericTableRouteMappers(final SQLStatementContext sqlStatementContext) {
-        return sqlStatementContext.getTablesContext().getTableNames().stream().map(each -> new RouteMapper(each, each)).collect(Collectors.toList());
-    }
-    
     private static List<RouteMapper> getRouteTableRouteMappers(final Collection<RouteMapper> tableMappers) {
         if (null == tableMappers) {
             return Collections.emptyList();
@@ -88,5 +81,9 @@ public final class ExecutionContextBuilder {
             result.add(new RouteMapper(each.getLogicName(), each.getActualName()));
         }
         return result;
+    }
+    
+    private static List<RouteMapper> getGenericTableRouteMappers(final SQLStatementContext sqlStatementContext) {
+        return sqlStatementContext.getTablesContext().getTableNames().stream().map(each -> new RouteMapper(each, each)).collect(Collectors.toList());
     }
 }

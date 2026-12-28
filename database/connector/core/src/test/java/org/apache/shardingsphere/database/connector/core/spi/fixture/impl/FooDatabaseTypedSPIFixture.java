@@ -19,6 +19,9 @@ package org.apache.shardingsphere.database.connector.core.spi.fixture.impl;
 
 import org.apache.shardingsphere.database.connector.core.spi.fixture.DatabaseTypedSPIFixture;
 
+/**
+ * Foo database typed SPI fixture.
+ */
 public final class FooDatabaseTypedSPIFixture implements DatabaseTypedSPIFixture {
     
     @Override

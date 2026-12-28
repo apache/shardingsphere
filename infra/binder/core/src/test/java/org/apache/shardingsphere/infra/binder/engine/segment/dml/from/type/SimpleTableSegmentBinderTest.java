@@ -212,6 +212,36 @@ class SimpleTableSegmentBinderTest {
         assertThat(actual.getTableName().getTableBoundInfo().get().getOriginalSchema().getValue(), is("ds_sharding_db"));
     }
     
+    private ShardingSphereMetaData createHiveMetaDataWithLoadedSchema() {
+        ShardingSphereSchema schema = mock(ShardingSphereSchema.class, RETURNS_DEEP_STUBS);
+        ShardingSphereSchema systemSchema = mock(ShardingSphereSchema.class);
+        IdentifierValue fooDatabase = new IdentifierValue("foo_db");
+        IdentifierValue shardingDatabase = new IdentifierValue("sharding_db");
+        IdentifierValue loadedSchema = new IdentifierValue("ds_sharding_db");
+        IdentifierValue tOrder = new IdentifierValue("t_order");
+        when(schema.getName()).thenReturn("ds_sharding_db");
+        when(systemSchema.getName()).thenReturn("shardingsphere");
+        when(schema.containsTable(tOrder)).thenReturn(true);
+        when(schema.getTable(tOrder).getAllColumns()).thenReturn(Arrays.asList(
+                new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false),
+                new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false),
+                new ShardingSphereColumn("status", Types.INTEGER, false, false, false, true, false, false)));
+        ShardingSphereMetaData result = mock(ShardingSphereMetaData.class, RETURNS_DEEP_STUBS);
+        when(result.containsDatabase(fooDatabase)).thenReturn(true);
+        when(result.containsDatabase(shardingDatabase)).thenReturn(true);
+        when(result.getDatabase("foo_db").containsSchema(shardingDatabase)).thenReturn(false);
+        when(result.getDatabase(fooDatabase).containsSchema(shardingDatabase)).thenReturn(false);
+        when(result.getDatabase("sharding_db").getProtocolType()).thenReturn(hiveDatabaseType);
+        when(result.getDatabase(shardingDatabase).getProtocolType()).thenReturn(hiveDatabaseType);
+        when(result.getDatabase("sharding_db").getAllSchemas()).thenReturn(Arrays.asList(schema, systemSchema));
+        when(result.getDatabase(shardingDatabase).getAllSchemas()).thenReturn(Arrays.asList(schema, systemSchema));
+        when(result.getDatabase("sharding_db").containsSchema(loadedSchema)).thenReturn(true);
+        when(result.getDatabase(shardingDatabase).containsSchema(loadedSchema)).thenReturn(true);
+        when(result.getDatabase("sharding_db").getSchema(loadedSchema)).thenReturn(schema);
+        when(result.getDatabase(shardingDatabase).getSchema(loadedSchema)).thenReturn(schema);
+        return result;
+    }
+    
     @Test
     void assertBindDefaultSchemaWhenTableNameIsNotUnique() {
         SimpleTableSegment simpleTableSegment = new SimpleTableSegment(new TableNameSegment(0, 6, new IdentifierValue("t_order")));
@@ -219,6 +249,32 @@ class SimpleTableSegmentBinderTest {
         SimpleTableSegment actual = SimpleTableSegmentBinder.bind(simpleTableSegment, new SQLStatementBinderContext(
                 createHiveMetaDataWithDuplicateTables(), "foo_db", new HintValueContext(), SelectStatement.builder().databaseType(hiveDatabaseType).build()), tableBinderContexts);
         assertThat(actual.getTableName().getTableBoundInfo().get().getOriginalSchema().getValue(), is("default"));
+    }
+    
+    private ShardingSphereMetaData createHiveMetaDataWithDuplicateTables() {
+        IdentifierValue databaseName = new IdentifierValue("foo_db");
+        IdentifierValue defaultSchemaName = new IdentifierValue("default");
+        IdentifierValue analyticsSchemaName = new IdentifierValue("analytics");
+        IdentifierValue tOrder = new IdentifierValue("t_order");
+        ShardingSphereSchema defaultSchema = mock(ShardingSphereSchema.class, RETURNS_DEEP_STUBS);
+        ShardingSphereSchema analyticsSchema = mock(ShardingSphereSchema.class);
+        when(defaultSchema.getName()).thenReturn(defaultSchemaName.getValue());
+        when(defaultSchema.containsTable(tOrder)).thenReturn(true);
+        when(defaultSchema.getTable(tOrder).getAllColumns()).thenReturn(Arrays.asList(
+                new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false),
+                new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false)));
+        when(analyticsSchema.getName()).thenReturn(analyticsSchemaName.getValue());
+        when(analyticsSchema.containsTable(tOrder)).thenReturn(true);
+        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
+        when(database.getDefaultSchemaName()).thenReturn(defaultSchemaName.getValue());
+        when(database.containsSchema(defaultSchemaName)).thenReturn(true);
+        when(database.getSchema(defaultSchemaName)).thenReturn(defaultSchema);
+        when(database.getAllSchemas()).thenReturn(Arrays.asList(defaultSchema, analyticsSchema));
+        ShardingSphereMetaData result = mock(ShardingSphereMetaData.class);
+        when(result.containsDatabase(databaseName)).thenReturn(true);
+        when(result.getDatabase(databaseName)).thenReturn(database);
+        when(result.getDatabase(databaseName.getValue())).thenReturn(database);
+        return result;
     }
     
     @Test
@@ -422,62 +478,6 @@ class SimpleTableSegmentBinderTest {
         when(result.getDatabase("sharding_db").getAllSchemas()).thenReturn(Collections.singleton(schema));
         when(result.getDatabase(shardingDatabase).getAllSchemas()).thenReturn(Collections.singleton(schema));
         when(result.getDatabase(shardingDatabase).getSchema(shardingDatabase).containsTable(tOrder)).thenReturn(true);
-        return result;
-    }
-    
-    private ShardingSphereMetaData createHiveMetaDataWithLoadedSchema() {
-        ShardingSphereSchema schema = mock(ShardingSphereSchema.class, RETURNS_DEEP_STUBS);
-        ShardingSphereSchema systemSchema = mock(ShardingSphereSchema.class);
-        IdentifierValue fooDatabase = new IdentifierValue("foo_db");
-        IdentifierValue shardingDatabase = new IdentifierValue("sharding_db");
-        IdentifierValue loadedSchema = new IdentifierValue("ds_sharding_db");
-        IdentifierValue tOrder = new IdentifierValue("t_order");
-        when(schema.getName()).thenReturn("ds_sharding_db");
-        when(systemSchema.getName()).thenReturn("shardingsphere");
-        when(schema.containsTable(tOrder)).thenReturn(true);
-        when(schema.getTable(tOrder).getAllColumns()).thenReturn(Arrays.asList(
-                new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false),
-                new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false),
-                new ShardingSphereColumn("status", Types.INTEGER, false, false, false, true, false, false)));
-        ShardingSphereMetaData result = mock(ShardingSphereMetaData.class, RETURNS_DEEP_STUBS);
-        when(result.containsDatabase(fooDatabase)).thenReturn(true);
-        when(result.containsDatabase(shardingDatabase)).thenReturn(true);
-        when(result.getDatabase("foo_db").containsSchema(shardingDatabase)).thenReturn(false);
-        when(result.getDatabase(fooDatabase).containsSchema(shardingDatabase)).thenReturn(false);
-        when(result.getDatabase("sharding_db").getProtocolType()).thenReturn(hiveDatabaseType);
-        when(result.getDatabase(shardingDatabase).getProtocolType()).thenReturn(hiveDatabaseType);
-        when(result.getDatabase("sharding_db").getAllSchemas()).thenReturn(Arrays.asList(schema, systemSchema));
-        when(result.getDatabase(shardingDatabase).getAllSchemas()).thenReturn(Arrays.asList(schema, systemSchema));
-        when(result.getDatabase("sharding_db").containsSchema(loadedSchema)).thenReturn(true);
-        when(result.getDatabase(shardingDatabase).containsSchema(loadedSchema)).thenReturn(true);
-        when(result.getDatabase("sharding_db").getSchema(loadedSchema)).thenReturn(schema);
-        when(result.getDatabase(shardingDatabase).getSchema(loadedSchema)).thenReturn(schema);
-        return result;
-    }
-    
-    private ShardingSphereMetaData createHiveMetaDataWithDuplicateTables() {
-        IdentifierValue databaseName = new IdentifierValue("foo_db");
-        IdentifierValue defaultSchemaName = new IdentifierValue("default");
-        IdentifierValue analyticsSchemaName = new IdentifierValue("analytics");
-        IdentifierValue tOrder = new IdentifierValue("t_order");
-        ShardingSphereSchema defaultSchema = mock(ShardingSphereSchema.class, RETURNS_DEEP_STUBS);
-        ShardingSphereSchema analyticsSchema = mock(ShardingSphereSchema.class);
-        when(defaultSchema.getName()).thenReturn(defaultSchemaName.getValue());
-        when(defaultSchema.containsTable(tOrder)).thenReturn(true);
-        when(defaultSchema.getTable(tOrder).getAllColumns()).thenReturn(Arrays.asList(
-                new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false),
-                new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false)));
-        when(analyticsSchema.getName()).thenReturn(analyticsSchemaName.getValue());
-        when(analyticsSchema.containsTable(tOrder)).thenReturn(true);
-        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
-        when(database.getDefaultSchemaName()).thenReturn(defaultSchemaName.getValue());
-        when(database.containsSchema(defaultSchemaName)).thenReturn(true);
-        when(database.getSchema(defaultSchemaName)).thenReturn(defaultSchema);
-        when(database.getAllSchemas()).thenReturn(Arrays.asList(defaultSchema, analyticsSchema));
-        ShardingSphereMetaData result = mock(ShardingSphereMetaData.class);
-        when(result.containsDatabase(databaseName)).thenReturn(true);
-        when(result.getDatabase(databaseName)).thenReturn(database);
-        when(result.getDatabase(databaseName.getValue())).thenReturn(database);
         return result;
     }
 }

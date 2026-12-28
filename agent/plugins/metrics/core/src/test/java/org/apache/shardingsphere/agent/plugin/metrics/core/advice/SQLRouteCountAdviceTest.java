@@ -71,6 +71,12 @@ class SQLRouteCountAdviceTest {
         assertThat(MetricsCollectorRegistry.get(config, "FIXTURE").toString(), is(String.format("foo_db.%s=1", type)));
     }
     
+    private ShardingSphereDatabase mockDatabase() {
+        ShardingSphereDatabase result = mock(ShardingSphereDatabase.class);
+        when(result.getName()).thenReturn("foo_db");
+        return result;
+    }
+    
     private static Stream<Arguments> routeContexts() {
         return Stream.of(
                 Arguments.of("INSERT", createQueryContext(InsertStatement.builder().databaseType(DATABASE_TYPE).build())),
@@ -86,12 +92,6 @@ class SQLRouteCountAdviceTest {
     private static ConnectionContext mockConnectionContext() {
         ConnectionContext result = mock(ConnectionContext.class);
         when(result.getCurrentDatabaseName()).thenReturn(Optional.of("foo_db"));
-        return result;
-    }
-    
-    private ShardingSphereDatabase mockDatabase() {
-        ShardingSphereDatabase result = mock(ShardingSphereDatabase.class);
-        when(result.getName()).thenReturn("foo_db");
         return result;
     }
 }

@@ -63,9 +63,9 @@ public final class EncryptPredicateFunctionRightValueToken extends SQLToken impl
         return result.toString();
     }
     
-    private void appendFunctionSegment(final String functionName, final Collection<ExpressionSegment> parameters, final StringBuilder builder, final AtomicInteger parameterIndex) {
+    private void appendFunctionSegment(final String functionName, final Collection<ExpressionSegment> params, final StringBuilder builder, final AtomicInteger parameterIndex) {
         builder.append(functionName).append("(");
-        for (ExpressionSegment each : parameters) {
+        for (ExpressionSegment each : params) {
             if (each instanceof FunctionSegment) {
                 appendFunctionSegment(((FunctionSegment) each).getFunctionName(), ((FunctionSegment) each).getParameters(), builder, parameterIndex);
                 builder.append(COMMA_SEPARATOR);

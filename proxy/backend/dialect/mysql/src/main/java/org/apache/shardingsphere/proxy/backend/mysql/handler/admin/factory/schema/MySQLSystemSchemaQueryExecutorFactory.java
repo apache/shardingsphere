@@ -69,13 +69,13 @@ public final class MySQLSystemSchemaQueryExecutorFactory {
         return Optional.empty();
     }
     
-    private static Optional<DatabaseAdminExecutor> findSpecialTableExecutor(final SelectStatementContext selectStatementContext,
-                                                                            final String sql, final List<Object> parameters, final String schemaName, final String tableName) {
+    private static Optional<DatabaseAdminExecutor> findSpecialTableExecutor(final SelectStatementContext selectStatementContext, final String sql, final List<Object> params, final String schemaName,
+                                                                            final String tableName) {
         for (MySQLSpecialTableQueryExecutorFactory each : SPECIAL_TABLE_EXECUTOR_FACTORIES) {
             if (!each.accept(schemaName, tableName)) {
                 continue;
             }
-            Optional<DatabaseAdminExecutor> specialTableExecutor = each.newInstance(selectStatementContext, sql, parameters, tableName);
+            Optional<DatabaseAdminExecutor> specialTableExecutor = each.newInstance(selectStatementContext, sql, params, tableName);
             if (specialTableExecutor.isPresent()) {
                 return specialTableExecutor;
             }

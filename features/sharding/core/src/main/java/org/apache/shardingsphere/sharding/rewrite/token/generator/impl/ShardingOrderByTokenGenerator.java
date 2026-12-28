@@ -41,6 +41,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.Se
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.Optional;
@@ -106,19 +107,32 @@ public final class ShardingOrderByTokenGenerator implements OptionalSQLTokenGene
     }
     
     private int getGenerateOrderByStartIndex(final SelectStatementContext selectStatementContext) {
+        return getLastClauseStopIndex(selectStatementContext) + 1;
+    }
+    
+    private int getLastClauseStopIndex(final SelectStatementContext selectStatementContext) {
         SelectStatement sqlStatement = selectStatementContext.getSqlStatement();
-        int stopIndex;
         if (sqlStatement.getWindow().isPresent()) {
-            stopIndex = sqlStatement.getWindow().get().getStopIndex();
-        } else if (sqlStatement.getHaving().isPresent()) {
-            stopIndex = sqlStatement.getHaving().get().getStopIndex();
-        } else if (sqlStatement.getGroupBy().isPresent()) {
-            stopIndex = sqlStatement.getGroupBy().get().getStopIndex();
-        } else if (sqlStatement.getWhere().isPresent()) {
-            stopIndex = sqlStatement.getWhere().get().getStopIndex();
-        } else {
-            stopIndex = selectStatementContext.getTablesContext().getSimpleTables().stream().mapToInt(SimpleTableSegment::getStopIndex).max().orElse(0);
+            return sqlStatement.getWindow().get().getStopIndex();
         }
-        return stopIndex + 1;
+        if (sqlStatement.getHaving().isPresent()) {
+            return sqlStatement.getHaving().get().getStopIndex();
+        }
+        if (sqlStatement.getGroupBy().isPresent()) {
+            return sqlStatement.getGroupBy().get().getStopIndex();
+        }
+        return sqlStatement.getWhere().isPresent() ? sqlStatement.getWhere().get().getStopIndex() : getLastTableStopIndex(selectStatementContext.getTablesContext().getSimpleTables());
+    }
+    
+    private int getLastTableStopIndex(final Collection<SimpleTableSegment> tables) {
+        Iterator<SimpleTableSegment> iterator = tables.iterator();
+        if (!iterator.hasNext()) {
+            return 0;
+        }
+        int result = iterator.next().getStopIndex();
+        while (iterator.hasNext()) {
+            result = Math.max(result, iterator.next().getStopIndex());
+        }
+        return result;
     }
 }

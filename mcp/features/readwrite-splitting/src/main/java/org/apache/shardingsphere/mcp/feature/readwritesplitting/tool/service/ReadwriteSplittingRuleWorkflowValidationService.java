@@ -102,14 +102,12 @@ public final class ReadwriteSplittingRuleWorkflowValidationService implements MC
         }
         for (String each : request.getLoadBalancerProperties().keySet()) {
             if (!request.getReadStorageUnits().contains(each)) {
-                issues.add(validationSupport.createSQLExecutabilityIssue(
-                        String.format("Generated readwrite-splitting DistSQL defines weight for unknown read storage unit `%s`.", each), displaySql));
+                issues.add(validationSupport.createSQLExecutabilityIssue(String.format("Generated readwrite-splitting DistSQL defines weight for unknown read storage unit `%s`.", each), displaySql));
             }
         }
         for (String each : request.getReadStorageUnits()) {
             if (!request.getLoadBalancerProperties().containsKey(each)) {
-                issues.add(validationSupport.createSQLExecutabilityIssue(
-                        String.format("Generated readwrite-splitting DistSQL is missing weight for read storage unit `%s`.", each), displaySql));
+                issues.add(validationSupport.createSQLExecutabilityIssue(String.format("Generated readwrite-splitting DistSQL is missing weight for read storage unit `%s`.", each), displaySql));
             }
         }
     }

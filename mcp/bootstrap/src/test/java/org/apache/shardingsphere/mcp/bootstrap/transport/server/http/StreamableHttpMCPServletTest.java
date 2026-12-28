@@ -92,8 +92,7 @@ class StreamableHttpMCPServletTest {
     
     @BeforeEach
     void setUp() {
-        mockedDelegates = mockConstruction(HttpServletStreamableServerTransportProvider.class,
-                (mock, context) -> when(mock.closeGracefully()).thenReturn(Mono.empty()));
+        mockedDelegates = mockConstruction(HttpServletStreamableServerTransportProvider.class, (mock, context) -> when(mock.closeGracefully()).thenReturn(Mono.empty()));
     }
     
     @AfterEach
@@ -154,9 +153,7 @@ class StreamableHttpMCPServletTest {
     }
     
     private static Stream<Arguments> unsupportedProtocolVersions() {
-        return Stream.of(
-                Arguments.of("legacy protocol version", ProtocolVersions.MCP_2025_06_18),
-                Arguments.of("unsupported protocol version", "2024-11-05"));
+        return Stream.of(Arguments.of("legacy protocol version", ProtocolVersions.MCP_2025_06_18), Arguments.of("unsupported protocol version", "2024-11-05"));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -174,9 +171,7 @@ class StreamableHttpMCPServletTest {
     }
     
     private static Stream<Arguments> missingProtocolVersions() {
-        return Stream.of(
-                Arguments.of("null protocol version", null),
-                Arguments.of("blank protocol version", "  "));
+        return Stream.of(Arguments.of("null protocol version", null), Arguments.of("blank protocol version", "  "));
     }
     
     @Test
@@ -245,10 +240,7 @@ class StreamableHttpMCPServletTest {
     }
     
     private static Stream<Arguments> requestMethods() {
-        return Stream.of(
-                Arguments.of("get request", "GET"),
-                Arguments.of("post request", "POST"),
-                Arguments.of("delete request", "DELETE"));
+        return Stream.of(Arguments.of("get request", "GET"), Arguments.of("post request", "POST"), Arguments.of("delete request", "DELETE"));
     }
     
     @Test
@@ -358,8 +350,7 @@ class StreamableHttpMCPServletTest {
         when(request.getHeader("X-Test-ATTR-Region")).thenReturn("ap-south");
         HttpServletResponse response = mock(HttpServletResponse.class);
         when(response.getStatus()).thenReturn(HttpServletResponse.SC_OK);
-        HttpTransportConfiguration config = new HttpTransportConfiguration("127.0.0.1", 18088, "/mcp",
-                new SessionAttributionSourceConfiguration("X-Test-Subject", "X-Test-Source", "X-Test-Attr-"));
+        HttpTransportConfiguration config = new HttpTransportConfiguration("127.0.0.1", 18088, "/mcp", new SessionAttributionSourceConfiguration("X-Test-Subject", "X-Test-Source", "X-Test-Attr-"));
         StreamableHttpMCPServlet actual = createServlet(sessionManager, config);
         doAnswer(invocation -> {
             ((HttpServletResponse) invocation.getArgument(1)).setHeader(HttpHeaders.MCP_SESSION_ID, "session-id");

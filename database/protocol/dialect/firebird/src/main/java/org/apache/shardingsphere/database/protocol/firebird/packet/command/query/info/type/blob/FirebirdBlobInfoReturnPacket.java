@@ -46,14 +46,14 @@ public final class FirebirdBlobInfoReturnPacket extends FirebirdPacket {
     
     @Override
     protected void write(final FirebirdPacketPayload payload) {
-        for (FirebirdInfoPacketType type : infoItems) {
-            if (FirebirdCommonInfoPacketType.END == type) {
+        for (FirebirdInfoPacketType each : infoItems) {
+            if (FirebirdCommonInfoPacketType.END == each) {
                 continue;
             }
-            if (type.isCommon()) {
-                FirebirdCommonInfoPacketType.parseCommonInfo(payload, (FirebirdCommonInfoPacketType) type);
+            if (each.isCommon()) {
+                FirebirdCommonInfoPacketType.parseCommonInfo(payload, (FirebirdCommonInfoPacketType) each);
             } else {
-                parseBlobInfo(payload, (FirebirdBlobInfoPacketType) type);
+                parseBlobInfo(payload, (FirebirdBlobInfoPacketType) each);
             }
         }
         FirebirdCommonInfoPacketType.parseCommonInfo(payload, FirebirdCommonInfoPacketType.END);

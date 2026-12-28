@@ -201,32 +201,38 @@ public final class FirebirdBatchedStatementsExecutor {
     }
     
     private void addBatchedParameters(final PreparedStatement preparedStatement, final List<List<Object>> params) throws SQLException {
-        for (List<Object> eachGroupParam : params) {
-            ListIterator<Object> eachParams = eachGroupParam.listIterator();
-            while (eachParams.hasNext()) {
-                int paramIndex = eachParams.nextIndex() + 1;
-                Object value = eachParams.next();
-                preparedStatement.setObject(paramIndex, value);
-            }
+        for (List<Object> each : params) {
+            setBatchParameters(preparedStatement, each);
             preparedStatement.addBatch();
         }
     }
     
+    private void setBatchParameters(final PreparedStatement preparedStatement, final List<Object> params) throws SQLException {
+        ListIterator<Object> iterator = params.listIterator();
+        while (iterator.hasNext()) {
+            int paramIndex = iterator.nextIndex() + 1;
+            Object value = iterator.next();
+            preparedStatement.setObject(paramIndex, value);
+        }
+    }
+    
     private List<List<Object>> getBatchParams(final BatchExecution batchExecution) {
-        return executionUnitParams.getOrDefault(batchExecution.executionUnit.getExecutionUnit(), Collections.emptyList())
-                .subList(batchExecution.fromOffset, batchExecution.toOffset);
+        return executionUnitParams.getOrDefault(batchExecution.executionUnit.getExecutionUnit(), Collections.emptyList()).subList(batchExecution.fromOffset, batchExecution.toOffset);
     }
     
     private List<Integer> getBatchMessageIndexes(final BatchExecution batchExecution) {
-        return executionUnitBatchMessageIndexes.getOrDefault(batchExecution.executionUnit.getExecutionUnit(), Collections.emptyList())
-                .subList(batchExecution.fromOffset, batchExecution.toOffset);
+        return executionUnitBatchMessageIndexes.getOrDefault(batchExecution.executionUnit.getExecutionUnit(), Collections.emptyList()).subList(batchExecution.fromOffset, batchExecution.toOffset);
     }
     
     private void closePreparedStatements() throws SQLException {
-        for (ExecutionGroup<JDBCExecutionUnit> eachGroup : executionGroupContext.getInputGroups()) {
-            for (JDBCExecutionUnit each : eachGroup.getInputs()) {
-                each.getStorageResource().close();
-            }
+        for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
+            closePreparedStatements(each.getInputs());
+        }
+    }
+    
+    private void closePreparedStatements(final Collection<JDBCExecutionUnit> inputs) throws SQLException {
+        for (JDBCExecutionUnit each : inputs) {
+            each.getStorageResource().close();
         }
     }
     
@@ -273,8 +279,8 @@ public final class FirebirdBatchedStatementsExecutor {
     
     private void markFailedMessages(final int[] messageUpdateCounts, final Map<Integer, SQLException> failedMessages,
                                     final List<Integer> batchMessageIndexes, final Map<Integer, SQLException> failedOffsets) {
-        for (Entry<Integer, SQLException> each : failedOffsets.entrySet()) {
-            markFailedMessage(messageUpdateCounts, failedMessages, getBatchMessageIndex(batchMessageIndexes, each.getKey()), each.getValue());
+        for (Entry<Integer, SQLException> entry : failedOffsets.entrySet()) {
+            markFailedMessage(messageUpdateCounts, failedMessages, getBatchMessageIndex(batchMessageIndexes, entry.getKey()), entry.getValue());
         }
     }
     
@@ -310,9 +316,9 @@ public final class FirebirdBatchedStatementsExecutor {
     
     private Collection<FirebirdBatchCompletion.Failure> createFailures(final Map<Integer, SQLException> failedMessages, final int processedMessageCount) {
         Collection<FirebirdBatchCompletion.Failure> result = new LinkedList<>();
-        for (Entry<Integer, SQLException> each : failedMessages.entrySet()) {
-            if (each.getKey() < processedMessageCount) {
-                result.add(new FirebirdBatchCompletion.Failure(each.getKey(), each.getValue()));
+        for (Entry<Integer, SQLException> entry : failedMessages.entrySet()) {
+            if (entry.getKey() < processedMessageCount) {
+                result.add(new FirebirdBatchCompletion.Failure(entry.getKey(), entry.getValue()));
             }
         }
         return result;
@@ -330,8 +336,8 @@ public final class FirebirdBatchedStatementsExecutor {
     
     private List<BatchExecution> createBatchExecutionPlan() throws SQLException {
         List<JDBCExecutionUnit> executionUnits = new LinkedList<>();
-        for (ExecutionGroup<JDBCExecutionUnit> eachGroup : executionGroupContext.getInputGroups()) {
-            executionUnits.addAll(eachGroup.getInputs());
+        for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
+            executionUnits.addAll(each.getInputs());
         }
         return multiError ? createWholeUnitBatchExecutions(executionUnits) : createBatchExecutionsInMessageOrder(executionUnits);
     }
@@ -349,26 +355,34 @@ public final class FirebirdBatchedStatementsExecutor {
     private List<BatchExecution> createBatchExecutionsInMessageOrder(final Collection<JDBCExecutionUnit> executionUnits) {
         Map<Integer, Collection<JDBCExecutionUnit>> unitsByBatchMessageIndex = new TreeMap<>();
         for (JDBCExecutionUnit each : executionUnits) {
-            for (int eachMessageIndex : executionUnitBatchMessageIndexes.getOrDefault(each.getExecutionUnit(), Collections.emptyList())) {
-                unitsByBatchMessageIndex.computeIfAbsent(eachMessageIndex, key -> new LinkedList<>()).add(each);
-            }
+            indexExecutionUnit(each, unitsByBatchMessageIndex);
         }
         List<BatchExecution> result = new ArrayList<>(batchMessageCount);
         Map<JDBCExecutionUnit, Integer> consumedOffsets = new IdentityHashMap<>();
         for (Entry<Integer, Collection<JDBCExecutionUnit>> entry : unitsByBatchMessageIndex.entrySet()) {
-            for (JDBCExecutionUnit each : entry.getValue()) {
-                int offset = consumedOffsets.merge(each, 1, Integer::sum) - 1;
-                result.add(new BatchExecution(each, offset, offset + 1));
-            }
+            appendBatchExecutions(entry.getValue(), consumedOffsets, result);
         }
         return result;
     }
     
-    private void mergeUpdateCounts(final int[] result, final List<Integer> batchMessageIndexes, final int[] updateCounts) {
+    private void indexExecutionUnit(final JDBCExecutionUnit executionUnit, final Map<Integer, Collection<JDBCExecutionUnit>> unitsByBatchMessageIndex) {
+        for (int each : executionUnitBatchMessageIndexes.getOrDefault(executionUnit.getExecutionUnit(), Collections.emptyList())) {
+            unitsByBatchMessageIndex.computeIfAbsent(each, key -> new LinkedList<>()).add(executionUnit);
+        }
+    }
+    
+    private void appendBatchExecutions(final Collection<JDBCExecutionUnit> executionUnits, final Map<JDBCExecutionUnit, Integer> consumedOffsets, final Collection<BatchExecution> executions) {
+        for (JDBCExecutionUnit each : executionUnits) {
+            int offset = consumedOffsets.merge(each, 1, Integer::sum) - 1;
+            executions.add(new BatchExecution(each, offset, offset + 1));
+        }
+    }
+    
+    private void mergeUpdateCounts(final int[] mergedUpdateCounts, final List<Integer> batchMessageIndexes, final int[] updateCounts) {
         int countSize = Math.min(batchMessageIndexes.size(), updateCounts.length);
         for (int i = 0; i < countSize; i++) {
             int batchMessageIndex = batchMessageIndexes.get(i);
-            result[batchMessageIndex] = mergeUpdateCount(result[batchMessageIndex], updateCounts[i]);
+            mergedUpdateCounts[batchMessageIndex] = mergeUpdateCount(mergedUpdateCounts[batchMessageIndex], updateCounts[i]);
         }
     }
     

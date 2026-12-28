@@ -26,6 +26,9 @@ import org.junit.jupiter.params.support.ParameterDeclarations;
 import java.util.Collection;
 import java.util.stream.Stream;
 
+/**
+ * Arguments for mask algorithm initialization tests.
+ */
 @RequiredArgsConstructor
 public abstract class MaskAlgorithmInitArgumentsProvider implements ArgumentsProvider {
     

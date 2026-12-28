@@ -63,8 +63,7 @@ class MCPToolArgumentsTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidBoundedIntegerArgumentCases")
     void assertGetBoundedIntegerArgumentWithInvalidArgument(final String name, final Map<String, Object> rawArguments, final String expectedMessage) {
-        assertThat(assertThrows(MCPInvalidRequestException.class, () -> new MCPToolArguments(rawArguments).getIntegerArgument("limit", 10, 0, 100)).getMessage(),
-                is(expectedMessage));
+        assertThat(assertThrows(MCPInvalidRequestException.class, () -> new MCPToolArguments(rawArguments).getIntegerArgument("limit", 10, 0, 100)).getMessage(), is(expectedMessage));
     }
     
     @ParameterizedTest(name = "{0}")

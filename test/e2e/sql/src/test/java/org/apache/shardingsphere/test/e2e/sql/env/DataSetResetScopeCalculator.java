@@ -50,6 +50,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.Valu
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonTableExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubqueryExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubquerySegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.OrderBySegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.ExpressionOrderByItemSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.OrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.table.MultiTableConditionalIntoSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.table.MultiTableInsertIntoSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.WithSegment;
@@ -250,11 +253,21 @@ public final class DataSetResetScopeCalculator {
         updateStatement.getFrom().ifPresent(optional -> addTableSegmentTableNames(tableNames, virtualTableNames, optional));
         updateStatement.getWith().ifPresent(optional -> addWithTableNames(tableNames, virtualTableNames, optional));
         updateStatement.getAssignment().ifPresent(optional -> addSetAssignmentTableNames(tableNames, virtualTableNames, optional));
+        updateStatement.getOrderBy().ifPresent(optional -> addOrderByTableNames(tableNames, virtualTableNames, optional));
     }
     
     private void addDeleteStatementTableNames(final Collection<String> tableNames, final Collection<String> virtualTableNames, final DeleteStatement deleteStatement) {
         addTableSegmentTableNames(tableNames, virtualTableNames, deleteStatement.getTable());
         deleteStatement.getWith().ifPresent(optional -> addWithTableNames(tableNames, virtualTableNames, optional));
+        deleteStatement.getOrderBy().ifPresent(optional -> addOrderByTableNames(tableNames, virtualTableNames, optional));
+    }
+    
+    private void addOrderByTableNames(final Collection<String> tableNames, final Collection<String> virtualTableNames, final OrderBySegment orderBy) {
+        for (OrderByItemSegment each : orderBy.getOrderByItems()) {
+            if (each instanceof ExpressionOrderByItemSegment) {
+                addExpressionTableNames(tableNames, virtualTableNames, ((ExpressionOrderByItemSegment) each).getExpr());
+            }
+        }
     }
     
     private void addMergeStatementTableNames(final Collection<String> tableNames, final Collection<String> virtualTableNames, final MergeStatement mergeStatement) {

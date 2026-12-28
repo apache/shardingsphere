@@ -54,10 +54,10 @@ public final class ColumnDefinitionSegmentBinder {
         return result;
     }
     
-    private static void copy(final ColumnDefinitionSegment result, final ColumnDefinitionSegment segment) {
-        result.setAutoIncrement(segment.isAutoIncrement());
-        result.setRef(segment.isRef());
-        segment.getCharsetName().ifPresent(result::setCharsetName);
-        segment.getCollateName().ifPresent(result::setCollateName);
+    private static void copy(final ColumnDefinitionSegment columnDefinition, final ColumnDefinitionSegment segment) {
+        columnDefinition.setAutoIncrement(segment.isAutoIncrement());
+        columnDefinition.setRef(segment.isRef());
+        segment.getCharsetName().ifPresent(columnDefinition::setCharsetName);
+        segment.getCollateName().ifPresent(columnDefinition::setCollateName);
     }
 }

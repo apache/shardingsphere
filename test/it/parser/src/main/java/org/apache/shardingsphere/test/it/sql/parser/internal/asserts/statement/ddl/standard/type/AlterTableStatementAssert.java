@@ -353,22 +353,29 @@ public final class AlterTableStatementAssert {
         assertThat(assertContext.getText("Drop column definitions size assertion error: "), actualColumnCount, is(expected.getDropColumns().size()));
         int count = 0;
         for (DropColumnDefinitionSegment each : actual.getDropColumnDefinitions()) {
-            for (ColumnSegment column : each.getColumns()) {
-                ExpectedColumn expectedColumn = expected.getDropColumns().get(count);
-                ColumnAssert.assertIs(assertContext, column, expectedColumn);
-                if (null != expectedColumn.getRollupIndex()) {
-                    assertTrue(each.getRollupIndex().isPresent(), assertContext.getText("Drop column rollup index should exist"));
-                    IndexAssert.assertIs(assertContext, each.getRollupIndex().get(), expectedColumn.getRollupIndex());
-                } else {
-                    assertFalse(each.getRollupIndex().isPresent(), assertContext.getText("Drop column rollup index should not exist"));
-                }
-                if (null != expectedColumn.getProperties()) {
-                    assertTrue(each.getProperties().isPresent(), assertContext.getText("Drop column properties should exist"));
-                    assertProperties(assertContext, each.getProperties().get(), expectedColumn.getProperties());
-                }
-                count++;
-            }
+            count = assertDropColumnDefinition(assertContext, each, expected, count);
         }
+    }
+    
+    private static int assertDropColumnDefinition(final SQLCaseAssertContext assertContext, final DropColumnDefinitionSegment definition, final AlterTableStatementTestCase expected,
+                                                  final int offset) {
+        int result = offset;
+        for (ColumnSegment each : definition.getColumns()) {
+            ExpectedColumn expectedColumn = expected.getDropColumns().get(result);
+            ColumnAssert.assertIs(assertContext, each, expectedColumn);
+            if (null != expectedColumn.getRollupIndex()) {
+                assertTrue(definition.getRollupIndex().isPresent(), assertContext.getText("Drop column rollup index should exist"));
+                IndexAssert.assertIs(assertContext, definition.getRollupIndex().get(), expectedColumn.getRollupIndex());
+            } else {
+                assertFalse(definition.getRollupIndex().isPresent(), assertContext.getText("Drop column rollup index should not exist"));
+            }
+            if (null != expectedColumn.getProperties()) {
+                assertTrue(definition.getProperties().isPresent(), assertContext.getText("Drop column properties should exist"));
+                assertProperties(assertContext, definition.getProperties().get(), expectedColumn.getProperties());
+            }
+            result++;
+        }
+        return result;
     }
     
     private static void assertRenameIndexDefinitions(final SQLCaseAssertContext assertContext, final AlterTableStatement actual, final AlterTableStatementTestCase expected) {
@@ -400,11 +407,7 @@ public final class AlterTableStatementAssert {
             ExpectedAddRollupDefinition expectedAddRollupDefinition = expected.getAddRollups().get(count);
             RollupAssert.assertIs(assertContext, each.getRollupSegment(), expectedAddRollupDefinition.getRollup());
             assertThat(assertContext.getText("Add rollup columns size assertion error: "), each.getColumns().size(), is(expectedAddRollupDefinition.getColumns().size()));
-            int columnCount = 0;
-            for (ColumnSegment columnSegment : each.getColumns()) {
-                ColumnAssert.assertIs(assertContext, columnSegment, expectedAddRollupDefinition.getColumns().get(columnCount));
-                columnCount++;
-            }
+            assertColumns(assertContext, each.getColumns(), expectedAddRollupDefinition.getColumns());
             if (null != expectedAddRollupDefinition.getFromIndex()) {
                 assertTrue(each.getFromIndex().isPresent(), assertContext.getText("Add rollup from index should exist"));
                 IndexAssert.assertIs(assertContext, each.getFromIndex().get(), expectedAddRollupDefinition.getFromIndex());
@@ -419,6 +422,14 @@ public final class AlterTableStatementAssert {
             }
             SQLSegmentAssert.assertIs(assertContext, each, expectedAddRollupDefinition);
             count++;
+        }
+    }
+    
+    private static void assertColumns(final SQLCaseAssertContext assertContext, final Collection<ColumnSegment> actual, final List<ExpectedColumn> expected) {
+        int columnCount = 0;
+        for (ColumnSegment each : actual) {
+            ColumnAssert.assertIs(assertContext, each, expected.get(columnCount));
+            columnCount++;
         }
     }
     
@@ -457,11 +468,7 @@ public final class AlterTableStatementAssert {
         for (OrderByColumnDefinitionSegment each : actual.getOrderByColumnDefinitions()) {
             ExpectedOrderByColumnDefinition expectedOrderByColumn = expected.getOrderByColumns().get(count);
             assertThat(assertContext.getText("Order by column definitions columns size assertion error: "), each.getColumns().size(), is(expectedOrderByColumn.getColumns().size()));
-            int columnCount = 0;
-            for (ColumnSegment columnSegment : each.getColumns()) {
-                ColumnAssert.assertIs(assertContext, columnSegment, expectedOrderByColumn.getColumns().get(columnCount));
-                columnCount++;
-            }
+            assertColumns(assertContext, each.getColumns(), expectedOrderByColumn.getColumns());
             if (null != expectedOrderByColumn.getFromIndex()) {
                 assertTrue(each.getFromIndex().isPresent(), assertContext.getText("Order by from index should exist"));
                 IndexAssert.assertIs(assertContext, each.getFromIndex().get(), expectedOrderByColumn.getFromIndex());
@@ -566,16 +573,20 @@ public final class AlterTableStatementAssert {
                 assertThat(assertContext.getText("Modify partition all partitions assertion error: "), each.isAllPartitions(), is(expectedModifyPartition.getAllPartitions()));
             }
             assertThat(assertContext.getText("Modify partition partitions size assertion error: "), each.getPartitions().size(), is(expectedModifyPartition.getPartitions().size()));
-            int partitionCount = 0;
-            for (PartitionSegment partition : each.getPartitions()) {
-                PartitionAssert.assertIs(assertContext, partition, expectedModifyPartition.getPartitions().get(partitionCount));
-                partitionCount++;
-            }
+            assertModifiedPartitions(assertContext, each, expectedModifyPartition);
             assertNotNull(each.getProperties(), assertContext.getText("Actual properties should exist."));
             assertNotNull(expectedModifyPartition.getProperties(), assertContext.getText("Expected properties should exist."));
             assertProperties(assertContext, each.getProperties(), expectedModifyPartition.getProperties());
             SQLSegmentAssert.assertIs(assertContext, each, expectedModifyPartition);
             count++;
+        }
+    }
+    
+    private static void assertModifiedPartitions(final SQLCaseAssertContext assertContext, final ModifyPartitionDefinitionSegment actual, final ExpectedModifyPartitionDefinition expected) {
+        int partitionCount = 0;
+        for (PartitionSegment each : actual.getPartitions()) {
+            PartitionAssert.assertIs(assertContext, each, expected.getPartitions().get(partitionCount));
+            partitionCount++;
         }
     }
     
@@ -653,9 +664,9 @@ public final class AlterTableStatementAssert {
         assertThat(assertContext.getText("Set properties definitions size assertion error: "), actual.getSetPropertiesDefinitions().size(), is(expected.getSetProperties().size()));
         int count = 0;
         for (PropertiesSegment each : actual.getSetPropertiesDefinitions()) {
-            ExpectedProperties expectedProperties = expected.getSetProperties().get(count);
-            assertProperties(assertContext, each, expectedProperties);
-            SQLSegmentAssert.assertIs(assertContext, each, expectedProperties);
+            ExpectedProperties expectedProps = expected.getSetProperties().get(count);
+            assertProperties(assertContext, each, expectedProps);
+            SQLSegmentAssert.assertIs(assertContext, each, expectedProps);
             count++;
         }
     }
@@ -711,11 +722,7 @@ public final class AlterTableStatementAssert {
         for (ModifyDistributionSegment each : actual.getModifyDistributionDefinitions()) {
             ExpectedModifyDistributionDefinition expectedModifyDistribution = expected.getModifyDistributions().get(count);
             assertThat(assertContext.getText("Modify distribution columns size assertion error: "), each.getColumns().size(), is(expectedModifyDistribution.getColumns().size()));
-            int columnCount = 0;
-            for (ColumnSegment columnSegment : each.getColumns()) {
-                ColumnAssert.assertIs(assertContext, columnSegment, expectedModifyDistribution.getColumns().get(columnCount));
-                columnCount++;
-            }
+            assertColumns(assertContext, each.getColumns(), expectedModifyDistribution.getColumns());
             if (null != expectedModifyDistribution.getBuckets()) {
                 assertNotNull(each.getBuckets(), assertContext.getText("Modify distribution buckets should exist"));
                 assertThat(assertContext.getText("Buckets assertion error: "), each.getBuckets(), is(expectedModifyDistribution.getBuckets()));

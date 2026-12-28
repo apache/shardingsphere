@@ -242,16 +242,20 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
     private Optional<String> getReplayDatabaseType(final String databaseType) {
         DatabaseType protocolType = connectionSession.getProtocolType();
         DatabaseType trunkProtocolType = protocolType.getTrunkDatabaseType().orElse(protocolType);
-        return TypedSPILoader.findService(DatabaseType.class, databaseType).map(each -> each.getTrunkDatabaseType().orElse(each))
+        return TypedSPILoader.findService(DatabaseType.class, databaseType).map(optional -> optional.getTrunkDatabaseType().orElse(optional))
                 .filter(each -> trunkProtocolType.getType().equalsIgnoreCase(each.getType())).map(DatabaseType::getType);
     }
     
     private void executeSetSessionVariables(final List<Connection> connections, final List<String> setSQLs) throws SQLException {
         for (Connection each : connections) {
-            try (Statement statement = each.createStatement()) {
-                for (String eachSetSQL : setSQLs) {
-                    statement.execute(eachSetSQL);
-                }
+            executeSessionVariableStatements(each, setSQLs);
+        }
+    }
+    
+    private void executeSessionVariableStatements(final Connection connection, final Collection<String> statements) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            for (String each : statements) {
+                statement.execute(each);
             }
         }
     }
@@ -655,11 +659,7 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
                 if (resetSQLs.isEmpty()) {
                     continue;
                 }
-                try (Statement statement = each.createStatement()) {
-                    for (String eachResetSQL : resetSQLs) {
-                        statement.execute(eachResetSQL);
-                    }
-                }
+                executeSessionVariableStatements(each, resetSQLs);
             } catch (final SQLException ex) {
                 exceptions.add(ex);
             }

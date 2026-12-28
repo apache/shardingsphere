@@ -17,11 +17,14 @@
 
 package org.apache.shardingsphere.infra.rule.builder.fixture;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.infra.config.rule.RuleConfiguration;
 import org.apache.shardingsphere.infra.rule.scope.DatabaseRule;
 
-@AllArgsConstructor
+/**
+ * Toggle fixture rule.
+ */
+@RequiredArgsConstructor
 public final class ToggleFixtureRule implements DatabaseRule {
     
     private final RuleConfiguration ruleConfig;

@@ -169,12 +169,6 @@ public final class H2MetaDataLoader implements DialectMetaDataLoader {
         return String.format(INDEX_META_DATA_SQL, tableNames.stream().map(each -> String.format("'%s'", each).toUpperCase()).collect(Collectors.joining(",")));
     }
     
-    private String getPrimaryKeyColumnMetaDataSQL(final Collection<String> tables) {
-        return tables.isEmpty()
-                ? PRIMARY_KEY_COLUMN_META_DATA_SQL
-                : String.format(PRIMARY_KEY_COLUMN_META_DATA_SQL_IN_TABLES, tables.stream().map(each -> String.format("'%s'", each).toUpperCase()).collect(Collectors.joining(",")));
-    }
-    
     private Map<String, Collection<String>> loadTablePrimaryKeyColumns(final Connection connection, final Collection<String> tableNames) throws SQLException {
         Map<String, Collection<String>> result = new HashMap<>();
         try (PreparedStatement preparedStatement = connection.prepareStatement(getPrimaryKeyColumnMetaDataSQL(tableNames))) {
@@ -191,10 +185,10 @@ public final class H2MetaDataLoader implements DialectMetaDataLoader {
         return result;
     }
     
-    private String getGeneratedInfoSQL(final Collection<String> tables) {
+    private String getPrimaryKeyColumnMetaDataSQL(final Collection<String> tables) {
         return tables.isEmpty()
-                ? GENERATED_INFO_SQL
-                : String.format(GENERATED_INFO_SQL_IN_TABLES, tables.stream().map(each -> String.format("'%s'", each).toUpperCase()).collect(Collectors.joining(",")));
+                ? PRIMARY_KEY_COLUMN_META_DATA_SQL
+                : String.format(PRIMARY_KEY_COLUMN_META_DATA_SQL_IN_TABLES, tables.stream().map(each -> String.format("'%s'", each).toUpperCase()).collect(Collectors.joining(",")));
     }
     
     private Map<String, Map<String, Boolean>> loadTableGenerated(final Connection connection, final Collection<String> tableNames) throws SQLException {
@@ -212,6 +206,12 @@ public final class H2MetaDataLoader implements DialectMetaDataLoader {
             }
         }
         return result;
+    }
+    
+    private String getGeneratedInfoSQL(final Collection<String> tables) {
+        return tables.isEmpty()
+                ? GENERATED_INFO_SQL
+                : String.format(GENERATED_INFO_SQL_IN_TABLES, tables.stream().map(each -> String.format("'%s'", each).toUpperCase()).collect(Collectors.joining(",")));
     }
     
     @Override

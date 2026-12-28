@@ -83,10 +83,7 @@ class WorkflowPlanningArgumentsTest {
     }
     
     private static Stream<Arguments> getBooleanArgumentCases() {
-        return Stream.of(
-                Arguments.of("missing boolean", Map.of(), null),
-                Arguments.of("true boolean", Map.of("enabled", true), true),
-                Arguments.of("false boolean", Map.of("enabled", false), false));
+        return Stream.of(Arguments.of("missing boolean", Map.of(), null), Arguments.of("true boolean", Map.of("enabled", true), true), Arguments.of("false boolean", Map.of("enabled", false), false));
     }
     
     private static Stream<Arguments> getMapArgumentCases() {

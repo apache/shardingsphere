@@ -22,6 +22,9 @@ import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * Data source route rule fixture.
+ */
 public final class DataSourceRouteRuleFixture implements ShardingSphereRule {
     
     @Override

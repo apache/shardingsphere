@@ -777,7 +777,7 @@ grantee
     ;
 
 defaclPrivilegeTarget
-    :TABLES
+    : TABLES
     | FUNCTIONS
     | ROUTINES
     | SEQUENCES

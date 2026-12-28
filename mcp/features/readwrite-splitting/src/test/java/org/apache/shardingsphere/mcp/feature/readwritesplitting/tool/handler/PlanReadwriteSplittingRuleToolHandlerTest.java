@@ -72,8 +72,7 @@ class PlanReadwriteSplittingRuleToolHandlerTest {
     
     @Test
     void assertHandleWithTopLevelLoadBalancerProperties() {
-        ReadwriteSplittingRuleWorkflowRequest actual = handle(Map.of("database", "logic_db",
-                "load_balancer_properties", Map.of("read_ds_0", "2")));
+        ReadwriteSplittingRuleWorkflowRequest actual = handle(Map.of("database", "logic_db", "load_balancer_properties", Map.of("read_ds_0", "2")));
         assertThat(actual.getLoadBalancerProperties(), is(Map.of("read_ds_0", "2")));
     }
     
@@ -82,8 +81,7 @@ class PlanReadwriteSplittingRuleToolHandlerTest {
         try (
                 MockedConstruction<ReadwriteSplittingRuleWorkflowPlanningService> ignored = mockConstruction(
                         ReadwriteSplittingRuleWorkflowPlanningService.class, (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot()))) {
-            MCPSuccessPayload actual = new PlanReadwriteSplittingRuleToolHandler().handle(
-                    createWorkflowContextFixture().requestContext, Map.of("database", "logic_db", "rule", "readwrite_ds"));
+            MCPSuccessPayload actual = new PlanReadwriteSplittingRuleToolHandler().handle(createWorkflowContextFixture().requestContext, Map.of("database", "logic_db", "rule", "readwrite_ds"));
             Map<String, Object> actualPayload = actual.toPayload();
             assertTrue(String.valueOf(((Map<?, ?>) ((List<?>) actualPayload.get("distsql_artifacts")).getFirst()).get("sql")).contains("CREATE READWRITE_SPLITTING RULE"));
             List<?> actualResourcesToRead = (List<?>) actualPayload.get("resources_to_read");
@@ -149,7 +147,6 @@ class PlanReadwriteSplittingRuleToolHandlerTest {
         return new WorkflowContextFixture(result, workflowSessionContext, queryFacade);
     }
     
-    private record WorkflowContextFixture(MCPFeatureRequestContext requestContext, WorkflowSessionContext workflowSessionContext,
-                                          MCPFeatureQueryFacade queryFacade) {
+    private record WorkflowContextFixture(MCPFeatureRequestContext requestContext, WorkflowSessionContext workflowSessionContext, MCPFeatureQueryFacade queryFacade) {
     }
 }

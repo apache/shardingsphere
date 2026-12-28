@@ -165,7 +165,7 @@ optMaterialized
     ;
 
 optNameList
-    :LP_ nameList RP_ |
+    : LP_ nameList RP_ |
     ;
 
 preparableStmt

@@ -21,6 +21,9 @@ import lombok.Getter;
 import lombok.Setter;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.SQLSegment;
 
+/**
+ * SQL user segment.
+ */
 @Getter
 @Setter
 public final class UserSegment implements SQLSegment {

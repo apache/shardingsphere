@@ -85,7 +85,7 @@ final class MCPCallToolResultFactory {
             builder.addContent(createResourceLink(each));
             emittedCount++;
         }
-        if (0 < candidates.totalCount()) {
+        if (candidates.totalCount() > 0) {
             builder.meta(createResourceLinksMeta(emittedCount, candidates.totalCount()));
         }
     }

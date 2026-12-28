@@ -39,8 +39,8 @@ public final class QueryResponseRow {
      */
     public List<Object> getData() {
         List<Object> result = new ArrayList<>(cells.size());
-        for (QueryResponseCell cell : cells) {
-            result.add(cell.getData());
+        for (QueryResponseCell each : cells) {
+            result.add(each.getData());
         }
         return result;
     }

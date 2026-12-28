@@ -55,8 +55,7 @@ public final class IdentifierCasePolicyFactory {
      * @return case-sensitive policy set
      */
     public static IdentifierCasePolicySet newSensitivePolicySet() {
-        return new IdentifierCasePolicySet(new IdentifierCasePolicy(LookupMode.EXACT, LookupMode.EXACT,
-                UnaryOperator.identity(), UnaryOperator.identity(), UnaryOperator.identity(), each -> true));
+        return new IdentifierCasePolicySet(new IdentifierCasePolicy(LookupMode.EXACT, LookupMode.EXACT, UnaryOperator.identity(), UnaryOperator.identity(), UnaryOperator.identity(), each -> true));
     }
     
     /**

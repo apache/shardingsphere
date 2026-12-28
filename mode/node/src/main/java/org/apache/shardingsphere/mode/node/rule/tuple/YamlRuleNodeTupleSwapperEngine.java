@@ -102,9 +102,9 @@ public final class YamlRuleNodeTupleSwapperEngine {
     private Collection<RuleNodeTuple> swapToNamedTuples(final String databaseName, final String ruleType, final String ruleItemType, final Field field, final Object fieldValue) {
         Collection<RuleNodeTuple> result = new LinkedList<>();
         if (fieldValue instanceof Map) {
-            for (Object entry : ((Map) fieldValue).entrySet()) {
-                String ruleItemName = ((Entry) entry).getKey().toString();
-                result.add(new RuleNodeTuple(new DatabaseRuleNodePath(databaseName, ruleType, new DatabaseRuleItem(ruleItemType, ruleItemName)), YamlEngine.marshal(((Entry) entry).getValue())));
+            for (Object each : ((Map) fieldValue).entrySet()) {
+                String ruleItemName = ((Entry) each).getKey().toString();
+                result.add(new RuleNodeTuple(new DatabaseRuleNodePath(databaseName, ruleType, new DatabaseRuleItem(ruleItemType, ruleItemName)), YamlEngine.marshal(((Entry) each).getValue())));
             }
         } else {
             for (Object each : (Collection) fieldValue) {

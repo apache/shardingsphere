@@ -50,7 +50,8 @@ The following code of conduct is based on full compliance with the [Apache Softw
     - Utility class names should be named `xxUtils`.
     - Configuration files use `Spinal Case` naming (a special `Snake Case` that uses `-` to separate words).
 - Extract code that requires explanatory comments into small methods, and use method names to express the intent.
-- In `equals` and `==` conditional expressions, constants on the left, variables on the right; in conditional expressions like greater than or less than, variables on the left, constants on the right.
+- For `equals`, `==` and `!=`, place the constant or literal on the left and the variable or expression on the right.
+- For `<`, `<=`, `>` and `>=`, place the variable or expression on the left and the constant or literal on the right.
 - Avoid using `this` modifier except for assignment statements where constructor parameters have the same name as global variables.
 - Local variables must not be declared as `final`, including ordinary local variables, `for` loop variables, enhanced `for` loop variables and try-with-resources resources.
 - Lambda parameters should not be marked as `final`.
@@ -156,16 +157,24 @@ The following code of conduct is based on full compliance with the [Apache Softw
 
 ### G4 Standards
 
+- General formatting
+    - These conventions apply to lexer and parser rule definitions, including those in combined grammars.
+      They do not apply to declarations such as `grammar`, `import` and `mode` or to embedded Java code.
+    - Write the rule name on its own line without indentation.
+      For a `fragment` rule, put the modifier and the rule name on the same line, as in `fragment A`.
+    - On the next line, indent `:` by 4 spaces and follow it with one space.
+    - Align continuation lines in the rule body with the first element after `:`.
+    - When a top-level alternative starts on a new line, align `|` with `:` and follow `|` with one space.
+    - Place the terminating `;` on its own line, aligned with `:`.
+    - Leave one blank line between adjacent rules, with no spaces or tabs on that line.
 - Lexical parsing specifications
-    - Each rule on one line, no blank lines needed between rules.
     - Rule names use uppercase letters. If the name consists of multiple words, use `underscore` separation. `DataType` and `Symbol` rule names end with `underscore`. Rules with the same name as ANTLR built-in variables or keywords add `underscore` at the end for distinction.
     - Rules not exposed externally use `fragment`, `fragment` defined rules need to be declared after the rules they serve.
-    - Common rule definitions are placed in `Keyword.g4`, each database can have its own specific rule definitions. For example: `MySQLKeyword.g4`.
+    - Define common keywords in `Keyword.g4` and dialect-specific keywords in the corresponding dialect's keyword file, such as `MySQLKeyword.g4`.
 - Syntax parsing specifications
-    - Leave a blank line after each rule, blank lines do not need indentation.
-    - No space before the rule name, space after `colon` before starting to write the rule, `semicolon` on a separate line and maintain the same indentation as the previous line.
-    - If a rule has more than `5` branches, each branch should be on a separate line.
-    - Rule naming uses Java variable camelCase form.
+    - Use Java-style `lowerCamelCase` for rule names.
+    - If a rule has more than `5` top-level alternatives, put each top-level alternative on a separate line.
+      Do not count alternatives inside parentheses.
     - Define an independent grammar file for each SQL statement type, file name consists of `database name` + `statement type name` + `Statement`. For example: `MySQLDQLStatement.g4`.
 
 ## GitHub Action Standards
@@ -174,7 +183,12 @@ The following code of conduct is based on full compliance with the [Apache Softw
 - Workflow file names consist of lowercase letters of `trigger method-execution operation`. For example: `nightly-check.yml`. pull_request triggered tasks omit the trigger method, for example: `check.yml`.
 - Trigger methods include: pull_request (no prefix), nightly, schedule.
 - Execution operations include: check, ci, e2e, build, report.
-- The `name` attribute naming in Workflow files should be consistent with the file name, words separated by `-` with spaces on both sides of the separator, and the first letter of each word capitalized. For example: `Nightly - Check`.
+- The top-level `name` of a Workflow should convey the same meaning as the file name.
+  Group words by meaning, such as the trigger method and the operation performed.
+  Use a hyphen (`-`) with one space on each side to separate groups.
+  Separate words within a group with one space.
+  Capitalize the first letter of each word and preserve the standard capitalization of abbreviations.
+  For example, the top-level `name` in `nightly-e2e-operation.yml` is `Nightly - E2E Operation`.
 - The `name` attribute under Step should describe the function of the step, with the first letter of each word capitalized and prepositions in lowercase. For example: `Build Project with Maven`.
 - The `job` attribute naming in Workflow must be unique within the Workflow.
 - When using `matrix`, you must add job parallelism limit of 20. For example: `max-parallel: 20`.

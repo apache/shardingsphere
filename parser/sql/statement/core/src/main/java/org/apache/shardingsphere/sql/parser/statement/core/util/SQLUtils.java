@@ -163,9 +163,9 @@ public final class SQLUtils {
         int stopIndex = value.length() - 1;
         StringBuilder exactlyTableName = new StringBuilder();
         while (startIndex < stopIndex) {
-            if (value.charAt(startIndex) == '`' && (startIndex + 1 >= stopIndex || value.charAt(startIndex + 1) != '`')) {
+            if ('`' == value.charAt(startIndex) && (startIndex + 1 >= stopIndex || '`' != value.charAt(startIndex + 1))) {
                 return value;
-            } else if (value.charAt(startIndex) == '`' && value.charAt(startIndex + 1) == '`') {
+            } else if ('`' == value.charAt(startIndex) && '`' == value.charAt(startIndex + 1)) {
                 startIndex++;
             }
             exactlyTableName.append(value.charAt(startIndex));
@@ -221,13 +221,13 @@ public final class SQLUtils {
             if (Paren.PARENTHESES.getLeftParen() == each) {
                 count++;
             } else if (Paren.PARENTHESES.getRightParen() == each) {
-                if (count == 0) {
+                if (0 == count) {
                     return false;
                 }
                 count--;
             }
         }
-        return count == 0;
+        return 0 == count;
     }
     
     /**

@@ -63,6 +63,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.sameInstance;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -77,6 +78,28 @@ class ColumnSegmentBinderTest {
         SelectStatement selectStatement = mock(SelectStatement.class);
         when(selectStatement.getDatabaseType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
         return new SQLStatementBinderContext(mock(ShardingSphereMetaData.class), "foo_db", new HintValueContext(), selectStatement);
+    }
+    
+    @Test
+    void assertBindKeepsEarlierOwnerDatabase() {
+        OwnerSegment parsedOwner = new OwnerSegment(0, 4, new IdentifierValue("scope"));
+        ColumnSegment column = new ColumnSegment(6, 12, new IdentifierValue("user_id"));
+        column.setOwner(parsedOwner);
+        ColumnSegment first = ColumnSegmentBinder.bind(column, SegmentType.PROJECTION, createBinderContext(), createOwnerScope("foo_db"), LinkedHashMultimap.create());
+        ColumnSegment second = ColumnSegmentBinder.bind(column, SegmentType.PROJECTION, createBinderContext(), createOwnerScope("bar_db"), LinkedHashMultimap.create());
+        assertThat(first.getOwner().get().getTableBoundInfo().get().getOriginalDatabase().getValue(), is("foo_db"));
+        assertThat(second.getOwner().get().getTableBoundInfo().get().getOriginalDatabase().getValue(), is("bar_db"));
+        assertThat(first.getOwner().get().getIdentifier().getValue(), is("scope"));
+        assertThat(first.getOwner().get().getStartIndex(), is(0));
+        assertThat(first.getOwner().get().getStopIndex(), is(4));
+        assertFalse(parsedOwner.getTableBoundInfo().isPresent());
+    }
+    
+    private Multimap<CaseInsensitiveString, TableSegmentBinderContext> createOwnerScope(final String database) {
+        ColumnSegment column = new ColumnSegment(0, 0, new IdentifierValue("user_id"));
+        column.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue(database), new IdentifierValue("foo_schema")),
+                new IdentifierValue("foo_table"), new IdentifierValue("user_id"), TableSourceType.PHYSICAL_TABLE));
+        return ImmutableMultimap.of(CaseInsensitiveString.of("scope"), new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(column)), TableSourceType.PHYSICAL_TABLE));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -540,8 +563,7 @@ class ColumnSegmentBinderTest {
     @Test
     void assertBindUnparenthesizedFunction() {
         ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("CURRENT_DATE"));
-        ColumnSegment actual = ColumnSegmentBinder.bind(
-                columnSegment, SegmentType.PROJECTION, createBinderContext(), LinkedHashMultimap.create(), LinkedHashMultimap.create());
+        ColumnSegment actual = ColumnSegmentBinder.bind(columnSegment, SegmentType.PROJECTION, createBinderContext(), LinkedHashMultimap.create(), LinkedHashMultimap.create());
         assertThat(actual, is(columnSegment));
         assertThat(actual.getColumnBoundInfo().getOriginalTable().getValue(), is(""));
     }
@@ -583,8 +605,7 @@ class ColumnSegmentBinderTest {
     void assertBindQuotedUnparenthesizedFunctionWithoutColumn() {
         ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("`CURRENT_DATE`"));
         SQLStatementBinderContext binderContext = createBinderContext();
-        assertThrows(ColumnNotFoundException.class,
-                () -> ColumnSegmentBinder.bind(columnSegment, SegmentType.PROJECTION, binderContext, LinkedHashMultimap.create(), LinkedHashMultimap.create()));
+        assertThrows(ColumnNotFoundException.class, () -> ColumnSegmentBinder.bind(columnSegment, SegmentType.PROJECTION, binderContext, LinkedHashMultimap.create(), LinkedHashMultimap.create()));
     }
     
     @Test
