@@ -128,14 +128,6 @@ public final class MySQLComStmtExecutePacket extends MySQLCommandPacket {
         return isDateParameter(parameterColumnTypes, paramIndex, parameterType) && result instanceof Timestamp ? new Date(((Timestamp) result).getTime()) : result;
     }
     
-    private boolean isDateParameter(final List<MySQLBinaryColumnType> parameterColumnTypes, final int paramIndex, final MySQLBinaryColumnType parameterType) {
-        return MySQLBinaryColumnType.DATE == parameterType || MySQLBinaryColumnType.DATE == getParameterColumnType(parameterColumnTypes, paramIndex);
-    }
-    
-    private MySQLBinaryColumnType getParameterColumnType(final List<MySQLBinaryColumnType> parameterColumnTypes, final int paramIndex) {
-        return paramIndex < parameterColumnTypes.size() ? parameterColumnTypes.get(paramIndex) : null;
-    }
-    
     private boolean isStringParameterType(final MySQLBinaryColumnType parameterType) {
         return MySQLBinaryColumnType.STRING == parameterType || MySQLBinaryColumnType.VAR_STRING == parameterType || MySQLBinaryColumnType.VARCHAR == parameterType;
     }
@@ -144,6 +136,14 @@ public final class MySQLComStmtExecutePacket extends MySQLCommandPacket {
         MySQLBinaryColumnType columnType = getParameterColumnType(parameterColumnTypes, paramIndex);
         return MySQLBinaryColumnType.LONG_BLOB == columnType || MySQLBinaryColumnType.MEDIUM_BLOB == columnType
                 || MySQLBinaryColumnType.BLOB == columnType || MySQLBinaryColumnType.TINY_BLOB == columnType;
+    }
+    
+    private boolean isDateParameter(final List<MySQLBinaryColumnType> parameterColumnTypes, final int paramIndex, final MySQLBinaryColumnType parameterType) {
+        return MySQLBinaryColumnType.DATE == parameterType || MySQLBinaryColumnType.DATE == getParameterColumnType(parameterColumnTypes, paramIndex);
+    }
+    
+    private MySQLBinaryColumnType getParameterColumnType(final List<MySQLBinaryColumnType> parameterColumnTypes, final int paramIndex) {
+        return paramIndex < parameterColumnTypes.size() ? parameterColumnTypes.get(paramIndex) : null;
     }
     
     private Object decodeStringParameterValue(final List<MySQLBinaryColumnType> parameterColumnTypes, final int paramIndex, final MySQLBinaryColumnType parameterType, final Object value) {

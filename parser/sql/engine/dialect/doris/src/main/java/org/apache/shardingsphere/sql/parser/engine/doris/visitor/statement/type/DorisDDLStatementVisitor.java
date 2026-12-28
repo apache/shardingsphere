@@ -930,25 +930,6 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         }
     }
     
-    private ColumnDefinitionSegment generateColumnDefinitionSegment(final ColumnSegment column, final FieldDefinitionContext ctx) {
-        DataTypeSegment dataTypeSegment = (DataTypeSegment) visit(ctx.dataType());
-        boolean isPrimaryKey = ctx.columnAttribute().stream().anyMatch(each -> null != each.KEY() && null == each.UNIQUE());
-        boolean isAutoIncrement = ctx.columnAttribute().stream().anyMatch(each -> null != each.AUTO_INCREMENT());
-        boolean isNotNull = ctx.columnAttribute().stream().anyMatch(each -> null != each.NOT() && null != each.NULL());
-        ColumnDefinitionSegment result = new ColumnDefinitionSegment(column.getStartIndex(), ctx.getStop().getStopIndex(), column, dataTypeSegment, isPrimaryKey, isNotNull, getText(ctx));
-        result.setAutoIncrement(isAutoIncrement);
-        if (null != ctx.dorisColumnAggType()) {
-            result.setAggType(ctx.dorisColumnAggType().getText());
-        }
-        ctx.columnAttribute().stream().filter(each -> null != each.COMMENT() && null != each.string()).findFirst()
-                .ifPresent(optional -> result.setComment(SQLUtils.getExactlyValue(optional.string().getText())));
-        return result;
-    }
-    
-    private String getText(final ParserRuleContext ctx) {
-        return ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
-    }
-    
     @Override
     public ASTNode visitAlterConstraint(final AlterConstraintContext ctx) {
         return new ModifyConstraintDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), (ConstraintSegment) visit(ctx.constraintName()));
@@ -1184,6 +1165,25 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             result.setColumnPosition((ColumnPositionSegment) visit(ctx.place()));
         }
         return result;
+    }
+    
+    private ColumnDefinitionSegment generateColumnDefinitionSegment(final ColumnSegment column, final FieldDefinitionContext ctx) {
+        DataTypeSegment dataTypeSegment = (DataTypeSegment) visit(ctx.dataType());
+        boolean isPrimaryKey = ctx.columnAttribute().stream().anyMatch(each -> null != each.KEY() && null == each.UNIQUE());
+        boolean isAutoIncrement = ctx.columnAttribute().stream().anyMatch(each -> null != each.AUTO_INCREMENT());
+        boolean isNotNull = ctx.columnAttribute().stream().anyMatch(each -> null != each.NOT() && null != each.NULL());
+        ColumnDefinitionSegment result = new ColumnDefinitionSegment(column.getStartIndex(), ctx.getStop().getStopIndex(), column, dataTypeSegment, isPrimaryKey, isNotNull, getText(ctx));
+        result.setAutoIncrement(isAutoIncrement);
+        if (null != ctx.dorisColumnAggType()) {
+            result.setAggType(ctx.dorisColumnAggType().getText());
+        }
+        ctx.columnAttribute().stream().filter(each -> null != each.COMMENT() && null != each.string()).findFirst()
+                .ifPresent(optional -> result.setComment(SQLUtils.getExactlyValue(optional.string().getText())));
+        return result;
+    }
+    
+    private String getText(final ParserRuleContext ctx) {
+        return ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
     }
     
     @Override

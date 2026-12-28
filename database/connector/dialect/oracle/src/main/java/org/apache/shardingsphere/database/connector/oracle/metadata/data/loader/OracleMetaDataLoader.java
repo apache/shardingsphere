@@ -152,39 +152,6 @@ public final class OracleMetaDataLoader implements DialectMetaDataLoader {
         return result;
     }
     
-    private ColumnMetaData loadColumnMetaData(final ResultSet resultSet, final Collection<String> primaryKeys, final DatabaseMetaData databaseMetaData) throws SQLException {
-        String columnName = resultSet.getString("COLUMN_NAME");
-        String dataTypeName = getOriginalDataType(resultSet.getString("DATA_TYPE"));
-        int dataType = DataTypeRegistry.getDataType(getDatabaseType(), dataTypeName).orElse(Types.OTHER);
-        boolean primaryKey = primaryKeys.contains(columnName);
-        boolean generated = versionContainsIdentityColumn(databaseMetaData) && "YES".equals(resultSet.getString("IDENTITY_COLUMN"));
-        boolean collationSupported = versionContainsCollation(databaseMetaData);
-        String collation = collationSupported ? resultSet.getString("COLLATION") : null;
-        boolean caseSensitive = isCaseSensitive(dataType, collation, collationSupported);
-        boolean isVisible = "NO".equals(resultSet.getString("HIDDEN_COLUMN"));
-        boolean nullable = "Y".equals(resultSet.getString("NULLABLE"));
-        return new ColumnMetaData(columnName, dataType, primaryKey, generated, caseSensitive, isVisible, false, nullable);
-    }
-    
-    private boolean isCaseSensitive(final int dataType, final String collation, final boolean collationSupported) {
-        return collationSupported ? null != collation && isCaseSensitive(collation) : dataTypeOption.isStringDataType(dataType);
-    }
-    
-    private boolean isCaseSensitive(final String collation) {
-        if ("USING_NLS_COMP".equals(collation) || "USING_NLS_SORT".equals(collation)) {
-            return false;
-        }
-        return Arrays.stream(collation.split("_")).noneMatch(each -> "CI".equals(each) || "AI".equals(each) || "S1".equals(each) || "S2".equals(each));
-    }
-    
-    private String getOriginalDataType(final String dataType) {
-        int index = dataType.indexOf('(');
-        if (index > 0) {
-            return dataType.substring(0, index);
-        }
-        return dataType;
-    }
-    
     private String getTableMetaDataSQL(final Collection<String> tables, final DatabaseMetaData databaseMetaData) throws SQLException {
         StringBuilder stringBuilder = new StringBuilder(28);
         if (versionContainsIdentityColumn(databaseMetaData)) {
@@ -195,78 +162,6 @@ public final class OracleMetaDataLoader implements DialectMetaDataLoader {
         }
         String collation = stringBuilder.toString();
         return String.format(TABLE_META_DATA_SQL_IN_TABLES, collation, tables.stream().map(each -> String.format("'%s'", each)).collect(Collectors.joining(",")));
-    }
-    
-    private boolean versionContainsCollation(final DatabaseMetaData databaseMetaData) throws SQLException {
-        return isVersionAtLeast(databaseMetaData, COLLATION_START_MAJOR_VERSION, COLLATION_START_MINOR_VERSION);
-    }
-    
-    private boolean versionContainsIdentityColumn(final DatabaseMetaData databaseMetaData) throws SQLException {
-        return isVersionAtLeast(databaseMetaData, COLLATION_START_MAJOR_VERSION, IDENTITY_COLUMN_START_MINOR_VERSION);
-    }
-    
-    private boolean isVersionAtLeast(final DatabaseMetaData databaseMetaData, final int major, final int minor) throws SQLException {
-        int majorVersion = databaseMetaData.getDatabaseMajorVersion();
-        return majorVersion > major || majorVersion == major && databaseMetaData.getDatabaseMinorVersion() >= minor;
-    }
-    
-    private Map<String, Collection<IndexMetaData>> loadIndexMetaData(final Connection connection, final Collection<String> tableNames, final String schema) throws SQLException {
-        Map<String, Collection<IndexMetaData>> result = new HashMap<>(tableNames.size(), 1F);
-        String indexMetaDataSQL = getIndexMetaDataSQL(tableNames);
-        try (PreparedStatement preparedStatement = connection.prepareStatement(indexMetaDataSQL)) {
-            preparedStatement.setString(1, schema);
-            try (ResultSet resultSet = preparedStatement.executeQuery()) {
-                while (resultSet.next()) {
-                    String indexName = resultSet.getString("INDEX_NAME");
-                    String tableName = resultSet.getString("TABLE_NAME");
-                    boolean isUnique = "UNIQUE".equals(resultSet.getString("UNIQUENESS"));
-                    if (!result.containsKey(tableName)) {
-                        result.put(tableName, new LinkedList<>());
-                    }
-                    IndexMetaData indexMetaData = new IndexMetaData(indexName);
-                    indexMetaData.setUnique(isUnique);
-                    result.get(tableName).add(indexMetaData);
-                }
-            }
-        }
-        loadIndexColumnNames(connection, result);
-        return result;
-    }
-    
-    private void loadIndexColumnNames(final Connection connection, final Map<String, Collection<IndexMetaData>> tableIndexMetaDataMap) throws SQLException {
-        List<String> quotedIndexNames =
-                tableIndexMetaDataMap.values().stream().flatMap(Collection::stream).map(IndexMetaData::getName).map(QuoteCharacter.SINGLE_QUOTE::wrap).collect(Collectors.toList());
-        if (quotedIndexNames.isEmpty()) {
-            return;
-        }
-        Map<String, Collection<String>> indexColumnsMap = new HashMap<>();
-        for (List<String> each : Lists.partition(quotedIndexNames, 1000)) {
-            try (PreparedStatement preparedStatement = connection.prepareStatement(String.format(INDEX_COLUMN_META_DATA_SQL, Joiner.on(",").join(each)))) {
-                preparedStatement.setString(1, connection.getSchema());
-                ResultSet resultSet = preparedStatement.executeQuery();
-                collectIndexColumnNames(resultSet, indexColumnsMap);
-            }
-        }
-        for (Entry<String, Collection<IndexMetaData>> entry : tableIndexMetaDataMap.entrySet()) {
-            setIndexColumns(entry.getValue(), indexColumnsMap);
-        }
-    }
-    
-    private void collectIndexColumnNames(final ResultSet resultSet, final Map<String, Collection<String>> indexColumnsMap) throws SQLException {
-        while (resultSet.next()) {
-            Collection<String> columns = indexColumnsMap.computeIfAbsent(resultSet.getString("INDEX_NAME"), key -> new LinkedList<>());
-            columns.add(resultSet.getString("COLUMN_NAME"));
-        }
-    }
-    
-    private void setIndexColumns(final Collection<IndexMetaData> indexes, final Map<String, Collection<String>> indexColumnsMap) {
-        for (IndexMetaData each : indexes) {
-            Optional.ofNullable(indexColumnsMap.get(each.getName())).ifPresent(each::setColumns);
-        }
-    }
-    
-    private String getIndexMetaDataSQL(final Collection<String> tableNames) {
-        return String.format(INDEX_META_DATA_SQL, tableNames.stream().map(each -> String.format("'%s'", each)).collect(Collectors.joining(",")));
     }
     
     private Map<String, Collection<String>> loadTablePrimaryKeys(final Connection connection, final Collection<String> tableNames) throws SQLException {
@@ -313,6 +208,111 @@ public final class OracleMetaDataLoader implements DialectMetaDataLoader {
     private String getPrimaryKeyColumnMetaDataSQL(final Collection<String> tableNames, final Collection<String> constraintNames) {
         return String.format(PRIMARY_KEY_COLUMN_META_DATA_SQL, tableNames.stream().map(QuoteCharacter.SINGLE_QUOTE::wrap).collect(Collectors.joining(",")),
                 Joiner.on(",").join(Collections.nCopies(constraintNames.size(), "?")));
+    }
+    
+    private ColumnMetaData loadColumnMetaData(final ResultSet resultSet, final Collection<String> primaryKeys, final DatabaseMetaData databaseMetaData) throws SQLException {
+        String columnName = resultSet.getString("COLUMN_NAME");
+        String dataTypeName = getOriginalDataType(resultSet.getString("DATA_TYPE"));
+        int dataType = DataTypeRegistry.getDataType(getDatabaseType(), dataTypeName).orElse(Types.OTHER);
+        boolean primaryKey = primaryKeys.contains(columnName);
+        boolean generated = versionContainsIdentityColumn(databaseMetaData) && "YES".equals(resultSet.getString("IDENTITY_COLUMN"));
+        boolean collationSupported = versionContainsCollation(databaseMetaData);
+        String collation = collationSupported ? resultSet.getString("COLLATION") : null;
+        boolean caseSensitive = isCaseSensitive(dataType, collation, collationSupported);
+        boolean isVisible = "NO".equals(resultSet.getString("HIDDEN_COLUMN"));
+        boolean nullable = "Y".equals(resultSet.getString("NULLABLE"));
+        return new ColumnMetaData(columnName, dataType, primaryKey, generated, caseSensitive, isVisible, false, nullable);
+    }
+    
+    private boolean isCaseSensitive(final int dataType, final String collation, final boolean collationSupported) {
+        return collationSupported ? null != collation && isCaseSensitive(collation) : dataTypeOption.isStringDataType(dataType);
+    }
+    
+    private boolean isCaseSensitive(final String collation) {
+        if ("USING_NLS_COMP".equals(collation) || "USING_NLS_SORT".equals(collation)) {
+            return false;
+        }
+        return Arrays.stream(collation.split("_")).noneMatch(each -> "CI".equals(each) || "AI".equals(each) || "S1".equals(each) || "S2".equals(each));
+    }
+    
+    private String getOriginalDataType(final String dataType) {
+        int index = dataType.indexOf('(');
+        if (index > 0) {
+            return dataType.substring(0, index);
+        }
+        return dataType;
+    }
+    
+    private boolean versionContainsIdentityColumn(final DatabaseMetaData databaseMetaData) throws SQLException {
+        return isVersionAtLeast(databaseMetaData, COLLATION_START_MAJOR_VERSION, IDENTITY_COLUMN_START_MINOR_VERSION);
+    }
+    
+    private boolean versionContainsCollation(final DatabaseMetaData databaseMetaData) throws SQLException {
+        return isVersionAtLeast(databaseMetaData, COLLATION_START_MAJOR_VERSION, COLLATION_START_MINOR_VERSION);
+    }
+    
+    private boolean isVersionAtLeast(final DatabaseMetaData databaseMetaData, final int major, final int minor) throws SQLException {
+        int majorVersion = databaseMetaData.getDatabaseMajorVersion();
+        return majorVersion > major || majorVersion == major && databaseMetaData.getDatabaseMinorVersion() >= minor;
+    }
+    
+    private Map<String, Collection<IndexMetaData>> loadIndexMetaData(final Connection connection, final Collection<String> tableNames, final String schema) throws SQLException {
+        Map<String, Collection<IndexMetaData>> result = new HashMap<>(tableNames.size(), 1F);
+        String indexMetaDataSQL = getIndexMetaDataSQL(tableNames);
+        try (PreparedStatement preparedStatement = connection.prepareStatement(indexMetaDataSQL)) {
+            preparedStatement.setString(1, schema);
+            try (ResultSet resultSet = preparedStatement.executeQuery()) {
+                while (resultSet.next()) {
+                    String indexName = resultSet.getString("INDEX_NAME");
+                    String tableName = resultSet.getString("TABLE_NAME");
+                    boolean isUnique = "UNIQUE".equals(resultSet.getString("UNIQUENESS"));
+                    if (!result.containsKey(tableName)) {
+                        result.put(tableName, new LinkedList<>());
+                    }
+                    IndexMetaData indexMetaData = new IndexMetaData(indexName);
+                    indexMetaData.setUnique(isUnique);
+                    result.get(tableName).add(indexMetaData);
+                }
+            }
+        }
+        loadIndexColumnNames(connection, result);
+        return result;
+    }
+    
+    private String getIndexMetaDataSQL(final Collection<String> tableNames) {
+        return String.format(INDEX_META_DATA_SQL, tableNames.stream().map(each -> String.format("'%s'", each)).collect(Collectors.joining(",")));
+    }
+    
+    private void loadIndexColumnNames(final Connection connection, final Map<String, Collection<IndexMetaData>> tableIndexMetaDataMap) throws SQLException {
+        List<String> quotedIndexNames =
+                tableIndexMetaDataMap.values().stream().flatMap(Collection::stream).map(IndexMetaData::getName).map(QuoteCharacter.SINGLE_QUOTE::wrap).collect(Collectors.toList());
+        if (quotedIndexNames.isEmpty()) {
+            return;
+        }
+        Map<String, Collection<String>> indexColumnsMap = new HashMap<>();
+        for (List<String> each : Lists.partition(quotedIndexNames, 1000)) {
+            try (PreparedStatement preparedStatement = connection.prepareStatement(String.format(INDEX_COLUMN_META_DATA_SQL, Joiner.on(",").join(each)))) {
+                preparedStatement.setString(1, connection.getSchema());
+                ResultSet resultSet = preparedStatement.executeQuery();
+                collectIndexColumnNames(resultSet, indexColumnsMap);
+            }
+        }
+        for (Entry<String, Collection<IndexMetaData>> entry : tableIndexMetaDataMap.entrySet()) {
+            setIndexColumns(entry.getValue(), indexColumnsMap);
+        }
+    }
+    
+    private void collectIndexColumnNames(final ResultSet resultSet, final Map<String, Collection<String>> indexColumnsMap) throws SQLException {
+        while (resultSet.next()) {
+            Collection<String> columns = indexColumnsMap.computeIfAbsent(resultSet.getString("INDEX_NAME"), key -> new LinkedList<>());
+            columns.add(resultSet.getString("COLUMN_NAME"));
+        }
+    }
+    
+    private void setIndexColumns(final Collection<IndexMetaData> indexes, final Map<String, Collection<String>> indexColumnsMap) {
+        for (IndexMetaData each : indexes) {
+            Optional.ofNullable(indexColumnsMap.get(each.getName())).ifPresent(each::setColumns);
+        }
     }
     
     @Override
