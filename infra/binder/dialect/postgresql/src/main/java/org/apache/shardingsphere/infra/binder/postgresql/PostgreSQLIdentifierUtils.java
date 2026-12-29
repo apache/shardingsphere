@@ -113,14 +113,14 @@ public final class PostgreSQLIdentifierUtils {
     private static int appendCodePoint(final StringBuilder builder, final String content, final int escapeIndex) {
         boolean isLongEscape = escapeIndex + 1 < content.length() && '+' == content.charAt(escapeIndex + 1);
         int digitsBeginIndex = isLongEscape ? escapeIndex + 2 : escapeIndex + 1;
-        int digitsEndIndex = digitsBeginIndex + (isLongEscape ? LONG_UNICODE_ESCAPE_LENGTH : SHORT_UNICODE_ESCAPE_LENGTH);
-        OptionalInt codePoint = digitsEndIndex > content.length() ? OptionalInt.empty() : parseCodePoint(content.substring(digitsBeginIndex, digitsEndIndex));
+        int result = digitsBeginIndex + (isLongEscape ? LONG_UNICODE_ESCAPE_LENGTH : SHORT_UNICODE_ESCAPE_LENGTH);
+        OptionalInt codePoint = result > content.length() ? OptionalInt.empty() : parseCodePoint(content.substring(digitsBeginIndex, result));
         if (!codePoint.isPresent()) {
             builder.append(content.charAt(escapeIndex));
             return escapeIndex + 1;
         }
         builder.appendCodePoint(codePoint.getAsInt());
-        return digitsEndIndex;
+        return result;
     }
     
     private static OptionalInt parseCodePoint(final String digits) {

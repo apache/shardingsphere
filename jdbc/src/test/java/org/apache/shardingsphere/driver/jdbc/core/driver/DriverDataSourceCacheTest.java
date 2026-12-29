@@ -32,16 +32,16 @@ class DriverDataSourceCacheTest {
     @Test
     void assertGetNewDataSource() {
         DriverDataSourceCache dataSourceCache = new DriverDataSourceCache();
-        DataSource fooDataSource = dataSourceCache.get("jdbc:shardingsphere:classpath:config/driver/foo-driver-fixture.yaml", DRIVER_URL_PREFIX);
+        DataSource actual = dataSourceCache.get("jdbc:shardingsphere:classpath:config/driver/foo-driver-fixture.yaml", DRIVER_URL_PREFIX);
         DataSource barDataSource = dataSourceCache.get("jdbc:shardingsphere:classpath:config/driver/bar-driver-fixture.yaml", DRIVER_URL_PREFIX);
-        assertThat(fooDataSource, not(barDataSource));
+        assertThat(actual, not(barDataSource));
     }
     
     @Test
     void assertGetExistedDataSource() {
         DriverDataSourceCache dataSourceCache = new DriverDataSourceCache();
-        DataSource dataSource1 = dataSourceCache.get("jdbc:shardingsphere:classpath:config/driver/foo-driver-fixture.yaml", DRIVER_URL_PREFIX);
+        DataSource actual = dataSourceCache.get("jdbc:shardingsphere:classpath:config/driver/foo-driver-fixture.yaml", DRIVER_URL_PREFIX);
         DataSource dataSource2 = dataSourceCache.get("jdbc:shardingsphere:classpath:config/driver/foo-driver-fixture.yaml", DRIVER_URL_PREFIX);
-        assertThat(dataSource1, is(dataSource2));
+        assertThat(actual, is(dataSource2));
     }
 }

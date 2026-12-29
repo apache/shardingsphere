@@ -27,6 +27,8 @@ import org.apache.shardingsphere.distsql.handler.executor.configuration.yaml.Yam
 import org.apache.shardingsphere.distsql.handler.executor.configuration.yaml.swapper.YamlDatabaseConfigurationSwapper;
 import org.apache.shardingsphere.infra.config.rule.RuleConfiguration;
 import org.apache.shardingsphere.infra.datasource.pool.props.domain.DataSourcePoolProperties;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.apache.shardingsphere.infra.util.yaml.YamlEngine;
 import org.apache.shardingsphere.infra.yaml.config.pojo.rule.YamlRuleConfiguration;
 import org.apache.shardingsphere.infra.yaml.config.swapper.rule.YamlRuleConfigurationSwapperEngine;
@@ -174,8 +176,7 @@ class MetaDataImportExecutorTest {
     
     @Test
     void assertExportedServerConfigurationYamlCompatibility() {
-        Properties props = new Properties();
-        props.setProperty("sql-show", "true");
+        Properties props = PropertiesBuilder.build(new Property("sql-show", "true"));
         String yaml = "rules:" + System.lineSeparator() + YamlEngine.marshal(Collections.singletonList(new YamlSQLParserRuleConfiguration()))
                 + System.lineSeparator() + YamlEngine.marshal(Collections.singletonMap("props", props));
         YamlExportedServerConfiguration actual = YamlEngine.unmarshal(yaml, YamlExportedServerConfiguration.class);

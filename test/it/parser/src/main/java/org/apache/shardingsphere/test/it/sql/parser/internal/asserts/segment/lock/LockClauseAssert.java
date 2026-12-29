@@ -30,6 +30,7 @@ import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.s
 import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.segment.impl.lock.ExpectedLockClause;
 import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.segment.impl.table.ExpectedSimpleTable;
 
+import java.util.Collection;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -49,9 +50,9 @@ public final class LockClauseAssert {
     public static void assertIs(final SQLCaseAssertContext assertContext, final LockSegment actual, final ExpectedLockClause expected) {
         SQLSegmentAssert.assertIs(assertContext, actual, expected);
         List<SimpleTableSegment> actualTables = actual.getTables();
-        List<ColumnSegment> actualColumns = actual.getColumns();
+        Collection<ColumnSegment> actualColumns = actual.getColumns();
         List<ExpectedSimpleTable> expectedTables = expected.getTables();
-        List<ExpectedColumn> expectedColumns = expected.getColumns();
+        Collection<ExpectedColumn> expectedColumns = expected.getColumns();
         if (actualTables.isEmpty()) {
             assertTrue(expectedTables.isEmpty(), assertContext.getText("lock tables should not exist."));
         }

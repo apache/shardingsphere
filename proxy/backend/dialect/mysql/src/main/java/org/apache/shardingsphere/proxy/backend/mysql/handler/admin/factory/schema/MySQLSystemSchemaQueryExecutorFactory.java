@@ -59,9 +59,9 @@ public final class MySQLSystemSchemaQueryExecutorFactory {
             return Optional.empty();
         }
         String tableName = ((SimpleTableSegment) sqlStatement.getFrom().get()).getTableName().getIdentifier().getValue();
-        Optional<DatabaseAdminExecutor> specialTableExecutor = findSpecialTableExecutor(selectStatementContext, sql, parameters, schemaName, tableName);
-        if (specialTableExecutor.isPresent()) {
-            return specialTableExecutor;
+        Optional<DatabaseAdminExecutor> result = findSpecialTableExecutor(selectStatementContext, sql, parameters, schemaName, tableName);
+        if (result.isPresent()) {
+            return result;
         }
         if (SystemSchemaManager.isSystemTable("mysql", schemaName, tableName)) {
             return Optional.of(new DatabaseMetaDataExecutor(sql, parameters));
@@ -75,9 +75,9 @@ public final class MySQLSystemSchemaQueryExecutorFactory {
             if (!each.accept(schemaName, tableName)) {
                 continue;
             }
-            Optional<DatabaseAdminExecutor> specialTableExecutor = each.newInstance(selectStatementContext, sql, params, tableName);
-            if (specialTableExecutor.isPresent()) {
-                return specialTableExecutor;
+            Optional<DatabaseAdminExecutor> result = each.newInstance(selectStatementContext, sql, params, tableName);
+            if (result.isPresent()) {
+                return result;
             }
         }
         return Optional.empty();

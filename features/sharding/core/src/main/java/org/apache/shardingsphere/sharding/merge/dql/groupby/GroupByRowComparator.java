@@ -26,6 +26,7 @@ import org.apache.shardingsphere.sharding.exception.data.NotImplementComparableV
 import org.apache.shardingsphere.sharding.merge.dql.ComparableByteArray;
 import org.apache.shardingsphere.sharding.merge.dql.orderby.CompareUtils;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -62,6 +63,7 @@ public final class GroupByRowComparator implements Comparator<MemoryQueryResultR
         return 0;
     }
     
+    @Nullable
     private Comparable<?> toComparable(final Object value) {
         if (null == value) {
             return null;

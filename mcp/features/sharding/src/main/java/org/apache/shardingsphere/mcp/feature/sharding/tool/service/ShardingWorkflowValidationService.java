@@ -103,8 +103,8 @@ public final class ShardingWorkflowValidationService implements MCPWorkflowRunti
         Map<String, Object> row = rows.getFirst();
         boolean dataSourceShapeMatches = request.getStorageUnits().isEmpty()
                 ? WorkflowRuleValueUtils.getRuleValue(row, "actual_data_nodes").equals(request.getDataNodes())
-                : matchesIdentifiers(WorkflowRuleValueUtils.getRuleValue(row, "actual_data_sources"), splitValues(request.getStorageUnits()), IdentifierScope.TABLE,
-                        queryFacade, request.getDatabase());
+                : matchesIdentifiers(WorkflowRuleValueUtils.getRuleValue(row, "actual_data_sources"), splitValues(request.getStorageUnits()), IdentifierScope.TABLE, queryFacade,
+                        request.getDatabase());
         return dataSourceShapeMatches && matchesTableStrategy(row, queryFacade, request) && matchesTableKeyGenerator(row, queryFacade, request) && matchesTableAuditors(row, request);
     }
     
@@ -135,8 +135,8 @@ public final class ShardingWorkflowValidationService implements MCPWorkflowRunti
             return false;
         }
         if (!request.getKeyGeneratorName().isEmpty()) {
-            return containsNamedRow(inspectionService.queryTableRulesUsedKeyGenerator(queryFacade, request.getDatabase(), request.getKeyGeneratorName()),
-                    queryFacade, request.getDatabase(), "name", request.getTable());
+            return containsNamedRow(inspectionService.queryTableRulesUsedKeyGenerator(queryFacade, request.getDatabase(), request.getKeyGeneratorName()), queryFacade, request.getDatabase(), "name",
+                    request.getTable());
         }
         return WorkflowRuleValueUtils.getRuleValue(row, "key_generator_type").equalsIgnoreCase(request.getKeyGeneratorType())
                 && WorkflowAlgorithmUtils.createPropertyMap(row.get("key_generator_props")).equals(request.getKeyGeneratorProperties());
@@ -152,14 +152,14 @@ public final class ShardingWorkflowValidationService implements MCPWorkflowRunti
     }
     
     private boolean matchesValues(final String actualValues, final Collection<String> expectedValues) {
-        List<String> actual = splitValues(actualValues);
+        Collection<String> actual = splitValues(actualValues);
         return actual.size() == expectedValues.size() && expectedValues.stream().allMatch(expected -> actual.stream().anyMatch(expected::equalsIgnoreCase));
     }
     
     private boolean matchesTableReferenceRule(final List<Map<String, Object>> rows, final MCPFeatureQueryFacade queryFacade, final ShardingWorkflowRequest request) {
         return 1 == rows.size() && containsNamedRow(rows, queryFacade, request.getDatabase(), "name", request.getRuleName())
-                && matchesIdentifiers(WorkflowRuleValueUtils.getRuleValue(rows.getFirst(), "sharding_table_reference"), request.getReferenceTables(), IdentifierScope.TABLE,
-                        queryFacade, request.getDatabase());
+                && matchesIdentifiers(WorkflowRuleValueUtils.getRuleValue(rows.getFirst(), "sharding_table_reference"), request.getReferenceTables(), IdentifierScope.TABLE, queryFacade,
+                        request.getDatabase());
     }
     
     private boolean matchesKeyGenerator(final List<Map<String, Object>> rows, final MCPFeatureQueryFacade queryFacade, final ShardingWorkflowRequest request) {
@@ -187,12 +187,11 @@ public final class ShardingWorkflowValidationService implements MCPWorkflowRunti
         return request.getKeyGeneratorName().isEmpty()
                 ? WorkflowRuleValueUtils.getRuleValue(row, "generator_type").equalsIgnoreCase(request.getKeyGeneratorType())
                         && WorkflowAlgorithmUtils.createPropertyMap(row.get("generator_props")).equals(request.getKeyGeneratorProperties())
-                : queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.TABLE, request.getKeyGeneratorName(),
-                        WorkflowRuleValueUtils.getRuleValue(row, "generator_name"));
+                : queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.TABLE, request.getKeyGeneratorName(), WorkflowRuleValueUtils.getRuleValue(row, "generator_name"));
     }
     
-    private ValidationSection validateDefaultStrategy(final WorkflowContextSnapshot snapshot, final ValidationReport validationReport,
-                                                      final List<Map<String, Object>> rows, final MCPFeatureQueryFacade queryFacade, final ShardingWorkflowRequest request) {
+    private ValidationSection validateDefaultStrategy(final WorkflowContextSnapshot snapshot, final ValidationReport validationReport, final List<Map<String, Object>> rows,
+                                                      final MCPFeatureQueryFacade queryFacade, final ShardingWorkflowRequest request) {
         boolean strategyExists = rows.stream().anyMatch(each -> queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.TABLE, request.getDefaultStrategyType(),
                 WorkflowRuleValueUtils.getRuleValue(each, "name")) && !WorkflowRuleValueUtils.getRuleValue(each, "type").isEmpty());
         boolean dropWorkflow = WorkflowLifecycleUtils.isDropWorkflow(snapshot);
@@ -209,8 +208,8 @@ public final class ShardingWorkflowValidationService implements MCPWorkflowRunti
     }
     
     private boolean matchesDefaultStrategy(final List<Map<String, Object>> rows, final MCPFeatureQueryFacade queryFacade, final ShardingWorkflowRequest request) {
-        List<Map<String, Object>> matchingRows = rows.stream().filter(each -> queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.TABLE,
-                request.getDefaultStrategyType(), WorkflowRuleValueUtils.getRuleValue(each, "name"))).toList();
+        List<Map<String, Object>> matchingRows = rows.stream().filter(each -> queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.TABLE, request.getDefaultStrategyType(),
+                WorkflowRuleValueUtils.getRuleValue(each, "name"))).toList();
         if (1 != matchingRows.size()) {
             return false;
         }
@@ -265,9 +264,9 @@ public final class ShardingWorkflowValidationService implements MCPWorkflowRunti
         return rows.stream().anyMatch(each -> queryFacade.isSameIdentifier(databaseName, IdentifierScope.TABLE, expected, WorkflowRuleValueUtils.getRuleValue(each, fieldName)));
     }
     
-    private boolean matchesIdentifiers(final String actualValues, final Collection<String> expectedValues, final IdentifierScope identifierScope,
-                                       final MCPFeatureQueryFacade queryFacade, final String databaseName) {
-        List<String> actual = splitValues(actualValues);
+    private boolean matchesIdentifiers(final String actualValues, final Collection<String> expectedValues, final IdentifierScope identifierScope, final MCPFeatureQueryFacade queryFacade,
+                                       final String databaseName) {
+        Collection<String> actual = splitValues(actualValues);
         return actual.size() == expectedValues.size() && expectedValues.stream().allMatch(expected -> actual.stream()
                 .anyMatch(each -> queryFacade.isSameIdentifier(databaseName, identifierScope, expected, each)));
     }

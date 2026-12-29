@@ -109,21 +109,21 @@ public final class MultiSQLSplitter {
     }
     
     private static int skipLine(final String sql, final int startIndex) {
-        int index = startIndex;
-        while (index < sql.length()) {
-            char current = sql.charAt(index);
-            index++;
+        int result = startIndex;
+        while (result < sql.length()) {
+            char current = sql.charAt(result);
+            result++;
             if ('\n' == current) {
                 break;
             }
             if ('\r' == current) {
-                if (index < sql.length() && '\n' == sql.charAt(index)) {
-                    index++;
+                if (result < sql.length() && '\n' == sql.charAt(result)) {
+                    result++;
                 }
                 break;
             }
         }
-        return index;
+        return result;
     }
     
     /**

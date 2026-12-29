@@ -172,10 +172,8 @@ class DataSourcePoolPropertiesCreatorTest {
     }
     
     private static Stream<Arguments> createWithDataSourceConfigurationArguments() {
-        Properties customProps = new Properties();
-        customProps.setProperty("jdbcUrlProperties.socketTimeout", "30");
-        Properties overridingCustomProps = new Properties();
-        overridingCustomProps.setProperty("url", "jdbc:mock://127.0.0.1/override_ds");
+        Properties customProps = PropertiesBuilder.build(new Property("jdbcUrlProperties.socketTimeout", "30"));
+        Properties overridingCustomProps = PropertiesBuilder.build(new Property("url", "jdbc:mock://127.0.0.1/override_ds"));
         return Stream.of(
                 Arguments.of("without custom props", createDataSourceConfiguration(null), createExpectedPropertiesWithDataSourceConfiguration("jdbc:mock://127.0.0.1/foo_ds", null)),
                 Arguments.of("with custom props", createDataSourceConfiguration(customProps),

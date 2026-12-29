@@ -34,7 +34,7 @@ import java.util.function.Consumer;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class WorkflowPlanningArguments {
     
-    private final Map<String, Object> arguments;
+    private final Map<String, Object> args;
     
     /**
      * Get string argument.
@@ -43,7 +43,7 @@ public final class WorkflowPlanningArguments {
      * @return argument value
      */
     public String getStringArgument(final String name) {
-        return Objects.toString(arguments.get(name), "").trim();
+        return Objects.toString(args.get(name), "").trim();
     }
     
     /**
@@ -53,7 +53,7 @@ public final class WorkflowPlanningArguments {
      * @return argument value, or {@code null} when absent
      */
     public Boolean getBooleanArgument(final String name) {
-        Object result = arguments.get(name);
+        Object result = args.get(name);
         return result instanceof Boolean booleanValue ? booleanValue : null;
     }
     
@@ -77,7 +77,7 @@ public final class WorkflowPlanningArguments {
      * @return string map
      */
     public Map<String, String> getMapArgument(final String name) {
-        Object rawValue = arguments.get(name);
+        Object rawValue = args.get(name);
         if (rawValue instanceof Map) {
             return createMapArgument((Map<?, ?>) rawValue);
         }
@@ -103,7 +103,7 @@ public final class WorkflowPlanningArguments {
      * @return algorithm property map
      */
     public Map<String, String> getAlgorithmPropertyMapArgument(final String name, final String algorithmRole) {
-        return WorkflowSecretReferenceUtils.createAlgorithmProperties(arguments.get(name), algorithmRole);
+        return WorkflowSecretReferenceUtils.createAlgorithmProperties(args.get(name), algorithmRole);
     }
     
     /**
@@ -113,7 +113,7 @@ public final class WorkflowPlanningArguments {
      * @return secret reference map
      */
     public Map<String, SecretReferenceValue> getSecretReferenceMapArgument(final String name) {
-        return WorkflowSecretReferenceUtils.createSecretReferences(arguments.get(name));
+        return WorkflowSecretReferenceUtils.createSecretReferences(args.get(name));
     }
     
 }

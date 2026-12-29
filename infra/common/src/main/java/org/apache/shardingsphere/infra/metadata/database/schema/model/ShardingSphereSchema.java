@@ -26,6 +26,7 @@ import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierCon
 import org.apache.shardingsphere.infra.metadata.identifier.IdentifierIndex;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -108,9 +109,9 @@ public final class ShardingSphereSchema {
      * @return table
      */
     private Optional<ShardingSphereTable> findTable(final IdentifierValue tableName) {
-        Optional<ShardingSphereTable> physicalMatchedTable = tableIndex.find(tableName);
-        if (physicalMatchedTable.isPresent()) {
-            return physicalMatchedTable;
+        Optional<ShardingSphereTable> result = tableIndex.find(tableName);
+        if (result.isPresent()) {
+            return result;
         }
         if (null == logicalTableIndex) {
             return Optional.empty();
@@ -297,6 +298,7 @@ public final class ShardingSphereSchema {
         viewIndex.rebuild(createViewMap(views));
     }
     
+    @Nullable
     private IdentifierIndex<ShardingSphereTable> createLogicalTableIndex(final DatabaseIdentifierContext context) {
         if (!context.isHeterogeneousTableLookupEnabled()) {
             return null;

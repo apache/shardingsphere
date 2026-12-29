@@ -183,7 +183,7 @@ class WorkflowSQLUtilsTest {
     }
     
     @Test
-    void assertCreateAlgorithmFragmentWithExactTypePreservesCase() {
+    void assertCreateAlgorithmFragmentWithExactType() {
         String actualFragment = WorkflowSQLUtils.createAlgorithmFragmentWithExactType(" SQL_HINT ", Map.of());
         assertThat(actualFragment, is("TYPE(NAME='SQL_HINT')"));
     }

@@ -21,6 +21,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
 
+import javax.annotation.Nullable;
 import java.io.IOException;
 import java.net.JarURLConnection;
 import java.net.URISyntaxException;
@@ -146,6 +147,7 @@ public final class ClasspathResourceDirectoryReader {
                 }, jar.size(), Spliterator.ORDERED | Spliterator.DISTINCT | Spliterator.IMMUTABLE | Spliterator.NONNULL), false);
     }
     
+    @Nullable
     @SneakyThrows(IOException.class)
     private static JarFile getJarFile(final URL url) {
         URL jarUrl = url;

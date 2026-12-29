@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -92,7 +93,7 @@ class PlanEncryptRuleToolHandlerTest {
             assertThat(((Map<?, ?>) ((Map<?, ?>) actualPayload.get("masked_property_preview")).get("primary")).get("aes-key-value"), is("******"));
             assertTrue(String.valueOf(((Map<?, ?>) ((List<?>) actualPayload.get("distsql_artifacts")).getFirst()).get("sql")).contains("******"));
             List<?> actualResourcesToRead = (List<?>) actualPayload.get("resources_to_read");
-            List<String> actualResourceUris = extractResourceUris(actualResourcesToRead);
+            Collection<String> actualResourceUris = extractResourceUris(actualResourcesToRead);
             assertTrue(actualResourceUris.contains("shardingsphere://features/encrypt/algorithms"));
             assertTrue(actualResourceUris.contains("shardingsphere://features/encrypt/databases/logic_db/rules"));
             assertTrue(actualResourceUris.contains("shardingsphere://features/encrypt/databases/logic_db/tables/orders/rules"));

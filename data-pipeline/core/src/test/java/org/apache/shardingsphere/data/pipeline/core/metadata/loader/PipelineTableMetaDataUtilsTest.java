@@ -27,6 +27,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
@@ -68,7 +69,7 @@ class PipelineTableMetaDataUtilsTest {
         when(columnMetaData.isNullable()).thenReturn(true);
         when(pipelineIndexMetaData.getColumns()).thenReturn(Collections.singletonList(columnMetaData));
         when(tableMetaData.getUniqueIndexes()).thenReturn(Collections.singletonList(pipelineIndexMetaData));
-        List<PipelineColumnMetaData> actual = PipelineTableMetaDataUtils.getUniqueKeyColumns("foo_schema", "foo_tbl", metaDataLoader);
+        Collection<PipelineColumnMetaData> actual = PipelineTableMetaDataUtils.getUniqueKeyColumns("foo_schema", "foo_tbl", metaDataLoader);
         assertTrue(actual.isEmpty());
     }
     
@@ -76,7 +77,6 @@ class PipelineTableMetaDataUtilsTest {
     void assertGetUniqueKeyColumnsWithUniqueIndexNotNull() {
         PipelineIndexMetaData pipelineIndexMetaData = mock(PipelineIndexMetaData.class, RETURNS_DEEP_STUBS);
         PipelineColumnMetaData columnMetaData = mock(PipelineColumnMetaData.class);
-        when(columnMetaData.isNullable()).thenReturn(false);
         when(pipelineIndexMetaData.getColumns()).thenReturn(Collections.singletonList(columnMetaData));
         when(tableMetaData.getUniqueIndexes()).thenReturn(Collections.singletonList(pipelineIndexMetaData));
         List<PipelineColumnMetaData> actual = PipelineTableMetaDataUtils.getUniqueKeyColumns("foo_schema", "foo_tbl", metaDataLoader);

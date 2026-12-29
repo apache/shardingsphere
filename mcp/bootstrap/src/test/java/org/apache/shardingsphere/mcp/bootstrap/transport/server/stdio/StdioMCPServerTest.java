@@ -23,37 +23,28 @@ import org.apache.shardingsphere.mcp.bootstrap.transport.server.MCPSyncServerFac
 import org.apache.shardingsphere.mcp.core.context.MCPRuntimeContext;
 import org.apache.shardingsphere.mcp.core.session.MCPSessionManager;
 import org.apache.shardingsphere.mcp.support.database.capability.MCPDatabaseCapabilityProvider;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
 import org.mockito.MockedConstruction;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 class StdioMCPServerTest {
     
+    @Mock
     private MockedConstruction<MCPSyncServerFactory> mockedSyncServerFactories;
     
+    @Mock
     private MockedConstruction<SessionManagedStdioTransportProvider> mockedTransportProviders;
-    
-    @BeforeEach
-    void setUp() {
-        mockedSyncServerFactories = mockConstruction(MCPSyncServerFactory.class);
-        mockedTransportProviders = mockConstruction(SessionManagedStdioTransportProvider.class);
-    }
-    
-    @AfterEach
-    void tearDown() {
-        mockedTransportProviders.close();
-        mockedSyncServerFactories.close();
-    }
     
     @Test
     void assertStart() {

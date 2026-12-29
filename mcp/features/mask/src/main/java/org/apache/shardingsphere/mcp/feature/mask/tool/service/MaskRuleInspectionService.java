@@ -23,6 +23,7 @@ import org.apache.shardingsphere.mcp.support.workflow.service.WorkflowAlgorithmU
 import org.apache.shardingsphere.mcp.support.workflow.service.WorkflowDistSQLQueryUtils;
 import org.apache.shardingsphere.mcp.support.workflow.service.WorkflowSQLUtils;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -55,8 +56,8 @@ public final class MaskRuleInspectionService {
      * @return mask rules
      */
     public List<Map<String, Object>> queryMaskRules(final MCPFeatureQueryFacade queryFacade, final String databaseName, final String tableName) {
-        return WorkflowDistSQLQueryUtils.queryRuleRows(
-                queryFacade, databaseName, String.format("SHOW MASK RULE %s FROM %s", WorkflowSQLUtils.formatDistSQLIdentifier(tableName), WorkflowSQLUtils.formatDistSQLIdentifier(databaseName)));
+        return WorkflowDistSQLQueryUtils.queryRuleRows(queryFacade, databaseName,
+                String.format("SHOW MASK RULE %s FROM %s", WorkflowSQLUtils.formatDistSQLIdentifier(tableName), WorkflowSQLUtils.formatDistSQLIdentifier(databaseName)));
     }
     
     /**
@@ -73,7 +74,7 @@ public final class MaskRuleInspectionService {
         List<Map<String, Object>> result = new LinkedList<>();
         for (Map<String, Object> each : maskAlgorithms) {
             String type = WorkflowAlgorithmUtils.getAlgorithmType(each);
-            List<AlgorithmPropertyRequirement> propertyTemplates = propertyTemplateService.findRequirements(type);
+            Collection<AlgorithmPropertyRequirement> propertyTemplates = propertyTemplateService.findRequirements(type);
             Map<String, Object> row = new LinkedHashMap<>(each);
             row.put("property_templates", propertyTemplates.stream().map(AlgorithmPropertyRequirement::toMap).toList());
             row.put("required_properties", propertyTemplates.stream().filter(AlgorithmPropertyRequirement::isRequired).map(AlgorithmPropertyRequirement::getPropertyKey).toList());

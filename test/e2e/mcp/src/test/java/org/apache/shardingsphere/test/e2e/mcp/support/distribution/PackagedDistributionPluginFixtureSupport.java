@@ -28,6 +28,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
@@ -46,8 +47,12 @@ public final class PackagedDistributionPluginFixtureSupport {
     private static final List<String> DIRECTORY_ENTRIES = List.of("META-INF/", "META-INF/services/", "META-INF/shardingsphere-mcp/", "META-INF/shardingsphere-mcp/mcp-descriptors/");
     
     private static final List<String> OFFICIAL_FEATURE_ARTIFACT_IDS = List.of(
-            "shardingsphere-mcp-feature-encrypt", "shardingsphere-mcp-feature-mask", "shardingsphere-mcp-feature-broadcast",
-            "shardingsphere-mcp-feature-readwrite-splitting", "shardingsphere-mcp-feature-shadow", "shardingsphere-mcp-feature-sharding");
+            "shardingsphere-mcp-feature-encrypt",
+            "shardingsphere-mcp-feature-mask",
+            "shardingsphere-mcp-feature-broadcast",
+            "shardingsphere-mcp-feature-readwrite-splitting",
+            "shardingsphere-mcp-feature-shadow",
+            "shardingsphere-mcp-feature-sharding");
     
     private static final List<Class<?>> FIXTURE_PLUGIN_CLASSES = List.of(PluginFixtureHandlerProvider.class, PluginFixturePingToolHandler.class, PluginFixtureStatusResourceHandler.class);
     
@@ -137,7 +142,7 @@ public final class PackagedDistributionPluginFixtureSupport {
      */
     public static List<String> removeOfficialFeatureJars(final Path libraryDirectory) throws IOException {
         try (Stream<Path> paths = Files.list(libraryDirectory)) {
-            List<Path> result = paths.filter(Files::isRegularFile).filter(PackagedDistributionPluginFixtureSupport::isOfficialFeatureJar).toList();
+            Collection<Path> result = paths.filter(Files::isRegularFile).filter(PackagedDistributionPluginFixtureSupport::isOfficialFeatureJar).toList();
             for (Path each : result) {
                 Files.delete(each);
             }

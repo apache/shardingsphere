@@ -51,10 +51,10 @@ class OnDuplicateUpdateContextTest {
         String parameterValue2 = "test2";
         List<Object> params = Arrays.asList(parameterValue1, parameterValue2);
         OnDuplicateUpdateContext onDuplicateUpdateContext = new OnDuplicateUpdateContext(assignments, params, 0, Collections.emptyList());
-        Object valueFromInsertValueContext1 = onDuplicateUpdateContext.getValue(0);
-        assertThat(valueFromInsertValueContext1, is(parameterValue1));
-        Object valueFromInsertValueContext2 = onDuplicateUpdateContext.getValue(1);
-        assertThat(valueFromInsertValueContext2, is(parameterValue2));
+        Object actualValueFromInsertValueContext1 = onDuplicateUpdateContext.getValue(0);
+        assertThat(actualValueFromInsertValueContext1, is(parameterValue1));
+        Object actualValueFromInsertValueContext2 = onDuplicateUpdateContext.getValue(1);
+        assertThat(actualValueFromInsertValueContext2, is(parameterValue2));
     }
     
     private Collection<ColumnAssignmentSegment> createParameterMarkerExpressionAssignmentSegment() {
@@ -70,20 +70,14 @@ class OnDuplicateUpdateContextTest {
         Object literalObject = new Object();
         Collection<ColumnAssignmentSegment> assignments = createLiteralExpressionSegment(literalObject);
         OnDuplicateUpdateContext onDuplicateUpdateContext = new OnDuplicateUpdateContext(assignments, Collections.emptyList(), 0, Collections.emptyList());
-        Object valueFromInsertValueContext = onDuplicateUpdateContext.getValue(0);
-        assertThat(valueFromInsertValueContext, is(literalObject));
+        Object actual = onDuplicateUpdateContext.getValue(0);
+        assertThat(actual, is(literalObject));
     }
     
     private Collection<ColumnAssignmentSegment> createLiteralExpressionSegment(final Object literalObject) {
         LiteralExpressionSegment parameterLiteralExpression = new LiteralExpressionSegment(0, 10, literalObject);
         ColumnAssignmentSegment assignmentSegment = createAssignmentSegment(parameterLiteralExpression);
         return Collections.singleton(assignmentSegment);
-    }
-    
-    private BinaryOperationExpression createBinaryOperationExpression() {
-        ExpressionSegment left = new ColumnSegment(0, 0, new IdentifierValue("columnNameStr"));
-        ExpressionSegment right = new ParameterMarkerExpressionSegment(0, 0, 0);
-        return new BinaryOperationExpression(0, 0, left, right, "=", "columnNameStr=?");
     }
     
     private ColumnAssignmentSegment createAssignmentSegment(final SimpleExpressionSegment expressionSegment) {
@@ -101,8 +95,8 @@ class OnDuplicateUpdateContextTest {
         Object literalObject = new Object();
         Collection<ColumnAssignmentSegment> assignments = createLiteralExpressionSegment(literalObject);
         OnDuplicateUpdateContext onDuplicateUpdateContext = new OnDuplicateUpdateContext(assignments, Collections.emptyList(), 0, Collections.emptyList());
-        ColumnSegment column = onDuplicateUpdateContext.getColumn(0);
-        assertThat(column, is(assignments.iterator().next().getColumns().get(0)));
+        ColumnSegment actual = onDuplicateUpdateContext.getColumn(0);
+        assertThat(actual, is(assignments.iterator().next().getColumns().get(0)));
     }
     
     @Test
@@ -113,5 +107,11 @@ class OnDuplicateUpdateContextTest {
                 createAssignmentSegment(new LiteralExpressionSegment(0, 10, new Object())));
         OnDuplicateUpdateContext onDuplicateUpdateContext = new OnDuplicateUpdateContext(assignments, Arrays.asList("1", "2"), 0, Collections.emptyList());
         assertThat(onDuplicateUpdateContext.getParameterCount(), is(2));
+    }
+    
+    private BinaryOperationExpression createBinaryOperationExpression() {
+        ExpressionSegment left = new ColumnSegment(0, 0, new IdentifierValue("columnNameStr"));
+        ExpressionSegment right = new ParameterMarkerExpressionSegment(0, 0, 0);
+        return new BinaryOperationExpression(0, 0, left, right, "=", "columnNameStr=?");
     }
 }

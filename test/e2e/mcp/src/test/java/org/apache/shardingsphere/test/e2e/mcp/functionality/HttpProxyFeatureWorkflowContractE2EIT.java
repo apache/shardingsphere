@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 
 import java.io.IOException;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -79,8 +80,19 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
     private static final String SHARDING_TABLE_RULES_RESOURCE_URI = "shardingsphere://features/sharding/databases/%s/table-rules";
     
     private static final List<String> FORBIDDEN_ARTIFACT_TOKENS = List.of(
-            "create table", "alter table", "drop table", "create index", "drop index", "migrate", "migration", "backfill", "data probe", "physical metadata",
-            "register storage unit", "alter storage unit", "unregister storage unit");
+            "create table",
+            "alter table",
+            "drop table",
+            "create index",
+            "drop index",
+            "migrate",
+            "migration",
+            "backfill",
+            "data probe",
+            "physical metadata",
+            "register storage unit",
+            "alter storage unit",
+            "unregister storage unit");
     
     @Test
     void assertBroadcastWorkflowCanBeAppliedAndValidated() throws IOException, InterruptedException {
@@ -93,7 +105,7 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
             assertApplyCompleted(actualApplyResponse);
             assertThat(getObjectListOrEmpty(actualApplyResponse.get("step_results")).size(), is(1));
             assertValidationPassed(interactionClient.call(VALIDATE_TOOL_NAME, Map.of("plan_id", planId)));
-            List<Map<String, Object>> actualRules = getPayloadItems(interactionClient.readResource(String.format(BROADCAST_RULES_RESOURCE_URI, getLogicalDatabaseName())));
+            Collection<Map<String, Object>> actualRules = getPayloadItems(interactionClient.readResource(String.format(BROADCAST_RULES_RESOURCE_URI, getLogicalDatabaseName())));
             assertThat(actualRules.stream().map(each -> String.valueOf(each.get("broadcast_table"))).toList(), hasItem("orders"));
             assertDuplicateCreateFails(interactionClient, BROADCAST_PLAN_TOOL_NAME, args);
             applyAndValidateWorkflow(interactionClient, BROADCAST_PLAN_TOOL_NAME, Map.of("database", getLogicalDatabaseName(), "operation_type", "drop", "tables", "orders"));
@@ -129,8 +141,7 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
     }
     
     private void assertStorageUnitsExposeWorkflowTopology(final MCPInteractionClient interactionClient) throws IOException, InterruptedException {
-        List<Map<String, Object>> actualStorageUnits = getPayloadItems(interactionClient.readResource(
-                String.format("shardingsphere://databases/%s/storage-units", getLogicalDatabaseName())));
+        Collection<Map<String, Object>> actualStorageUnits = getPayloadItems(interactionClient.readResource(String.format("shardingsphere://databases/%s/storage-units", getLogicalDatabaseName())));
         assertThat(actualStorageUnits.stream().map(each -> String.valueOf(each.get("name"))).toList(), hasItems("ds_0", "ds_1", "ds_shadow"));
         List<Map<String, Object>> actualStorageUnitDetail = getPayloadItems(interactionClient.readResource(
                 String.format("shardingsphere://databases/%s/storage-units/ds_0", getLogicalDatabaseName())));

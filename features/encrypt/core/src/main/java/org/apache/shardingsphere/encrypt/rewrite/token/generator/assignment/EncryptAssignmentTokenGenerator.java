@@ -44,6 +44,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.Func
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedList;
@@ -115,8 +116,8 @@ public final class EncryptAssignmentTokenGenerator {
         return false;
     }
     
-    private Collection<SQLToken> generateAssignmentSQLTokens(final String schemaName, final String tableName, final EncryptColumn encryptColumn,
-                                                             final ColumnAssignmentSegment segment, final QuoteCharacter quoteCharacter) {
+    private Collection<SQLToken> generateAssignmentSQLTokens(final String schemaName, final String tableName, final EncryptColumn encryptColumn, final ColumnAssignmentSegment segment,
+                                                             final QuoteCharacter quoteCharacter) {
         ExpressionSegment value = segment.getValue();
         if (value instanceof ParameterMarkerExpressionSegment) {
             return Collections.singleton(generateParameterSQLToken(encryptColumn, segment, quoteCharacter));
@@ -153,8 +154,9 @@ public final class EncryptAssignmentTokenGenerator {
         }
     }
     
-    private Object encrypt(final EncryptColumn encryptColumn, final EncryptDerivedColumnSuffix suffix, final String databaseName, final String schemaName,
-                           final String tableName, final String logicColumnName, final Object originalValue) {
+    @Nullable
+    private Object encrypt(final EncryptColumn encryptColumn, final EncryptDerivedColumnSuffix suffix, final String databaseName, final String schemaName, final String tableName,
+                           final String logicColumnName, final Object originalValue) {
         List<Object> originalValues = Collections.singletonList(originalValue);
         switch (suffix) {
             case CIPHER:

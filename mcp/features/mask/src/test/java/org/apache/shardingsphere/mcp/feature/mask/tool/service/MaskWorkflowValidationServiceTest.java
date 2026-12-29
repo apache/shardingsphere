@@ -31,12 +31,14 @@ import org.apache.shardingsphere.mcp.support.workflow.model.WorkflowIssueCode;
 import org.apache.shardingsphere.mcp.support.workflow.model.WorkflowRequest;
 import org.apache.shardingsphere.mcp.support.workflow.service.WorkflowAlgorithmUtils;
 import org.apache.shardingsphere.mcp.support.workflow.service.WorkflowArtifactBundle.ExecutableWorkflowArtifact;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.AdditionalAnswers;
+import org.mockito.Answers;
+import org.mockito.Mock;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import java.util.List;
 import java.util.Map;
@@ -46,26 +48,16 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
+@MockitoSettings(strictness = Strictness.LENIENT)
 class MaskWorkflowValidationServiceTest {
     
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
     private MockedStatic<TypedSPILoader> typedSPILoader;
-    
-    @BeforeEach
-    void setUp() {
-        typedSPILoader = mockStatic(TypedSPILoader.class, CALLS_REAL_METHODS);
-    }
-    
-    @AfterEach
-    void tearDown() {
-        typedSPILoader.close();
-    }
     
     @Test
     void assertValidateHappyPath() {
@@ -286,8 +278,8 @@ class MaskWorkflowValidationServiceTest {
     
     private MaskWorkflowValidationService createService(final MaskRuleInspectionService ruleInspectionService) {
         try (
-                MockedConstruction<MaskRuleInspectionService> ignored = mockConstruction(
-                        MaskRuleInspectionService.class, withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(ruleInspectionService)))) {
+                MockedConstruction<MaskRuleInspectionService> ignored = mockConstruction(MaskRuleInspectionService.class,
+                        withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(ruleInspectionService)))) {
             return new MaskWorkflowValidationService();
         }
     }

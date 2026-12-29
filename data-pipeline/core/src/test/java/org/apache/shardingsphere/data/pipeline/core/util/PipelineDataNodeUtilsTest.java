@@ -69,8 +69,8 @@ class PipelineDataNodeUtilsTest {
         ShardingSphereDatabase database = mockDatabase(Collections.singleton(ruleAttribute));
         Map<String, List<DataNode>> actual = PipelineDataNodeUtils.buildTableAndDataNodesMap(database, Collections.singletonMap("CaseSchema", Collections.singleton("foo_tbl")));
         assertThat(actual, is(Collections.singletonMap("foo_tbl", Collections.singletonList(matchedDataNode))));
-        Map<String, List<DataNode>> lowerCaseActual = PipelineDataNodeUtils.buildTableAndDataNodesMap(database, Collections.singletonMap("caseschema", Collections.singleton("foo_tbl")));
-        assertThat(lowerCaseActual, is(Collections.singletonMap("foo_tbl", Collections.singletonList(mismatchedDataNode))));
+        Map<String, List<DataNode>> actualLowerCase = PipelineDataNodeUtils.buildTableAndDataNodesMap(database, Collections.singletonMap("caseschema", Collections.singleton("foo_tbl")));
+        assertThat(actualLowerCase, is(Collections.singletonMap("foo_tbl", Collections.singletonList(mismatchedDataNode))));
     }
     
     @Test
@@ -86,30 +86,30 @@ class PipelineDataNodeUtilsTest {
         DataNodeRuleAttribute storageLoadedOwner = mockRuleAttribute("foo_tbl", Collections.singleton(new DataNode("foo_ds", "bar_schema", "foo_tbl")), true, false);
         DataNodeRuleAttribute laterOwner = mock(DataNodeRuleAttribute.class);
         ShardingSphereDatabase database = mockDatabase(Arrays.asList(storageLoadedOwner, laterOwner));
-        PipelineInvalidParameterException actual = assertThrows(PipelineInvalidParameterException.class, () -> PipelineDataNodeUtils.buildTableAndDataNodesMap(
-                database, Collections.singletonMap("foo_schema", Collections.singleton("foo_tbl"))));
+        PipelineInvalidParameterException actual = assertThrows(PipelineInvalidParameterException.class, () -> PipelineDataNodeUtils.buildTableAndDataNodesMap(database,
+                Collections.singletonMap("foo_schema", Collections.singleton("foo_tbl"))));
         assertThat(actual.getMessage(), is("There is invalid parameter value. Not find actual data nodes of `foo_tbl`"));
         verify(laterOwner, never()).getDataNodesByTableName("foo_tbl");
     }
     
     @Test
     void assertBuildTableAndDataNodesMapWithEmptySchemaTableNames() {
-        PipelineInvalidParameterException actual = assertThrows(
-                PipelineInvalidParameterException.class, () -> PipelineDataNodeUtils.buildTableAndDataNodesMap(mock(ShardingSphereDatabase.class), Collections.emptyMap()));
+        PipelineInvalidParameterException actual = assertThrows(PipelineInvalidParameterException.class,
+                () -> PipelineDataNodeUtils.buildTableAndDataNodesMap(mock(ShardingSphereDatabase.class), Collections.emptyMap()));
         assertThat(actual.getMessage(), is("There is invalid parameter value. Table names are empty."));
     }
     
     @Test
     void assertBuildTableAndDataNodesMapWithEmptyTableNames() {
-        PipelineInvalidParameterException actual = assertThrows(PipelineInvalidParameterException.class, () -> PipelineDataNodeUtils.buildTableAndDataNodesMap(
-                mock(ShardingSphereDatabase.class), Collections.singletonMap("foo_schema", Collections.emptySet())));
+        PipelineInvalidParameterException actual = assertThrows(PipelineInvalidParameterException.class, () -> PipelineDataNodeUtils.buildTableAndDataNodesMap(mock(ShardingSphereDatabase.class),
+                Collections.singletonMap("foo_schema", Collections.emptySet())));
         assertThat(actual.getMessage(), is("There is invalid parameter value. Table names are empty."));
     }
     
     @Test
     void assertBuildTableAndDataNodesMapWithNotExistedTable() {
-        PipelineInvalidParameterException actual = assertThrows(PipelineInvalidParameterException.class, () -> PipelineDataNodeUtils.buildTableAndDataNodesMap(
-                mockDatabase(Collections.emptyList()), Collections.singletonMap("", Collections.singleton("foo_tbl"))));
+        PipelineInvalidParameterException actual = assertThrows(PipelineInvalidParameterException.class, () -> PipelineDataNodeUtils.buildTableAndDataNodesMap(mockDatabase(Collections.emptyList()),
+                Collections.singletonMap("", Collections.singleton("foo_tbl"))));
         assertThat(actual.getMessage(), is("There is invalid parameter value. Not find actual data nodes of `foo_tbl`"));
     }
     

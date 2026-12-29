@@ -115,9 +115,17 @@ class MaskMergedResultTest {
         return result;
     }
     
-    private static ShardingSphereDatabase mockDatabaseWithoutMaskRule() {
-        ShardingSphereDatabase result = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        when(result.getRuleMetaData().findSingleRule(MaskRule.class)).thenReturn(Optional.empty());
+    private static SelectStatementContext mockSelectStatementContextWithoutColumnBoundInfo() {
+        SelectStatementContext result = mock(SelectStatementContext.class);
+        when(result.findColumnBoundInfo(1)).thenReturn(Optional.empty());
+        return result;
+    }
+    
+    private static SelectStatementContext mockSelectStatementContextWithColumnBoundInfo() {
+        SelectStatementContext result = mock(SelectStatementContext.class);
+        ColumnSegmentBoundInfo columnSegmentBoundInfo = new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")),
+                new IdentifierValue("foo_tbl"), new IdentifierValue("foo_col"), TableSourceType.PHYSICAL_TABLE);
+        when(result.findColumnBoundInfo(1)).thenReturn(Optional.of(columnSegmentBoundInfo));
         return result;
     }
     
@@ -171,17 +179,9 @@ class MaskMergedResultTest {
         return result;
     }
     
-    private static SelectStatementContext mockSelectStatementContextWithoutColumnBoundInfo() {
-        SelectStatementContext result = mock(SelectStatementContext.class);
-        when(result.findColumnBoundInfo(1)).thenReturn(Optional.empty());
-        return result;
-    }
-    
-    private static SelectStatementContext mockSelectStatementContextWithColumnBoundInfo() {
-        SelectStatementContext result = mock(SelectStatementContext.class);
-        ColumnSegmentBoundInfo columnSegmentBoundInfo = new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")),
-                new IdentifierValue("foo_tbl"), new IdentifierValue("foo_col"), TableSourceType.PHYSICAL_TABLE);
-        when(result.findColumnBoundInfo(1)).thenReturn(Optional.of(columnSegmentBoundInfo));
+    private static ShardingSphereDatabase mockDatabaseWithoutMaskRule() {
+        ShardingSphereDatabase result = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
+        when(result.getRuleMetaData().findSingleRule(MaskRule.class)).thenReturn(Optional.empty());
         return result;
     }
 }

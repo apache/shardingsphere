@@ -22,6 +22,7 @@ import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dal.ExplainStatementContext;
 import org.apache.shardingsphere.infra.datanode.DataNode;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.driver.jdbc.JDBCExecutionUnit;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.driver.jdbc.JDBCExecutor;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.driver.jdbc.JDBCExecutorCallback;
@@ -77,8 +78,8 @@ public final class SQLFederationEngine implements AutoCloseable {
     private ResultSet resultSet;
     
     @HighFrequencyInvocation
-    public SQLFederationEngine(final String currentDatabaseName, final String currentSchemaName, final ShardingSphereMetaData metaData,
-                               final ShardingSphereStatistics statistics, final JDBCExecutor jdbcExecutor) {
+    public SQLFederationEngine(final String currentDatabaseName, final String currentSchemaName, final ShardingSphereMetaData metaData, final ShardingSphereStatistics statistics,
+                               final JDBCExecutor jdbcExecutor) {
         this.metaData = metaData;
         this.currentDatabaseName = currentDatabaseName;
         this.currentSchemaName = currentSchemaName;
@@ -176,11 +177,9 @@ public final class SQLFederationEngine implements AutoCloseable {
      * @throws IllegalStateException if SQL Federation is disabled
      */
     @HighFrequencyInvocation
-    public ResultSet executeQuery(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine,
-                                  final JDBCExecutorCallback<? extends ExecuteResult> callback, final SQLFederationContext federationContext) {
-        if (!isSQLFederationEnabled()) {
-            throw new IllegalStateException("SQL Federation is disabled.");
-        }
+    public ResultSet executeQuery(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine, final JDBCExecutorCallback<? extends ExecuteResult> callback,
+                                  final SQLFederationContext federationContext) {
+        ShardingSpherePreconditions.checkState(isSQLFederationEnabled(), () -> new IllegalStateException("SQL Federation is disabled."));
         queryContext = federationContext.getQueryContext();
         resultSet = execution.executeQuery(prepareEngine, callback, federationContext);
         return resultSet;

@@ -90,8 +90,8 @@ final class MCPRecoveryPayloadSupport {
         }
     }
     
-    static Map<String, Object> getSuggestedArguments(final Map<String, Object> suggestedArguments, final Map<String, Object> defaultArguments) {
-        return suggestedArguments.isEmpty() ? defaultArguments : suggestedArguments;
+    static Map<String, Object> getSuggestedArguments(final Map<String, Object> suggestedArgs, final Map<String, Object> defaultArgs) {
+        return suggestedArgs.isEmpty() ? defaultArgs : suggestedArgs;
     }
     
     static List<Map<String, Object>> createResourceHintList(final String uri, final String resourceKind, final String reason) {

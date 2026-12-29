@@ -22,6 +22,7 @@ import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.agent.core.advisor.config.yaml.loader.YamlAdvisorsConfigurationLoader;
 import org.apache.shardingsphere.agent.core.advisor.config.yaml.swapper.YamlAdvisorsConfigurationSwapper;
 
+import javax.annotation.Nullable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collection;
@@ -75,6 +76,7 @@ public final class AdvisorConfigurationLoader {
         }
     }
     
+    @Nullable
     private static InputStream getResourceStream(final Collection<JarFile> pluginJars, final String pluginType) {
         String entryName = String.join("/", "META-INF", "conf", getFileName(pluginType));
         for (JarFile each : pluginJars) {

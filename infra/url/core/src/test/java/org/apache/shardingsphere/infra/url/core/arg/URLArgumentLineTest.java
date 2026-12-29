@@ -19,6 +19,7 @@ package org.apache.shardingsphere.infra.url.core.arg;
 
 import org.junit.jupiter.api.Test;
 
+import javax.annotation.Nullable;
 import java.util.Optional;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -67,17 +68,34 @@ class URLArgumentLineTest {
     
     @Test
     void assertReplaceArgumentWithSystemProperty() {
-        System.setProperty("value", "props_value");
-        System.setProperty("value1", "props_value1");
-        System.setProperty("value2", "props_value2");
-        Optional<URLArgumentLine> argLine = URLArgumentLine.parse(line);
-        Optional<URLArgumentLine> argLineMultiple1 = URLArgumentLine.parse(lineMultiple1);
-        Optional<URLArgumentLine> argLineMultiple2 = URLArgumentLine.parse(lineMultiple2);
-        assertTrue(argLine.isPresent());
-        assertTrue(argLineMultiple1.isPresent());
-        assertTrue(argLineMultiple2.isPresent());
-        assertThat(argLine.get().replaceArgument(URLArgumentPlaceholderType.SYSTEM_PROPS), is("key=props_value"));
-        assertThat(argLineMultiple1.get().replaceArgument(URLArgumentPlaceholderType.SYSTEM_PROPS), is("key1=props_value1:key2=props_value2:tail"));
-        assertThat(argLineMultiple2.get().replaceArgument(URLArgumentPlaceholderType.SYSTEM_PROPS), is("key1=props_value1:key2=props_value2:tail"));
+        String previousValue = System.getProperty("value");
+        String previousValue1 = System.getProperty("value1");
+        String previousValue2 = System.getProperty("value2");
+        try {
+            System.setProperty("value", "props_value");
+            System.setProperty("value1", "props_value1");
+            System.setProperty("value2", "props_value2");
+            Optional<URLArgumentLine> argLine = URLArgumentLine.parse(line);
+            Optional<URLArgumentLine> argLineMultiple1 = URLArgumentLine.parse(lineMultiple1);
+            Optional<URLArgumentLine> argLineMultiple2 = URLArgumentLine.parse(lineMultiple2);
+            assertTrue(argLine.isPresent());
+            assertTrue(argLineMultiple1.isPresent());
+            assertTrue(argLineMultiple2.isPresent());
+            assertThat(argLine.get().replaceArgument(URLArgumentPlaceholderType.SYSTEM_PROPS), is("key=props_value"));
+            assertThat(argLineMultiple1.get().replaceArgument(URLArgumentPlaceholderType.SYSTEM_PROPS), is("key1=props_value1:key2=props_value2:tail"));
+            assertThat(argLineMultiple2.get().replaceArgument(URLArgumentPlaceholderType.SYSTEM_PROPS), is("key1=props_value1:key2=props_value2:tail"));
+        } finally {
+            restoreProperty("value", previousValue);
+            restoreProperty("value1", previousValue1);
+            restoreProperty("value2", previousValue2);
+        }
+    }
+    
+    private void restoreProperty(final String key, @Nullable final String value) {
+        if (null == value) {
+            System.clearProperty(key);
+        } else {
+            System.setProperty(key, value);
+        }
     }
 }

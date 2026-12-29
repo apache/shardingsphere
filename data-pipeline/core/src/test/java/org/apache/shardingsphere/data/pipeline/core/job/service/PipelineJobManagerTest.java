@@ -48,7 +48,7 @@ class PipelineJobManagerTest {
     
     @Test
     @SuppressWarnings({"rawtypes", "unchecked"})
-    void assertGetJobInfosSkipsMissingJobConfiguration() {
+    void assertGetJobInfos() {
         JobStatisticsAPI jobStatisticsAPI = mock(JobStatisticsAPI.class);
         when(jobStatisticsAPI.getAllJobsBriefInfo()).thenReturn(Arrays.asList(createJobBriefInfo("j0101p0000_active"), createJobBriefInfo("j0101p0000_missing")));
         PipelineJobType jobType = mock(PipelineJobType.class);

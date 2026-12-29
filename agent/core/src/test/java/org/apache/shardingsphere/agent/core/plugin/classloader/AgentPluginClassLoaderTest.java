@@ -124,8 +124,8 @@ class AgentPluginClassLoaderTest {
             Collection<JarFile> jars = new LinkedList<>();
             jars.add(malformedJar);
             AgentPluginClassLoader classLoader = new AgentPluginClassLoader(new URLClassLoader(new URL[0], null), jars);
-            URL resourceUrl = classLoader.findResource("malformed.txt");
-            assertNull(resourceUrl);
+            URL actual = classLoader.findResource("malformed.txt");
+            assertNull(actual);
             assertFalse(classLoader.findResources("malformed.txt").hasMoreElements());
         }
     }

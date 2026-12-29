@@ -120,12 +120,12 @@ public final class PackagedDistributionTestSupport {
         if (!multiModuleProjectDirectory.isEmpty()) {
             return Paths.get(multiModuleProjectDirectory).toAbsolutePath().normalize();
         }
-        Path current = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
-        while (null != current) {
-            if (Files.exists(current.resolve("pom.xml")) && Files.isDirectory(current.resolve("distribution/mcp"))) {
-                return current;
+        Path result = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
+        while (null != result) {
+            if (Files.exists(result.resolve("pom.xml")) && Files.isDirectory(result.resolve("distribution/mcp"))) {
+                return result;
             }
-            current = current.getParent();
+            result = result.getParent();
         }
         throw new IllegalStateException("Repository root was not found.");
     }

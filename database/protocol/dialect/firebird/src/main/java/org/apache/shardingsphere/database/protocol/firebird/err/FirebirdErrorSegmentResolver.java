@@ -25,6 +25,7 @@ import org.firebirdsql.gds.GDSExceptionHelper;
 import org.firebirdsql.gds.GDSExceptionHelper.GDSMessage;
 import org.firebirdsql.gds.ISCConstants;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -71,6 +72,7 @@ public final class FirebirdErrorSegmentResolver {
         return Collections.singletonList(new Segment(code, toArguments(message), null));
     }
     
+    @Nullable
     private static List<String> recoverParameters(final int code, final String message) {
         GDSMessage template = GDSExceptionHelper.getMessage(code);
         int count = template.getParamCount();

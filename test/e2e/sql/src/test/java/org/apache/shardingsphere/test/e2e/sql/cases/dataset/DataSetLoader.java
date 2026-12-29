@@ -40,7 +40,7 @@ public final class DataSetLoader {
     
     private static final String DATA_SET_FOLDER_NAME = "dataset";
     
-    private static final JAXBContext JAXB_CONTEXT = createJAXBContext();
+    private static final JAXBContext JAXB_CONTEXT = createJaxbContext();
     
     private static final Map<String, DataSet> DATA_SET_CACHE = new ConcurrentHashMap<>();
     
@@ -104,7 +104,7 @@ public final class DataSetLoader {
     }
     
     @SneakyThrows(JAXBException.class)
-    private static JAXBContext createJAXBContext() {
+    private static JAXBContext createJaxbContext() {
         return JAXBContext.newInstance(DataSet.class);
     }
 }

@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class ShardingSphereSavepointTest {
     
     @Test
-    void assertGetSavepointNameWithUUID() {
+    void assertGetSavepointNameWithUuid() {
         assertFalse(new ShardingSphereSavepoint().getSavepointName().isEmpty());
     }
     

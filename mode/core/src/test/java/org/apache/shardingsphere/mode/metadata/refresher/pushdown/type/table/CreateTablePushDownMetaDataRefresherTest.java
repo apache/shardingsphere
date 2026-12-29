@@ -37,6 +37,8 @@ import org.apache.shardingsphere.infra.rule.attribute.datanode.DataNodeRuleAttri
 import org.apache.shardingsphere.infra.rule.attribute.table.TableMapperRuleAttribute;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.apache.shardingsphere.mode.metadata.refresher.pushdown.PushDownMetaDataManagerPersistServiceFixture;
 import org.apache.shardingsphere.mode.metadata.refresher.pushdown.PushDownMetaDataRefresher;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.constraint.ConstraintDefinitionSegment;
@@ -133,8 +135,8 @@ class CreateTablePushDownMetaDataRefresherTest {
     }
     
     private ShardingSphereDatabase createDatabase(final JdbcDataSource dataSource, final RuleMetaData ruleMetaData) {
-        return new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.singletonMap(LOGIC_DATA_SOURCE_NAME, dataSource)),
-                ruleMetaData, Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        return new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.singletonMap(LOGIC_DATA_SOURCE_NAME, dataSource)), ruleMetaData, Collections.emptyList(),
+                new ConfigurationProperties(new Properties()));
     }
     
     private JdbcDataSource createDataSource(final String databaseName) {
@@ -165,8 +167,7 @@ class CreateTablePushDownMetaDataRefresherTest {
     }
     
     private ConfigurationProperties createPropertiesWithCheckMetaDataEnabled() {
-        Properties result = new Properties();
-        result.setProperty(ConfigurationPropertyKey.CHECK_TABLE_METADATA_ENABLED.getKey(), Boolean.TRUE.toString());
+        Properties result = PropertiesBuilder.build(new Property(ConfigurationPropertyKey.CHECK_TABLE_METADATA_ENABLED.getKey(), Boolean.TRUE.toString()));
         return new ConfigurationProperties(result);
     }
     
@@ -298,8 +299,8 @@ class CreateTablePushDownMetaDataRefresherTest {
                                               final Collection<TableMetaData> indexNameRecoveryCandidateTables, final CreateTableCandidateRule rule) {
             Collection<String> candidateIndexNames = indexNameRecoveryCandidateTables.stream()
                     .filter(each -> rule.logicTableName.equalsIgnoreCase(each.getName())).flatMap(each -> each.getIndexes().stream()).map(IndexMetaData::getName).collect(Collectors.toSet());
-            IndexMetaData result = new IndexMetaData(IndexMetaDataUtils.findGeneratedLogicIndexName(
-                    originalMetaData.getName(), tableName, candidateIndexNames).orElse(originalMetaData.getName()), originalMetaData.getColumns());
+            IndexMetaData result = new IndexMetaData(IndexMetaDataUtils.findGeneratedLogicIndexName(originalMetaData.getName(), tableName,
+                    candidateIndexNames).orElse(originalMetaData.getName()), originalMetaData.getColumns());
             result.setUnique(originalMetaData.isUnique());
             return Optional.of(result);
         }

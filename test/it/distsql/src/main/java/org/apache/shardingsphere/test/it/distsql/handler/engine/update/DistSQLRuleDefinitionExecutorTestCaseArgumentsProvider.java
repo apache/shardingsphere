@@ -34,6 +34,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.ArgumentsProvider;
 import org.junit.jupiter.params.support.ParameterDeclarations;
 
+import javax.annotation.Nullable;
 import javax.xml.bind.JAXBContext;
 import javax.xml.bind.JAXBException;
 import java.io.File;
@@ -70,6 +71,7 @@ public final class DistSQLRuleDefinitionExecutorTestCaseArgumentsProvider implem
         return (DistSQLStatement) new DistSQLParserEngine().parse(testCase.getDistSQL());
     }
     
+    @Nullable
     private RuleConfiguration getExpectedRuleConfiguration(final DistSQLRuleDefinitionExecutorTestCase testCase) {
         if (Strings.isNullOrEmpty(testCase.getExpectedRuleConfigurationYAMLFile())) {
             return null;
@@ -77,6 +79,7 @@ public final class DistSQLRuleDefinitionExecutorTestCaseArgumentsProvider implem
         return swapRuleConfiguration(testCase.getExpectedRuleConfigurationYAMLFile());
     }
     
+    @Nullable
     @SneakyThrows(ClassNotFoundException.class)
     @SuppressWarnings("unchecked")
     private Class<? extends Exception> getExpectedException(final DistSQLRuleDefinitionExecutorTestCase testCase) {

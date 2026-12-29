@@ -45,7 +45,7 @@ class AdvisorConfigurationLoaderTest {
     private static final String ADVICE = YamlAdviceFixture.class.getName();
     
     @Test
-    void assertLoadAndMergeAdvisorConfigurations() throws IOException {
+    void assertLoad() throws IOException {
         Path jarFile = Files.createTempFile("advisor-config", ".jar");
         try (JarOutputStream jarOutputStream = new JarOutputStream(Files.newOutputStream(jarFile))) {
             writeAdvisorResource(jarOutputStream, "fixture", "constructor");

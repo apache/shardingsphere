@@ -82,9 +82,7 @@ public final class MCPSessionManager {
     
     private SessionState getRequiredSessionState(final String sessionId) {
         SessionState result = sessions.get(sessionId);
-        if (null == result) {
-            throw new MCPSessionNotExistedException();
-        }
+        ShardingSpherePreconditions.checkNotNull(result, MCPSessionNotExistedException::new);
         return result;
     }
     
@@ -143,9 +141,7 @@ public final class MCPSessionManager {
     
     ReentrantLock getRequiredExecutionLock(final String sessionId) {
         ReentrantLock result = findExecutionLock(sessionId);
-        if (null == result) {
-            throw new MCPSessionNotExistedException();
-        }
+        ShardingSpherePreconditions.checkNotNull(result, MCPSessionNotExistedException::new);
         return result;
     }
     

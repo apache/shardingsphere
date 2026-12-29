@@ -254,7 +254,7 @@ class EnumerableScanImplementorTest {
     
     @SuppressWarnings({"unchecked", "rawtypes"})
     @Test
-    void assertImplementWithJDBCEnumerable() throws SQLException {
+    void assertImplementWithJdbcEnumerable() throws SQLException {
         SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
         when(sqlStatementContext.getSqlStatement().getDatabaseType()).thenReturn(databaseType);
         QueryContext queryContext = mock(QueryContext.class);

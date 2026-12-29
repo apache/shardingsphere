@@ -226,6 +226,7 @@ public final class TableExtractor {
         }
     }
     
+    @Nullable
     private TableScope createNestedTableScope(final TableScope tableScope, final boolean scopeRequired) {
         if (!scopeRequired) {
             return null;

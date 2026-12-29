@@ -73,20 +73,9 @@ public final class ShorthandProjectionSegmentBinder {
         return result;
     }
     
-    private static Collection<ProjectionSegment> getProjectionSegmentsByTableAliasOrName(final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
-                                                                                         final String tableAliasOrName) {
-        ShardingSpherePreconditions.checkNotNull(tableAliasOrName, () -> new IllegalStateException("Table alias or name for shorthand projection segment owner can not be null."));
-        ShardingSpherePreconditions.checkContains(tableBinderContexts.keySet(), CaseInsensitiveString.of(tableAliasOrName),
-                () -> new IllegalStateException(String.format("Can not find table binder context by table alias or name %s.", tableAliasOrName)));
-        return tableBinderContexts.get(CaseInsensitiveString.of(tableAliasOrName)).iterator().next().getProjectionSegments();
-    }
-    
-    private static void expandVisibleColumns(final Collection<ProjectionSegment> projectionSegments, final ShorthandProjectionSegment segment) {
-        for (ProjectionSegment each : projectionSegments) {
-            if (each.isVisible()) {
-                segment.getActualProjectionSegments().add(each);
-            }
-        }
+    private static boolean isOwnerOfTable(final String owner, final TableSegment boundTableSegment) {
+        return boundTableSegment.getAliasName().map(optional -> optional.equalsIgnoreCase(owner)).orElse(false)
+                || boundTableSegment instanceof SimpleTableSegment && ((SimpleTableSegment) boundTableSegment).getTableName().getIdentifier().getValue().equalsIgnoreCase(owner);
     }
     
     private static void expandNoOwnerProjections(final TableSegment boundTableSegment, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
@@ -104,9 +93,20 @@ public final class ShorthandProjectionSegmentBinder {
         }
     }
     
-    private static boolean isOwnerOfTable(final String owner, final TableSegment boundTableSegment) {
-        return boundTableSegment.getAliasName().map(optional -> optional.equalsIgnoreCase(owner)).orElse(false)
-                || boundTableSegment instanceof SimpleTableSegment && ((SimpleTableSegment) boundTableSegment).getTableName().getIdentifier().getValue().equalsIgnoreCase(owner);
+    private static Collection<ProjectionSegment> getProjectionSegmentsByTableAliasOrName(final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+                                                                                         final String tableAliasOrName) {
+        ShardingSpherePreconditions.checkNotNull(tableAliasOrName, () -> new IllegalStateException("Table alias or name for shorthand projection segment owner can not be null."));
+        ShardingSpherePreconditions.checkContains(tableBinderContexts.keySet(), CaseInsensitiveString.of(tableAliasOrName),
+                () -> new IllegalStateException(String.format("Can not find table binder context by table alias or name %s.", tableAliasOrName)));
+        return tableBinderContexts.get(CaseInsensitiveString.of(tableAliasOrName)).iterator().next().getProjectionSegments();
+    }
+    
+    private static void expandVisibleColumns(final Collection<ProjectionSegment> projectionSegments, final ShorthandProjectionSegment segment) {
+        for (ProjectionSegment each : projectionSegments) {
+            if (each.isVisible()) {
+                segment.getActualProjectionSegments().add(each);
+            }
+        }
     }
     
     private static boolean expandPivotColumns(final TableSegment boundTableSegment, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,

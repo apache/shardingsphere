@@ -32,6 +32,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.ite
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
+import javax.annotation.Nullable;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -114,6 +115,7 @@ public final class OrderByValue implements Comparable<OrderByValue> {
         return result;
     }
     
+    @Nullable
     private static Comparable<?> toComparable(final Object value) {
         if (null == value) {
             return null;

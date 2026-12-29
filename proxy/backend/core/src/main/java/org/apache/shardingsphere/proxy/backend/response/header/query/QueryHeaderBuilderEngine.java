@@ -30,6 +30,7 @@ import org.apache.shardingsphere.infra.exception.kernel.syntax.ColumnIndexOutOfR
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 
+import javax.annotation.Nullable;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collection;
@@ -100,6 +101,7 @@ public final class QueryHeaderBuilderEngine {
         return result;
     }
     
+    @Nullable
     private Projection findProjection(final SQLStatementContext sqlStatementContext, final int columnIndex) {
         if (!(sqlStatementContext instanceof SelectStatementContext) || !((SelectStatementContext) sqlStatementContext).containsDerivedProjections()) {
             return null;

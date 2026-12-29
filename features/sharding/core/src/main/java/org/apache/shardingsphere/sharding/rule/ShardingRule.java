@@ -157,8 +157,8 @@ public final class ShardingRule implements DatabaseRule {
         return null == ruleConfig.getDefaultTableShardingStrategy() ? new NoneShardingStrategyConfiguration() : ruleConfig.getDefaultTableShardingStrategy();
     }
     
-    private Collection<String> getDataSourceNames(final Collection<ShardingTableRuleConfiguration> tableRuleConfigs,
-                                                  final Collection<ShardingAutoTableRuleConfiguration> autoTableRuleConfigs, final Collection<String> dataSourceNames) {
+    private Collection<String> getDataSourceNames(final Collection<ShardingTableRuleConfiguration> tableRuleConfigs, final Collection<ShardingAutoTableRuleConfiguration> autoTableRuleConfigs,
+                                                  final Collection<String> dataSourceNames) {
         if (tableRuleConfigs.isEmpty() && autoTableRuleConfigs.isEmpty()) {
             return dataSourceNames;
         }
@@ -177,7 +177,7 @@ public final class ShardingRule implements DatabaseRule {
     }
     
     private Collection<String> getDataSourceNames(final ShardingTableRuleConfiguration shardingTableRuleConfig) {
-        List<String> actualDataNodes = InlineExpressionParserFactory.newInstance(shardingTableRuleConfig.getActualDataNodes()).splitAndEvaluate();
+        Collection<String> actualDataNodes = InlineExpressionParserFactory.newInstance(shardingTableRuleConfig.getActualDataNodes()).splitAndEvaluate();
         return actualDataNodes.stream().map(each -> new DataNode(each).getDataSourceName()).collect(Collectors.toList());
     }
     
@@ -542,9 +542,9 @@ public final class ShardingRule implements DatabaseRule {
     }
     
     private Optional<String> findShardingColumn(final ShardingTable shardingTable, final String columnName) {
-        Optional<String> databaseShardingColumn = findShardingColumn(getDatabaseShardingStrategyConfiguration(shardingTable), columnName);
-        if (databaseShardingColumn.isPresent()) {
-            return databaseShardingColumn;
+        Optional<String> result = findShardingColumn(getDatabaseShardingStrategyConfiguration(shardingTable), columnName);
+        if (result.isPresent()) {
+            return result;
         }
         return findShardingColumn(getTableShardingStrategyConfiguration(shardingTable), columnName);
     }
@@ -557,7 +557,7 @@ public final class ShardingRule implements DatabaseRule {
             return shardingColumn.equalsIgnoreCase(columnName) ? Optional.of(shardingColumn) : Optional.empty();
         }
         if (shardingStrategyConfig instanceof ComplexShardingStrategyConfiguration) {
-            List<String> shardingColumns = Splitter.on(",").trimResults().splitToList(((ComplexShardingStrategyConfiguration) shardingStrategyConfig).getShardingColumns());
+            Collection<String> shardingColumns = Splitter.on(",").trimResults().splitToList(((ComplexShardingStrategyConfiguration) shardingStrategyConfig).getShardingColumns());
             for (String each : shardingColumns) {
                 if (each.equalsIgnoreCase(columnName)) {
                     return Optional.of(each);
@@ -659,8 +659,8 @@ public final class ShardingRule implements DatabaseRule {
      * @param availableLogicBindingTables available logic binding table names
      * @return logic and actual binding tables
      */
-    public Map<String, String> getLogicAndActualTablesFromBindingTable(final String dataSourceName,
-                                                                       final String logicTable, final String actualTable, final Collection<String> availableLogicBindingTables) {
+    public Map<String, String> getLogicAndActualTablesFromBindingTable(final String dataSourceName, final String logicTable, final String actualTable,
+                                                                       final Collection<String> availableLogicBindingTables) {
         return findBindingTableRule(logicTable).map(optional -> optional.getLogicAndActualTables(dataSourceName, logicTable, actualTable, availableLogicBindingTables))
                 .orElseGet(Collections::emptyMap);
     }

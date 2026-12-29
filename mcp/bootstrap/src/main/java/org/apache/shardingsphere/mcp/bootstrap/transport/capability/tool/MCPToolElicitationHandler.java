@@ -59,7 +59,7 @@ final class MCPToolElicitationHandler {
         return clarificationPolicy.requiresPlanningClarification(descriptor, payload);
     }
     
-    Optional<MCPSuccessPayload> handle(final McpSyncServerExchange exchange, final MCPToolDefinition definition, final Map<String, Object> arguments, final Map<String, Object> payload) {
+    Optional<MCPSuccessPayload> handle(final McpSyncServerExchange exchange, final MCPToolDefinition definition, final Map<String, Object> args, final Map<String, Object> payload) {
         MCPClientElicitationCapabilities clientCapabilities = MCPClientElicitationCapabilities.from(exchange);
         Optional<MCPToolClarificationPolicy.ClarificationForm> clarificationForm = clarificationPolicy.createClarificationForm(payload, definition.getDescriptor());
         if (clarificationForm.isEmpty()) {
@@ -71,16 +71,15 @@ final class MCPToolElicitationHandler {
         if (MCPTransportType.STDIO != activeTransport) {
             return Optional.of(fallbackResponseFactory.create(payload, MCPToolElicitationFallbackReason.REMOTE_IDENTITY_REQUIRED, clientCapabilities));
         }
-        FormContinuationContext continuationContext = new FormContinuationContext(
-                definition.getDescriptor().getName(), exchange.sessionId(), clarificationForm.get().planId(), arguments.hashCode(), clock.instant().plus(FORM_CONTINUATION_TTL),
-                UUID.randomUUID().toString());
+        FormContinuationContext continuationContext = new FormContinuationContext(definition.getDescriptor().getName(), exchange.sessionId(), clarificationForm.get().planId(), args.hashCode(),
+                clock.instant().plus(FORM_CONTINUATION_TTL), UUID.randomUUID().toString());
         McpSchema.ElicitResult elicitedResult;
         try {
             elicitedResult = exchange.createElicitation(createElicitRequest(definition.getDescriptor().getName(), clarificationForm.get(), continuationContext.formRequestId()));
         } catch (final McpError | IllegalStateException | UnsupportedOperationException ignored) {
             return Optional.of(fallbackResponseFactory.create(payload, MCPToolElicitationFallbackReason.ELICITATION_FAILED, clientCapabilities));
         }
-        return continueOrFallback(exchange, definition, arguments, payload, clarificationForm.get(), continuationContext, elicitedResult, clientCapabilities);
+        return continueOrFallback(exchange, definition, args, payload, clarificationForm.get(), continuationContext, elicitedResult, clientCapabilities);
     }
     
     private MCPToolElicitationFallbackReason getUnavailableFormFallbackReason(final Map<String, Object> payload, final MCPClientElicitationCapabilities clientCapabilities) {

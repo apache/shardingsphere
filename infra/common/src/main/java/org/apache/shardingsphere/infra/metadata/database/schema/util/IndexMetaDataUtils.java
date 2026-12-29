@@ -96,14 +96,14 @@ public final class IndexMetaDataUtils {
         if (Strings.isNullOrEmpty(actualTableName)) {
             return logicIndexName;
         }
-        String legacyActualIndexName = getLegacyActualIndexName(logicIndexName, actualTableName);
+        String result = getLegacyActualIndexName(logicIndexName, actualTableName);
         int maxLength = getIndexNameMaxLength(databaseType);
-        if (getUtf8Length(legacyActualIndexName) <= maxLength) {
-            return legacyActualIndexName;
+        if (getUtf8Length(result) <= maxLength) {
+            return result;
         }
-        String hashedActualIndexName = logicIndexName + getHashedActualIndexNameSuffix(logicIndexName, actualTableName);
-        if (getUtf8Length(hashedActualIndexName) <= maxLength) {
-            return hashedActualIndexName;
+        result = logicIndexName + getHashedActualIndexNameSuffix(logicIndexName, actualTableName);
+        if (getUtf8Length(result) <= maxLength) {
+            return result;
         }
         String truncatedSuffix = getTruncatedActualIndexNameSuffix(logicIndexName, actualTableName);
         return truncateToUtf8Bytes(logicIndexName, Math.max(0, maxLength - getUtf8Length(truncatedSuffix))) + truncatedSuffix;

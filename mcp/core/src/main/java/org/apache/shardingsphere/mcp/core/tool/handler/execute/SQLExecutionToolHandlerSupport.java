@@ -30,7 +30,7 @@ import org.apache.shardingsphere.mcp.support.database.exception.DatabaseCapabili
 import org.apache.shardingsphere.mcp.support.database.tool.request.SQLExecutionRequest;
 import org.apache.shardingsphere.mcp.support.security.MCPRuntimeProtectionPolicy;
 
-import java.util.List;
+import java.util.Collection;
 import java.util.Map;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
@@ -42,24 +42,24 @@ final class SQLExecutionToolHandlerSupport {
         return SupportedMCPStatement.QUERY == classificationResult.getStatementClass();
     }
     
-    static ClassificationResult analyze(final MCPFeatureRequestContext requestContext, final MCPToolArguments toolArguments, final String sql) {
-        String database = toolArguments.getStringArgument("database");
+    static ClassificationResult analyze(final MCPFeatureRequestContext requestContext, final MCPToolArguments toolArgs, final String sql) {
+        String database = toolArgs.getStringArgument("database");
         MCPDatabaseCapability databaseCapability = requestContext.getCapabilityFacade().provide(database).orElseThrow(DatabaseCapabilityNotFoundException::new);
         return STATEMENT_ANALYZER.analyze(sql, databaseCapability);
     }
     
-    static void checkExecutionArguments(final MCPToolArguments toolArguments, final String sourceTool) {
-        resolveMaxRows(toolArguments, sourceTool);
-        getIntegerArgument(toolArguments, sourceTool, "timeout_ms", MCPRuntimeProtectionPolicy.DEFAULT_TIMEOUT_MILLISECONDS, MCPRuntimeProtectionPolicy.DEFAULT_TIMEOUT_MILLISECONDS,
+    static void checkExecutionArguments(final MCPToolArguments toolArgs, final String sourceTool) {
+        resolveMaxRows(toolArgs, sourceTool);
+        getIntegerArgument(toolArgs, sourceTool, "timeout_ms", MCPRuntimeProtectionPolicy.DEFAULT_TIMEOUT_MILLISECONDS, MCPRuntimeProtectionPolicy.DEFAULT_TIMEOUT_MILLISECONDS,
                 MCPRuntimeProtectionPolicy.MAX_TIMEOUT_MILLISECONDS, MCPRuntimeProtectionPolicy.DEFAULT_TIMEOUT_MILLISECONDS);
     }
     
-    static SQLExecutionRequest createExecutionRequest(final String sessionId, final MCPToolArguments toolArguments, final String sql, final String sourceTool) {
-        return createExecutionRequest(sessionId, toolArguments, toolArguments.getStringArgument("schema"), sql, sourceTool);
+    static SQLExecutionRequest createExecutionRequest(final String sessionId, final MCPToolArguments toolArgs, final String sql, final String sourceTool) {
+        return createExecutionRequest(sessionId, toolArgs, toolArgs.getStringArgument("schema"), sql, sourceTool);
     }
     
-    static SQLExecutionRequest createExecutionRequest(final String sessionId, final MCPToolArguments toolArguments, final String schema, final String sql, final String sourceTool) {
-        return createExecutionRequest(sessionId, toolArguments, schema, sql, sourceTool, false);
+    static SQLExecutionRequest createExecutionRequest(final String sessionId, final MCPToolArguments toolArgs, final String schema, final String sql, final String sourceTool) {
+        return createExecutionRequest(sessionId, toolArgs, schema, sql, sourceTool, false);
     }
     
     private static SQLExecutionRequest createExecutionRequest(final String sessionId, final MCPToolArguments toolArgs, final String schema, final String sql, final String sourceTool,
@@ -69,20 +69,20 @@ final class SQLExecutionToolHandlerSupport {
                 MCPRuntimeProtectionPolicy.DEFAULT_TIMEOUT_MILLISECONDS), readOnlyExecution);
     }
     
-    static SQLExecutionRequest createReadOnlyExecutionRequest(final String sessionId, final MCPToolArguments toolArguments, final String schema, final String sql, final String sourceTool) {
-        return createExecutionRequest(sessionId, toolArguments, schema, sql, sourceTool, true);
+    static SQLExecutionRequest createReadOnlyExecutionRequest(final String sessionId, final MCPToolArguments toolArgs, final String schema, final String sql, final String sourceTool) {
+        return createExecutionRequest(sessionId, toolArgs, schema, sql, sourceTool, true);
     }
     
-    static String resolveSchema(final MCPFeatureRequestContext requestContext, final MCPToolArguments toolArguments) {
-        String result = toolArguments.getStringArgument("schema");
+    static String resolveSchema(final MCPFeatureRequestContext requestContext, final MCPToolArguments toolArgs) {
+        String result = toolArgs.getStringArgument("schema");
         if (!result.isEmpty()) {
             return result;
         }
-        String database = toolArguments.getStringArgument("database");
+        String database = toolArgs.getStringArgument("database");
         if (database.isEmpty()) {
             return "";
         }
-        List<ShardingSphereSchema> schemas = requestContext.getMetadataQueryFacade().querySchemas(database);
+        Collection<ShardingSphereSchema> schemas = requestContext.getMetadataQueryFacade().querySchemas(database);
         return 1 == schemas.size() ? schemas.iterator().next().getName() : "";
     }
     

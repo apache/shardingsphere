@@ -110,7 +110,7 @@ class OpenGaussComQueryExecutorTest {
         when(queryResponseHeader.getQueryHeaders()).thenReturn(Arrays.asList(queryHeader, compositeQueryHeader));
         when(proxyBackendHandler.execute()).thenReturn(queryResponseHeader);
         Collection<DatabasePacket> actualPackets = queryExecutor.execute();
-        List<DatabasePacket> actualPacketList = new LinkedList<>(actualPackets);
+        Collection<DatabasePacket> actualPacketList = new LinkedList<>(actualPackets);
         assertThat(actualPacketList.size(), is(1));
         PostgreSQLRowDescriptionPacket actualPacket = (PostgreSQLRowDescriptionPacket) actualPacketList.iterator().next();
         assertThat(queryExecutor.getResponseType(), is(ResponseType.QUERY));
