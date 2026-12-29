@@ -21,9 +21,14 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.exception.core.SQLExceptionTransformEngine;
+import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdSQLException;
+import org.apache.shardingsphere.database.exception.firebird.vendor.FirebirdVendorError;
 import org.apache.shardingsphere.database.protocol.firebird.packet.FirebirdPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.generic.FirebirdGenericResponsePacket;
+import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+
+import java.sql.SQLException;
 
 /**
  * Error packet factory for Firebird.
@@ -40,6 +45,9 @@ public final class FirebirdErrorPacketFactory {
      * @return created instance
      */
     public static FirebirdPacket newInstance(final Exception cause) {
-        return FirebirdGenericResponsePacket.getPacket().setErrorStatusVector(SQLExceptionTransformEngine.toSQLException(cause, DATABASE_TYPE));
+        SQLException sqlException = cause instanceof UnsupportedSQLOperationException
+                ? new FirebirdSQLException(FirebirdVendorError.FEATURE_NOT_SUPPORTED)
+                : SQLExceptionTransformEngine.toSQLException(cause, DATABASE_TYPE);
+        return FirebirdGenericResponsePacket.getPacket().setErrorStatusVector(sqlException);
     }
 }

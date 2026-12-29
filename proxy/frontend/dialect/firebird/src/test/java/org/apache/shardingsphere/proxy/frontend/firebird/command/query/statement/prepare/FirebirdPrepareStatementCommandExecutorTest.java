@@ -188,6 +188,18 @@ class FirebirdPrepareStatementCommandExecutorTest {
         assertNull(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1));
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unsupportedDCLStatements")
+    void assertExecuteWithUnsupportedDCLStatement(final String sql) {
+        when(packet.getSQL()).thenReturn(sql);
+        assertThrows(UnsupportedSQLOperationException.class, () -> new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute());
+        assertNull(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1));
+    }
+    
+    private static Stream<String> unsupportedDCLStatements() {
+        return Stream.of("CREATE ROLE R_AUDIT", "GRANT SELECT ON T_PLAIN TO R_AUDIT", "REVOKE SELECT ON T_PLAIN FROM R_AUDIT");
+    }
+    
     private FirebirdPrepareStatementReturnPacket executeAndGetReturnPacket() throws SQLException {
         return (FirebirdPrepareStatementReturnPacket) ((FirebirdGenericResponsePacket) new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute().iterator().next()).getData();
     }
