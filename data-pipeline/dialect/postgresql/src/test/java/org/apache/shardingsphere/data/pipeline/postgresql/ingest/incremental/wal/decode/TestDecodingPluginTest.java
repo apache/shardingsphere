@@ -235,6 +235,16 @@ class TestDecodingPluginTest {
     }
     
     @ParameterizedTest
+    @MethodSource("provideArrayValueWal")
+    void assertDecodeArrayValue(final String columnType, final String literal, final String expected) {
+        String wal = String.format("table public.test: INSERT: col_array[%s]:%s col_int[integer]:1", columnType, literal);
+        WriteRowEvent actual = (WriteRowEvent) new TestDecodingPlugin(null).decode(ByteBuffer.wrap(wal.getBytes(StandardCharsets.UTF_8)), logSequenceNumber);
+        assertThat(actual.getAfterRow().size(), is(2));
+        assertThat(actual.getAfterRow().get(0), is(expected));
+        assertThat(actual.getAfterRow().get(1), is(1));
+    }
+    
+    @ParameterizedTest
     @MethodSource("provideIllegalByteaWal")
     void assertDecodeByteaIllegalArgument(final String wal) {
         ByteBuffer data = ByteBuffer.wrap(wal.getBytes(StandardCharsets.UTF_8));
@@ -263,6 +273,15 @@ class TestDecodingPluginTest {
         return Stream.of(
                 Arguments.of("table public.test: INSERT: col_null[integer]:null col_int[integer]:1", 2, 1),
                 Arguments.of("table public.test: INSERT: col_null[integer]:null", 1, null),
-                Arguments.of("table public.test: INSERT: col_null[integer]:null col_int[integer]:0 col_more[integer]:null", 3, 0));
+                Arguments.of("table public.test: INSERT: col_null[integer]:null col_int[integer]:0 col_more[integer]:null", 3, 0),
+                Arguments.of("table public.test: INSERT: col_null[integer[]]:null col_int[integer]:1", 2, 1));
+    }
+    
+    private static Stream<Arguments> provideArrayValueWal() {
+        return Stream.of(
+                Arguments.of("integer[]", "'{1,2}'", "{1,2}"),
+                Arguments.of("text[]", "'{\"a b\",c''d}'", "{\"a b\",c'd}"),
+                Arguments.of("numeric[]", "'{1.5,2.5}'", "{1.5,2.5}"),
+                Arguments.of("bit[]", "'{101,010}'", "{101,010}"));
     }
 }
