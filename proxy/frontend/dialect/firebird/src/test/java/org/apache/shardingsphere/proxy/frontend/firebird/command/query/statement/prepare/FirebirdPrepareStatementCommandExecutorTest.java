@@ -513,6 +513,23 @@ class FirebirdPrepareStatementCommandExecutorTest {
     }
     
     @Test
+    void assertDescribeInsertParametersInsideExpressions() throws Exception {
+        FirebirdPrepareStatementReturnPacket actual = describeBind("INSERT INTO foo_tbl (id, content) VALUES (CAST(? AS INTEGER), ?)");
+        assertThat(actual.getDescribeBind().size(), is(2));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.LONG);
+        assertParameterType(actual.getDescribeBind().get(1), FirebirdBinaryColumnType.BLOB);
+    }
+    
+    @Test
+    void assertDescribeMultipleInsertParametersInsideOneExpression() throws Exception {
+        FirebirdPrepareStatementReturnPacket actual = describeBind("INSERT INTO foo_tbl (id, content) VALUES (? + ?, ?)");
+        assertThat(actual.getDescribeBind().size(), is(3));
+        assertParameterType(actual.getDescribeBind().get(0), FirebirdBinaryColumnType.LONG);
+        assertParameterType(actual.getDescribeBind().get(1), FirebirdBinaryColumnType.LONG);
+        assertParameterType(actual.getDescribeBind().get(2), FirebirdBinaryColumnType.BLOB);
+    }
+    
+    @Test
     void assertDescribeOctetsColumns() throws Exception {
         addOctetsTable();
         when(packet.getSQL()).thenReturn("SELECT vo, co FROM octets_tbl");
