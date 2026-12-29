@@ -87,8 +87,7 @@ public final class ShardingTableRuleStatementConverter {
     
     private static Map<String, AlgorithmConfiguration> createKeyGeneratorConfiguration(final AbstractTableRuleSegment ruleSegment) {
         Map<String, AlgorithmConfiguration> result = new HashMap<>();
-        Optional.ofNullable(ruleSegment.getKeyGenerateStrategySegment())
-                .filter(optional -> optional.getAlgorithmSegment().isPresent())
+        Optional.ofNullable(ruleSegment.getKeyGenerateStrategySegment()).filter(strategy -> strategy.getAlgorithmSegment().isPresent())
                 .ifPresent(optional -> result.put(getKeyGeneratorName(ruleSegment.getLogicTable(), optional.getKeyGenerateAlgorithmSegment().getName()),
                         createAlgorithmConfiguration(optional.getKeyGenerateAlgorithmSegment())));
         return result;
@@ -101,6 +100,10 @@ public final class ShardingTableRuleStatementConverter {
                         new ColumnKeyGenerateStrategiesRuleConfiguration(getKeyGeneratorName(ruleSegment.getLogicTable(), optional),
                                 ruleSegment.getLogicTable(), optional.getKeyGenerateColumn())));
         return result;
+    }
+    
+    private static String getKeyGenerateStrategyName(final String tableName, final String keyGenerateColumn) {
+        return String.format("%s_%s", tableName, keyGenerateColumn).toLowerCase();
     }
     
     private static Map<String, AlgorithmConfiguration> createAuditorConfiguration(final AbstractTableRuleSegment ruleSegment) {
@@ -211,10 +214,6 @@ public final class ShardingTableRuleStatementConverter {
     
     private static String getKeyGeneratorName(final String tableName, final KeyGenerateStrategySegment strategySegment) {
         return strategySegment.getKeyGeneratorName().orElseGet(() -> getKeyGeneratorName(tableName, strategySegment.getKeyGenerateAlgorithmSegment().getName()));
-    }
-    
-    private static String getKeyGenerateStrategyName(final String tableName, final String keyGenerateColumn) {
-        return String.format("%s_%s", tableName, keyGenerateColumn).toLowerCase();
     }
     
     /**

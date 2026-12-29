@@ -125,6 +125,10 @@ public final class ShardingDistSQLPlanningService {
         }
     }
     
+    private String normalizeComponentType(final String componentType) {
+        return componentType.trim().toLowerCase(Locale.ENGLISH).replace('_', '-');
+    }
+    
     private String createTableRuleBody(final ShardingWorkflowRequest request) {
         List<String> segments = new ArrayList<>();
         if (!request.getStorageUnits().isEmpty()) {
@@ -206,10 +210,6 @@ public final class ShardingDistSQLPlanningService {
     
     private String joinIdentifiers(final Collection<String> identifiers) {
         return identifiers.stream().map(this::format).reduce((left, right) -> left + ", " + right).orElse("");
-    }
-    
-    private String normalizeComponentType(final String componentType) {
-        return componentType.trim().toLowerCase(Locale.ENGLISH).replace('_', '-');
     }
     
     private String normalizeStrategyType(final ShardingWorkflowRequest request) {

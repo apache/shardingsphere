@@ -100,6 +100,20 @@ class SearchMetadataPayloadBuilderTest {
         assertFalse(((Map<?, ?>) actualNextAction.get("arguments")).containsKey("database"));
     }
     
+    private MCPFeatureRequestContext createDatabaseContext() {
+        MCPFeatureRequestContext result = mock(MCPFeatureRequestContext.class);
+        MCPMetadataQueryFacade metadataQueryFacade = mock(MCPMetadataQueryFacade.class);
+        MCPFeatureCapabilityFacade capabilityFacade = mock(MCPFeatureCapabilityFacade.class);
+        when(result.getMetadataQueryFacade()).thenReturn(metadataQueryFacade);
+        when(result.getCapabilityFacade()).thenReturn(capabilityFacade);
+        when(metadataQueryFacade.queryDatabases()).thenReturn(
+                List.of(new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
+                        new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet()))));
+        when(metadataQueryFacade.querySchema("logic_db", "public")).thenReturn(Optional.of(mock(ShardingSphereSchema.class)));
+        when(capabilityFacade.findDatabaseProfile("logic_db")).thenReturn(Optional.of(mock(RuntimeDatabaseProfile.class)));
+        return result;
+    }
+    
     @Test
     void assertBuildsAmbiguityState() {
         MetadataSearchResult searchResult = new MetadataSearchResult(List.of(
@@ -126,19 +140,5 @@ class SearchMetadataPayloadBuilderTest {
                 .database(database).schema(schema).objectType("table").table(name).view("").name(name)
                 .resource(Map.of()).parentResource(Map.of()).nextResources(List.of()).derivationStatus("complete").derivationReason("")
                 .matchKind("exact").matchedFields(matchedFields).matchedValue(name).build();
-    }
-    
-    private MCPFeatureRequestContext createDatabaseContext() {
-        MCPFeatureRequestContext result = mock(MCPFeatureRequestContext.class);
-        MCPMetadataQueryFacade metadataQueryFacade = mock(MCPMetadataQueryFacade.class);
-        MCPFeatureCapabilityFacade capabilityFacade = mock(MCPFeatureCapabilityFacade.class);
-        when(result.getMetadataQueryFacade()).thenReturn(metadataQueryFacade);
-        when(result.getCapabilityFacade()).thenReturn(capabilityFacade);
-        when(metadataQueryFacade.queryDatabases()).thenReturn(
-                List.of(new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
-                        new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet()))));
-        when(metadataQueryFacade.querySchema("logic_db", "public")).thenReturn(Optional.of(mock(ShardingSphereSchema.class)));
-        when(capabilityFacade.findDatabaseProfile("logic_db")).thenReturn(Optional.of(mock(RuntimeDatabaseProfile.class)));
-        return result;
     }
 }

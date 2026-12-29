@@ -143,7 +143,7 @@ public final class PipelineContainerComposer implements AutoCloseable {
         try (Connection connection = DriverManager.getConnection(jdbcUrl, ProxyContainerConstants.USER, ProxyContainerConstants.PASSWORD)) {
             cleanUpPipelineJobs(connection);
             cleanUpProxyDatabase(connection);
-            // Compatible with "drop database if exists sharding_db;" failed for now
+            // TODO Remove the second cleanup once DROP DATABASE IF EXISTS succeeds on the first attempt.
             cleanUpProxyDatabase(connection);
             createProxyDatabase(connection);
         }
@@ -176,17 +176,6 @@ public final class PipelineContainerComposer implements AutoCloseable {
         }
     }
     
-    private String getOperationType(final PipelineJobType<?> jobType, final String status) {
-        if (isSupportCommitRollback(jobType)) {
-            return JobStatus.FINISHED.name().equals(status) ? "COMMIT" : "ROLLBACK";
-        }
-        return "DROP";
-    }
-    
-    private boolean isSupportCommitRollback(final PipelineJobType<?> jobType) {
-        return !(jobType instanceof CDCJobType);
-    }
-    
     private List<Map<String, Object>> queryJobs(final Connection connection, final String jobTypeName) {
         String sql = String.format("SHOW %s LIST", jobTypeName);
         try (Statement statement = connection.createStatement()) {
@@ -196,6 +185,17 @@ public final class PipelineContainerComposer implements AutoCloseable {
             log.warn("{} execute failed, message {}", sql, ex.getMessage());
             return Collections.emptyList();
         }
+    }
+    
+    private String getOperationType(final PipelineJobType<?> jobType, final String status) {
+        if (isSupportCommitRollback(jobType)) {
+            return JobStatus.FINISHED.name().equals(status) ? "COMMIT" : "ROLLBACK";
+        }
+        return "DROP";
+    }
+    
+    private boolean isSupportCommitRollback(final PipelineJobType<?> jobType) {
+        return !(jobType instanceof CDCJobType);
     }
     
     private void cleanUpProxyDatabase(final Connection connection) {
@@ -239,7 +239,6 @@ public final class PipelineContainerComposer implements AutoCloseable {
         if (seconds <= 0) {
             return;
         }
-        // Awaitility: WaitConstraint defaultWaitConstraint = AtMostWaitConstraint.TEN_SECONDS
         Awaitility.waitAtMost(seconds + 1, TimeUnit.SECONDS).pollDelay(seconds, TimeUnit.SECONDS).until(() -> true);
     }
     

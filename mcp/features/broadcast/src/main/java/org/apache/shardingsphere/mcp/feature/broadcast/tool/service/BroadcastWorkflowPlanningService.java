@@ -138,21 +138,21 @@ public final class BroadcastWorkflowPlanningService {
         return result;
     }
     
-    private boolean ensureCreateState(final String tableName, final boolean ruleExists, final WorkflowContextSnapshot snapshot) {
-        if (!ruleExists) {
-            return true;
-        }
-        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.RULE_STATE_MISMATCH, "error", WorkflowLifecycle.STEP_DISCOVERING,
-                String.format("Broadcast rule already contains table `%s`.", tableName), "Remove existing table from the create request or choose drop.", false, Map.of("table", tableName)));
-        return false;
-    }
-    
     private boolean ensureDropState(final String tableName, final boolean ruleExists, final WorkflowContextSnapshot snapshot) {
         if (ruleExists) {
             return true;
         }
         snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.DROP_TARGET_RULE_NOT_FOUND, "error", WorkflowLifecycle.STEP_DISCOVERING,
                 String.format("Broadcast rule does not contain table `%s`.", tableName), "Confirm target table or skip the drop request.", false, Map.of("table", tableName)));
+        return false;
+    }
+    
+    private boolean ensureCreateState(final String tableName, final boolean ruleExists, final WorkflowContextSnapshot snapshot) {
+        if (!ruleExists) {
+            return true;
+        }
+        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.RULE_STATE_MISMATCH, "error", WorkflowLifecycle.STEP_DISCOVERING,
+                String.format("Broadcast rule already contains table `%s`.", tableName), "Remove existing table from the create request or choose drop.", false, Map.of("table", tableName)));
         return false;
     }
 }

@@ -315,6 +315,16 @@ class ShardingRuleConfigurationTest {
                         new SequenceKeyGenerateStrategiesRuleConfiguration("foo_key_generator", ""))));
     }
     
+    private static ShardingAutoTableRuleConfiguration createValidAutoTableRuleConfiguration() {
+        return createAutoTableRuleConfiguration("foo_auto_tbl", new HintShardingStrategyConfiguration("foo_hint"));
+    }
+    
+    private static ShardingAutoTableRuleConfiguration createAutoTableRuleConfiguration(final String logicTable, final ShardingStrategyConfiguration strategyConfig) {
+        ShardingAutoTableRuleConfiguration result = new ShardingAutoTableRuleConfiguration(logicTable, null);
+        result.setShardingStrategy(strategyConfig);
+        return result;
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("algorithmTypeArguments")
     void assertValidateAlgorithmType(final String name, final ShardingRuleConfiguration ruleConfig, final String expectedMessage) {
@@ -389,16 +399,6 @@ class ShardingRuleConfigurationTest {
                 Arguments.of("Unconfigured key generate strategies key generator", unconfiguredKeyGenerateStrategiesKeyGenerator,
                         "Property `keyGenerateStrategies` references an unconfigured key generator."),
                 Arguments.of("Unsupported key generate strategies type", unsupportedKeyGenerateStrategies, "Property `keyGenerateStrategies` must use column or sequence key generation."));
-    }
-    
-    private static ShardingAutoTableRuleConfiguration createValidAutoTableRuleConfiguration() {
-        return createAutoTableRuleConfiguration("foo_auto_tbl", new HintShardingStrategyConfiguration("foo_hint"));
-    }
-    
-    private static ShardingAutoTableRuleConfiguration createAutoTableRuleConfiguration(final String logicTable, final ShardingStrategyConfiguration strategyConfig) {
-        ShardingAutoTableRuleConfiguration result = new ShardingAutoTableRuleConfiguration(logicTable, null);
-        result.setShardingStrategy(strategyConfig);
-        return result;
     }
     
     private static ShardingTableRuleConfiguration createTableRuleConfiguration(final StandardShardingStrategyConfiguration strategyConfig) {

@@ -52,13 +52,13 @@ public final class MySQLXAConnectionWrapper implements XAConnectionWrapper {
     }
     
     private void loadReflection() {
-        jdbcConnectionClass = getJDBCConnectionClass();
+        jdbcConnectionClass = getJdbcConnectionClass();
         xaConnectionCreatorMethod = getXAConnectionCreatorMethod();
     }
     
     @SuppressWarnings("unchecked")
-    @SneakyThrows(ReflectiveOperationException.class)
-    private Class<Connection> getJDBCConnectionClass() {
+    @SneakyThrows(ClassNotFoundException.class)
+    private Class<Connection> getJdbcConnectionClass() {
         try {
             return (Class<Connection>) Class.forName("com.mysql.jdbc.Connection");
         } catch (final ClassNotFoundException ignored) {
@@ -66,7 +66,7 @@ public final class MySQLXAConnectionWrapper implements XAConnectionWrapper {
         }
     }
     
-    @SneakyThrows(ReflectiveOperationException.class)
+    @SneakyThrows(NoSuchMethodException.class)
     private Method getXAConnectionCreatorMethod() {
         Method result = getXADataSourceClass().getDeclaredMethod("wrapConnection", Connection.class);
         result.setAccessible(true);
@@ -74,7 +74,7 @@ public final class MySQLXAConnectionWrapper implements XAConnectionWrapper {
     }
     
     @SuppressWarnings("unchecked")
-    @SneakyThrows(ReflectiveOperationException.class)
+    @SneakyThrows(ClassNotFoundException.class)
     private Class<XADataSource> getXADataSourceClass() {
         try {
             return (Class<XADataSource>) Class.forName("com.mysql.jdbc.jdbc2.optional.MysqlXADataSource");

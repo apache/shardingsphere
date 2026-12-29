@@ -112,18 +112,6 @@ public final class SQLFederationEngine implements AutoCloseable {
         return sqlFederationRule.isSqlFederationEnabled();
     }
     
-    @SuppressWarnings("rawtypes")
-    private Map<ShardingSphereRule, SQLFederationDecider> getDeciders() {
-        if (null == deciders) {
-            synchronized (this) {
-                if (null == deciders) {
-                    deciders = OrderedSPILoader.getServices(SQLFederationDecider.class, metaData.getDatabase(currentDatabaseName).getRuleMetaData().getRules());
-                }
-            }
-        }
-        return deciders;
-    }
-    
     /**
      * Decide use SQL federation or not.
      *
@@ -164,6 +152,18 @@ public final class SQLFederationEngine implements AutoCloseable {
     
     private boolean isSupportedSQLStatement(final SQLStatement sqlStatement) {
         return sqlFederationRule.getProvider().isSupportedSQLStatement(sqlStatement);
+    }
+    
+    @SuppressWarnings("rawtypes")
+    private Map<ShardingSphereRule, SQLFederationDecider> getDeciders() {
+        if (null == deciders) {
+            synchronized (this) {
+                if (null == deciders) {
+                    deciders = OrderedSPILoader.getServices(SQLFederationDecider.class, metaData.getDatabase(currentDatabaseName).getRuleMetaData().getRules());
+                }
+            }
+        }
+        return deciders;
     }
     
     /**

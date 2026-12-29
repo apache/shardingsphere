@@ -148,6 +148,36 @@ public final class ColumnExtractor {
         }
     }
     
+    private static void extractColumnsInBinaryOperationExpression(final BinaryOperationExpression expression, final Collection<ColumnSegment> columns) {
+        if (expression.getLeft() instanceof ColumnSegment) {
+            columns.add((ColumnSegment) expression.getLeft());
+        }
+        if (expression.getRight() instanceof ColumnSegment) {
+            columns.add((ColumnSegment) expression.getRight());
+        }
+        if (expression.getLeft() instanceof OuterJoinExpression) {
+            columns.add(((OuterJoinExpression) expression.getLeft()).getColumnName());
+        }
+        if (expression.getRight() instanceof OuterJoinExpression) {
+            columns.add(((OuterJoinExpression) expression.getRight()).getColumnName());
+        }
+        extract(expression.getLeft(), columns);
+        extract(expression.getRight(), columns);
+    }
+    
+    private static void extractColumnsInInExpression(final InExpression expression, final Collection<ColumnSegment> columns) {
+        if (expression.getLeft() instanceof ColumnSegment) {
+            columns.add((ColumnSegment) expression.getLeft());
+        }
+        if (expression.getLeft() instanceof RowExpression) {
+            extractColumnsInRowExpression((RowExpression) expression.getLeft(), columns);
+        }
+        if (expression.getLeft() instanceof FunctionSegment) {
+            extractColumnsInFunctionSegment((FunctionSegment) expression.getLeft(), columns);
+        }
+        extract(expression.getRight(), columns);
+    }
+    
     /**
      * Extract returned columns from expression segment.
      *
@@ -179,6 +209,16 @@ public final class ColumnExtractor {
         }
     }
     
+    private static Collection<ColumnSegment> extractIncludeColumnSegment(final ExpressionSegment expression) {
+        Collection<ColumnSegment> result = new LinkedList<>();
+        if (expression instanceof ColumnSegment) {
+            result.add((ColumnSegment) expression);
+        } else {
+            extract(expression, result);
+        }
+        return result;
+    }
+    
     private static void extractColumnsInCaseWhenExpression(final CaseWhenExpression expression, final Collection<ColumnSegment> columns) {
         if (null != expression.getCaseExpr()) {
             extract(expression.getCaseExpr(), columns);
@@ -196,46 +236,6 @@ public final class ColumnExtractor {
         if (null != expression.getElseExpr()) {
             extract(expression.getElseExpr(), columns);
         }
-    }
-    
-    private static Collection<ColumnSegment> extractIncludeColumnSegment(final ExpressionSegment expression) {
-        Collection<ColumnSegment> result = new LinkedList<>();
-        if (expression instanceof ColumnSegment) {
-            result.add((ColumnSegment) expression);
-        } else {
-            extract(expression, result);
-        }
-        return result;
-    }
-    
-    private static void extractColumnsInInExpression(final InExpression expression, final Collection<ColumnSegment> columns) {
-        if (expression.getLeft() instanceof ColumnSegment) {
-            columns.add((ColumnSegment) expression.getLeft());
-        }
-        if (expression.getLeft() instanceof RowExpression) {
-            extractColumnsInRowExpression((RowExpression) expression.getLeft(), columns);
-        }
-        if (expression.getLeft() instanceof FunctionSegment) {
-            extractColumnsInFunctionSegment((FunctionSegment) expression.getLeft(), columns);
-        }
-        extract(expression.getRight(), columns);
-    }
-    
-    private static void extractColumnsInBinaryOperationExpression(final BinaryOperationExpression expression, final Collection<ColumnSegment> columns) {
-        if (expression.getLeft() instanceof ColumnSegment) {
-            columns.add((ColumnSegment) expression.getLeft());
-        }
-        if (expression.getRight() instanceof ColumnSegment) {
-            columns.add((ColumnSegment) expression.getRight());
-        }
-        if (expression.getLeft() instanceof OuterJoinExpression) {
-            columns.add(((OuterJoinExpression) expression.getLeft()).getColumnName());
-        }
-        if (expression.getRight() instanceof OuterJoinExpression) {
-            columns.add(((OuterJoinExpression) expression.getRight()).getColumnName());
-        }
-        extract(expression.getLeft(), columns);
-        extract(expression.getRight(), columns);
     }
     
     private static void extractColumnsInBetweenExpression(final BetweenExpression expression, final Collection<ColumnSegment> columns) {
@@ -380,6 +380,28 @@ public final class ColumnExtractor {
         statement.getCombine().ifPresent(optional -> extractFromSelectStatement(columnSegments, optional.getRight().getSelect(), containsSubQuery));
     }
     
+    private static void extractFromTable(final Collection<ColumnSegment> columnSegments, final TableSegment tableSegment, final boolean containsSubQuery) {
+        if (tableSegment instanceof SimpleTableSegment) {
+            ((SimpleTableSegment) tableSegment).getTableSampleExpression().ifPresent(optional -> columnSegments.addAll(ExpressionExtractor.extractColumns(optional, containsSubQuery)));
+        }
+        if (tableSegment instanceof CollectionTableSegment) {
+            columnSegments.addAll(ExpressionExtractor.extractColumns(((CollectionTableSegment) tableSegment).getExpressionSegment(), containsSubQuery));
+        }
+        if (tableSegment instanceof JoinTableSegment) {
+            extractFromTable(columnSegments, ((JoinTableSegment) tableSegment).getLeft(), containsSubQuery);
+            extractFromTable(columnSegments, ((JoinTableSegment) tableSegment).getRight(), containsSubQuery);
+            columnSegments.addAll(ExpressionExtractor.extractColumns(((JoinTableSegment) tableSegment).getCondition(), containsSubQuery));
+            columnSegments.addAll(((JoinTableSegment) tableSegment).getUsing());
+            columnSegments.addAll(((JoinTableSegment) tableSegment).getDerivedUsing());
+        }
+        if (tableSegment instanceof SubqueryTableSegment && containsSubQuery) {
+            extractFromSelectStatement(columnSegments, ((SubqueryTableSegment) tableSegment).getSubquery().getSelect(), true);
+        }
+        if (tableSegment instanceof CommonTableExpressionSegment && containsSubQuery) {
+            extractFromSelectStatement(columnSegments, ((CommonTableExpressionSegment) tableSegment).getSubquery().getSelect(), true);
+        }
+    }
+    
     /**
      * Extract column segments.
      *
@@ -419,28 +441,6 @@ public final class ColumnExtractor {
     private static void extractFromAggregation(final Collection<ColumnSegment> columnSegments, final AggregationProjectionSegment projection, final boolean containsSubQuery) {
         for (ExpressionSegment each : projection.getParameters()) {
             columnSegments.addAll(ExpressionExtractor.extractColumns(each, containsSubQuery));
-        }
-    }
-    
-    private static void extractFromTable(final Collection<ColumnSegment> columnSegments, final TableSegment tableSegment, final boolean containsSubQuery) {
-        if (tableSegment instanceof SimpleTableSegment) {
-            ((SimpleTableSegment) tableSegment).getTableSampleExpression().ifPresent(optional -> columnSegments.addAll(ExpressionExtractor.extractColumns(optional, containsSubQuery)));
-        }
-        if (tableSegment instanceof CollectionTableSegment) {
-            columnSegments.addAll(ExpressionExtractor.extractColumns(((CollectionTableSegment) tableSegment).getExpressionSegment(), containsSubQuery));
-        }
-        if (tableSegment instanceof JoinTableSegment) {
-            extractFromTable(columnSegments, ((JoinTableSegment) tableSegment).getLeft(), containsSubQuery);
-            extractFromTable(columnSegments, ((JoinTableSegment) tableSegment).getRight(), containsSubQuery);
-            columnSegments.addAll(ExpressionExtractor.extractColumns(((JoinTableSegment) tableSegment).getCondition(), containsSubQuery));
-            columnSegments.addAll(((JoinTableSegment) tableSegment).getUsing());
-            columnSegments.addAll(((JoinTableSegment) tableSegment).getDerivedUsing());
-        }
-        if (tableSegment instanceof SubqueryTableSegment && containsSubQuery) {
-            extractFromSelectStatement(columnSegments, ((SubqueryTableSegment) tableSegment).getSubquery().getSelect(), true);
-        }
-        if (tableSegment instanceof CommonTableExpressionSegment && containsSubQuery) {
-            extractFromSelectStatement(columnSegments, ((CommonTableExpressionSegment) tableSegment).getSubquery().getSelect(), true);
         }
     }
     

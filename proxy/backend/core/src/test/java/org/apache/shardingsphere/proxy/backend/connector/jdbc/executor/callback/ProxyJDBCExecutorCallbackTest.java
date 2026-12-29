@@ -433,7 +433,6 @@ class ProxyJDBCExecutorCallbackTest {
         setContextManager(mock(ContextManager.class));
         Statement statement = mock(Statement.class);
         when(statement.getUpdateCount()).thenReturn(1);
-        
         ResultSet resultSet = mock(ResultSet.class);
         ResultSetMetaData metaData = mock(ResultSetMetaData.class);
         when(statement.getGeneratedKeys()).thenReturn(resultSet);
@@ -441,7 +440,6 @@ class ProxyJDBCExecutorCallbackTest {
         when(resultSet.getMetaData()).thenReturn(metaData);
         when(metaData.getColumnType(1)).thenReturn(Types.INTEGER);
         when(resultSet.getLong(1)).thenReturn(99L);
-        
         ProxyJDBCExecutorCallback callback = mockCallback(databaseType, ignored -> Optional.empty(), true, false, false);
         callback.executeSQL("insert_sql", statement, ConnectionMode.MEMORY_STRICTLY, databaseType);
         verify(statement).getGeneratedKeys();

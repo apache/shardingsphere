@@ -47,11 +47,11 @@ class AlgorithmChangedProcessorTest {
     
     @Test
     void assertSwapRuleItemConfiguration() {
-        AlgorithmConfiguration actual = processor.swapRuleItemConfiguration(null, createYAMLContent());
+        AlgorithmConfiguration actual = processor.swapRuleItemConfiguration(null, createYamlContent());
         assertThat(actual, deepEqual(new AlgorithmConfiguration("foo_algo", new Properties())));
     }
     
-    private String createYAMLContent() {
+    private String createYamlContent() {
         YamlAlgorithmConfiguration yamlConfig = new YamlAlgorithmConfiguration();
         yamlConfig.setType("foo_algo");
         return YamlEngine.marshal(yamlConfig);

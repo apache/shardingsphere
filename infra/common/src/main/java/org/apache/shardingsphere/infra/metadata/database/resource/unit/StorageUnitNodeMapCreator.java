@@ -61,7 +61,7 @@ public final class StorageUnitNodeMapCreator {
             return isInstanceConnectionEnabled && isInstanceConnectionAvailable
                     ? new StorageNode(connectionProps.getHostname(), connectionProps.getPort(), username)
                     : new StorageNode(storageUnitName);
-        } catch (final UnrecognizedDatabaseURLException ex) {
+        } catch (final UnrecognizedDatabaseURLException ignored) {
             return new StorageNode(storageUnitName);
         }
     }

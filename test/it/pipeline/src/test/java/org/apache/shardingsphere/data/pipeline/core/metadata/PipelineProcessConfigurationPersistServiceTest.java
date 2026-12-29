@@ -59,14 +59,8 @@ class PipelineProcessConfigurationPersistServiceTest {
         assertThat(Optional.ofNullable(actual.getStreamChannel()).map(YamlEngine::marshal), is(Optional.ofNullable(expected.getStreamChannel()).map(YamlEngine::marshal)));
     }
     
-    private static Stream<Arguments> persistAndLoadArguments() {
-        Collection<String> types = Arrays.asList("READ", "WRITE", "STREAM_CHANNEL", "READ-WRITE", "READ-STREAM_CHANNEL", "WRITE-STREAM_CHANNEL", "READ-WRITE-STREAM_CHANNEL");
-        return Stream.of("MIGRATION", "STREAMING").flatMap(jobType -> types.stream().map(type -> Arguments.of(jobType, type)));
-    }
-    
     private YamlPipelineProcessConfiguration createYamlPipelineProcessConfiguration(final String types) {
         YamlPipelineProcessConfiguration result = new YamlPipelineProcessConfiguration();
-        // Ref AlterTransmissionRuleExecutor
         result.setRead(null);
         result.setWrite(null);
         result.setStreamChannel(null);
@@ -100,6 +94,11 @@ class PipelineProcessConfigurationPersistServiceTest {
         rateLimiter.setProps(props);
         props.setProperty("qps", "500");
         return result;
+    }
+    
+    private static Stream<Arguments> persistAndLoadArguments() {
+        Collection<String> types = Arrays.asList("READ", "WRITE", "STREAM_CHANNEL", "READ-WRITE", "READ-STREAM_CHANNEL", "WRITE-STREAM_CHANNEL", "READ-WRITE-STREAM_CHANNEL");
+        return Stream.of("MIGRATION", "STREAMING").flatMap(jobType -> types.stream().map(type -> Arguments.of(jobType, type)));
     }
     
     private YamlPipelineWriteConfiguration createYamlPipelineWriteConfiguration() {

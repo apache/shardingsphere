@@ -62,14 +62,16 @@ public final class RootSQLNodeConverterTestCases {
         }
     }
     
-    private static Collection<String> getDatabaseTypes(final SQLNodeConverterTestCase each) {
-        return Strings.isNullOrEmpty(each.getDatabaseTypes()) ? Arrays.asList("MySQL", "PostgreSQL", "openGauss", "Oracle", "SQLServer")
-                : Splitter.on(",").trimResults().splitToList(each.getDatabaseTypes());
+    private static Collection<String> getDatabaseTypes(final SQLNodeConverterTestCase testCase) {
+        return Strings.isNullOrEmpty(testCase.getDatabaseTypes())
+                ? Arrays.asList("MySQL", "PostgreSQL", "openGauss", "Oracle", "SQLServer")
+                : Splitter.on(",").trimResults().splitToList(testCase.getDatabaseTypes());
     }
     
-    private static Collection<String> getSQLCaseTypes(final SQLNodeConverterTestCase each) {
-        return Strings.isNullOrEmpty(each.getSqlCaseTypes()) ? Arrays.stream(SQLCaseType.values()).map(Enum::name).collect(Collectors.toList())
-                : Splitter.on(",").trimResults().splitToList(each.getSqlCaseTypes());
+    private static Collection<String> getSQLCaseTypes(final SQLNodeConverterTestCase testCase) {
+        return Strings.isNullOrEmpty(testCase.getSqlCaseTypes())
+                ? Arrays.stream(SQLCaseType.values()).map(Enum::name).collect(Collectors.toList())
+                : Splitter.on(",").trimResults().splitToList(testCase.getSqlCaseTypes());
     }
     
     private void addTestCasesByDatabaseType(final SQLNodeConverterTestCase testCase, final String sqlCaseType, final Collection<String> databaseTypes,

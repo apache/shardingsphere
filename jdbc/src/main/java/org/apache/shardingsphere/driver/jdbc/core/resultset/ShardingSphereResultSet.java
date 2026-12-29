@@ -462,6 +462,10 @@ public final class ShardingSphereResultSet extends AbstractResultSetAdapter {
         return result;
     }
     
+    private Object convertValue(final Object value, final Class<?> type) throws SQLFeatureNotSupportedException {
+        return null == dialectResultSetValueConverter ? ResultSetUtils.convertValue(value, type) : dialectResultSetValueConverter.convertValue(value, type);
+    }
+    
     private DatabaseType getProtocolType(final Statement statement) {
         if (statement instanceof ShardingSpherePreparedStatement) {
             return ((ShardingSpherePreparedStatement) statement).getUsedDatabase().getProtocolType();
@@ -475,9 +479,5 @@ public final class ShardingSphereResultSet extends AbstractResultSetAdapter {
     
     private DialectResultSetValueConverter getDialectResultSetValueConverter(final DatabaseType protocolType) {
         return null == protocolType ? null : TypedSPILoader.findService(DialectResultSetValueConverter.class, protocolType.getType()).orElse(null);
-    }
-    
-    private Object convertValue(final Object value, final Class<?> type) throws SQLFeatureNotSupportedException {
-        return null == dialectResultSetValueConverter ? ResultSetUtils.convertValue(value, type) : dialectResultSetValueConverter.convertValue(value, type);
     }
 }

@@ -70,7 +70,7 @@ public final class LogCaptureExtension implements BeforeEachCallback, AfterEachC
     
     @Override
     public boolean supportsParameter(final ParameterContext parameterContext, final ExtensionContext extensionContext) {
-        return parameterContext.getParameter().getType() == LogCaptureAssertion.class;
+        return LogCaptureAssertion.class == parameterContext.getParameter().getType();
     }
     
     @Override

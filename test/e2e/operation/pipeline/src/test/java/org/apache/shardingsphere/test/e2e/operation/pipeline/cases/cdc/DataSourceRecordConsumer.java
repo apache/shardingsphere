@@ -205,7 +205,6 @@ public final class DataSourceRecordConsumer implements Consumer<List<Record>> {
         return switch (columnMetaData.getDataType()) {
             case Types.TIME -> {
                 if ("TIME".equalsIgnoreCase(columnMetaData.getDataTypeName())) {
-                    // Time.valueOf() will lose nanos
                     yield LocalTime.ofNanoOfDay((Long) result);
                 }
                 yield result;

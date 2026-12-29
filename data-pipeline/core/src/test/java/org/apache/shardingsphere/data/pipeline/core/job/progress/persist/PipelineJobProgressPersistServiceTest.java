@@ -30,23 +30,31 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.test.infra.framework.extension.log.LogCaptureAssertion;
 import org.apache.shardingsphere.test.infra.framework.extension.log.LogCaptureExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.log.LogCaptureSettings;
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
+import org.mockito.ScopedMock;
 import org.mockito.internal.configuration.plugins.Plugins;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
@@ -60,7 +68,6 @@ import static org.mockito.Mockito.when;
 @LogCaptureSettings(suppressOutput = true)
 class PipelineJobProgressPersistServiceTest {
     
-    @SuppressWarnings("unchecked")
     @AfterEach
     void tearDown() {
         getJobProgressPersistMap().clear();
@@ -118,6 +125,37 @@ class PipelineJobProgressPersistServiceTest {
         } finally {
             PipelineJobProgressPersistService.remove(jobId);
             PipelineJobRegistry.stop(jobId);
+        }
+    }
+    
+    @Test
+    void assertNotifyPersistWhenScheduledItemContextPresent() throws Exception {
+        String jobId = "jTS02_scheduler";
+        int shardingItem = 2;
+        PipelineJobItemContext jobItemContext = mock(PipelineJobItemContext.class);
+        PipelineJobType<?> jobType = mock(PipelineJobType.class, RETURNS_DEEP_STUBS);
+        when(jobType.getType()).thenReturn("TS");
+        Field field = PipelineJobProgressPersistService.class.getDeclaredField("JOB_PERSIST_EXECUTOR");
+        ExecutorService executor = (ExecutorService) Plugins.getMemberAccessor().get(field, PipelineJobProgressPersistService.class);
+        AtomicReference<PipelineJobItemManager<?>> itemManager = new AtomicReference<>();
+        Collection<ScopedMock> mocks = new ArrayList<>(3);
+        try (AutoCloseable ignored = () -> executor.submit(() -> mocks.forEach(ScopedMock::close)).get(5L, TimeUnit.SECONDS)) {
+            executor.submit(() -> {
+                MockedStatic<PipelineJobRegistry> registry = mockStatic(PipelineJobRegistry.class);
+                mocks.add(registry);
+                registry.when(() -> PipelineJobRegistry.getItemContext(jobId, shardingItem)).thenReturn(Optional.of(jobItemContext));
+                MockedStatic<TypedSPILoader> loader = mockStatic(TypedSPILoader.class);
+                mocks.add(loader);
+                loader.when(() -> TypedSPILoader.getService(PipelineJobType.class, "TS")).thenReturn(jobType);
+                mocks.add(mockConstruction(PipelineJobItemManager.class, (mock, context) -> itemManager.set(mock)));
+            }).get(5L, TimeUnit.SECONDS);
+            PipelineJobProgressPersistService.add(jobId, shardingItem);
+            PipelineJobProgressPersistContext persistContext = getJobProgressPersistMap().get(jobId).get(shardingItem);
+            PipelineJobProgressPersistService.notifyPersist(jobId, shardingItem);
+            Awaitility.await().atMost(5L, TimeUnit.SECONDS).untilAsserted(() -> assertThat(persistContext.getUnhandledEventCount().get(), is(0L)));
+            verify(itemManager.get()).updateProgress(jobItemContext);
+        } finally {
+            PipelineJobProgressPersistService.remove(jobId);
         }
     }
     

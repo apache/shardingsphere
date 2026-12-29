@@ -219,6 +219,15 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
         }
     }
     
+    private TableInventoryCalculateParameter buildPointRangeQueryCalculateParameter(final TableInventoryCalculateParameter param, final Object uniqueKeyValue) {
+        TableInventoryCalculateParameter result = new TableInventoryCalculateParameter(param.getDataSource(), param.getTable(), param.getColumnNames(),
+                Collections.singletonList(param.getFirstUniqueKey()), QueryType.POINT_QUERY, param.getQueryCondition());
+        result.setUniqueKeysValues(Collections.singletonList(uniqueKeyValue));
+        result.setShardingColumnsNames(param.getShardingColumnsNames());
+        result.setShardingColumnsValues(param.getShardingColumnsValues());
+        return result;
+    }
+    
     private List<C> queryFromBuffer(final Deque<C> recordDeque) {
         List<C> result = new LinkedList<>();
         while (true) {
@@ -329,15 +338,6 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
         } else {
             preparedStatement.setObject(parameterIndex, value);
         }
-    }
-    
-    private TableInventoryCalculateParameter buildPointRangeQueryCalculateParameter(final TableInventoryCalculateParameter param, final Object uniqueKeyValue) {
-        TableInventoryCalculateParameter result = new TableInventoryCalculateParameter(param.getDataSource(), param.getTable(), param.getColumnNames(),
-                Collections.singletonList(param.getFirstUniqueKey()), QueryType.POINT_QUERY, param.getQueryCondition());
-        result.setUniqueKeysValues(Collections.singletonList(uniqueKeyValue));
-        result.setShardingColumnsNames(param.getShardingColumnsNames());
-        result.setShardingColumnsValues(param.getShardingColumnsValues());
-        return result;
     }
     
     protected abstract C readRecord(ResultSet resultSet, ResultSetMetaData resultSetMetaData, InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException;

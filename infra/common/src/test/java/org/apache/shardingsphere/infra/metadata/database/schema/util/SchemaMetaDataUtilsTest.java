@@ -264,6 +264,17 @@ class SchemaMetaDataUtilsTest {
                         Collections.emptyList(), Collections.emptyList(), Collections.emptyList()));
     }
     
+    private static Map<String, StorageUnit> mockStorageUnits(final String... dataSourceNames) {
+        return Arrays.stream(dataSourceNames).collect(Collectors.toMap(each -> each, each -> mockStorageUnit(FIXTURE_DATABASE_TYPE, mock(DataSource.class))));
+    }
+    
+    private static StorageUnit mockStorageUnit(final DatabaseType storageType, final DataSource dataSource) {
+        StorageUnit result = mock(StorageUnit.class);
+        when(result.getStorageType()).thenReturn(storageType);
+        when(result.getDataSource()).thenReturn(dataSource);
+        return result;
+    }
+    
     private static ConfigurationProperties createProperties(final Boolean checkMetaDataEnabled, final Integer loadTableMetadataBatchSize) {
         return new ConfigurationProperties(PropertiesBuilder.build(
                 new Property(ConfigurationPropertyKey.CHECK_TABLE_METADATA_ENABLED.getKey(), null == checkMetaDataEnabled ? null : checkMetaDataEnabled.toString()),
@@ -274,17 +285,6 @@ class SchemaMetaDataUtilsTest {
         return new ConfigurationProperties(PropertiesBuilder.build(
                 new Property(ConfigurationPropertyKey.CHECK_TABLE_METADATA_ENABLED.getKey(), Boolean.toString(checkMetaDataEnabled)),
                 new Property(TemporaryConfigurationPropertyKey.METADATA_IDENTIFIER_CASE_SENSITIVITY.getKey(), MetadataIdentifierCaseSensitivity.INSENSITIVE.name())));
-    }
-    
-    private static Map<String, StorageUnit> mockStorageUnits(final String... dataSourceNames) {
-        return Arrays.stream(dataSourceNames).collect(Collectors.toMap(each -> each, each -> mockStorageUnit(FIXTURE_DATABASE_TYPE, mock(DataSource.class))));
-    }
-    
-    private static StorageUnit mockStorageUnit(final DatabaseType storageType, final DataSource dataSource) {
-        StorageUnit result = mock(StorageUnit.class);
-        when(result.getStorageType()).thenReturn(storageType);
-        when(result.getDataSource()).thenReturn(dataSource);
-        return result;
     }
     
     private static DataSource mockMySQLDataSource(final int lowerCaseTableNames) throws SQLException {

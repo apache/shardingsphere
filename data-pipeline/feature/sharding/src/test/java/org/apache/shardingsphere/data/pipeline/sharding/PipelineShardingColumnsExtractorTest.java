@@ -67,11 +67,19 @@ class PipelineShardingColumnsExtractorTest {
         assertTrue(actual.get(new ShardingSphereIdentifier("t_auto")).isEmpty());
     }
     
+    private StandardShardingStrategyConfiguration createStandardShardingStrategyConfiguration(final String column) {
+        return new StandardShardingStrategyConfiguration(column, "foo_algorithm");
+    }
+    
     private ShardingTableRuleConfiguration getExplicitTableRuleConfiguration() {
         ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration("t_explicit", "ds_0.t_explicit");
         result.setDatabaseShardingStrategy(createComplexShardingStrategyConfiguration("user_id,order_id"));
         result.setTableShardingStrategy(createComplexShardingStrategyConfiguration("item_id"));
         return result;
+    }
+    
+    private ComplexShardingStrategyConfiguration createComplexShardingStrategyConfiguration(final String columns) {
+        return new ComplexShardingStrategyConfiguration(columns, "foo_algorithm");
     }
     
     private ShardingTableRuleConfiguration getTableRuleConfiguration(final String tableName) {
@@ -80,13 +88,5 @@ class PipelineShardingColumnsExtractorTest {
     
     private ShardingAutoTableRuleConfiguration getShardingAutoTableRuleConfiguration(final String tableName) {
         return new ShardingAutoTableRuleConfiguration(tableName, "ds_0");
-    }
-    
-    private StandardShardingStrategyConfiguration createStandardShardingStrategyConfiguration(final String column) {
-        return new StandardShardingStrategyConfiguration(column, "foo_algorithm");
-    }
-    
-    private ComplexShardingStrategyConfiguration createComplexShardingStrategyConfiguration(final String columns) {
-        return new ComplexShardingStrategyConfiguration(columns, "foo_algorithm");
     }
 }

@@ -349,6 +349,12 @@ class ShardingRuleTest {
         assertThat(actual.get(), is("column"));
     }
     
+    private ShardingTableRuleConfiguration createTableRuleConfigWithTableStrategies() {
+        ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration("LOGIC_TABLE", "ds_${0..1}.table_${0..2}");
+        result.setTableShardingStrategy(new StandardShardingStrategyConfiguration("column", "standard"));
+        return result;
+    }
+    
     @Test
     void assertIsNotShardingColumn() {
         ShardingRuleConfiguration shardingRuleConfig = new ShardingRuleConfiguration();
@@ -651,12 +657,6 @@ class ShardingRuleTest {
         ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration("LOGIC_TABLE", "ds_${0..1}.table_${0..2}");
         result.setDatabaseShardingStrategy(new StandardShardingStrategyConfiguration("column", "standard"));
         result.setTableShardingStrategy(new NoneShardingStrategyConfiguration());
-        return result;
-    }
-    
-    private ShardingTableRuleConfiguration createTableRuleConfigWithTableStrategies() {
-        ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration("LOGIC_TABLE", "ds_${0..1}.table_${0..2}");
-        result.setTableShardingStrategy(new StandardShardingStrategyConfiguration("column", "standard"));
         return result;
     }
     

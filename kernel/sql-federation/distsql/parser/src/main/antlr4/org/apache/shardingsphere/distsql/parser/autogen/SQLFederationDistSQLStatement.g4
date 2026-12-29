@@ -21,6 +21,6 @@ import Symbol, RALStatement;
 
 execute
     : (showSQLFederationRule
-    | alterSQLFederationRule
-    ) SEMI_? EOF
+      | alterSQLFederationRule
+      ) SEMI_? EOF
     ;

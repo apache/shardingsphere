@@ -17,8 +17,10 @@
 
 package org.apache.shardingsphere.sharding.distsql.handler.update;
 
+import org.apache.shardingsphere.distsql.handler.executor.spi.update.rule.database.DatabaseRuleDefinitionExecutor;
 import org.apache.shardingsphere.infra.exception.kernel.metadata.rule.MissingRequiredRuleException;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sharding.api.config.ShardingRuleConfiguration;
 import org.apache.shardingsphere.sharding.api.config.rule.ShardingTableReferenceRuleConfiguration;
 import org.apache.shardingsphere.sharding.api.config.rule.ShardingTableRuleConfiguration;
@@ -39,7 +41,8 @@ import static org.mockito.Mockito.when;
 
 class AlterShardingTableReferenceRuleExecutorTest {
     
-    private final AlterShardingTableReferenceRuleExecutor executor = new AlterShardingTableReferenceRuleExecutor();
+    private final AlterShardingTableReferenceRuleExecutor executor =
+            (AlterShardingTableReferenceRuleExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class, AlterShardingTableReferenceRuleStatement.class);
     
     @BeforeEach
     void setUp() {

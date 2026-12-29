@@ -19,6 +19,8 @@ package org.apache.shardingsphere.timeservice.config;
 
 import org.apache.shardingsphere.infra.config.rule.validator.RuleConfigurationValidator;
 import org.apache.shardingsphere.infra.exception.kernel.metadata.rule.InvalidRuleConfigurationException;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
+import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -40,7 +42,8 @@ class TimestampServiceRuleConfigurationTest {
     private static Stream<Arguments> validRuleConfigurationArguments() {
         return Stream.of(
                 Arguments.of("Null properties", new TimestampServiceRuleConfiguration("FIXTURE", null)),
-                Arguments.of("Empty properties", new TimestampServiceRuleConfiguration("FIXTURE", new Properties())));
+                Arguments.of("Empty properties", new TimestampServiceRuleConfiguration("FIXTURE", new Properties())),
+                Arguments.of("Configured properties", new TimestampServiceRuleConfiguration("FIXTURE", PropertiesBuilder.build(new Property("key", "value")))));
     }
     
     @ParameterizedTest(name = "{0}")

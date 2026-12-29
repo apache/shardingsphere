@@ -213,14 +213,14 @@ class DataSourcePoolCreatorTest {
         return result;
     }
     
-    private DataSourcePoolMetaData mockDataSourcePoolMetaData(final String type, final String jdbcUrlPropertiesFieldName, final boolean withDefaultJdbcUrlProperties) {
+    private DataSourcePoolMetaData mockDataSourcePoolMetaData(final String type, final String jdbcUrlPropsFieldName, final boolean withDefaultJdbcUrlProps) {
         DataSourcePoolFieldMetaData fieldMetaData = mock(DataSourcePoolFieldMetaData.class);
         when(fieldMetaData.getJdbcUrlFieldName()).thenReturn("url");
-        when(fieldMetaData.getJdbcUrlPropertiesFieldName()).thenReturn(jdbcUrlPropertiesFieldName);
+        when(fieldMetaData.getJdbcUrlPropertiesFieldName()).thenReturn(jdbcUrlPropsFieldName);
         DataSourcePoolMetaData result = mock(DataSourcePoolMetaData.class);
         Map<String, Object> defaultProps = new LinkedHashMap<>(2, 1F);
         defaultProps.put("maxPoolSize", 100);
-        if (withDefaultJdbcUrlProperties) {
+        if (withDefaultJdbcUrlProps) {
             defaultProps.put("jdbcUrlProperties", new Properties());
         }
         when(result.getDefaultProperties()).thenReturn(defaultProps);

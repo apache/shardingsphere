@@ -80,14 +80,6 @@ public final class AdviceExecutorFactory {
         return methodDescription.isConstructor();
     }
     
-    private boolean isStaticMethod(final InDefinedShape methodDescription) {
-        return methodDescription.isStatic() && isMethod(methodDescription);
-    }
-    
-    private boolean isMethod(final InDefinedShape methodDescription) {
-        return !(methodDescription.isAbstract() || methodDescription.isSynthetic());
-    }
-    
     private <T extends AgentAdvice> Map<String, Collection<T>> convert(final Map<String, Collection<AgentAdvice>> advices) {
         Map<String, Collection<T>> result = new HashMap<>(advices.size(), 1F);
         for (Entry<String, Collection<AgentAdvice>> entry : advices.entrySet()) {
@@ -103,5 +95,13 @@ public final class AdviceExecutorFactory {
             result.add((T) each);
         }
         return result;
+    }
+    
+    private boolean isStaticMethod(final InDefinedShape methodDescription) {
+        return methodDescription.isStatic() && isMethod(methodDescription);
+    }
+    
+    private boolean isMethod(final InDefinedShape methodDescription) {
+        return !(methodDescription.isAbstract() || methodDescription.isSynthetic());
     }
 }

@@ -23,6 +23,7 @@ parameterMarker
     : QUESTION_
     ;
 
+// DORIS CHANGED BEGIN
 customKeyword
     : MAX
     | MIN
@@ -38,7 +39,7 @@ customKeyword
     | LAST_DAY
     | TRADITIONAL
     | TREE
-    | Doris_ADMIN
+    | DORIS_ADMIN
     | INSTANT
     | INPLACE
     | COPY
@@ -61,12 +62,13 @@ customKeyword
     | PRIMARY
     | MAXVALUE
     | BIT_XOR
-    | Doris_MAIN
+    | DORIS_MAIN
     | UTC_DATE
     | UTC_TIME
     | UTC_TIMESTAMP
     | UTC_TIMESTAMP
     ;
+// DORIS CHANGED END
 
 literals
     : stringLiterals
@@ -78,13 +80,15 @@ literals
     | nullValueLiterals
     ;
 
-string_
+string
     : DOUBLE_QUOTED_TEXT | SINGLE_QUOTED_TEXT
     ;
 
+// DORIS CHANGED BEGIN
 stringLiterals
-    : (UNDERSCORE_CHARSET | UL_BINARY )? string_ | NCHAR_TEXT
+    : (UNDERSCORE_CHARSET | UL_BINARY )? string | NCHAR_TEXT
     ;
+// DORIS CHANGED END
 
 numberLiterals
     : (PLUS_ | MINUS_)? NUMBER_
@@ -114,6 +118,7 @@ collationName
     : textOrIdentifier | BINARY
     ;
 
+// DORIS CHANGED BEGIN
 identifier
     : IDENTIFIER_
     | identifierKeywordsUnambiguous
@@ -126,7 +131,9 @@ identifier
     | UNDERSCORE_CHARSET
     | BQUOTA_STRING
     ;
+// DORIS CHANGED END
 
+// DORIS ADDED BEGIN
 identifierKeywordsUnambiguous
     : ACTION
     | ACCOUNT
@@ -137,16 +144,12 @@ identifierKeywordsUnambiguous
     | AGAINST
     | AGGREGATE
     | ALGORITHM
-    // DORIS ADDED BEGIN
     | ALIAS
-    // DORIS ADDED END
     | ALWAYS
     | ANN
     | ANY
     | ARRAY
-    // DORIS ADDED BEGIN
     | ARRAY_LAST
-    // DORIS ADDED END
     | AT
     | ATTRIBUTE
     | AUTOEXTEND_SIZE
@@ -157,14 +160,10 @@ identifierKeywordsUnambiguous
     | BEFORE
     | BINLOG
     | BIT
-    // DORIS ADDED BEGIN
     | BITMAP
-    // DORIS ADDED END
     | BITMAP_UNION
-    // DORIS ADDED BEGIN
     | BITOR
     | BITXOR
-    // DORIS ADDED END
     | BLOCK
     | BOOLEAN
     | BOOL
@@ -211,10 +210,8 @@ identifierKeywordsUnambiguous
     | DATA
     | DATETIME
     | DATE
-    // DORIS ADDED BEGIN
     | DATETIMEV2
     | DATEV2
-    // DORIS ADDED END
     | DAY
     | DAY_MINUTE
     | DEFAULT_AUTH
@@ -253,12 +250,8 @@ identifierKeywordsUnambiguous
     | EXPORT
     | EXTENDED
     | EXTENT_SIZE
-    // DORIS ADDED BEGIN
     | EXTERNAL
-    // DORIS ADDED END
-    // DORIS ADDED BEGIN
     | EXTRACT_URL_PARAMETER
-    // DORIS ADDED END
     | FAILED_LOGIN_ATTEMPTS
     | FAST
     | FAULTS
@@ -295,9 +288,7 @@ identifierKeywordsUnambiguous
     | INITIAL_SIZE
     | INSERT_METHOD
     | INSTANCE
-    // DORIS ADDED BEGIN
     | INSTR
-    // DORIS ADDED END
     | INVERTED
     | INVISIBLE
     | INVOKER
@@ -312,9 +303,7 @@ identifierKeywordsUnambiguous
     | KEY_BLOCK_SIZE
     | LABEL
     | LOAD_JOB_ID
-    // DORIS ADDED BEGIN
     | LARGEINT
-    // DORIS ADDED END
     | LAST
     | LEAVES
     | LESS
@@ -376,7 +365,7 @@ identifierKeywordsUnambiguous
     | MULTIPOLYGON
     | MUTEX
     | MYSQL
-    | Doris_ERRNO
+    | DORIS_ERRNO
     | NEGATIVE
     | NAMES
     | NAME
@@ -411,9 +400,7 @@ identifierKeywordsUnambiguous
     | OWNER
     | PACK_KEYS
     | PAGE
-    // DORIS ADDED BEGIN
     | PARAMETER
-    // DORIS ADDED END
     | PARSER
     | PARTIAL
     | PARTITIONING
@@ -422,13 +409,9 @@ identifierKeywordsUnambiguous
     | PASSWORD_LOCK_TIME
     | PATH
     | PAUSE
-    // DORIS ADDED BEGIN
     | PERCENT
-    // DORIS ADDED END
     | PHASE
-    // DORIS ADDED BEGIN
     | PLAN
-    // DORIS ADDED END
     | PLUGINS
     | PLUGIN_DIR
     | PLUGIN
@@ -467,9 +450,7 @@ identifierKeywordsUnambiguous
     | REORGANIZE
     | REPEATABLE
     | REPLACE_IF_NOT_NULL
-    // DORIS ADDED BEGIN
     | REPLAYER
-    // DORIS ADDED END
     | REPLICATE_DO_DB
     | REPLICATE_DO_TABLE
     | REPLICATE_IGNORE_DB
@@ -481,10 +462,8 @@ identifierKeywordsUnambiguous
     | REQUIRE_ROW_FORMAT
 //    | REQUIRE_TABLE_PRIMARY_KEY_CHECK
     | USER_RESOURCES
-    // DORIS ADDED BEGIN
     | RESOURCES
     | RESOURCETYPE
-    // DORIS ADDED END
     | RESPECT
     | RESTORE
     | RESUME
@@ -501,9 +480,7 @@ identifierKeywordsUnambiguous
     | ROW_COUNT
     | ROW_FORMAT
     | RTREE
-    // DORIS ADDED BEGIN
     | SAMPLE
-    // DORIS ADDED END
     | SCHEDULE
     | SCHEMA_NAME
     | SECONDARY_ENGINE
@@ -518,9 +495,7 @@ identifierKeywordsUnambiguous
     | SERVER
     | SHARE
     | SIMPLE
-    // DORIS ADDED BEGIN
     | SKEW
-    // DORIS ADDED END
     | SKIP_SYMBOL
     | SLOW
     | SNAPSHOT
@@ -547,9 +522,7 @@ identifierKeywordsUnambiguous
     | STREAM
     | STREAMING
     | STRING
-    // DORIS ADDED BEGIN
     | STRRIGHT
-    // DORIS ADDED END
     | SUBCLASS_ORIGIN
 //    | SUBDATE
     | SUBJECT
@@ -607,9 +580,7 @@ identifierKeywordsUnambiguous
     | WEIGHT_STRING
     | WITHOUT
     | WORK
-    // DORIS ADDED BEGIN
     | WORKLOAD
-    // DORIS ADDED END
     | WRAPPER
     | X509
     | XID
@@ -619,7 +590,9 @@ identifierKeywordsUnambiguous
     | CONDITION
     | DESCRIBE
     ;
+// DORIS ADDED END
 
+// DORIS ADDED BEGIN
 identifierKeywordsAmbiguous1RolesAndLabels
     : EXECUTE
     | RESTART
@@ -685,9 +658,10 @@ identifierKeywordsAmbiguous4SystemVariables
     | PERSIST_ONLY
     | SESSION
     ;
+// DORIS ADDED END
 
 textOrIdentifier
-    : identifier | string_ | ipAddress
+    : identifier | string | ipAddress
     ;
 
 ipAddress
@@ -755,6 +729,7 @@ databaseNames
     : databaseName (COMMA_ databaseName)*
     ;
 
+// DORIS ADDED BEGIN
 jobName
     : identifier
     ;
@@ -762,6 +737,7 @@ jobName
 catalogName
     : identifier
     ;
+// DORIS ADDED END
 
 charsetName
     : textOrIdentifier | BINARY | DEFAULT
@@ -801,7 +777,7 @@ newColumn
 
 delimiterName
     : textOrIdentifier | ('\\'. | ~('\'' | '"' | '`' | '\\'))+
-    ; 
+    ;
 
 userIdentifierOrText
     : textOrIdentifier (AT_ (textOrIdentifier (DOT_ textOrIdentifier)*)?)?
@@ -817,7 +793,7 @@ eventName
 
 serverName
     : textOrIdentifier
-    ; 
+    ;
 
 wrapperName
     : textOrIdentifier
@@ -835,8 +811,9 @@ viewName
     : (owner DOT_)? identifier
     ;
 
+// DORIS ADDED BEGIN
 viewColumnDefinition
-    : columnName (COMMENT string_)?
+    : columnName (COMMENT string)?
     ;
 
 viewColumnDefinitions
@@ -846,6 +823,7 @@ viewColumnDefinitions
 encryptKeyName
     : (owner DOT_)? identifier
     ;
+// DORIS ADDED END
 
 owner
     : identifier
@@ -875,9 +853,11 @@ groupName
     : identifier
     ;
 
+// DORIS ADDED BEGIN
 repositoryName
     : identifier
     ;
+// DORIS ADDED END
 
 routineName
     : identifier
@@ -888,7 +868,7 @@ shardLibraryName
     ;
 
 componentName
-    : string_
+    : string
     ;
 
 pluginName
@@ -896,7 +876,7 @@ pluginName
     ;
 
 hostname
-    : string_
+    : string
     ;
 
 port
@@ -908,7 +888,7 @@ cloneInstance
     ;
 
 cloneDir
-    : string_
+    : string
     ;
 
 channelName
@@ -924,7 +904,7 @@ roleName
     ;
 
 roleIdentifierOrText
-    : identifier | string_
+    : identifier | string
     ;
 
 engineRef
@@ -1026,6 +1006,7 @@ bitExpr
     | simpleExpr
     ;
 
+// DORIS CHANGED BEGIN
 simpleExpr
     : functionCall
     | parameterMarker
@@ -1038,38 +1019,39 @@ simpleExpr
     | ROW? LP_ expr (COMMA_ expr)* RP_
     | EXISTS? subquery
     | LBE_ identifier expr RBE_
-    | identifier (JSON_SEPARATOR | JSON_UNQUOTED_SEPARATOR) string_
-    | path (RETURNING dataType)? onEmptyError? 
+    | identifier (JSON_SEPARATOR_ | JSON_UNQUOTED_SEPARATOR_) string
+    | path (RETURNING dataType)? onEmptyError?
     | matchExpression
     | caseExpression
     | intervalExpression
     | arrayExpression
-    // DORIS ADDED BEGIN
     | lambdaExpression
-    // DORIS ADDED END
-    // DORIS ADDED BEGIN
     | columnRef LBT_ expr RBT_
-    // DORIS ADDED END
     ;
+// DORIS CHANGED END
 
+// DORIS ADDED BEGIN
 arrayExpression
     : LBT_ expr (COMMA_ expr)* RBT_
     | LBT_ RBT_
     ;
+// DORIS ADDED END
 
 // DORIS ADDED BEGIN
 lambdaExpression
-    : (identifier | LP_ identifier (COMMA_ identifier)* RP_) JSON_SEPARATOR expr
+    : (identifier | LP_ identifier (COMMA_ identifier)* RP_) JSON_SEPARATOR_ expr
     ;
 // DORIS ADDED END
 
 path
-    : string_
+    : string
     ;
 
+// DORIS ADDED BEGIN
 onEmptyError
     : (NULL | ERROR | DEFAULT literals) ON (EMPTY | ERROR)
     ;
+// DORIS ADDED END
 
 columnRef
     : identifier (DOT_ identifier)? (DOT_ identifier)?
@@ -1079,29 +1061,31 @@ columnRefList
     : columnRef (COMMA_ columnRef)*
     ;
 
+// DORIS CHANGED BEGIN
 functionCall
     : aggregationFunction | specialFunction | jsonFunction | regularFunction | udfFunction
     ;
+// DORIS CHANGED END
 
 udfFunction
     : functionName LP_ (expr? | expr (COMMA_ expr)*) RP_
     ;
 
 separatorName
-    : SEPARATOR string_
+    : SEPARATOR string
     ;
 
 aggregationExpression
     : expr (COMMA_ expr)* | ASTERISK_
     ;
 
+// DORIS CHANGED BEGIN
 aggregationFunction
-    // DORIS CHANGED BEGIN
     : distinctWindowAggregationFunctionName LP_ distinct aggregationExpression? collateClause? separatorName? RP_ overClause
     | aggregationFunctionName LP_ distinct aggregationExpression? collateClause? separatorName? RP_
     | aggregationFunctionName LP_ all? aggregationExpression? collateClause? separatorName? RP_ overClause?
-    // DORIS CHANGED END
     ;
+// DORIS CHANGED END
 
 // DORIS ADDED BEGIN
 bitwiseFunction
@@ -1112,7 +1096,7 @@ bitwiseFunction
 jsonFunction
     : jsonTableFunction
     | jsonFunctionName LP_ (expr? | expr (COMMA_ expr)*) RP_
-    | columnRef (JSON_SEPARATOR | JSON_UNQUOTED_SEPARATOR) path
+    | columnRef (JSON_SEPARATOR_ | JSON_UNQUOTED_SEPARATOR_) path
     ;
 
 jsonTableFunction
@@ -1123,15 +1107,17 @@ jsonTableColumns
     : COLUMNS LP_ jsonTableColumn (COMMA_ jsonTableColumn)* RP_
     ;
 
+// DORIS CHANGED BEGIN
 jsonTableColumn
     : name FOR ORDINALITY
-    | name dataType PATH path (NULL | DEFAULT string_ | ERROR) ON (EMPTY | ERROR)
+    | name dataType PATH path (NULL | DEFAULT string | ERROR) ON (EMPTY | ERROR)
     | name dataType EXISTS PATH path
     | NESTED PATH? path COLUMNS
     ;
+// DORIS CHANGED END
 
 jsonFunctionName
-    : JSON_ARRAY | JSON_ARRAY_APPEND |  JSON_ARRAY_INSERT |  JSON_CONTAINS
+    : JSON_ARRAY | JSON_ARRAY_APPEND | JSON_ARRAY_INSERT | JSON_CONTAINS
     | JSON_CONTAINS_PATH | JSON_DEPTH | JSON_EXTRACT | JSON_INSERT | JSON_KEYS | JSON_LENGTH | JSON_MERGE | JSON_MERGE_PATCH
     | JSON_MERGE_PRESERVE | JSON_OBJECT | JSON_OVERLAPS | JSON_PRETTY | JSON_QUOTE | JSON_REMOVE | JSON_REPLACE
     | JSON_SCHEMA_VALID | JSON_SCHEMA_VALIDATION_REPORT | JSON_SEARCH | JSON_SET | JSON_STORAGE_FREE | JSON_STORAGE_SIZE
@@ -1164,17 +1150,17 @@ all
     ;
 // DORIS ADDED END
 
+// DORIS CHANGED BEGIN
 overClause
-    // DORIS CHANGED BEGIN
     : OVER windowSpecification
-    // DORIS CHANGED END
     ;
+// DORIS CHANGED END
 
+// DORIS CHANGED BEGIN
 windowSpecification
-    // DORIS CHANGED BEGIN
     : LP_ (PARTITION BY expr (COMMA_ expr)*)? orderByClause? frameClause? RP_
-    // DORIS CHANGED END
     ;
+// DORIS CHANGED END
 
 frameClause
     : (ROWS | RANGE) (frameStart | frameBetween)
@@ -1192,22 +1178,17 @@ frameBetween
     : BETWEEN frameStart AND frameEnd
     ;
 
+// DORIS CHANGED BEGIN
 specialFunction
     : castFunction
     | convertFunction
-    // DORIS ADDED BEGIN
     | bitwiseFunction
-    // DORIS ADDED END
     | currentUserFunction
     | charFunction
     | extractFunction
-    // DORIS ADDED BEGIN
     | extractUrlParameterFunction
-    // DORIS ADDED END
     | groupConcatFunction
-    // DORIS ADDED BEGIN
     | instrFunction
-    // DORIS ADDED END
     | positionFunction
     | substringFunction
     | trimFunction
@@ -1217,6 +1198,7 @@ specialFunction
     | groupingFunction
     | timeStampDiffFunction
     ;
+// DORIS CHANGED END
 
 currentUserFunction
     : CURRENT_USER (LP_ RP_)?
@@ -1248,11 +1230,11 @@ windowFunction
     | funcName = NTH_VALUE LP_ expr COMMA_ simpleExpr RP_ (FROM (FIRST | LAST))? nullTreatment? windowingClause
     ;
 
+// DORIS CHANGED BEGIN
 windowingClause
-    // DORIS CHANGED BEGIN
     : OVER windowSpecification
-    // DORIS CHANGED END
     ;
+// DORIS CHANGED END
 
 leadLagInfo
     : COMMA_ (NUMBER_ | QUESTION_) (COMMA_ expr)?
@@ -1280,6 +1262,7 @@ convertFunction
     | CONVERT LP_ expr USING charsetName RP_
     ;
 
+// DORIS CHANGED BEGIN
 castType
     : castTypeName = BINARY fieldLength?
     | castTypeName = CHAR fieldLength? charsetWithOptBinary?
@@ -1294,24 +1277,25 @@ castType
     | castTypeName = REAL
     | castTypeName = DOUBLE PRECISION
     | castTypeName = FLOAT (fieldLength | precision)?
-    // DORIS ADDED BEGIN
     | castTypeName = STRING
     | castTypeName = INT
     | castTypeName = BIGINT
     | castTypeName = LARGEINT
     | castTypeName = DATEV2
     | castTypeName = DATETIMEV2 typeDatetimePrecision?
-    // DORIS ADDED END
     ;
+// DORIS CHANGED END
 
 positionFunction
     : POSITION LP_ expr IN expr RP_
     ;
 
+// DORIS CHANGED BEGIN
 substringFunction
     : (SUBSTRING | SUBSTR) LP_ expr FROM NUMBER_ (FOR NUMBER_)? RP_
     | (SUBSTRING | SUBSTR) LP_ expr COMMA_ NUMBER_ (COMMA_ NUMBER_)? RP_
     ;
+// DORIS CHANGED END
 
 extractFunction
     : EXTRACT LP_ intervalUnit FROM expr RP_
@@ -1357,11 +1341,11 @@ shorthandRegularFunction
     : CURRENT_DATE | CURRENT_TIME (LP_ NUMBER_? RP_)? | CURRENT_TIMESTAMP | LAST_DAY | LOCALTIME | LOCALTIMESTAMP
     ;
 
+// DORIS CHANGED BEGIN
 completeRegularFunction
-    // DORIS CHANGED BEGIN
     : regularFunctionName (LP_ (ALL expr | expr (COMMA_ expr)* | ASTERISK_)? RP_) indexAlias? overClause?
-    // DORIS CHANGED END
     ;
+// DORIS CHANGED END
 
 // DORIS ADDED BEGIN
 indexAlias
@@ -1370,7 +1354,11 @@ indexAlias
 // DORIS ADDED END
 
 regularFunctionName
-    : IF | LOCALTIME | LOCALTIMESTAMP | REPLACE | REGEXP | INSERT | INTERVAL | MOD
+    : IF | LOCALTIME | LOCALTIMESTAMP | REPLACE
+    // DORIS ADDED BEGIN
+    | REGEXP
+    // DORIS ADDED END
+    | INSERT | INTERVAL | MOD
     | DATABASE | SCHEMA | LEFT | RIGHT | DATE | DAY | GEOMETRYCOLLECTION | REPEAT
     | LINESTRING | MULTILINESTRING | MULTIPOINT | MULTIPOLYGON | POINT | POLYGON
     | TIME | TIMESTAMP | TIMESTAMP_ADD | TIMESTAMP_DIFF | DATE | CURRENT_TIMESTAMP 
@@ -1472,9 +1460,9 @@ dataType
     | dataTypeName = ENUM stringList charsetWithOptBinary?
     | dataTypeName = SET stringList charsetWithOptBinary?
     | dataTypeName = (SERIAL | JSON | GEOMETRY | GEOMCOLLECTION | GEOMETRYCOLLECTION | POINT | MULTIPOINT | LINESTRING | MULTILINESTRING | POLYGON | MULTIPOLYGON)
+    // DORIS ADDED BEGIN
     | dataTypeName = STRING
     | dataTypeName = ARRAY
-    // DORIS ADDED BEGIN
     | dataTypeName = ARRAY LT_ dataType GT_
     | dataTypeName = LARGEINT
     | dataTypeName = DATEV2
@@ -1493,13 +1481,13 @@ stringList
     ;
 
 textString
-    : string_
+    : string
     | HEX_DIGIT_
     | BIT_NUM_
     ;
 
 textStringHash
-    : string_ | HEX_DIGIT_
+    : string | HEX_DIGIT_
     ;
 
 fieldOptions
@@ -1514,6 +1502,7 @@ typeDatetimePrecision
     : LP_ NUMBER_ RP_
     ;
 
+// DORIS CHANGED BEGIN
 charsetWithOptBinary
     : ascii
     | unicode
@@ -1521,6 +1510,7 @@ charsetWithOptBinary
     | charset charsetName BINARY?
     | BINARY (charset charsetName)?
     ;
+// DORIS CHANGED END
 
 ascii
     : ASCII BINARY?
@@ -1542,7 +1532,7 @@ defaultCollation
     ;
 
 defaultEncryption
-    : DEFAULT? ENCRYPTION EQ_? string_
+    : DEFAULT? ENCRYPTION EQ_? string
     ;
 
 defaultCharset
@@ -1623,5 +1613,5 @@ noWriteToBinLog
     ;
 
 channelOption
-    : FOR CHANNEL string_
+    : FOR CHANNEL string
     ;

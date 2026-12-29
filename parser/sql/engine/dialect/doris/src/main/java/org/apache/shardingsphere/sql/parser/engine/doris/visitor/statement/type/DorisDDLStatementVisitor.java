@@ -422,7 +422,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         }
         try {
             return Math.multiplyExact(Long.parseLong(text.substring(0, unitIndex)), unitBytes);
-        } catch (final ArithmeticException | NumberFormatException ex) {
+        } catch (final ArithmeticException | NumberFormatException ignored) {
             throw new SQLParsingException(String.format("Data quota value out of range: %s", text), text, token.getSymbol().getLine());
         }
     }
@@ -459,7 +459,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         }
         try {
             return Long.parseLong(text);
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             throw new SQLParsingException(String.format("Quota value out of range: %s", text), text, token.getSymbol().getLine());
         }
     }
@@ -490,7 +490,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             }
         }
         if (null != ctx.COMMENT()) {
-            result.setComment(SQLUtils.getExactlyValue(ctx.string_().getText()));
+            result.setComment(SQLUtils.getExactlyValue(ctx.string().getText()));
         }
         return result;
     }
@@ -609,8 +609,8 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         DorisCreateJobStatement result = new DorisCreateJobStatement(getDatabaseType());
         result.setJobName(new JobNameSegment(ctx.jobName().start.getStartIndex(), ctx.jobName().stop.getStopIndex(), (IdentifierValue) visit(ctx.jobName().identifier())));
         result.setSchedule(createJobScheduleSegment(ctx.jobScheduleExpression()));
-        if (null != ctx.COMMENT() && null != ctx.string_()) {
-            result.setComment(new JobCommentSegment(ctx.COMMENT().getSymbol().getStartIndex(), ctx.string_().stop.getStopIndex(), SQLUtils.getExactlyValue(ctx.string_().getText())));
+        if (null != ctx.COMMENT() && null != ctx.string()) {
+            result.setComment(new JobCommentSegment(ctx.COMMENT().getSymbol().getStartIndex(), ctx.string().stop.getStopIndex(), SQLUtils.getExactlyValue(ctx.string().getText())));
         }
         result.setInsertStatement((InsertStatement) visit(ctx.insert()));
         return result;
@@ -642,8 +642,8 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
     public ASTNode visitCreateStreamingJob(final CreateStreamingJobContext ctx) {
         DorisCreateStreamingJobStatement result = new DorisCreateStreamingJobStatement(getDatabaseType());
         result.setJobName(new JobNameSegment(ctx.jobName().start.getStartIndex(), ctx.jobName().stop.getStopIndex(), (IdentifierValue) visit(ctx.jobName().identifier())));
-        if (null != ctx.COMMENT() && null != ctx.string_()) {
-            result.setComment(new JobCommentSegment(ctx.COMMENT().getSymbol().getStartIndex(), ctx.string_().stop.getStopIndex(), SQLUtils.getExactlyValue(ctx.string_().getText())));
+        if (null != ctx.COMMENT() && null != ctx.string()) {
+            result.setComment(new JobCommentSegment(ctx.COMMENT().getSymbol().getStartIndex(), ctx.string().stop.getStopIndex(), SQLUtils.getExactlyValue(ctx.string().getText())));
         }
         if (null != ctx.jobProps) {
             result.setJobProperties(extractPropertiesSegmentFromPropertiesContext(ctx.jobProps));
@@ -730,7 +730,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             if (null != each.engineRef()) {
                 result.setEngine((EngineSegment) visit(each.engineRef()));
             } else if (null != each.COMMENT()) {
-                result.setCommentSegment(new CommentSegment(each.string_().getText(), each.string_().getStart().getStartIndex(), each.string_().getStop().getStopIndex()));
+                result.setCommentSegment(new CommentSegment(each.string().getText(), each.string().getStart().getStartIndex(), each.string().getStop().getStopIndex()));
             }
         }
         return result;
@@ -819,12 +819,12 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             PropertiesSegment props = extractPropertiesSegmentFromPropertiesContext(ctx.properties());
             statement.setPropertiesDefinition(props);
         }
-        if (null != ctx.ENABLE() && null != ctx.FEATURE() && null != ctx.string_()) {
-            int stopIndex = ctx.string_().getStop().getStopIndex();
+        if (null != ctx.ENABLE() && null != ctx.FEATURE() && null != ctx.string()) {
+            int stopIndex = ctx.string().getStop().getStopIndex();
             if (null != ctx.WITH() && null != ctx.PROPERTIES() && null != ctx.properties()) {
                 stopIndex = ctx.RP_().getSymbol().getStopIndex();
             }
-            EnableFeatureSegment enableFeatureSegment = new EnableFeatureSegment(ctx.ENABLE().getSymbol().getStartIndex(), stopIndex, ctx.string_().getText());
+            EnableFeatureSegment enableFeatureSegment = new EnableFeatureSegment(ctx.ENABLE().getSymbol().getStartIndex(), stopIndex, ctx.string().getText());
             if (null != ctx.WITH() && null != ctx.PROPERTIES() && null != ctx.properties()) {
                 enableFeatureSegment.setProperties(extractPropertiesSegmentFromPropertiesContext(ctx.properties()));
             }
@@ -834,9 +834,9 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             ModifyDistributionSegment modifyDistributionSegment = (ModifyDistributionSegment) visit(ctx.modifyDistributionClause());
             statement.modifyDistributionDefinition(modifyDistributionSegment);
         }
-        if (null != ctx.MODIFY() && null != ctx.COMMENT() && null != ctx.string_()) {
+        if (null != ctx.MODIFY() && null != ctx.COMMENT() && null != ctx.string()) {
             ModifyTableCommentSegment modifyTableCommentSegment =
-                    new ModifyTableCommentSegment(ctx.MODIFY().getSymbol().getStartIndex(), ctx.string_().getStop().getStopIndex(), ctx.string_().getText());
+                    new ModifyTableCommentSegment(ctx.MODIFY().getSymbol().getStartIndex(), ctx.string().getStop().getStopIndex(), ctx.string().getText());
             statement.modifyTableCommentDefinition(modifyTableCommentSegment);
         }
         if (null != ctx.ENGINE() && null != ctx.identifier()) {
@@ -928,25 +928,6 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         } else if (alterDefinitionSegment instanceof LockTableSegment) {
             alterTableStatement.lockTableSegment((LockTableSegment) alterDefinitionSegment);
         }
-    }
-    
-    private ColumnDefinitionSegment generateColumnDefinitionSegment(final ColumnSegment column, final FieldDefinitionContext ctx) {
-        DataTypeSegment dataTypeSegment = (DataTypeSegment) visit(ctx.dataType());
-        boolean isPrimaryKey = ctx.columnAttribute().stream().anyMatch(each -> null != each.KEY() && null == each.UNIQUE());
-        boolean isAutoIncrement = ctx.columnAttribute().stream().anyMatch(each -> null != each.AUTO_INCREMENT());
-        boolean isNotNull = ctx.columnAttribute().stream().anyMatch(each -> null != each.NOT() && null != each.NULL());
-        ColumnDefinitionSegment result = new ColumnDefinitionSegment(column.getStartIndex(), ctx.getStop().getStopIndex(), column, dataTypeSegment, isPrimaryKey, isNotNull, getText(ctx));
-        result.setAutoIncrement(isAutoIncrement);
-        if (null != ctx.dorisColumnAggType()) {
-            result.setAggType(ctx.dorisColumnAggType().getText());
-        }
-        ctx.columnAttribute().stream().filter(each -> null != each.COMMENT() && null != each.string_()).findFirst()
-                .ifPresent(optional -> result.setComment(SQLUtils.getExactlyValue(optional.string_().getText())));
-        return result;
-    }
-    
-    private String getText(final ParserRuleContext ctx) {
-        return ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
     }
     
     @Override
@@ -1156,8 +1137,8 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             columnDefinition = generateColumnDefinitionSegment(column, ctx.fieldDefinition());
         } else {
             columnDefinition = new ColumnDefinitionSegment(ctx.columnInternalRef.start.getStartIndex(), ctx.getStop().getStopIndex(), column, null, false, false, getText(ctx));
-            if (null != ctx.string_()) {
-                columnDefinition.setComment(SQLUtils.getExactlyValue(ctx.string_().getText()));
+            if (null != ctx.string()) {
+                columnDefinition.setComment(SQLUtils.getExactlyValue(ctx.string().getText()));
             }
         }
         ModifyColumnDefinitionSegment result = new ModifyColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), columnDefinition);
@@ -1184,6 +1165,25 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
             result.setColumnPosition((ColumnPositionSegment) visit(ctx.place()));
         }
         return result;
+    }
+    
+    private ColumnDefinitionSegment generateColumnDefinitionSegment(final ColumnSegment column, final FieldDefinitionContext ctx) {
+        DataTypeSegment dataTypeSegment = (DataTypeSegment) visit(ctx.dataType());
+        boolean isPrimaryKey = ctx.columnAttribute().stream().anyMatch(each -> null != each.KEY() && null == each.UNIQUE());
+        boolean isAutoIncrement = ctx.columnAttribute().stream().anyMatch(each -> null != each.AUTO_INCREMENT());
+        boolean isNotNull = ctx.columnAttribute().stream().anyMatch(each -> null != each.NOT() && null != each.NULL());
+        ColumnDefinitionSegment result = new ColumnDefinitionSegment(column.getStartIndex(), ctx.getStop().getStopIndex(), column, dataTypeSegment, isPrimaryKey, isNotNull, getText(ctx));
+        result.setAutoIncrement(isAutoIncrement);
+        if (null != ctx.dorisColumnAggType()) {
+            result.setAggType(ctx.dorisColumnAggType().getText());
+        }
+        ctx.columnAttribute().stream().filter(each -> null != each.COMMENT() && null != each.string()).findFirst()
+                .ifPresent(optional -> result.setComment(SQLUtils.getExactlyValue(optional.string().getText())));
+        return result;
+    }
+    
+    private String getText(final ParserRuleContext ctx) {
+        return ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
     }
     
     @Override

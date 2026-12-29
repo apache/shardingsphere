@@ -57,7 +57,7 @@ class StandardJdbcUrlParserTest {
     private static final class TestCaseArgumentsProvider implements ArgumentsProvider {
         
         @Override
-        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
             return Stream.of(
                     Arguments.arguments("simple", "jdbc:mock://127.0.0.1/?schema=foo_schema", -1, "127.0.0.1", -1, "", "foo_schema", PropertiesBuilder.build(new Property("schema", "foo_schema"))),
                     Arguments.arguments("MySQL_v4", "jdbc:mysql://127.0.0.1/foo_ds?useSSL=false&sessionVariables=group_concat_max_len=204800,SQL_SAFE_UPDATES=0", 3306, "127.0.0.1", 3306,

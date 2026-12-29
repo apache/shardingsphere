@@ -100,7 +100,7 @@ class PostgreSQLPreparedStatementMetadataFactoryTest {
     
     @Test
     void assertLoad() throws SQLException {
-        PreparedStatement expected = prepareJDBCBackendConnection(null);
+        PreparedStatement expected = prepareJdbcBackendConnection(null);
         assertThat(PostgreSQLPreparedStatementMetadataFactory.load(connectionSession, createPreparedStatement(true), PARAMETERS), is(expected));
     }
     
@@ -108,7 +108,7 @@ class PostgreSQLPreparedStatementMetadataFactoryTest {
     void assertLoadWithSQLException() throws SQLException {
         PostgreSQLServerPreparedStatement preparedStatement = createPreparedStatement(true);
         SQLException expected = new SQLException("expected");
-        prepareJDBCBackendConnection(expected);
+        prepareJdbcBackendConnection(expected);
         assertThat(assertThrows(SQLException.class, () -> PostgreSQLPreparedStatementMetadataFactory.load(connectionSession, preparedStatement, PARAMETERS)), is(expected));
     }
     
@@ -129,7 +129,7 @@ class PostgreSQLPreparedStatementMetadataFactoryTest {
     
     @Test
     void assertLoadWithMetadataCheckerException() throws SQLException {
-        PreparedStatement expected = prepareJDBCBackendConnection(null);
+        PreparedStatement expected = prepareJdbcBackendConnection(null);
         PostgreSQLServerPreparedStatement preparedStatement = createPreparedStatement(true);
         ExecutionContext executionContext = mock(ExecutionContext.class);
         List<ExecutionUnit> executionUnits = Arrays.asList(
@@ -195,7 +195,7 @@ class PostgreSQLPreparedStatementMetadataFactoryTest {
         return result;
     }
     
-    private PreparedStatement prepareJDBCBackendConnection(final SQLException ex) throws SQLException {
+    private PreparedStatement prepareJdbcBackendConnection(final SQLException ex) throws SQLException {
         PreparedStatement result = mock(PreparedStatement.class, RETURNS_DEEP_STUBS);
         Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
         if (null == ex) {

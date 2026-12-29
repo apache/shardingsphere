@@ -117,50 +117,6 @@ public final class CommonTableExpressionSegmentBinder {
         return result;
     }
     
-    /**
-     * Judge whether the SQL dialect allows a nested CTE to shadow an enclosing CTE name.
-     *
-     * @param binderContext SQL statement binder context
-     * @return whether CTE name shadowing is supported
-     */
-    @HighFrequencyInvocation
-    public static boolean isCTENameShadowingSupported(final SQLStatementBinderContext binderContext) {
-        return new DatabaseTypeRegistry(binderContext.getSqlStatement().getDatabaseType()).getDialectDatabaseMetaData().getSQLOption().isSupportCTENameShadowing();
-    }
-    
-    private static Multimap<CaseInsensitiveString, TableSegmentBinderContext> createCurrentTableBinderContexts(final Collection<ColumnSegment> columns,
-                                                                                                               final SQLStatementBinderContext binderContext, final SubquerySegment subquerySegment) {
-        Collection<ProjectionSegment> subqueryProjections = SubqueryTableBindUtils.createSubqueryProjections(
-                getSubqueryProjections(subquerySegment).getProjections(), new IdentifierValue(""), binderContext.getSqlStatement().getDatabaseType(), TableSourceType.TEMPORARY_TABLE);
-        Multimap<CaseInsensitiveString, TableSegmentBinderContext> result = LinkedHashMultimap.create();
-        Collection<ColumnSegment> definitionColumnSegments = getDefinitionColumns(columns, subquerySegment);
-        Collection<ProjectionSegment> boundDefinitionColumns = createBoundDefinitionColumns(definitionColumnSegments, subqueryProjections);
-        Collection<ProjectionSegment> boundProjectionSegments = definitionColumnSegments.isEmpty() ? new LinkedList<>(subqueryProjections) : new LinkedList<>(boundDefinitionColumns);
-        getGeneratedColumns(columns, subquerySegment).forEach(each -> boundProjectionSegments.add(createGeneratedColumnProjection(each)));
-        SimpleTableSegmentBinderContext tableSegmentBinderContext = new SimpleTableSegmentBinderContext(boundProjectionSegments, TableSourceType.TEMPORARY_TABLE);
-        tableSegmentBinderContext.setFromWithSegment(true);
-        result.put(CaseInsensitiveString.of(""), tableSegmentBinderContext);
-        return result;
-    }
-    
-    private static ProjectionsSegment getSubqueryProjections(final SubquerySegment subquerySegment) {
-        return subquerySegment.getSelect().getCombine().map(optional -> optional.getLeft().getSelect().getProjections()).orElse(subquerySegment.getSelect().getProjections());
-    }
-    
-    private static Collection<ColumnSegment> getDefinitionColumns(final Collection<ColumnSegment> columns, final SubquerySegment subquerySegment) {
-        return columns.stream().filter(each -> each.getStartIndex() <= subquerySegment.getStopIndex()).collect(Collectors.toList());
-    }
-    
-    private static Collection<ColumnSegment> getGeneratedColumns(final Collection<ColumnSegment> columns, final SubquerySegment subquerySegment) {
-        return columns.stream().filter(each -> each.getStartIndex() > subquerySegment.getStopIndex()).collect(Collectors.toList());
-    }
-    
-    private static ProjectionSegment createGeneratedColumnProjection(final ColumnSegment columnSegment) {
-        ColumnSegment result = copy(columnSegment);
-        result.setColumnBoundInfo(ColumnSegmentBinder.createColumnSegmentBoundInfo(columnSegment, null, TableSourceType.TEMPORARY_TABLE));
-        return new ColumnProjectionSegment(result);
-    }
-    
     private static Collection<ProjectionSegment> createRecursiveWithProjections(final CommonTableExpressionSegment segment, final SQLStatementBinderContext binderContext) {
         SelectStatement boundAnchorSelect = bindAnchorSelect(segment, binderContext);
         Collection<ProjectionSegment> subqueryProjections = SubqueryTableBindUtils.createSubqueryProjections(
@@ -182,6 +138,50 @@ public final class CommonTableExpressionSegmentBinder {
             }
         }
         return new SelectStatementBinder().bind(anchor, anchorBinderContext);
+    }
+    
+    private static Multimap<CaseInsensitiveString, TableSegmentBinderContext> createCurrentTableBinderContexts(final Collection<ColumnSegment> columns,
+                                                                                                               final SQLStatementBinderContext binderContext, final SubquerySegment subquerySegment) {
+        Collection<ProjectionSegment> subqueryProjections = SubqueryTableBindUtils.createSubqueryProjections(
+                getSubqueryProjections(subquerySegment).getProjections(), new IdentifierValue(""), binderContext.getSqlStatement().getDatabaseType(), TableSourceType.TEMPORARY_TABLE);
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> result = LinkedHashMultimap.create();
+        Collection<ColumnSegment> definitionColumnSegments = getDefinitionColumns(columns, subquerySegment);
+        Collection<ProjectionSegment> boundDefinitionColumns = createBoundDefinitionColumns(definitionColumnSegments, subqueryProjections);
+        Collection<ProjectionSegment> boundProjectionSegments = definitionColumnSegments.isEmpty() ? new LinkedList<>(subqueryProjections) : new LinkedList<>(boundDefinitionColumns);
+        getGeneratedColumns(columns, subquerySegment).forEach(each -> boundProjectionSegments.add(createGeneratedColumnProjection(each)));
+        SimpleTableSegmentBinderContext tableSegmentBinderContext = new SimpleTableSegmentBinderContext(boundProjectionSegments, TableSourceType.TEMPORARY_TABLE);
+        tableSegmentBinderContext.setFromWithSegment(true);
+        result.put(CaseInsensitiveString.of(""), tableSegmentBinderContext);
+        return result;
+    }
+    
+    private static ProjectionsSegment getSubqueryProjections(final SubquerySegment subquerySegment) {
+        return subquerySegment.getSelect().getCombine().map(optional -> optional.getLeft().getSelect().getProjections()).orElse(subquerySegment.getSelect().getProjections());
+    }
+    
+    /**
+     * Judge whether the SQL dialect allows a nested CTE to shadow an enclosing CTE name.
+     *
+     * @param binderContext SQL statement binder context
+     * @return whether CTE name shadowing is supported
+     */
+    @HighFrequencyInvocation
+    public static boolean isCTENameShadowingSupported(final SQLStatementBinderContext binderContext) {
+        return new DatabaseTypeRegistry(binderContext.getSqlStatement().getDatabaseType()).getDialectDatabaseMetaData().getSQLOption().isSupportCTENameShadowing();
+    }
+    
+    private static Collection<ColumnSegment> getDefinitionColumns(final Collection<ColumnSegment> columns, final SubquerySegment subquerySegment) {
+        return columns.stream().filter(each -> each.getStartIndex() <= subquerySegment.getStopIndex()).collect(Collectors.toList());
+    }
+    
+    private static Collection<ColumnSegment> getGeneratedColumns(final Collection<ColumnSegment> columns, final SubquerySegment subquerySegment) {
+        return columns.stream().filter(each -> each.getStartIndex() > subquerySegment.getStopIndex()).collect(Collectors.toList());
+    }
+    
+    private static ProjectionSegment createGeneratedColumnProjection(final ColumnSegment columnSegment) {
+        ColumnSegment result = copy(columnSegment);
+        result.setColumnBoundInfo(ColumnSegmentBinder.createColumnSegmentBoundInfo(columnSegment, null, TableSourceType.TEMPORARY_TABLE));
+        return new ColumnProjectionSegment(result);
     }
     
     private static Collection<ProjectionSegment> createBoundDefinitionColumns(final Collection<ColumnSegment> definitionColumns, final Collection<ProjectionSegment> projectionSegments) {

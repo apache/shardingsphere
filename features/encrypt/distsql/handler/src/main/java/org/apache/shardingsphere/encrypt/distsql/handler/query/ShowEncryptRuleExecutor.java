@@ -62,18 +62,10 @@ public final class ShowEncryptRuleExecutor implements DistSQLQueryExecutor<ShowE
             AlgorithmConfiguration encryptorAlgorithmConfig = encryptors.get(each.getCipher().getEncryptorName());
             Optional<AlgorithmConfiguration> assistedQueryEncryptorAlgorithmConfig = each.getAssistedQuery().map(optional -> encryptors.get(optional.getEncryptorName()));
             Optional<AlgorithmConfiguration> likeQueryEncryptorAlgorithmConfig = each.getLikeQuery().map(optional -> encryptors.get(optional.getEncryptorName()));
-            result.add(new LocalDataQueryResultRow(
-                    tableRuleConfig.getName(),
-                    each.getName(),
-                    each.getCipher().getName(),
-                    each.getAssistedQuery().map(EncryptColumnItemRuleConfiguration::getName),
-                    each.getLikeQuery().map(EncryptColumnItemRuleConfiguration::getName),
-                    encryptorAlgorithmConfig.getType(),
-                    encryptorAlgorithmConfig.getProps(),
-                    assistedQueryEncryptorAlgorithmConfig.map(AlgorithmConfiguration::getType),
-                    assistedQueryEncryptorAlgorithmConfig.map(AlgorithmConfiguration::getProps),
-                    likeQueryEncryptorAlgorithmConfig.map(AlgorithmConfiguration::getType),
-                    likeQueryEncryptorAlgorithmConfig.map(AlgorithmConfiguration::getProps)));
+            result.add(new LocalDataQueryResultRow(tableRuleConfig.getName(), each.getName(), each.getCipher().getName(), each.getAssistedQuery().map(EncryptColumnItemRuleConfiguration::getName),
+                    each.getLikeQuery().map(EncryptColumnItemRuleConfiguration::getName), encryptorAlgorithmConfig.getType(), encryptorAlgorithmConfig.getProps(),
+                    assistedQueryEncryptorAlgorithmConfig.map(AlgorithmConfiguration::getType), assistedQueryEncryptorAlgorithmConfig.map(AlgorithmConfiguration::getProps),
+                    likeQueryEncryptorAlgorithmConfig.map(AlgorithmConfiguration::getType), likeQueryEncryptorAlgorithmConfig.map(AlgorithmConfiguration::getProps)));
         }
         return result;
     }

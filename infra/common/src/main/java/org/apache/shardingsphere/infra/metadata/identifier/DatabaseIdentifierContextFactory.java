@@ -121,6 +121,13 @@ public final class DatabaseIdentifierContextFactory {
                 createMetaDataPolicySet(protocolPolicySet, storagePolicySet, props, schemaPolicy), isHeterogeneous(protocolType, storageUnits));
     }
     
+    private static Collection<StorageUnit> getStorageUnits(final ResourceMetaData resourceMetaData) {
+        if (null == resourceMetaData || null == resourceMetaData.getStorageUnits() || resourceMetaData.getStorageUnits().isEmpty()) {
+            return Collections.emptyList();
+        }
+        return resourceMetaData.getStorageUnits().values();
+    }
+    
     private static IdentifierCasePolicySet createMetaDataPolicySet(final IdentifierCasePolicySet protocolPolicySet, final IdentifierCasePolicySet storagePolicySet,
                                                                    final ConfigurationProperties props, final IdentifierCasePolicy schemaPolicy) {
         MetadataIdentifierCaseSensitivity configuredCaseSensitivity = new TemporaryConfigurationProperties(props.getProps())
@@ -130,13 +137,6 @@ public final class DatabaseIdentifierContextFactory {
         }
         IdentifierCasePolicySet insensitivePolicySet = IdentifierCasePolicyFactory.newInsensitivePolicySet();
         return createScopeAwarePolicySet(insensitivePolicySet, insensitivePolicySet, insensitivePolicySet.getPolicy(IdentifierScope.SCHEMA));
-    }
-    
-    private static Collection<StorageUnit> getStorageUnits(final ResourceMetaData resourceMetaData) {
-        if (null == resourceMetaData || null == resourceMetaData.getStorageUnits() || resourceMetaData.getStorageUnits().isEmpty()) {
-            return Collections.emptyList();
-        }
-        return resourceMetaData.getStorageUnits().values();
     }
     
     private static IdentifierCasePolicySet createScopeAwarePolicySet(final IdentifierCasePolicySet protocolPolicySet, final IdentifierCasePolicySet storagePolicySet,

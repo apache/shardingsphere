@@ -17,12 +17,14 @@
 
 package org.apache.shardingsphere.distsql.handler.executor.resource;
 
+import org.apache.shardingsphere.distsql.handler.executor.spi.query.DistSQLQueryExecutor;
 import org.apache.shardingsphere.distsql.handler.fixture.DistSQLHandlerFixtureRule;
 import org.apache.shardingsphere.distsql.statement.type.rql.rule.database.ShowRulesUsedStorageUnitStatement;
 import org.apache.shardingsphere.infra.merge.result.impl.local.LocalDataQueryResultRow;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dal.FromDatabaseSegment;
 import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDataSource;
@@ -40,7 +42,7 @@ import static org.mockito.Mockito.when;
 
 class ShowRulesUsedStorageUnitExecutorTest {
     
-    private final ShowRulesUsedStorageUnitExecutor executor = new ShowRulesUsedStorageUnitExecutor();
+    private final ShowRulesUsedStorageUnitExecutor executor = (ShowRulesUsedStorageUnitExecutor) TypedSPILoader.getService(DistSQLQueryExecutor.class, ShowRulesUsedStorageUnitStatement.class);
     
     @Test
     void assertGetRowData() {

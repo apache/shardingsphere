@@ -196,13 +196,6 @@ class SelectInformationSchemataExecutorTest {
         return result;
     }
     
-    private ResultSet mockLowerCaseResultSet() throws SQLException {
-        ResultSet result = mock(ResultSet.class, RETURNS_DEEP_STUBS);
-        when(result.next()).thenReturn(true);
-        when(result.getInt(1)).thenReturn(1);
-        return result;
-    }
-    
     private ResultSet mockResultSet(final Map<String, String> expectedResultSetMap) throws SQLException {
         ResultSet result = mock(ResultSet.class, RETURNS_DEEP_STUBS);
         List<String> keys = new ArrayList<>(expectedResultSetMap.keySet());
@@ -213,6 +206,13 @@ class SelectInformationSchemataExecutorTest {
         }
         when(result.next()).thenReturn(true, false);
         when(result.getMetaData().getColumnCount()).thenReturn(expectedResultSetMap.size());
+        return result;
+    }
+    
+    private ResultSet mockLowerCaseResultSet() throws SQLException {
+        ResultSet result = mock(ResultSet.class, RETURNS_DEEP_STUBS);
+        when(result.next()).thenReturn(true);
+        when(result.getInt(1)).thenReturn(1);
         return result;
     }
 }

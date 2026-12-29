@@ -36,6 +36,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DataRecordGroupEngineTest {
     
@@ -207,6 +208,71 @@ class DataRecordGroupEngineTest {
         assertColumnsMatched(dataRecord.getColumn(0), new NormalColumn("id", 1, null, true, true));
         assertColumnsMatched(dataRecord.getColumn(1), new NormalColumn("user_id", 10, null, true, false));
         assertColumnsMatched(dataRecord.getColumn(2), new NormalColumn("total_price", 50, null, true, false));
+    }
+    
+    @Test
+    void assertUpdateTwoRowsWithAllColumnsUpdatedBeforeDelete() {
+        List<DataRecord> dataRecords = Arrays.asList(mockAllColumnsUpdatedDataRecord(1), mockAllColumnsUpdatedDataRecord(2), mockDeleteDataRecord(1, 10, 100), mockDeleteDataRecord(2, 10, 100));
+        List<DataRecord> actual = groupEngine.merge(dataRecords);
+        assertThat(actual.size(), is(2));
+        assertThat(actual.get(0).getType(), is(PipelineSQLOperationType.DELETE));
+        assertThat(actual.get(0).getColumn("id").getOldValue(), is(1));
+        assertThat(actual.get(1).getType(), is(PipelineSQLOperationType.DELETE));
+        assertThat(actual.get(1).getColumn("id").getOldValue(), is(2));
+    }
+    
+    private DataRecord mockAllColumnsUpdatedDataRecord(final int id) {
+        DataRecord result = new DataRecord(PipelineSQLOperationType.UPDATE, "order", new IngestPlaceholderPosition(), 3);
+        result.addColumn(new NormalColumn("id", id, id, true, true));
+        result.addColumn(new NormalColumn("user_id", null, 10, true, false));
+        result.addColumn(new NormalColumn("total_price", null, 100, true, false));
+        return result;
+    }
+    
+    @Test
+    void assertUpdateBeforeDeleteWithKeyColumnOnlyWhenPrimaryKeyIsNotFirstColumn() {
+        DataRecord beforeDataRecord = new DataRecord(PipelineSQLOperationType.UPDATE, "order", new IngestPlaceholderPosition(), 2);
+        beforeDataRecord.addColumn(new NormalColumn("user_id", null, 10, true, false));
+        beforeDataRecord.addColumn(new NormalColumn("id", 1, 1, true, true));
+        DataRecord afterDataRecord = new DataRecord(PipelineSQLOperationType.DELETE, "order", new IngestPlaceholderPosition(), 1);
+        afterDataRecord.addColumn(new NormalColumn("id", 1, null, true, true));
+        List<DataRecord> actual = groupEngine.merge(Arrays.asList(beforeDataRecord, afterDataRecord));
+        assertThat(actual.size(), is(1));
+        assertThat(actual.get(0).getType(), is(PipelineSQLOperationType.DELETE));
+        assertThat(actual.get(0).getColumnCount(), is(1));
+        assertColumnsMatched(actual.get(0).getColumn(0), new NormalColumn("id", 1, null, true, true));
+    }
+    
+    @Test
+    void assertUpdatePrimaryKeyAndInsertOldKeyBeforeDelete() {
+        List<DataRecord> dataRecords = Arrays.asList(mockUpdateDataRecord(1, 2, 10, 50), mockInsertDataRecord(1, 20, 100), mockDeleteDataRecord(2, 10, 50));
+        GroupedDataRecord actual = groupEngine.group(dataRecords).get(0);
+        assertThat(actual.getDeleteDataRecords().size(), is(1));
+        assertThat(actual.getDeleteDataRecords().iterator().next().getColumn("id").getOldValue(), is(1));
+        assertThat(actual.getInsertDataRecords().size(), is(1));
+        assertThat(actual.getInsertDataRecords().iterator().next().getColumn("id").getValue(), is(1));
+        assertTrue(actual.getUpdateDataRecords().isEmpty());
+    }
+    
+    @Test
+    void assertUpdatePrimaryKeyAndUpdateToOldKeyBeforeDelete() {
+        List<DataRecord> dataRecords = Arrays.asList(mockUpdateDataRecord(1, 2, 10, 50), mockUpdateDataRecord(3, 1, 10, 50), mockDeleteDataRecord(2, 10, 50));
+        assertDeleteAndUpdateKept(groupEngine.group(dataRecords).get(0));
+    }
+    
+    @Test
+    void assertUpdatePrimaryKeyAndDeleteBeforeUpdateToOldKey() {
+        List<DataRecord> dataRecords = Arrays.asList(mockUpdateDataRecord(1, 2, 10, 50), mockDeleteDataRecord(2, 10, 50), mockUpdateDataRecord(3, 1, 10, 50));
+        assertDeleteAndUpdateKept(groupEngine.group(dataRecords).get(0));
+    }
+    
+    private void assertDeleteAndUpdateKept(final GroupedDataRecord actual) {
+        assertThat(actual.getDeleteDataRecords().size(), is(1));
+        assertThat(actual.getDeleteDataRecords().iterator().next().getColumn("id").getOldValue(), is(1));
+        assertThat(actual.getUpdateDataRecords().size(), is(1));
+        assertThat(actual.getUpdateDataRecords().iterator().next().getColumn("id").getOldValue(), is(3));
+        assertThat(actual.getUpdateDataRecords().iterator().next().getColumn("id").getValue(), is(1));
+        assertTrue(actual.getInsertDataRecords().isEmpty());
     }
     
     @Test

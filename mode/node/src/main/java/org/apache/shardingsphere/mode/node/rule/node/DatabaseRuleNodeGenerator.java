@@ -58,7 +58,7 @@ public final class DatabaseRuleNodeGenerator {
                 continue;
             }
             String tupleName = YamlRuleConfigurationReflectionEngine.getRuleNodeItemName(each);
-            if (each.getType().equals(Map.class) || each.getType().equals(Collection.class) && null != each.getAnnotation(RuleNodeTupleKeyListNameGenerator.class)) {
+            if (Map.class.equals(each.getType()) || Collection.class.equals(each.getType()) && null != each.getAnnotation(RuleNodeTupleKeyListNameGenerator.class)) {
                 namedItems.add(tupleName);
             } else {
                 uniqueItems.add(tupleName);

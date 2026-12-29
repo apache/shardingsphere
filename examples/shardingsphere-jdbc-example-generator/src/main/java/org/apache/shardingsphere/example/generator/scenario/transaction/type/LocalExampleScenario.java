@@ -26,7 +26,7 @@ import java.util.Map;
 /**
  * Local transaction example scenario.
  */
-public class LocalExampleScenario implements TransactionExampleScenario {
+public final class LocalExampleScenario implements TransactionExampleScenario {
     
     @Override
     public Map<String, String> getJavaClassTemplateMap() {

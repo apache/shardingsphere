@@ -65,33 +65,16 @@ public final class MCPCompletionTargetDescriptorValidator {
         }
     }
     
-    private static void validateCompletionRequiredContextArguments(final MCPCompletionTargetDescriptor descriptor) {
-        Object value = descriptor.getMeta().get(MCPShardingSphereMetadataKeys.REQUIRED_CONTEXT_ARGUMENTS);
-        if (null == value) {
+    private static void validateCompletionReference(final MCPCompletionTargetDescriptor descriptor, final Set<String> promptNames, final Set<String> resourceUris) {
+        if ("prompt".equals(descriptor.getReferenceType())) {
+            ShardingSpherePreconditions.checkContains(promptNames, descriptor.getReference(),
+                    () -> new IllegalStateException(String.format("Completion target references unknown prompt `%s`.", descriptor.getReference())));
             return;
         }
-        ShardingSpherePreconditions.checkState(value instanceof Map,
-                () -> new IllegalStateException(String.format("Completion target `%s:%s` metadata `%s` must be an object.",
-                        descriptor.getReferenceType(), descriptor.getReference(), MCPShardingSphereMetadataKeys.REQUIRED_CONTEXT_ARGUMENTS)));
-        Set<String> argumentNames = new HashSet<>(descriptor.getArguments());
-        for (Entry<?, ?> entry : ((Map<?, ?>) value).entrySet()) {
-            String argumentName = String.valueOf(entry.getKey());
-            ShardingSpherePreconditions.checkContains(argumentNames, argumentName,
-                    () -> new IllegalStateException(String.format("Completion target `%s:%s` required context argument `%s` is not declared by the target.", descriptor.getReferenceType(),
-                            descriptor.getReference(), argumentName)));
-            ShardingSpherePreconditions.checkState(entry.getValue() instanceof Collection,
-                    () -> new IllegalStateException(String.format("Completion target `%s:%s` required context for `%s` must be a list.",
-                            descriptor.getReferenceType(), descriptor.getReference(), argumentName)));
-            validateContextArguments(descriptor, argumentNames, argumentName, (Collection<?>) entry.getValue());
-        }
-    }
-    
-    private static void validateContextArguments(final MCPCompletionTargetDescriptor descriptor, final Set<String> argumentNames, final String argumentName, final Collection<?> contextArgs) {
-        for (Object each : contextArgs) {
-            ShardingSpherePreconditions.checkContains(argumentNames, String.valueOf(each),
-                    () -> new IllegalStateException(String.format("Completion target `%s:%s` context argument `%s` for `%s` is not declared by the target.", descriptor.getReferenceType(),
-                            descriptor.getReference(), each, argumentName)));
-        }
+        ShardingSpherePreconditions.checkState("resource".equals(descriptor.getReferenceType()),
+                () -> new IllegalStateException(String.format("Unsupported completion reference type `%s`.", descriptor.getReferenceType())));
+        ShardingSpherePreconditions.checkContains(resourceUris, descriptor.getReference(),
+                () -> new IllegalStateException(String.format("Completion target references unknown resource `%s`.", descriptor.getReference())));
     }
     
     private static void validatePromptCompletionArguments(final MCPCompletionTargetDescriptor descriptor, final Map<String, Set<String>> promptArgs) {
@@ -119,15 +102,32 @@ public final class MCPCompletionTargetDescriptorValidator {
         }
     }
     
-    private static void validateCompletionReference(final MCPCompletionTargetDescriptor descriptor, final Set<String> promptNames, final Set<String> resourceUris) {
-        if ("prompt".equals(descriptor.getReferenceType())) {
-            ShardingSpherePreconditions.checkContains(promptNames, descriptor.getReference(),
-                    () -> new IllegalStateException(String.format("Completion target references unknown prompt `%s`.", descriptor.getReference())));
+    private static void validateCompletionRequiredContextArguments(final MCPCompletionTargetDescriptor descriptor) {
+        Object value = descriptor.getMeta().get(MCPShardingSphereMetadataKeys.REQUIRED_CONTEXT_ARGUMENTS);
+        if (null == value) {
             return;
         }
-        ShardingSpherePreconditions.checkState("resource".equals(descriptor.getReferenceType()),
-                () -> new IllegalStateException(String.format("Unsupported completion reference type `%s`.", descriptor.getReferenceType())));
-        ShardingSpherePreconditions.checkContains(resourceUris, descriptor.getReference(),
-                () -> new IllegalStateException(String.format("Completion target references unknown resource `%s`.", descriptor.getReference())));
+        ShardingSpherePreconditions.checkState(value instanceof Map,
+                () -> new IllegalStateException(String.format("Completion target `%s:%s` metadata `%s` must be an object.",
+                        descriptor.getReferenceType(), descriptor.getReference(), MCPShardingSphereMetadataKeys.REQUIRED_CONTEXT_ARGUMENTS)));
+        Set<String> argumentNames = new HashSet<>(descriptor.getArguments());
+        for (Entry<?, ?> entry : ((Map<?, ?>) value).entrySet()) {
+            String argumentName = String.valueOf(entry.getKey());
+            ShardingSpherePreconditions.checkContains(argumentNames, argumentName,
+                    () -> new IllegalStateException(String.format("Completion target `%s:%s` required context argument `%s` is not declared by the target.", descriptor.getReferenceType(),
+                            descriptor.getReference(), argumentName)));
+            ShardingSpherePreconditions.checkState(entry.getValue() instanceof Collection,
+                    () -> new IllegalStateException(String.format("Completion target `%s:%s` required context for `%s` must be a list.",
+                            descriptor.getReferenceType(), descriptor.getReference(), argumentName)));
+            validateContextArguments(descriptor, argumentNames, argumentName, (Collection<?>) entry.getValue());
+        }
+    }
+    
+    private static void validateContextArguments(final MCPCompletionTargetDescriptor descriptor, final Set<String> argumentNames, final String argumentName, final Collection<?> contextArgs) {
+        for (Object each : contextArgs) {
+            ShardingSpherePreconditions.checkContains(argumentNames, String.valueOf(each),
+                    () -> new IllegalStateException(String.format("Completion target `%s:%s` context argument `%s` for `%s` is not declared by the target.", descriptor.getReferenceType(),
+                            descriptor.getReference(), each, argumentName)));
+        }
     }
 }

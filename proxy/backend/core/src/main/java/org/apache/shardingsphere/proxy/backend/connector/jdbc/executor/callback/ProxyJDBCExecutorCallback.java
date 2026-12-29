@@ -101,8 +101,6 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
         return result;
     }
     
-    protected abstract boolean execute(String sql, Statement statement, boolean isReturnGeneratedKeys) throws SQLException;
-    
     @HighFrequencyInvocation
     private QueryResult createQueryResult(final ResultSet resultSet, final ConnectionMode connectionMode, final DatabaseType storageType) throws SQLException {
         if (queryResultFactory.isPresent()) {
@@ -113,6 +111,8 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
         }
         return ConnectionMode.MEMORY_STRICTLY == connectionMode ? new JDBCStreamQueryResult(resultSet, storageType, true) : new JDBCMemoryQueryResult(resultSet, storageType, true);
     }
+    
+    protected abstract boolean execute(String sql, Statement statement, boolean isReturnGeneratedKeys) throws SQLException;
     
     private Optional<ExecutionRecordCounts> findExecutionRecordCounts(final Statement statement, final DatabaseType storageType) throws SQLException {
         Optional<DialectExecutionRecordCounts> dialectRecordCounts = DatabaseTypedSPILoader.findService(DialectExecutionRecordCounts.class, storageType);
@@ -151,7 +151,7 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
     
     @Override
     protected final Optional<ExecuteResult> getSaneResult(final SQLStatement sqlStatement, final SQLException ex) {
-        return DatabaseTypedSPILoader.findService(DialectSaneQueryResultEngine.class, getProtocolTypeType()).flatMap(optional -> optional.getSaneQueryResult(sqlStatement, ex));
+        return DatabaseTypedSPILoader.findService(DialectSaneQueryResultEngine.class, getProtocolTypeType()).flatMap(engine -> engine.getSaneQueryResult(sqlStatement, ex));
     }
     
     private DatabaseType getProtocolTypeType() {

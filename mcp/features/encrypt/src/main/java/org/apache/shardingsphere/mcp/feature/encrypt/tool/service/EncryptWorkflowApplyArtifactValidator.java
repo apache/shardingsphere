@@ -71,6 +71,11 @@ public final class EncryptWorkflowApplyArtifactValidator implements MCPWorkflowA
         }
     }
     
+    private boolean isEncryptRuleDistSQL(final String sql) {
+        String actualSQL = sql.trim().toUpperCase(Locale.ENGLISH);
+        return actualSQL.startsWith("CREATE ENCRYPT RULE");
+    }
+    
     private void addAlgorithmIssues(final List<Map<String, Object>> issues, final EncryptWorkflowRequest request, final String displaySql) {
         addEncryptAlgorithmIssue(issues, "encrypt", request.getAlgorithmType(), request.getPrimaryAlgorithmProperties(), displaySql);
         if (Boolean.TRUE.equals(request.getOptions().getRequiresEqualityFilter())) {
@@ -90,11 +95,6 @@ public final class EncryptWorkflowApplyArtifactValidator implements MCPWorkflowA
                     .createSQLExecutabilityIssue(String.format("Generated encrypt DistSQL references %s algorithm `%s`, but it cannot be loaded or initialized by EncryptAlgorithm SPI.",
                             role, algorithmType), displaySql));
         }
-    }
-    
-    private boolean isEncryptRuleDistSQL(final String sql) {
-        String actualSQL = sql.trim().toUpperCase(Locale.ENGLISH);
-        return actualSQL.startsWith("CREATE ENCRYPT RULE");
     }
     
 }

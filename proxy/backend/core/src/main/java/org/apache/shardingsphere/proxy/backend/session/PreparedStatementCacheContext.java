@@ -77,6 +77,14 @@ public final class PreparedStatementCacheContext {
         return result;
     }
     
+    private boolean isClosed(final PreparedStatement preparedStatement) {
+        try {
+            return preparedStatement.isClosed();
+        } catch (final SQLException ignored) {
+            return true;
+        }
+    }
+    
     /**
      * Check whether statement is cached.
      *
@@ -148,14 +156,6 @@ public final class PreparedStatementCacheContext {
             Entry<CacheKey, PreparedStatement> eldest = iterator.next();
             iterator.remove();
             closeQuietly(eldest.getValue());
-        }
-    }
-    
-    private boolean isClosed(final PreparedStatement preparedStatement) {
-        try {
-            return preparedStatement.isClosed();
-        } catch (final SQLException ignored) {
-            return true;
         }
     }
     

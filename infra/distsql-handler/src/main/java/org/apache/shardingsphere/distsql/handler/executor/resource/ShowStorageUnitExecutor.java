@@ -62,6 +62,15 @@ public final class ShowStorageUnitExecutor implements DistSQLQueryExecutor<ShowS
         return getStorageUnits(sqlStatement).entrySet().stream().map(entry -> getRow(entry.getKey(), entry.getValue())).collect(Collectors.toList());
     }
     
+    private Map<String, StorageUnit> getStorageUnits(final ShowStorageUnitsStatement sqlStatement) {
+        return getLikePattern(sqlStatement).map(optional -> database.getResourceMetaData().getStorageUnits().entrySet().stream().filter(entry -> optional.matcher(entry.getKey()).matches())
+                .collect(Collectors.toMap(Entry::getKey, Entry::getValue))).orElseGet(() -> database.getResourceMetaData().getStorageUnits());
+    }
+    
+    private Optional<Pattern> getLikePattern(final ShowStorageUnitsStatement sqlStatement) {
+        return sqlStatement.getLikePattern().map(optional -> Pattern.compile(RegexUtils.convertLikePatternToRegex(optional), Pattern.CASE_INSENSITIVE));
+    }
+    
     private LocalDataQueryResultRow getRow(final String name, final StorageUnit storageUnit) {
         ConnectionProperties connectionProps = storageUnit.getConnectionProperties();
         DataSourcePoolProperties dataSourcePoolProps = getDataSourcePoolProperties(storageUnit);
@@ -71,15 +80,6 @@ public final class ShowStorageUnitExecutor implements DistSQLQueryExecutor<ShowS
                 getStandardProperty(poolProps, "connectionTimeoutMilliseconds"), getStandardProperty(poolProps, "idleTimeoutMilliseconds"),
                 getStandardProperty(poolProps, "maxLifetimeMilliseconds"), getStandardProperty(poolProps, "maxPoolSize"), getStandardProperty(poolProps, "minPoolSize"),
                 getStandardProperty(poolProps, "readOnly"), customProps);
-    }
-    
-    private Map<String, StorageUnit> getStorageUnits(final ShowStorageUnitsStatement sqlStatement) {
-        return getLikePattern(sqlStatement).map(optional -> database.getResourceMetaData().getStorageUnits().entrySet().stream().filter(entry -> optional.matcher(entry.getKey()).matches())
-                .collect(Collectors.toMap(Entry::getKey, Entry::getValue))).orElseGet(() -> database.getResourceMetaData().getStorageUnits());
-    }
-    
-    private Optional<Pattern> getLikePattern(final ShowStorageUnitsStatement sqlStatement) {
-        return sqlStatement.getLikePattern().map(optional -> Pattern.compile(RegexUtils.convertLikePatternToRegex(optional), Pattern.CASE_INSENSITIVE));
     }
     
     private DataSourcePoolProperties getDataSourcePoolProperties(final StorageUnit storageUnit) {

@@ -721,10 +721,12 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
     @Override
     public ASTNode visitAlterTablespace(final AlterTablespaceContext ctx) {
         return new AlterTablespaceStatement(getDatabaseType(),
-                null == ctx.tablespaceName() ? null
+                null == ctx.tablespaceName()
+                        ? null
                         : new TablespaceSegment(
                                 ctx.tablespaceName().getStart().getStartIndex(), ctx.tablespaceName().getStop().getStopIndex(), (IdentifierValue) visit(ctx.tablespaceName())),
-                null == ctx.newTablespaceName() ? null
+                null == ctx.newTablespaceName()
+                        ? null
                         : new TablespaceSegment(
                                 ctx.newTablespaceName().getStart().getStartIndex(), ctx.newTablespaceName().getStop().getStopIndex(), (IdentifierValue) visit(ctx.newTablespaceName())));
     }
@@ -1191,48 +1193,6 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         return result;
     }
     
-    private void setTriggerTarget(final CreateTriggerStatement statement, final PlsqlTriggerSourceContext ctx) {
-        if (null != ctx.systemTrigger()) {
-            if (null != ctx.systemTrigger().tableName()) {
-                statement.setTable((SimpleTableSegment) visit(ctx.systemTrigger().tableName()));
-            }
-            return;
-        }
-        DmlEventClauseContext event = null == ctx.simpleDmlTrigger() ? ctx.compoundDmlTrigger().dmlEventClause() : ctx.simpleDmlTrigger().dmlEventClause();
-        statement.setTable((SimpleTableSegment) visit(event.viewName()));
-        event.dmlEventElement().stream().filter(each -> null != each.UPDATE()).flatMap(each -> each.columnName().stream())
-                .forEach(each -> statement.getUpdateColumns().add((ColumnSegment) visit(each)));
-    }
-    
-    private Collection<ColumnSegment> extractTriggerPseudoColumns(final PlsqlTriggerSourceContext ctx) {
-        TriggerPseudoColumnExtractor extractor = new TriggerPseudoColumnExtractor();
-        extractor.visit(ctx);
-        return extractor.getResult();
-    }
-    
-    private int findDisableClauseStartIndex(final PlsqlTriggerSourceContext ctx) {
-        if (null != ctx.simpleDmlTrigger()) {
-            return findDisableClauseStartIndex(ctx.simpleDmlTrigger());
-        }
-        return null == ctx.compoundDmlTrigger() ? -1 : findDisableClauseStartIndex(ctx.compoundDmlTrigger());
-    }
-    
-    private int findDisableClauseStartIndex(final SimpleDmlTriggerContext ctx) {
-        if (null != ctx.ENABLE() || null != ctx.DISABLE()) {
-            return -1;
-        }
-        TriggerWhenClauseContext triggerWhenClause = ctx.triggerWhenClause();
-        return null == triggerWhenClause ? ctx.triggerBody().start.getStartIndex() : triggerWhenClause.start.getStartIndex();
-    }
-    
-    private int findDisableClauseStartIndex(final CompoundDmlTriggerContext ctx) {
-        if (null != ctx.ENABLE() || null != ctx.DISABLE()) {
-            return -1;
-        }
-        TriggerWhenClauseContext triggerWhenClause = ctx.triggerWhenClause();
-        return null == triggerWhenClause ? ctx.compoundTriggerBlock().start.getStartIndex() : triggerWhenClause.start.getStartIndex();
-    }
-    
     private void addTriggerBodyEndName(final PlsqlTriggerSourceContext ctx) {
         if (null != ctx.compoundDmlTrigger()) {
             TriggerNameContext triggerName = ctx.compoundDmlTrigger().compoundTriggerBlock().triggerName();
@@ -1275,6 +1235,55 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
                         (IdentifierValue) visit(triggerNameContext.owner().identifier()));
     }
     
+    private void setTriggerTarget(final CreateTriggerStatement statement, final PlsqlTriggerSourceContext ctx) {
+        if (null != ctx.systemTrigger()) {
+            if (null != ctx.systemTrigger().tableName()) {
+                statement.setTable((SimpleTableSegment) visit(ctx.systemTrigger().tableName()));
+            }
+            return;
+        }
+        DmlEventClauseContext event = null == ctx.simpleDmlTrigger() ? ctx.compoundDmlTrigger().dmlEventClause() : ctx.simpleDmlTrigger().dmlEventClause();
+        statement.setTable((SimpleTableSegment) visit(event.viewName()));
+        event.dmlEventElement().stream().filter(each -> null != each.UPDATE()).flatMap(each -> each.columnName().stream())
+                .forEach(each -> statement.getUpdateColumns().add((ColumnSegment) visit(each)));
+    }
+    
+    private Collection<ColumnSegment> extractTriggerPseudoColumns(final PlsqlTriggerSourceContext ctx) {
+        TriggerPseudoColumnExtractor extractor = new TriggerPseudoColumnExtractor();
+        extractor.visit(ctx);
+        return extractor.getResult();
+    }
+    
+    private int findDisableClauseStartIndex(final PlsqlTriggerSourceContext ctx) {
+        if (null != ctx.simpleDmlTrigger()) {
+            return findDisableClauseStartIndex(ctx.simpleDmlTrigger());
+        }
+        return null == ctx.compoundDmlTrigger() ? -1 : findDisableClauseStartIndex(ctx.compoundDmlTrigger());
+    }
+    
+    private int findDisableClauseStartIndex(final SimpleDmlTriggerContext ctx) {
+        if (null != ctx.ENABLE() || null != ctx.DISABLE()) {
+            return -1;
+        }
+        TriggerWhenClauseContext triggerWhenClause = ctx.triggerWhenClause();
+        return null == triggerWhenClause ? ctx.triggerBody().start.getStartIndex() : triggerWhenClause.start.getStartIndex();
+    }
+    
+    private int findDisableClauseStartIndex(final CompoundDmlTriggerContext ctx) {
+        if (null != ctx.ENABLE() || null != ctx.DISABLE()) {
+            return -1;
+        }
+        TriggerWhenClauseContext triggerWhenClause = ctx.triggerWhenClause();
+        return null == triggerWhenClause ? ctx.compoundTriggerBlock().start.getStartIndex() : triggerWhenClause.start.getStartIndex();
+    }
+    
+    @Override
+    public ASTNode visitAlterTrigger(final AlterTriggerContext ctx) {
+        AlterTriggerStatement result = new AlterTriggerStatement(getDatabaseType());
+        result.setTriggerName(createTriggerNameSegment(ctx.triggerName()));
+        return result;
+    }
+    
     private FunctionNameSegment createTriggerNameSegment(final TriggerNameContext ctx) {
         IdentifierValue triggerName = (IdentifierValue) visit(ctx.name().identifier());
         if (null == ctx.owner()) {
@@ -1283,13 +1292,6 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         OwnerSegment owner = new OwnerSegment(ctx.owner().start.getStartIndex(), ctx.owner().stop.getStopIndex(), (IdentifierValue) visit(ctx.owner().identifier()));
         FunctionNameSegment result = new FunctionNameSegment(ctx.owner().start.getStartIndex(), ctx.name().stop.getStopIndex(), triggerName);
         result.setOwner(owner);
-        return result;
-    }
-    
-    @Override
-    public ASTNode visitAlterTrigger(final AlterTriggerContext ctx) {
-        AlterTriggerStatement result = new AlterTriggerStatement(getDatabaseType());
-        result.setTriggerName(createTriggerNameSegment(ctx.triggerName()));
         return result;
     }
     
@@ -1874,6 +1876,21 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         return result;
     }
     
+    private FunctionNameSegment visitProcedureName(final PlsqlProcedureSourceContext ctx) {
+        return createProcedureNameSegment(ctx.schemaName(), ctx.procedureName());
+    }
+    
+    private FunctionNameSegment createProcedureNameSegment(final SchemaNameContext schemaName, final ProcedureNameContext procedureNameContext) {
+        IdentifierValue procedureName = (IdentifierValue) visit(procedureNameContext.identifier());
+        if (null == schemaName) {
+            return new FunctionNameSegment(procedureNameContext.start.getStartIndex(), procedureNameContext.stop.getStopIndex(), procedureName);
+        }
+        OwnerSegment owner = new OwnerSegment(schemaName.start.getStartIndex(), schemaName.stop.getStopIndex(), (IdentifierValue) visit(schemaName.identifier()));
+        FunctionNameSegment result = new FunctionNameSegment(schemaName.start.getStartIndex(), procedureNameContext.stop.getStopIndex(), procedureName);
+        result.setOwner(owner);
+        return result;
+    }
+    
     private RoutineBodySegment createRoutineBodySegment(final BodyContext body, final Collection<SQLStatementSegment> sqlStatements) {
         if (null == body) {
             return null;
@@ -1949,21 +1966,6 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         for (VariableNameContext each : ctx.variableName()) {
             getVariableSegment(each).ifPresent(optional -> result.getValue().add(optional));
         }
-        return result;
-    }
-    
-    private FunctionNameSegment visitProcedureName(final PlsqlProcedureSourceContext ctx) {
-        return createProcedureNameSegment(ctx.schemaName(), ctx.procedureName());
-    }
-    
-    private FunctionNameSegment createProcedureNameSegment(final SchemaNameContext schemaName, final ProcedureNameContext procedureNameContext) {
-        IdentifierValue procedureName = (IdentifierValue) visit(procedureNameContext.identifier());
-        if (null == schemaName) {
-            return new FunctionNameSegment(procedureNameContext.start.getStartIndex(), procedureNameContext.stop.getStopIndex(), procedureName);
-        }
-        OwnerSegment owner = new OwnerSegment(schemaName.start.getStartIndex(), schemaName.stop.getStopIndex(), (IdentifierValue) visit(schemaName.identifier()));
-        FunctionNameSegment result = new FunctionNameSegment(schemaName.start.getStartIndex(), procedureNameContext.stop.getStopIndex(), procedureName);
-        result.setOwner(owner);
         return result;
     }
     
@@ -2438,7 +2440,8 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         }
         
         private void registerQualifiedVariable(final RuleNode scope, final String scopeName, final String variableName) {
-            ParseTree schemaName = scope instanceof PlsqlFunctionSourceContext ? ((PlsqlFunctionSourceContext) scope).function().owner()
+            ParseTree schemaName = scope instanceof PlsqlFunctionSourceContext
+                    ? ((PlsqlFunctionSourceContext) scope).function().owner()
                     : ((ParserRuleContext) scope).getRuleContext(SchemaNameContext.class, 0);
             if (null != schemaName) {
                 registerVariable(Arrays.asList(normalizeVariableName(schemaName.getText()), scopeName, variableName));
@@ -2551,7 +2554,8 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         }
         
         private boolean isLocalRowtypeAttribute(final ObjectNameContext ctx) {
-            return null == ctx.owner() ? variableNames.containsKey(Collections.singletonList(normalizeVariableName(ctx.name().getText())))
+            return null == ctx.owner()
+                    ? variableNames.containsKey(Collections.singletonList(normalizeVariableName(ctx.name().getText())))
                     : variableNames.containsKey(Arrays.asList(normalizeVariableName(ctx.owner().getText()), normalizeVariableName(ctx.name().getText())));
         }
         
@@ -2614,7 +2618,8 @@ public final class OracleDDLStatementVisitor extends OracleStatementVisitor impl
         }
         
         private boolean isLocalTypeAttribute(final TypeNameContext ctx) {
-            return isLocalVariable(ctx) || (null == ctx.schemaName() ? isLocalTypeAttribute(ctx.owner().getText(), ctx.name().getText())
+            return isLocalVariable(ctx) || (null == ctx.schemaName()
+                    ? isLocalTypeAttribute(ctx.owner().getText(), ctx.name().getText())
                     : isLocalTypeAttribute(ctx.schemaName().getText(), ctx.owner().getText()));
         }
         

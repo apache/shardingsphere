@@ -92,6 +92,14 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
         return database.isEmpty() ? Map.of() : Map.of("database", database);
     }
     
+    private void mergeInferredContextArguments(final Map<String, String> contextArgs, final Map<String, Object> inferredContextArgs) {
+        for (Entry<String, Object> entry : inferredContextArgs.entrySet()) {
+            if (Objects.toString(contextArgs.get(entry.getKey()), "").isEmpty()) {
+                contextArgs.put(entry.getKey(), Objects.toString(entry.getValue(), ""));
+            }
+        }
+    }
+    
     private Map<String, Object> applySingleSchemaDefault(final MCPFeatureRequestContext handlerContext, final MetadataCompletionTarget target, final Map<String, String> contextArgs) {
         if (!target.requires("schema") || !Objects.toString(contextArgs.get("schema"), "").isEmpty() || Objects.toString(contextArgs.get("database"), "").isEmpty()) {
             return Map.of();
@@ -100,12 +108,34 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
         return 1 == schemas.size() ? Map.of("schema", schemas.iterator().next().getName()) : Map.of();
     }
     
-    private void mergeInferredContextArguments(final Map<String, String> contextArgs, final Map<String, Object> inferredContextArgs) {
-        for (Entry<String, Object> entry : inferredContextArgs.entrySet()) {
-            if (Objects.toString(contextArgs.get(entry.getKey()), "").isEmpty()) {
-                contextArgs.put(entry.getKey(), Objects.toString(entry.getValue(), ""));
-            }
-        }
+    private List<String> createMissingContextArguments(final MetadataCompletionTarget target, final Map<String, String> contextArgs) {
+        return target.requiredContextArguments.stream().filter(each -> Objects.toString(contextArgs.get(each), "").isEmpty()).toList();
+    }
+    
+    private String createNearestResourceUri(final MetadataCompletionTarget target, final Map<String, String> contextArgs) {
+        String database = Objects.toString(contextArgs.get("database"), "");
+        String schema = Objects.toString(contextArgs.get("schema"), "");
+        String table = Objects.toString(contextArgs.get("table"), "");
+        return switch (target) {
+            case DATABASE -> "shardingsphere://databases";
+            case SCHEMA -> database.isEmpty() ? "" : String.format("shardingsphere://databases/%s/schemas", encode(database));
+            case TABLE -> database.isEmpty() || schema.isEmpty() ? "" : String.format("shardingsphere://databases/%s/schemas/%s/tables", encode(database), encode(schema));
+            case SEQUENCE -> database.isEmpty() || schema.isEmpty()
+                    ? ""
+                    : String.format("shardingsphere://databases/%s/schemas/%s/sequences", encode(database), encode(schema));
+            case STORAGE_UNIT -> database.isEmpty() ? "" : String.format("shardingsphere://databases/%s/storage-units", encode(database));
+            case COLUMN -> database.isEmpty() || schema.isEmpty() || table.isEmpty()
+                    ? ""
+                    : String.format("shardingsphere://databases/%s/schemas/%s/tables/%s/columns", encode(database), encode(schema), encode(table));
+            case INDEX -> database.isEmpty() || schema.isEmpty() || table.isEmpty()
+                    ? ""
+                    : String.format("shardingsphere://databases/%s/schemas/%s/tables/%s/indexes", encode(database), encode(schema), encode(table));
+            case UNKNOWN -> "";
+        };
+    }
+    
+    private String encode(final String value) {
+        return MCPUriPathSegmentUtils.encodePathSegment(value);
     }
     
     private Collection<MCPCompletionCandidate> completeMetadata(final MCPFeatureRequestContext handlerContext, final MetadataCompletionTarget target, final Map<String, String> contextArgs) {
@@ -128,7 +158,8 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
     
     private List<MCPCompletionCandidate> completeSchemas(final MCPFeatureRequestContext handlerContext, final Map<String, String> contextArgs) {
         String database = contextArgs.getOrDefault("database", "");
-        return database.isEmpty() ? List.of()
+        return database.isEmpty()
+                ? List.of()
                 : handlerContext.getMetadataQueryFacade().querySchemas(database).stream().map(ShardingSphereSchema::getName)
                         .map(each -> new MCPCompletionCandidate(each, "schema", "metadata")).toList();
     }
@@ -136,7 +167,8 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
     private List<MCPCompletionCandidate> completeTables(final MCPFeatureRequestContext handlerContext, final Map<String, String> contextArgs) {
         String database = contextArgs.getOrDefault("database", "");
         String schema = getSchema(contextArgs);
-        return database.isEmpty() || schema.isEmpty() ? List.of()
+        return database.isEmpty() || schema.isEmpty()
+                ? List.of()
                 : handlerContext.getMetadataQueryFacade().queryTables(database, schema).stream().map(ShardingSphereTable::getName)
                         .map(each -> new MCPCompletionCandidate(each, "logical table", "metadata")).toList();
     }
@@ -145,7 +177,8 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
         String database = contextArgs.getOrDefault("database", "");
         String schema = getSchema(contextArgs);
         String table = contextArgs.getOrDefault("table", "");
-        return database.isEmpty() || schema.isEmpty() || table.isEmpty() ? List.of()
+        return database.isEmpty() || schema.isEmpty() || table.isEmpty()
+                ? List.of()
                 : handlerContext.getMetadataQueryFacade().queryTableColumns(database, schema, table).stream().map(MCPColumnMetadata::getName)
                         .map(each -> new MCPCompletionCandidate(each, "column", "metadata")).toList();
     }
@@ -193,36 +226,6 @@ public final class MetadataCompletionHandler implements MCPCompletionHandler<MCP
     
     private String getSchema(final Map<String, String> contextArgs) {
         return Objects.toString(contextArgs.get("schema"), "");
-    }
-    
-    private List<String> createMissingContextArguments(final MetadataCompletionTarget target, final Map<String, String> contextArgs) {
-        return target.requiredContextArguments.stream().filter(each -> Objects.toString(contextArgs.get(each), "").isEmpty()).toList();
-    }
-    
-    private String createNearestResourceUri(final MetadataCompletionTarget target, final Map<String, String> contextArgs) {
-        String database = Objects.toString(contextArgs.get("database"), "");
-        String schema = Objects.toString(contextArgs.get("schema"), "");
-        String table = Objects.toString(contextArgs.get("table"), "");
-        return switch (target) {
-            case DATABASE -> "shardingsphere://databases";
-            case SCHEMA -> database.isEmpty() ? "" : String.format("shardingsphere://databases/%s/schemas", encode(database));
-            case TABLE -> database.isEmpty() || schema.isEmpty() ? "" : String.format("shardingsphere://databases/%s/schemas/%s/tables", encode(database), encode(schema));
-            case SEQUENCE -> database.isEmpty() || schema.isEmpty()
-                    ? ""
-                    : String.format("shardingsphere://databases/%s/schemas/%s/sequences", encode(database), encode(schema));
-            case STORAGE_UNIT -> database.isEmpty() ? "" : String.format("shardingsphere://databases/%s/storage-units", encode(database));
-            case COLUMN -> database.isEmpty() || schema.isEmpty() || table.isEmpty()
-                    ? ""
-                    : String.format("shardingsphere://databases/%s/schemas/%s/tables/%s/columns", encode(database), encode(schema), encode(table));
-            case INDEX -> database.isEmpty() || schema.isEmpty() || table.isEmpty()
-                    ? ""
-                    : String.format("shardingsphere://databases/%s/schemas/%s/tables/%s/indexes", encode(database), encode(schema), encode(table));
-            case UNKNOWN -> "";
-        };
-    }
-    
-    private String encode(final String value) {
-        return MCPUriPathSegmentUtils.encodePathSegment(value);
     }
     
     private enum MetadataCompletionTarget {

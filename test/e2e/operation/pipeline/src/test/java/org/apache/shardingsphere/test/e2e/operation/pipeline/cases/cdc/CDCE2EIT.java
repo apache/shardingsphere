@@ -72,10 +72,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * CDC E2E IT.
  */
-@PipelineE2ESettings(database = {
-        @PipelineE2EDatabaseSettings(type = "MySQL"),
-        @PipelineE2EDatabaseSettings(type = "PostgreSQL"),
-        @PipelineE2EDatabaseSettings(type = "openGauss")})
+@PipelineE2ESettings(database = {@PipelineE2EDatabaseSettings(type = "MySQL"), @PipelineE2EDatabaseSettings(type = "PostgreSQL"), @PipelineE2EDatabaseSettings(type = "openGauss")})
 @Slf4j
 class CDCE2EIT {
     
@@ -92,8 +89,6 @@ class CDCE2EIT {
     @EnabledIf("isEnabled")
     @ArgumentsSource(PipelineE2ETestCaseArgumentsProvider.class)
     void assertCDCDataImportSuccess(final PipelineTestParameter testParam) throws SQLException {
-        // If run on NATIVE mode and database timezone is UTC, then: 1) set `e2e.timezone=UTC` in e2e-env.properties, 2) add this line of code in proxy Bootstrap main method.
-        // TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         try (PipelineContainerComposer containerComposer = new PipelineContainerComposer(testParam)) {
             PipelineE2EDistSQLFacade distSQLFacade = new PipelineE2EDistSQLFacade(containerComposer, new CDCJobType());
             distSQLFacade.alterPipelineRule();
@@ -122,6 +117,21 @@ class CDCE2EIT {
         }
     }
     
+    private void createOrderTableRule(final PipelineContainerComposer containerComposer) throws SQLException {
+        containerComposer.proxyExecuteWithLog(CREATE_SHARDING_RULE_SQL, 0);
+        Awaitility.waitAtMost(20L, TimeUnit.SECONDS).pollInterval(2L, TimeUnit.SECONDS).until(() -> !containerComposer.queryForListWithLog("SHOW SHARDING TABLE RULE t_order").isEmpty());
+    }
+    
+    private void initSchemaAndTable(final PipelineContainerComposer containerComposer, final DataSource dataSource, final QualifiedTable orderQualifiedTable, final int seconds) throws SQLException {
+        containerComposer.createSchema(dataSource, seconds);
+        new IntPkLargeOrderDAO(dataSource, containerComposer.getDatabaseType(), orderQualifiedTable.format()).createTable();
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
+            statement.execute("CREATE TABLE t_address(id integer primary key, address_name varchar(255))");
+            statement.execute("CREATE TABLE t_single(id integer primary key)");
+        }
+        containerComposer.sleepSeconds(seconds);
+    }
+    
     private String runCDCIncrementalTaskAndGetJobId(final PipelineContainerComposer containerComposer, final PipelineE2EDistSQLFacade distSQLFacade, final PipelineDataSource jdbcDataSource,
                                                     final PipelineDataSource targetDataSource, final QualifiedTable orderQualifiedTable, final IntPkLargeOrderDAO orderDAO) throws SQLException {
         try (CDCClient ignored = buildCDCClientAndStart(targetDataSource, containerComposer)) {
@@ -141,21 +151,6 @@ class CDCE2EIT {
             assertDataMatched(jdbcDataSource, targetDataSource, new QualifiedTable(null, "t_single"));
             return jobId;
         }
-    }
-    
-    private void createOrderTableRule(final PipelineContainerComposer containerComposer) throws SQLException {
-        containerComposer.proxyExecuteWithLog(CREATE_SHARDING_RULE_SQL, 0);
-        Awaitility.waitAtMost(20L, TimeUnit.SECONDS).pollInterval(2L, TimeUnit.SECONDS).until(() -> !containerComposer.queryForListWithLog("SHOW SHARDING TABLE RULE t_order").isEmpty());
-    }
-    
-    private void initSchemaAndTable(final PipelineContainerComposer containerComposer, final DataSource dataSource, final QualifiedTable orderQualifiedTable, final int seconds) throws SQLException {
-        containerComposer.createSchema(dataSource, seconds);
-        new IntPkLargeOrderDAO(dataSource, containerComposer.getDatabaseType(), orderQualifiedTable.format()).createTable();
-        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
-            statement.execute("CREATE TABLE t_address(id integer primary key, address_name varchar(255))");
-            statement.execute("CREATE TABLE t_single(id integer primary key)");
-        }
-        containerComposer.sleepSeconds(seconds);
     }
     
     private CDCClient buildCDCClientAndStart(final PipelineDataSource dataSource, final PipelineContainerComposer containerComposer) {

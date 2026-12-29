@@ -227,6 +227,22 @@ class ToolDefinitionRegistryTest {
         assertField(actual.get(5), "approved_steps", "array", List.of(), false);
     }
     
+    private static void assertToolFields(final MCPToolDescriptor descriptor, final List<String> expectedFieldNames) {
+        assertThat(getInputProperties(descriptor).keySet().stream().map(Object::toString).toList(), is(expectedFieldNames));
+    }
+    
+    private static void assertField(final MCPToolDescriptor descriptor, final String fieldName, final String expectedType, final List<String> expectedEnumValues, final boolean expectedRequired) {
+        Map<?, ?> actual = findField(descriptor, fieldName);
+        Object enumValues = actual.get("enum");
+        assertThat(actual.get("type"), is(expectedType));
+        assertThat(enumValues instanceof List<?> ? (List<?>) enumValues : List.of(), is(expectedEnumValues));
+        assertThat(((List<?>) descriptor.getInputSchema().get("required")).contains(fieldName), is(expectedRequired));
+    }
+    
+    private static void assertRequiredFields(final MCPToolDescriptor descriptor, final List<String> expectedRequiredFieldNames) {
+        assertThat((List<?>) descriptor.getInputSchema().get("required"), is(expectedRequiredFieldNames));
+    }
+    
     @Test
     void assertGetSupportedToolDescriptorsWithRuntimeProtectionLimits() {
         List<MCPToolDescriptor> descriptors = ToolDefinitionRegistry.getSupportedToolDescriptors();
@@ -239,6 +255,14 @@ class ToolDefinitionRegistryTest {
             assertThat(actualTimeout.get("default"), is(MCPRuntimeProtectionPolicy.DEFAULT_TIMEOUT_MILLISECONDS));
             assertThat(actualTimeout.get("maximum"), is(MCPRuntimeProtectionPolicy.MAX_TIMEOUT_MILLISECONDS));
         }
+    }
+    
+    private static Map<?, ?> findField(final MCPToolDescriptor descriptor, final String fieldName) {
+        return (Map<?, ?>) getInputProperties(descriptor).get(fieldName);
+    }
+    
+    private static Map<?, ?> getInputProperties(final MCPToolDescriptor descriptor) {
+        return (Map<?, ?>) descriptor.getInputSchema().get("properties");
     }
     
     @Test
@@ -419,8 +443,8 @@ class ToolDefinitionRegistryTest {
         }
     }
     
-    private static MCPSuccessPayload dispatch(final String toolName, final Map<String, Object> arguments) {
-        return ToolDefinitionRegistry.dispatch(mock(MCPFeatureRuntimeRequestContext.class), ToolDefinitionRegistry.getToolDefinition(toolName), arguments);
+    private static MCPSuccessPayload dispatch(final String toolName, final Map<String, Object> args) {
+        return ToolDefinitionRegistry.dispatch(mock(MCPFeatureRuntimeRequestContext.class), ToolDefinitionRegistry.getToolDefinition(toolName), args);
     }
     
     private static MCPToolDescriptor createNestedFixtureToolDescriptor() {
@@ -431,30 +455,6 @@ class ToolDefinitionRegistryTest {
                 MCPToolAnnotations.builder()
                         .title("Fixture Tool").readOnlyHint(true).destructiveHint(false).idempotentHint(true).openWorldHint(true).build(),
                 Collections.emptyMap());
-    }
-    
-    private static void assertToolFields(final MCPToolDescriptor descriptor, final List<String> expectedFieldNames) {
-        assertThat(getInputProperties(descriptor).keySet().stream().map(Object::toString).toList(), is(expectedFieldNames));
-    }
-    
-    private static void assertRequiredFields(final MCPToolDescriptor descriptor, final List<String> expectedRequiredFieldNames) {
-        assertThat((List<?>) descriptor.getInputSchema().get("required"), is(expectedRequiredFieldNames));
-    }
-    
-    private static void assertField(final MCPToolDescriptor descriptor, final String fieldName, final String expectedType, final List<String> expectedEnumValues, final boolean expectedRequired) {
-        Map<?, ?> actual = findField(descriptor, fieldName);
-        Object enumValues = actual.get("enum");
-        assertThat(actual.get("type"), is(expectedType));
-        assertThat(enumValues instanceof List<?> ? (List<?>) enumValues : List.of(), is(expectedEnumValues));
-        assertThat(((List<?>) descriptor.getInputSchema().get("required")).contains(fieldName), is(expectedRequired));
-    }
-    
-    private static Map<?, ?> findField(final MCPToolDescriptor descriptor, final String fieldName) {
-        return (Map<?, ?>) getInputProperties(descriptor).get(fieldName);
-    }
-    
-    private static Map<?, ?> getInputProperties(final MCPToolDescriptor descriptor) {
-        return (Map<?, ?>) descriptor.getInputSchema().get("properties");
     }
     
     private static ClassLoader createIsolatedToolDefinitionRegistryClassLoader() {

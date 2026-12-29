@@ -76,7 +76,7 @@ public final class TestDecodingPlugin implements DecodingPlugin {
         PipelineSQLOperationType type;
         try {
             type = PipelineSQLOperationType.valueOf(rowEventType);
-        } catch (final IllegalArgumentException ex) {
+        } catch (final IllegalArgumentException ignored) {
             throw new IngestException(new StringBuilder("Unknown rowEventType: ").append(rowEventType).toString());
         }
         AbstractRowEvent result;
@@ -97,6 +97,15 @@ public final class TestDecodingPlugin implements DecodingPlugin {
         result.setSchemaName(tableMetaData[0]);
         result.setTableName(tableMetaData[1].substring(0, tableMetaData[1].length() - 1));
         return result;
+    }
+    
+    private String readTableName(final ByteBuffer data) {
+        return readNextSegment(data);
+    }
+    
+    private String readRowEventType(final ByteBuffer data) {
+        String result = readNextSegment(data);
+        return result.substring(0, result.length() - 1);
     }
     
     private AbstractRowEvent readWriteRowEvent(final ByteBuffer data) {
@@ -127,15 +136,6 @@ public final class TestDecodingPlugin implements DecodingPlugin {
         }
         result.setPrimaryKeys(afterColumns);
         return result;
-    }
-    
-    private String readTableName(final ByteBuffer data) {
-        return readNextSegment(data);
-    }
-    
-    private String readRowEventType(final ByteBuffer data) {
-        String result = readNextSegment(data);
-        return result.substring(0, result.length() - 1);
     }
     
     private Object readColumn(final ByteBuffer data) {

@@ -65,20 +65,20 @@ class PostgreSQLComStartupPacketTest {
         return result;
     }
     
-    private int getPacketMessageLength(final Map<String, String> parametersMap) {
+    private int getPacketMessageLength(final Map<String, String> paramsMap) {
         int result = 4 + 4;
-        for (Entry<String, String> entry : parametersMap.entrySet()) {
+        for (Entry<String, String> entry : paramsMap.entrySet()) {
             result += entry.getKey().length() + 1;
             result += entry.getValue().length() + 1;
         }
         return result;
     }
     
-    private PostgreSQLPacketPayload createPayload(final Map<String, String> actualParametersMap, final int actualMessageLength, final ByteBuf byteBuf) {
+    private PostgreSQLPacketPayload createPayload(final Map<String, String> actualParamsMap, final int actualMessageLength, final ByteBuf byteBuf) {
         PostgreSQLPacketPayload result = new PostgreSQLPacketPayload(byteBuf, StandardCharsets.UTF_8);
         result.writeInt4(actualMessageLength);
         result.writeInt4(196608);
-        for (Entry<String, String> entry : actualParametersMap.entrySet()) {
+        for (Entry<String, String> entry : actualParamsMap.entrySet()) {
             result.writeStringNul(entry.getKey());
             result.writeStringNul(entry.getValue());
         }

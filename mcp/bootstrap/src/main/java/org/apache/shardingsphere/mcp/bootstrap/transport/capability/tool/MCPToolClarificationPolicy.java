@@ -82,6 +82,10 @@ final class MCPToolClarificationPolicy {
         return Optional.of(new ClarificationForm(createObjectSchema(props, required), fieldBindings, planId));
     }
     
+    private String getPlanId(final Map<String, Object> payload) {
+        return Objects.toString(payload.get(WorkflowFieldNames.PLAN_ID), "");
+    }
+    
     boolean hasSensitiveClarificationQuestions(final Map<String, Object> payload) {
         Object clarificationQuestions = payload.get(MCPPayloadFieldNames.CLARIFICATION_QUESTIONS);
         if (!(clarificationQuestions instanceof List<?> questions)) {
@@ -104,6 +108,36 @@ final class MCPToolClarificationPolicy {
         return findArgumentBinding(field, descriptor, formPropertyName, getInputType(question), getAllowedValues(question));
     }
     
+    private String getField(final Map<?, ?> question) {
+        return Objects.toString(question.get(MCPPayloadFieldNames.FIELD), "").trim();
+    }
+    
+    private Optional<ArgumentBinding> findArgumentBinding(final String field, final MCPToolDescriptor toolDescriptor, final String formPropertyName, final String inputType,
+                                                          final List<?> allowedValues) {
+        int separatorIndex = field.indexOf(DOT);
+        if (separatorIndex > 0 && separatorIndex < field.length() - 1 && isBindableObjectProperty(toolDescriptor, field.substring(0, separatorIndex), field.substring(separatorIndex + 1))) {
+            return Optional.of(new ArgumentBinding(formPropertyName, field.substring(0, separatorIndex), field.substring(separatorIndex + 1), inputType, allowedValues));
+        }
+        if (hasArgument(toolDescriptor, field) && !isObjectArgument(toolDescriptor, field)) {
+            return Optional.of(new ArgumentBinding(formPropertyName, field, "", inputType, allowedValues));
+        }
+        return findObjectArgumentName(toolDescriptor, field).map(optional -> new ArgumentBinding(formPropertyName, optional, field, inputType, allowedValues));
+    }
+    
+    private boolean isBindableObjectProperty(final MCPToolDescriptor toolDescriptor, final String argumentName, final String fieldName) {
+        Object property = getInputProperties(toolDescriptor).get(argumentName);
+        return acceptsObjectProperty(property, fieldName);
+    }
+    
+    private boolean hasArgument(final MCPToolDescriptor toolDescriptor, final String argumentName) {
+        return getInputProperties(toolDescriptor).containsKey(argumentName);
+    }
+    
+    private boolean isObjectArgument(final MCPToolDescriptor toolDescriptor, final String argumentName) {
+        Object property = getInputProperties(toolDescriptor).get(argumentName);
+        return property instanceof Map<?, ?> propertyMap && "object".equals(propertyMap.get(TYPE_FIELD));
+    }
+    
     private boolean isSensitiveClarificationQuestion(final Map<?, ?> question) {
         Object secret = question.get(MCPPayloadFieldNames.SECRET);
         return !(secret instanceof Boolean) || Boolean.TRUE.equals(secret) || isSecretInputType(question);
@@ -111,10 +145,6 @@ final class MCPToolClarificationPolicy {
     
     private boolean isSecretInputType(final Map<?, ?> question) {
         return "secret".equals(normalizeInputType(question));
-    }
-    
-    private String getPlanId(final Map<String, Object> payload) {
-        return Objects.toString(payload.get(WorkflowFieldNames.PLAN_ID), "");
     }
     
     private Map<String, Object> createRequestedPropertySchema(final Map<?, ?> question, final ArgumentBinding binding) {
@@ -195,32 +225,6 @@ final class MCPToolClarificationPolicy {
         return result;
     }
     
-    private Optional<ArgumentBinding> findArgumentBinding(final String field, final MCPToolDescriptor toolDescriptor, final String formPropertyName, final String inputType,
-                                                          final List<?> allowedValues) {
-        int separatorIndex = field.indexOf(DOT);
-        if (separatorIndex > 0 && separatorIndex < field.length() - 1 && isBindableObjectProperty(toolDescriptor, field.substring(0, separatorIndex), field.substring(separatorIndex + 1))) {
-            return Optional.of(new ArgumentBinding(formPropertyName, field.substring(0, separatorIndex), field.substring(separatorIndex + 1), inputType, allowedValues));
-        }
-        if (hasArgument(toolDescriptor, field) && !isObjectArgument(toolDescriptor, field)) {
-            return Optional.of(new ArgumentBinding(formPropertyName, field, "", inputType, allowedValues));
-        }
-        return findObjectArgumentName(toolDescriptor, field).map(optional -> new ArgumentBinding(formPropertyName, optional, field, inputType, allowedValues));
-    }
-    
-    private boolean isBindableObjectProperty(final MCPToolDescriptor toolDescriptor, final String argumentName, final String fieldName) {
-        Object property = getInputProperties(toolDescriptor).get(argumentName);
-        return acceptsObjectProperty(property, fieldName);
-    }
-    
-    private boolean isObjectArgument(final MCPToolDescriptor toolDescriptor, final String argumentName) {
-        Object property = getInputProperties(toolDescriptor).get(argumentName);
-        return property instanceof Map<?, ?> propertyMap && "object".equals(propertyMap.get(TYPE_FIELD));
-    }
-    
-    private boolean hasArgument(final MCPToolDescriptor toolDescriptor, final String argumentName) {
-        return getInputProperties(toolDescriptor).containsKey(argumentName);
-    }
-    
     private Optional<String> findObjectArgumentName(final MCPToolDescriptor toolDescriptor, final String fieldName) {
         String result = null;
         for (Entry<String, Object> entry : getInputProperties(toolDescriptor).entrySet()) {
@@ -256,10 +260,6 @@ final class MCPToolClarificationPolicy {
     private Map<String, Object> getInputProperties(final MCPToolDescriptor toolDescriptor) {
         Object props = toolDescriptor.getInputSchema().get(PROPERTIES_FIELD);
         return props instanceof Map<?, ?> ? (Map<String, Object>) props : Map.of();
-    }
-    
-    private String getField(final Map<?, ?> question) {
-        return Objects.toString(question.get(MCPPayloadFieldNames.FIELD), "").trim();
     }
     
     private String getInputType(final Map<?, ?> question) {

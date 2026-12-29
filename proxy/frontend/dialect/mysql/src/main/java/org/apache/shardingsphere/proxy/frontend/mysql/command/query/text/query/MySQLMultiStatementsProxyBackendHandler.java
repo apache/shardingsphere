@@ -126,15 +126,6 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
         return new MultiStatementsUpdateResponseHeader(buildUpdateResponseHeaders(batchExecutor.executeBatch(multiSQLQueryContexts.iterator().next().getSqlStatementContext())));
     }
     
-    private List<ExecutionUnit> createExecutionUnits() {
-        List<ExecutionUnit> result = new ArrayList<>(batchExecutor.getBatchExecutionUnits().size());
-        for (BatchExecutionUnit each : batchExecutor.getBatchExecutionUnits()) {
-            ExecutionUnit executionUnit = each.getExecutionUnit();
-            result.add(executionUnit);
-        }
-        return result;
-    }
-    
     private Collection<ExecutionContext> createExecutionContexts() {
         Collection<ExecutionContext> result = new LinkedList<>();
         for (QueryContext each : multiSQLQueryContexts) {
@@ -149,6 +140,15 @@ public final class MySQLMultiStatementsProxyBackendHandler implements ProxyBacke
         ShardingSphereDatabase currentDatabase = metaDataContexts.getMetaData().getDatabase(connectionSession.getCurrentDatabaseName());
         SQLAuditEngine.audit(queryContext, currentDatabase);
         return new KernelProcessor().generateExecutionContext(queryContext, metaDataContexts.getMetaData().getGlobalRuleMetaData(), metaDataContexts.getMetaData().getProps());
+    }
+    
+    private List<ExecutionUnit> createExecutionUnits() {
+        List<ExecutionUnit> result = new ArrayList<>(batchExecutor.getBatchExecutionUnits().size());
+        for (BatchExecutionUnit each : batchExecutor.getBatchExecutionUnits()) {
+            ExecutionUnit executionUnit = each.getExecutionUnit();
+            result.add(executionUnit);
+        }
+        return result;
     }
     
     private void executeAddBatch(final ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext) throws SQLException {

@@ -132,19 +132,12 @@ public final class LoadSingleTableExecutor implements DatabaseRuleCreateExecutor
         }
     }
     
-    private Collection<String> getDefaultSchemaTableNames(final Map<String, Collection<String>> schemaTableNames, final String schemaName, final String storageUnitName,
-                                                          final DatabaseType storageUnitDatabaseType, final DataSource dataSource,
-                                                          final Map<String, IdentifierCasePolicy> schemaPolicies) {
-        if (isSameDatabaseType(database.getProtocolType(), storageUnitDatabaseType)) {
-            return schemaTableNames.getOrDefault(schemaName, Collections.emptySet());
+    private Map<String, DatabaseType> getStorageUnitDatabaseTypes(final Collection<String> storageUnitNames, final Map<String, DataSource> aggregatedDataSourceMap) {
+        Map<String, DatabaseType> result = new LinkedHashMap<>(storageUnitNames.size(), 1F);
+        for (String each : storageUnitNames) {
+            result.put(each, DatabaseTypeEngine.getStorageType(aggregatedDataSourceMap.get(each)));
         }
-        IdentifierCasePolicy schemaPolicy =
-                schemaPolicies.computeIfAbsent(storageUnitName, ignored -> IdentifierNormalizeEngine.resolvePolicy(storageUnitDatabaseType, dataSource, IdentifierScope.SCHEMA));
-        return IdentifierNormalizeEngine.findMatchedIdentifier(schemaTableNames.keySet(), schemaPolicy, schemaName).map(schemaTableNames::get).orElseGet(Collections::emptySet);
-    }
-    
-    private boolean isSameDatabaseType(final DatabaseType protocolType, final DatabaseType storageUnitDatabaseType) {
-        return protocolType.getType().equalsIgnoreCase(storageUnitDatabaseType.getType());
+        return result;
     }
     
     private Map<String, Map<String, Collection<String>>> getActualTableNodes(final Collection<String> storageUnitNames, final Map<String, DataSource> aggregatedDataSourceMap,
@@ -161,12 +154,19 @@ public final class LoadSingleTableExecutor implements DatabaseRuleCreateExecutor
         return result;
     }
     
-    private Map<String, DatabaseType> getStorageUnitDatabaseTypes(final Collection<String> storageUnitNames, final Map<String, DataSource> aggregatedDataSourceMap) {
-        Map<String, DatabaseType> result = new LinkedHashMap<>(storageUnitNames.size(), 1F);
-        for (String each : storageUnitNames) {
-            result.put(each, DatabaseTypeEngine.getStorageType(aggregatedDataSourceMap.get(each)));
+    private Collection<String> getDefaultSchemaTableNames(final Map<String, Collection<String>> schemaTableNames, final String schemaName, final String storageUnitName,
+                                                          final DatabaseType storageUnitDatabaseType, final DataSource dataSource,
+                                                          final Map<String, IdentifierCasePolicy> schemaPolicies) {
+        if (isSameDatabaseType(database.getProtocolType(), storageUnitDatabaseType)) {
+            return schemaTableNames.getOrDefault(schemaName, Collections.emptySet());
         }
-        return result;
+        IdentifierCasePolicy schemaPolicy =
+                schemaPolicies.computeIfAbsent(storageUnitName, ignored -> IdentifierNormalizeEngine.resolvePolicy(storageUnitDatabaseType, dataSource, IdentifierScope.SCHEMA));
+        return IdentifierNormalizeEngine.findMatchedIdentifier(schemaTableNames.keySet(), schemaPolicy, schemaName).map(schemaTableNames::get).orElseGet(Collections::emptySet);
+    }
+    
+    private boolean isSameDatabaseType(final DatabaseType protocolType, final DatabaseType storageUnitDatabaseType) {
+        return protocolType.getType().equalsIgnoreCase(storageUnitDatabaseType.getType());
     }
     
     @Override

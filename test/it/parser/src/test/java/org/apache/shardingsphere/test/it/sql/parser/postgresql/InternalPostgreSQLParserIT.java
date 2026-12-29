@@ -378,7 +378,10 @@ class InternalPostgreSQLParserIT extends InternalSQLParserIT {
     }
     
     private static Stream<Arguments> getOrderedSetSortExpressions() {
-        return Stream.of(Arguments.of("price", ColumnSegment.class), Arguments.of("(SELECT max(price) FROM prices)", SubqueryExpressionSegment.class));
+        return Stream.of(
+                Arguments.of("price", ColumnSegment.class),
+                Arguments.of("(SELECT max(price) FROM prices)", SubqueryExpressionSegment.class),
+                Arguments.of("abs(price)", FunctionSegment.class));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -449,7 +452,7 @@ class InternalPostgreSQLParserIT extends InternalSQLParserIT {
     }
     
     private static Stream<String> tableQueries() {
-        return Stream.of("TABLE foo_table ORDER BY foo_id LIMIT ?", "TABLE ONLY foo_table ORDER BY foo_id LIMIT ?");
+        return Stream.of("TABLE foo_table ORDER BY foo_id LIMIT ?", "TABLE ONLY foo_table ORDER BY foo_id LIMIT ?", "TABLE foo_table ORDER BY foo_id OFFSET ?");
     }
     
     @Test
@@ -767,7 +770,7 @@ class InternalPostgreSQLParserIT extends InternalSQLParserIT {
     }
     
     private static Stream<String> getDeleteUsingJoinAliasPrefixes() {
-        return Stream.of("PREPARE foo_stmt AS ", "EXPLAIN ");
+        return Stream.of("PREPARE foo_stmt AS ", "EXPLAIN ", "EXPLAIN (VERBOSE) ");
     }
     
     @ParameterizedTest(name = "{0}")

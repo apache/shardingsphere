@@ -53,7 +53,7 @@ import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.LoadXml
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.PauseRoutineLoadContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.ResumeRoutineLoadContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.StopRoutineLoadContext;
-import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.String_Context;
+import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.StringContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.UserVariableContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.WindowFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.WindowingClauseContext;
@@ -159,7 +159,7 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
             result.setBrokerType("HDFS");
         } else if (null != withCtx.BROKER()) {
             result.setBrokerType("BROKER");
-            result.setBrokerName(SQLUtils.getExactlyValue(withCtx.string_().getText()));
+            result.setBrokerName(SQLUtils.getExactlyValue(withCtx.string().getText()));
         }
         PropertiesSegment brokerProps = new PropertiesSegment(withCtx.start.getStartIndex(), withCtx.stop.getStopIndex());
         for (BrokerLoadPropertyContext each : withCtx.brokerLoadProperty()) {
@@ -174,8 +174,8 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
             }
             result.setLoadProperties(loadProps);
         }
-        if (null != ctx.string_()) {
-            result.setComment(SQLUtils.getExactlyValue(ctx.string_().getText()));
+        if (null != ctx.string()) {
+            result.setComment(SQLUtils.getExactlyValue(ctx.string().getText()));
         }
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
@@ -190,7 +190,7 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
         } else if (ctx.DELETE().size() > (null == ctx.ON() ? 0 : 1)) {
             result.setMergeType("DELETE");
         }
-        for (String_Context each : ctx.string_()) {
+        for (StringContext each : ctx.string()) {
             result.getFilePaths().add(SQLUtils.getExactlyValue(each.getText()));
         }
         result.setNegative(null != ctx.NEGATIVE());
@@ -201,16 +201,16 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
             }
         }
         if (null != ctx.brokerLoadColumnTerminator()) {
-            result.setColumnSeparator(SQLUtils.getExactlyValue(ctx.brokerLoadColumnTerminator().string_().getText()));
+            result.setColumnSeparator(SQLUtils.getExactlyValue(ctx.brokerLoadColumnTerminator().string().getText()));
         }
         if (null != ctx.brokerLoadLineTerminator()) {
-            result.setLineDelimiter(SQLUtils.getExactlyValue(ctx.brokerLoadLineTerminator().string_().getText()));
+            result.setLineDelimiter(SQLUtils.getExactlyValue(ctx.brokerLoadLineTerminator().string().getText()));
         }
         if (null != ctx.brokerLoadFormatClause()) {
-            result.setFormatType(SQLUtils.getExactlyValue(ctx.brokerLoadFormatClause().string_().getText()));
+            result.setFormatType(SQLUtils.getExactlyValue(ctx.brokerLoadFormatClause().string().getText()));
         }
         if (null != ctx.brokerLoadCompressClause()) {
-            result.setCompressType(SQLUtils.getExactlyValue(ctx.brokerLoadCompressClause().string_().getText()));
+            result.setCompressType(SQLUtils.getExactlyValue(ctx.brokerLoadCompressClause().string().getText()));
         }
         extractBrokerLoadDataDescColumns(ctx, result);
         extractBrokerLoadDataDescExpressions(ctx, result);
@@ -274,7 +274,7 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitDorisLoadDataStatement(final DorisLoadDataStatementContext ctx) {
-        String_Context fileCtx = ctx.loadDataFileName;
+        StringContext fileCtx = ctx.loadDataFileName;
         LiteralValueSegment fileNameSeg = new LiteralValueSegment(fileCtx.start.getStartIndex(), fileCtx.stop.getStopIndex(), SQLUtils.getExactlyValue(fileCtx.getText()));
         boolean local = null != ctx.LOCAL();
         MySQLLoadDataStatement result = new MySQLLoadDataStatement(getDatabaseType(), (SimpleTableSegment) visit(ctx.tableName()));
@@ -286,11 +286,11 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
             }
         }
         if (null != ctx.loadDataColumnTerminator()) {
-            String_Context s = ctx.loadDataColumnTerminator().string_();
+            StringContext s = ctx.loadDataColumnTerminator().string();
             result.setColumnSeparator(new LiteralValueSegment(s.start.getStartIndex(), s.stop.getStopIndex(), SQLUtils.getExactlyValue(s.getText())));
         }
         if (null != ctx.loadDataLineTerminator()) {
-            String_Context s = ctx.loadDataLineTerminator().string_();
+            StringContext s = ctx.loadDataLineTerminator().string();
             result.setLineDelimiter(new LiteralValueSegment(s.start.getStartIndex(), s.stop.getStopIndex(), SQLUtils.getExactlyValue(s.getText())));
         }
         if (null != ctx.loadDataIgnoreLines()) {
@@ -352,7 +352,7 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
             for (int i = 0; i < ctx.loadProperty().size(); i++) {
                 LoadPropertyContext loadPropCtx = ctx.loadProperty(i);
                 if (null != loadPropCtx.columnSeparatorClause()) {
-                    result.setColumnSeparator(SQLUtils.getExactlyValue(loadPropCtx.columnSeparatorClause().string_().getText()));
+                    result.setColumnSeparator(SQLUtils.getExactlyValue(loadPropCtx.columnSeparatorClause().string().getText()));
                 }
                 if (null != loadPropCtx.columnsClause()) {
                     processColumnMappings(loadPropCtx.columnsClause(), result);
@@ -399,8 +399,8 @@ public final class DorisDMLStatementVisitor extends DorisStatementVisitor implem
             }
             result.setDataSourceProperties(propsSegment);
         }
-        if (null != ctx.string_()) {
-            result.setComment(SQLUtils.getExactlyValue(ctx.string_().getText()));
+        if (null != ctx.string()) {
+            result.setComment(SQLUtils.getExactlyValue(ctx.string().getText()));
         }
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;

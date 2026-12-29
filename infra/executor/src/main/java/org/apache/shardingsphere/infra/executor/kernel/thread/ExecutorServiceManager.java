@@ -60,7 +60,7 @@ public final class ExecutorServiceManager {
                 while (!executorService.awaitTermination(5L, TimeUnit.SECONDS)) {
                     executorService.shutdownNow();
                 }
-            } catch (final InterruptedException ex) {
+            } catch (final InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
         });

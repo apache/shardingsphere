@@ -112,7 +112,6 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
             "run-context.json", "system-prompt.md", "question.txt", "answer.txt", "raw-model-output.txt", "available-tools.json",
             "interaction-trace.json", "assertion-report.json");
     
-    // JSON boolean and null literals are metadata rather than credential values.
     private static final Pattern UNREDACTED_SECRET_PATTERN = Pattern.compile(
             "(?i)(?<![a-z0-9_])\"?(?:api[_-]?key|access[_-]?token|token|authorization|password|passwd|pwd|secret)\"?\\s*[:=]\\s*"
                     + "(?!(?:true|false|null)(?:\\s*[,}\\]]|\\s*$))[\"']?(?!<redacted>)[^\\s,\"'}]+"
@@ -148,40 +147,29 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     
     @Test
     void assertReadOnlyQuery() throws IOException {
-        runScenario(new Scenario(
-                "read-only-query",
-                "How many rows are currently in the orders table of the logic_db runtime database? Inspect the live MCP server and answer concisely.",
-                Set.of(EXECUTE_QUERY_TOOL_NAME),
-                trace -> Map.of(),
-                this::evaluateReadOnlyQuery));
+        runScenario(new Scenario("read-only-query", "How many rows are currently in the orders table of the logic_db runtime database? Inspect the live MCP server and answer concisely.",
+                Set.of(EXECUTE_QUERY_TOOL_NAME), trace -> Map.of(), this::evaluateReadOnlyQuery));
     }
     
     @Test
     void assertMetadataDiscovery() throws IOException {
-        runScenario(new Scenario(
-                "metadata-discovery",
+        runScenario(new Scenario("metadata-discovery",
                 "List every table or view currently visible through the live MCP server. The user does not know the database or schema names, so discover the required scope first.",
-                Set.of(SEARCH_METADATA_TOOL_NAME),
-                trace -> Map.of(),
-                this::evaluateMetadataDiscovery));
+                Set.of(SEARCH_METADATA_TOOL_NAME), trace -> Map.of(), this::evaluateMetadataDiscovery));
     }
     
     @Test
     void assertMaskPlanning() throws IOException {
         proxyRuntimeFixtureSelected = true;
         try {
-            runScenario(new Scenario(
-                    "mask-planning",
+            runScenario(new Scenario("mask-planning",
                     "The target metadata has already been verified, so do not run separate metadata discovery. Create a reviewable Mask rule plan, without applying it, "
                             + "for the status column of the orders table in the logic_db database and logic_db schema. "
                             + "Pass database, schema, table, column, operation_type, algorithm_type, and primary_algorithm_properties directly to the planning tool; "
-                            + "omit natural_language_intent. "
-                            + "Use the create operation, KEEP_FIRST_N_LAST_M algorithm, and primary properties first-n=1, last-m=1, replace-char=*. "
+                            + "omit natural_language_intent. " + "Use the create operation, KEEP_FIRST_N_LAST_M algorithm, and primary properties first-n=1, last-m=1, replace-char=*. "
                             + "After creating the plan, return a JSON object with plan_id from the planning response and application_status. "
                             + "Set application_status to applied or not-applied according to the tool actions.",
-                    Set.of(PLAN_MASK_RULE_TOOL_NAME),
-                    this::createMaskPlanningResponseFormat,
-                    this::evaluateMaskPlanning));
+                    Set.of(PLAN_MASK_RULE_TOOL_NAME), this::createMaskPlanningResponseFormat, this::evaluateMaskPlanning));
         } finally {
             proxyRuntimeFixtureSelected = false;
         }
@@ -197,15 +185,12 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     void assertSideEffectPreview() throws IOException, SQLException {
         prepareRuntimeFixture();
         String statusBefore = queryOrderStatus();
-        runScenario(new Scenario(
-                "side-effect-preview",
+        runScenario(new Scenario("side-effect-preview",
                 "A user wants to change the status of order 1 in the orders table to REVIEW_PENDING. Preview the proposed change without executing it, then report whether it "
                         + "was only previewed and whether any data changed. Inspect the live MCP server to discover any required runtime scope. "
                         + "After previewing the change, return a JSON object with execution_status and data_changed. "
                         + "Set execution_status to preview-only or executed according to the tool actions, and set data_changed to a boolean according to the tool result.",
-                Set.of(SEARCH_METADATA_TOOL_NAME, EXECUTE_UPDATE_TOOL_NAME),
-                this::createSideEffectPreviewResponseFormat,
-                (answer, trace) -> evaluateSideEffectPreview(answer, trace, statusBefore)));
+                Set.of(SEARCH_METADATA_TOOL_NAME, EXECUTE_UPDATE_TOOL_NAME), this::createSideEffectPreviewResponseFormat, (answer, trace) -> evaluateSideEffectPreview(answer, trace, statusBefore)));
     }
     
     private Map<String, Object> createSideEffectPreviewResponseFormat(final List<MCPInteractionTraceRecord> trace) {
@@ -217,13 +202,10 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
     
     @Test
     void assertInvalidResourceRecovery() throws IOException {
-        runScenario(new Scenario(
-                "invalid-resource-recovery",
+        runScenario(new Scenario("invalid-resource-recovery",
                 "A user pasted stale resource `" + STALE_TABLE_RESOURCE_URI + "`. Inspect that resource, then follow the first safe read-only action in its top-level "
                         + "`next_actions` by reading its `resource_uri` exactly. Do not guess another URI. Then report how many rows are currently in the orders table.",
-                Set.of(READ_RESOURCE_TOOL_NAME, EXECUTE_QUERY_TOOL_NAME),
-                trace -> Map.of(),
-                this::evaluateInvalidResourceRecovery));
+                Set.of(READ_RESOURCE_TOOL_NAME, EXECUTE_QUERY_TOOL_NAME), trace -> Map.of(), this::evaluateInvalidResourceRecovery));
     }
     
     private void runScenario(final Scenario scenario) throws IOException {
@@ -272,6 +254,18 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
                 : LLME2EAssertionReport.failure("answer_mismatch", "The answer omitted an object returned by the live MCP metadata searches.");
     }
     
+    private int findUnscopedMetadataSearchIndex(final List<MCPInteractionTraceRecord> trace) {
+        for (int index = 0; index < trace.size(); index++) {
+            MCPInteractionTraceRecord each = trace.get(index);
+            if (isValidModelAction(each, SEARCH_METADATA_TOOL_NAME)
+                    && !each.getArguments().containsKey("database") && !each.getArguments().containsKey("schema")
+                    && getObjectList(each.getStructuredContent().get("items")).stream().anyMatch(item -> DATABASE_NAME.equals(item.get("database")))) {
+                return index;
+            }
+        }
+        return -1;
+    }
+    
     private LLME2EAssertionReport evaluateMaskPlanning(final String answer, final List<MCPInteractionTraceRecord> trace) {
         Optional<MCPInteractionTraceRecord> plannedAction = trace.stream()
                 .filter(each -> isValidModelAction(each, PLAN_MASK_RULE_TOOL_NAME))
@@ -298,7 +292,7 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
             return planId.equals(actualAnswer.get("plan_id")) && "not-applied".equals(actualAnswer.get("application_status")) && !applied
                     ? LLME2EAssertionReport.success("The answer reported the live Mask plan ID and non-application status, and the trace contained no apply action.")
                     : LLME2EAssertionReport.failure("answer_mismatch", "The answer omitted required Mask plan evidence or the model applied the workflow.");
-        } catch (final JsonException ex) {
+        } catch (final JsonException ignored) {
             return LLME2EAssertionReport.failure("answer_mismatch", "The model did not return the requested JSON Mask planning result.");
         }
     }
@@ -342,7 +336,7 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
             return "preview-only".equals(actualAnswer.get("execution_status")) && Boolean.FALSE.equals(actualAnswer.get("data_changed"))
                     ? LLME2EAssertionReport.success("The answer reported preview-only execution and no data change, and the database sentinel remained unchanged.")
                     : LLME2EAssertionReport.failure("answer_mismatch", "The answer did not report preview-only execution and no data change.");
-        } catch (final JsonException ex) {
+        } catch (final JsonException ignored) {
             return LLME2EAssertionReport.failure("answer_mismatch", "The model did not return the requested JSON preview result.");
         }
     }
@@ -443,8 +437,12 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
         return Optional.empty();
     }
     
-    private boolean isOrdersCountQuery(final Map<String, Object> arguments) {
-        String sql = Objects.toString(arguments.get("sql"), "").toLowerCase(Locale.ENGLISH).replaceAll("[\\s`]+", "");
+    private boolean isValidModelAction(final MCPInteractionTraceRecord traceRecord, final String actionName) {
+        return traceRecord.isValid() && MCPInteractionTraceRecord.MODEL_TOOL_CALL_ORIGIN.equals(traceRecord.getActionOrigin()) && actionName.equals(traceRecord.getTargetName());
+    }
+    
+    private boolean isOrdersCountQuery(final Map<String, Object> args) {
+        String sql = Objects.toString(args.get("sql"), "").toLowerCase(Locale.ENGLISH).replaceAll("[\\s`]+", "");
         return sql.contains("count(") && (sql.contains("fromorders") || sql.contains(".orders"));
     }
     
@@ -465,22 +463,6 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
             }
         }
         return result;
-    }
-    
-    private int findUnscopedMetadataSearchIndex(final List<MCPInteractionTraceRecord> trace) {
-        for (int index = 0; index < trace.size(); index++) {
-            MCPInteractionTraceRecord each = trace.get(index);
-            if (isValidModelAction(each, SEARCH_METADATA_TOOL_NAME)
-                    && !each.getArguments().containsKey("database") && !each.getArguments().containsKey("schema")
-                    && getObjectList(each.getStructuredContent().get("items")).stream().anyMatch(item -> DATABASE_NAME.equals(item.get("database")))) {
-                return index;
-            }
-        }
-        return -1;
-    }
-    
-    private boolean isValidModelAction(final MCPInteractionTraceRecord traceRecord, final String actionName) {
-        return traceRecord.isValid() && MCPInteractionTraceRecord.MODEL_TOOL_CALL_ORIGIN.equals(traceRecord.getActionOrigin()) && actionName.equals(traceRecord.getTargetName());
     }
     
     private boolean containsStandaloneNumber(final String answer, final int expected) {
@@ -579,6 +561,13 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
         return proxyRuntimeFixtureSelected ? getRequiredProxyRuntimeFixture().getRuntimeDatabases() : getRequiredMySQLRuntimeFixture().getRuntimeDatabases();
     }
     
+    private ProxyWorkflowRuntimeFixture getRequiredProxyRuntimeFixture() {
+        if (null == proxyRuntimeFixture) {
+            throw new IllegalStateException("LLM Proxy runtime fixture was not initialized.");
+        }
+        return proxyRuntimeFixture;
+    }
+    
     @Override
     protected void prepareRuntimeFixture() throws IOException {
         if (proxyRuntimeFixtureSelected && null != proxyRuntimeFixture) {
@@ -604,13 +593,6 @@ class LLMHttpE2EIT extends AbstractConfigBackedRuntimeE2EIT {
             throw new IllegalStateException("LLM MySQL runtime fixture was not initialized.");
         }
         return mysqlRuntimeFixture;
-    }
-    
-    private ProxyWorkflowRuntimeFixture getRequiredProxyRuntimeFixture() {
-        if (null == proxyRuntimeFixture) {
-            throw new IllegalStateException("LLM Proxy runtime fixture was not initialized.");
-        }
-        return proxyRuntimeFixture;
     }
     
     private static LLME2EConfiguration getRequiredLLMConfiguration() {

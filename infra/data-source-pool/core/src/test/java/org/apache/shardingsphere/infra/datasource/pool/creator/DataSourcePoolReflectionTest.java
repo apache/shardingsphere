@@ -99,35 +99,34 @@ class DataSourcePoolReflectionTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("addDefaultDataSourcePoolPropertiesWithEarlyReturn")
-    void assertAddDefaultDataSourcePoolPropertiesWithEarlyReturn(final String name, final boolean hasSpiMetaData,
-                                                                 final String jdbcUrl, final Properties jdbcUrlProperties,
-                                                                 final Properties expectedJdbcUrlProperties) {
+    void assertAddDefaultDataSourcePoolPropertiesWithEarlyReturn(final String name, final boolean hasSpiMetaData, final String jdbcUrl, final Properties jdbcUrlProps,
+                                                                 final Properties expectedJdbcUrlProps) {
         DataSourcePoolReflectionFixture dataSource = new DataSourcePoolReflectionFixture();
         DataSourcePoolMetaData metaData = mockDataSourcePoolMetaData();
         dataSource.setUrl(jdbcUrl);
-        dataSource.setJdbcUrlProperties(jdbcUrlProperties);
+        dataSource.setJdbcUrlProperties(jdbcUrlProps);
         try (MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class)) {
             typedSPILoader.when(() -> TypedSPILoader.findService(DataSourcePoolMetaData.class, DataSourcePoolReflectionFixture.class.getName()))
                     .thenReturn(hasSpiMetaData ? Optional.of(metaData) : Optional.empty());
             new DataSourcePoolReflection(dataSource).addDefaultDataSourcePoolProperties(metaData);
         }
         Properties actualJdbcUrlProps = dataSource.getJdbcUrlProperties();
-        if (null == expectedJdbcUrlProperties) {
+        if (null == expectedJdbcUrlProps) {
             assertNull(actualJdbcUrlProps);
         } else {
-            assertThat(actualJdbcUrlProps, is(expectedJdbcUrlProperties));
+            assertThat(actualJdbcUrlProps, is(expectedJdbcUrlProps));
         }
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("addDefaultDataSourcePoolPropertiesWithDefaultQueryProperties")
-    void assertAddDefaultDataSourcePoolPropertiesWithDefaultQueryProperties(final String name, final Properties jdbcUrlProperties,
-                                                                            final Properties queryProperties, final Properties defaultQueryProps, final Properties expectedJdbcUrlProps) {
+    void assertAddDefaultDataSourcePoolPropertiesWithDefaultQueryProperties(final String name, final Properties jdbcUrlProps, final Properties queryProps, final Properties defaultQueryProps,
+                                                                            final Properties expectedJdbcUrlProps) {
         DataSourcePoolReflectionFixture dataSource = new DataSourcePoolReflectionFixture();
         ConnectionProperties connectionProps = mock(ConnectionProperties.class);
         dataSource.setUrl("jdbc:mock://127.0.0.1/foo_ds");
-        dataSource.setJdbcUrlProperties(jdbcUrlProperties);
-        when(connectionProps.getQueryProperties()).thenReturn(queryProperties);
+        dataSource.setJdbcUrlProperties(jdbcUrlProps);
+        when(connectionProps.getQueryProperties()).thenReturn(queryProps);
         ConnectionPropertiesParser connectionPropsParser = mock(ConnectionPropertiesParser.class);
         when(connectionPropsParser.parse("jdbc:mock://127.0.0.1/foo_ds", null, null)).thenReturn(connectionProps);
         DialectDefaultQueryPropertiesProvider defaultQueryPropsProvider = mock(DialectDefaultQueryPropertiesProvider.class);

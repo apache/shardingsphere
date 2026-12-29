@@ -101,7 +101,7 @@ public final class FirebirdBatchMessageCommandPacket extends FirebirdCommandPack
             try {
                 parseSingleMessage(payload, columnDescriptors);
                 // CHECKSTYLE:OFF
-            } catch (final IndexOutOfBoundsException ex) {
+            } catch (final IndexOutOfBoundsException ignored) {
                 // CHECKSTYLE:ON
                 payload.getByteBuf().readerIndex(messageStartIndex);
                 return -1;

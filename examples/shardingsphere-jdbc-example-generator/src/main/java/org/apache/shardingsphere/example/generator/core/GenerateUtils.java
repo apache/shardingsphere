@@ -51,7 +51,8 @@ public final class GenerateUtils {
      * @throws TemplateException template exception
      */
     @SuppressWarnings("ResultOfMethodCallIgnored")
-    public static void generateDirs(final Configuration templateConfig, final Map<String, String> dataModel, final Collection<String> paths, final String outputPath) throws IOException, TemplateException {
+    public static void generateDirs(final Configuration templateConfig, final Map<String, String> dataModel, final Collection<String> paths,
+                                    final String outputPath) throws IOException, TemplateException {
         if (null == paths || paths.isEmpty()) {
             new File(generatePath(templateConfig, dataModel, outputPath)).mkdirs();
             return;
@@ -71,7 +72,8 @@ public final class GenerateUtils {
      * @throws IOException IO exception
      * @throws TemplateException template exception
      */
-    public static void generateFile(final Configuration templateConfig, final String rootDir, final Map<String, String> dataModel, final Map<String, String> templateMap, final String path) throws IOException, TemplateException {
+    public static void generateFile(final Configuration templateConfig, final String rootDir, final Map<String, String> dataModel, final Map<String, String> templateMap,
+                                    final String path) throws IOException, TemplateException {
         String outputPath = generatePath(templateConfig, dataModel, path);
         for (Entry<String, String> entry : templateMap.entrySet()) {
             processFile(templateConfig, dataModel, rootDir + "/" + entry.getKey(), outputPath + "/" + entry.getValue());

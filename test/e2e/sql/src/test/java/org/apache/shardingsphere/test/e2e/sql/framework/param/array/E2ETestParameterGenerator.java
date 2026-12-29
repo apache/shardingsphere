@@ -138,10 +138,10 @@ public final class E2ETestParameterGenerator {
     }
     
     private boolean filterScenarios(final String scenario, final Collection<String> scenarios, final Class<? extends SQLStatement> sqlStatementClass) {
-        if (sqlStatementClass == RALStatement.class) {
+        if (RALStatement.class == sqlStatementClass) {
             return "empty_rules".equals(scenario);
         }
-        if (sqlStatementClass == RDLStatement.class) {
+        if (RDLStatement.class == sqlStatementClass) {
             return scenarios.isEmpty() ? "distsql_rdl".equals(scenario) : scenarios.contains(scenario);
         }
         if ("distsql_rdl".equals(scenario) || "distsql_rdl_empty".equals(scenario)) {

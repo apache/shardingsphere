@@ -138,6 +138,11 @@ public final class MigrationDataConsistencyChecker implements PipelineDataConsis
         return checkResultMap.entrySet().stream().collect(Collectors.toMap(entry -> entry.getKey().format(), Entry::getValue));
     }
     
+    private long getRecordsCount() {
+        Map<Integer, TransmissionJobItemProgress> jobProgress = new TransmissionJobManager(new MigrationJobType()).getJobProgress(jobConfig);
+        return jobProgress.values().stream().filter(Objects::nonNull).mapToLong(TransmissionJobItemProgress::getInventoryRecordsCount).sum();
+    }
+    
     private void transformDataSourceConfigurations(final Map<String, StorageUnit> targetStorageUnits) {
         Map<String, DataSourcePoolProperties> sourceDataSourcePoolProps =
                 new PipelineDataSourcePersistService().load(PipelineJobIdUtils.parseContextKey(jobConfig.getJobId()), new MigrationJobType().getType());
@@ -148,11 +153,6 @@ public final class MigrationDataConsistencyChecker implements PipelineDataConsis
                     : entry.getValue());
         }
         PipelineDataSourceConfigurationUtils.transformPipelineDataSourceConfiguration(jobConfig.getJobId(), (ShardingSpherePipelineDataSourceConfiguration) jobConfig.getTarget(), targetStorageUnits);
-    }
-    
-    private long getRecordsCount() {
-        Map<Integer, TransmissionJobItemProgress> jobProgress = new TransmissionJobManager(new MigrationJobType()).getJobProgress(jobConfig);
-        return jobProgress.values().stream().filter(Objects::nonNull).mapToLong(TransmissionJobItemProgress::getInventoryRecordsCount).sum();
     }
     
     private List<TableCheckRangePosition> splitCrossTables() {

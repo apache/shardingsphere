@@ -73,34 +73,26 @@ class WorkflowSecretReferenceUtilsTest {
     
     @Test
     void assertMatchesManualPlaceholderProperties() {
-        assertTrue(WorkflowSecretReferenceUtils.matchesManualPlaceholderProperties(
-                Map.of("aes-key-value", "secret_reference:primary.aes-key-value", "digest-algorithm-name", "SHA-256"),
-                Map.of("aes-key-value", "manually-filled-secret", "digest-algorithm-name", "SHA-256"),
-                createSecretReferenceRequest(), "primary"));
+        assertTrue(WorkflowSecretReferenceUtils.matchesManualPlaceholderProperties(Map.of("aes-key-value", "secret_reference:primary.aes-key-value", "digest-algorithm-name", "SHA-256"),
+                Map.of("aes-key-value", "manually-filled-secret", "digest-algorithm-name", "SHA-256"), createSecretReferenceRequest(), "primary"));
     }
     
     @Test
     void assertMatchesManualPlaceholderPropertiesRejectsUnresolvedPlaceholder() {
-        assertFalse(WorkflowSecretReferenceUtils.matchesManualPlaceholderProperties(
-                Map.of("aes-key-value", "secret_reference:primary.aes-key-value"),
-                Map.of("aes-key-value", "secret_reference:primary.aes-key-value"),
-                createSecretReferenceRequest(), "primary"));
+        assertFalse(WorkflowSecretReferenceUtils.matchesManualPlaceholderProperties(Map.of("aes-key-value", "secret_reference:primary.aes-key-value"),
+                Map.of("aes-key-value", "secret_reference:primary.aes-key-value"), createSecretReferenceRequest(), "primary"));
     }
     
     @Test
     void assertMatchesManualPlaceholderPropertiesRejectsNeutralPlaceholder() {
-        assertFalse(WorkflowSecretReferenceUtils.matchesManualPlaceholderProperties(
-                Map.of("aes-key-value", "secret_reference:primary.aes-key-value"),
-                Map.of("aes-key-value", "<SECRET_VALUE_PRIMARY_AES_KEY_VALUE>"),
-                createSecretReferenceRequest(), "primary"));
+        assertFalse(WorkflowSecretReferenceUtils.matchesManualPlaceholderProperties(Map.of("aes-key-value", "secret_reference:primary.aes-key-value"),
+                Map.of("aes-key-value", "<SECRET_VALUE_PRIMARY_AES_KEY_VALUE>"), createSecretReferenceRequest(), "primary"));
     }
     
     @Test
     void assertMatchesManualPlaceholderPropertiesRejectsMissingValue() {
-        assertFalse(WorkflowSecretReferenceUtils.matchesManualPlaceholderProperties(
-                Map.of("aes-key-value", "secret_reference:primary.aes-key-value"),
-                Map.of(),
-                createSecretReferenceRequest(), "primary"));
+        assertFalse(WorkflowSecretReferenceUtils.matchesManualPlaceholderProperties(Map.of("aes-key-value", "secret_reference:primary.aes-key-value"), Map.of(), createSecretReferenceRequest(),
+                "primary"));
     }
     
     private WorkflowRequest createSecretReferenceRequest() {

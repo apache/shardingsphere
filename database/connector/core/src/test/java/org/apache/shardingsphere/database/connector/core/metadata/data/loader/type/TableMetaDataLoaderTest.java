@@ -130,6 +130,13 @@ class TableMetaDataLoaderTest {
         assertThat(indexesIterator.next().getName(), is("my_index"));
     }
     
+    private void assertColumnMetaData(final ColumnMetaData actual, final String name, final int dataType, final boolean primaryKey, final boolean caseSensitive) {
+        assertThat(actual.getName(), is(name));
+        assertThat(actual.getDataType(), is(dataType));
+        assertThat(actual.isPrimaryKey(), is(primaryKey));
+        assertThat(actual.isCaseSensitive(), is(caseSensitive));
+    }
+    
     @ParameterizedTest(name = "{0}")
     @CsvSource({"TABLE,TABLE", "VIEW,VIEW", "SYSTEM VIEW,VIEW"})
     void assertLoadNormalized(final String tableType, final TableType expectedType) throws SQLException {
@@ -138,13 +145,6 @@ class TableMetaDataLoaderTest {
         assertTrue(actual.isPresent());
         assertThat(actual.get().getName(), is(TEST_TABLE));
         assertThat(actual.get().getType(), is(expectedType));
-    }
-    
-    private void assertColumnMetaData(final ColumnMetaData actual, final String name, final int dataType, final boolean primaryKey, final boolean caseSensitive) {
-        assertThat(actual.getName(), is(name));
-        assertThat(actual.getDataType(), is(dataType));
-        assertThat(actual.isPrimaryKey(), is(primaryKey));
-        assertThat(actual.isCaseSensitive(), is(caseSensitive));
     }
     
     @Test

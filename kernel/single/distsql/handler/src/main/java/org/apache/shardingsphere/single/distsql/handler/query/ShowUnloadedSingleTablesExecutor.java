@@ -80,7 +80,8 @@ public final class ShowUnloadedSingleTablesExecutor implements DistSQLQueryExecu
         }
         boolean isSchemaAvailable = new DatabaseTypeRegistry(database.getProtocolType()).getDialectDatabaseMetaData().getSchemaOption().isSchemaAvailable();
         return actualDataNodes.values().stream().flatMap(Collection::stream).sorted(DATA_NODE_COMPARATOR)
-                .map(each -> isSchemaAvailable ? new LocalDataQueryResultRow(each.getTableName(), each.getDataSourceName(), each.getSchemaName())
+                .map(each -> isSchemaAvailable
+                        ? new LocalDataQueryResultRow(each.getTableName(), each.getDataSourceName(), each.getSchemaName())
                         : new LocalDataQueryResultRow(each.getTableName(), each.getDataSourceName()))
                 .collect(Collectors.toList());
     }

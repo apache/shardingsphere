@@ -80,7 +80,8 @@ public final class PipelineDataSourceConfigurationUtils {
         }
         if (pipelineDataSourceConfig instanceof StandardPipelineDataSourceConfiguration) {
             StorageUnit storageUnit = storageUnits.get(dataSourceName);
-            return null == storageUnit ? pipelineDataSourceConfig
+            return null == storageUnit
+                    ? pipelineDataSourceConfig
                     : transformStandardPipelineDataSourceConfiguration(jobId, dataSourceName, (StandardPipelineDataSourceConfiguration) pipelineDataSourceConfig, storageUnit);
         }
         return transformPipelineDataSourceConfiguration(jobId, pipelineDataSourceConfig, storageUnits);

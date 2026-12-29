@@ -82,6 +82,20 @@ class ZookeeperTest {
         testShardingService.cleanEnvironment();
     }
     
+    private DataSource createDataSource(final String connectString) {
+        Awaitility.await().atMost(Duration.ofSeconds(30L)).ignoreExceptions().until(() -> {
+            try (CuratorFramework client = CuratorFrameworkFactory.newClient(connectString, new ExponentialBackoffRetry(1000, 3))) {
+                client.start();
+                return client.blockUntilConnected(5, TimeUnit.SECONDS);
+            }
+        });
+        HikariConfig config = new HikariConfig();
+        config.setDriverClassName("org.apache.shardingsphere.driver.ShardingSphereDriver");
+        config.setJdbcUrl("jdbc:shardingsphere:classpath:test-native/yaml/jdbc/modes/cluster/zookeeper.yaml?placeholder-type=system_props");
+        System.setProperty(systemPropKeyPrefix + "server-lists", connectString);
+        return new HikariDataSource(config);
+    }
+    
     /**
      * TODO On low-performance devices in Github Actions, `TRUNCATE TABLE` related SQLs may throw a `java.sql.SQLException: Table or view 't_address' does not exist.` error under nativeTest.
      *  So that we need to wait for a period of time after executing `CREATE TABLE` related SQLs before executing `TRUNCATE TABLE` related SQLs.
@@ -105,19 +119,5 @@ class ZookeeperTest {
         testShardingService.getOrderRepository().truncateTable();
         testShardingService.getOrderItemRepository().truncateTable();
         testShardingService.getAddressRepository().truncateTable();
-    }
-    
-    private DataSource createDataSource(final String connectString) {
-        Awaitility.await().atMost(Duration.ofSeconds(30L)).ignoreExceptions().until(() -> {
-            try (CuratorFramework client = CuratorFrameworkFactory.newClient(connectString, new ExponentialBackoffRetry(1000, 3))) {
-                client.start();
-                return client.blockUntilConnected(5, TimeUnit.SECONDS);
-            }
-        });
-        HikariConfig config = new HikariConfig();
-        config.setDriverClassName("org.apache.shardingsphere.driver.ShardingSphereDriver");
-        config.setJdbcUrl("jdbc:shardingsphere:classpath:test-native/yaml/jdbc/modes/cluster/zookeeper.yaml?placeholder-type=system_props");
-        System.setProperty(systemPropKeyPrefix + "server-lists", connectString);
-        return new HikariDataSource(config);
     }
 }

@@ -104,6 +104,12 @@ class ReadWriteSplittingTest {
         return result;
     }
     
+    private void printData() throws SQLException {
+        orderRepository.selectAll();
+        orderItemRepository.selectAll();
+        addressRepository.selectAll();
+    }
+    
     private void deleteData(final Collection<Long> orderIds) throws SQLException {
         long count = 1;
         for (Long each : orderIds) {
@@ -111,12 +117,6 @@ class ReadWriteSplittingTest {
             orderItemRepository.delete(each);
             addressRepository.delete(count++);
         }
-    }
-    
-    private void printData() throws SQLException {
-        orderRepository.selectAll();
-        orderItemRepository.selectAll();
-        addressRepository.selectAll();
     }
     
     private void cleanEnvironment() throws SQLException {

@@ -53,6 +53,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public final class StandardPipelineTableMetaDataLoader implements PipelineTableMetaDataLoader {
     
+    private static final boolean ALLOW_APPROXIMATE_INDEX_STATISTICS = true;
+    
     private final PipelineDataSource dataSource;
     
     private volatile IdentifierCasePolicy tableIdentifierCasePolicy;
@@ -74,6 +76,38 @@ public final class StandardPipelineTableMetaDataLoader implements PipelineTableM
         result = findTableMetaData(qualifiedSchemaName, tableName);
         if (null == result) {
             log.warn("Can not load meta data for table '{}'", tableName);
+        }
+        return result;
+    }
+    
+    private String getQualifiedSchemaName(final String schemaName, final DatabaseTypeRegistry databaseTypeRegistry) {
+        return null == schemaName || !databaseTypeRegistry.getDialectDatabaseMetaData().getSchemaOption().isSchemaAvailable() ? null : schemaName;
+    }
+    
+    private PipelineTableMetaData findTableMetaData(final String schemaName, final String tableName) {
+        PipelineTableMetaData result = tableMetaDataMap.get(new TableMetaDataCacheKey(schemaName, tableName));
+        if (null != result) {
+            return result;
+        }
+        return tableMetaDataMap.entrySet().stream()
+                .filter(entry -> null == schemaName ? null == entry.getKey().schemaName : schemaName.equals(entry.getKey().schemaName))
+                .filter(entry -> isSameTable(entry.getKey().tableName, tableName)).map(Entry::getValue).findFirst().orElse(null);
+    }
+    
+    private boolean isSameTable(final String storedTableName, final String tableName) {
+        return storedTableName.equals(tableName) || getTableIdentifierCasePolicy().matches(storedTableName, tableName, QuoteCharacter.NONE);
+    }
+    
+    private IdentifierCasePolicy getTableIdentifierCasePolicy() {
+        IdentifierCasePolicy result = tableIdentifierCasePolicy;
+        if (null == result) {
+            synchronized (this) {
+                result = tableIdentifierCasePolicy;
+                if (null == result) {
+                    result = IdentifierCasePolicyResolver.resolveStorage(dataSource.getDatabaseType(), dataSource).getPolicy(IdentifierScope.TABLE);
+                    tableIdentifierCasePolicy = result;
+                }
+            }
         }
         return result;
     }
@@ -121,8 +155,7 @@ public final class StandardPipelineTableMetaDataLoader implements PipelineTableM
     
     private Map<ShardingSphereIdentifier, Collection<ShardingSphereIdentifier>> loadUniqueKeys(final Connection connection, final String schemaName, final String tableName) throws SQLException {
         Map<String, SortedMap<Short, ShardingSphereIdentifier>> orderedColumnsOfIndexes = new LinkedHashMap<>();
-        // Set approximate=true to avoid Oracle driver 19 run `analyze table`
-        try (ResultSet resultSet = connection.getMetaData().getIndexInfo(connection.getCatalog(), schemaName, tableName, true, true)) {
+        try (ResultSet resultSet = connection.getMetaData().getIndexInfo(connection.getCatalog(), schemaName, tableName, true, ALLOW_APPROXIMATE_INDEX_STATISTICS)) {
             while (resultSet.next()) {
                 String indexName = resultSet.getString("INDEX_NAME");
                 if (null == indexName) {
@@ -156,38 +189,6 @@ public final class StandardPipelineTableMetaDataLoader implements PipelineTableM
             boolean isUniqueKey = uniqueKeys.values().stream().anyMatch(names -> names.contains(columnName));
             columnMetaDataMap.put(columnName, new PipelineColumnMetaData(ordinalPosition, columnName.toString(), dataType, dataTypeName, isNullable, primaryKey, isUniqueKey));
         }
-    }
-    
-    private String getQualifiedSchemaName(final String schemaName, final DatabaseTypeRegistry databaseTypeRegistry) {
-        return null == schemaName || !databaseTypeRegistry.getDialectDatabaseMetaData().getSchemaOption().isSchemaAvailable() ? null : schemaName;
-    }
-    
-    private PipelineTableMetaData findTableMetaData(final String schemaName, final String tableName) {
-        PipelineTableMetaData result = tableMetaDataMap.get(new TableMetaDataCacheKey(schemaName, tableName));
-        if (null != result) {
-            return result;
-        }
-        return tableMetaDataMap.entrySet().stream()
-                .filter(entry -> null == schemaName ? null == entry.getKey().schemaName : schemaName.equals(entry.getKey().schemaName))
-                .filter(entry -> isSameTable(entry.getKey().tableName, tableName)).map(Entry::getValue).findFirst().orElse(null);
-    }
-    
-    private boolean isSameTable(final String storedTableName, final String tableName) {
-        return storedTableName.equals(tableName) || getTableIdentifierCasePolicy().matches(storedTableName, tableName, QuoteCharacter.NONE);
-    }
-    
-    private IdentifierCasePolicy getTableIdentifierCasePolicy() {
-        IdentifierCasePolicy result = tableIdentifierCasePolicy;
-        if (null == result) {
-            synchronized (this) {
-                result = tableIdentifierCasePolicy;
-                if (null == result) {
-                    result = IdentifierCasePolicyResolver.resolveStorage(dataSource.getDatabaseType(), dataSource).getPolicy(IdentifierScope.TABLE);
-                    tableIdentifierCasePolicy = result;
-                }
-            }
-        }
-        return result;
     }
     
     @RequiredArgsConstructor

@@ -117,78 +117,6 @@ public abstract class BaseDMLE2EIT implements SQLE2EIT {
         dataSetEnvironmentManager.cleanData(resetTableNames);
     }
     
-    private DataSet getDataSet(final int[] actualUpdateCounts, final Collection<DataSet> dataSets, final String sql) {
-        Collection<DataSet> result = new LinkedList<>();
-        assertThat(actualUpdateCounts.length, is(dataSets.size()));
-        int count = 0;
-        for (DataSet each : dataSets) {
-            if (Statement.SUCCESS_NO_INFO != actualUpdateCounts[count]) {
-                assertThat(actualUpdateCounts[count], is(each.getUpdateCount()));
-            }
-            result.add(each);
-            count++;
-        }
-        return mergeDataSets(result, sql);
-    }
-    
-    private DataSet mergeDataSets(final Collection<DataSet> dataSets, final String sql) {
-        DataSet result = new DataSet();
-        Set<DataSetRow> existedRows = new HashSet<>();
-        for (DataSet each : dataSets) {
-            mergeMetaData(each, result);
-            if (sql.trim().toUpperCase().startsWith("DELETE")) {
-                mergeDeleteRow(each, result, existedRows);
-                continue;
-            } else if (sql.trim().toUpperCase().startsWith("UPDATE")) {
-                mergeUpdateRow(each, result, existedRows);
-                continue;
-            }
-            mergeRow(each, result, existedRows);
-        }
-        sortRow(result);
-        return result;
-    }
-    
-    private void mergeDeleteRow(final DataSet original, final DataSet dist, final Set<DataSetRow> existedRows) {
-        Collection<DataSetRow> removedRows = getDifferentRows(existedRows, new HashSet<>(original.getRows()));
-        mergeRow(original, dist, existedRows);
-        dist.getRows().removeAll(removedRows);
-    }
-    
-    private Collection<DataSetRow> getDifferentRows(final Set<DataSetRow> existedRows, final Set<DataSetRow> originalRows) {
-        if (existedRows.isEmpty()) {
-            return Collections.emptyList();
-        }
-        Collection<DataSetRow> result = new HashSet<>();
-        result.addAll(Sets.difference(existedRows, originalRows));
-        result.addAll(Sets.difference(originalRows, existedRows));
-        return result;
-    }
-    
-    private void mergeUpdateRow(final DataSet original, final DataSet dist, final Set<DataSetRow> existedRows) {
-        Collection<DataSetRow> removedRows = getDifferentRows(existedRows, new HashSet<>(original.getRows())).stream().filter(each -> !each.isUpdated()).collect(Collectors.toList());
-        mergeRow(original, dist, existedRows);
-        dist.getRows().removeAll(removedRows);
-    }
-    
-    private void mergeMetaData(final DataSet original, final DataSet dist) {
-        if (dist.getMetaDataList().isEmpty()) {
-            dist.getMetaDataList().addAll(original.getMetaDataList());
-        }
-    }
-    
-    private void mergeRow(final DataSet original, final DataSet dist, final Set<DataSetRow> existedRows) {
-        for (DataSetRow each : original.getRows()) {
-            if (existedRows.add(each)) {
-                dist.getRows().add(each);
-            }
-        }
-    }
-    
-    private void sortRow(final DataSet dataSet) {
-        dataSet.getRows().sort(Comparator.comparingLong(o -> Long.parseLong(o.splitValues(",").get(0))));
-    }
-    
     protected final void assertDataSet(final SQLE2EITContext context, final int actualUpdateCount, final AssertionTestParameter testParam) throws SQLException {
         assertThat(actualUpdateCount, is(context.getDataSet().getUpdateCount()));
         for (DataSetMetaData each : context.getDataSet().getMetaDataList()) {
@@ -365,6 +293,78 @@ public abstract class BaseDMLE2EIT implements SQLE2EIT {
     @SneakyThrows(SQLException.class)
     private static String getClobValue(final Clob value) {
         return value.getSubString(1, (int) value.length());
+    }
+    
+    private DataSet getDataSet(final int[] actualUpdateCounts, final Collection<DataSet> dataSets, final String sql) {
+        Collection<DataSet> result = new LinkedList<>();
+        assertThat(actualUpdateCounts.length, is(dataSets.size()));
+        int count = 0;
+        for (DataSet each : dataSets) {
+            if (Statement.SUCCESS_NO_INFO != actualUpdateCounts[count]) {
+                assertThat(actualUpdateCounts[count], is(each.getUpdateCount()));
+            }
+            result.add(each);
+            count++;
+        }
+        return mergeDataSets(result, sql);
+    }
+    
+    private DataSet mergeDataSets(final Collection<DataSet> dataSets, final String sql) {
+        DataSet result = new DataSet();
+        Set<DataSetRow> existedRows = new HashSet<>();
+        for (DataSet each : dataSets) {
+            mergeMetaData(each, result);
+            if (sql.trim().toUpperCase().startsWith("DELETE")) {
+                mergeDeleteRow(each, result, existedRows);
+                continue;
+            } else if (sql.trim().toUpperCase().startsWith("UPDATE")) {
+                mergeUpdateRow(each, result, existedRows);
+                continue;
+            }
+            mergeRow(each, result, existedRows);
+        }
+        sortRow(result);
+        return result;
+    }
+    
+    private void mergeMetaData(final DataSet original, final DataSet dist) {
+        if (dist.getMetaDataList().isEmpty()) {
+            dist.getMetaDataList().addAll(original.getMetaDataList());
+        }
+    }
+    
+    private void mergeDeleteRow(final DataSet original, final DataSet dist, final Set<DataSetRow> existedRows) {
+        Collection<DataSetRow> removedRows = getDifferentRows(existedRows, new HashSet<>(original.getRows()));
+        mergeRow(original, dist, existedRows);
+        dist.getRows().removeAll(removedRows);
+    }
+    
+    private Collection<DataSetRow> getDifferentRows(final Set<DataSetRow> existedRows, final Set<DataSetRow> originalRows) {
+        if (existedRows.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Collection<DataSetRow> result = new HashSet<>();
+        result.addAll(Sets.difference(existedRows, originalRows));
+        result.addAll(Sets.difference(originalRows, existedRows));
+        return result;
+    }
+    
+    private void mergeUpdateRow(final DataSet original, final DataSet dist, final Set<DataSetRow> existedRows) {
+        Collection<DataSetRow> removedRows = getDifferentRows(existedRows, new HashSet<>(original.getRows())).stream().filter(each -> !each.isUpdated()).collect(Collectors.toList());
+        mergeRow(original, dist, existedRows);
+        dist.getRows().removeAll(removedRows);
+    }
+    
+    private void mergeRow(final DataSet original, final DataSet dist, final Set<DataSetRow> existedRows) {
+        for (DataSetRow each : original.getRows()) {
+            if (existedRows.add(each)) {
+                dist.getRows().add(each);
+            }
+        }
+    }
+    
+    private void sortRow(final DataSet dataSet) {
+        dataSet.getRows().sort(Comparator.comparingLong(o -> Long.parseLong(o.splitValues(",").get(0))));
     }
     
     protected void assertGeneratedKeys(final AssertionTestParameter testParam, final ResultSet generatedKeys, final DatabaseType databaseType) throws SQLException {

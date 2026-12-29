@@ -120,7 +120,7 @@ public final class ZookeeperRepository implements ClusterPersistRepository {
                 client.close();
                 throw new OperationTimeoutException();
             }
-        } catch (final InterruptedException ex) {
+        } catch (final InterruptedException ignored) {
             Thread.currentThread().interrupt();
         } catch (final OperationTimeoutException ex) {
             ZookeeperExceptionHandler.handleException(ex);
@@ -171,7 +171,7 @@ public final class ZookeeperRepository implements ClusterPersistRepository {
     public String query(final String key) {
         try {
             return new String(client.getData().forPath(key), StandardCharsets.UTF_8);
-        } catch (final KeeperException.NoNodeException ex) {
+        } catch (final KeeperException.NoNodeException ignored) {
             return null;
             // CHECKSTYLE:OFF
         } catch (final Exception ex) {
@@ -210,7 +210,7 @@ public final class ZookeeperRepository implements ClusterPersistRepository {
     public boolean persistExclusiveEphemeral(final String key, final String value) {
         try {
             client.create().creatingParentsIfNeeded().withMode(CreateMode.EPHEMERAL).forPath(key, value.getBytes(StandardCharsets.UTF_8));
-        } catch (final NodeExistsException ex) {
+        } catch (final NodeExistsException ignored) {
             return false;
             // CHECKSTYLE:OFF
         } catch (final Exception ex) {
@@ -286,7 +286,7 @@ public final class ZookeeperRepository implements ClusterPersistRepository {
     private void waitForCacheClose() {
         try {
             Thread.sleep(500L);
-        } catch (final InterruptedException ex) {
+        } catch (final InterruptedException ignored) {
             Thread.currentThread().interrupt();
         }
     }

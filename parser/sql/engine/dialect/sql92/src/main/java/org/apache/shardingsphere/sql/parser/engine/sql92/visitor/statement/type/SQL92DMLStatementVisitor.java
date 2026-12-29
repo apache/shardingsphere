@@ -266,6 +266,10 @@ public final class SQL92DMLStatementVisitor extends SQL92StatementVisitor implem
         return SelectStatement.builder().databaseType(getDatabaseType()).projections(projections).from(from).where(where).groupBy(groupBy).orderBy(orderBy).having(having).build();
     }
     
+    private boolean isDistinct(final SelectSpecificationContext ctx) {
+        return ((BooleanLiteralValue) visit(ctx.duplicateSpecification())).getValue();
+    }
+    
     private void collectLimitParameterMarkers(final LimitClauseContext ctx) {
         ParameterMarkerContext rowCount = ctx.limitRowCount().parameterMarker();
         ParameterMarkerContext offset = null == ctx.limitOffset() ? null : ctx.limitOffset().parameterMarker();
@@ -289,10 +293,6 @@ public final class SQL92DMLStatementVisitor extends SQL92StatementVisitor implem
     public ASTNode visitHavingClause(final HavingClauseContext ctx) {
         ExpressionSegment expr = (ExpressionSegment) visit(ctx.expr());
         return new HavingSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), expr);
-    }
-    
-    private boolean isDistinct(final SelectSpecificationContext ctx) {
-        return ((BooleanLiteralValue) visit(ctx.duplicateSpecification())).getValue();
     }
     
     @Override
@@ -383,7 +383,8 @@ public final class SQL92DMLStatementVisitor extends SQL92StatementVisitor implem
             return projection;
         }
         ExpressionSegment column = (ExpressionSegment) projection;
-        ExpressionProjectionSegment result = null == alias ? new ExpressionProjectionSegment(column.getStartIndex(), column.getStopIndex(), String.valueOf(column.getText()), column)
+        ExpressionProjectionSegment result = null == alias
+                ? new ExpressionProjectionSegment(column.getStartIndex(), column.getStopIndex(), String.valueOf(column.getText()), column)
                 : new ExpressionProjectionSegment(column.getStartIndex(), ctx.alias().stop.getStopIndex(), String.valueOf(column.getText()), column);
         result.setAlias(alias);
         return result;

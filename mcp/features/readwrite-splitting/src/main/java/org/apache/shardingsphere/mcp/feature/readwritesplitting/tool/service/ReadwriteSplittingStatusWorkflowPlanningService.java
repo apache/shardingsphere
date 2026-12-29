@@ -123,6 +123,12 @@ public final class ReadwriteSplittingStatusWorkflowPlanningService {
         return true;
     }
     
+    private void addMissingInput(final List<String> missingInputs, final String value, final String fieldName) {
+        if (value.isEmpty()) {
+            missingInputs.add(fieldName);
+        }
+    }
+    
     private boolean ensureClusterMode(final String proxyMode, final WorkflowContextSnapshot snapshot) {
         if (CLUSTER_MODE.equalsIgnoreCase(proxyMode)) {
             return true;
@@ -132,12 +138,6 @@ public final class ReadwriteSplittingStatusWorkflowPlanningService {
                 "Connect MCP to a Cluster-mode ShardingSphere Proxy, then start a new readwrite-splitting status plan.", false,
                 Map.of("required_mode", CLUSTER_MODE, "actual_mode", proxyMode)));
         return false;
-    }
-    
-    private void addMissingInput(final List<String> missingInputs, final String value, final String fieldName) {
-        if (value.isEmpty()) {
-            missingInputs.add(fieldName);
-        }
     }
     
     private boolean ensureTargetStatusRow(final ReadwriteSplittingStatusWorkflowRequest request, final List<Map<String, Object>> statuses,

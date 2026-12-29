@@ -55,6 +55,35 @@ public final class GitHubTestParameterLoadStrategy implements ExternalTestParame
         return rootNode instanceof Collection ? getFileSummariesByArray((Collection<?>) rootNode) : getFileSummaries((Map<?, ?>) rootNode);
     }
     
+    @SneakyThrows(IOException.class)
+    private String loadContent(final URI casesURI) {
+        URLConnection urlConnection = casesURI.toURL().openConnection();
+        String githubToken = ExternalEnvironmentContext.getInstance().getValue(TOKEN_KEY);
+        if (!Strings.isNullOrEmpty(githubToken)) {
+            urlConnection.setRequestProperty("Authorization", "Bearer " + githubToken);
+        }
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(urlConnection.getInputStream()))) {
+            return reader.lines().collect(Collectors.joining(System.lineSeparator()));
+        }
+    }
+    
+    private URI getGitHubApiUri(final URI sqlCaseURI) {
+        String[] patches = sqlCaseURI.toString().split("/", 8);
+        String casesOwner = patches[3];
+        String casesRepo = patches[4];
+        String casesRef = patches[6];
+        String casesDirectory = patches[7];
+        return URI.create(String.join("/", "https://api.github.com/repos", casesOwner, casesRepo, "contents", casesDirectory) + "?ref=" + casesRef);
+    }
+    
+    private Collection<FileSummary> getFileSummariesByArray(final Collection<?> rootNode) {
+        Collection<FileSummary> result = new LinkedList<>();
+        for (Object each : rootNode) {
+            result.addAll(getFileSummaries((Map<?, ?>) each));
+        }
+        return result;
+    }
+    
     private Collection<FileSummary> getFileSummaries(final Map<?, ?> rootNode) {
         Collection<FileSummary> result = new LinkedList<>();
         String fileName = (String) rootNode.get("name");
@@ -67,34 +96,5 @@ public final class GitHubTestParameterLoadStrategy implements ExternalTestParame
             result.addAll(loadSQLCaseFileSummaries(URI.create(htmlURL)));
         }
         return result;
-    }
-    
-    private Collection<FileSummary> getFileSummariesByArray(final Collection<?> rootNode) {
-        Collection<FileSummary> result = new LinkedList<>();
-        for (Object each : rootNode) {
-            result.addAll(getFileSummaries((Map<?, ?>) each));
-        }
-        return result;
-    }
-    
-    private URI getGitHubApiUri(final URI sqlCaseURI) {
-        String[] patches = sqlCaseURI.toString().split("/", 8);
-        String casesOwner = patches[3];
-        String casesRepo = patches[4];
-        String casesRef = patches[6];
-        String casesDirectory = patches[7];
-        return URI.create(String.join("/", "https://api.github.com/repos", casesOwner, casesRepo, "contents", casesDirectory) + "?ref=" + casesRef);
-    }
-    
-    @SneakyThrows(IOException.class)
-    private String loadContent(final URI casesURI) {
-        URLConnection urlConnection = casesURI.toURL().openConnection();
-        String githubToken = ExternalEnvironmentContext.getInstance().getValue(TOKEN_KEY);
-        if (!Strings.isNullOrEmpty(githubToken)) {
-            urlConnection.setRequestProperty("Authorization", "Bearer " + githubToken);
-        }
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(urlConnection.getInputStream()))) {
-            return reader.lines().collect(Collectors.joining(System.lineSeparator()));
-        }
     }
 }

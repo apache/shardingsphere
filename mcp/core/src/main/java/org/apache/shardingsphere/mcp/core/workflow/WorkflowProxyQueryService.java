@@ -63,41 +63,12 @@ public final class WorkflowProxyQueryService implements MCPFeatureQueryFacade {
         }
     }
     
-    @Override
-    public List<Map<String, Object>> queryWithAnyDatabase(final String sql) {
-        String databaseName = sessionManager.getTransactionResourceManager().getRuntimeDatabases().keySet().stream().findFirst()
-                .orElseThrow(() -> new MCPUnavailableException("No runtime database is configured."));
-        return query(databaseName, sql);
-    }
-    
-    @Override
-    public void checkDatabaseCapability(final String databaseName) {
-        getDatabaseCapability(databaseName);
-    }
-    
-    @Override
-    public boolean isSameIdentifier(final String databaseName, final IdentifierScope identifierScope, final String identifier, final String existingIdentifier) {
-        return WorkflowSQLUtils.isSameIdentifier(getDatabaseCapability(databaseName).getIdentifierContext(), identifierScope, identifier, existingIdentifier);
-    }
-    
-    private MCPDatabaseQueryFailedException createQueryFailedException(final String databaseName, final SQLException cause) {
-        Optional<MCPDatabaseCapability> databaseCapability = databaseCapabilityProvider.provide(databaseName);
-        MCPJDBCErrorCategory category = databaseCapability.isPresent()
-                ? MCPJDBCExceptionClassifier.classify(databaseCapability.get().getDatabaseType(), cause)
-                : MCPJDBCExceptionClassifier.classify(cause);
-        return new MCPDatabaseQueryFailedException(category, cause);
-    }
-    
     private Connection openConnection(final String databaseName) throws SQLException {
         RuntimeDatabaseConfiguration runtimeDatabaseConfig = sessionManager.getTransactionResourceManager().getRuntimeDatabases().get(databaseName);
         if (null == runtimeDatabaseConfig) {
             throw new MCPUnavailableException(String.format("Database `%s` is not configured.", databaseName));
         }
         return runtimeDatabaseConfig.openConnection(databaseName);
-    }
-    
-    private MCPDatabaseCapability getDatabaseCapability(final String databaseName) {
-        return databaseCapabilityProvider.provide(WorkflowSQLUtils.normalizeIdentifier(databaseName)).orElseThrow(DatabaseCapabilityNotFoundException::new);
     }
     
     private List<Map<String, Object>> extractRows(final ResultSet resultSet) throws SQLException {
@@ -115,6 +86,35 @@ public final class WorkflowProxyQueryService implements MCPFeatureQueryFacade {
             result.put(resultSetMetaData.getColumnLabel(index).toLowerCase(Locale.ENGLISH), resultSet.getObject(index));
         }
         return result;
+    }
+    
+    private MCPDatabaseQueryFailedException createQueryFailedException(final String databaseName, final SQLException cause) {
+        Optional<MCPDatabaseCapability> databaseCapability = databaseCapabilityProvider.provide(databaseName);
+        MCPJDBCErrorCategory category = databaseCapability.isPresent()
+                ? MCPJDBCExceptionClassifier.classify(databaseCapability.get().getDatabaseType(), cause)
+                : MCPJDBCExceptionClassifier.classify(cause);
+        return new MCPDatabaseQueryFailedException(category, cause);
+    }
+    
+    @Override
+    public List<Map<String, Object>> queryWithAnyDatabase(final String sql) {
+        String databaseName = sessionManager.getTransactionResourceManager().getRuntimeDatabases().keySet().stream().findFirst()
+                .orElseThrow(() -> new MCPUnavailableException("No runtime database is configured."));
+        return query(databaseName, sql);
+    }
+    
+    @Override
+    public void checkDatabaseCapability(final String databaseName) {
+        getDatabaseCapability(databaseName);
+    }
+    
+    @Override
+    public boolean isSameIdentifier(final String databaseName, final IdentifierScope identifierScope, final String identifier, final String existingIdentifier) {
+        return WorkflowSQLUtils.isSameIdentifier(getDatabaseCapability(databaseName).getIdentifierContext(), identifierScope, identifier, existingIdentifier);
+    }
+    
+    private MCPDatabaseCapability getDatabaseCapability(final String databaseName) {
+        return databaseCapabilityProvider.provide(WorkflowSQLUtils.normalizeIdentifier(databaseName)).orElseThrow(DatabaseCapabilityNotFoundException::new);
     }
     
 }

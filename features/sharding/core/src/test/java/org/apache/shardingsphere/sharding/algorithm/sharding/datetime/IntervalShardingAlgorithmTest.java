@@ -79,6 +79,13 @@ class IntervalShardingAlgorithmTest {
         initShardingStrategyByDay();
     }
     
+    private void initShardStrategyByMonth() {
+        shardingAlgorithmByMonth = createAlgorithm("yyyy-MM-dd HH:mm:ss", "2016-01-01 00:00:00", "2021-12-31 00:00:00", "yyyyMM", 1, "Months");
+        for (int i = 2016; i <= 2020; i++) {
+            addTablesForYear(availableTablesForMonthDataSources, i, 12);
+        }
+    }
+    
     private void initShardStrategyByQuarter() {
         shardingAlgorithmByQuarter = createAlgorithm("yyyy-MM-dd HH:mm:ss", "2016-01-01 00:00:00", "2021-12-31 00:00:00", "yyyyQQ", 3, "Months");
         for (int i = 2016; i <= 2020; i++) {
@@ -89,13 +96,6 @@ class IntervalShardingAlgorithmTest {
     private void addTablesForYear(final Collection<String> tables, final int year, final int periods) {
         for (int j = 1; j <= periods; j++) {
             tables.add(String.format("t_order_%04d%02d", year, j));
-        }
-    }
-    
-    private void initShardStrategyByMonth() {
-        shardingAlgorithmByMonth = createAlgorithm("yyyy-MM-dd HH:mm:ss", "2016-01-01 00:00:00", "2021-12-31 00:00:00", "yyyyMM", 1, "Months");
-        for (int i = 2016; i <= 2020; i++) {
-            addTablesForYear(availableTablesForMonthDataSources, i, 12);
         }
     }
     
@@ -248,8 +248,7 @@ class IntervalShardingAlgorithmTest {
                 new java.sql.Date(upper.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()));
         assertThrows(UnsupportedTemporalTypeException.class, () -> algorithm.doSharding(availableTargetNames, shardingValueAsSqlDate), "SQL Date values do not have a time component.");
         assertThat(createAlgorithm("yyyy-MM-dd", "2021-06-01", "2021-07-31", "yyyyMMdd", stepAmount, null).doSharding(availableTargetNames, shardingValueAsSqlDate).size(), is(expectSize));
-        RangeShardingValue<Comparable<?>> shardingValueAsString = createShardingValue(
-                DateTimeFormatterFactory.getDatetimeFormatter().format(lower),
+        RangeShardingValue<Comparable<?>> shardingValueAsString = createShardingValue(DateTimeFormatterFactory.getDatetimeFormatter().format(lower),
                 DateTimeFormatterFactory.getDatetimeFormatter().format(upper));
         assertThat(algorithm.doSharding(availableTargetNames, shardingValueAsString).size(), is(expectSize));
         assertThat(shardingAlgorithmByDay.doSharding(availableTablesForDayDataSources, shardingValueAsString).size(), is(expectSize));

@@ -82,12 +82,6 @@ class DorisFETest {
         testShardingService.cleanEnvironment();
     }
     
-    private void initEnvironment() throws SQLException {
-        testShardingService.getOrderRepository().truncateTable();
-        testShardingService.getOrderItemRepository().truncateTable();
-        testShardingService.getAddressRepository().truncateTable();
-    }
-    
     @SuppressWarnings({"SqlDialectInspection", "SqlNoDataSourceInspection"})
     private DataSource createDataSource() throws SQLException {
         Awaitility.await().atMost(Duration.ofMinutes(1L)).ignoreExceptions().until(() -> {
@@ -131,5 +125,11 @@ class DorisFETest {
         } catch (final SQLException ex) {
             throw new RuntimeException(ex);
         }
+    }
+    
+    private void initEnvironment() throws SQLException {
+        testShardingService.getOrderRepository().truncateTable();
+        testShardingService.getOrderItemRepository().truncateTable();
+        testShardingService.getAddressRepository().truncateTable();
     }
 }

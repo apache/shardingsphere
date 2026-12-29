@@ -138,6 +138,11 @@ public final class WorkflowSQLUtils {
         return identifierContext.matchesMetaData(identifierScope, actualExistingIdentifier, new IdentifierValue(actualIdentifier, getQuoteCharacter(identifier)));
     }
     
+    private static QuoteCharacter getQuoteCharacter(final String identifier) {
+        String actualIdentifier = trimToEmpty(identifier);
+        return isDelimitedIdentifier(actualIdentifier) ? QuoteCharacter.getQuoteCharacter(actualIdentifier) : QuoteCharacter.NONE;
+    }
+    
     static boolean requiresExactIdentifierMatch(final String identifier) {
         String rawIdentifier = trimToEmpty(identifier);
         return isDelimitedIdentifier(rawIdentifier) || isSpecialSQLIdentifier(normalizeIdentifier(rawIdentifier));
@@ -210,11 +215,6 @@ public final class WorkflowSQLUtils {
     
     private static boolean isSpecialSQLIdentifier(final String identifier) {
         return !UNQUOTED_IDENTIFIER_PATTERN.matcher(identifier).matches();
-    }
-    
-    private static QuoteCharacter getQuoteCharacter(final String identifier) {
-        String actualIdentifier = trimToEmpty(identifier);
-        return isDelimitedIdentifier(actualIdentifier) ? QuoteCharacter.getQuoteCharacter(actualIdentifier) : QuoteCharacter.NONE;
     }
     
     private static String wrapIdentifier(final QuoteCharacter quoteCharacter, final String value) {
