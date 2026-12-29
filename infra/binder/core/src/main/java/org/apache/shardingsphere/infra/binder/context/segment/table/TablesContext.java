@@ -20,7 +20,9 @@ package org.apache.shardingsphere.infra.binder.context.segment.table;
 import com.cedarsoftware.util.CaseInsensitiveSet;
 import com.google.common.base.Strings;
 import lombok.Getter;
+import lombok.Setter;
 import lombok.ToString;
+import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableNameSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableSegment;
@@ -37,6 +39,10 @@ import java.util.Optional;
 @Getter
 @ToString
 public final class TablesContext {
+    
+    @ToString.Exclude
+    @Setter
+    private Collection<ShardingSphereTable> boundTables = Collections.emptyList();
     
     private final Collection<SimpleTableSegment> simpleTables = new LinkedList<>();
     

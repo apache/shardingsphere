@@ -24,7 +24,6 @@ import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSp
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -62,13 +61,13 @@ public final class GenericSchemaManager {
      * @return to be added tables
      */
     public static Collection<ShardingSphereTable> getToBeAddedTables(final ShardingSphereSchema reloadSchema, final ShardingSphereSchema currentSchema) {
-        Map<String, ShardingSphereTable> currentTables = createTableMap(currentSchema.getAllTables());
+        Map<String, ShardingSphereTable> currentTables = currentSchema.getTablesByActualName();
         return reloadSchema.getAllTables().stream().filter(each -> isNotExistingOrChanged(each, currentTables)).collect(Collectors.toList());
     }
     
     private static boolean isNotExistingOrChanged(final ShardingSphereTable reloadTable, final Map<String, ShardingSphereTable> currentTables) {
         ShardingSphereTable currentTable = currentTables.get(reloadTable.getName());
-        return null == currentTable || !reloadTable.toString().equals(currentTable.toString());
+        return null == currentTable || !reloadTable.hasSameStructure(currentTable);
     }
     
     /**
@@ -97,12 +96,8 @@ public final class GenericSchemaManager {
      * @return to be dropped table
      */
     public static Collection<ShardingSphereTable> getToBeDroppedTables(final ShardingSphereSchema reloadSchema, final ShardingSphereSchema currentSchema) {
-        Map<String, ShardingSphereTable> reloadTables = createTableMap(reloadSchema.getAllTables());
+        Map<String, ShardingSphereTable> reloadTables = reloadSchema.getTablesByActualName();
         return currentSchema.getAllTables().stream().filter(each -> !reloadTables.containsKey(each.getName())).collect(Collectors.toList());
-    }
-    
-    private static Map<String, ShardingSphereTable> createTableMap(final Collection<ShardingSphereTable> tables) {
-        return tables.stream().collect(Collectors.toMap(ShardingSphereTable::getName, each -> each, (oldValue, currentValue) -> currentValue, () -> new LinkedHashMap<>(tables.size(), 1F)));
     }
     
     /**
@@ -113,6 +108,6 @@ public final class GenericSchemaManager {
      * @return to be dropped schema names
      */
     public static Collection<String> getToBeDroppedSchemaNames(final ShardingSphereDatabase reloadDatabase, final ShardingSphereDatabase currentDatabase) {
-        return currentDatabase.getAllSchemas().stream().map(ShardingSphereSchema::getName).filter(each -> !reloadDatabase.containsSchema(each)).collect(Collectors.toSet());
+        return currentDatabase.getAllSchemas().stream().map(ShardingSphereSchema::getName).filter(each -> null == reloadDatabase.getSchemaByActualName(each)).collect(Collectors.toSet());
     }
 }

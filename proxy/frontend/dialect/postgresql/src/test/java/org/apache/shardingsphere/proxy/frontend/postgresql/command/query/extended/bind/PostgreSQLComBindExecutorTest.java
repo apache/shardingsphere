@@ -26,6 +26,7 @@ import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementCont
 import org.apache.shardingsphere.infra.binder.context.statement.type.CommonSQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
+import org.apache.shardingsphere.infra.exception.kernel.metadata.StaleStatementMetadataException;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.unit.StorageUnit;
@@ -36,10 +37,12 @@ import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSp
 import org.apache.shardingsphere.infra.metadata.user.Grantee;
 import org.apache.shardingsphere.infra.parser.ShardingSphereSQLParserEngine;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
+import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.proxy.backend.connector.ProxyDatabaseConnectionManager;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
+import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandlerFactory;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
 import org.apache.shardingsphere.proxy.backend.session.ServerPreparedStatementRegistry;
@@ -75,14 +78,19 @@ import java.util.Properties;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -144,6 +152,36 @@ class PostgreSQLComBindExecutorTest {
     
     @Test
     void assertExecuteBindWithResolvedParameterTypes() throws SQLException {
+        PostgreSQLServerPreparedStatement serverPreparedStatement = prepareBind();
+        Collection<DatabasePacket> actual = executor.execute();
+        assertThat(actual.size(), is(1));
+        assertThat(actual.iterator().next(), is(PostgreSQLBindCompletePacket.getInstance()));
+        assertThat(serverPreparedStatement.getParameterTypes(), is(Collections.singletonList(PostgreSQLBinaryColumnType.INT4)));
+        verify(bindPacket).readParameters(serverPreparedStatement.getParameterTypes());
+        doThrow(StaleStatementMetadataException.class).when(serverPreparedStatement.getSqlStatementContext()).checkMetadata();
+        assertThrows(StaleStatementMetadataException.class, executor::execute);
+        verify(bindPacket).readParameters(anyList());
+        verify(portalContext).add(any(Portal.class));
+    }
+    
+    @Test
+    void assertCleanupIfMetadataChangesDuringPortalCreation() throws SQLException {
+        SQLStatementContext sqlStatementContext = prepareBind().getSqlStatementContext();
+        ProxyBackendHandler handler = mock(ProxyBackendHandler.class);
+        SQLException closeFailure = new SQLException();
+        doThrow(closeFailure).when(handler).close();
+        when(ProxyBackendHandlerFactory.newInstance(eq(databaseType), any(QueryContext.class), eq(connectionSession), eq(true))).thenAnswer(invocation -> {
+            doThrow(new StaleStatementMetadataException()).when(sqlStatementContext).checkMetadata();
+            return handler;
+        });
+        PortalContext portals = new PortalContext();
+        StaleStatementMetadataException actual = assertThrows(StaleStatementMetadataException.class, new PostgreSQLComBindExecutor(portals, bindPacket, connectionSession)::execute);
+        assertNull(portals.get("C_1"));
+        verify(handler, never()).execute();
+        assertThat(actual.getSuppressed(), is(new Throwable[]{closeFailure}));
+    }
+    
+    private PostgreSQLServerPreparedStatement prepareBind() throws SQLException {
         when(connectionSession.getServerPreparedStatementRegistry()).thenReturn(new ServerPreparedStatementRegistry());
         ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
         when(databaseConnectionManager.getConnectionSession()).thenReturn(connectionSession);
@@ -167,11 +205,7 @@ class PostgreSQLComBindExecutorTest {
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
         prepareJDBCBackendConnectionWithParamTypes(databaseConnectionManager);
-        Collection<DatabasePacket> actual = executor.execute();
-        assertThat(actual.size(), is(1));
-        assertThat(actual.iterator().next(), is(PostgreSQLBindCompletePacket.getInstance()));
-        assertThat(serverPreparedStatement.getParameterTypes(), is(Collections.singletonList(PostgreSQLBinaryColumnType.INT4)));
-        verify(bindPacket).readParameters(serverPreparedStatement.getParameterTypes());
+        return serverPreparedStatement;
     }
     
     private ConnectionContext mockConnectionContext() {

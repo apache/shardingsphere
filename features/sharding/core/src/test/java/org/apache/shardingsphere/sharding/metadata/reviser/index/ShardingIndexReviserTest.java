@@ -51,6 +51,16 @@ class ShardingIndexReviserTest {
     }
     
     @Test
+    void assertReviseWithDefaultPrimaryKey() {
+        IndexMetaData index = new IndexMetaData("tbl_0_pkey", Collections.singletonList("id"));
+        index.setDefaultPrimaryKey(true);
+        Optional<IndexMetaData> actual = new ShardingIndexReviser(mockShardingTable()).revise("tbl_0", index, Collections.emptyList(), Collections.emptyList(), mock(ShardingRule.class));
+        assertTrue(actual.isPresent());
+        assertTrue(actual.get().isDefaultPrimaryKey());
+        assertThat(actual.get().getName(), is("tbl_0_pkey"));
+    }
+    
+    @Test
     void assertReviseWithHashedActualIndexName() {
         Optional<IndexMetaData> actual = revise("tbl_0", new IndexMetaData(IndexMetaDataUtils.getActualIndexName(
                 "named_index_boundary_case_abcdefghijklmnopqrstuvwxyz", "tbl_0", databaseType), Collections.singletonList("foo_col")));

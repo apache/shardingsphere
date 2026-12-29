@@ -46,6 +46,7 @@ import org.apache.shardingsphere.infra.binder.context.statement.type.CommonSQLSt
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.UpdateStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
+import org.apache.shardingsphere.infra.exception.kernel.metadata.StaleStatementMetadataException;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
@@ -116,6 +117,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -193,6 +195,20 @@ class MySQLComStmtExecuteExecutorTest {
         when(packet.getParamId()).thenReturn(paramIndex);
         when(packet.getData()).thenReturn(data);
         new MySQLComStmtSendLongDataExecutor(packet, connectionSession).execute();
+    }
+    
+    @Test
+    void assertRejectExecutionAfterMetadataRefresh() throws SQLException {
+        SelectStatementContext statementContext = mock(SelectStatementContext.class);
+        when(statementContext.getSqlStatement()).thenReturn(prepareSelectStatement());
+        doThrow(StaleStatementMetadataException.class).when(statementContext).checkMetadata();
+        when(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(4))
+                .thenReturn(new MySQLServerPreparedStatement("SELECT * FROM tbl", statementContext, new HintValueContext()));
+        MySQLComStmtExecutePacket packet = mock(MySQLComStmtExecutePacket.class);
+        when(packet.getStatementId()).thenReturn(4);
+        assertThrows(StaleStatementMetadataException.class, () -> new MySQLComStmtExecuteExecutor(packet, connectionSession).execute());
+        verify(statementContext, never()).bindParameters(anyList());
+        verify(proxyBackendHandler, never()).execute();
     }
     
     @Test
