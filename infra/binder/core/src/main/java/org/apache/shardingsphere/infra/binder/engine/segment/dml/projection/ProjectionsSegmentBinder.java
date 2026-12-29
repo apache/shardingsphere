@@ -121,13 +121,9 @@ public final class ProjectionsSegmentBinder {
         }
         if (projectionSegment instanceof ShorthandProjectionSegment) {
             ShorthandProjectionSegment shorthand = (ShorthandProjectionSegment) projectionSegment;
-            Multimap<CaseInsensitiveString, TableSegmentBinderContext> contexts =
-                    shorthand.getOwner().isPresent() && !tableBinderContexts.containsKey(CaseInsensitiveString.of(shorthand.getOwner().get().getIdentifier().getValue()))
-                            ? outerTableBinderContexts
-                            : tableBinderContexts;
-            if (shorthand.getOwner().isPresent()) {
-                contexts = UsingAliasTableSegmentBinderContextFilter.filter(contexts, shorthand.getOwner().get().getIdentifier(), binderContext.getSqlStatement().getDatabaseType());
-            }
+            Multimap<CaseInsensitiveString, TableSegmentBinderContext> contexts = shorthand.getOwner().isPresent()
+                    ? UsingAliasTableSegmentBinderContextFilter.select(tableBinderContexts, outerTableBinderContexts, shorthand.getOwner().get().getIdentifier())
+                    : tableBinderContexts;
             return ShorthandProjectionSegmentBinder.bind(shorthand, boundTableSegment, contexts);
         }
         if (projectionSegment instanceof SubqueryProjectionSegment) {
@@ -174,16 +170,14 @@ public final class ProjectionsSegmentBinder {
             return Optional.empty();
         }
         ColumnSegment column = (ColumnSegment) child;
-        CaseInsensitiveString owner = CaseInsensitiveString.of(column.getIdentifier().getValue());
-        Multimap<CaseInsensitiveString, TableSegmentBinderContext> contexts = tableBinderContexts.containsKey(owner) ? tableBinderContexts : outerTableBinderContexts;
-        if (!contexts.containsKey(owner)) {
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> contexts = UsingAliasTableSegmentBinderContextFilter.select(tableBinderContexts, outerTableBinderContexts, column.getIdentifier());
+        if (!contexts.containsKey(CaseInsensitiveString.of(column.getIdentifier().getValue()))) {
             return Optional.empty();
         }
         ShorthandProjectionSegment shorthand = new ShorthandProjectionSegment(projectionSegment.getStartIndex(), projectionSegment.getStopIndex());
         shorthand.setOwner(new OwnerSegment(column.getStartIndex(), column.getStopIndex(), column.getIdentifier()));
         ((ExpressionProjectionSegment) projectionSegment).getAliasSegment().ifPresent(shorthand::setAlias);
-        return Optional.of(ShorthandProjectionSegmentBinder.bind(shorthand, boundTableSegment,
-                UsingAliasTableSegmentBinderContextFilter.filter(contexts, column.getIdentifier(), binderContext.getSqlStatement().getDatabaseType())));
+        return Optional.of(ShorthandProjectionSegmentBinder.bind(shorthand, boundTableSegment, contexts));
     }
     
     private static boolean isWholeRowProjection(final ProjectionSegment projectionSegment, final SQLStatementBinderContext binderContext, final TableSegment boundTableSegment,

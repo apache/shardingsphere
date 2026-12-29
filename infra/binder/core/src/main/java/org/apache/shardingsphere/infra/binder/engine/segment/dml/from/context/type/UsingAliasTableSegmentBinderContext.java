@@ -17,9 +17,12 @@
 
 package org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.type;
 
-import com.cedarsoftware.util.CaseInsensitiveMap;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicy;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicySet;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.TableSegmentBinderContext;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.TableSourceType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
@@ -33,44 +36,36 @@ import java.util.Optional;
 /**
  * Using alias table segment binder context.
  */
+@HighFrequencyInvocation
+@RequiredArgsConstructor
+@Getter
 public final class UsingAliasTableSegmentBinderContext implements TableSegmentBinderContext {
     
-    private final Collection<ProjectionSegment> projectionSegments;
+    private final Map<String, ProjectionSegment> usingColumnProjectionSegments;
     
-    private final Map<String, ProjectionSegment> columnLabelProjectionSegments;
-    
-    @Getter
     private final AliasSegment usingAlias;
     
-    public UsingAliasTableSegmentBinderContext(final Collection<ProjectionSegment> projectionSegments, final AliasSegment usingAlias) {
-        this.projectionSegments = projectionSegments;
-        columnLabelProjectionSegments = new CaseInsensitiveMap<>(projectionSegments.size(), 1F);
-        for (ProjectionSegment each : projectionSegments) {
-            columnLabelProjectionSegments.put(each.getColumnLabel(), each);
-        }
-        this.usingAlias = usingAlias;
-    }
+    private final IdentifierCasePolicySet identifierCasePolicySet;
     
-    /**
-     * Judge whether using alias is referenced by owner.
-     *
-     * @param owner owner identifier
-     * @param identifierCasePolicy identifier case policy
-     * @return whether using alias is referenced by owner
-     */
-    public boolean isReferencedBy(final IdentifierValue owner, final IdentifierCasePolicy identifierCasePolicy) {
-        IdentifierValue alias = usingAlias.getIdentifier();
-        return identifierCasePolicy.matches(identifierCasePolicy.normalizeForDefinition(alias.getValue(), alias.getQuoteCharacter()), owner.getValue(), owner.getQuoteCharacter());
+    @Override
+    public Optional<ProjectionSegment> findProjectionSegment(final IdentifierValue column) {
+        IdentifierCasePolicy columnPolicy = identifierCasePolicySet.getPolicy(IdentifierScope.COLUMN);
+        return Optional.ofNullable(usingColumnProjectionSegments.get(columnPolicy.normalizeForDefinition(column.getValue(), column.getQuoteCharacter())));
     }
     
     @Override
     public Optional<ProjectionSegment> findProjectionSegmentByColumnLabel(final String columnLabel) {
-        return Optional.ofNullable(columnLabelProjectionSegments.get(columnLabel));
+        for (ProjectionSegment each : usingColumnProjectionSegments.values()) {
+            if (columnLabel.equalsIgnoreCase(each.getColumnLabel())) {
+                return Optional.of(each);
+            }
+        }
+        return Optional.empty();
     }
     
     @Override
     public Collection<ProjectionSegment> getProjectionSegments() {
-        return projectionSegments;
+        return usingColumnProjectionSegments.values();
     }
     
     @Override

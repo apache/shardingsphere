@@ -31,6 +31,16 @@ import java.util.Optional;
 public interface TableSegmentBinderContext {
     
     /**
+     * Find projection segment by column identifier.
+     *
+     * @param column column identifier
+     * @return projection segment
+     */
+    default Optional<ProjectionSegment> findProjectionSegment(final IdentifierValue column) {
+        return findProjectionSegmentByColumnLabel(column.getValue());
+    }
+    
+    /**
      * Find projection segment by column label.
      *
      * @param columnLabel column label
