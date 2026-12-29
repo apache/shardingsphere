@@ -94,6 +94,21 @@ class FirebirdReturnColumnPacketTest {
     }
     
     @Test
+    void assertWriteWithColumnTypeScaleAndSubTypeOverride() {
+        FirebirdReturnColumnPacket packet = createPacket(Arrays.asList(
+                FirebirdSQLInfoPacketType.TYPE,
+                FirebirdSQLInfoPacketType.SUB_TYPE,
+                FirebirdSQLInfoPacketType.SCALE,
+                FirebirdSQLInfoPacketType.LENGTH), Types.SMALLINT, 32, false, null,
+                FirebirdBinaryColumnType.VARYING, 0, 2);
+        packet.write(payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(payload).writeInt4LE(2);
+        verify(payload).writeInt4LE(0);
+        verify(payload).writeInt4LE(32);
+    }
+    
+    @Test
     void assertWriteWithUnsupportedRequestedItem() {
         FirebirdReturnColumnPacket packet = createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.SELECT), Types.INTEGER, null, false, null);
         try (MockedConstruction<DatabaseProtocolException> ignored = mockConstruction(DatabaseProtocolException.class)) {
@@ -103,9 +118,16 @@ class FirebirdReturnColumnPacketTest {
     
     private FirebirdReturnColumnPacket createPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int dataType, final Integer columnLength,
                                                     final boolean blobColumn, final Integer blobSubType) {
+        return createPacket(requestedItems, dataType, columnLength, blobColumn, blobSubType, null, 0, null);
+    }
+    
+    private FirebirdReturnColumnPacket createPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int dataType, final Integer columnLength,
+                                                    final boolean blobColumn, final Integer blobSubType, final FirebirdBinaryColumnType columnTypeOverride,
+                                                    final int columnScale, final Integer columnSubType) {
         ShardingSphereColumn column = new ShardingSphereColumn("col", dataType, false, false, false, true, false, true);
         ShardingSphereTable table = new ShardingSphereTable("tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
-        return new FirebirdReturnColumnPacket(requestedItems, 1, table, column, "t", "c", "o", columnLength, blobColumn, blobSubType);
+        return new FirebirdReturnColumnPacket(requestedItems, 1, table, column, "t", "c", "o", columnLength, blobColumn, blobSubType,
+                columnTypeOverride, columnScale, columnSubType);
     }
     
     private static Stream<Arguments> assertWriteLengthArguments() {

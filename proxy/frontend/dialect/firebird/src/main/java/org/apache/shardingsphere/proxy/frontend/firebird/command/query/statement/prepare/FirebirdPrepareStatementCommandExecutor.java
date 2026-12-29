@@ -24,6 +24,7 @@ import org.apache.shardingsphere.database.connector.firebird.metadata.data.Fireb
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.NoDatabaseSelectedException;
+import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoPacketType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoReturnValue;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.prepare.FirebirdPrepareStatementPacket;
@@ -74,6 +75,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.Expr
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.interval.IntervalUnitExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
@@ -112,6 +114,8 @@ import java.util.function.Supplier;
  */
 @RequiredArgsConstructor
 public final class FirebirdPrepareStatementCommandExecutor implements CommandExecutor {
+    
+    private static final int ASCII_CHARSET_ID = 2;
     
     private static final ShardingSphereTable LITERAL_TABLE = new ShardingSphereTable(null, Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
     
@@ -472,7 +476,13 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                                              final int columnCount) {
         ExpressionSegment exprSegment = expr.getExpressionSegment().getExpr();
         if (exprSegment instanceof FunctionSegment) {
-            String functionName = ((FunctionSegment) exprSegment).getFunctionName();
+            FunctionSegment functionSegment = (FunctionSegment) exprSegment;
+            String functionName = functionSegment.getFunctionName();
+            if ("EXTRACT".equalsIgnoreCase(functionName) && !functionSegment.getParameters().isEmpty()
+                    && functionSegment.getParameters().iterator().next() instanceof IntervalUnitExpression) {
+                processExtractProjection(expr, (IntervalUnitExpression) functionSegment.getParameters().iterator().next(), describeColumns, requestedItems, columnCount);
+                return;
+            }
             processCustomColumn(null, functionName, expr.getAlias().orElse(null), getFunctionType(functionName), describeColumns, requestedItems, columnCount);
         } else if (exprSegment instanceof BinaryOperationExpression) {
             String operationName = getOperationName(((BinaryOperationExpression) exprSegment).getOperator());
@@ -492,6 +502,37 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
             }
             processLiteralColumn(value, expr.getAlias().orElse(null), type, describeColumns, requestedItems, columnCount);
         }
+    }
+    
+    private void processExtractProjection(final ExpressionProjection expr, final IntervalUnitExpression datePart, final Collection<FirebirdReturnColumnPacket> describeColumns,
+                                          final Collection<FirebirdSQLInfoPacketType> requestedItems, final int columnCount) {
+        FirebirdBinaryColumnType columnType;
+        int columnScale = 0;
+        Integer columnLength = null;
+        Integer columnSubType = null;
+        switch (datePart.getIntervalUnit()) {
+            case SECOND:
+                columnType = FirebirdBinaryColumnType.LONG;
+                columnScale = -4;
+                break;
+            case MILLISECOND:
+                columnType = FirebirdBinaryColumnType.LONG;
+                columnScale = -1;
+                break;
+            case TIMEZONE_NAME:
+                columnType = FirebirdBinaryColumnType.VARYING;
+                columnLength = 32;
+                columnSubType = ASCII_CHARSET_ID;
+                break;
+            default:
+                columnType = FirebirdBinaryColumnType.SHORT;
+                break;
+        }
+        ShardingSphereColumn column = new ShardingSphereColumn("EXTRACT", Types.SMALLINT, false, false, true, true, false, false);
+        String columnAliasString = expr.getAlias().map(IdentifierValue::getValue).orElse(column.getName());
+        String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
+        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, columnCount, LITERAL_TABLE, column, null, columnAliasString, owner, columnLength, false, null,
+                columnType, columnScale, columnSubType));
     }
     
     private int getFunctionType(final String functionName) {

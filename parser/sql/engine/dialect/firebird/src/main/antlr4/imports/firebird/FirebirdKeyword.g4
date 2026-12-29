@@ -491,6 +491,10 @@ MODULE
     : M O D U L E
     ;
 
+MILLISECOND
+    : M I L L I S E C O N D
+    ;
+
 NATIONAL
     : N A T I O N A L
     ;
@@ -643,6 +647,10 @@ TIMEZONE_MINUTE
     : T I M E Z O N E UL_ M I N U T E
     ;
 
+TIMEZONE_NAME
+    : T I M E Z O N E UL_ N A M E
+    ;
+
 TRAILING
     : T R A I L I N G
     ;
@@ -683,6 +691,10 @@ VARYING
     : V A R Y I N G
     ;
 
+WEEKDAY
+    : W E E K D A Y
+    ;
+
 WHENEVER
     : W H E N E V E R
     ;
@@ -693,6 +705,10 @@ WORK
 
 WRITE
     : W R I T E
+    ;
+
+YEARDAY
+    : Y E A R D A Y
     ;
 
 ZONE
