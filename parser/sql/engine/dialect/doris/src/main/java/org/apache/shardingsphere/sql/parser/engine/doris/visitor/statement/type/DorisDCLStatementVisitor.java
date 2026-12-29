@@ -145,6 +145,7 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
         } else {
             fillRoleOrPrivileges(result, ctx.roleOrPrivileges());
         }
+        // DORIS CHANGED BEGIN
         result.setLevel(generateGrantLevel(ctx.grantIdentifier()));
         for (UsernameContext each : ctx.userList().username()) {
             result.getUsers().add((UserSegment) visit(each));
@@ -152,6 +153,7 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
         if (null != ctx.aclType()) {
             result.setAclObject(ctx.aclType().getText().toUpperCase());
         }
+        // DORIS CHANGED END
         return result;
     }
     
@@ -446,9 +448,11 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
             result.getRoleOrPrivileges().add(new RoleOrPrivilegeSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), null, null, privilege));
             result.setOnUser((UserSegment) visit(ctx.username()));
         }
+        // DORIS CHANGED BEGIN
         if (null != ctx.grantIdentifier()) {
             result.setLevel(generateGrantLevel(ctx.grantIdentifier()));
         }
+        // DORIS CHANGED END
         for (UsernameContext each : ctx.userList().username()) {
             result.getFromUsers().add((UserSegment) visit(each));
         }
@@ -687,11 +691,13 @@ public final class DorisDCLStatementVisitor extends DorisStatementVisitor implem
     }
     
     private void fillPasswordRequire(final PasswordOrLockOptionSegment segment, final AccountLockPasswordExpireOptionContext ctx) {
-        ACLAttributeType aclAttributeType = ACLAttributeType.DEFAULT;
-        if (null == ctx.DEFAULT()) {
-            aclAttributeType = null == ctx.OPTIONAL() ? ACLAttributeType.YES : ACLAttributeType.NO;
+        if (null != ctx.DEFAULT()) {
+            segment.setUpdatePasswordRequireCurrent(ACLAttributeType.DEFAULT);
+        } else if (null != ctx.OPTIONAL()) {
+            segment.setUpdatePasswordRequireCurrent(ACLAttributeType.NO);
+        } else {
+            segment.setUpdatePasswordRequireCurrent(ACLAttributeType.YES);
         }
-        segment.setUpdatePasswordRequireCurrent(aclAttributeType);
     }
     
     @Override

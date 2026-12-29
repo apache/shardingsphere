@@ -204,6 +204,7 @@ import org.apache.shardingsphere.sql.parser.statement.mysql.ddl.logfile.MySQLAlt
 import org.apache.shardingsphere.sql.parser.statement.mysql.ddl.logfile.MySQLCreateLogfileGroupStatement;
 import org.apache.shardingsphere.sql.parser.statement.mysql.ddl.logfile.MySQLDropLogfileGroupStatement;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedList;
@@ -557,8 +558,8 @@ public final class MySQLDDLStatementVisitor extends MySQLStatementVisitor implem
     
     private ModifyColumnDefinitionSegment generateModifyColumnDefinitionSegment(final ModifyColumnContext ctx) {
         ColumnSegment column = new ColumnSegment(ctx.columnInternalRef.start.getStartIndex(), ctx.columnInternalRef.stop.getStopIndex(), (IdentifierValue) visit(ctx.columnInternalRef));
-        ModifyColumnDefinitionSegment result = new ModifyColumnDefinitionSegment(
-                ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), generateColumnDefinitionSegment(column, ctx.fieldDefinition()));
+        ModifyColumnDefinitionSegment result = new ModifyColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
+                generateColumnDefinitionSegment(column, ctx.fieldDefinition()));
         if (null != ctx.place()) {
             result.setColumnPosition((ColumnPositionSegment) visit(ctx.place()));
         }
@@ -765,7 +766,7 @@ public final class MySQLDDLStatementVisitor extends MySQLStatementVisitor implem
     @Override
     public ASTNode visitKeyParts(final KeyPartsContext ctx) {
         CollectionValue<ColumnSegment> result = new CollectionValue<>();
-        List<KeyPartContext> keyParts = ctx.keyPart();
+        Collection<KeyPartContext> keyParts = ctx.keyPart();
         for (KeyPartContext each : keyParts) {
             if (null != each.columnName()) {
                 result.getValue().add((ColumnSegment) visit(each.columnName()));
@@ -937,6 +938,7 @@ public final class MySQLDDLStatementVisitor extends MySQLStatementVisitor implem
         return Optional.empty();
     }
     
+    @Nullable
     private ColumnSegment getColumnWildcard(final ExplainContext ctx) {
         if (null != ctx.columnRef()) {
             return (ColumnSegment) visit(ctx.columnRef());
@@ -1101,14 +1103,14 @@ public final class MySQLDDLStatementVisitor extends MySQLStatementVisitor implem
     
     @Override
     public ASTNode visitAlterTablespaceInnodb(final AlterTablespaceInnodbContext ctx) {
-        return new AlterTablespaceStatement(getDatabaseType(),
-                null == ctx.tablespace ? null : createTablespaceSegment(ctx.tablespace), null == ctx.renameTablespace ? null : createTablespaceSegment(ctx.renameTablespace));
+        return new AlterTablespaceStatement(getDatabaseType(), null == ctx.tablespace ? null : createTablespaceSegment(ctx.tablespace),
+                null == ctx.renameTablespace ? null : createTablespaceSegment(ctx.renameTablespace));
     }
     
     @Override
     public ASTNode visitAlterTablespaceNdb(final AlterTablespaceNdbContext ctx) {
-        return new AlterTablespaceStatement(getDatabaseType(),
-                null == ctx.tablespace ? null : createTablespaceSegment(ctx.tablespace), null == ctx.renameTableSpace ? null : createTablespaceSegment(ctx.renameTableSpace));
+        return new AlterTablespaceStatement(getDatabaseType(), null == ctx.tablespace ? null : createTablespaceSegment(ctx.tablespace),
+                null == ctx.renameTableSpace ? null : createTablespaceSegment(ctx.renameTableSpace));
     }
     
     private TablespaceSegment createTablespaceSegment(final IdentifierContext ctx) {
