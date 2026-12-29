@@ -46,6 +46,7 @@ public final class VolumeBasedRangeShardingAlgorithm extends AbstractRangeShardi
         long lower = Long.parseLong(props.getProperty(RANGE_LOWER_KEY));
         long upper = Long.parseLong(props.getProperty(RANGE_UPPER_KEY));
         long volume = Long.parseLong(props.getProperty(SHARDING_VOLUME_KEY));
+        ShardingSpherePreconditions.checkState(lower <= upper, () -> new AlgorithmInitializationException(this, "Lower range cannot be greater than upper range."));
         ShardingSpherePreconditions.checkState(upper - lower >= volume, () -> new AlgorithmInitializationException(this, "Range can not be smaller than volume."));
         int partitionSize = Math.toIntExact(LongMath.divide(upper - lower, volume, RoundingMode.CEILING));
         Map<Integer, Range<Comparable<?>>> result = new HashMap<>(partitionSize + 2, 1F);
