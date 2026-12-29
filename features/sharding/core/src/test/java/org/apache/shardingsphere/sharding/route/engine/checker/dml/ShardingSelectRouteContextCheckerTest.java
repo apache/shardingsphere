@@ -20,6 +20,7 @@ package org.apache.shardingsphere.sharding.route.engine.checker.dml;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.binder.engine.SQLBindEngine;
+import org.apache.shardingsphere.infra.datanode.DataNode;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
@@ -32,6 +33,8 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.parser.rule.SQLParserRule;
 import org.apache.shardingsphere.parser.rule.builder.DefaultSQLParserRuleConfigurationBuilder;
 import org.apache.shardingsphere.sharding.exception.syntax.SelectMultipleDataSourcesWithCombineException;
+import org.apache.shardingsphere.sharding.route.engine.condition.ShardingCondition;
+import org.apache.shardingsphere.sharding.route.engine.condition.ShardingConditions;
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.AggregationType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.CombineType;
@@ -62,11 +65,15 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ShardingSelectRouteContextCheckerTest {
+    
+    @Mock
+    private ShardingConditions shardingConditions;
     
     @Mock
     private ShardingRule shardingRule;
@@ -90,7 +97,8 @@ class ShardingSelectRouteContextCheckerTest {
         when(selectContext.getSqlStatement()).thenReturn(selectStatement);
         when(queryContext.getSqlStatementContext()).thenReturn(selectContext);
         when(routeContext.getRouteUnits()).thenReturn(Arrays.asList(createMockRouteUnit("ds1"), createMockRouteUnit("ds2")));
-        assertThrows(SelectMultipleDataSourcesWithCombineException.class, () -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), routeContext));
+        assertThrows(SelectMultipleDataSourcesWithCombineException.class,
+                () -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), routeContext));
     }
     
     @Test
@@ -103,7 +111,7 @@ class ShardingSelectRouteContextCheckerTest {
         when(selectContext.getSqlStatement()).thenReturn(selectStatement);
         when(queryContext.getSqlStatementContext()).thenReturn(selectContext);
         when(routeContext.getRouteUnits()).thenReturn(Arrays.asList(createMockRouteUnit("ds1"), createMockRouteUnit("ds1")));
-        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), routeContext));
+        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), routeContext));
     }
     
     @Test
@@ -115,7 +123,66 @@ class ShardingSelectRouteContextCheckerTest {
         SelectStatementContext selectContext = mock(SelectStatementContext.class);
         when(selectContext.getSqlStatement()).thenReturn(selectStatement);
         when(queryContext.getSqlStatementContext()).thenReturn(selectContext);
-        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), routeContext));
+        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), routeContext));
+    }
+    
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "SELECT amount FROM t_order WHERE order_id = 1 UNION SELECT amount FROM t_order_item WHERE order_id = 2",
+            "SELECT amount FROM t_order WHERE order_id = 1 EXCEPT SELECT amount FROM t_order_item WHERE order_id = 2",
+            "SELECT amount FROM t_order WHERE order_id = 1 UNION SELECT amount FROM t_order_item WHERE order_id = 2 UNION ALL SELECT amount FROM t_order_item WHERE order_id = 2",
+            "SELECT COUNT(*) FROM t_order WHERE order_id = 1 UNION ALL SELECT COUNT(*) FROM t_order_item WHERE order_id = 2",
+            "SELECT 1 + COUNT(*) FROM t_order WHERE order_id = 1 UNION ALL SELECT amount FROM t_order_item WHERE order_id = 2",
+            "SELECT DISTINCT amount FROM t_order WHERE order_id = 1 UNION ALL SELECT amount FROM t_order_item WHERE order_id = 2",
+            "SELECT amount FROM t_order WHERE order_id = 1 UNION ALL SELECT amount FROM t_order_item WHERE order_id = 2 GROUP BY amount",
+            "SELECT amount FROM t_order WHERE order_id = 1 UNION ALL SELECT amount FROM t_order_item WHERE order_id = 2 ORDER BY 1",
+            "SELECT amount FROM t_order WHERE order_id = 1 UNION ALL (SELECT amount FROM t_order_item WHERE order_id = 2 LIMIT 1)",
+            "SELECT amount FROM t_order WHERE order_id = 1 UNION ALL SELECT amount FROM t_order_item WHERE order_id = 2 UNION ALL SELECT amount FROM t_config",
+            "SELECT amount FROM t_order WHERE order_id = 1 UNION ALL SELECT amount FROM t_order_item WHERE order_id = 2 AND amount IN (SELECT amount FROM t_order)",
+            "SELECT amount FROM (SELECT amount FROM t_order WHERE order_id = 1 UNION SELECT amount FROM t_order_item WHERE order_id = 2) t"})
+    void assertUnsupportedCombineWithDifferentBindingTableConditions(final String sql) {
+        mockBindingTableQueryContext(sql);
+        UnsupportedSQLOperationException actual = assertThrows(UnsupportedSQLOperationException.class,
+                () -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), createBindingTableRouteContext("t_order_1")));
+        assertThat(actual.getMessage(), is("Unsupported SQL operation: set operation on binding tables with different sharding values across multiple data nodes without SQL Federation."));
+    }
+    
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "SELECT amount FROM t_order WHERE order_id = 1 UNION ALL SELECT amount FROM t_order_item WHERE order_id = 2",
+            "SELECT * FROM t_order WHERE order_id = 1 UNION ALL SELECT * FROM t_order_item WHERE order_id = 2 UNION ALL SELECT * FROM t_order WHERE order_id = 3",
+            "SELECT amount FROM t_order WHERE order_id = 1 AND EXISTS (SELECT 1 FROM t_order_item WHERE order_id = 2)"})
+    void assertSupportedQueryWithDifferentBindingTableConditions(final String sql) {
+        mockBindingTableQueryContext(sql);
+        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), createBindingTableRouteContext("t_order_1")));
+    }
+    
+    @Test
+    void assertCombineWithDifferentBindingTableConditionsAndSameDataNodes() {
+        mockBindingTableQueryContext("SELECT amount FROM t_order WHERE order_id = 1 UNION SELECT amount FROM t_order_item WHERE order_id = 2");
+        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), createBindingTableRouteContext("t_order_0")));
+    }
+    
+    private void mockBindingTableQueryContext(final String sql) {
+        DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
+        SQLStatement sqlStatement = new SQLParserRule(new DefaultSQLParserRuleConfigurationBuilder().build()).getSQLParserEngine(databaseType).parse(sql, false);
+        SelectStatementContext selectContext = mock(SelectStatementContext.class);
+        when(selectContext.getSqlStatement()).thenReturn((SelectStatement) sqlStatement);
+        when(queryContext.getSqlStatementContext()).thenReturn(selectContext);
+        when(shardingConditions.isNeedMerge()).thenReturn(true);
+        when(shardingConditions.isContainsDifferentBindingTableConditions()).thenReturn(true);
+        when(shardingConditions.getConditions()).thenReturn(Arrays.asList(new ShardingCondition(), new ShardingCondition()));
+        lenient().when(shardingRule.isShardingTable("t_order")).thenReturn(true);
+        lenient().when(shardingRule.isShardingTable("t_order_item")).thenReturn(true);
+    }
+    
+    private RouteContext createBindingTableRouteContext(final String secondConditionTableName) {
+        RouteContext result = new RouteContext();
+        result.getRouteUnits().add(new RouteUnit(new RouteMapper("ds1", "ds1"), Collections.singleton(new RouteMapper("t_order", "t_order_0"))));
+        result.getRouteUnits().add(new RouteUnit(new RouteMapper("ds1", "ds1"), Collections.singleton(new RouteMapper("t_order", "t_order_1"))));
+        result.getOriginalDataNodes().add(Collections.singleton(new DataNode("ds1", (String) null, "t_order_0")));
+        result.getOriginalDataNodes().add(Collections.singleton(new DataNode("ds1", (String) null, secondConditionTableName)));
+        return result;
     }
     
     @Test
@@ -124,7 +191,7 @@ class ShardingSelectRouteContextCheckerTest {
         mockQueryContext(createSelectStatement("openGauss", new ProjectionsSegment(0, 0), groupBy, null));
         when(routeContext.getRouteUnits()).thenReturn(Arrays.asList(createMockRouteUnit("ds1"), createMockRouteUnit("ds1")));
         UnsupportedSQLOperationException ex = assertThrows(UnsupportedSQLOperationException.class,
-                () -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), routeContext));
+                () -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), routeContext));
         assertThat(ex.getMessage(), is("Unsupported SQL operation: openGauss CUBE query across multiple data nodes."));
     }
     
@@ -139,7 +206,7 @@ class ShardingSelectRouteContextCheckerTest {
         mockQueryContext(createSelectStatement("openGauss", projections, null, null));
         when(routeContext.getRouteUnits()).thenReturn(Arrays.asList(createMockRouteUnit("ds1"), createMockRouteUnit("ds1")));
         UnsupportedSQLOperationException ex = assertThrows(UnsupportedSQLOperationException.class,
-                () -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), routeContext));
+                () -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), routeContext));
         assertThat(ex.getMessage(), is("Unsupported SQL operation: openGauss aggregate query with a named window across multiple data nodes."));
     }
     
@@ -149,7 +216,7 @@ class ShardingSelectRouteContextCheckerTest {
         mockQueryContext(createSelectStatement("openGauss", new ProjectionsSegment(0, 0), null, having));
         when(routeContext.getRouteUnits()).thenReturn(Arrays.asList(createMockRouteUnit("ds1"), createMockRouteUnit("ds1")));
         UnsupportedSQLOperationException ex = assertThrows(UnsupportedSQLOperationException.class,
-                () -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), routeContext));
+                () -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), routeContext));
         assertThat(ex.getMessage(), is("Unsupported SQL operation: openGauss HAVING query across multiple data nodes without SQL Federation."));
     }
     
@@ -158,7 +225,7 @@ class ShardingSelectRouteContextCheckerTest {
         GroupBySegment groupBy = new GroupBySegment(0, 0, Collections.singleton(new ExpressionOrderByItemSegment(0, 0, "CUBE(user_id)", OrderDirection.ASC, null)), false, true);
         mockQueryContext(createSelectStatement("openGauss", new ProjectionsSegment(0, 0), groupBy, null));
         when(routeContext.getRouteUnits()).thenReturn(Collections.singleton(createMockRouteUnit("ds1")));
-        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), routeContext));
+        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), routeContext));
     }
     
     @Test
@@ -167,14 +234,14 @@ class ShardingSelectRouteContextCheckerTest {
         mockQueryContext(createSelectStatement("FIXTURE", new ProjectionsSegment(0, 0), groupBy, null));
         RouteContext multiRouteContext = new RouteContext();
         multiRouteContext.getRouteUnits().addAll(Arrays.asList(createMockRouteUnit("ds1"), createMockRouteUnit("ds2")));
-        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), multiRouteContext));
+        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), multiRouteContext));
     }
     
     @Test
     void assertOpenGaussSelectWithoutUnsupportedFeatureWithMultipleRouteUnits() {
         mockQueryContext(createSelectStatement("openGauss", new ProjectionsSegment(0, 0), null, null));
         when(routeContext.getRouteUnits()).thenReturn(Arrays.asList(createMockRouteUnit("ds1"), createMockRouteUnit("ds1")));
-        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), routeContext));
+        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), routeContext));
     }
     
     @ParameterizedTest
@@ -190,7 +257,7 @@ class ShardingSelectRouteContextCheckerTest {
         mockBoundMySQLQueryContext(sql);
         when(routeContext.getRouteUnits()).thenReturn(Arrays.asList(createMockRouteUnit("ds1"), createMockRouteUnit("ds2")));
         UnsupportedSQLOperationException actual = assertThrows(UnsupportedSQLOperationException.class,
-                () -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), routeContext));
+                () -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), routeContext));
         assertThat(actual.getMessage(), is("Unsupported SQL operation: version-dependent GROUP_CONCAT DISTINCT query across multiple data nodes."));
     }
     
@@ -198,14 +265,14 @@ class ShardingSelectRouteContextCheckerTest {
     void assertVersionDependentGroupConcatWithSingleRouteUnit() {
         mockBoundMySQLQueryContext("SELECT GROUP_CONCAT(/*!80400 DISTINCT */ 1)");
         when(routeContext.getRouteUnits()).thenReturn(Collections.singleton(createMockRouteUnit("ds1")));
-        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), routeContext));
+        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), routeContext));
     }
     
     @Test
     void assertGroupConcatWithDefaultSeparatorUnderEqualVersionGuards() {
         mockBoundMySQLQueryContext("SELECT GROUP_CONCAT(DISTINCT 1 /*!80000 SEPARATOR */ /*!80000 ',' */)");
         when(routeContext.getRouteUnits()).thenReturn(Arrays.asList(createMockRouteUnit("ds1"), createMockRouteUnit("ds2")));
-        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), routeContext));
+        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), routeContext));
     }
     
     @ParameterizedTest
@@ -213,7 +280,7 @@ class ShardingSelectRouteContextCheckerTest {
     void assertGroupConcatWithAlwaysActiveVersionGuard(final String sql) {
         mockBoundMySQLQueryContext(sql);
         when(routeContext.getRouteUnits()).thenReturn(Arrays.asList(createMockRouteUnit("ds1"), createMockRouteUnit("ds2")));
-        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), routeContext));
+        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), routeContext));
     }
     
     @ParameterizedTest
@@ -223,7 +290,7 @@ class ShardingSelectRouteContextCheckerTest {
     void assertGroupConcatWithVersionedScalarArgument(final String sql) {
         mockBoundMySQLQueryContext(sql);
         when(routeContext.getRouteUnits()).thenReturn(Arrays.asList(createMockRouteUnit("ds1"), createMockRouteUnit("ds2")));
-        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker().check(shardingRule, queryContext, database, mock(), routeContext));
+        assertDoesNotThrow(() -> new ShardingSelectRouteContextChecker(shardingConditions).check(shardingRule, queryContext, database, mock(), routeContext));
     }
     
     private void mockBoundMySQLQueryContext(final String sql) {

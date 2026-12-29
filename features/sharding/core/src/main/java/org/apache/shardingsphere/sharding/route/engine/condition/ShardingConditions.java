@@ -174,6 +174,25 @@ public final class ShardingConditions {
                 && containsAllShardingValues(shardingRule, shardingCondition2.getValues(), shardingCondition1.getValues());
     }
     
+    private Collection<String> findHintStrategyTables(final SQLStatementContext sqlStatementContext) {
+        Collection<String> result = new HashSet<>(sqlStatementContext.getTablesContext().getTableNames().size(), 1F);
+        for (String each : sqlStatementContext.getTablesContext().getTableNames()) {
+            Optional<ShardingTable> shardingTable = rule.findShardingTable(each);
+            if (!shardingTable.isPresent()) {
+                continue;
+            }
+            ShardingStrategyConfiguration databaseHintStrategy = rule.getDatabaseShardingStrategyConfiguration(shardingTable.get());
+            ShardingStrategyConfiguration tableHintStrategy = rule.getTableShardingStrategyConfiguration(shardingTable.get());
+            boolean isDatabaseTableHintStrategy = databaseHintStrategy instanceof HintShardingStrategyConfiguration && tableHintStrategy instanceof HintShardingStrategyConfiguration;
+            boolean isDatabaseHintStrategy = databaseHintStrategy instanceof HintShardingStrategyConfiguration && tableHintStrategy instanceof NoneShardingStrategyConfiguration;
+            boolean isTableHintStrategy = databaseHintStrategy instanceof NoneShardingStrategyConfiguration && tableHintStrategy instanceof HintShardingStrategyConfiguration;
+            if (isDatabaseTableHintStrategy || isDatabaseHintStrategy || isTableHintStrategy) {
+                result.add(each);
+            }
+        }
+        return result;
+    }
+    
     private boolean containsAllShardingValues(final ShardingRule shardingRule, final Collection<ShardingConditionValue> shardingValues, final Collection<ShardingConditionValue> otherShardingValues) {
         for (ShardingConditionValue each : otherShardingValues) {
             if (!containsShardingValue(shardingRule, shardingValues, each)) {
@@ -194,7 +213,7 @@ public final class ShardingConditions {
             if (!isBindingShardingColumn(shardingRule, each, otherShardingValue)) {
                 continue;
             }
-            if (!isSameShardingValue(each, otherShardingValue)) {
+            if (!isIdenticalShardingValue(each, otherShardingValue)) {
                 return false;
             }
             result = true;
@@ -220,27 +239,68 @@ public final class ShardingConditions {
     }
     
     private boolean isBindingShardingColumn(final ShardingRule shardingRule, final ShardingConditionValue shardingValue1, final ShardingConditionValue shardingValue2) {
-        Optional<BindingTableRule> bindingRule = shardingRule.findBindingTableRule(shardingValue1.getTableName());
-        return bindingRule.isPresent() && !shardingValue1.getTableName().equals(shardingValue2.getTableName()) && bindingRule.get().hasLogicTable(shardingValue2.getTableName())
+        return isBindingTable(shardingRule, shardingValue1.getTableName(), shardingValue2.getTableName())
                 && shardingRule.isSameStrategyShardingColumn(shardingValue1.getTableName(), shardingValue1.getColumnName(), shardingValue2.getTableName(), shardingValue2.getColumnName());
     }
     
-    private Collection<String> findHintStrategyTables(final SQLStatementContext sqlStatementContext) {
-        Collection<String> result = new HashSet<>(sqlStatementContext.getTablesContext().getTableNames().size(), 1F);
-        for (String each : sqlStatementContext.getTablesContext().getTableNames()) {
-            Optional<ShardingTable> shardingTable = rule.findShardingTable(each);
-            if (!shardingTable.isPresent()) {
-                continue;
-            }
-            ShardingStrategyConfiguration databaseHintStrategy = rule.getDatabaseShardingStrategyConfiguration(shardingTable.get());
-            ShardingStrategyConfiguration tableHintStrategy = rule.getTableShardingStrategyConfiguration(shardingTable.get());
-            boolean isDatabaseTableHintStrategy = databaseHintStrategy instanceof HintShardingStrategyConfiguration && tableHintStrategy instanceof HintShardingStrategyConfiguration;
-            boolean isDatabaseHintStrategy = databaseHintStrategy instanceof HintShardingStrategyConfiguration && tableHintStrategy instanceof NoneShardingStrategyConfiguration;
-            boolean isTableHintStrategy = databaseHintStrategy instanceof NoneShardingStrategyConfiguration && tableHintStrategy instanceof HintShardingStrategyConfiguration;
-            if (isDatabaseTableHintStrategy || isDatabaseHintStrategy || isTableHintStrategy) {
-                result.add(each);
+    private boolean isBindingTable(final ShardingRule shardingRule, final String tableName, final String otherTableName) {
+        if (tableName.equals(otherTableName)) {
+            return false;
+        }
+        Optional<BindingTableRule> bindingRule = shardingRule.findBindingTableRule(tableName);
+        return bindingRule.isPresent() && bindingRule.get().hasLogicTable(otherTableName);
+    }
+    
+    private boolean isIdenticalShardingValue(final ShardingConditionValue shardingValue1, final ShardingConditionValue shardingValue2) {
+        if (shardingValue1 instanceof ListShardingConditionValue && shardingValue2 instanceof ListShardingConditionValue) {
+            return ((ListShardingConditionValue<?>) shardingValue1).getValues().equals(((ListShardingConditionValue<?>) shardingValue2).getValues());
+        }
+        if (shardingValue1 instanceof RangeShardingConditionValue && shardingValue2 instanceof RangeShardingConditionValue) {
+            return ((RangeShardingConditionValue<?>) shardingValue1).getValueRange().equals(((RangeShardingConditionValue<?>) shardingValue2).getValueRange());
+        }
+        return false;
+    }
+    
+    /**
+     * Judge whether contains different sharding conditions of binding tables or not.
+     *
+     * @return contains different sharding conditions of binding tables or not
+     */
+    @HighFrequencyInvocation
+    public boolean isContainsDifferentBindingTableConditions() {
+        for (ShardingCondition each : conditions) {
+            if (containsOtherBindingTableCondition(each)) {
+                return true;
             }
         }
-        return result;
+        return false;
+    }
+    
+    private boolean containsOtherBindingTableCondition(final ShardingCondition shardingCondition) {
+        for (ShardingCondition each : conditions) {
+            if (!each.getValues().isEmpty() && each.getValues().size() == shardingCondition.getValues().size() && isOtherBindingTableCondition(shardingCondition, each)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    private boolean isOtherBindingTableCondition(final ShardingCondition shardingCondition, final ShardingCondition otherShardingCondition) {
+        String otherTableName = otherShardingCondition.getValues().iterator().next().getTableName();
+        for (ShardingConditionValue each : shardingCondition.getValues()) {
+            if (!containsTable(otherShardingCondition, each.getTableName()) && isBindingTable(rule, each.getTableName(), otherTableName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    private boolean containsTable(final ShardingCondition shardingCondition, final String tableName) {
+        for (ShardingConditionValue each : shardingCondition.getValues()) {
+            if (each.getTableName().equals(tableName)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

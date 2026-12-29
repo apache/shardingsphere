@@ -17,8 +17,10 @@
 
 package org.apache.shardingsphere.sharding.route.engine.checker.dml;
 
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
+import org.apache.shardingsphere.infra.datanode.DataNode;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
@@ -27,22 +29,39 @@ import org.apache.shardingsphere.infra.route.context.RouteUnit;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.sharding.exception.syntax.SelectMultipleDataSourcesWithCombineException;
 import org.apache.shardingsphere.sharding.route.engine.checker.ShardingRouteContextChecker;
+import org.apache.shardingsphere.sharding.route.engine.condition.ShardingConditions;
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
+import org.apache.shardingsphere.sql.parser.statement.core.enums.CombineType;
+import org.apache.shardingsphere.sql.parser.statement.core.extractor.SubqueryExtractor;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.combine.CombineSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubquerySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.AggregationDistinctProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.AggregationProjectionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ColumnProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ExpressionProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionsSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ShorthandProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.GroupBySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.ExpressionOrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.OrderByItemSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
+
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Optional;
 
 /**
  * Sharding select route context checker.
  */
+@RequiredArgsConstructor
 public final class ShardingSelectRouteContextChecker implements ShardingRouteContextChecker {
+    
+    private final ShardingConditions shardingConditions;
     
     @Override
     public void check(final ShardingRule shardingRule, final QueryContext queryContext, final ShardingSphereDatabase database, final ConfigurationProperties props, final RouteContext routeContext) {
@@ -54,6 +73,8 @@ public final class ShardingSelectRouteContextChecker implements ShardingRouteCon
         if (routeContext.getRouteUnits().size() < 2) {
             return;
         }
+        ShardingSpherePreconditions.checkState(isSupportedCombine(shardingRule, selectStatement, routeContext),
+                () -> new UnsupportedSQLOperationException("set operation on binding tables with different sharding values across multiple data nodes without SQL Federation"));
         if ("MySQL".equals(databaseType) || "MariaDB".equals(databaseType)) {
             ShardingSpherePreconditions.checkState(selectStatement.getComments().isEmpty() || !containsVersionDependentAggregation(selectStatement),
                     () -> new UnsupportedSQLOperationException("version-dependent GROUP_CONCAT DISTINCT query across multiple data nodes"));
@@ -81,6 +102,70 @@ public final class ShardingSelectRouteContextChecker implements ShardingRouteCon
             }
         }
         return result;
+    }
+    
+    @HighFrequencyInvocation
+    private boolean isSupportedCombine(final ShardingRule shardingRule, final SelectStatement selectStatement, final RouteContext routeContext) {
+        if (!shardingConditions.isNeedMerge() || !shardingConditions.isContainsDifferentBindingTableConditions() || isRouteToSameDataNodes(routeContext)) {
+            return true;
+        }
+        return selectStatement.getCombine().isPresent() ? isPlainUnionAll(shardingRule, selectStatement) : !containsCombineInSubquery(selectStatement);
+    }
+    
+    private boolean isRouteToSameDataNodes(final RouteContext routeContext) {
+        Collection<Collection<DataNode>> originalDataNodes = routeContext.getOriginalDataNodes();
+        if (originalDataNodes.size() != shardingConditions.getConditions().size()) {
+            return false;
+        }
+        Collection<DataNode> sampleDataNodes = new HashSet<>(originalDataNodes.iterator().next());
+        for (Collection<DataNode> each : originalDataNodes) {
+            if (!sampleDataNodes.equals(new HashSet<>(each))) {
+                return false;
+            }
+        }
+        return true;
+    }
+    
+    private boolean isPlainUnionAll(final ShardingRule shardingRule, final SelectStatement selectStatement) {
+        if (selectStatement.getOrderBy().isPresent() || selectStatement.getLimit().isPresent() || selectStatement.getWith().isPresent()) {
+            return false;
+        }
+        Optional<CombineSegment> combine = selectStatement.getCombine();
+        if (!combine.isPresent()) {
+            return isPlainSelect(shardingRule, selectStatement);
+        }
+        return CombineType.UNION_ALL == combine.get().getCombineType()
+                && isPlainUnionAll(shardingRule, combine.get().getLeft().getSelect()) && isPlainUnionAll(shardingRule, combine.get().getRight().getSelect());
+    }
+    
+    private boolean isPlainSelect(final ShardingRule shardingRule, final SelectStatement selectStatement) {
+        if (selectStatement.getGroupBy().isPresent() || selectStatement.getHaving().isPresent() || !isPlainProjections(selectStatement.getProjections())) {
+            return false;
+        }
+        Optional<TableSegment> from = selectStatement.getFrom();
+        return from.isPresent() && from.get() instanceof SimpleTableSegment && shardingRule.isShardingTable(((SimpleTableSegment) from.get()).getTableName().getIdentifier().getValue())
+                && SubqueryExtractor.extractSubquerySegments(selectStatement, false).isEmpty();
+    }
+    
+    private boolean isPlainProjections(final ProjectionsSegment projections) {
+        if (projections.isDistinctRow() || !projections.getDistinctOnItems().isEmpty()) {
+            return false;
+        }
+        for (ProjectionSegment each : projections.getProjections()) {
+            if (!(each instanceof ColumnProjectionSegment) && !(each instanceof ShorthandProjectionSegment)) {
+                return false;
+            }
+        }
+        return true;
+    }
+    
+    private boolean containsCombineInSubquery(final SelectStatement selectStatement) {
+        for (SubquerySegment each : SubqueryExtractor.extractSubquerySegments(selectStatement, true)) {
+            if (each.getSelect().getCombine().isPresent()) {
+                return true;
+            }
+        }
+        return false;
     }
     
     @HighFrequencyInvocation

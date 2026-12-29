@@ -587,12 +587,16 @@ public final class ShardingRule implements DatabaseRule {
     
     private boolean isSameStrategyShardingColumn(final ShardingStrategyConfiguration strategyConfig1, final String columnName1,
                                                  final ShardingStrategyConfiguration strategyConfig2, final String columnName2) {
+        if (strategyConfig1 instanceof ComplexShardingStrategyConfiguration && strategyConfig2 instanceof ComplexShardingStrategyConfiguration) {
+            String shardingColumns1 = ((ComplexShardingStrategyConfiguration) strategyConfig1).getShardingColumns();
+            String shardingColumns2 = ((ComplexShardingStrategyConfiguration) strategyConfig2).getShardingColumns();
+            return columnName1.equalsIgnoreCase(columnName2) && shardingColumns1.equalsIgnoreCase(shardingColumns2);
+        }
         boolean isShardingColumn = findShardingColumn(strategyConfig1, columnName1).isPresent();
         if (isShardingColumn != findShardingColumn(strategyConfig2, columnName2).isPresent()) {
             return false;
         }
-        return !isShardingColumn || strategyConfig1 instanceof StandardShardingStrategyConfiguration && strategyConfig2 instanceof StandardShardingStrategyConfiguration
-                || columnName1.equalsIgnoreCase(columnName2);
+        return !isShardingColumn || strategyConfig1 instanceof StandardShardingStrategyConfiguration && strategyConfig2 instanceof StandardShardingStrategyConfiguration;
     }
     
     /**
