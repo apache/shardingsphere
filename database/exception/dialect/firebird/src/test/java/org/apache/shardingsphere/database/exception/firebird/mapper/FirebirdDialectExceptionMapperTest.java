@@ -44,6 +44,7 @@ import org.apache.shardingsphere.database.exception.firebird.exception.protocol.
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrTypeException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidStatementHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidTransactionHandleException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnsupportedSQLDialectException;
 import org.apache.shardingsphere.database.exception.firebird.vendor.FirebirdVendorError;
 import org.apache.shardingsphere.infra.exception.external.sql.vendor.VendorError;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
@@ -121,6 +122,7 @@ class FirebirdDialectExceptionMapperTest {
                 Arguments.of("invalid_segstr_handle", new InvalidSegstrHandleException(42), FirebirdVendorError.INVALID_SEGSTR_HANDLE, new Object[0]),
                 Arguments.of("invalid_segstr_id", new InvalidSegstrIdException(99L), FirebirdVendorError.INVALID_SEGSTR_ID, new Object[0]),
                 Arguments.of("invalid_segstr_type", new InvalidSegstrTypeException(42), FirebirdVendorError.INVALID_SEGSTR_TYPE, new Object[0]),
-                Arguments.of("cannot_update_old_blob", new CannotUpdateOldBlobException(42), FirebirdVendorError.CANNOT_UPDATE_OLD_BLOB, new Object[0]));
+                Arguments.of("cannot_update_old_blob", new CannotUpdateOldBlobException(42), FirebirdVendorError.CANNOT_UPDATE_OLD_BLOB, new Object[0]),
+                Arguments.of("unsupported_sql_dialect", new UnsupportedSQLDialectException(1), FirebirdVendorError.UNSUPPORTED_SQL_DIALECT, new Object[0]));
     }
 }

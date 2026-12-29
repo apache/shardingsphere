@@ -22,6 +22,7 @@ import org.apache.shardingsphere.database.connector.firebird.metadata.data.Fireb
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.NoDatabaseSelectedException;
 import org.apache.shardingsphere.database.exception.core.exception.syntax.database.UnknownDatabaseException;
+import org.apache.shardingsphere.database.exception.firebird.exception.protocol.UnsupportedSQLDialectException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoPacketType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoReturnValue;
@@ -72,6 +73,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -128,6 +130,7 @@ class FirebirdPrepareStatementCommandExecutorTest {
         when(connectionSession.getConnectionContext().getGrantee()).thenReturn(new Grantee("foo_user"));
         when(connectionSession.getConnectionId()).thenReturn(CONNECTION_ID);
         when(packet.getSQL()).thenReturn("SELECT 1");
+        when(packet.getSqlDialect()).thenReturn(3);
         when(packet.getHintValueContext()).thenReturn(new HintValueContext());
         when(packet.isValidStatementHandle()).thenReturn(true);
         when(packet.getStatementId()).thenReturn(1);
@@ -171,6 +174,24 @@ class FirebirdPrepareStatementCommandExecutorTest {
         FirebirdServerPreparedStatement preparedStatement = connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1);
         assertThat(preparedStatement.getSql(), is("SELECT 1"));
         assertThat(preparedStatement.getSqlStatementContext(), isA(SelectStatementContext.class));
+    }
+    
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2})
+    void assertExecuteWithUnsupportedSQLDialect(final int sqlDialect) {
+        when(packet.getSqlDialect()).thenReturn(sqlDialect);
+        UnsupportedSQLDialectException actual = assertThrows(UnsupportedSQLDialectException.class, () -> new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute());
+        assertThat(actual.getSqlDialect(), is(sqlDialect));
+        assertNull(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1));
+    }
+    
+    @Test
+    void assertExecuteWithUnsupportedSQLDialectKeepsExistingStatement() {
+        FirebirdServerPreparedStatement existing = new FirebirdServerPreparedStatement("SELECT 0", mock(SelectStatementContext.class), new HintValueContext());
+        connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(1, existing);
+        when(packet.getSqlDialect()).thenReturn(1);
+        assertThrows(UnsupportedSQLDialectException.class, () -> new FirebirdPrepareStatementCommandExecutor(packet, connectionSession).execute());
+        assertThat(connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(1), sameInstance(existing));
     }
     
     @Test
