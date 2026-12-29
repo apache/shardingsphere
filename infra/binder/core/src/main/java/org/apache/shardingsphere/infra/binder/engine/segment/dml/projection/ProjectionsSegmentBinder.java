@@ -22,6 +22,7 @@ import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.engine.segment.SegmentType;
@@ -159,14 +160,23 @@ public final class ProjectionsSegmentBinder {
                                                                                                           final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                                                                                           final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
         CaseInsensitiveString ownerName = CaseInsensitiveString.of(owner.getIdentifier().getValue());
-        if (tableBinderContexts.containsKey(ownerName)) {
-            return tableBinderContexts;
+        DatabaseType databaseType = binderContext.getSqlStatement().getDatabaseType();
+        Collection<TableSegmentBinderContext> localTableBinderContexts = tableBinderContexts.get(ownerName);
+        Collection<TableSegmentBinderContext> declaredTableBinderContexts = ScopedTableSegmentBinderContexts.getDeclaredTableBinderContexts(localTableBinderContexts, owner, databaseType);
+        if (!declaredTableBinderContexts.isEmpty()) {
+            return localTableBinderContexts.size() == declaredTableBinderContexts.size() ? tableBinderContexts : createOwnerTableBinderContexts(ownerName, declaredTableBinderContexts);
         }
-        if (!(outerTableBinderContexts instanceof ScopedTableSegmentBinderContexts)) {
-            return outerTableBinderContexts;
-        }
-        Multimap<CaseInsensitiveString, TableSegmentBinderContext> result = LinkedHashMultimap.create();
-        result.putAll(ownerName, ((ScopedTableSegmentBinderContexts) outerTableBinderContexts).getNearestScopeTableBinderContexts(owner, binderContext.getSqlStatement().getDatabaseType()));
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> result = outerTableBinderContexts instanceof ScopedTableSegmentBinderContexts
+                ? createOwnerTableBinderContexts(ownerName, ((ScopedTableSegmentBinderContexts) outerTableBinderContexts).getNearestScopeTableBinderContexts(owner, databaseType))
+                : outerTableBinderContexts;
+        return localTableBinderContexts.isEmpty() || result.containsKey(ownerName) ? result : tableBinderContexts;
+    }
+    
+    @HighFrequencyInvocation
+    private static Multimap<CaseInsensitiveString, TableSegmentBinderContext> createOwnerTableBinderContexts(final CaseInsensitiveString ownerName,
+                                                                                                             final Collection<TableSegmentBinderContext> ownerTableBinderContexts) {
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> result = LinkedHashMultimap.create(1, ownerTableBinderContexts.size());
+        result.putAll(ownerName, ownerTableBinderContexts);
         return result;
     }
     

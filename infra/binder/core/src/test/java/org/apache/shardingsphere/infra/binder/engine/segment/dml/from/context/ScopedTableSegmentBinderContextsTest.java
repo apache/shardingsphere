@@ -27,6 +27,7 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.TableSourceType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ColumnProjectionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.ColumnSegmentBoundInfo;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.TableSegmentBoundInfo;
@@ -265,7 +266,7 @@ class ScopedTableSegmentBinderContextsTest {
     }
     
     @Test
-    void assertContainsKeyWithScopedOuterScope() {
+    void assertContainsKey() {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> fartherTableBinderContexts = LinkedHashMultimap.create();
         fartherTableBinderContexts.put(CaseInsensitiveString.of("foo_alias"), mock(TableSegmentBinderContext.class));
         ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, LinkedHashMultimap.create(), binderContext),
@@ -274,20 +275,16 @@ class ScopedTableSegmentBinderContextsTest {
     }
     
     @Test
-    void assertGetUnqualifiedColumnTableBinderContexts() {
-        TableSegmentBinderContext currentTableBinderContext = mock(TableSegmentBinderContext.class);
-        Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts = LinkedHashMultimap.create();
-        currentTableBinderContexts.put(CaseInsensitiveString.of("foo_alias"), currentTableBinderContext);
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(LinkedHashMultimap.create(), currentTableBinderContexts, binderContext);
-        assertThat(actual.getUnqualifiedColumnTableBinderContexts("user_id"), contains(currentTableBinderContext));
+    void assertIsJoinUsingColumn() {
+        when(binderContext.getUsingColumnNames()).thenReturn(Collections.singleton("user_id"));
+        assertTrue(new ScopedTableSegmentBinderContexts(LinkedHashMultimap.create(), LinkedHashMultimap.create(), binderContext).isJoinUsingColumn("user_id"));
     }
     
     @Test
-    void assertGetUnqualifiedColumnTableBinderContextsWithUsingColumn() {
-        ColumnProjectionSegment usingProjection = new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id")));
-        when(binderContext.getUsingColumnNames()).thenReturn(Collections.singleton("user_id"));
-        when(binderContext.getJoinTableProjectionSegments()).thenReturn(Collections.singleton(usingProjection));
+    void assertFindJoinProjectionSegments() {
+        ProjectionSegment joinProjection = new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id")));
+        when(binderContext.findVisibleJoinProjectionSegments("user_id")).thenReturn(Collections.singleton(joinProjection));
         ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(LinkedHashMultimap.create(), LinkedHashMultimap.create(), binderContext);
-        assertThat(actual.getUnqualifiedColumnTableBinderContexts("user_id").iterator().next().getProjectionSegments(), contains(usingProjection));
+        assertThat(actual.findJoinProjectionSegments("user_id"), contains(joinProjection));
     }
 }

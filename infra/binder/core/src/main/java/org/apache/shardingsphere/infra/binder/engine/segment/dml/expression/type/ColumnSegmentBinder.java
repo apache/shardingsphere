@@ -27,17 +27,22 @@ import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.option.function.DialectFunctionOption;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicy;
+import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
+import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.engine.segment.SegmentType;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.ScopedTableSegmentBinderContexts;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.TableSegmentBinderContext;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.type.FunctionTableSegmentBinderContext;
+import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.type.ProjectionSegmentIdentifierMatcher;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.type.SimpleTableSegmentBinderContext;
 import org.apache.shardingsphere.infra.binder.engine.statement.SQLStatementBinderContext;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.exception.kernel.metadata.ColumnNotFoundException;
 import org.apache.shardingsphere.infra.exception.kernel.syntax.AmbiguousColumnException;
+import org.apache.shardingsphere.infra.metadata.identifier.IdentifierCasePolicyResolver;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.TableSourceType;
 import org.apache.shardingsphere.sql.parser.statement.core.extractor.ColumnExtractor;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
@@ -111,7 +116,7 @@ public final class ColumnSegmentBinder {
             return segment;
         }
         ShardingSpherePreconditions.checkState(inputColumnSegment.isPresent()
-                || isSkipColumnBind(columnSegment, tableSegmentBinderContexts, outerTableBinderContexts, tableBinderContexts.values()),
+                || isSkipColumnBind(columnSegment, binderContext.getSqlStatement().getDatabaseType(), tableSegmentBinderContexts, outerTableBinderContexts, tableBinderContexts.values()),
                 () -> new ColumnNotFoundException(segment.getExpression(), SEGMENT_TYPE_MESSAGES.getOrDefault(parentSegmentType, UNKNOWN_SEGMENT_TYPE_MESSAGE)));
         ColumnSegment result = copy(columnSegment);
         inputColumnSegment.ifPresent(optional -> result.setVariable(optional.isVariable()));
@@ -184,7 +189,7 @@ public final class ColumnSegmentBinder {
             result = getInputInfoFromTableBinderContexts(binderContext.getOrderByFromTableBinderContexts().values(), segment, parentSegmentType);
         }
         if (isNotFoundInputColumn(result, segment)) {
-            ColumnSegment inputColumnSegment = findInputColumnSegmentFromOuterTable(segment, parentSegmentType, outerTableBinderContexts).orElse(null);
+            ColumnSegment inputColumnSegment = findInputColumnSegmentFromOuterTable(segment, parentSegmentType, binderContext, outerTableBinderContexts).orElse(null);
             result = new ColumnSegmentInfo(inputColumnSegment, null == inputColumnSegment ? TableSourceType.TEMPORARY_TABLE : inputColumnSegment.getColumnBoundInfo().getTableSourceType());
         }
         if (isNotFoundInputColumn(result, segment)) {
@@ -220,34 +225,81 @@ public final class ColumnSegmentBinder {
     }
     
     @HighFrequencyInvocation
-    private static Optional<ColumnSegment> findInputColumnSegmentFromOuterTable(final ColumnSegment segment, final SegmentType parentSegmentType,
+    private static Optional<ColumnSegment> findInputColumnSegmentFromOuterTable(final ColumnSegment segment, final SegmentType parentSegmentType, final SQLStatementBinderContext binderContext,
                                                                                 final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
+        IdentifierCasePolicy columnPolicy = IdentifierCasePolicyResolver.resolveProtocol(binderContext.getSqlStatement().getDatabaseType()).getPolicy(IdentifierScope.COLUMN);
+        List<ProjectionSegment> sameLabelProjections = Collections.emptyList();
+        boolean checkSameLabelAmbiguous = false;
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> scopeTableBinderContexts = outerTableBinderContexts;
-        while (scopeTableBinderContexts instanceof ScopedTableSegmentBinderContexts) {
-            ScopedTableSegmentBinderContexts scope = (ScopedTableSegmentBinderContexts) scopeTableBinderContexts;
-            Optional<ColumnSegment> result =
-                    findInputColumnSegmentFromOuterScope(segment, parentSegmentType, scope.getUnqualifiedColumnTableBinderContexts(segment.getIdentifier().getValue()),
-                            SegmentType.HAVING != parentSegmentType);
-            if (result.isPresent()) {
-                return result;
+        while (null != scopeTableBinderContexts) {
+            ScopedTableSegmentBinderContexts scope = scopeTableBinderContexts instanceof ScopedTableSegmentBinderContexts ? (ScopedTableSegmentBinderContexts) scopeTableBinderContexts : null;
+            boolean checkAmbiguous = null != scope && SegmentType.HAVING != parentSegmentType;
+            List<ProjectionSegment> scopeProjections = null == scope
+                    ? findProjectionSegments(scopeTableBinderContexts.values(), segment.getIdentifier(), columnPolicy)
+                    : findProjectionSegments(scope, segment.getIdentifier(), columnPolicy);
+            List<ProjectionSegment> matchedProjections = filterProjectionSegments(scopeProjections, segment.getIdentifier(), columnPolicy);
+            if (!matchedProjections.isEmpty()) {
+                return Optional.of(createColumnSegment(getVisibleProjectionSegment(matchedProjections, segment, parentSegmentType, checkAmbiguous)));
             }
-            scopeTableBinderContexts = scope.getOuterTableBinderContexts();
+            if (sameLabelProjections.isEmpty()) {
+                sameLabelProjections = scopeProjections;
+                checkSameLabelAmbiguous = checkAmbiguous;
+            }
+            scopeTableBinderContexts = null == scope ? null : scope.getOuterTableBinderContexts();
         }
-        return findInputColumnSegmentFromOuterScope(segment, parentSegmentType, scopeTableBinderContexts.values(), false);
+        return sameLabelProjections.isEmpty()
+                ? Optional.empty()
+                : Optional.of(createColumnSegment(getVisibleProjectionSegment(sameLabelProjections, segment, parentSegmentType, checkSameLabelAmbiguous)));
     }
     
-    private static Optional<ColumnSegment> findInputColumnSegmentFromOuterScope(final ColumnSegment segment, final SegmentType parentSegmentType,
-                                                                                final Collection<TableSegmentBinderContext> scopeTableBinderContexts, final boolean checkAmbiguous) {
-        ProjectionSegment result = null;
-        for (TableSegmentBinderContext each : scopeTableBinderContexts) {
-            Optional<ProjectionSegment> projectionSegment = each.findProjectionSegmentByColumnLabel(segment.getIdentifier().getValue());
-            if (projectionSegment.isPresent()) {
-                ShardingSpherePreconditions.checkState(!checkAmbiguous || null == result,
-                        () -> new AmbiguousColumnException(segment.getExpression(), SEGMENT_TYPE_MESSAGES.getOrDefault(parentSegmentType, UNKNOWN_SEGMENT_TYPE_MESSAGE)));
-                result = projectionSegment.get();
+    @HighFrequencyInvocation
+    private static List<ProjectionSegment> findProjectionSegments(final ScopedTableSegmentBinderContexts scope, final IdentifierValue column, final IdentifierCasePolicy columnPolicy) {
+        return scope.isJoinUsingColumn(column.getValue())
+                ? new ArrayList<>(scope.findJoinProjectionSegments(column.getValue()))
+                : findProjectionSegments(scope.getCurrentScopeTableBinderContexts(), column, columnPolicy);
+    }
+    
+    @HighFrequencyInvocation
+    private static List<ProjectionSegment> findProjectionSegments(final Collection<TableSegmentBinderContext> tableBinderContexts, final IdentifierValue column,
+                                                                  final IdentifierCasePolicy columnPolicy) {
+        List<ProjectionSegment> result = new ArrayList<>(tableBinderContexts.size());
+        for (TableSegmentBinderContext each : tableBinderContexts) {
+            findProjectionSegment(each, column, columnPolicy).ifPresent(result::add);
+        }
+        return result;
+    }
+    
+    @HighFrequencyInvocation
+    private static Optional<ProjectionSegment> findProjectionSegment(final TableSegmentBinderContext tableBinderContext, final IdentifierValue column, final IdentifierCasePolicy columnPolicy) {
+        Optional<ProjectionSegment> result = tableBinderContext.findProjectionSegmentByColumnLabel(column.getValue());
+        if (!result.isPresent() || ProjectionSegmentIdentifierMatcher.matches(result.get(), column, columnPolicy)) {
+            return result;
+        }
+        for (ProjectionSegment each : tableBinderContext.getProjectionSegments()) {
+            if (ProjectionSegmentIdentifierMatcher.matches(each, column, columnPolicy)) {
+                return Optional.of(each);
             }
         }
-        return null == result ? Optional.empty() : Optional.of(createColumnSegment(result));
+        return result;
+    }
+    
+    @HighFrequencyInvocation
+    private static List<ProjectionSegment> filterProjectionSegments(final List<ProjectionSegment> projectionSegments, final IdentifierValue column, final IdentifierCasePolicy columnPolicy) {
+        List<ProjectionSegment> result = new ArrayList<>(projectionSegments.size());
+        for (ProjectionSegment each : projectionSegments) {
+            if (ProjectionSegmentIdentifierMatcher.matches(each, column, columnPolicy)) {
+                result.add(each);
+            }
+        }
+        return result;
+    }
+    
+    @HighFrequencyInvocation
+    private static ProjectionSegment getVisibleProjectionSegment(final List<ProjectionSegment> projectionSegments, final ColumnSegment segment, final SegmentType parentSegmentType,
+                                                                 final boolean checkAmbiguous) {
+        ShardingSpherePreconditions.checkState(!checkAmbiguous || 1 == projectionSegments.size(),
+                () -> new AmbiguousColumnException(segment.getExpression(), SEGMENT_TYPE_MESSAGES.getOrDefault(parentSegmentType, UNKNOWN_SEGMENT_TYPE_MESSAGE)));
+        return projectionSegments.get(projectionSegments.size() - 1);
     }
     
     private static Optional<ColumnSegment> findInputColumnSegmentFromExternalTables(final ColumnSegment segment,
@@ -285,7 +337,7 @@ public final class ColumnSegmentBinder {
         return !functionNames.isEmpty() && functionNames.contains(segment.getOwner().get().getIdentifier().getValue() + '.' + segment.getIdentifier().getValue());
     }
     
-    private static boolean isSkipColumnBind(final ColumnSegment segment, final Collection<TableSegmentBinderContext> tableBinderContexts,
+    private static boolean isSkipColumnBind(final ColumnSegment segment, final DatabaseType databaseType, final Collection<TableSegmentBinderContext> tableBinderContexts,
                                             final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts,
                                             final Collection<TableSegmentBinderContext> localBinderContexts) {
         for (TableSegmentBinderContext each : tableBinderContexts) {
@@ -297,25 +349,26 @@ public final class ColumnSegmentBinder {
                 return binderContext.isContainsDBLink() || binderContext.isSkipColumnBind() && (!binderContext.getOriginalTableName().isPresent() || localBinderContexts.contains(each));
             }
         }
-        return isSkipColumnBindByOuterTable(segment, outerTableBinderContexts);
+        return isSkipColumnBindByOuterTable(segment, databaseType, outerTableBinderContexts);
     }
     
     @HighFrequencyInvocation
-    private static boolean isSkipColumnBindByOuterTable(final ColumnSegment segment, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
+    private static boolean isSkipColumnBindByOuterTable(final ColumnSegment segment, final DatabaseType databaseType,
+                                                        final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> scopeTableBinderContexts = outerTableBinderContexts;
         while (scopeTableBinderContexts instanceof ScopedTableSegmentBinderContexts) {
             ScopedTableSegmentBinderContexts scope = (ScopedTableSegmentBinderContexts) scopeTableBinderContexts;
-            if (isSkipColumnBindByOuterScope(segment, scope.getCurrentScopeTableBinderContexts())) {
+            if (isSkipColumnBindByOuterScope(segment, databaseType, scope.getCurrentScopeTableBinderContexts())) {
                 return true;
             }
             scopeTableBinderContexts = scope.getOuterTableBinderContexts();
         }
-        return isSkipColumnBindByOuterScope(segment, scopeTableBinderContexts.values());
+        return isSkipColumnBindByOuterScope(segment, databaseType, scopeTableBinderContexts.values());
     }
     
-    private static boolean isSkipColumnBindByOuterScope(final ColumnSegment segment, final Collection<TableSegmentBinderContext> scopeTableBinderContexts) {
+    private static boolean isSkipColumnBindByOuterScope(final ColumnSegment segment, final DatabaseType databaseType, final Collection<TableSegmentBinderContext> scopeTableBinderContexts) {
         for (TableSegmentBinderContext each : scopeTableBinderContexts) {
-            if (each instanceof FunctionTableSegmentBinderContext && isApplicableFunctionTable(segment, each)) {
+            if (each instanceof FunctionTableSegmentBinderContext && isApplicableFunctionTable(segment, databaseType, each)) {
                 return true;
             }
             if (each instanceof SimpleTableSegmentBinderContext && isSkipMetadataValidate((SimpleTableSegmentBinderContext) each)) {
@@ -325,13 +378,14 @@ public final class ColumnSegmentBinder {
         return false;
     }
     
-    private static boolean isApplicableFunctionTable(final ColumnSegment segment, final TableSegmentBinderContext functionTableBinderContext) {
+    private static boolean isApplicableFunctionTable(final ColumnSegment segment, final DatabaseType databaseType, final TableSegmentBinderContext functionTableBinderContext) {
         if (!segment.getOwner().isPresent()) {
             return true;
         }
-        Optional<OwnerSegment> functionOwner = segment.getOwner().get().getOwner();
-        Optional<IdentifierValue> functionAlias = functionTableBinderContext.getAliasOrTableName();
-        return functionOwner.isPresent() && functionAlias.isPresent() && functionAlias.get().getValue().equalsIgnoreCase(functionOwner.get().getIdentifier().getValue());
+        OwnerSegment owner = segment.getOwner().get();
+        Optional<IdentifierValue> functionTableName = functionTableBinderContext.getAliasOrTableName();
+        return functionTableName.isPresent() && (ScopedTableSegmentBinderContexts.isSameIdentifier(functionTableName.get(), owner.getIdentifier(), databaseType)
+                || owner.getOwner().isPresent() && functionTableName.get().getValue().equalsIgnoreCase(owner.getOwner().get().getIdentifier().getValue()));
     }
     
     private static boolean isSkipMetadataValidate(final SimpleTableSegmentBinderContext tableBinderContext) {
@@ -356,23 +410,29 @@ public final class ColumnSegmentBinder {
         if (null == owner.getIdentifier().getValue()) {
             return Collections.emptyList();
         }
-        CaseInsensitiveString caseInsensitiveOwner = CaseInsensitiveString.of(owner.getIdentifier().getValue());
-        if (tableBinderContexts.containsKey(caseInsensitiveOwner)) {
-            return tableBinderContexts.get(caseInsensitiveOwner);
+        CaseInsensitiveString ownerName = CaseInsensitiveString.of(owner.getIdentifier().getValue());
+        DatabaseType databaseType = binderContext.getSqlStatement().getDatabaseType();
+        Collection<TableSegmentBinderContext> localTableBinderContexts = tableBinderContexts.get(ownerName);
+        if (localTableBinderContexts.isEmpty() && SegmentType.ORDER_BY == parentSegmentType && null != binderContext.getOrderByFromTableBinderContexts()) {
+            localTableBinderContexts = binderContext.getOrderByFromTableBinderContexts().get(ownerName);
         }
-        if (SegmentType.ORDER_BY == parentSegmentType && null != binderContext.getOrderByFromTableBinderContexts()
-                && binderContext.getOrderByFromTableBinderContexts().containsKey(caseInsensitiveOwner)) {
-            return binderContext.getOrderByFromTableBinderContexts().get(caseInsensitiveOwner);
+        Collection<TableSegmentBinderContext> result = ScopedTableSegmentBinderContexts.getDeclaredTableBinderContexts(localTableBinderContexts, owner, databaseType);
+        if (result.isEmpty()) {
+            result = getOuterTableBinderContextByOwner(owner, ownerName, outerTableBinderContexts, databaseType);
         }
-        if (outerTableBinderContexts.containsKey(caseInsensitiveOwner)) {
-            return outerTableBinderContexts instanceof ScopedTableSegmentBinderContexts
-                    ? ((ScopedTableSegmentBinderContexts) outerTableBinderContexts).getNearestScopeTableBinderContexts(owner, binderContext.getSqlStatement().getDatabaseType())
-                    : outerTableBinderContexts.get(caseInsensitiveOwner);
+        if (!result.isEmpty()) {
+            return result;
         }
-        if (binderContext.getExternalTableBinderContexts().containsKey(caseInsensitiveOwner)) {
-            return binderContext.getExternalTableBinderContexts().get(caseInsensitiveOwner);
-        }
-        return Collections.emptyList();
+        return localTableBinderContexts.isEmpty() ? binderContext.getExternalTableBinderContexts().get(ownerName) : localTableBinderContexts;
+    }
+    
+    @HighFrequencyInvocation
+    private static Collection<TableSegmentBinderContext> getOuterTableBinderContextByOwner(final OwnerSegment owner, final CaseInsensitiveString ownerName,
+                                                                                           final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts,
+                                                                                           final DatabaseType databaseType) {
+        return outerTableBinderContexts instanceof ScopedTableSegmentBinderContexts
+                ? ((ScopedTableSegmentBinderContexts) outerTableBinderContexts).getNearestScopeTableBinderContexts(owner, databaseType)
+                : outerTableBinderContexts.get(ownerName);
     }
     
     private static ColumnSegment copy(final ColumnSegment segment) {

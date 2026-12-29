@@ -28,7 +28,6 @@ import org.apache.shardingsphere.database.connector.core.metadata.identifier.Ide
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
-import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.type.SimpleTableSegmentBinderContext;
 import org.apache.shardingsphere.infra.binder.engine.statement.SQLStatementBinderContext;
 import org.apache.shardingsphere.infra.metadata.identifier.IdentifierCasePolicyResolver;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.TableSourceType;
@@ -122,22 +121,52 @@ public final class ScopedTableSegmentBinderContexts extends ForwardingMultimap<C
         return Collections.emptyList();
     }
     
-    private Collection<TableSegmentBinderContext> getDeclaredTableBinderContexts(final Collection<TableSegmentBinderContext> ownerTableBinderContexts, final OwnerSegment owner,
-                                                                                 final DatabaseType databaseType) {
+    /**
+     * Get table segment binder contexts whose declaration is referenced by owner.
+     *
+     * @param ownerTableBinderContexts table segment binder contexts with the same case-insensitive name as owner
+     * @param owner owner
+     * @param databaseType database type
+     * @return table segment binder contexts
+     */
+    public static Collection<TableSegmentBinderContext> getDeclaredTableBinderContexts(final Collection<TableSegmentBinderContext> ownerTableBinderContexts, final OwnerSegment owner,
+                                                                                       final DatabaseType databaseType) {
+        for (TableSegmentBinderContext each : ownerTableBinderContexts) {
+            if (!isDeclaredBy(each, owner, databaseType)) {
+                return filterTableBinderContexts(ownerTableBinderContexts, owner, databaseType);
+            }
+        }
+        return ownerTableBinderContexts;
+    }
+    
+    private static Collection<TableSegmentBinderContext> filterTableBinderContexts(final Collection<TableSegmentBinderContext> ownerTableBinderContexts, final OwnerSegment owner,
+                                                                                   final DatabaseType databaseType) {
         Collection<TableSegmentBinderContext> result = new LinkedList<>();
         for (TableSegmentBinderContext each : ownerTableBinderContexts) {
-            if (isAliasedBy(each, owner.getIdentifier(), databaseType) && (!owner.getOwner().isPresent() || isQualifiedBy(each, owner, databaseType))) {
+            if (isDeclaredBy(each, owner, databaseType)) {
                 result.add(each);
             }
         }
         return result;
     }
     
-    private boolean isAliasedBy(final TableSegmentBinderContext tableBinderContext, final IdentifierValue alias, final DatabaseType databaseType) {
+    private static boolean isDeclaredBy(final TableSegmentBinderContext tableBinderContext, final OwnerSegment owner, final DatabaseType databaseType) {
+        return isAliasedBy(tableBinderContext, owner.getIdentifier(), databaseType) && (!owner.getOwner().isPresent() || isQualifiedBy(tableBinderContext, owner, databaseType));
+    }
+    
+    private static boolean isAliasedBy(final TableSegmentBinderContext tableBinderContext, final IdentifierValue alias, final DatabaseType databaseType) {
         return tableBinderContext.getAliasOrTableName().map(optional -> isSameIdentifier(optional, alias, databaseType)).orElse(true);
     }
     
-    private boolean isSameIdentifier(final IdentifierValue declared, final IdentifierValue alias, final DatabaseType databaseType) {
+    /**
+     * Judge whether declared table name is referenced by alias.
+     *
+     * @param declared declared table name
+     * @param alias referenced table name
+     * @param databaseType database type
+     * @return whether same identifier
+     */
+    public static boolean isSameIdentifier(final IdentifierValue declared, final IdentifierValue alias, final DatabaseType databaseType) {
         if (declared.getValue().equals(alias.getValue()) && declared.getQuoteCharacter() == alias.getQuoteCharacter()) {
             return true;
         }
@@ -145,7 +174,7 @@ public final class ScopedTableSegmentBinderContexts extends ForwardingMultimap<C
         return identifierCasePolicy.matches(identifierCasePolicy.normalizeForDefinition(declared.getValue(), declared.getQuoteCharacter()), alias.getValue(), alias.getQuoteCharacter());
     }
     
-    private boolean isQualifiedBy(final TableSegmentBinderContext tableBinderContext, final OwnerSegment owner, final DatabaseType databaseType) {
+    private static boolean isQualifiedBy(final TableSegmentBinderContext tableBinderContext, final OwnerSegment owner, final DatabaseType databaseType) {
         if (TableSourceType.PHYSICAL_TABLE != tableBinderContext.getTableSourceType()) {
             return false;
         }
@@ -167,15 +196,23 @@ public final class ScopedTableSegmentBinderContexts extends ForwardingMultimap<C
     }
     
     /**
-     * Get table segment binder contexts which declare unqualified columns in current scope.
+     * Judge whether column is merged by a join of current scope.
      *
      * @param columnName column name
-     * @return table segment binder contexts
+     * @return whether column is merged
      */
-    public Collection<TableSegmentBinderContext> getUnqualifiedColumnTableBinderContexts(final String columnName) {
-        return binderContext.getUsingColumnNames().contains(columnName)
-                ? Collections.singleton(new SimpleTableSegmentBinderContext(binderContext.getJoinTableProjectionSegments(), TableSourceType.MIXED_TABLE))
-                : currentTableBinderContexts.values();
+    public boolean isJoinUsingColumn(final String columnName) {
+        return binderContext.getUsingColumnNames().contains(columnName);
+    }
+    
+    /**
+     * Find projection segments exposed by the joins of current scope.
+     *
+     * @param columnName column name
+     * @return projection segments
+     */
+    public Collection<ProjectionSegment> findJoinProjectionSegments(final String columnName) {
+        return binderContext.findVisibleJoinProjectionSegments(columnName);
     }
     
     /**

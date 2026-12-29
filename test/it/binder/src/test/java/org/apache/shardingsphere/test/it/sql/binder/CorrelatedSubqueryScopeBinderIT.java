@@ -192,6 +192,20 @@ class CorrelatedSubqueryScopeBinderIT {
         assertThat(actual.getActualProjectionSegments().size(), is(3));
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("localAliasShorthandArguments")
+    void assertBindShorthandProjectionDistinctFromLocalAlias(final String name, final String sql, final int expectedColumnCount) {
+        ShorthandProjectionSegment actual = (ShorthandProjectionSegment) getInnermostSelect(sql, "PostgreSQL").getProjections().getProjections().iterator().next();
+        assertThat(actual.getActualProjectionSegments().size(), is(expectedColumnCount));
+    }
+    
+    private static Stream<Arguments> localAliasShorthandArguments() {
+        return Stream.of(
+                Arguments.of("quoted owner wildcard", "SELECT 1 FROM t_order \"Foo\" WHERE EXISTS (SELECT \"Foo\".* FROM t_user foo)", 3),
+                Arguments.of("quoted owner row expansion", "SELECT 1 FROM t_order \"Foo\" WHERE EXISTS (SELECT (\"Foo\").* FROM t_user foo)", 3),
+                Arguments.of("unquoted owner wildcard", "SELECT 1 FROM t_order \"Foo\" WHERE EXISTS (SELECT FOO.* FROM t_user foo)", 1));
+    }
+    
     @ParameterizedTest(name = "{0}: {1}")
     @MethodSource("columnNotFoundArguments")
     void assertBindColumnNotFound(final String databaseTypeName, final String sql) {
@@ -206,6 +220,7 @@ class CorrelatedSubqueryScopeBinderIT {
                 Arguments.of("PostgreSQL", "SELECT o.order_id FROM t_order o WHERE EXISTS (SELECT DISTINCT ON (o.order_id) user_id FROM t_user o)"),
                 Arguments.of("MySQL", "SELECT o.order_id FROM t_order o WHERE EXISTS (SELECT user_id FROM t_user o GROUP BY ABS(o.order_id))"),
                 Arguments.of("MySQL", "SELECT o.order_id FROM t_order o WHERE EXISTS (SELECT user_id FROM t_user o ORDER BY (SELECT o.order_id))"),
+                Arguments.of("PostgreSQL", "SELECT 1 FROM generate_series(1, 2) WHERE EXISTS (SELECT missing.generate_series)"),
                 Arguments.of("PostgreSQL",
                         "SELECT 1 FROM generate_series(1, 2) f(i) WHERE EXISTS (SELECT 1 FROM t_user u WHERE u.user_id = ALL (SELECT q.user_id FROM t_user q WHERE missing.id = q.user_id))"));
     }
@@ -219,7 +234,9 @@ class CorrelatedSubqueryScopeBinderIT {
     private static Stream<Arguments> ambiguousColumnArguments() {
         return Stream.of(
                 Arguments.of("SELECT o.order_id FROM t_order o, t_user u WHERE EXISTS (SELECT 1 WHERE 1 = ALL (SELECT user_id))"),
-                Arguments.of("SELECT o.order_id FROM t_user u, t_order o WHERE EXISTS (SELECT 1 WHERE 1 = ALL (SELECT user_id))"));
+                Arguments.of("SELECT o.order_id FROM t_user u, t_order o WHERE EXISTS (SELECT 1 WHERE 1 = ALL (SELECT user_id))"),
+                Arguments.of("SELECT o.order_id FROM t_order o LEFT JOIN t_user u USING (user_id) CROSS JOIN t_user i WHERE EXISTS (SELECT 1 WHERE 1 = ALL (SELECT user_id))"),
+                Arguments.of("SELECT o.order_id FROM t_order o NATURAL JOIN t_user u CROSS JOIN t_user i WHERE EXISTS (SELECT 1 WHERE 1 = ALL (SELECT user_id))"));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -238,7 +255,19 @@ class CorrelatedSubqueryScopeBinderIT {
                 Arguments.of("natural join column", "MySQL", "SELECT o.order_id FROM t_order o NATURAL JOIN t_user u WHERE EXISTS (SELECT 1 WHERE 1 = ALL (SELECT user_id))", "t_order"),
                 Arguments.of("nearer single table", "MySQL", "SELECT 1 FROM t_order o, t_user u WHERE EXISTS (SELECT 1 FROM t_user i WHERE EXISTS (SELECT user_id))", "t_user"),
                 Arguments.of("tableless scopes", "MySQL", "SELECT o.user_id FROM t_order o WHERE EXISTS (SELECT o.user_id WHERE EXISTS (SELECT o.user_id WHERE EXISTS (SELECT o.user_id)))",
-                        "t_order"));
+                        "t_order"),
+                Arguments.of("chained using column", "MySQL",
+                        "SELECT 1 FROM t_order o JOIN t_user u USING (user_id) RIGHT JOIN t_user i USING (user_id) WHERE EXISTS (SELECT 1 WHERE 1 = ALL (SELECT user_id))", "t_user"),
+                Arguments.of("quoted column distinct from unquoted column", "PostgreSQL",
+                        "SELECT 1 FROM (SELECT user_id AS foo FROM t_user) a, (SELECT order_id AS \"Foo\" FROM t_order) b WHERE EXISTS (SELECT \"Foo\")", "t_order"),
+                Arguments.of("unquoted column distinct from quoted column", "PostgreSQL",
+                        "SELECT 1 FROM (SELECT user_id AS foo FROM t_user) a, (SELECT order_id AS \"Foo\" FROM t_order) b WHERE EXISTS (SELECT FOO)", "t_user"),
+                Arguments.of("quoted column distinct from nearer unquoted column", "PostgreSQL",
+                        "SELECT 1 FROM (SELECT order_id AS \"Foo\" FROM t_order) b WHERE EXISTS (SELECT 1 FROM (SELECT user_id AS foo FROM t_user) a WHERE EXISTS (SELECT \"Foo\"))", "t_order"),
+                Arguments.of("quoted owner distinct from local unquoted alias", "PostgreSQL",
+                        "SELECT 1 FROM t_order \"Foo\" WHERE EXISTS (SELECT 1 FROM t_user u WHERE 1 = ALL (SELECT \"Foo\".user_id FROM t_user foo WHERE status = 'OK'))", "t_order"),
+                Arguments.of("unquoted owner matching local unquoted alias", "PostgreSQL",
+                        "SELECT 1 FROM t_order \"Foo\" WHERE EXISTS (SELECT 1 FROM t_user u WHERE 1 = ALL (SELECT FOO.user_id FROM t_user foo WHERE status = 'OK'))", "t_user"));
     }
     
     @Test
@@ -257,14 +286,17 @@ class CorrelatedSubqueryScopeBinderIT {
     
     @ParameterizedTest(name = "{0}: {1}")
     @MethodSource("functionTableColumnArguments")
-    void assertBindColumnReferencingOuterFunctionTable(final String databaseTypeName, final String sql) {
-        ColumnProjectionSegment actual = (ColumnProjectionSegment) getInnermostSelect(sql, databaseTypeName).getProjections().getProjections().iterator().next();
-        assertThat(actual.getColumn().getOwner().get().getIdentifier().getValue(), is("x"));
+    void assertBindColumnReferencingOuterFunctionTable(final String databaseTypeName, final String sql, final String expectedOwnerName, final String expectedColumnName) {
+        ColumnSegment actual = ((ColumnProjectionSegment) getInnermostSelect(sql, databaseTypeName).getProjections().getProjections().iterator().next()).getColumn();
+        assertThat(actual.getOwner().get().getIdentifier().getValue(), is(expectedOwnerName));
+        assertThat(actual.getColumnBoundInfo().getOriginalColumn().getValue(), is(expectedColumnName));
     }
     
     private static Stream<Arguments> functionTableColumnArguments() {
         return Stream.of(
-                Arguments.of("Oracle", "SELECT 1 FROM \"t_order\" t WHERE EXISTS (SELECT 1 FROM TABLE(sys.odcinumberlist(1, 2)) x WHERE EXISTS (SELECT x.column_value FROM dual))"),
-                Arguments.of("PostgreSQL", "SELECT 1 FROM t_order t WHERE EXISTS (SELECT 1 FROM generate_series(1, 2) x WHERE EXISTS (SELECT x.value FROM t_user u))"));
+                Arguments.of("Oracle", "SELECT 1 FROM \"t_order\" t WHERE EXISTS (SELECT 1 FROM TABLE(sys.odcinumberlist(1, 2)) x WHERE EXISTS (SELECT x.column_value FROM dual))",
+                        "x", "column_value"),
+                Arguments.of("PostgreSQL", "SELECT 1 FROM t_order t WHERE EXISTS (SELECT 1 FROM generate_series(1, 2) AS x(value) WHERE EXISTS (SELECT x.value FROM t_user u))", "x", "value"),
+                Arguments.of("PostgreSQL", "SELECT 1 FROM generate_series(1, 2) WHERE EXISTS (SELECT generate_series.generate_series)", "generate_series", "generate_series"));
     }
 }
