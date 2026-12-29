@@ -55,6 +55,6 @@ public final class ExpectedOutfileClause extends AbstractExpectedSQLSegment {
         if (null == propertyList || propertyList.isEmpty()) {
             return Collections.emptyMap();
         }
-        return propertyList.stream().collect(Collectors.toMap(ExpectedProperty::getKey, ExpectedProperty::getValue, (oldValue, newValue) -> newValue, LinkedHashMap::new));
+        return propertyList.stream().collect(Collectors.toMap(ExpectedProperty::getKey, ExpectedProperty::getValue, (oldValue, currentValue) -> currentValue, LinkedHashMap::new));
     }
 }

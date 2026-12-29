@@ -47,11 +47,11 @@ class DefaultShardingAuditorStrategyChangedProcessorTest {
     
     @Test
     void assertSwapRuleItemConfiguration() {
-        ShardingAuditStrategyConfiguration actual = processor.swapRuleItemConfiguration(null, createYAMLContent());
+        ShardingAuditStrategyConfiguration actual = processor.swapRuleItemConfiguration(null, createYamlContent());
         assertThat(actual, deepEqual(new ShardingAuditStrategyConfiguration(Collections.singletonList("foo_algo"), true)));
     }
     
-    private String createYAMLContent() {
+    private String createYamlContent() {
         YamlShardingAuditStrategyConfiguration yamlConfig = new YamlShardingAuditStrategyConfiguration();
         yamlConfig.setAuditorNames(Collections.singletonList("foo_algo"));
         return YamlEngine.marshal(yamlConfig);

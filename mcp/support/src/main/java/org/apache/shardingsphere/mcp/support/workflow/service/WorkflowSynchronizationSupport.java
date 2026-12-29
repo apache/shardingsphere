@@ -90,7 +90,7 @@ public final class WorkflowSynchronizationSupport {
     private void waitForNextValidation(final long waitNanos) {
         try {
             TimeUnit.NANOSECONDS.sleep(waitNanos);
-        } catch (final InterruptedException ex) {
+        } catch (final InterruptedException ignored) {
             Thread.currentThread().interrupt();
             throw new WorkflowSynchronizationException(WorkflowIssueCode.RULE_STATE_MISMATCH, "Workflow synchronization was interrupted.", List.of());
         }

@@ -55,7 +55,7 @@ public final class WeightLoadBalanceAlgorithm implements LoadBalanceAlgorithm {
             ShardingSpherePreconditions.checkNotNull(weight, () -> new AlgorithmInitializationException(this, "Weight of available target `%s` is required.", each));
             try {
                 weightConfigMap.put(each, Double.parseDouble(weight));
-            } catch (final NumberFormatException ex) {
+            } catch (final NumberFormatException ignored) {
                 throw new AlgorithmInitializationException(this, "Weight `%s` of available target `%s` should be number.", weight, each);
             }
         }

@@ -64,7 +64,6 @@ public final class PipelineMetaDataNode {
      * @return namespace
      */
     public static String getElasticJobNamespace() {
-        // ElasticJob will persist job to namespace
         return getJobsPath();
     }
     

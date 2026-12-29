@@ -98,7 +98,6 @@ public final class InventoryDumperContextSplitter {
     private Collection<IngestPosition> getPositions(final InventoryDumperContext dumperContext, final TransmissionJobItemContext jobItemContext) {
         TransmissionJobItemProgress initProgress = jobItemContext.getInitProgress();
         if (null != initProgress) {
-            // Do NOT filter FinishedPosition here, since whole inventory tasks are required in job progress when persisting to register center.
             Collection<IngestPosition> result = initProgress.getInventory().getInventoryPosition(dumperContext.getActualTableName()).values();
             if (!result.isEmpty()) {
                 return result;

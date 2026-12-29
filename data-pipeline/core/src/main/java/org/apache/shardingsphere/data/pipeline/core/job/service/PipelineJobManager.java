@@ -180,7 +180,7 @@ public final class PipelineJobManager {
             return PipelineAPIFactory.getJobStatisticsAPI(contextKey).getAllJobsBriefInfo().stream().filter(this::isValidJob)
                     .map(this::createJobInfo).filter(Optional::isPresent).map(Optional::get)
                     .collect(Collectors.toList());
-        } catch (final UnsupportedOperationException ex) {
+        } catch (final UnsupportedOperationException ignored) {
             return Collections.emptyList();
         }
     }
@@ -210,7 +210,7 @@ public final class PipelineJobManager {
     public Collection<ShardingInfo> getJobShardingInfos(final PipelineContextKey contextKey, final String jobId) {
         try {
             return PipelineAPIFactory.getShardingStatisticsAPI(contextKey).getShardingInfo(jobId);
-        } catch (final UnsupportedOperationException ex) {
+        } catch (final UnsupportedOperationException ignored) {
             return Collections.emptyList();
         }
     }

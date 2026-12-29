@@ -77,6 +77,6 @@ public final class ShardingSphereProxyVersion {
                 .stream().filter(entry -> entry.getValue().getStorageType().equals(database.getProtocolType())).map(Entry::getKey).findFirst();
         Map<String, DataSource> dataSources = database.getResourceMetaData().getStorageUnits().entrySet().stream()
                 .collect(Collectors.toMap(Entry::getKey, entry -> entry.getValue().getDataSource(), (oldValue, currentValue) -> oldValue, LinkedHashMap::new));
-        return dataSourceName.flatMap(optional -> Optional.ofNullable(dataSources.get(optional)));
+        return dataSourceName.flatMap(name -> Optional.ofNullable(dataSources.get(name)));
     }
 }

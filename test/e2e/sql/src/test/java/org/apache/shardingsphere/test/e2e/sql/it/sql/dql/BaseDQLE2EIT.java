@@ -221,7 +221,7 @@ public abstract class BaseDQLE2EIT implements SQLE2EIT {
             try {
                 assertThat(actualResultSet.getObject(i + 1), is(expectedResultSet.getObject(i + 1)));
                 assertThat(actualResultSet.getObject(actualMetaData.getColumnLabel(i + 1)), is(expectedResultSet.getObject(expectedMetaData.getColumnLabel(i + 1))));
-            } catch (final AssertionError ex) {
+            } catch (final AssertionError ignored) {
                 // FIXME #15593 verify accurate data types
                 Object actualValue = actualResultSet.getObject(i + 1);
                 Object expectedValue = expectedResultSet.getObject(i + 1);

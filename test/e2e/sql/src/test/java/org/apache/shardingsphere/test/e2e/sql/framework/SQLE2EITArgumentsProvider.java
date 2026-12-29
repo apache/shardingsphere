@@ -34,7 +34,7 @@ import java.util.stream.Stream;
 public final class SQLE2EITArgumentsProvider implements ArgumentsProvider {
     
     @Override
-    public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+    public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
         SQLE2EITSettings settings = context.getRequiredTestClass().getAnnotation(SQLE2EITSettings.class);
         Preconditions.checkNotNull(settings, "Annotation `%s` is required.", SQLE2EITSettings.class.getSimpleName());
         Collection<? extends E2ETestParameter> testParams = settings.batch()

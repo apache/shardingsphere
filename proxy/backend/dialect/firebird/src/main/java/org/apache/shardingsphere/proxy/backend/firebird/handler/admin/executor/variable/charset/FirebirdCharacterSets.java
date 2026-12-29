@@ -64,7 +64,6 @@ public enum FirebirdCharacterSets {
     KOI8U(() -> Charset.forName("KOI8-U")),
     KSC_5601(() -> Charset.forName("EUC-KR")),
     
-    // default jvm value as described here: https://www.firebirdsql.org/file/documentation/drivers_documentation/java/faq.html#how-can-i-specify-the-connection-character-set
     NONE(Charset::defaultCharset),
     OCTETS(Charset::defaultCharset, "BINARY"),
     

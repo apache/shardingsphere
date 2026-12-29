@@ -159,17 +159,17 @@ public final class PostgreSQLBatchedStatementsExecutor {
         executionGroupContext = prepareEngine.prepare(connectionSession.getUsedDatabaseName(), anyExecutionContext, executionUnitParams.keySet(),
                 new ExecutionGroupReportContext(connectionSession.getProcessId(), connectionSession.getUsedDatabaseName(), connectionSession.getConnectionContext().getGrantee()));
         for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
-            prepareJDBCExecutionGroup(each);
+            prepareJdbcExecutionGroup(each);
         }
     }
     
-    private void prepareJDBCExecutionGroup(final ExecutionGroup<JDBCExecutionUnit> group) throws SQLException {
+    private void prepareJdbcExecutionGroup(final ExecutionGroup<JDBCExecutionUnit> group) throws SQLException {
         for (JDBCExecutionUnit each : group.getInputs()) {
-            prepareJDBCExecutionUnit(each);
+            prepareJdbcExecutionUnit(each);
         }
     }
     
-    private void prepareJDBCExecutionUnit(final JDBCExecutionUnit jdbcExecutionUnit) throws SQLException {
+    private void prepareJdbcExecutionUnit(final JDBCExecutionUnit jdbcExecutionUnit) throws SQLException {
         PreparedStatement preparedStatement = (PreparedStatement) jdbcExecutionUnit.getStorageResource();
         for (List<Object> each : executionUnitParams.getOrDefault(jdbcExecutionUnit.getExecutionUnit(), Collections.emptyList())) {
             setBatchParameters(preparedStatement, each);

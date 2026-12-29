@@ -54,14 +54,10 @@ final class TransactionRuleConfigurationIT {
                 Arguments.of("Default provider", new TransactionRuleConfiguration("XA", null, null)));
     }
     
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("invalidXAConfigurationArguments")
-    void assertValidateInvalidXAConfiguration(final String name, final TransactionRuleConfiguration ruleConfig) {
+    @Test
+    void assertValidateXAConfigurationWithMissingProvider() {
+        TransactionRuleConfiguration ruleConfig = new TransactionRuleConfiguration("XA", "MISSING", null);
         assertThrows(InvalidRuleConfigurationException.class, () -> RuleConfigurationValidator.validate(ruleConfig));
-    }
-    
-    private static Stream<Arguments> invalidXAConfigurationArguments() {
-        return Stream.of(Arguments.of("Missing provider", new TransactionRuleConfiguration("XA", "MISSING", null)));
     }
     
     @Test

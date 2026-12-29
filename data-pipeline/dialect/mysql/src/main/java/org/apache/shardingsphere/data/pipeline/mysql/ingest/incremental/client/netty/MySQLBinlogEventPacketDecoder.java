@@ -51,6 +51,8 @@ import java.util.Optional;
 @Slf4j
 public final class MySQLBinlogEventPacketDecoder extends ByteToMessageDecoder {
     
+    private static final int GROUP_REPLICATION_TRAILER_LENGTH = 4;
+    
     private static final String TX_BEGIN_SQL = "BEGIN";
     
     private final MySQLBinlogContext binlogContext;
@@ -152,10 +154,9 @@ public final class MySQLBinlogEventPacketDecoder extends ByteToMessageDecoder {
     
     private void decodeFormatDescriptionEvent(final MySQLBinlogEventHeader binlogEventHeader, final MySQLPacketPayload payload) {
         MySQLBinlogFormatDescriptionEventPacket packet = new MySQLBinlogFormatDescriptionEventPacket(binlogEventHeader, payload);
-        // MySQL MGR checksum length is 0, but the event ends up with 4 extra bytes, need to skip them.
         int readableBytes = payload.getByteBuf().readableBytes();
         if (binlogEventHeader.getChecksumLength() <= 0 && readableBytes > 0) {
-            if (4 != readableBytes) {
+            if (GROUP_REPLICATION_TRAILER_LENGTH != readableBytes) {
                 log.warn("the format description event has extra bytes, readable bytes length={}, binlogEventHeader={}, formatDescriptionEvent={}", readableBytes, binlogEventHeader, packet);
             }
             payload.getByteBuf().skipBytes(readableBytes);

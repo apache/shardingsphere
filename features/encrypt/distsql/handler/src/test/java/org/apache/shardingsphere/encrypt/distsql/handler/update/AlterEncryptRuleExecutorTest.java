@@ -19,6 +19,7 @@ package org.apache.shardingsphere.encrypt.distsql.handler.update;
 
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.distsql.handler.engine.update.DistSQLUpdateExecuteEngine;
+import org.apache.shardingsphere.distsql.handler.executor.spi.update.rule.database.DatabaseRuleDefinitionExecutor;
 import org.apache.shardingsphere.distsql.segment.AlgorithmSegment;
 import org.apache.shardingsphere.encrypt.config.EncryptRuleConfiguration;
 import org.apache.shardingsphere.encrypt.config.rule.EncryptColumnItemRuleConfiguration;
@@ -35,6 +36,7 @@ import org.apache.shardingsphere.infra.exception.kernel.metadata.rule.MissingReq
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.mode.persist.service.MetaDataManagerPersistService;
 import org.junit.jupiter.api.Test;
@@ -95,7 +97,7 @@ class AlterEncryptRuleExecutorTest {
     void assertBuildToBeDroppedRuleConfigurationWhenAssistedAndLikeQueriesRemoved() {
         EncryptRule rule = mock(EncryptRule.class);
         when(rule.getConfiguration()).thenReturn(createCurrentRuleConfigurationWithGeneratedEncryptors());
-        AlterEncryptRuleExecutor executor = new AlterEncryptRuleExecutor();
+        AlterEncryptRuleExecutor executor = (AlterEncryptRuleExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class, AlterEncryptRuleStatement.class);
         executor.setRule(rule);
         EncryptColumnRuleConfiguration alteredColumn = new EncryptColumnRuleConfiguration("user_id", new EncryptColumnItemRuleConfiguration("user_cipher", "foo_cipher"));
         EncryptRuleConfiguration toBeAlteredRuleConfig = new EncryptRuleConfiguration(
@@ -111,7 +113,7 @@ class AlterEncryptRuleExecutorTest {
     void assertBuildToBeDroppedRuleConfigurationWhenAlteredTableNameCaseDiffers() {
         EncryptRule rule = mock(EncryptRule.class);
         when(rule.getConfiguration()).thenReturn(createCurrentRuleConfigurationWithGeneratedEncryptors());
-        AlterEncryptRuleExecutor executor = new AlterEncryptRuleExecutor();
+        AlterEncryptRuleExecutor executor = (AlterEncryptRuleExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class, AlterEncryptRuleStatement.class);
         executor.setRule(rule);
         EncryptColumnRuleConfiguration alteredColumn = new EncryptColumnRuleConfiguration("user_id", new EncryptColumnItemRuleConfiguration("user_cipher", "foo_cipher"));
         EncryptRuleConfiguration toBeAlteredRuleConfig = new EncryptRuleConfiguration(
@@ -127,7 +129,7 @@ class AlterEncryptRuleExecutorTest {
     void assertBuildToBeDroppedRuleConfigurationWhenColumnDefinitionUnchanged() {
         EncryptRule rule = mock(EncryptRule.class);
         when(rule.getConfiguration()).thenReturn(createCurrentRuleConfigurationWithGeneratedEncryptors());
-        AlterEncryptRuleExecutor executor = new AlterEncryptRuleExecutor();
+        AlterEncryptRuleExecutor executor = (AlterEncryptRuleExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class, AlterEncryptRuleStatement.class);
         executor.setRule(rule);
         EncryptColumnRuleConfiguration alteredColumn = new EncryptColumnRuleConfiguration("user_id", new EncryptColumnItemRuleConfiguration("user_cipher", "foo_cipher"));
         alteredColumn.setAssistedQuery(new EncryptColumnItemRuleConfiguration("user_assisted", "foo_assisted"));

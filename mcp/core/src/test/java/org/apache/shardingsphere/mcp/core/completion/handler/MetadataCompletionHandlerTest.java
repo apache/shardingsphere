@@ -232,8 +232,8 @@ class MetadataCompletionHandlerTest {
         assertThat(actual.getNearestResourceUri(), is("shardingsphere://databases"));
     }
     
-    private MCPCompletionRequest createRequestContext(final String argumentName, final Map<String, String> contextArguments) {
-        return new MCPCompletionRequest(new MCPCompletionTargetDescriptor("prompt", "inspect_metadata", List.of(argumentName), 50, Map.of()), argumentName, contextArguments);
+    private MCPCompletionRequest createRequestContext(final String argumentName, final Map<String, String> contextArgs) {
+        return new MCPCompletionRequest(new MCPCompletionTargetDescriptor("prompt", "inspect_metadata", List.of(argumentName), 50, Map.of()), argumentName, contextArgs);
     }
     
     private MCPFeatureRequestContext createHandlerContext(final MCPMetadataQueryFacade metadataQueryFacade) {

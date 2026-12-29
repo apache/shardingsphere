@@ -69,7 +69,7 @@ public final class MCPErrorConverter {
      */
     public static MCPErrorPayload convert(final Throwable cause) {
         if (cause instanceof SQLException) {
-            return createError(cause, getJDBCErrorMessage(MCPJDBCExceptionClassifier.classify(cause)));
+            return createError(cause, getJdbcErrorMessage(MCPJDBCExceptionClassifier.classify(cause)));
         }
         for (ErrorMapping each : ERROR_MAPPINGS) {
             if (each.matches(cause)) {
@@ -85,7 +85,7 @@ public final class MCPErrorConverter {
         return new MCPErrorPayload(message, MCPRecoveryPayloadFactory.create(cause));
     }
     
-    private static String getJDBCErrorMessage(final MCPJDBCErrorCategory category) {
+    private static String getJdbcErrorMessage(final MCPJDBCErrorCategory category) {
         return switch (category) {
             case SYNTAX -> "Invalid request.";
             case TIMEOUT -> "MCP operation timeout.";

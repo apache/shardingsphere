@@ -53,7 +53,6 @@ import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -84,7 +83,7 @@ class ConnectionSessionTest {
         ConnectionContext contextMock = mock(ConnectionContext.class);
         getConnectionContextReference().set(contextMock);
         connectionSession.setCurrentDatabaseName("db");
-        verify(contextMock, times(1)).setCurrentDatabaseName("db");
+        verify(contextMock).setCurrentDatabaseName("db");
     }
     
     @Test

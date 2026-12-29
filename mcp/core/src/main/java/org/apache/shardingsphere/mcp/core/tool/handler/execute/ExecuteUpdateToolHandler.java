@@ -167,15 +167,15 @@ public final class ExecuteUpdateToolHandler implements MCPToolHandler<MCPFeature
     }
     
     private Map<String, Object> createSuggestedArguments(final MCPToolArguments toolArgs, final ClassificationResult classificationResult) {
-        Map<String, Object> args = new LinkedHashMap<>(6, 1F);
-        args.put("database", toolArgs.getStringArgument("database"));
+        Map<String, Object> result = new LinkedHashMap<>(6, 1F);
+        result.put("database", toolArgs.getStringArgument("database"));
         String schema = toolArgs.getStringArgument("schema");
         if (!schema.isEmpty()) {
-            args.put("schema", schema);
+            result.put("schema", schema);
         }
-        args.put("sql", classificationResult.getNormalizedSql());
-        args.put(MCPPayloadFieldNames.EXECUTION_MODE, EXECUTION_MODE_EXECUTE);
-        return args;
+        result.put("sql", classificationResult.getNormalizedSql());
+        result.put(MCPPayloadFieldNames.EXECUTION_MODE, EXECUTION_MODE_EXECUTE);
+        return result;
     }
     
     private Map<String, Object> createArgumentProvenance(final Map<String, Object> suggestedArgs) {

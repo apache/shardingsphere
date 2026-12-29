@@ -17,8 +17,12 @@
 
 package org.apache.shardingsphere.proxy.backend.opengauss.connector.jdbc.statement;
 
+import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
+import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.manager.ContextManager;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.statement.StatementMemoryStrictlyFetchSizeSetter;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
@@ -37,12 +41,15 @@ import static org.mockito.Mockito.when;
 @StaticMockSettings(ProxyContext.class)
 class OpenGaussStatementMemoryStrictlyFetchSizeSetterTest {
     
+    private final StatementMemoryStrictlyFetchSizeSetter fetchSizeSetter =
+            DatabaseTypedSPILoader.getService(StatementMemoryStrictlyFetchSizeSetter.class, TypedSPILoader.getService(DatabaseType.class, "openGauss"));
+    
     @Test
     void assertSetFetchSize() throws SQLException {
         Statement statement = mock(Statement.class);
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        new OpenGaussStatementMemoryStrictlyFetchSizeSetter().setFetchSize(statement);
+        fetchSizeSetter.setFetchSize(statement);
         verify(statement).setFetchSize(1);
     }
     
