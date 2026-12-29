@@ -92,8 +92,8 @@ public final class MaskRule implements DatabaseRule, PartialRuleUpdateSupported<
         if (!toBeRemovedTableNames.isEmpty()) {
             toBeRemovedTableNames.forEach(tables::remove);
         }
-        for (MaskTableRuleConfiguration maskTableRuleConfiguration : toBeUpdatedRuleConfig.getTables()) {
-            tables.put(maskTableRuleConfiguration.getName(), new MaskTable(maskTableRuleConfiguration, maskAlgorithms));
+        for (MaskTableRuleConfiguration each : toBeUpdatedRuleConfig.getTables()) {
+            tables.put(each.getName(), new MaskTable(each, maskAlgorithms));
             attributes.set(new RuleAttributes(new MaskTableMapperRuleAttribute(tables.keySet())));
         }
         return false;
@@ -106,14 +106,12 @@ public final class MaskRule implements DatabaseRule, PartialRuleUpdateSupported<
     }
     
     private void handleRemovedMaskAlgorithm(final MaskRuleConfiguration toBeUpdatedRuleConfig) {
-        maskAlgorithms.entrySet().stream()
-                .filter(entry -> !toBeUpdatedRuleConfig.getMaskAlgorithms().containsKey(entry.getKey()))
-                .forEach(entry -> maskAlgorithms.remove(entry.getKey()));
+        maskAlgorithms.entrySet().stream().filter(entry -> !toBeUpdatedRuleConfig.getMaskAlgorithms().containsKey(entry.getKey())).forEach(entry -> maskAlgorithms.remove(entry.getKey()));
     }
     
     private void handleUpdatedMaskAlgorithm(final MaskRuleConfiguration toBeUpdatedRuleConfig) {
-        toBeUpdatedRuleConfig.getMaskAlgorithms().forEach((key1, value1) -> maskAlgorithms
-                .computeIfPresent(key1, (key, value) -> TypedSPILoader.getService(MaskAlgorithm.class, value1.getType(), value1.getProps())));
+        toBeUpdatedRuleConfig.getMaskAlgorithms().forEach((algorithmName, algorithmConfig) -> maskAlgorithms
+                .computeIfPresent(algorithmName, (key, value) -> TypedSPILoader.getService(MaskAlgorithm.class, algorithmConfig.getType(), algorithmConfig.getProps())));
     }
     
     @Override

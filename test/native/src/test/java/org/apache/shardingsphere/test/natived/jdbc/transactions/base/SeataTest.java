@@ -80,6 +80,14 @@ class SeataTest {
         testShardingService.cleanEnvironment();
     }
     
+    private DataSource createDataSource(final GenericContainer<?> container) {
+        System.setProperty(serviceDefaultGroupListKey, container.getHost() + ":" + container.getMappedPort(8091));
+        HikariConfig config = new HikariConfig();
+        config.setDriverClassName("org.apache.shardingsphere.driver.ShardingSphereDriver");
+        config.setJdbcUrl("jdbc:shardingsphere:classpath:test-native/yaml/jdbc/transactions/base/seata.yaml");
+        return new HikariDataSource(config);
+    }
+    
     private void initEnvironment() throws SQLException {
         testShardingService.getOrderRepository().createTableIfNotExistsInPostgres();
         testShardingService.getOrderItemRepository().createTableIfNotExistsInPostgres();
@@ -87,13 +95,5 @@ class SeataTest {
         testShardingService.getOrderRepository().truncateTable();
         testShardingService.getOrderItemRepository().truncateTable();
         testShardingService.getAddressRepository().truncateTable();
-    }
-    
-    private DataSource createDataSource(final GenericContainer<?> container) {
-        System.setProperty(serviceDefaultGroupListKey, container.getHost() + ":" + container.getMappedPort(8091));
-        HikariConfig config = new HikariConfig();
-        config.setDriverClassName("org.apache.shardingsphere.driver.ShardingSphereDriver");
-        config.setJdbcUrl("jdbc:shardingsphere:classpath:test-native/yaml/jdbc/transactions/base/seata.yaml");
-        return new HikariDataSource(config);
     }
 }

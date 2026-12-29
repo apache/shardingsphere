@@ -35,6 +35,7 @@ import org.apache.shardingsphere.database.connector.core.metadata.identifier.Ide
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
+import org.apache.shardingsphere.distsql.handler.executor.spi.update.DistSQLUpdateExecutor;
 import org.apache.shardingsphere.infra.datasource.pool.props.domain.DataSourcePoolProperties;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
@@ -79,7 +80,7 @@ class MigrateTableExecutorTest {
     
     private static final String TARGET_DATABASE_NAME = "foo_target";
     
-    private final MigrateTableExecutor executor = new MigrateTableExecutor();
+    private final MigrateTableExecutor executor = (MigrateTableExecutor) TypedSPILoader.getService(DistSQLUpdateExecutor.class, MigrateTableStatement.class);
     
     @Mock
     private ShardingSphereDatabase database;
@@ -209,13 +210,11 @@ class MigrateTableExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideTargetIdentifiers")
-    void assertExecuteUpdateNormalizesTargetIdentifier(final String name, final IdentifierCasePolicySet policySet,
-                                                       final IdentifierValue targetIdentifier, final String expectedTableName) {
+    void assertExecuteUpdateNormalizesTargetIdentifier(final String name, final IdentifierCasePolicySet policySet, final IdentifierValue targetIdentifier, final String expectedTableName) {
         ShardingSphereDatabase targetDatabase = mock(ShardingSphereDatabase.class);
         when(contextManager.getMetaDataContexts().getMetaData().getDatabase(TARGET_DATABASE_NAME)).thenReturn(targetDatabase);
         when(targetDatabase.getIdentifierContext()).thenReturn(new DatabaseIdentifierContext(policySet));
-        MigrationSourceTargetSegment entry = new MigrationSourceTargetSegment(new IdentifierValue(SOURCE_DATABASE_NAME), null,
-                new IdentifierValue("source_table"), targetIdentifier);
+        MigrationSourceTargetSegment entry = new MigrationSourceTargetSegment(new IdentifierValue(SOURCE_DATABASE_NAME), null, new IdentifierValue("source_table"), targetIdentifier);
         try (
                 MockedConstruction<PipelineDataSourcePersistService> ignored = mockConstruction(PipelineDataSourcePersistService.class,
                         (mock, context) -> when(mock.load(any(PipelineContextKey.class), eq("MIGRATION"))).thenReturn(Collections.emptyMap()));

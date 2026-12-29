@@ -31,21 +31,21 @@ class WorkflowRequestBinderTest {
     
     @Test
     void assertBindPlanningRequestBindsCommonFieldsAndFeatureCallbacks() {
-        Map<String, Object> arguments = new LinkedHashMap<>();
-        arguments.put("plan_id", "plan-1");
-        arguments.put("database", "logic_db");
-        arguments.put("schema", "public");
-        arguments.put("table", "t_order");
-        arguments.put("column", "user_id");
-        arguments.put("operation_type", "create");
-        arguments.put("natural_language_intent", "encrypt the user id");
-        arguments.put("delivery_mode", "step-by-step");
-        arguments.put("execution_mode", "manual-only");
-        arguments.put("algorithm_type", "MD5");
+        Map<String, Object> args = new LinkedHashMap<>();
+        args.put("plan_id", "plan-1");
+        args.put("database", "logic_db");
+        args.put("schema", "public");
+        args.put("table", "t_order");
+        args.put("column", "user_id");
+        args.put("operation_type", "create");
+        args.put("natural_language_intent", "encrypt the user id");
+        args.put("delivery_mode", "step-by-step");
+        args.put("execution_mode", "manual-only");
+        args.put("algorithm_type", "MD5");
         AtomicReference<String> actualFeatureAlgorithm = new AtomicReference<>();
-        WorkflowRequest actual = WorkflowRequestBinder.bindPlanningRequest(arguments, (request, workflowPlanningArguments) -> {
-            request.setAlgorithmType(workflowPlanningArguments.getStringArgument("algorithm_type"));
-            actualFeatureAlgorithm.set(workflowPlanningArguments.getStringArgument("algorithm_type"));
+        WorkflowRequest actual = WorkflowRequestBinder.bindPlanningRequest(args, (request, workflowPlanningArgs) -> {
+            request.setAlgorithmType(workflowPlanningArgs.getStringArgument("algorithm_type"));
+            actualFeatureAlgorithm.set(workflowPlanningArgs.getStringArgument("algorithm_type"));
         });
         assertThat(actual.getPlanId(), is("plan-1"));
         assertThat(actual.getDatabase(), is("logic_db"));
@@ -62,9 +62,8 @@ class WorkflowRequestBinderTest {
     
     @Test
     void assertBindPlanningRequestKeepsPlanIdValue() {
-        WorkflowRequest actual = WorkflowRequestBinder.bindPlanningRequest(Map.of("plan_id", "plan_id", "database", "logic_db"),
-                (request, workflowPlanningArguments) -> {
-                });
+        WorkflowRequest actual = WorkflowRequestBinder.bindPlanningRequest(Map.of("plan_id", "plan_id", "database", "logic_db"), (request, workflowPlanningArgs) -> {
+        });
         assertThat(actual.getPlanId(), is("plan_id"));
         assertThat(actual.getDatabase(), is("logic_db"));
     }

@@ -107,6 +107,11 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
         assertThat(actualColumns, is(expectedColumns));
     }
     
+    private SQLStatementContext createSqlStatementContext(final String sql) {
+        SQLStatement sqlStatement = new ShardingSphereSQLParserEngine(databaseType, new CacheOption(0, 0L), new CacheOption(0, 0L)).parse(sql, false);
+        return new SQLBindEngine(createMetaData(), "foo_db", new HintValueContext()).bind(sqlStatement);
+    }
+    
     @Test
     void assertResolveColumnsForParameterMarkersWithNoParameters() {
         assertTrue(MySQLComStmtPrepareParameterMarkerExtractor.resolveColumnsForParameterMarkers(new CommonSQLStatementContext(new SQLStatement(databaseType)), schema).isEmpty());
@@ -228,6 +233,12 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
         assertThat(actualColumns, is(Arrays.asList(null, null)));
     }
     
+    private ListExpression createListExpression(final ExpressionSegment... expressions) {
+        ListExpression result = new ListExpression(0, 0);
+        result.getItems().addAll(Arrays.asList(expressions));
+        return result;
+    }
+    
     @Test
     void assertResolveColumnsForParameterMarkersWithBetweenExpressionWithoutColumn() {
         BetweenExpression betweenExpression =
@@ -255,11 +266,6 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
                 Arguments.of("select between expression", "SELECT name FROM user WHERE age BETWEEN ? AND ?", Arrays.asList("age", "age")),
                 Arguments.of("update assignments and where", "UPDATE user SET name = ?, age = ? WHERE id = ?", Arrays.asList("name", "age", "id")),
                 Arguments.of("delete where", "DELETE FROM user WHERE name = ?", Collections.singletonList("name")));
-    }
-    
-    private SQLStatementContext createSqlStatementContext(final String sql) {
-        SQLStatement sqlStatement = new ShardingSphereSQLParserEngine(databaseType, new CacheOption(0, 0L), new CacheOption(0, 0L)).parse(sql, false);
-        return new SQLBindEngine(createMetaData(), "foo_db", new HintValueContext()).bind(sqlStatement);
     }
     
     private InsertStatementContext createInsertStatementContext(final SimpleTableSegment table, final List<ColumnSegment> insertColumns,
@@ -357,12 +363,6 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
         if (expression instanceof ListExpression) {
             result.addAll(createParameterMarkerSegments(((ListExpression) expression).getItems()));
         }
-        return result;
-    }
-    
-    private ListExpression createListExpression(final ExpressionSegment... expressions) {
-        ListExpression result = new ListExpression(0, 0);
-        result.getItems().addAll(Arrays.asList(expressions));
         return result;
     }
 }

@@ -117,42 +117,6 @@ public final class PLSQLStatementAssert {
         }
     }
     
-    private static void assertFunctionName(final SQLCaseAssertContext assertContext, final OracleCreateFunctionStatement actual, final CreateFunctionTestCase expected) {
-        if (null == expected.getFunctionName()) {
-            assertFalse(actual.getFunctionName().isPresent(), assertContext.getText("Function name should not be exist."));
-        } else {
-            assertTrue(actual.getFunctionName().isPresent(), assertContext.getText("Function name should be exist."));
-            RoutineNameAssert.assertIs(assertContext, actual.getFunctionName().get(), expected.getFunctionName());
-        }
-    }
-    
-    private static void assertValidStatements(final SQLCaseAssertContext assertContext, final OracleCreateProcedureStatement actual, final List<ExpectedValidStatement> expected) {
-        if (expected.isEmpty()) {
-            return;
-        }
-        assertTrue(actual.getRoutineBody().isPresent(), assertContext.getText("Routine body should exist."));
-        Collection<ValidStatementSegment> actualStatements = actual.getRoutineBody().get().getValidStatements();
-        assertThat(assertContext.getText("Valid statements size mismatched: "), actualStatements.size(), is(expected.size()));
-        Iterator<ValidStatementSegment> actualIterator = actualStatements.iterator();
-        for (ExpectedValidStatement each : expected) {
-            assertValidStatement(assertContext, actualIterator.next(), each);
-        }
-    }
-    
-    private static void assertValidStatement(final SQLCaseAssertContext assertContext, final ValidStatementSegment actual, final ExpectedValidStatement expected) {
-        assertThat(assertContext.getText("Valid statement type mismatched: "), actual.getSqlStatement().getClass().getSimpleName(), is(expected.getType()));
-        if (null != expected.getTableName()) {
-            SimpleTableSegment actualTable = actual.getInsert().map(each -> each.getTable().orElseThrow(AssertionError::new))
-                    .orElseGet(() -> (SimpleTableSegment) actual.getDelete().orElseThrow(AssertionError::new).getTable());
-            assertThat(assertContext.getText("Valid statement table name mismatched: "), actualTable.getTableName().getIdentifier().getValue(), is(expected.getTableName()));
-        }
-        if (null != expected.getSelectTableName()) {
-            SimpleTableSegment actualTable = (SimpleTableSegment) actual.getInsert().orElseThrow(AssertionError::new).getInsertSelect().orElseThrow(AssertionError::new).getSelect().getFrom()
-                    .orElseThrow(AssertionError::new);
-            assertThat(assertContext.getText("Valid statement select table name mismatched: "), actualTable.getTableName().getIdentifier().getValue(), is(expected.getSelectTableName()));
-        }
-    }
-    
     private static void assertSQLStatements(final SQLCaseAssertContext assertContext, final List<SQLStatementSegment> actual, final List<ExpectedSQLStatementSegment> expectedSQLStatementSegments) {
         assertThat(assertContext.getText("SQL statements size mismatched: "), actual.size(), is(expectedSQLStatementSegments.size()));
         List<SQLStatementSegment> actualSegments = new ArrayList<>(actual);
@@ -188,6 +152,42 @@ public final class PLSQLStatementAssert {
             ExpectedDynamicSqlStatementExpressionSegment expectedSegment = expectedSegments.get(i);
             assertThat(assertContext.getText("Dynamic SQL statement start index mismatched: "), actualSegment.getStartIndex(), is(expectedSegment.getStartIndex()));
             assertThat(assertContext.getText("Dynamic SQL statement stop index mismatched: "), actualSegment.getStopIndex(), is(expectedSegment.getStopIndex()));
+        }
+    }
+    
+    private static void assertValidStatements(final SQLCaseAssertContext assertContext, final OracleCreateProcedureStatement actual, final List<ExpectedValidStatement> expected) {
+        if (expected.isEmpty()) {
+            return;
+        }
+        assertTrue(actual.getRoutineBody().isPresent(), assertContext.getText("Routine body should exist."));
+        Collection<ValidStatementSegment> actualStatements = actual.getRoutineBody().get().getValidStatements();
+        assertThat(assertContext.getText("Valid statements size mismatched: "), actualStatements.size(), is(expected.size()));
+        Iterator<ValidStatementSegment> actualIterator = actualStatements.iterator();
+        for (ExpectedValidStatement each : expected) {
+            assertValidStatement(assertContext, actualIterator.next(), each);
+        }
+    }
+    
+    private static void assertValidStatement(final SQLCaseAssertContext assertContext, final ValidStatementSegment actual, final ExpectedValidStatement expected) {
+        assertThat(assertContext.getText("Valid statement type mismatched: "), actual.getSqlStatement().getClass().getSimpleName(), is(expected.getType()));
+        if (null != expected.getTableName()) {
+            SimpleTableSegment actualTable = actual.getInsert().map(optional -> optional.getTable().orElseThrow(AssertionError::new))
+                    .orElseGet(() -> (SimpleTableSegment) actual.getDelete().orElseThrow(AssertionError::new).getTable());
+            assertThat(assertContext.getText("Valid statement table name mismatched: "), actualTable.getTableName().getIdentifier().getValue(), is(expected.getTableName()));
+        }
+        if (null != expected.getSelectTableName()) {
+            SimpleTableSegment actualTable = (SimpleTableSegment) actual.getInsert().orElseThrow(AssertionError::new).getInsertSelect().orElseThrow(AssertionError::new).getSelect().getFrom()
+                    .orElseThrow(AssertionError::new);
+            assertThat(assertContext.getText("Valid statement select table name mismatched: "), actualTable.getTableName().getIdentifier().getValue(), is(expected.getSelectTableName()));
+        }
+    }
+    
+    private static void assertFunctionName(final SQLCaseAssertContext assertContext, final OracleCreateFunctionStatement actual, final CreateFunctionTestCase expected) {
+        if (null == expected.getFunctionName()) {
+            assertFalse(actual.getFunctionName().isPresent(), assertContext.getText("Function name should not be exist."));
+        } else {
+            assertTrue(actual.getFunctionName().isPresent(), assertContext.getText("Function name should be exist."));
+            RoutineNameAssert.assertIs(assertContext, actual.getFunctionName().get(), expected.getFunctionName());
         }
     }
 }

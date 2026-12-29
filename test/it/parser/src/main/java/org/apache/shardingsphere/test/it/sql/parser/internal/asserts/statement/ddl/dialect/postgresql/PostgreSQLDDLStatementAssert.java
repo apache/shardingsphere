@@ -174,23 +174,6 @@ public final class PostgreSQLDDLStatementAssert {
         }
     }
     
-    private static void assertRepack(final SQLCaseAssertContext assertContext, final PostgreSQLRepackStatement actual, final PostgreSQLRepackStatementTestCase expected) {
-        assertThat(assertContext.getText("Repack table presence assertion error: "), actual.getTable().isPresent(), is(null != expected.getTable()));
-        if (null != expected.getTable()) {
-            TableAssert.assertIs(assertContext, actual.getTable().get(), expected.getTable());
-        }
-        assertThat(assertContext.getText("Repack index presence assertion error: "), actual.getIndex().isPresent(), is(null != expected.getIndex()));
-        if (null != expected.getIndex()) {
-            IndexAssert.assertIs(assertContext, actual.getIndex().get(), expected.getIndex());
-        }
-        assertThat(assertContext.getText("Repack index mode assertion error: "), actual.isUsingIndex(), is(expected.isUsingIndex()));
-        ColumnAssert.assertIs(assertContext, actual.getColumns(), expected.getColumns());
-        assertThat(assertContext.getText("Repack options presence assertion error: "), actual.getOptions().isPresent(), is(null != expected.getOptions()));
-        if (null != expected.getOptions()) {
-            PolicyAssert.assertProperties(assertContext, actual.getOptions().get(), expected.getOptions());
-        }
-    }
-    
     private static void assertStatementType(final SQLCaseAssertContext assertContext, final DDLStatement actual, final SQLParserTestCase expected) {
         if (expected instanceof PostgreSQLCreateUserMappingStatementTestCase) {
             assertThat(assertContext.getText("Create user mapping statement type assertion error."), actual, isA(PostgreSQLCreateUserMappingStatement.class));
@@ -267,6 +250,23 @@ public final class PostgreSQLDDLStatementAssert {
                 assertTrue(prepareStatement.getMerge().isPresent(), assertContext.getText("Actual merge statement should exist."));
                 MergeStatementAssert.assertIs(assertContext, prepareStatement.getMerge().get(), ((PreparedStatementTestCase) expected).getMerge());
             }
+        }
+    }
+    
+    private static void assertRepack(final SQLCaseAssertContext assertContext, final PostgreSQLRepackStatement actual, final PostgreSQLRepackStatementTestCase expected) {
+        assertThat(assertContext.getText("Repack table presence assertion error: "), actual.getTable().isPresent(), is(null != expected.getTable()));
+        if (null != expected.getTable()) {
+            TableAssert.assertIs(assertContext, actual.getTable().get(), expected.getTable());
+        }
+        assertThat(assertContext.getText("Repack index presence assertion error: "), actual.getIndex().isPresent(), is(null != expected.getIndex()));
+        if (null != expected.getIndex()) {
+            IndexAssert.assertIs(assertContext, actual.getIndex().get(), expected.getIndex());
+        }
+        assertThat(assertContext.getText("Repack index mode assertion error: "), actual.isUsingIndex(), is(expected.isUsingIndex()));
+        ColumnAssert.assertIs(assertContext, actual.getColumns(), expected.getColumns());
+        assertThat(assertContext.getText("Repack options presence assertion error: "), actual.getOptions().isPresent(), is(null != expected.getOptions()));
+        if (null != expected.getOptions()) {
+            PolicyAssert.assertProperties(assertContext, actual.getOptions().get(), expected.getOptions());
         }
     }
 }

@@ -64,7 +64,6 @@ public enum FirebirdCharacterSets {
     KOI8U(() -> Charset.forName("KOI8-U")),
     KSC_5601(() -> Charset.forName("EUC-KR")),
     
-    // default jvm value as described here: https://www.firebirdsql.org/file/documentation/drivers_documentation/java/faq.html#how-can-i-specify-the-connection-character-set
     NONE(Charset::defaultCharset),
     OCTETS(Charset::defaultCharset, "BINARY"),
     
@@ -87,9 +86,7 @@ public enum FirebirdCharacterSets {
         Map<String, FirebirdCharacterSets> map = new HashMap<>(64, 1F);
         for (FirebirdCharacterSets each : values()) {
             map.put(each.name(), each);
-            for (String eachAlias : each.aliases) {
-                map.put(eachAlias.toUpperCase(), each);
-            }
+            registerAliases(map, each);
         }
         CHARACTER_SETS_MAP = map;
     }
@@ -106,6 +103,12 @@ public enum FirebirdCharacterSets {
         }
         charset = result;
         this.aliases = aliases;
+    }
+    
+    private static void registerAliases(final Map<String, FirebirdCharacterSets> map, final FirebirdCharacterSets characterSet) {
+        for (String each : characterSet.aliases) {
+            map.put(each.toUpperCase(), characterSet);
+        }
     }
     
     /**

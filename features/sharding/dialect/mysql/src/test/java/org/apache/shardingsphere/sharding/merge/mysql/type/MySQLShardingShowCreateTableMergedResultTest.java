@@ -148,8 +148,7 @@ class MySQLShardingShowCreateTableMergedResultTest {
         BindingTableRule bindingTableRule = mock(BindingTableRule.class);
         when(bindingTableRule.getAllLogicTables()).thenReturn(Collections.singleton("bar$tbl"));
         when(result.findBindingTableRule("foo$tbl")).thenReturn(Optional.of(bindingTableRule));
-        when(result.getLogicAndActualTablesFromBindingTable("ds", "foo$tbl", "foo$tbl_0", Collections.singleton("bar$tbl")))
-                .thenReturn(Collections.singletonMap("bar$tbl", "bar$tbl_0"));
+        when(result.getLogicAndActualTablesFromBindingTable("ds", "foo$tbl", "foo$tbl_0", Collections.singleton("bar$tbl"))).thenReturn(Collections.singletonMap("bar$tbl", "bar$tbl_0"));
         return result;
     }
     

@@ -92,14 +92,14 @@ public final class EtcdRepository implements ClusterPersistRepository {
         return keyValues.stream().map(each -> getSubNodeKeyName(prefix, each.getKey().toString(StandardCharsets.UTF_8))).distinct().collect(Collectors.toList());
     }
     
-    @Override
-    public boolean isExisted(final String key) {
-        return false;
-    }
-    
     private String getSubNodeKeyName(final String prefix, final String fullPath) {
         String pathWithoutPrefix = fullPath.substring(prefix.length());
         return pathWithoutPrefix.contains(PATH_SEPARATOR) ? pathWithoutPrefix.substring(0, pathWithoutPrefix.indexOf(PATH_SEPARATOR)) : pathWithoutPrefix;
+    }
+    
+    @Override
+    public boolean isExisted(final String key) {
+        return false;
     }
     
     @SneakyThrows({InterruptedException.class, ExecutionException.class})
@@ -166,13 +166,7 @@ public final class EtcdRepository implements ClusterPersistRepository {
         });
         ByteSequence prefix = ByteSequence.from(key, StandardCharsets.UTF_8);
         Preconditions.checkNotNull(prefix, "prefix should not be null");
-        client.getWatchClient().watch(prefix,
-                WatchOption.newBuilder().withRange(OptionsUtil.prefixEndOf(prefix)).build(), listener);
-    }
-    
-    @Override
-    public void removeDataListener(final String key) {
-        // TODO
+        client.getWatchClient().watch(prefix, WatchOption.newBuilder().withRange(OptionsUtil.prefixEndOf(prefix)).build(), listener);
     }
     
     private Type getEventChangedType(final WatchEvent event) {
@@ -184,6 +178,11 @@ public final class EtcdRepository implements ClusterPersistRepository {
             default:
                 return Type.IGNORED;
         }
+    }
+    
+    @Override
+    public void removeDataListener(final String key) {
+        // TODO
     }
     
     private void dispatchEvent(final DataChangedEventListener dataChangedEventListener, final WatchEvent event, final Type type) {

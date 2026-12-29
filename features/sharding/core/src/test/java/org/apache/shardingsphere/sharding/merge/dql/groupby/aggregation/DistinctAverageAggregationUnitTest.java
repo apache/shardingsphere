@@ -42,10 +42,7 @@ class DistinctAverageAggregationUnitTest {
     }
     
     private static Stream<Arguments> getNullValues() {
-        return Stream.of(
-                Arguments.of("Null values", null),
-                Arguments.of("Null distinct value", Arrays.asList(null, 1)),
-                Arguments.of("Null sum value", Arrays.asList(1, null)));
+        return Stream.of(Arguments.of("Null values", null), Arguments.of("Null distinct value", Arrays.asList(null, 1)), Arguments.of("Null sum value", Arrays.asList(1, null)));
     }
     
     @Test

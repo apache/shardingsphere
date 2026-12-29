@@ -158,6 +158,15 @@ public final class ProxySQLExecutor {
         return true;
     }
     
+    // TODO should be removed after metadata refresh supported for all database.
+    private boolean isDDLWithoutMetaDataChanged(final DDLStatement sqlStatement) {
+        return isCursorStatement(sqlStatement) || sqlStatement instanceof TruncateStatement;
+    }
+    
+    private boolean isCursorStatement(final DDLStatement sqlStatement) {
+        return sqlStatement instanceof CursorStatement || sqlStatement instanceof CloseStatement || sqlStatement instanceof MoveStatement || sqlStatement instanceof FetchStatement;
+    }
+    
     private boolean isInXATransaction() {
         TransactionType transactionType = TransactionUtils.getTransactionType(databaseConnectionManager.getConnectionSession().getConnectionContext().getTransactionContext());
         TransactionStatus transactionStatus = databaseConnectionManager.getConnectionSession().getTransactionStatus();
@@ -166,15 +175,6 @@ public final class ProxySQLExecutor {
     
     private boolean isInLocalTransaction() {
         return databaseConnectionManager.getConnectionSession().getTransactionStatus().isInTransaction();
-    }
-    
-    // TODO should be removed after metadata refresh supported for all database.
-    private boolean isDDLWithoutMetaDataChanged(final DDLStatement sqlStatement) {
-        return isCursorStatement(sqlStatement) || sqlStatement instanceof TruncateStatement;
-    }
-    
-    private boolean isCursorStatement(final DDLStatement sqlStatement) {
-        return sqlStatement instanceof CursorStatement || sqlStatement instanceof CloseStatement || sqlStatement instanceof MoveStatement || sqlStatement instanceof FetchStatement;
     }
     
     private String getTableName(final TablesContext tablesContext) {
@@ -281,12 +281,10 @@ public final class ProxySQLExecutor {
         if (!insertStatementContext.getGeneratedKeyContext().isPresent()) {
             return false;
         }
-        
         GeneratedKeyContext generatedKeyContext = insertStatementContext.getGeneratedKeyContext().get();
         if (generatedKeyContext.isGenerated()) {
             return true;
         }
-        
         DialectGeneratedKeyOption generatedKeyOption = dialectDatabaseMetaData.getGeneratedKeyOption().get();
         return isReturnGeneratedKeysForExplicit(insertStatementContext, params, generatedKeyOption, generatedKeyContext.getColumnName());
     }

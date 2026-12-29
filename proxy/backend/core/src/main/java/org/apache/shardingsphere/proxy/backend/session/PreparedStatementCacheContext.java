@@ -77,6 +77,14 @@ public final class PreparedStatementCacheContext {
         return result;
     }
     
+    private boolean isClosed(final PreparedStatement preparedStatement) {
+        try {
+            return preparedStatement.isClosed();
+        } catch (final SQLException ignored) {
+            return true;
+        }
+    }
+    
     /**
      * Check whether statement is cached.
      *
@@ -151,14 +159,6 @@ public final class PreparedStatementCacheContext {
         }
     }
     
-    private boolean isClosed(final PreparedStatement preparedStatement) {
-        try {
-            return preparedStatement.isClosed();
-        } catch (final SQLException ignored) {
-            return true;
-        }
-    }
-    
     private void closeQuietly(final PreparedStatement preparedStatement) {
         try {
             preparedStatement.close();
@@ -204,8 +204,7 @@ public final class PreparedStatementCacheContext {
                 return false;
             }
             CacheKey other = (CacheKey) obj;
-            return connection == other.connection && returnGeneratedKeys == other.returnGeneratedKeys && sql.equals(other.sql)
-                    && preparedStatementCacheKey.equals(other.preparedStatementCacheKey);
+            return connection == other.connection && returnGeneratedKeys == other.returnGeneratedKeys && sql.equals(other.sql) && preparedStatementCacheKey.equals(other.preparedStatementCacheKey);
         }
         
         @Override

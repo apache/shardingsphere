@@ -378,7 +378,10 @@ class InternalPostgreSQLParserIT extends InternalSQLParserIT {
     }
     
     private static Stream<Arguments> getOrderedSetSortExpressions() {
-        return Stream.of(Arguments.of("price", ColumnSegment.class), Arguments.of("(SELECT max(price) FROM prices)", SubqueryExpressionSegment.class));
+        return Stream.of(
+                Arguments.of("price", ColumnSegment.class),
+                Arguments.of("(SELECT max(price) FROM prices)", SubqueryExpressionSegment.class),
+                Arguments.of("abs(price)", FunctionSegment.class));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -449,7 +452,7 @@ class InternalPostgreSQLParserIT extends InternalSQLParserIT {
     }
     
     private static Stream<String> tableQueries() {
-        return Stream.of("TABLE foo_table ORDER BY foo_id LIMIT ?", "TABLE ONLY foo_table ORDER BY foo_id LIMIT ?");
+        return Stream.of("TABLE foo_table ORDER BY foo_id LIMIT ?", "TABLE ONLY foo_table ORDER BY foo_id LIMIT ?", "TABLE foo_table ORDER BY foo_id OFFSET ?");
     }
     
     @Test
@@ -647,8 +650,7 @@ class InternalPostgreSQLParserIT extends InternalSQLParserIT {
     @ParameterizedTest(name = "{0}")
     @MethodSource("getColumnExtractionCases")
     void assertExtractSelectColumns(final String name, final String sql, final Collection<String> expectedColumns) {
-        SelectStatement selectStatement = (SelectStatement) new SQLStatementVisitorEngine("PostgreSQL")
-                .visit(new SQLParserEngine("PostgreSQL", new CacheOption(128, 1024L)).parse(sql, false));
+        SelectStatement selectStatement = (SelectStatement) new SQLStatementVisitorEngine("PostgreSQL").visit(new SQLParserEngine("PostgreSQL", new CacheOption(128, 1024L)).parse(sql, false));
         Collection<ColumnSegment> actual = new ArrayList<>(expectedColumns.size());
         ColumnExtractor.extractFromSelectStatement(actual, selectStatement, false);
         assertThat(actual.stream().map(each -> each.getIdentifier().getValue()).collect(Collectors.toList()), is(expectedColumns));
@@ -768,7 +770,7 @@ class InternalPostgreSQLParserIT extends InternalSQLParserIT {
     }
     
     private static Stream<String> getDeleteUsingJoinAliasPrefixes() {
-        return Stream.of("PREPARE foo_stmt AS ", "EXPLAIN ");
+        return Stream.of("PREPARE foo_stmt AS ", "EXPLAIN ", "EXPLAIN (VERBOSE) ");
     }
     
     @ParameterizedTest(name = "{0}")
@@ -898,13 +900,7 @@ class InternalPostgreSQLParserIT extends InternalSQLParserIT {
     }
     
     private static Stream<String> getUnsupportedAssignmentTargets() {
-        return Stream.of(
-                "foo_column.*",
-                "foo_column . *",
-                "foo_column.foo_field.*",
-                "foo_column[?].*",
-                "foo_column.*[?]",
-                "foo_column[?:?].foo_field.*");
+        return Stream.of("foo_column.*", "foo_column . *", "foo_column.foo_field.*", "foo_column[?].*", "foo_column.*[?]", "foo_column[?:?].foo_field.*");
     }
     
     @ParameterizedTest(name = "{0}")

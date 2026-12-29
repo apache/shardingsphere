@@ -53,15 +53,13 @@ class OuterJoinExpressionBinderTest {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
         ColumnSegment boundOrderIdColumn = new ColumnSegment(0, 0, new IdentifierValue("order_id"));
         TableSegmentBoundInfo tableBoundInfo = new TableSegmentBoundInfo(new IdentifierValue("t_order"), new IdentifierValue("order_id"));
-        boundOrderIdColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(tableBoundInfo,
-                new IdentifierValue("t_order"), new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
+        boundOrderIdColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(tableBoundInfo, new IdentifierValue("t_order"), new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
         tableBinderContexts.put(CaseInsensitiveString.of("t_order"),
                 new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(boundOrderIdColumn)), TableSourceType.PHYSICAL_TABLE));
         ColumnSegment column = new ColumnSegment(0, 0, new IdentifierValue("order_id"));
         column.setOwner(new OwnerSegment(0, 0, new IdentifierValue("t_order")));
         OuterJoinExpression originalExpression = new OuterJoinExpression(0, 0, column, "+", "t_order.order_id(+)");
-        OuterJoinExpression actual = OuterJoinExpressionBinder.bind(
-                originalExpression, SegmentType.PREDICATE, createBinderContext(), tableBinderContexts, LinkedHashMultimap.create());
+        OuterJoinExpression actual = OuterJoinExpressionBinder.bind(originalExpression, SegmentType.PREDICATE, createBinderContext(), tableBinderContexts, LinkedHashMultimap.create());
         assertThat(actual.getStartIndex(), is(originalExpression.getStartIndex()));
         assertThat(actual.getStopIndex(), is(originalExpression.getStopIndex()));
         assertThat(actual.getColumnName().getIdentifier().getValue(), is("order_id"));

@@ -68,7 +68,7 @@ public final class SessionConnectionReconnectListener implements ConnectionState
             }
             sleepInterval();
             return false;
-        } catch (final InterruptedException ex) {
+        } catch (final InterruptedException ignored) {
             Thread.currentThread().interrupt();
             return true;
         }

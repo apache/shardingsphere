@@ -203,11 +203,19 @@ public final class MCPJdbcTransactionResourceManager {
         throwIfNecessary(failure);
     }
     
+    private SQLException rollback(final Connection connection) {
+        try {
+            connection.rollback();
+            return null;
+        } catch (final SQLException ex) {
+            return ex;
+        }
+    }
+    
     private void closeSessionTransaction(final String sessionId, final TransactionResourceContext transactionResource) {
         try {
             rollbackAndClose(transactionResource.getConnection());
         } catch (final SQLException ignored) {
-            // Client disconnects can invalidate the connection before session teardown, so cleanup remains best-effort.
         } finally {
             transactionResources.remove(sessionId);
         }
@@ -225,15 +233,6 @@ public final class MCPJdbcTransactionResourceManager {
     
     private void resetAutoCommitAndClose(final Connection connection) throws SQLException {
         throwIfNecessary(close(connection, resetAutoCommit(connection)));
-    }
-    
-    private SQLException rollback(final Connection connection) {
-        try {
-            connection.rollback();
-            return null;
-        } catch (final SQLException ex) {
-            return ex;
-        }
     }
     
     private SQLException resetAutoCommit(final Connection connection) {

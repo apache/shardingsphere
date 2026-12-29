@@ -152,6 +152,12 @@ public final class PipelineAPIFactory {
             shardingStatisticsAPI = new ShardingStatisticsAPIImpl(registryCenter);
         }
         
+        /**
+         * Get the ElasticJob API holder for a pipeline context.
+         *
+         * @param contextKey pipeline context key
+         * @return ElasticJob API holder
+         */
         public static ElasticJobAPIHolder getInstance(final PipelineContextKey contextKey) {
             return INSTANCE_MAP.computeIfAbsent(contextKey, key -> new ElasticJobAPIHolder(contextKey));
         }
@@ -173,6 +179,12 @@ public final class PipelineAPIFactory {
             return TypedSPILoader.getService(CoordinatorRegistryCenterProvider.class, repositoryConfig.getType()).create(repositoryConfig, PipelineMetaDataNode.getElasticJobNamespace());
         }
         
+        /**
+         * Get the registry center holder for a pipeline context.
+         *
+         * @param contextKey pipeline context key
+         * @return registry center holder
+         */
         public static RegistryCenterHolder getInstance(final PipelineContextKey contextKey) {
             return INSTANCE_MAP.computeIfAbsent(contextKey, key -> new RegistryCenterHolder(contextKey));
         }

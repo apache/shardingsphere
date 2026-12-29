@@ -87,8 +87,7 @@ class CreateDatabaseObjectStatementContextTest {
         CreateProcedureStatement sqlStatement = new CreateProcedureStatement(databaseType);
         RoutineBodySegment routineBody = new RoutineBodySegment(0, 50);
         ValidStatementSegment validStatement = new ValidStatementSegment(10, 45);
-        validStatement.setSqlStatement(InsertStatement.builder().databaseType(databaseType)
-                .table(new SimpleTableSegment(new TableNameSegment(22, 30, new IdentifierValue("t_encrypt")))).build());
+        validStatement.setSqlStatement(InsertStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(new TableNameSegment(22, 30, new IdentifierValue("t_encrypt")))).build());
         routineBody.getValidStatements().add(validStatement);
         sqlStatement.setRoutineBody(routineBody);
         CreateDatabaseObjectStatementContext actual = new CreateDatabaseObjectStatementContext(sqlStatement, "foo_db", mock(ShardingSphereMetaData.class));
@@ -106,8 +105,7 @@ class CreateDatabaseObjectStatementContextTest {
     
     @Test
     void assertNewInstanceWithPackageTypeAttributeTablesContext() {
-        PackageSQLStatement sqlStatement = new PackageSQLStatement(databaseType, new TableSQLStatementAttribute(
-                new SimpleTableSegment(new TableNameSegment(40, 45, new IdentifierValue("t_type")))));
+        PackageSQLStatement sqlStatement = new PackageSQLStatement(databaseType, new TableSQLStatementAttribute(new SimpleTableSegment(new TableNameSegment(40, 45, new IdentifierValue("t_type")))));
         sqlStatement.getSqlStatements().add(new SQLStatementSegment(0, 0, new TableAwareSQLStatement("t_encrypt")));
         CreateDatabaseObjectStatementContext actual = new CreateDatabaseObjectStatementContext(sqlStatement, "foo_db", mock(ShardingSphereMetaData.class));
         assertThat(actual.getTablesContext().getSimpleTables().size(), is(2));

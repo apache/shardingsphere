@@ -95,6 +95,10 @@ public final class OpenGaussCursorTestCase extends BaseTransactionTestCase {
         fetchForwardOver(connection, cursorName);
     }
     
+    private void fetchOver(final Connection connection, final String cursorName) throws SQLException {
+        assertFalse(executeQueryWithLog(connection, String.format("fetch %s;", cursorName)).next());
+    }
+    
     private void singleTableCursorOrderByTest(final Connection connection) throws SQLException {
         String cursorName = cursorSQLCommand.getSingleTableCursorOrderBy().getCursorName();
         String sql = cursorSQLCommand.getSingleTableCursorOrderBy().getSql();
@@ -192,10 +196,6 @@ public final class OpenGaussCursorTestCase extends BaseTransactionTestCase {
         } else {
             fail("Expected has result.");
         }
-    }
-    
-    private void fetchOver(final Connection connection, final String cursorName) throws SQLException {
-        assertFalse(executeQueryWithLog(connection, String.format("fetch %s;", cursorName)).next());
     }
     
     private void fetchForwardOver(final Connection connection, final String cursorName) throws SQLException {

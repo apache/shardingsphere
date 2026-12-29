@@ -23,7 +23,10 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
 
-public class XAAtomikosExampleScenario implements TransactionExampleScenario {
+/**
+ * XA transaction example scenario using Atomikos.
+ */
+public final class XAAtomikosExampleScenario implements TransactionExampleScenario {
     
     @Override
     public Map<String, String> getJavaClassTemplateMap() {

@@ -23,7 +23,10 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
 
-public class LocalExampleScenario implements TransactionExampleScenario {
+/**
+ * Local transaction example scenario.
+ */
+public final class LocalExampleScenario implements TransactionExampleScenario {
     
     @Override
     public Map<String, String> getJavaClassTemplateMap() {

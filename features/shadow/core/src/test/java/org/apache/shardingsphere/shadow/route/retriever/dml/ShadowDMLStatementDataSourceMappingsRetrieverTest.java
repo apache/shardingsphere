@@ -65,8 +65,7 @@ class ShadowDMLStatementDataSourceMappingsRetrieverTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("shadowColumnRetrieverTypeArguments")
     void assertShadowColumnRetrieverType(final String name, final SQLStatementContext sqlStatementContext, final Class<?> expectedRetrieverType) throws ReflectiveOperationException {
-        Object actualShadowColumnRetriever = Plugins.getMemberAccessor().get(
-                ShadowDMLStatementDataSourceMappingsRetriever.class.getDeclaredField("shadowColumnDataSourceMappingsRetriever"),
+        Object actualShadowColumnRetriever = Plugins.getMemberAccessor().get(ShadowDMLStatementDataSourceMappingsRetriever.class.getDeclaredField("shadowColumnDataSourceMappingsRetriever"),
                 new ShadowDMLStatementDataSourceMappingsRetriever(createQueryContext(sqlStatementContext), ShadowOperationType.INSERT));
         if (null == expectedRetrieverType) {
             assertNull(actualShadowColumnRetriever);

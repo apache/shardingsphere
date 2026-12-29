@@ -17,10 +17,12 @@
 
 package org.apache.shardingsphere.sharding.distsql.handler.update;
 
+import org.apache.shardingsphere.distsql.handler.executor.spi.update.rule.database.DatabaseRuleDefinitionExecutor;
 import org.apache.shardingsphere.infra.algorithm.core.config.AlgorithmConfiguration;
 import org.apache.shardingsphere.infra.algorithm.core.exception.InUsedAlgorithmException;
 import org.apache.shardingsphere.infra.algorithm.core.exception.UnregisteredAlgorithmException;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sharding.api.config.ShardingRuleConfiguration;
 import org.apache.shardingsphere.sharding.api.config.rule.ShardingAutoTableRuleConfiguration;
 import org.apache.shardingsphere.sharding.api.config.strategy.audit.ShardingAuditStrategyConfiguration;
@@ -41,7 +43,7 @@ import static org.mockito.Mockito.when;
 
 class DropShardingAuditorExecutorTest {
     
-    private final DropShardingAuditorExecutor executor = new DropShardingAuditorExecutor();
+    private final DropShardingAuditorExecutor executor = (DropShardingAuditorExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class, DropShardingAuditorStatement.class);
     
     @BeforeEach
     void setUp() {

@@ -41,19 +41,24 @@ public final class MySQLXAConnectionWrapper implements XAConnectionWrapper {
         return createXAConnection(xaDataSource, connection.unwrap(jdbcConnectionClass));
     }
     
+    @SneakyThrows(ReflectiveOperationException.class)
+    private XAConnection createXAConnection(final XADataSource xaDataSource, final Connection connection) {
+        return (XAConnection) xaConnectionCreatorMethod.invoke(xaDataSource, connection);
+    }
+    
     @Override
     public void init(final Properties props) {
         loadReflection();
     }
     
     private void loadReflection() {
-        jdbcConnectionClass = getJDBCConnectionClass();
+        jdbcConnectionClass = getJdbcConnectionClass();
         xaConnectionCreatorMethod = getXAConnectionCreatorMethod();
     }
     
     @SuppressWarnings("unchecked")
-    @SneakyThrows(ReflectiveOperationException.class)
-    private Class<Connection> getJDBCConnectionClass() {
+    @SneakyThrows(ClassNotFoundException.class)
+    private Class<Connection> getJdbcConnectionClass() {
         try {
             return (Class<Connection>) Class.forName("com.mysql.jdbc.Connection");
         } catch (final ClassNotFoundException ignored) {
@@ -61,7 +66,7 @@ public final class MySQLXAConnectionWrapper implements XAConnectionWrapper {
         }
     }
     
-    @SneakyThrows(ReflectiveOperationException.class)
+    @SneakyThrows(NoSuchMethodException.class)
     private Method getXAConnectionCreatorMethod() {
         Method result = getXADataSourceClass().getDeclaredMethod("wrapConnection", Connection.class);
         result.setAccessible(true);
@@ -69,18 +74,13 @@ public final class MySQLXAConnectionWrapper implements XAConnectionWrapper {
     }
     
     @SuppressWarnings("unchecked")
-    @SneakyThrows(ReflectiveOperationException.class)
+    @SneakyThrows(ClassNotFoundException.class)
     private Class<XADataSource> getXADataSourceClass() {
         try {
             return (Class<XADataSource>) Class.forName("com.mysql.jdbc.jdbc2.optional.MysqlXADataSource");
         } catch (final ClassNotFoundException ignored) {
             return (Class<XADataSource>) Class.forName("com.mysql.cj.jdbc.MysqlXADataSource");
         }
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    private XAConnection createXAConnection(final XADataSource xaDataSource, final Connection connection) {
-        return (XAConnection) xaConnectionCreatorMethod.invoke(xaDataSource, connection);
     }
     
     @Override

@@ -79,7 +79,7 @@ public final class SQLUtils {
     public static Number getExactlyNumber(final String value, final int radix) {
         try {
             return getExactlyNumber(new BigInteger(value, radix));
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             return new BigDecimal(value);
         }
     }
@@ -163,9 +163,9 @@ public final class SQLUtils {
         int stopIndex = value.length() - 1;
         StringBuilder exactlyTableName = new StringBuilder();
         while (startIndex < stopIndex) {
-            if (value.charAt(startIndex) == '`' && (startIndex + 1 >= stopIndex || value.charAt(startIndex + 1) != '`')) {
+            if ('`' == value.charAt(startIndex) && (startIndex + 1 >= stopIndex || '`' != value.charAt(startIndex + 1))) {
                 return value;
-            } else if (value.charAt(startIndex) == '`' && value.charAt(startIndex + 1) == '`') {
+            } else if ('`' == value.charAt(startIndex) && '`' == value.charAt(startIndex + 1)) {
                 startIndex++;
             }
             exactlyTableName.append(value.charAt(startIndex));
@@ -206,7 +206,6 @@ public final class SQLUtils {
         if (Strings.isNullOrEmpty(value)) {
             return left;
         }
-        
         int right = value.length() - 1;
         while (Paren.PARENTHESES.getLeftParen() == value.charAt(left) && Paren.PARENTHESES.getRightParen() == value.charAt(right)) {
             left++;
@@ -221,13 +220,13 @@ public final class SQLUtils {
             if (Paren.PARENTHESES.getLeftParen() == each) {
                 count++;
             } else if (Paren.PARENTHESES.getRightParen() == each) {
-                if (count == 0) {
+                if (0 == count) {
                     return false;
                 }
                 count--;
             }
         }
-        return count == 0;
+        return 0 == count;
     }
     
     /**

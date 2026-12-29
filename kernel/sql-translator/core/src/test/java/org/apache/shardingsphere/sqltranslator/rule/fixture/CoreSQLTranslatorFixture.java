@@ -29,6 +29,9 @@ import org.apache.shardingsphere.sqltranslator.spi.SQLTranslator;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Core SQL translator fixture.
+ */
 public final class CoreSQLTranslatorFixture implements SQLTranslator {
     
     @Override

@@ -52,8 +52,7 @@ public final class ShowShadowTableRulesExecutor implements DistSQLQueryExecutor<
     
     @Override
     public Collection<LocalDataQueryResultRow> getRows(final ShowShadowTableRulesStatement sqlStatement, final ContextManager contextManager) {
-        return buildData(rule.getConfiguration(), sqlStatement).stream()
-                .map(each -> new LocalDataQueryResultRow(each.get(SHADOW_TABLE), each.get(SHADOW_ALGORITHM_NAME))).collect(Collectors.toList());
+        return buildData(rule.getConfiguration(), sqlStatement).stream().map(each -> new LocalDataQueryResultRow(each.get(SHADOW_TABLE), each.get(SHADOW_ALGORITHM_NAME))).collect(Collectors.toList());
     }
     
     private Collection<Map<String, String>> buildData(final ShadowRuleConfiguration ruleConfig, final ShowShadowTableRulesStatement sqlStatement) {

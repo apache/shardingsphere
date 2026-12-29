@@ -47,11 +47,11 @@ class ShadowDataSourceChangedProcessorTest {
     
     @Test
     void assertSwapRuleItemConfiguration() {
-        ShadowDataSourceConfiguration actual = processor.swapRuleItemConfiguration("foo_ds", createYAMLContent());
+        ShadowDataSourceConfiguration actual = processor.swapRuleItemConfiguration("foo_ds", createYamlContent());
         assertThat(actual, deepEqual(new ShadowDataSourceConfiguration("foo_ds", "prod_ds", "shadow_ds")));
     }
     
-    private String createYAMLContent() {
+    private String createYamlContent() {
         YamlShadowDataSourceConfiguration yamlConfig = new YamlShadowDataSourceConfiguration();
         yamlConfig.setProductionDataSourceName("prod_ds");
         yamlConfig.setShadowDataSourceName("shadow_ds");

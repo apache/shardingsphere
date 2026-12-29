@@ -55,12 +55,10 @@ public final class SearchMetadataToolHandler implements MCPToolHandler<MCPFeatur
     
     @Override
     public MCPSuccessPayload handle(final MCPFeatureRequestContext requestContext, final Map<String, Object> arguments) {
-        MCPToolArguments toolArguments = new MCPToolArguments(arguments);
-        String query = toolArguments.getStringArgument("query");
-        MetadataSearchRequest request = new MetadataSearchRequest(
-                toolArguments.getStringArgument("database"), toolArguments.getStringArgument("schema"), query,
-                toolArguments.getObjectTypes(SUPPORTED_OBJECT_TYPES), toolArguments.getIntegerArgument("limit", DEFAULT_LIMIT, 1, DEFAULT_LIMIT),
-                toolArguments.getIntegerArgument("offset", 0, 0, Integer.MAX_VALUE));
+        MCPToolArguments toolArgs = new MCPToolArguments(arguments);
+        String query = toolArgs.getStringArgument("query");
+        MetadataSearchRequest request = new MetadataSearchRequest(toolArgs.getStringArgument("database"), toolArgs.getStringArgument("schema"), query, toolArgs.getObjectTypes(SUPPORTED_OBJECT_TYPES),
+                toolArgs.getIntegerArgument("limit", DEFAULT_LIMIT, 1, DEFAULT_LIMIT), toolArgs.getIntegerArgument("offset", 0, 0, Integer.MAX_VALUE));
         MetadataSearchResult searchResult = new SearchMetadataToolService(requestContext.getMetadataQueryFacade(), requestContext.getQueryFacade()).execute(request);
         return new MCPItemsPayload(searchResult.getItems(), "", SearchMetadataPayloadBuilder.build(requestContext, request, searchResult, CoreToolNames.SEARCH_METADATA), MCPResponseMode.SEARCH);
     }

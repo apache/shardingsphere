@@ -42,6 +42,9 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+/**
+ * YAML rule node tuple conversion integration test.
+ */
 public abstract class YamlRuleNodeTupleSwapperEngineIT {
     
     private final File yamlFile;

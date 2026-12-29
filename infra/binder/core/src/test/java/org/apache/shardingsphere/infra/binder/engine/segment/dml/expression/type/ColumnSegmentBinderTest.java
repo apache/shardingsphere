@@ -99,8 +99,7 @@ class ColumnSegmentBinderTest {
         ColumnSegment column = new ColumnSegment(0, 0, new IdentifierValue("user_id"));
         column.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue(database), new IdentifierValue("foo_schema")),
                 new IdentifierValue("foo_table"), new IdentifierValue("user_id"), TableSourceType.PHYSICAL_TABLE));
-        return ImmutableMultimap.of(CaseInsensitiveString.of("scope"),
-                new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(column)), TableSourceType.PHYSICAL_TABLE));
+        return ImmutableMultimap.of(CaseInsensitiveString.of("scope"), new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(column)), TableSourceType.PHYSICAL_TABLE));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -564,8 +563,7 @@ class ColumnSegmentBinderTest {
     @Test
     void assertBindUnparenthesizedFunction() {
         ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("CURRENT_DATE"));
-        ColumnSegment actual = ColumnSegmentBinder.bind(
-                columnSegment, SegmentType.PROJECTION, createBinderContext(), LinkedHashMultimap.create(), LinkedHashMultimap.create());
+        ColumnSegment actual = ColumnSegmentBinder.bind(columnSegment, SegmentType.PROJECTION, createBinderContext(), LinkedHashMultimap.create(), LinkedHashMultimap.create());
         assertThat(actual, is(columnSegment));
         assertThat(actual.getColumnBoundInfo().getOriginalTable().getValue(), is(""));
     }
@@ -607,8 +605,7 @@ class ColumnSegmentBinderTest {
     void assertBindQuotedUnparenthesizedFunctionWithoutColumn() {
         ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("`CURRENT_DATE`"));
         SQLStatementBinderContext binderContext = createBinderContext();
-        assertThrows(ColumnNotFoundException.class,
-                () -> ColumnSegmentBinder.bind(columnSegment, SegmentType.PROJECTION, binderContext, LinkedHashMultimap.create(), LinkedHashMultimap.create()));
+        assertThrows(ColumnNotFoundException.class, () -> ColumnSegmentBinder.bind(columnSegment, SegmentType.PROJECTION, binderContext, LinkedHashMultimap.create(), LinkedHashMultimap.create()));
     }
     
     @Test

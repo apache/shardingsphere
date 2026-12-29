@@ -159,7 +159,7 @@ class PostgreSQLComQueryExecutorTest {
         Collection<DatabasePacket> actual = queryExecutor.execute();
         PostgreSQLRowDescriptionPacket rowDescriptionPacket = (PostgreSQLRowDescriptionPacket) actual.iterator().next();
         Collection<PostgreSQLColumnDescription> columnDescriptions = getColumnDescriptions(rowDescriptionPacket);
-        assertThat(columnDescriptions.size(), is(0));
+        assertTrue(columnDescriptions.isEmpty());
         assertThat(queryExecutor.getResponseType(), is(ResponseType.QUERY));
     }
     

@@ -34,7 +34,7 @@ public final class YamlRuleConfigurationShortcuts implements ShardingSphereYamlS
     
     @SuppressWarnings("rawtypes")
     @Override
-    @SneakyThrows(ReflectiveOperationException.class)
+    @SneakyThrows(ClassNotFoundException.class)
     public Map<String, Class<?>> getYamlShortcuts() {
         Collection<YamlRuleConfigurationSwapper> swappers = ShardingSphereServiceLoader.getServiceInstances(YamlRuleConfigurationSwapper.class);
         Map<String, Class<?>> result = new HashMap<>(swappers.size(), 1F);

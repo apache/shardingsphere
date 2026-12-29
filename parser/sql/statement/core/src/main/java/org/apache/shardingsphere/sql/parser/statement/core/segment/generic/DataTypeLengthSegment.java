@@ -23,6 +23,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.SQLSegment;
 
 import java.util.Optional;
 
+/**
+ * Data type length segment.
+ */
 @Getter
 @Setter
 public final class DataTypeLengthSegment implements SQLSegment {

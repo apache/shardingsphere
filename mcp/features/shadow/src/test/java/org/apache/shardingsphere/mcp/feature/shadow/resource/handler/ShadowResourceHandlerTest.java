@@ -44,8 +44,7 @@ class ShadowResourceHandlerTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertHandleArguments")
-    void assertHandle(final String name, final Supplier<ShadowResourceHandler> handlerSupplier, final MCPResourceURIVariables uriVariables,
-                      final String expectedKind, final String expectedSelfUri) {
+    void assertHandle(final String name, final Supplier<ShadowResourceHandler> handlerSupplier, final MCPResourceURIVariables uriVariables, final String expectedKind, final String expectedSelfUri) {
         try (MockedConstruction<ShadowInspectionService> ignored = mockConstruction(ShadowInspectionService.class, (mock, context) -> {
             when(mock.queryRules(any(), eq("logic_db"))).thenReturn(createRows("rules"));
             when(mock.queryRule(any(), eq("logic_db"), eq("shadow_rule"))).thenReturn(createRows("rule"));
@@ -62,6 +61,10 @@ class ShadowResourceHandlerTest {
             assertThat(actual.toPayload().get("items"), is(createRows(expectedKind)));
             assertThat(((Map<?, ?>) actual.toPayload().get("self_resource")).get("uri"), is(expectedSelfUri));
         }
+    }
+    
+    private static List<Map<String, Object>> createRows(final String kind) {
+        return List.of(Map.of("kind", kind));
     }
     
     private static Stream<Arguments> assertHandleArguments() {
@@ -89,9 +92,5 @@ class ShadowResourceHandlerTest {
                 Arguments.of("plugins", (Supplier<ShadowResourceHandler>) ShadowResourceHandler::algorithmPlugins,
                         new MCPResourceURIVariables(Map.of()), "algorithm_plugins",
                         "shardingsphere://features/shadow/algorithm-plugins"));
-    }
-    
-    private static List<Map<String, Object>> createRows(final String kind) {
-        return List.of(Map.of("kind", kind));
     }
 }

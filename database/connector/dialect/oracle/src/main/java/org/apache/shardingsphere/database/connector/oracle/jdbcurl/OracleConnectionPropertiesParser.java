@@ -70,15 +70,20 @@ public final class OracleConnectionPropertiesParser implements ConnectionPropert
             if (')' != current || --depth > 0) {
                 continue;
             }
-            int nextIndex = index + 1;
-            while (nextIndex < url.length() && Character.isWhitespace(url.charAt(nextIndex))) {
-                nextIndex++;
-            }
+            int nextIndex = skipWhitespace(url, index + 1);
             if (nextIndex < url.length() && '(' != url.charAt(nextIndex) && ')' != url.charAt(nextIndex)) {
                 return false;
             }
         }
         return true;
+    }
+    
+    private int skipWhitespace(final String url, final int startIndex) {
+        int result = startIndex;
+        while (result < url.length() && Character.isWhitespace(url.charAt(result))) {
+            result++;
+        }
+        return result;
     }
     
     private ConnectionProperties getThinConnectionProperties(final String username, final Matcher matcher, final Properties queryProps) {
@@ -90,8 +95,7 @@ public final class OracleConnectionPropertiesParser implements ConnectionPropert
     
     private ConnectionProperties getStandardConnectionProperties(final String username, final Matcher matcher, final Properties queryProps) {
         String hostname = matcher.group(2);
-        return new ConnectionProperties(hostname.startsWith("[") ? hostname.substring(1, hostname.length() - 1) : hostname,
-                Integer.parseInt(matcher.group(3)), matcher.group(4), username, queryProps);
+        return new ConnectionProperties(hostname.startsWith("[") ? hostname.substring(1, hostname.length() - 1) : hostname, Integer.parseInt(matcher.group(3)), matcher.group(4), username, queryProps);
     }
     
     @Override

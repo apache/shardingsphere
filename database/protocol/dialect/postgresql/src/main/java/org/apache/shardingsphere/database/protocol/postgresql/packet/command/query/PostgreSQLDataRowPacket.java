@@ -59,32 +59,32 @@ public final class PostgreSQLDataRowPacket extends PostgreSQLIdentifierPacket {
         }
     }
     
-    private void writeBinaryValue(final PostgreSQLPacketPayload payload, final BinaryCell each) {
-        Object value = each.getData();
+    private void writeBinaryValue(final PostgreSQLPacketPayload payload, final BinaryCell cell) {
+        Object value = cell.getData();
         if (null == value) {
             payload.writeInt4(0xFFFFFFFF);
             return;
         }
-        PostgreSQLBinaryProtocolValue binaryProtocolValue = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(each.getColumnType());
+        PostgreSQLBinaryProtocolValue binaryProtocolValue = PostgreSQLBinaryProtocolValueFactory.getBinaryProtocolValue(cell.getColumnType());
         payload.writeInt4(binaryProtocolValue.getColumnLength(payload, value));
         binaryProtocolValue.write(payload, value);
     }
     
-    private void writeTextValue(final PostgreSQLPacketPayload payload, final Object each) {
-        if (null == each) {
+    private void writeTextValue(final PostgreSQLPacketPayload payload, final Object value) {
+        if (null == value) {
             payload.writeInt4(0xFFFFFFFF);
-        } else if (each instanceof byte[]) {
-            byte[] columnData = encodeByteaText((byte[]) each);
+        } else if (value instanceof byte[]) {
+            byte[] columnData = encodeByteaText((byte[]) value);
             payload.writeInt4(columnData.length);
             payload.writeBytes(columnData);
-        } else if (each instanceof SQLXML) {
-            writeSQLXMLData(payload, each);
-        } else if (each instanceof Boolean) {
-            byte[] columnData = ((Boolean) each ? "t" : "f").getBytes(payload.getCharset());
+        } else if (value instanceof SQLXML) {
+            writeSQLXMLData(payload, value);
+        } else if (value instanceof Boolean) {
+            byte[] columnData = ((Boolean) value ? "t" : "f").getBytes(payload.getCharset());
             payload.writeInt4(columnData.length);
             payload.writeBytes(columnData);
         } else {
-            byte[] columnData = (each instanceof LocalTime ? DateTimeFormatter.ISO_LOCAL_TIME.format((LocalTime) each) : each.toString()).getBytes(payload.getCharset());
+            byte[] columnData = (value instanceof LocalTime ? DateTimeFormatter.ISO_LOCAL_TIME.format((LocalTime) value) : value.toString()).getBytes(payload.getCharset());
             payload.writeInt4(columnData.length);
             payload.writeBytes(columnData);
         }

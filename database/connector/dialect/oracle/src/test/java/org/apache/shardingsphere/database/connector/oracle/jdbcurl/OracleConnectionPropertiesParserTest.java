@@ -69,7 +69,7 @@ class OracleConnectionPropertiesParserTest {
     private static final class NewConstructorTestCaseArgumentsProvider implements ArgumentsProvider {
         
         @Override
-        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
             return Stream.of(
                     Arguments.of("port", "jdbc:oracle:thin:@//127.0.0.1:9999/foo_ds", "127.0.0.1", 9999, "foo_ds", "test", new Properties()),
                     Arguments.of("tcpProtocol", "jdbc:oracle:thin:@tcp://db.example.com:1522/foo_ds", "db.example.com", 1522, "foo_ds", "test", new Properties()),

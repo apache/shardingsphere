@@ -22,6 +22,7 @@ import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.builder.EqualsBuilder;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
@@ -115,19 +116,27 @@ public final class DataConsistencyCheckUtils {
         return equalsBuilder.append(thisColumnValue, thatColumnValue).isEquals();
     }
     
-    private static long toFlooredSeconds(final Timestamp timestamp) {
-        return Math.floorDiv(timestamp.getTime(), 1000L);
-    }
-    
+    @HighFrequencyInvocation
     private static boolean isNumberEquals(final Number one, final Number another) {
         if (isInteger(one) && isInteger(another)) {
             return one.longValue() == another.longValue();
+        }
+        if (isNonFinite(one) || isNonFinite(another)) {
+            return isNonFinite(one) && isNonFinite(another) && 0 == Double.compare(one.doubleValue(), another.doubleValue());
         }
         return isBigDecimalEquals(convertToBigDecimal(one), convertToBigDecimal(another));
     }
     
     private static boolean isInteger(final Number value) {
         return value instanceof Long || value instanceof Integer || value instanceof Short || value instanceof Byte;
+    }
+    
+    private static long toFlooredSeconds(final Timestamp timestamp) {
+        return Math.floorDiv(timestamp.getTime(), 1000L);
+    }
+    
+    private static boolean isNonFinite(final Number value) {
+        return (value instanceof Float || value instanceof Double) && !Double.isFinite(value.doubleValue());
     }
     
     /**

@@ -132,8 +132,7 @@ public final class ProjectionsContext {
     public Optional<String> findAlias(final String projectionName) {
         for (Projection each : projections) {
             if (each instanceof ShorthandProjection) {
-                Optional<Projection> projection =
-                        ((ShorthandProjection) each).getActualColumns().stream().filter(optional -> projectionName.equalsIgnoreCase(getOriginalColumnName(optional))).findFirst();
+                Optional<Projection> projection = ((ShorthandProjection) each).getActualColumns().stream().filter(column -> projectionName.equalsIgnoreCase(getOriginalColumnName(column))).findFirst();
                 if (projection.isPresent()) {
                     return projection.map(Projection::getExpression);
                 }

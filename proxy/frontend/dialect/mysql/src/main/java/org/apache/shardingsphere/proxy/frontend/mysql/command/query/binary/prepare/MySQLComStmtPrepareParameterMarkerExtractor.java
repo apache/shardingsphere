@@ -105,8 +105,7 @@ public final class MySQLComStmtPrepareParameterMarkerExtractor {
     private static void collectColumnsForOnDuplicateUpdate(final OnDuplicateUpdateContext onDuplicateUpdateContext, final ShardingSphereSchema schema,
                                                            final SQLStatementContext sqlStatementContext, final List<ShardingSphereColumn> columns) {
         for (int index = 0; index < onDuplicateUpdateContext.getValueExpressions().size(); index++) {
-            setParameterMarkerColumns(columns,
-                    onDuplicateUpdateContext.getValueExpressions().get(index), resolveColumn(schema, sqlStatementContext, onDuplicateUpdateContext.getColumns().get(index)));
+            setParameterMarkerColumns(columns, onDuplicateUpdateContext.getValueExpressions().get(index), resolveColumn(schema, sqlStatementContext, onDuplicateUpdateContext.getColumns().get(index)));
         }
     }
     

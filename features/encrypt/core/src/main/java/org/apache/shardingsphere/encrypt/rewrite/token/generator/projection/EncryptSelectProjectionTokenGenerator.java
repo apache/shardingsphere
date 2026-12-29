@@ -51,13 +51,13 @@ public final class EncryptSelectProjectionTokenGenerator implements CollectionSQ
     
     @Override
     public boolean isGenerateSQLToken(final SQLStatementContext sqlStatementContext) {
-        return extractSelectStatementContext(sqlStatementContext).map(each -> !each.getTablesContext().getSimpleTables().isEmpty()).orElse(false);
+        return extractSelectStatementContext(sqlStatementContext).map(optional -> !optional.getTablesContext().getSimpleTables().isEmpty()).orElse(false);
     }
     
     @Override
     public Collection<SQLToken> generateSQLTokens(final SQLStatementContext sqlStatementContext) {
         return extractSelectStatementContext(sqlStatementContext)
-                .map(each -> new EncryptProjectionTokenGenerator(previousSQLTokens, each.getSqlStatement().getDatabaseType(), rule, identifierContext).generateSQLTokens(each))
+                .map(optional -> new EncryptProjectionTokenGenerator(previousSQLTokens, optional.getSqlStatement().getDatabaseType(), rule, identifierContext).generateSQLTokens(optional))
                 .orElse(Collections.emptyList());
     }
     

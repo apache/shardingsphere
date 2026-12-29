@@ -81,8 +81,7 @@ public final class TableMetaDataLoader {
         return loadTableMetaData(dataSource, tableNamePattern, tableNamePattern, databaseType);
     }
     
-    private static Optional<TableMetaData> loadTableMetaData(final DataSource dataSource, final String tableName,
-                                                             final String tableNamePattern, final DatabaseType databaseType) throws SQLException {
+    private static Optional<TableMetaData> loadTableMetaData(final DataSource dataSource, final String tableName, final String tableNamePattern, final DatabaseType databaseType) throws SQLException {
         try (MetaDataLoaderConnection connection = new MetaDataLoaderConnection(databaseType, dataSource.getConnection())) {
             Optional<TableType> tableType = loadTableType(connection, tableNamePattern);
             if (!tableType.isPresent()) {

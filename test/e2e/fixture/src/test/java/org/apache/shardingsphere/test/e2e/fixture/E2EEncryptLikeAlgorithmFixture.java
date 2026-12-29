@@ -36,6 +36,9 @@ import java.util.Scanner;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+/**
+ * End-to-end encrypt like algorithm fixture.
+ */
 public final class E2EEncryptLikeAlgorithmFixture implements EncryptAlgorithm {
     
     private static final String DELTA_KEY = "delta";
@@ -132,11 +135,6 @@ public final class E2EEncryptLikeAlgorithmFixture implements EncryptAlgorithm {
         return null == plainValue ? null : digest(String.valueOf(plainValue)).getBytes(StandardCharsets.UTF_8);
     }
     
-    @Override
-    public Object decrypt(final Object cipherValue, final AlgorithmSQLContext algorithmSQLContext) {
-        throw new UnsupportedOperationException(String.format("Algorithm `%s` is unsupported to decrypt", getType()));
-    }
-    
     private String digest(final String plainValue) {
         StringBuilder result = new StringBuilder(plainValue.length());
         for (char each : plainValue.toCharArray()) {
@@ -161,6 +159,11 @@ public final class E2EEncryptLikeAlgorithmFixture implements EncryptAlgorithm {
             return (char) (((charIndexes.get(originalChar) + delta) & mask) + start);
         }
         return (char) (((originalChar + delta) & mask) + start);
+    }
+    
+    @Override
+    public Object decrypt(final Object cipherValue, final AlgorithmSQLContext algorithmSQLContext) {
+        throw new UnsupportedOperationException(String.format("Algorithm `%s` is unsupported to decrypt", getType()));
     }
     
     @Override

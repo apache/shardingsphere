@@ -34,6 +34,7 @@ import org.apache.shardingsphere.agent.api.advice.type.InstanceMethodAdvice;
 import org.apache.shardingsphere.agent.api.plugin.AgentPluginEnable;
 import org.apache.shardingsphere.agent.core.advisor.executor.AdviceExecutor;
 
+import javax.annotation.Nullable;
 import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.Map;
@@ -82,11 +83,7 @@ public final class InstanceMethodAdviceExecutor implements AdviceExecutor {
     private void adviceBefore(final TargetAdviceObject target, final Method method, final Object[] args) {
         try {
             for (Entry<String, Collection<InstanceMethodAdvice>> entry : advices.entrySet()) {
-                for (InstanceMethodAdvice each : entry.getValue()) {
-                    if (isPluginEnabled(each)) {
-                        each.beforeMethod(target, new TargetAdviceMethod(method.getName()), args, entry.getKey());
-                    }
-                }
+                invokeBeforeMethod(target, method, args, entry.getKey(), entry.getValue());
             }
             // CHECKSTYLE:OFF
         } catch (final Throwable ex) {
@@ -95,14 +92,18 @@ public final class InstanceMethodAdviceExecutor implements AdviceExecutor {
         }
     }
     
+    private void invokeBeforeMethod(final TargetAdviceObject target, final Method method, final Object[] args, final String pluginName, final Collection<InstanceMethodAdvice> pluginAdvices) {
+        for (InstanceMethodAdvice each : pluginAdvices) {
+            if (isPluginEnabled(each)) {
+                each.beforeMethod(target, new TargetAdviceMethod(method.getName()), args, pluginName);
+            }
+        }
+    }
+    
     private void adviceThrow(final TargetAdviceObject target, final Method method, final Object[] args, final Throwable ex) {
         try {
             for (Entry<String, Collection<InstanceMethodAdvice>> entry : advices.entrySet()) {
-                for (InstanceMethodAdvice each : entry.getValue()) {
-                    if (isPluginEnabled(each)) {
-                        each.onThrowing(target, new TargetAdviceMethod(method.getName()), args, ex, entry.getKey());
-                    }
-                }
+                invokeOnThrowing(target, method, args, ex, entry.getKey(), entry.getValue());
             }
             // CHECKSTYLE:OFF
         } catch (final Throwable ignored) {
@@ -111,19 +112,33 @@ public final class InstanceMethodAdviceExecutor implements AdviceExecutor {
         }
     }
     
-    private void adviceAfter(final TargetAdviceObject target, final Method method, final Object[] args, final Object result) {
+    private void invokeOnThrowing(final TargetAdviceObject target, final Method method, final Object[] args, final Throwable ex, final String pluginName,
+                                  final Collection<InstanceMethodAdvice> pluginAdvices) {
+        for (InstanceMethodAdvice each : pluginAdvices) {
+            if (isPluginEnabled(each)) {
+                each.onThrowing(target, new TargetAdviceMethod(method.getName()), args, ex, pluginName);
+            }
+        }
+    }
+    
+    private void adviceAfter(final TargetAdviceObject target, final Method method, final Object[] args, @Nullable final Object returnValue) {
         try {
             for (Entry<String, Collection<InstanceMethodAdvice>> entry : advices.entrySet()) {
-                for (InstanceMethodAdvice each : entry.getValue()) {
-                    if (isPluginEnabled(each)) {
-                        each.afterMethod(target, new TargetAdviceMethod(method.getName()), args, result, entry.getKey());
-                    }
-                }
+                invokeAfterMethod(target, method, args, returnValue, entry.getKey(), entry.getValue());
             }
             // CHECKSTYLE:OFF
         } catch (final Throwable ex) {
             // CHECKSTYLE:ON
             LOGGER.log(Level.SEVERE, "Failed to execute the post-method of method `{0}` in class `{1}`, {2}.", new String[]{method.getName(), target.getClass().getName(), ex.getMessage()});
+        }
+    }
+    
+    private void invokeAfterMethod(final TargetAdviceObject target, final Method method, final Object[] args, @Nullable final Object value, final String pluginName,
+                                   final Collection<InstanceMethodAdvice> pluginAdvices) {
+        for (InstanceMethodAdvice each : pluginAdvices) {
+            if (isPluginEnabled(each)) {
+                each.afterMethod(target, new TargetAdviceMethod(method.getName()), args, value, pluginName);
+            }
         }
     }
     

@@ -59,13 +59,18 @@ public final class SupportDatabaseTypeFactoryMocker {
     public static MockedStatic<DatabaseTypeFactory> mockByConnectionMetadata() {
         MockedStatic<DatabaseTypeFactory> result = mockStatic(DatabaseTypeFactory.class, CALLS_REAL_METHODS);
         result.when(() -> DatabaseTypeFactory.get(anyString())).thenAnswer(invocation -> createDatabaseType(invocation.getArgument(0, String.class)));
-        result.when(() -> DatabaseTypeFactory.get(any(DatabaseMetaData.class)))
-                .thenAnswer(invocation -> createDatabaseType(invocation.getArgument(0, DatabaseMetaData.class).getURL()));
+        result.when(() -> DatabaseTypeFactory.get(any(DatabaseMetaData.class))).thenAnswer(invocation -> createDatabaseType(invocation.getArgument(0, DatabaseMetaData.class).getURL()));
         return result;
     }
     
     private static DatabaseType createDatabaseType(final String url) {
         return mockDatabaseType(resolveTypeByURL(url));
+    }
+    
+    private static DatabaseType mockDatabaseType(final String databaseType) {
+        DatabaseType result = mock(DatabaseType.class);
+        when(result.getType()).thenReturn(databaseType);
+        return result;
     }
     
     private static String resolveTypeByURL(final String url) {
@@ -76,11 +81,5 @@ public final class SupportDatabaseTypeFactoryMocker {
         String databaseType = actualURL.substring(JDBC_URL_PREFIX.length());
         int delimiterIndex = databaseType.indexOf(':');
         return -1 == delimiterIndex ? databaseType : databaseType.substring(0, delimiterIndex);
-    }
-    
-    private static DatabaseType mockDatabaseType(final String databaseType) {
-        DatabaseType result = mock(DatabaseType.class);
-        when(result.getType()).thenReturn(databaseType);
-        return result;
     }
 }

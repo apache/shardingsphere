@@ -20,7 +20,12 @@ package org.apache.shardingsphere.data.pipeline.mysql.ingest.incremental.client;
 import lombok.SneakyThrows;
 import org.junit.jupiter.api.Test;
 
+import javax.crypto.Cipher;
+import java.security.GeneralSecurityException;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
+import java.util.Base64;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -79,5 +84,23 @@ class PasswordEncryptionTest {
                 UQIDAQAB
                 -----END PUBLIC KEY-----
                 """;
+    }
+    
+    @Test
+    void assertEncryptWithRSAPublicKeyWithPasswordLongerThanSeed() throws GeneralSecurityException {
+        String password = "password_which_is_longer_than_the_seed_1";
+        byte[] seed = getRandomSeed();
+        KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("RSA");
+        keyPairGenerator.initialize(2048);
+        KeyPair keyPair = keyPairGenerator.generateKeyPair();
+        String publicKey = "-----BEGIN PUBLIC KEY-----\n" + Base64.getEncoder().encodeToString(keyPair.getPublic().getEncoded()) + "\n-----END PUBLIC KEY-----\n";
+        byte[] actualEncryptedPassword = PasswordEncryption.encryptWithRSAPublicKey(password, seed, "RSA/ECB/OAEPWithSHA-1AndMGF1Padding", publicKey);
+        Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPWithSHA-1AndMGF1Padding");
+        cipher.init(Cipher.DECRYPT_MODE, keyPair.getPrivate());
+        byte[] actual = cipher.doFinal(actualEncryptedPassword);
+        for (int i = 0; i < actual.length; i++) {
+            actual[i] ^= seed[i % seed.length];
+        }
+        assertThat(actual, is((password + '\0').getBytes()));
     }
 }

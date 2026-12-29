@@ -54,6 +54,12 @@ public final class PasswordEncryption {
         return xor(passwordSha1, concatSeed, concatSeed.length);
     }
     
+    private static byte[] concatSeed(final MessageDigest messageDigest, final byte[] seed, final byte[] passwordSha1) {
+        messageDigest.update(seed);
+        messageDigest.update(passwordSha1);
+        return messageDigest.digest();
+    }
+    
     /**
      * Encrypt password with sha2.
      *
@@ -108,16 +114,10 @@ public final class PasswordEncryption {
         return key.replace("-----BEGIN PUBLIC KEY-----", "").replace("-----END PUBLIC KEY-----", "").trim().replace("\n", "").getBytes();
     }
     
-    private static byte[] concatSeed(final MessageDigest messageDigest, final byte[] seed, final byte[] passwordSha1) {
-        messageDigest.update(seed);
-        messageDigest.update(passwordSha1);
-        return messageDigest.digest();
-    }
-    
     private static byte[] xor(final byte[] data, final byte[] seed, final int length) {
         byte[] result = new byte[length];
         for (int i = 0; i < length; i++) {
-            result[i] = (byte) (seed[i] ^ data[i]);
+            result[i] = (byte) (seed[i % seed.length] ^ data[i]);
         }
         return result;
     }

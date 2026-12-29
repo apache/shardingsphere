@@ -88,24 +88,24 @@ class DataSourcePoolPropertiesValidatorTest {
     @Test
     void assertValidateWithInvalidContentProperties() {
         DataSourcePoolPropertiesContentValidator validator = mock(DataSourcePoolPropertiesContentValidator.class);
-        DataSourcePoolProperties dataSourcePoolProperties = new DataSourcePoolProperties(HikariDataSource.class.getName(), createHikariDataSourceProperties(MOCKED_URL));
-        doThrow(new IllegalArgumentException("mock invalid properties")).when(validator).validate(dataSourcePoolProperties);
+        DataSourcePoolProperties dataSourcePoolProps = new DataSourcePoolProperties(HikariDataSource.class.getName(), createHikariDataSourceProperties(MOCKED_URL));
+        doThrow(new IllegalArgumentException("mock invalid properties")).when(validator).validate(dataSourcePoolProps);
         try (MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class, CALLS_REAL_METHODS)) {
             typedSPILoader.when(() -> TypedSPILoader.findService(DataSourcePoolPropertiesContentValidator.class, HikariDataSource.class.getName())).thenReturn(Optional.of(validator));
-            assertInvalidDataSource(DataSourcePoolPropertiesValidator.validate(
-                    Collections.singletonMap("foo_ds", dataSourcePoolProperties), Collections.emptySet()), "Invalid data source `foo_ds`, error message is: mock invalid properties");
+            assertInvalidDataSource(DataSourcePoolPropertiesValidator.validate(Collections.singletonMap("foo_ds", dataSourcePoolProps), Collections.emptySet()),
+                    "Invalid data source `foo_ds`, error message is: mock invalid properties");
         }
     }
     
     @Test
     void assertValidateWithIllegalStateContentProperties() {
         DataSourcePoolPropertiesContentValidator validator = mock(DataSourcePoolPropertiesContentValidator.class);
-        DataSourcePoolProperties dataSourcePoolProperties = new DataSourcePoolProperties(HikariDataSource.class.getName(), createHikariDataSourceProperties(MOCKED_URL));
-        doThrow(new IllegalStateException("mock illegal state properties")).when(validator).validate(dataSourcePoolProperties);
+        DataSourcePoolProperties dataSourcePoolProps = new DataSourcePoolProperties(HikariDataSource.class.getName(), createHikariDataSourceProperties(MOCKED_URL));
+        doThrow(new IllegalStateException("mock illegal state properties")).when(validator).validate(dataSourcePoolProps);
         try (MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class, CALLS_REAL_METHODS)) {
             typedSPILoader.when(() -> TypedSPILoader.findService(DataSourcePoolPropertiesContentValidator.class, HikariDataSource.class.getName())).thenReturn(Optional.of(validator));
-            assertInvalidDataSource(DataSourcePoolPropertiesValidator.validate(
-                    Collections.singletonMap("foo_ds", dataSourcePoolProperties), Collections.emptySet()), "Invalid data source `foo_ds`, error message is: mock illegal state properties");
+            assertInvalidDataSource(DataSourcePoolPropertiesValidator.validate(Collections.singletonMap("foo_ds", dataSourcePoolProps), Collections.emptySet()),
+                    "Invalid data source `foo_ds`, error message is: mock illegal state properties");
         }
     }
     
@@ -120,10 +120,10 @@ class DataSourcePoolPropertiesValidatorTest {
     @Test
     void assertValidateWithCreateFailureBeforeAssignment() {
         Map<String, Object> props = createMockedDataSourceProperties();
-        DataSourcePoolProperties dataSourcePoolProperties = new DataSourcePoolProperties(MockedDataSource.class.getName(), props);
+        DataSourcePoolProperties dataSourcePoolProps = new DataSourcePoolProperties(MockedDataSource.class.getName(), props);
         try (MockedStatic<DataSourcePoolCreator> dataSourcePoolCreator = mockStatic(DataSourcePoolCreator.class)) {
-            dataSourcePoolCreator.when(() -> DataSourcePoolCreator.create(dataSourcePoolProperties)).thenThrow(new IllegalStateException("mock create failure"));
-            assertInvalidDataSource(DataSourcePoolPropertiesValidator.validate(Collections.singletonMap("foo_ds", dataSourcePoolProperties), Collections.emptySet()),
+            dataSourcePoolCreator.when(() -> DataSourcePoolCreator.create(dataSourcePoolProps)).thenThrow(new IllegalStateException("mock create failure"));
+            assertInvalidDataSource(DataSourcePoolPropertiesValidator.validate(Collections.singletonMap("foo_ds", dataSourcePoolProps), Collections.emptySet()),
                     "Invalid data source `foo_ds`, error message is: mock create failure");
         }
     }
@@ -154,11 +154,11 @@ class DataSourcePoolPropertiesValidatorTest {
     void assertValidateWithNullConnection() throws SQLException {
         DataSource dataSource = mock(DataSource.class);
         Map<String, Object> props = createMockedDataSourceProperties();
-        DataSourcePoolProperties dataSourcePoolProperties = new DataSourcePoolProperties(MockedDataSource.class.getName(), props);
+        DataSourcePoolProperties dataSourcePoolProps = new DataSourcePoolProperties(MockedDataSource.class.getName(), props);
         when(dataSource.getConnection()).thenReturn(null);
         try (MockedStatic<DataSourcePoolCreator> dataSourcePoolCreator = mockStatic(DataSourcePoolCreator.class)) {
-            dataSourcePoolCreator.when(() -> DataSourcePoolCreator.create(dataSourcePoolProperties)).thenReturn(dataSource);
-            assertTrue(DataSourcePoolPropertiesValidator.validate(Collections.singletonMap("foo_ds", dataSourcePoolProperties), Collections.emptySet()).isEmpty());
+            dataSourcePoolCreator.when(() -> DataSourcePoolCreator.create(dataSourcePoolProps)).thenReturn(dataSource);
+            assertTrue(DataSourcePoolPropertiesValidator.validate(Collections.singletonMap("foo_ds", dataSourcePoolProps), Collections.emptySet()).isEmpty());
         }
     }
     

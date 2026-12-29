@@ -69,16 +69,25 @@ public final class ShardingTableBroadcastRouteEngine implements ShardingRouteEng
         return result;
     }
     
-    private Collection<RouteContext> getRouteContexts(final ShardingRule shardingRule, final Collection<String> logicTableNames) {
-        Collection<RouteContext> result = new LinkedList<>();
-        for (String each : logicTableNames) {
-            RouteContext routeContext = new RouteContext();
-            if (shardingRule.findShardingTable(each).isPresent()) {
-                routeContext.getRouteUnits().addAll(getAllRouteUnits(shardingRule, each));
-            }
-            if (!routeContext.getRouteUnits().isEmpty()) {
-                result.add(routeContext);
-            }
+    private Collection<String> getLogicTableNames() {
+        if (!shardingRuleTableNames.isEmpty()) {
+            return shardingRuleTableNames;
+        }
+        return sqlStatement.getAttributes().findAttribute(IndexSQLStatementAttribute.class).map(optional -> getTableNames(database, optional.getIndexes())).orElse(Collections.emptyList());
+    }
+    
+    private Collection<String> getTableNames(final ShardingSphereDatabase database, final Collection<IndexSegment> indexes) {
+        Collection<String> result = new LinkedList<>();
+        for (QualifiedTable each : IndexMetaDataUtils.getTableNames(database, indexes)) {
+            result.add(each.getTableName());
+        }
+        return result;
+    }
+    
+    private Collection<RouteUnit> getBroadcastTableRouteUnits(final ShardingRule shardingRule, final String broadcastTableName) {
+        Collection<RouteUnit> result = new LinkedList<>();
+        for (String each : shardingRule.getDataSourceNames()) {
+            result.add(new RouteUnit(new RouteMapper(each, each), Collections.singletonList(new RouteMapper(broadcastTableName, broadcastTableName))));
         }
         return result;
     }
@@ -101,26 +110,16 @@ public final class ShardingTableBroadcastRouteEngine implements ShardingRouteEng
         return result;
     }
     
-    private Collection<String> getLogicTableNames() {
-        if (!shardingRuleTableNames.isEmpty()) {
-            return shardingRuleTableNames;
-        }
-        return sqlStatement.getAttributes().findAttribute(IndexSQLStatementAttribute.class)
-                .map(optional -> getTableNames(database, optional.getIndexes())).orElse(Collections.emptyList());
-    }
-    
-    private Collection<String> getTableNames(final ShardingSphereDatabase database, final Collection<IndexSegment> indexes) {
-        Collection<String> result = new LinkedList<>();
-        for (QualifiedTable each : IndexMetaDataUtils.getTableNames(database, indexes)) {
-            result.add(each.getTableName());
-        }
-        return result;
-    }
-    
-    private Collection<RouteUnit> getBroadcastTableRouteUnits(final ShardingRule shardingRule, final String broadcastTableName) {
-        Collection<RouteUnit> result = new LinkedList<>();
-        for (String each : shardingRule.getDataSourceNames()) {
-            result.add(new RouteUnit(new RouteMapper(each, each), Collections.singletonList(new RouteMapper(broadcastTableName, broadcastTableName))));
+    private Collection<RouteContext> getRouteContexts(final ShardingRule shardingRule, final Collection<String> logicTableNames) {
+        Collection<RouteContext> result = new LinkedList<>();
+        for (String each : logicTableNames) {
+            RouteContext routeContext = new RouteContext();
+            if (shardingRule.findShardingTable(each).isPresent()) {
+                routeContext.getRouteUnits().addAll(getAllRouteUnits(shardingRule, each));
+            }
+            if (!routeContext.getRouteUnits().isEmpty()) {
+                result.add(routeContext);
+            }
         }
         return result;
     }

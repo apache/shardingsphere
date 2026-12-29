@@ -199,6 +199,10 @@ public final class EncryptInsertValuesTokenGenerator implements OptionalSQLToken
         return Optional.empty();
     }
     
+    private boolean isDefaultExpression(final ExpressionSegment valueExpression) {
+        return null != valueExpression.getText() && DEFAULT_EXPRESSION.equalsIgnoreCase(valueExpression.getText().trim());
+    }
+    
     private Optional<String> getOriginalSQLExpressionText(final ExpressionSegment valueExpression) {
         if (null == sqlRewriteContext || valueExpression.getStartIndex() < 0 || valueExpression.getStopIndex() >= sqlRewriteContext.getSql().length()) {
             return Optional.empty();
@@ -236,10 +240,6 @@ public final class EncryptInsertValuesTokenGenerator implements OptionalSQLToken
         return Optional.of(new EncryptInsertAttachableColumnToken(columnIndex, valueExpression));
     }
     
-    private boolean isDefaultExpression(final ExpressionSegment valueExpression) {
-        return null != valueExpression.getText() && DEFAULT_EXPRESSION.equalsIgnoreCase(valueExpression.getText().trim());
-    }
-    
     private ExpressionSegment createDefaultExpression(final ExpressionSegment valueExpression) {
         return new CommonExpressionSegment(valueExpression.getStartIndex(), valueExpression.getStopIndex(), DEFAULT_EXPRESSION, Collections.emptyList());
     }
@@ -268,7 +268,7 @@ public final class EncryptInsertValuesTokenGenerator implements OptionalSQLToken
         if (getTemporalLiteralValue(valueExpression.getText()).isPresent()) {
             return Optional.of(valueExpression.getText());
         }
-        return getOriginalSQLExpressionText(valueExpression).filter(optional -> getTemporalLiteralValue(optional).isPresent());
+        return getOriginalSQLExpressionText(valueExpression).filter(expressionText -> getTemporalLiteralValue(expressionText).isPresent());
     }
     
     private int getParameterIndexCount(final Collection<ExpressionSegment> expressionSegments) {

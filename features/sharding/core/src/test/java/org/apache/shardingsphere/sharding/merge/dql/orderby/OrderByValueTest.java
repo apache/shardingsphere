@@ -151,14 +151,14 @@ class OrderByValueTest {
         return SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).orderBy(createOrderBySegment()).build();
     }
     
+    private OrderBySegment createOrderBySegment() {
+        OrderByItemSegment orderByItemSegment = new ColumnOrderByItemSegment(new ColumnSegment(0, 0, new IdentifierValue("id")), OrderDirection.ASC, NullsOrderType.FIRST);
+        return new OrderBySegment(0, 0, Collections.singletonList(orderByItemSegment));
+    }
+    
     private OrderByItem createOrderByItem(final IndexOrderByItemSegment indexOrderByItemSegment) {
         OrderByItem result = new OrderByItem(indexOrderByItemSegment);
         result.setIndex(indexOrderByItemSegment.getColumnIndex());
         return result;
-    }
-    
-    private OrderBySegment createOrderBySegment() {
-        OrderByItemSegment orderByItemSegment = new ColumnOrderByItemSegment(new ColumnSegment(0, 0, new IdentifierValue("id")), OrderDirection.ASC, NullsOrderType.FIRST);
-        return new OrderBySegment(0, 0, Collections.singletonList(orderByItemSegment));
     }
 }

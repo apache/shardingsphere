@@ -40,20 +40,23 @@ class MCPDatabaseCapabilityPayloadTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertToPayloadArguments")
-    void assertToPayload(final String name, final boolean supportsExplain) {
+    void assertToPayload(final String name, final boolean supportsExplain, final boolean supportsSavepoint) {
         MCPDatabaseCapability actualCapability = mock(MCPDatabaseCapability.class);
         when(actualCapability.getDatabaseName()).thenReturn("logic_db");
         when(actualCapability.getDatabaseType()).thenReturn("FixtureDB");
         when(actualCapability.getSupportedMetadataObjectTypes()).thenReturn(EnumSet.of(SupportedMCPMetadataObjectType.SCHEMA, SupportedMCPMetadataObjectType.TABLE,
                 SupportedMCPMetadataObjectType.VIEW, SupportedMCPMetadataObjectType.COLUMN, SupportedMCPMetadataObjectType.INDEX));
-        Set<SupportedMCPStatement> supportedStatementClasses = EnumSet.of(SupportedMCPStatement.QUERY, SupportedMCPStatement.DML, SupportedMCPStatement.DDL,
-                SupportedMCPStatement.DCL, SupportedMCPStatement.TRANSACTION_CONTROL, SupportedMCPStatement.SAVEPOINT);
+        Set<SupportedMCPStatement> supportedStatementClasses =
+                EnumSet.of(SupportedMCPStatement.QUERY, SupportedMCPStatement.DML, SupportedMCPStatement.DDL, SupportedMCPStatement.DCL, SupportedMCPStatement.TRANSACTION_CONTROL);
+        if (supportsSavepoint) {
+            supportedStatementClasses.add(SupportedMCPStatement.SAVEPOINT);
+        }
         if (supportsExplain) {
             supportedStatementClasses.add(SupportedMCPStatement.EXPLAIN);
         }
         when(actualCapability.getSupportedStatementClasses()).thenReturn(supportedStatementClasses);
         when(actualCapability.supportsTransactionControl()).thenReturn(true);
-        when(actualCapability.supportsSavepoint()).thenReturn(true);
+        when(actualCapability.supportsSavepoint()).thenReturn(supportsSavepoint);
         when(actualCapability.getDefaultSchemaSemantics()).thenReturn(DialectSchemaSemantics.DATABASE_AS_SCHEMA);
         when(actualCapability.getSchemaExecutionSemantics()).thenReturn(SchemaExecutionSemantics.FIXED_TO_DATABASE);
         when(actualCapability.supportsExplain()).thenReturn(supportsExplain);
@@ -66,7 +69,7 @@ class MCPDatabaseCapabilityPayloadTest {
                         SupportedMCPMetadataObjectType.VIEW, SupportedMCPMetadataObjectType.COLUMN, SupportedMCPMetadataObjectType.INDEX)),
                 Map.entry("supportedStatementClasses", supportedStatementClasses),
                 Map.entry("supportsTransactionControl", true),
-                Map.entry("supportsSavepoint", true),
+                Map.entry("supportsSavepoint", supportsSavepoint),
                 Map.entry("defaultSchemaSemantics", DialectSchemaSemantics.DATABASE_AS_SCHEMA),
                 Map.entry("schemaExecutionSemantics", SchemaExecutionSemantics.FIXED_TO_DATABASE),
                 Map.entry("supportsCrossSchemaSql", false),
@@ -74,8 +77,6 @@ class MCPDatabaseCapabilityPayloadTest {
     }
     
     private static Stream<Arguments> assertToPayloadArguments() {
-        return Stream.of(
-                Arguments.of("supported", true),
-                Arguments.of("unsupported", false));
+        return Stream.of(Arguments.of("explain and savepoint", true, true), Arguments.of("only savepoint", false, true), Arguments.of("only explain", true, false));
     }
 }

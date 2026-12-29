@@ -92,8 +92,7 @@ class WorkflowRuntimeDefinitionRegistryTest {
     
     @Test
     void assertCreateRegistryWithNullWorkflowKind() {
-        WorkflowRuntimeDefinition definition = new WorkflowRuntimeDefinition(
-                null, mock(MCPWorkflowRuntimeHandler.class), MCPWorkflowApplyArtifactValidator.NO_OP);
+        WorkflowRuntimeDefinition definition = new WorkflowRuntimeDefinition(null, mock(MCPWorkflowRuntimeHandler.class), MCPWorkflowApplyArtifactValidator.NO_OP);
         NullPointerException actual = assertThrows(NullPointerException.class, () -> new WorkflowRuntimeDefinitionRegistry(List.of(definition)));
         assertThat(actual.getMessage(), is(String.format("Workflow kind is required for `%s`.", definition.getClass().getName())));
     }
@@ -125,10 +124,8 @@ class WorkflowRuntimeDefinitionRegistryTest {
     void assertCreateRegistryWithDuplicateWorkflowKind() {
         WorkflowRuntimeDefinition firstDefinition = createDefinition("encrypt.rule");
         WorkflowRuntimeDefinition secondDefinition = createDefinition("encrypt.rule");
-        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class,
-                () -> new WorkflowRuntimeDefinitionRegistry(List.of(firstDefinition, secondDefinition)));
-        assertThat(actual.getMessage(), is(String.format("Duplicate workflow kind `encrypt.rule` with `%s` and `%s`.",
-                firstDefinition.getClass().getName(), secondDefinition.getClass().getName())));
+        IllegalArgumentException actual = assertThrows(IllegalArgumentException.class, () -> new WorkflowRuntimeDefinitionRegistry(List.of(firstDefinition, secondDefinition)));
+        assertThat(actual.getMessage(), is(String.format("Duplicate workflow kind `encrypt.rule` with `%s` and `%s`.", firstDefinition.getClass().getName(), secondDefinition.getClass().getName())));
     }
     
     @Test

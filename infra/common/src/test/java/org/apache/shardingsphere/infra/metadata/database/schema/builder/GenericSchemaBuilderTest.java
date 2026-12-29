@@ -151,8 +151,7 @@ class GenericSchemaBuilderTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("schemaAvailableDatabaseTypes")
-    void assertBuildKeepsPhysicalSchemasWithDifferentSchemaAvailableDatabaseTypes(final String name, final DatabaseType protocolType,
-                                                                                  final DatabaseType storageType) throws SQLException {
+    void assertBuildKeepsPhysicalSchemasWithSchemaAvailableDatabaseTypes(final String name, final DatabaseType protocolType, final DatabaseType storageType) throws SQLException {
         Map<String, SchemaMetaData> schemaMetaDataMap = new LinkedHashMap<>(2, 1F);
         schemaMetaDataMap.put("public", createSchemaMetaData("public", "foo_tbl"));
         schemaMetaDataMap.put("foo_schema", createSchemaMetaData("foo_schema", "bar_tbl"));
@@ -166,8 +165,7 @@ class GenericSchemaBuilderTest {
     @Test
     void assertBuildTranslatesSchemaWhenProtocolSchemaUnavailable() throws SQLException {
         when(MetaDataLoader.load(any())).thenReturn(Collections.singletonMap("public", createSchemaMetaData("public", "foo_tbl")));
-        Map<String, ShardingSphereSchema> actual =
-                GenericSchemaBuilder.build(Collections.singleton("foo_tbl"), MYSQL_DATABASE_TYPE, createMaterial(POSTGRESQL_DATABASE_TYPE, "FOO_DB"));
+        Map<String, ShardingSphereSchema> actual = GenericSchemaBuilder.build(Collections.singleton("foo_tbl"), MYSQL_DATABASE_TYPE, createMaterial(POSTGRESQL_DATABASE_TYPE, "FOO_DB"));
         assertThat(actual.size(), is(1));
         assertSchemaTable(actual, "FOO_DB", "foo_tbl");
     }
@@ -175,8 +173,7 @@ class GenericSchemaBuilderTest {
     @Test
     void assertBuildTranslatesSchemaWhenStorageSchemaUnavailable() throws SQLException {
         mockLoadedSchemaWithMaterialDefault("foo_tbl");
-        Map<String, ShardingSphereSchema> actual =
-                GenericSchemaBuilder.build(Collections.singleton("foo_tbl"), POSTGRESQL_DATABASE_TYPE, createMaterial(ORACLE_DATABASE_TYPE, "public"));
+        Map<String, ShardingSphereSchema> actual = GenericSchemaBuilder.build(Collections.singleton("foo_tbl"), POSTGRESQL_DATABASE_TYPE, createMaterial(ORACLE_DATABASE_TYPE, "public"));
         assertThat(actual.size(), is(1));
         assertSchemaTable(actual, "public", "foo_tbl");
     }
@@ -193,8 +190,7 @@ class GenericSchemaBuilderTest {
     @Test
     void assertBuildTranslatesSchemaWithHiddenStorageSchema() throws SQLException {
         mockLoadedSchemaWithMaterialDefault("foo_tbl");
-        Map<String, ShardingSphereSchema> actual = GenericSchemaBuilder.build(
-                Collections.singleton("foo_tbl"), POSTGRESQL_DATABASE_TYPE, createMaterial(H2_DATABASE_TYPE, "public"));
+        Map<String, ShardingSphereSchema> actual = GenericSchemaBuilder.build(Collections.singleton("foo_tbl"), POSTGRESQL_DATABASE_TYPE, createMaterial(H2_DATABASE_TYPE, "public"));
         assertThat(actual.size(), is(1));
         assertSchemaTable(actual, "public", "foo_tbl");
     }
@@ -202,7 +198,8 @@ class GenericSchemaBuilderTest {
     private static Stream<Arguments> schemaAvailableDatabaseTypes() {
         return Stream.of(
                 Arguments.of("PostgreSQL protocol with openGauss storage", POSTGRESQL_DATABASE_TYPE, OPEN_GAUSS_DATABASE_TYPE),
-                Arguments.of("openGauss protocol with PostgreSQL storage", OPEN_GAUSS_DATABASE_TYPE, POSTGRESQL_DATABASE_TYPE));
+                Arguments.of("openGauss protocol with PostgreSQL storage", OPEN_GAUSS_DATABASE_TYPE, POSTGRESQL_DATABASE_TYPE),
+                Arguments.of("PostgreSQL protocol with PostgreSQL storage", POSTGRESQL_DATABASE_TYPE, POSTGRESQL_DATABASE_TYPE));
     }
     
     private GenericSchemaBuilderMaterial createMaterial(final DatabaseType storageType, final String defaultSchemaName) {
@@ -375,19 +372,25 @@ class GenericSchemaBuilderTest {
         logCaptureAssertion.assertLogCount(0);
     }
     
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("refreshCandidateArgs")
-    void assertBuildWithRefreshCandidate(final String name, final boolean fullLoad, final LogCaptureAssertion logCaptureAssertion) throws SQLException {
-        GenericSchemaBuilderMaterial inventoryMaterial = createInventoryMaterial(H2_DATABASE_TYPE, "foo_db", Collections.singleton(new DataNode("foo_ds", "foo_db", "foo_tbl")), false);
-        when(MetaDataLoader.load(any())).thenReturn(Collections.singletonMap("foo_db", createInventorySchema("foo_db", new DataNode("foo_ds", "foo_db", "FOO_TBL"))));
-        Map<String, ShardingSphereSchema> actual = fullLoad
-                ? GenericSchemaBuilder.build(H2_DATABASE_TYPE, inventoryMaterial)
-                : GenericSchemaBuilder.build(Collections.singleton("foo_tbl"), H2_DATABASE_TYPE, inventoryMaterial);
+    @Test
+    void assertBuildWithRefreshCandidateOnFullLoad(final LogCaptureAssertion logCaptureAssertion) throws SQLException {
+        GenericSchemaBuilderMaterial inventoryMaterial = createRefreshCandidateMaterial();
+        Map<String, ShardingSphereSchema> actual = GenericSchemaBuilder.build(H2_DATABASE_TYPE, inventoryMaterial);
         assertSchemaTable(actual, "foo_db", "FOO_TBL");
         logCaptureAssertion.assertLogCount(0);
     }
     
-    private static Stream<Arguments> refreshCandidateArgs() {
-        return Stream.of(Arguments.of("full rebuild with SQL candidate", true), Arguments.of("incremental DDL refresh", false));
+    private GenericSchemaBuilderMaterial createRefreshCandidateMaterial() throws SQLException {
+        GenericSchemaBuilderMaterial result = createInventoryMaterial(H2_DATABASE_TYPE, "foo_db", Collections.singleton(new DataNode("foo_ds", "foo_db", "foo_tbl")), false);
+        when(MetaDataLoader.load(any())).thenReturn(Collections.singletonMap("foo_db", createInventorySchema("foo_db", new DataNode("foo_ds", "foo_db", "FOO_TBL"))));
+        return result;
+    }
+    
+    @Test
+    void assertBuildWithRefreshCandidateOnIncrementalLoad(final LogCaptureAssertion logCaptureAssertion) throws SQLException {
+        GenericSchemaBuilderMaterial inventoryMaterial = createRefreshCandidateMaterial();
+        Map<String, ShardingSphereSchema> actual = GenericSchemaBuilder.build(Collections.singleton("foo_tbl"), H2_DATABASE_TYPE, inventoryMaterial);
+        assertSchemaTable(actual, "foo_db", "FOO_TBL");
+        logCaptureAssertion.assertLogCount(0);
     }
 }

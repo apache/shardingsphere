@@ -40,8 +40,7 @@ class ProtocolVersionHeaderConstraintTest {
     void assertValidateWithBlankProtocolVersion() {
         ServerTransportSecurityException ex = assertThrows(ServerTransportSecurityException.class, () -> new ProtocolVersionHeaderConstraint().validate("  "));
         assertThat(ex.getStatusCode(), is(400));
-        assertThat(ex.getMessage(), is(String.format("Unsupported MCP protocol version `%s`. Supported versions are %s.", "  ",
-                MCPTransportConstants.SUPPORTED_PROTOCOL_VERSIONS)));
+        assertThat(ex.getMessage(), is(String.format("Unsupported MCP protocol version `%s`. Supported versions are %s.", "  ", MCPTransportConstants.SUPPORTED_PROTOCOL_VERSIONS)));
     }
     
     @Test

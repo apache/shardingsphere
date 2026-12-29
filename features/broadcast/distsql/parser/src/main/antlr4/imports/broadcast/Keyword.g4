@@ -48,7 +48,7 @@ BROADCAST
     ;
 
 RULE
-    :  R U L E
+    : R U L E
     ;
 
 RULES

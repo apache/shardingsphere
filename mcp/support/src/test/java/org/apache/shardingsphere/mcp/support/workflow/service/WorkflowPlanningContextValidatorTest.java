@@ -108,8 +108,7 @@ class WorkflowPlanningContextValidatorTest {
         when(metadataQueryFacade.queryDatabase("logic_db")).thenReturn(Optional.of(createDatabaseMetadata()));
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
         doThrow(new DatabaseCapabilityNotFoundException()).when(queryFacade).checkDatabaseCapability("logic_db");
-        assertThrows(DatabaseCapabilityNotFoundException.class,
-                () -> validator.ensurePlanningContext(metadataQueryFacade, queryFacade, request, new ClarifiedIntent(), new WorkflowContextSnapshot()));
+        assertThrows(DatabaseCapabilityNotFoundException.class, () -> validator.ensurePlanningContext(metadataQueryFacade, queryFacade, request, new ClarifiedIntent(), new WorkflowContextSnapshot()));
         verify(metadataQueryFacade, never()).querySchemas(anyString());
     }
     

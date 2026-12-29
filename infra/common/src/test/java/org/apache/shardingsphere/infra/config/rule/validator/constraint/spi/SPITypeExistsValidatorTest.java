@@ -120,8 +120,7 @@ class SPITypeExistsValidatorTest {
         validator.initialize(constraintAnnotation);
         try (MockedStatic<TypedSPILoader> mockedLoader = mockStatic(TypedSPILoader.class)) {
             mockedLoader.when(() -> TypedSPILoader.containsService(eq(SPITypeFixture.class), any())).thenReturn(true);
-            assertTrue(validator.isValid(createProviders("FIXTURE", new SPIConfiguration("FIXTURE"), "fixture", "ALIAS", "ALIAS",
-                    new SPIConfiguration(null), new ObjectSPIConfiguration(null)), null));
+            assertTrue(validator.isValid(createProviders("FIXTURE", new SPIConfiguration("FIXTURE"), "fixture", "ALIAS", "ALIAS", new SPIConfiguration(null), new ObjectSPIConfiguration(null)), null));
             mockedLoader.verify(() -> TypedSPILoader.containsService(SPITypeFixture.class, "FIXTURE"));
             mockedLoader.verify(() -> TypedSPILoader.containsService(SPITypeFixture.class, "fixture"));
             mockedLoader.verify(() -> TypedSPILoader.containsService(SPITypeFixture.class, "ALIAS"));
@@ -364,6 +363,9 @@ class SPITypeExistsValidatorTest {
         private final Map<String, ?> providers;
     }
     
+    /**
+     * SPI configuration.
+     */
     @RequiredArgsConstructor
     @Getter
     public static final class SPIConfiguration {
@@ -371,6 +373,9 @@ class SPITypeExistsValidatorTest {
         private final String type;
     }
     
+    /**
+     * Object SPI configuration.
+     */
     @RequiredArgsConstructor
     @Getter
     public static final class ObjectSPIConfiguration {
@@ -384,8 +389,17 @@ class SPITypeExistsValidatorTest {
         private final String type = "FIXTURE";
     }
     
+    /**
+     * Throwing SPI configuration.
+     */
     public static final class ThrowingSPIConfiguration {
         
+        /**
+         * Simulate a type lookup failure.
+         *
+         * @return SPI type
+         * @throws IllegalStateException on every lookup
+         */
         public String getType() {
             throw new IllegalStateException("foo_getter");
         }

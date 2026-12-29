@@ -49,11 +49,11 @@ class DefaultTableShardingStrategyChangedProcessorTest {
     
     @Test
     void assertSwapRuleItemConfiguration() {
-        ShardingStrategyConfiguration actual = processor.swapRuleItemConfiguration(null, createYAMLContent());
+        ShardingStrategyConfiguration actual = processor.swapRuleItemConfiguration(null, createYamlContent());
         assertThat(actual, deepEqual(new NoneShardingStrategyConfiguration()));
     }
     
-    private String createYAMLContent() {
+    private String createYamlContent() {
         YamlShardingStrategyConfiguration yamlConfig = new YamlShardingStrategyConfiguration();
         yamlConfig.setNone(new YamlNoneShardingStrategyConfiguration());
         return YamlEngine.marshal(yamlConfig);

@@ -51,11 +51,6 @@ class InventoryIntegerPositionExactCalculatorTest {
         createTableAndInitData(dataSource);
     }
     
-    @AfterAll
-    static void tearDown() {
-        dataSource.close();
-    }
-    
     private static void createTableAndInitData(final PipelineDataSource dataSource) throws SQLException {
         try (Connection connection = dataSource.getConnection()) {
             String sql = "CREATE TABLE t_order (user_id INT NOT NULL, order_id INT, status VARCHAR(12), PRIMARY KEY (user_id, order_id))";
@@ -80,6 +75,11 @@ class InventoryIntegerPositionExactCalculatorTest {
         preparedStatement.setInt(2, orderId);
         preparedStatement.setString(3, "OK");
         preparedStatement.executeUpdate();
+    }
+    
+    @AfterAll
+    static void tearDown() {
+        dataSource.close();
     }
     
     @Test

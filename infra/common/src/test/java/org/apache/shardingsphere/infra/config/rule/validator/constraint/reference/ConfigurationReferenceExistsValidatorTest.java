@@ -91,8 +91,7 @@ class ConfigurationReferenceExistsValidatorTest {
     void assertReferencesValidatedPerSourceObject() {
         Item first = new Item(new Reference("foo_algorithm"), new Reference("first_missing"));
         Item second = new Item(new Reference("second_missing"), null);
-        NestedConfiguration config = new NestedConfiguration(Collections.singleton(new Group(Arrays.asList(first, second))),
-                Collections.singletonMap("foo_algorithm", "configured"));
+        NestedConfiguration config = new NestedConfiguration(Collections.singleton(new Group(Arrays.asList(first, second))), Collections.singletonMap("foo_algorithm", "configured"));
         Set<ConstraintViolation<NestedConfiguration>> actual = VALIDATOR.validate(config);
         assertThat(actual.size(), is(1));
         assertThat(actual.iterator().next().getMessage(), is("references unconfigured algorithms"));
@@ -133,6 +132,9 @@ class ConfigurationReferenceExistsValidatorTest {
         assertThrows(ValidationException.class, () -> VALIDATOR.validate(new InvalidPoolConfiguration("not a map")));
     }
     
+    /**
+     * Direct configuration.
+     */
     @RequiredArgsConstructor
     @Getter
     @ConfigurationReferenceExists(referencePaths = "providerName", pool = "providers")
@@ -143,6 +145,9 @@ class ConfigurationReferenceExistsValidatorTest {
         private final Map<String, String> providers;
     }
     
+    /**
+     * Nested configuration.
+     */
     @RequiredArgsConstructor
     @Getter
     @ConfigurationReferenceExists(referencePaths = {"groups.items.primary.name", "groups.items.secondary.name"}, pool = "algorithms", allowEmpty = true)
@@ -153,6 +158,9 @@ class ConfigurationReferenceExistsValidatorTest {
         private final Map<String, String> algorithms;
     }
     
+    /**
+     * Group of items for configuration reference validation.
+     */
     @RequiredArgsConstructor
     @Getter
     public static final class Group {
@@ -160,6 +168,9 @@ class ConfigurationReferenceExistsValidatorTest {
         private final Collection<Item> items;
     }
     
+    /**
+     * Item with primary and secondary configuration references.
+     */
     @RequiredArgsConstructor
     @Getter
     public static final class Item {
@@ -168,11 +179,19 @@ class ConfigurationReferenceExistsValidatorTest {
         
         private final Reference secondary;
         
+        /**
+         * Get the secondary configuration reference.
+         *
+         * @return secondary configuration reference
+         */
         public Optional<Reference> getSecondary() {
             return Optional.ofNullable(secondary);
         }
     }
     
+    /**
+     * Named configuration reference.
+     */
     @RequiredArgsConstructor
     @Getter
     public static final class Reference {
@@ -180,6 +199,9 @@ class ConfigurationReferenceExistsValidatorTest {
         private final String name;
     }
     
+    /**
+     * Invalid reference configuration.
+     */
     @RequiredArgsConstructor
     @Getter
     @ConfigurationReferenceExists(referencePaths = "missing", pool = "providers")
@@ -188,6 +210,9 @@ class ConfigurationReferenceExistsValidatorTest {
         private final Map<String, String> providers;
     }
     
+    /**
+     * Invalid pool configuration.
+     */
     @RequiredArgsConstructor
     @Getter
     @ConfigurationReferenceExists(referencePaths = "pool", pool = "pool")

@@ -96,6 +96,19 @@ public final class NativeStorageContainer implements StorageContainer {
         INITIALIZED_DATABASES.add(initDatabaseCacheKey);
     }
     
+    private String getInitDatabaseCacheKey() {
+        return String.join(":", String.valueOf(scenario), databaseType.getType(), env.getHost(), String.valueOf(env.getPort(databaseType)), String.valueOf(getMajorVersion()));
+    }
+    
+    private DataSource createInitDataSource() {
+        String jdbcUrl = option.getConnectOption().getURL(env.getHost(), env.getPort(databaseType));
+        return StorageContainerUtils.generateDataSource(jdbcUrl, getInitUser(), env.getPassword(), 2);
+    }
+    
+    private String getInitUser() {
+        return env.getUser();
+    }
+    
     private Map<String, String> generateMountedResources() {
         return new MountSQLResourceGenerator(option.getType(), option.getCreateOption()).generate(getMajorVersion(), scenario);
     }
@@ -115,19 +128,6 @@ public final class NativeStorageContainer implements StorageContainer {
                 SQLScriptUtils.execute(dataSource, each);
             }
         }
-    }
-    
-    private DataSource createInitDataSource() {
-        String jdbcUrl = option.getConnectOption().getURL(env.getHost(), env.getPort(databaseType));
-        return StorageContainerUtils.generateDataSource(jdbcUrl, getInitUser(), env.getPassword(), 2);
-    }
-    
-    private String getInitUser() {
-        return env.getUser();
-    }
-    
-    private String getInitDatabaseCacheKey() {
-        return String.join(":", String.valueOf(scenario), databaseType.getType(), env.getHost(), String.valueOf(env.getPort(databaseType)), String.valueOf(getMajorVersion()));
     }
     
     private Map<String, DataSource> createDataSourceMap(final Type type) {

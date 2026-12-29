@@ -61,7 +61,7 @@ public final class BoundaryBasedRangeShardingAlgorithm extends AbstractRangeShar
     private Long parseLong(final String value) {
         try {
             return Long.parseLong(value);
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             return null;
         }
     }

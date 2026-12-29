@@ -180,9 +180,13 @@ public final class PipelineJobManager {
             return PipelineAPIFactory.getJobStatisticsAPI(contextKey).getAllJobsBriefInfo().stream().filter(this::isValidJob)
                     .map(this::createJobInfo).filter(Optional::isPresent).map(Optional::get)
                     .collect(Collectors.toList());
-        } catch (final UnsupportedOperationException ex) {
+        } catch (final UnsupportedOperationException ignored) {
             return Collections.emptyList();
         }
+    }
+    
+    private boolean isValidJob(final JobBriefInfo jobInfo) {
+        return !jobInfo.getJobName().startsWith("_") && jobType.getOption().isTransmissionJob() && jobType.getType().equals(PipelineJobIdUtils.parseJobType(jobInfo.getJobName()).getType());
     }
     
     @SuppressWarnings("unchecked")
@@ -196,10 +200,6 @@ public final class PipelineJobManager {
         }
     }
     
-    private boolean isValidJob(final JobBriefInfo jobInfo) {
-        return !jobInfo.getJobName().startsWith("_") && jobType.getOption().isTransmissionJob() && jobType.getType().equals(PipelineJobIdUtils.parseJobType(jobInfo.getJobName()).getType());
-    }
-    
     /**
      * Get pipeline job sharding info.
      *
@@ -210,7 +210,7 @@ public final class PipelineJobManager {
     public Collection<ShardingInfo> getJobShardingInfos(final PipelineContextKey contextKey, final String jobId) {
         try {
             return PipelineAPIFactory.getShardingStatisticsAPI(contextKey).getShardingInfo(jobId);
-        } catch (final UnsupportedOperationException ex) {
+        } catch (final UnsupportedOperationException ignored) {
             return Collections.emptyList();
         }
     }

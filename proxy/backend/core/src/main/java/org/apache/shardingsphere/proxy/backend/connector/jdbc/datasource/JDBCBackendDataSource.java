@@ -31,6 +31,7 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
@@ -69,9 +70,7 @@ public final class JDBCBackendDataSource implements BackendDataSource {
             try {
                 result.add(createConnection(databaseName, dataSourceName, dataSource, transactionOptionReplayCallback));
             } catch (final SQLException ex) {
-                for (Connection each : result) {
-                    each.close();
-                }
+                closeConnections(result);
                 throw new OverallConnectionNotEnoughException(connectionSize, result.size(), ex);
             }
         }
@@ -101,5 +100,11 @@ public final class JDBCBackendDataSource implements BackendDataSource {
     
     private boolean isInDistributedTransaction(final ShardingSphereDistributedTransactionManager distributedTransactionManager) {
         return null != distributedTransactionManager && distributedTransactionManager.isInTransaction();
+    }
+    
+    private void closeConnections(final Collection<Connection> connections) throws SQLException {
+        for (Connection each : connections) {
+            each.close();
+        }
     }
 }

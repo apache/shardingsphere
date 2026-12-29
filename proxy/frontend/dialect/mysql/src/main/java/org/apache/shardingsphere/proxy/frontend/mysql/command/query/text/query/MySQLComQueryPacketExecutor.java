@@ -91,10 +91,6 @@ public final class MySQLComQueryPacketExecutor implements QueryCommandExecutor {
         return ResponsePacketBuilder.buildQueryResponsePackets(queryResponseHeader, characterSet, ServerStatusFlagCalculator.calculateFor(connectionSession, true));
     }
     
-    private Collection<DatabasePacket> processUpdate(final UpdateResponseHeader updateResponseHeader) {
-        return ResponsePacketBuilder.buildUpdateResponsePackets(updateResponseHeader, ServerStatusFlagCalculator.calculateFor(connectionSession, true));
-    }
-    
     private Collection<DatabasePacket> processMultiStatementsUpdate(final MultiStatementsUpdateResponseHeader responseHeader) {
         Collection<DatabasePacket> result = new LinkedList<>();
         int index = 0;
@@ -103,6 +99,10 @@ public final class MySQLComQueryPacketExecutor implements QueryCommandExecutor {
             result.addAll(ResponsePacketBuilder.buildUpdateResponsePackets(each, ServerStatusFlagCalculator.calculateFor(connectionSession, lastPacket)));
         }
         return result;
+    }
+    
+    private Collection<DatabasePacket> processUpdate(final UpdateResponseHeader updateResponseHeader) {
+        return ResponsePacketBuilder.buildUpdateResponsePackets(updateResponseHeader, ServerStatusFlagCalculator.calculateFor(connectionSession, true));
     }
     
     @Override

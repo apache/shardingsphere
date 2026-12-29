@@ -22,6 +22,9 @@ import lombok.Setter;
 import org.apache.shardingsphere.infra.fixture.FixtureRuleConfiguration;
 import org.apache.shardingsphere.infra.yaml.config.pojo.rule.YamlRuleConfiguration;
 
+/**
+ * YAML rule configuration fixture.
+ */
 @Getter
 @Setter
 public final class YamlRuleConfigurationFixture implements YamlRuleConfiguration {

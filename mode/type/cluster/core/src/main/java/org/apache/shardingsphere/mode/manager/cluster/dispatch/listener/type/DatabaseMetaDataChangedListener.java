@@ -86,13 +86,11 @@ public final class DatabaseMetaDataChangedListener implements DataChangedEventLi
     
     private boolean isSubscribed(final DatabaseChangedHandler handler, final String databaseName, final DataChangedEvent event) {
         if (handler instanceof DatabaseLeafValueChangedHandler) {
-            if (DataChangedEvent.Type.ADDED == event.getType() || DataChangedEvent.Type.UPDATED == event.getType()) {
-                return new VersionNodePath(handler.getSubscribedNodePath(databaseName)).isActiveVersionPath(event.getKey());
-            } else {
-                return NodePathSearcher.isMatchedPath(event.getKey(), new NodePathSearchCriteria(handler.getSubscribedNodePath(databaseName), false, 1))
-                        && !new VersionNodePath(handler.getSubscribedNodePath(databaseName)).isActiveVersionPath(event.getKey())
-                        && !new VersionNodePath(handler.getSubscribedNodePath(databaseName)).isVersionsPath(event.getKey());
-            }
+            return DataChangedEvent.Type.ADDED == event.getType() || DataChangedEvent.Type.UPDATED == event.getType()
+                    ? new VersionNodePath(handler.getSubscribedNodePath(databaseName)).isActiveVersionPath(event.getKey())
+                    : NodePathSearcher.isMatchedPath(event.getKey(), new NodePathSearchCriteria(handler.getSubscribedNodePath(databaseName), false, 1))
+                            && !new VersionNodePath(handler.getSubscribedNodePath(databaseName)).isActiveVersionPath(event.getKey())
+                            && !new VersionNodePath(handler.getSubscribedNodePath(databaseName)).isVersionsPath(event.getKey());
         }
         if (handler instanceof DatabaseNodeValueChangedHandler) {
             return NodePathSearcher.isMatchedPath(event.getKey(), new NodePathSearchCriteria(handler.getSubscribedNodePath(databaseName), false, 1));

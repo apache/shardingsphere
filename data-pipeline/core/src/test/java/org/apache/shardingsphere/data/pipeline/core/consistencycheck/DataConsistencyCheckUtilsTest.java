@@ -55,6 +55,37 @@ class DataConsistencyCheckUtilsTest {
         assertTrue(DataConsistencyCheckUtils.isBigDecimalEquals(one, another));
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("matchedNonFiniteNumberCases")
+    void assertIsMatchedWithNonFiniteNumbers(final String scenario, final Number thisValue, final Number thatValue) {
+        assertTrue(DataConsistencyCheckUtils.isMatched(new EqualsBuilder(), thisValue, thatValue));
+    }
+    
+    private static Stream<Arguments> matchedNonFiniteNumberCases() {
+        return Stream.of(
+                Arguments.of("float NaN", Float.NaN, Float.NaN),
+                Arguments.of("double NaN", Double.NaN, Double.NaN),
+                Arguments.of("float positive infinity", Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
+                Arguments.of("double positive infinity", Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY),
+                Arguments.of("float negative infinity", Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY),
+                Arguments.of("double negative infinity", Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("notMatchedNonFiniteNumberCases")
+    void assertIsNotMatchedWithNonFiniteNumbers(final String scenario, final Number thisValue, final Number thatValue) {
+        assertFalse(DataConsistencyCheckUtils.isMatched(new EqualsBuilder(), thisValue, thatValue));
+    }
+    
+    private static Stream<Arguments> notMatchedNonFiniteNumberCases() {
+        return Stream.of(
+                Arguments.of("NaN and finite value", Double.NaN, 1D),
+                Arguments.of("finite value and NaN", 1F, Float.NaN),
+                Arguments.of("positive and negative infinity", Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY),
+                Arguments.of("infinity and integer", Float.POSITIVE_INFINITY, 1),
+                Arguments.of("infinity and decimal beyond double range", Double.POSITIVE_INFINITY, new BigDecimal("1E400")));
+    }
+    
     @Test
     void assertTimestampEquals() {
         EqualsBuilder equalsBuilder = new EqualsBuilder();
@@ -72,7 +103,8 @@ class DataConsistencyCheckUtilsTest {
     private static Stream<Arguments> matchedPreEpochTimestampCases() {
         return Stream.of(
                 Arguments.of("same second before epoch", -1000L, -999L),
-                Arguments.of("sub second tolerance before epoch", -1999L, -1001L));
+                Arguments.of("sub second tolerance before epoch", -1999L, -1001L),
+                Arguments.of("last millisecond of the same second", -2000L, -1001L));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -84,7 +116,8 @@ class DataConsistencyCheckUtilsTest {
     private static Stream<Arguments> notMatchedPreEpochTimestampCases() {
         return Stream.of(
                 Arguments.of("different seconds before epoch", -1500L, -1000L),
-                Arguments.of("different seconds across epoch", -500L, 400L));
+                Arguments.of("different seconds across epoch", -500L, 400L),
+                Arguments.of("adjacent milliseconds across a second boundary", -1001L, -1000L));
     }
     
     @Test

@@ -104,8 +104,7 @@ public final class OrderByItemAssert {
         }
     }
     
-    private static void assertColumnOrderByItem(final SQLCaseAssertContext assertContext,
-                                                final ColumnOrderByItemSegment actual, final ExpectedColumnOrderByItem expected, final String type) {
+    private static void assertColumnOrderByItem(final SQLCaseAssertContext assertContext, final ColumnOrderByItemSegment actual, final ExpectedColumnOrderByItem expected, final String type) {
         IdentifierValueAssert.assertIs(assertContext, actual.getColumn().getIdentifier(), expected, String.format("%s item", type));
         ColumnBoundAssert.assertIs(assertContext, actual.getColumn().getColumnBoundInfo(), expected.getColumnBound());
         if (null == expected.getOwner()) {
@@ -117,8 +116,7 @@ public final class OrderByItemAssert {
         SQLSegmentAssert.assertIs(assertContext, actual, expected);
     }
     
-    private static void assertIndexOrderByItem(final SQLCaseAssertContext assertContext,
-                                               final IndexOrderByItemSegment actual, final ExpectedIndexOrderByItem expected, final String type) {
+    private static void assertIndexOrderByItem(final SQLCaseAssertContext assertContext, final IndexOrderByItemSegment actual, final ExpectedIndexOrderByItem expected, final String type) {
         assertThat(assertContext.getText(String.format("%s item index assertion error: ", type)), actual.getColumnIndex(), is(expected.getIndex()));
         if (null != expected.getColumnBound()) {
             assertTrue(actual.getBoundColumn().isPresent(), assertContext.getText("Actual bound column should exist."));

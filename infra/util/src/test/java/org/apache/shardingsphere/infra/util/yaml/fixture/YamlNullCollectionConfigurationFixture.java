@@ -26,6 +26,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * YAML null collection configuration fixture.
+ */
 @Getter
 @Setter
 public final class YamlNullCollectionConfigurationFixture implements YamlConfiguration {

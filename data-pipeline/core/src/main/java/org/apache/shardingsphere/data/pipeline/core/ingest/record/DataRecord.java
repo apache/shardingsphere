@@ -133,9 +133,12 @@ public final class DataRecord extends Record {
         return new Key(tableName, oldUniqueKeyValues);
     }
     
+    /**
+     * Data record key consisting of the table name and unique key values.
+     */
     @RequiredArgsConstructor
     @EqualsAndHashCode
-    public static class Key {
+    public static final class Key {
         
         private final String tableName;
         

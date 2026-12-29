@@ -198,14 +198,14 @@ class ReadwriteSplittingRuleWorkflowValidationServiceTest {
         return createRuleRow("read_ds_0", "", Map.of());
     }
     
-    private Map<String, Object> createRuleRow(final String readStorageUnits, final String loadBalancerType, final Map<String, String> loadBalancerProperties) {
+    private Map<String, Object> createRuleRow(final String readStorageUnits, final String loadBalancerType, final Map<String, String> loadBalancerProps) {
         return Map.of(
                 "name", "readwrite_ds",
                 "write_storage_unit_name", "write_ds",
                 "read_storage_unit_names", readStorageUnits,
                 "transactional_read_query_strategy", "DYNAMIC",
                 "load_balancer_type", loadBalancerType,
-                "load_balancer_props", loadBalancerProperties);
+                "load_balancer_props", loadBalancerProps);
     }
     
     private ExecutableWorkflowArtifact createRuleDistSQLArtifact() {

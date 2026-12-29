@@ -105,8 +105,7 @@ public final class YamlDatabaseConfigurationImportExecutor {
         importDataSources(propsMap, storageUnits, toBeAddedStorageNode);
     }
     
-    private void importDataSources(final Map<String, DataSourcePoolProperties> propsMap, final Map<String, StorageUnit> storageUnits,
-                                   final Map<String, StorageNode> toBeAddedStorageNode) {
+    private void importDataSources(final Map<String, DataSourcePoolProperties> propsMap, final Map<String, StorageUnit> storageUnits, final Map<String, StorageNode> toBeAddedStorageNode) {
         for (Entry<String, DataSourcePoolProperties> entry : propsMap.entrySet()) {
             DataSource dataSource = DataSourcePoolCreator.create(entry.getValue());
             storageUnits.put(entry.getKey(), new StorageUnit(toBeAddedStorageNode.get(entry.getKey()), entry.getValue(), dataSource));

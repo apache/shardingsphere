@@ -17,43 +17,43 @@
 
 grammar HiveStatement;
 
-import Comments, DMLStatement, DDLStatement, DALStatement, TCLStatement;
+import Comments, HiveDMLStatement, HiveDDLStatement, HiveDALStatement, HiveTCLStatement;
 
 // TODO correct hive SQL parsing according to official documentation
 execute
     : (select
-    | insert
-    | update
-    | delete
-    | merge
-    | loadStatement
-    | createDatabase
-    | dropDatabase
-    | alterDatabase
-    | use
-    | createTable
-    | dropTable
-    | truncateTable
-    | msckStatement
-    | alterTable
-    | createView
-    | dropView
-    | alterView
-    | createMaterializedView
-    | dropMaterializedView
-    | alterMaterializedView
-    | createIndex
-    | dropIndex
-    | alterIndex
-    | createMacro
-    | dropMacro
-    | createFunction
-    | dropFunction
-    | reloadFunction
-    | show
-    | optimizeTable
-    | describe
-    | abort
-    ) (SEMI_ EOF? | EOF)
+      | insert
+      | update
+      | delete
+      | merge
+      | loadStatement
+      | createDatabase
+      | dropDatabase
+      | alterDatabase
+      | use
+      | createTable
+      | dropTable
+      | truncateTable
+      | msckStatement
+      | alterTable
+      | createView
+      | dropView
+      | alterView
+      | createMaterializedView
+      | dropMaterializedView
+      | alterMaterializedView
+      | createIndex
+      | dropIndex
+      | alterIndex
+      | createMacro
+      | dropMacro
+      | createFunction
+      | dropFunction
+      | reloadFunction
+      | show
+      | optimizeTable
+      | describe
+      | abort
+      ) (SEMI_ EOF? | EOF)
     | EOF
     ;

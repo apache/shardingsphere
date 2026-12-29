@@ -60,8 +60,7 @@ final class MCPStatementAnalyzer {
     
     private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
     
-    private final Collection<MCPRuleDistSQLStatementClassifier> ruleDistSQLStatementClassifiers =
-            ShardingSphereServiceLoader.getServiceInstances(MCPRuleDistSQLStatementClassifier.class);
+    private final Collection<MCPRuleDistSQLStatementClassifier> ruleDistSQLStatementClassifiers = ShardingSphereServiceLoader.getServiceInstances(MCPRuleDistSQLStatementClassifier.class);
     
     private final Map<String, SQLParserEngine> parserEngines = new ConcurrentHashMap<>();
     
@@ -91,10 +90,35 @@ final class MCPStatementAnalyzer {
         return new ClassificationResult(statementClass, statementType, actualSql, "", new SQLStatementObjectExtractor().extract(sqlStatement), ruleDistSQL);
     }
     
+    private boolean isSavepointStatement(final String upperSql) {
+        return "SAVEPOINT".equals(upperSql) || upperSql.startsWith("SAVEPOINT ")
+                || "ROLLBACK TO".equals(upperSql) || upperSql.startsWith("ROLLBACK TO ")
+                || "RELEASE SAVEPOINT".equals(upperSql) || upperSql.startsWith("RELEASE SAVEPOINT ");
+    }
+    
     private ClassificationResult analyzeSavepointStatement(final String actualSql, final String leadingSql, final String upperLeadingSql) {
         String savepointName = extractSavepointName(leadingSql);
-        ShardingSpherePreconditions.checkState(!savepointName.isEmpty(), () -> new MCPInvalidRequestException("Savepoint name is required."));
+        ShardingSpherePreconditions.checkNotEmpty(savepointName, () -> new MCPInvalidRequestException("Savepoint name is required."));
         return createTCLResult(SupportedMCPStatement.SAVEPOINT, extractTransactionStatementType(upperLeadingSql), actualSql, savepointName);
+    }
+    
+    private String extractSavepointName(final String sql) {
+        String[] tokens = WHITESPACE_PATTERN.split(sql);
+        if ("SAVEPOINT".equalsIgnoreCase(tokens[0]) && 2 == tokens.length) {
+            return tokens[1];
+        }
+        if ("RELEASE".equalsIgnoreCase(tokens[0]) && 3 == tokens.length && "SAVEPOINT".equalsIgnoreCase(tokens[1])) {
+            return tokens[2];
+        }
+        if ("ROLLBACK".equalsIgnoreCase(tokens[0]) && tokens.length >= 3 && "TO".equalsIgnoreCase(tokens[1])) {
+            if (3 == tokens.length && !"SAVEPOINT".equalsIgnoreCase(tokens[2])) {
+                return tokens[2];
+            }
+            if (4 == tokens.length && "SAVEPOINT".equalsIgnoreCase(tokens[2])) {
+                return tokens[3];
+            }
+        }
+        return "";
     }
     
     private ClassificationResult createTCLResult(final SupportedMCPStatement statementClass, final String statementType, final String sql, final String savepointName) {
@@ -173,12 +197,6 @@ final class MCPStatementAnalyzer {
         return false;
     }
     
-    private boolean isSavepointStatement(final String upperSql) {
-        return "SAVEPOINT".equals(upperSql) || upperSql.startsWith("SAVEPOINT ")
-                || "ROLLBACK TO".equals(upperSql) || upperSql.startsWith("ROLLBACK TO ")
-                || "RELEASE SAVEPOINT".equals(upperSql) || upperSql.startsWith("RELEASE SAVEPOINT ");
-    }
-    
     private boolean isTransactionControlStatement(final String upperSql) {
         return "BEGIN".equals(upperSql) || "START TRANSACTION".equals(upperSql) || "COMMIT".equals(upperSql) || "ROLLBACK".equals(upperSql);
     }
@@ -194,24 +212,5 @@ final class MCPStatementAnalyzer {
             return "RELEASE SAVEPOINT";
         }
         return WHITESPACE_PATTERN.split(upperSql)[0];
-    }
-    
-    private String extractSavepointName(final String sql) {
-        String[] tokens = WHITESPACE_PATTERN.split(sql);
-        if ("SAVEPOINT".equalsIgnoreCase(tokens[0]) && 2 == tokens.length) {
-            return tokens[1];
-        }
-        if ("RELEASE".equalsIgnoreCase(tokens[0]) && 3 == tokens.length && "SAVEPOINT".equalsIgnoreCase(tokens[1])) {
-            return tokens[2];
-        }
-        if ("ROLLBACK".equalsIgnoreCase(tokens[0]) && tokens.length >= 3 && "TO".equalsIgnoreCase(tokens[1])) {
-            if (3 == tokens.length && !"SAVEPOINT".equalsIgnoreCase(tokens[2])) {
-                return tokens[2];
-            }
-            if (4 == tokens.length && "SAVEPOINT".equalsIgnoreCase(tokens[2])) {
-                return tokens[3];
-            }
-        }
-        return "";
     }
 }

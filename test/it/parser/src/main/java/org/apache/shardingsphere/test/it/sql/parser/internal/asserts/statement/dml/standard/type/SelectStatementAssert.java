@@ -92,39 +92,11 @@ public final class SelectStatementAssert {
         assertRewriteTableNames(assertContext, actual, expected);
     }
     
-    private static void assertWindowClause(final SQLCaseAssertContext assertContext, final SelectStatement actual, final SelectStatementTestCase expected) {
-        Optional<WindowSegment> windowSegment = actual.getWindow();
-        if (null == expected.getWindowClause()) {
-            assertFalse(windowSegment.isPresent(), assertContext.getText("Actual window segment should not exist."));
-        } else {
-            assertTrue(windowSegment.isPresent(), assertContext.getText("Actual window segment should exist."));
-            WindowClauseAssert.assertIs(assertContext, windowSegment.get(), expected.getWindowClause());
-        }
-    }
-    
-    private static void assertHavingClause(final SQLCaseAssertContext assertContext, final SelectStatement actual, final SelectStatementTestCase expected) {
-        if (null == expected.getHavingClause()) {
-            assertFalse(actual.getHaving().isPresent(), assertContext.getText("Actual having segment should not exist."));
-        } else {
-            assertTrue(actual.getHaving().isPresent(), assertContext.getText("Actual having segment should exist."));
-            HavingClauseAssert.assertIs(assertContext, actual.getHaving().get(), expected.getHavingClause());
-        }
-    }
-    
     private static void assertProjection(final SQLCaseAssertContext assertContext, final SelectStatement actual, final SelectStatementTestCase expected) {
         if (null == actual.getProjections() && 0 == expected.getProjections().getSize()) {
             return;
         }
         ProjectionAssert.assertIs(assertContext, actual.getProjections(), expected.getProjections());
-    }
-    
-    private static void assertTable(final SQLCaseAssertContext assertContext, final SelectStatement actual, final SelectStatementTestCase expected) {
-        if (null == expected.getFrom()) {
-            assertFalse(actual.getFrom().isPresent(), assertContext.getText("Actual simple-table should not exist."));
-        } else {
-            assertTrue(actual.getFrom().isPresent(), assertContext.getText("Actual from segment should exist."));
-            TableAssert.assertIs(assertContext, actual.getFrom().get(), expected.getFrom());
-        }
     }
     
     private static void assertWhereClause(final SQLCaseAssertContext assertContext, final SelectStatement actual, final SelectStatementTestCase expected) {
@@ -160,6 +132,25 @@ public final class SelectStatementAssert {
         }
     }
     
+    private static void assertHavingClause(final SQLCaseAssertContext assertContext, final SelectStatement actual, final SelectStatementTestCase expected) {
+        if (null == expected.getHavingClause()) {
+            assertFalse(actual.getHaving().isPresent(), assertContext.getText("Actual having segment should not exist."));
+        } else {
+            assertTrue(actual.getHaving().isPresent(), assertContext.getText("Actual having segment should exist."));
+            HavingClauseAssert.assertIs(assertContext, actual.getHaving().get(), expected.getHavingClause());
+        }
+    }
+    
+    private static void assertWindowClause(final SQLCaseAssertContext assertContext, final SelectStatement actual, final SelectStatementTestCase expected) {
+        Optional<WindowSegment> windowSegment = actual.getWindow();
+        if (null == expected.getWindowClause()) {
+            assertFalse(windowSegment.isPresent(), assertContext.getText("Actual window segment should not exist."));
+        } else {
+            assertTrue(windowSegment.isPresent(), assertContext.getText("Actual window segment should exist."));
+            WindowClauseAssert.assertIs(assertContext, windowSegment.get(), expected.getWindowClause());
+        }
+    }
+    
     private static void assertOrderByClause(final SQLCaseAssertContext assertContext, final SelectStatement actual, final SelectStatementTestCase expected) {
         if (null == expected.getOrderByClause()) {
             assertFalse(actual.getOrderBy().isPresent(), assertContext.getText("Actual order by segment should not exist."));
@@ -179,6 +170,15 @@ public final class SelectStatementAssert {
             LimitClauseAssert.assertOffset(assertContext, limitSegment.get().getOffset().orElse(null), expected.getLimitClause().getOffset());
             LimitClauseAssert.assertRowCount(assertContext, limitSegment.get().getRowCount().orElse(null), expected.getLimitClause().getRowCount());
             SQLSegmentAssert.assertIs(assertContext, limitSegment.get(), expected.getLimitClause());
+        }
+    }
+    
+    private static void assertTable(final SQLCaseAssertContext assertContext, final SelectStatement actual, final SelectStatementTestCase expected) {
+        if (null == expected.getFrom()) {
+            assertFalse(actual.getFrom().isPresent(), assertContext.getText("Actual simple-table should not exist."));
+        } else {
+            assertTrue(actual.getFrom().isPresent(), assertContext.getText("Actual from segment should exist."));
+            TableAssert.assertIs(assertContext, actual.getFrom().get(), expected.getFrom());
         }
     }
     

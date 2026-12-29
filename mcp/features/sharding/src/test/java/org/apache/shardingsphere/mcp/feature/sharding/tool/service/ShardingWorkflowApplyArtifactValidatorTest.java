@@ -36,6 +36,7 @@ import java.util.Map;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mockStatic;
 
 class ShardingWorkflowApplyArtifactValidatorTest {
@@ -49,8 +50,7 @@ class ShardingWorkflowApplyArtifactValidatorTest {
         try (MockedStatic<TypedSPILoader> mockedStatic = mockStatic(TypedSPILoader.class)) {
             mockedStatic.when(() -> TypedSPILoader.checkService(ShardingAlgorithm.class, "INLINE",
                     WorkflowAlgorithmUtils.createProperties(request.getPrimaryAlgorithmProperties()))).thenThrow(new IllegalArgumentException("unavailable"));
-            List<Map<String, Object>> actual = new ShardingWorkflowApplyArtifactValidator().validate(snapshot,
-                    List.of(createArtifact("CREATE SHARDING TABLE RULE `t_order`(...)")));
+            List<Map<String, Object>> actual = new ShardingWorkflowApplyArtifactValidator().validate(snapshot, List.of(createArtifact("CREATE SHARDING TABLE RULE `t_order`(...)")));
             assertThat(actual.size(), is(1));
             assertThat(actual.getFirst().get("message"), is("Generated sharding DistSQL references sharding algorithm `INLINE`, "
                     + "but it cannot be loaded or initialized by ShardingAlgorithm SPI."));
@@ -82,8 +82,7 @@ class ShardingWorkflowApplyArtifactValidatorTest {
         try (MockedStatic<TypedSPILoader> mockedStatic = mockStatic(TypedSPILoader.class)) {
             mockedStatic.when(() -> TypedSPILoader.checkService(ShardingAuditAlgorithm.class, "DML_SHARDING_CONDITIONS",
                     WorkflowAlgorithmUtils.createProperties(Map.of()))).thenThrow(new IllegalArgumentException("unavailable"));
-            List<Map<String, Object>> actual = new ShardingWorkflowApplyArtifactValidator().validate(
-                    snapshot, List.of(createArtifact("CREATE SHARDING TABLE RULE `t_order`(...)")));
+            List<Map<String, Object>> actual = new ShardingWorkflowApplyArtifactValidator().validate(snapshot, List.of(createArtifact("CREATE SHARDING TABLE RULE `t_order`(...)")));
             assertThat(actual.size(), is(1));
             assertThat(actual.getFirst().get("message"), is("Generated sharding DistSQL references auditor algorithm `DML_SHARDING_CONDITIONS`, "
                     + "but it cannot be loaded or initialized by ShardingAuditAlgorithm SPI."));
@@ -97,8 +96,7 @@ class ShardingWorkflowApplyArtifactValidatorTest {
         try (MockedStatic<TypedSPILoader> mockedStatic = mockStatic(TypedSPILoader.class)) {
             mockedStatic.when(() -> TypedSPILoader.checkService(ShardingAlgorithm.class, "INLINE",
                     WorkflowAlgorithmUtils.createProperties(request.getPrimaryAlgorithmProperties()))).thenThrow(new IllegalArgumentException("unavailable"));
-            List<Map<String, Object>> actual = new ShardingWorkflowApplyArtifactValidator().validate(
-                    snapshot, List.of(createArtifact("CREATE DEFAULT SHARDING TABLE STRATEGY(TYPE='standard')")));
+            List<Map<String, Object>> actual = new ShardingWorkflowApplyArtifactValidator().validate(snapshot, List.of(createArtifact("CREATE DEFAULT SHARDING TABLE STRATEGY(TYPE='standard')")));
             assertThat(actual.size(), is(1));
             assertThat(actual.getFirst().get("code"), is(WorkflowIssueCode.SQL_EXECUTABILITY_FAILED));
         }
@@ -121,15 +119,13 @@ class ShardingWorkflowApplyArtifactValidatorTest {
     
     @Test
     void assertValidateWithoutShardingRequest() {
-        assertThat(new ShardingWorkflowApplyArtifactValidator().validate(
-                new WorkflowContextSnapshot(), List.of(createArtifact("CREATE SHARDING TABLE RULE `t_order`(...)"))).size(), is(0));
+        assertTrue(new ShardingWorkflowApplyArtifactValidator().validate(new WorkflowContextSnapshot(), List.of(createArtifact("CREATE SHARDING TABLE RULE `t_order`(...)"))).isEmpty());
     }
     
     @Test
     void assertValidateIgnoresDropArtifact() {
         WorkflowContextSnapshot snapshot = createSnapshot(ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, createTableRuleRequest());
-        assertThat(new ShardingWorkflowApplyArtifactValidator().validate(
-                snapshot, List.of(createArtifact("DROP SHARDING TABLE RULE `t_order`"))).size(), is(0));
+        assertTrue(new ShardingWorkflowApplyArtifactValidator().validate(snapshot, List.of(createArtifact("DROP SHARDING TABLE RULE `t_order`"))).isEmpty());
     }
     
     @Test
@@ -141,8 +137,7 @@ class ShardingWorkflowApplyArtifactValidatorTest {
         request.getAuditorNames().add("DML_SHARDING_CONDITIONS");
         WorkflowContextSnapshot snapshot = createSnapshot(ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request);
         try (MockedStatic<TypedSPILoader> ignored = mockStatic(TypedSPILoader.class)) {
-            assertThat(new ShardingWorkflowApplyArtifactValidator().validate(
-                    snapshot, List.of(createArtifact("CREATE SHARDING TABLE RULE `t_order`(...)"))).size(), is(0));
+            assertTrue(new ShardingWorkflowApplyArtifactValidator().validate(snapshot, List.of(createArtifact("CREATE SHARDING TABLE RULE `t_order`(...)"))).isEmpty());
         }
     }
     
@@ -153,16 +148,14 @@ class ShardingWorkflowApplyArtifactValidatorTest {
         request.setKeyGeneratorName("snowflake_generator");
         WorkflowContextSnapshot snapshot = createSnapshot(ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request);
         try (MockedStatic<TypedSPILoader> ignored = mockStatic(TypedSPILoader.class)) {
-            assertThat(new ShardingWorkflowApplyArtifactValidator().validate(
-                    snapshot, List.of(createArtifact("CREATE SHARDING TABLE RULE `t_order`(...)"))).size(), is(0));
+            assertTrue(new ShardingWorkflowApplyArtifactValidator().validate(snapshot, List.of(createArtifact("CREATE SHARDING TABLE RULE `t_order`(...)"))).isEmpty());
         }
     }
     
     @Test
     void assertValidateTableReferenceRule() {
         WorkflowContextSnapshot snapshot = createSnapshot(ShardingFeatureDefinition.TABLE_REFERENCE_WORKFLOW_KIND, new ShardingWorkflowRequest());
-        assertThat(new ShardingWorkflowApplyArtifactValidator().validate(
-                snapshot, List.of(createArtifact("CREATE SHARDING TABLE REFERENCE RULE `ref_rule`(...)"))).size(), is(0));
+        assertTrue(new ShardingWorkflowApplyArtifactValidator().validate(snapshot, List.of(createArtifact("CREATE SHARDING TABLE REFERENCE RULE `ref_rule`(...)"))).isEmpty());
     }
     
     @Test
@@ -170,15 +163,13 @@ class ShardingWorkflowApplyArtifactValidatorTest {
         ShardingWorkflowRequest request = new ShardingWorkflowRequest();
         request.getAuditorNames().add("");
         WorkflowContextSnapshot snapshot = createSnapshot(ShardingFeatureDefinition.TABLE_RULE_WORKFLOW_KIND, request);
-        assertThat(new ShardingWorkflowApplyArtifactValidator().validate(
-                snapshot, List.of(createArtifact("CREATE SHARDING TABLE RULE `t_order`(...)"))).size(), is(0));
+        assertTrue(new ShardingWorkflowApplyArtifactValidator().validate(snapshot, List.of(createArtifact("CREATE SHARDING TABLE RULE `t_order`(...)"))).isEmpty());
     }
     
     @Test
     void assertValidateEmptyKeyGeneratorType() {
         WorkflowContextSnapshot snapshot = createSnapshot(ShardingFeatureDefinition.KEY_GENERATOR_WORKFLOW_KIND, new ShardingWorkflowRequest());
-        assertThat(new ShardingWorkflowApplyArtifactValidator().validate(
-                snapshot, List.of(createArtifact("CREATE SHARDING KEY GENERATOR `generator`(TYPE(NAME=''))"))).size(), is(0));
+        assertTrue(new ShardingWorkflowApplyArtifactValidator().validate(snapshot, List.of(createArtifact("CREATE SHARDING KEY GENERATOR `generator`(TYPE(NAME=''))"))).isEmpty());
     }
     
     private WorkflowContextSnapshot createSnapshot(final WorkflowKind workflowKind, final ShardingWorkflowRequest request) {

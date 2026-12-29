@@ -309,7 +309,7 @@ class SingleRuleTest {
             Future<?> reader = executorService.submit(() -> {
                 do {
                     assertSingleRuleSnapshot(database.getRuleMetaData(), "teacher");
-                } while (0L < writing.getCount());
+                } while (writing.getCount() > 0L);
             });
             writer.get();
             reader.get();

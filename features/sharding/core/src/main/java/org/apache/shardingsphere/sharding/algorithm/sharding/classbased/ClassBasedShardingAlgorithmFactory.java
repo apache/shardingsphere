@@ -53,12 +53,6 @@ public final class ClassBasedShardingAlgorithmFactory {
         return result;
     }
     
-    private static Properties convertToStringTypedProperties(final Properties props) {
-        Properties result = new Properties();
-        props.forEach((key, value) -> result.setProperty(key.toString(), null == value ? null : value.toString()));
-        return result;
-    }
-    
     private static Class<?> loadClass(final String className) throws ClassNotFoundException {
         ClassLoader[] classLoaders = new ClassLoader[]{
                 Thread.currentThread().getContextClassLoader(),
@@ -69,11 +63,16 @@ public final class ClassBasedShardingAlgorithmFactory {
             if (null != each) {
                 try {
                     return Class.forName(className, true, each);
-                } catch (final ClassNotFoundException ex) {
-                    // Try next classloader
+                } catch (final ClassNotFoundException ignored) {
                 }
             }
         }
         throw new ClassNotFoundException("Could not load class: " + className);
+    }
+    
+    private static Properties convertToStringTypedProperties(final Properties props) {
+        Properties result = new Properties();
+        props.forEach((key, value) -> result.setProperty(key.toString(), null == value ? null : value.toString()));
+        return result;
     }
 }

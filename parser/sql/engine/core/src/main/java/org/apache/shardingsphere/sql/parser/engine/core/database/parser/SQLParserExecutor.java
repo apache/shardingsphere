@@ -59,15 +59,15 @@ public final class SQLParserExecutor {
         try {
             ((Parser) sqlParser).getInterpreter().setPredictionMode(PredictionMode.SLL);
             return (ParseASTNode) sqlParser.parse();
-        } catch (final ParseCancellationException ex) {
+        } catch (final ParseCancellationException ignored) {
             ((Parser) sqlParser).reset();
             ((Parser) sqlParser).getInterpreter().setPredictionMode(PredictionMode.LL);
             ((Parser) sqlParser).removeErrorListeners();
             ((Parser) sqlParser).addErrorListener(SQLParserErrorListener.getInstance());
             try {
                 return (ParseASTNode) sqlParser.parse();
-            } catch (final ParseCancellationException exception) {
-                throw new SQLParsingException(sql + ", " + exception.getMessage());
+            } catch (final ParseCancellationException ex) {
+                throw new SQLParsingException(sql + ", " + ex.getMessage());
             }
         }
     }

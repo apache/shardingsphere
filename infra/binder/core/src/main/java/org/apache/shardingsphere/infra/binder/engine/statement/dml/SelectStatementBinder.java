@@ -119,49 +119,6 @@ public final class SelectStatementBinder implements SQLStatementBinder<SelectSta
         return result;
     }
     
-    private Collection<InsertValuesSegment> bindValues(final Collection<InsertValuesSegment> values, final ProjectionsSegment boundProjections, final SQLStatementBinderContext binderContext,
-                                                       final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
-        if (values.isEmpty()) {
-            return Collections.emptyList();
-        }
-        Collection<InsertValuesSegment> result = new ArrayList<>(values.size());
-        Iterator<InsertValuesSegment> iterator = values.iterator();
-        InsertValuesSegment first = iterator.next();
-        List<ExpressionSegment> firstRow = new ArrayList<>(boundProjections.getProjections().size());
-        Iterator<ExpressionSegment> firstRowValues = first.getValues().iterator();
-        for (ProjectionSegment each : boundProjections.getProjections()) {
-            ExpressionSegment value = firstRowValues.next();
-            firstRow.add(each instanceof ExpressionProjectionSegment ? ((ExpressionProjectionSegment) each).getExpr() : value);
-        }
-        result.add(new InsertValuesSegment(first.getStartIndex(), first.getStopIndex(), firstRow));
-        while (iterator.hasNext()) {
-            InsertValuesSegment row = iterator.next();
-            result.add(new InsertValuesSegment(row.getStartIndex(), row.getStopIndex(), bindValueExpressions(row.getValues(), binderContext, tableBinderContexts)));
-        }
-        return result;
-    }
-    
-    private List<ExpressionSegment> bindValueExpressions(final Collection<ExpressionSegment> expressions, final SQLStatementBinderContext binderContext,
-                                                         final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
-        List<ExpressionSegment> result = new ArrayList<>(expressions.size());
-        for (ExpressionSegment each : expressions) {
-            if (each instanceof CommonExpressionSegment && ((CommonExpressionSegment) each).isRowExpansion()) {
-                result.add(bindValuesRowExpansion((CommonExpressionSegment) each, binderContext, tableBinderContexts));
-            } else {
-                result.add(ExpressionSegmentBinder.bind(each, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts));
-            }
-        }
-        return result;
-    }
-    
-    private ExpressionSegment bindValuesRowExpansion(final CommonExpressionSegment expression, final SQLStatementBinderContext binderContext,
-                                                     final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
-        ProjectionsSegment projections = new ProjectionsSegment(expression.getStartIndex(), expression.getStopIndex());
-        projections.getProjections().add(new ExpressionProjectionSegment(expression.getStartIndex(), expression.getStopIndex(), expression.getText(), expression));
-        ProjectionSegment bound = ProjectionsSegmentBinder.bind(projections, binderContext, null, tableBinderContexts, outerTableBinderContexts).getProjections().iterator().next();
-        return bound instanceof ExpressionProjectionSegment ? ((ExpressionProjectionSegment) bound).getExpr() : expression;
-    }
-    
     private ModelSegment bindModelSegment(final ModelSegment segment, final SQLStatementBinderContext binderContext,
                                           final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
         ModelSegment result = new ModelSegment(segment.getStartIndex(), segment.getStopIndex());
@@ -207,22 +164,11 @@ public final class SelectStatementBinder implements SQLStatementBinder<SelectSta
         return result;
     }
     
-    private void appendModelAliasColumnNames(final Collection<ModelColumnSegment> modelColumns, final Collection<String> appendedColumnNames,
-                                             final SQLStatementBinderContext binderContext) {
+    private void appendModelAliasColumnNames(final Collection<ModelColumnSegment> modelColumns, final Collection<String> appendedColumnNames, final SQLStatementBinderContext binderContext) {
         for (ModelColumnSegment each : modelColumns) {
             Optional<String> columnName = getModelColumnName(each);
             if (columnName.isPresent() && binderContext.getModelColumnNames().add(columnName.get())) {
                 appendedColumnNames.add(columnName.get());
-            }
-        }
-    }
-    
-    private void appendModelCellAssignmentColumnNames(final Collection<ColumnSegment> modelColumns, final Collection<String> appendedColumnNames,
-                                                      final SQLStatementBinderContext binderContext) {
-        for (ColumnSegment each : modelColumns) {
-            String columnName = each.getIdentifier().getValue();
-            if (binderContext.getModelColumnNames().add(columnName)) {
-                appendedColumnNames.add(columnName);
             }
         }
     }
@@ -244,6 +190,16 @@ public final class SelectStatementBinder implements SQLStatementBinder<SelectSta
         return result;
     }
     
+    private WindowSegment bindWindowSegment(final WindowSegment segment, final SQLStatementBinderContext binderContext,
+                                            final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+                                            final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
+        WindowSegment result = new WindowSegment(segment.getStartIndex(), segment.getStopIndex());
+        for (WindowItemSegment each : segment.getItemSegments()) {
+            result.getItemSegments().add(WindowItemSegmentBinder.bind(each, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts));
+        }
+        return result;
+    }
+    
     private Collection<FunctionSegment> bindTransformSegments(final SelectStatement sqlStatement, final SQLStatementBinderContext binderContext,
                                                               final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                                               final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
@@ -254,13 +210,55 @@ public final class SelectStatementBinder implements SQLStatementBinder<SelectSta
         return result;
     }
     
-    private WindowSegment bindWindowSegment(final WindowSegment segment, final SQLStatementBinderContext binderContext,
-                                            final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
-                                            final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
-        WindowSegment result = new WindowSegment(segment.getStartIndex(), segment.getStopIndex());
-        for (WindowItemSegment each : segment.getItemSegments()) {
-            result.getItemSegments().add(WindowItemSegmentBinder.bind(each, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts));
+    private Collection<InsertValuesSegment> bindValues(final Collection<InsertValuesSegment> values, final ProjectionsSegment boundProjections, final SQLStatementBinderContext binderContext,
+                                                       final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
+        if (values.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Collection<InsertValuesSegment> result = new ArrayList<>(values.size());
+        Iterator<InsertValuesSegment> iterator = values.iterator();
+        InsertValuesSegment first = iterator.next();
+        List<ExpressionSegment> firstRow = new ArrayList<>(boundProjections.getProjections().size());
+        Iterator<ExpressionSegment> firstRowValues = first.getValues().iterator();
+        for (ProjectionSegment each : boundProjections.getProjections()) {
+            ExpressionSegment value = firstRowValues.next();
+            firstRow.add(each instanceof ExpressionProjectionSegment ? ((ExpressionProjectionSegment) each).getExpr() : value);
+        }
+        result.add(new InsertValuesSegment(first.getStartIndex(), first.getStopIndex(), firstRow));
+        while (iterator.hasNext()) {
+            InsertValuesSegment row = iterator.next();
+            result.add(new InsertValuesSegment(row.getStartIndex(), row.getStopIndex(), bindValueExpressions(row.getValues(), binderContext, tableBinderContexts)));
         }
         return result;
+    }
+    
+    private List<ExpressionSegment> bindValueExpressions(final Collection<ExpressionSegment> expressions, final SQLStatementBinderContext binderContext,
+                                                         final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
+        List<ExpressionSegment> result = new ArrayList<>(expressions.size());
+        for (ExpressionSegment each : expressions) {
+            if (each instanceof CommonExpressionSegment && ((CommonExpressionSegment) each).isRowExpansion()) {
+                result.add(bindValuesRowExpansion((CommonExpressionSegment) each, binderContext, tableBinderContexts));
+            } else {
+                result.add(ExpressionSegmentBinder.bind(each, SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts));
+            }
+        }
+        return result;
+    }
+    
+    private ExpressionSegment bindValuesRowExpansion(final CommonExpressionSegment expression, final SQLStatementBinderContext binderContext,
+                                                     final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
+        ProjectionsSegment projections = new ProjectionsSegment(expression.getStartIndex(), expression.getStopIndex());
+        projections.getProjections().add(new ExpressionProjectionSegment(expression.getStartIndex(), expression.getStopIndex(), expression.getText(), expression));
+        ProjectionSegment bound = ProjectionsSegmentBinder.bind(projections, binderContext, null, tableBinderContexts, outerTableBinderContexts).getProjections().iterator().next();
+        return bound instanceof ExpressionProjectionSegment ? ((ExpressionProjectionSegment) bound).getExpr() : expression;
+    }
+    
+    private void appendModelCellAssignmentColumnNames(final Collection<ColumnSegment> modelColumns, final Collection<String> appendedColumnNames, final SQLStatementBinderContext binderContext) {
+        for (ColumnSegment each : modelColumns) {
+            String columnName = each.getIdentifier().getValue();
+            if (binderContext.getModelColumnNames().add(columnName)) {
+                appendedColumnNames.add(columnName);
+            }
+        }
     }
 }
