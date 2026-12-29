@@ -41,8 +41,8 @@ public final class DMLShardingConditionsShardingAuditAlgorithm implements Shardi
         if (sqlStatementContext.getSqlStatement() instanceof DMLStatement) {
             ShardingRule rule = database.getRuleMetaData().getSingleRule(ShardingRule.class);
             if (rule.containsShardingTable(sqlStatementContext.getTablesContext().getTableNames())) {
-                ShardingSpherePreconditions.checkNotEmpty(
-                        new ShardingConditionEngine(globalRuleMetaData, database, rule).createShardingConditions(sqlStatementContext, params), DMLWithoutShardingKeyException::new);
+                ShardingSpherePreconditions.checkNotEmpty(new ShardingConditionEngine(globalRuleMetaData, database, rule).createShardingConditions(sqlStatementContext, params),
+                        DMLWithoutShardingKeyException::new);
             }
         }
     }

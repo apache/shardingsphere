@@ -245,7 +245,7 @@ class ToolDefinitionRegistryTest {
     
     @Test
     void assertGetSupportedToolDescriptorsWithRuntimeProtectionLimits() {
-        List<MCPToolDescriptor> descriptors = ToolDefinitionRegistry.getSupportedToolDescriptors();
+        Collection<MCPToolDescriptor> descriptors = ToolDefinitionRegistry.getSupportedToolDescriptors();
         for (String each : List.of("database_gateway_execute_query", "database_gateway_execute_explain_query", "database_gateway_execute_update")) {
             MCPToolDescriptor descriptor = descriptors.stream().filter(tool -> each.equals(tool.getName())).findFirst().orElseThrow();
             Map<?, ?> actualMaxRows = findField(descriptor, "max_rows");
@@ -443,8 +443,8 @@ class ToolDefinitionRegistryTest {
         }
     }
     
-    private static MCPSuccessPayload dispatch(final String toolName, final Map<String, Object> arguments) {
-        return ToolDefinitionRegistry.dispatch(mock(MCPFeatureRuntimeRequestContext.class), ToolDefinitionRegistry.getToolDefinition(toolName), arguments);
+    private static MCPSuccessPayload dispatch(final String toolName, final Map<String, Object> args) {
+        return ToolDefinitionRegistry.dispatch(mock(MCPFeatureRuntimeRequestContext.class), ToolDefinitionRegistry.getToolDefinition(toolName), args);
     }
     
     private static MCPToolDescriptor createNestedFixtureToolDescriptor() {

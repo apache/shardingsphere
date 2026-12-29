@@ -27,6 +27,7 @@ import org.apache.shardingsphere.data.pipeline.core.ingest.dumper.inventory.Inve
 import org.apache.shardingsphere.data.pipeline.core.sqlbuilder.sql.PipelinePrepareSQLBuilder;
 import org.apache.shardingsphere.infra.metadata.database.schema.QualifiedTable;
 
+import javax.annotation.Nullable;
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -68,10 +69,11 @@ public final class InventoryRecordsCountCalculator {
         }
     }
     
+    @Nullable
     private static String getCatalog(final DataSource dataSource) {
         try (Connection connection = dataSource.getConnection()) {
             return connection.getCatalog();
-        } catch (final SQLException ex) {
+        } catch (final SQLException ignored) {
             return null;
         }
     }

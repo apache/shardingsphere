@@ -179,6 +179,11 @@ class ConfigurationReferenceExistsValidatorTest {
         
         private final Reference secondary;
         
+        /**
+         * Get the secondary configuration reference.
+         *
+         * @return secondary configuration reference
+         */
         public Optional<Reference> getSecondary() {
             return Optional.ofNullable(secondary);
         }

@@ -49,8 +49,8 @@ class SearchMetadataPayloadBuilderTest {
     
     @Test
     void assertBuildsLargeResultGuidance() {
-        MetadataSearchResult searchResult = new MetadataSearchResult(List.of(createHit("logic_db", "public", "orders", List.of("name"))),
-                Map.of("object_types", List.of("table")), 101, 100, true, 100);
+        MetadataSearchResult searchResult = new MetadataSearchResult(List.of(createHit("logic_db", "public", "orders", List.of("name"))), Map.of("object_types", List.of("table")), 101, 100, true,
+                100);
         Map<String, Object> actual = SearchMetadataPayloadBuilder.build(mock(MCPFeatureRequestContext.class), createRequest("", "", ""), searchResult, TOOL_NAME);
         assertThat(actual.get("summary"), is("Metadata search returned 100 of 101 matches."));
         assertTrue((Boolean) actual.get("truncated"));

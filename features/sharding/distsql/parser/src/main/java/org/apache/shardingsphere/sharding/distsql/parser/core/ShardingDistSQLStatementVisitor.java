@@ -125,6 +125,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table
 import org.apache.shardingsphere.sql.parser.statement.core.util.IdentifierValueUtils;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
@@ -161,8 +162,8 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
         }
         SequenceKeyGenerateStrategyDefinitionContext definition = ctx.keyGenerateStrategyDefinition().sequenceKeyGenerateStrategyDefinition();
         return new CreateShardingKeyGenerateStrategyStatement(null != ctx.ifNotExists(), name,
-                new SequenceKeyGenerateStrategyDefinitionSegment(new IdentifierValue(definition.sequenceName().getText()).getValue(),
-                        getKeyGeneratorName(definition.keyGenerateAlgorithmDefinition()), getAlgorithmSegment(definition.keyGenerateAlgorithmDefinition())));
+                new SequenceKeyGenerateStrategyDefinitionSegment(new IdentifierValue(definition.sequenceName().getText()).getValue(), getKeyGeneratorName(definition.keyGenerateAlgorithmDefinition()),
+                        getAlgorithmSegment(definition.keyGenerateAlgorithmDefinition())));
     }
     
     @Override
@@ -181,8 +182,8 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
         }
         SequenceKeyGenerateStrategyDefinitionContext definition = ctx.keyGenerateStrategyDefinition().sequenceKeyGenerateStrategyDefinition();
         return new AlterShardingKeyGenerateStrategyStatement(name,
-                new SequenceKeyGenerateStrategyDefinitionSegment(new IdentifierValue(definition.sequenceName().getText()).getValue(),
-                        getKeyGeneratorName(definition.keyGenerateAlgorithmDefinition()), getAlgorithmSegment(definition.keyGenerateAlgorithmDefinition())));
+                new SequenceKeyGenerateStrategyDefinitionSegment(new IdentifierValue(definition.sequenceName().getText()).getValue(), getKeyGeneratorName(definition.keyGenerateAlgorithmDefinition()),
+                        getAlgorithmSegment(definition.keyGenerateAlgorithmDefinition())));
     }
     
     @Override
@@ -306,6 +307,7 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
         return result;
     }
     
+    @Nullable
     private ASTNode visitAuditDefinition(final String tableName, final AuditDefinitionContext ctx) {
         if (null == ctx) {
             return null;
@@ -342,8 +344,8 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
     public ASTNode visitKeyGenerateDefinition(final KeyGenerateDefinitionContext ctx) {
         return null == ctx
                 ? null
-                : new KeyGenerateStrategySegment(IdentifierValueUtils.getValue(ctx.columnName()),
-                        getAlgorithmSegment(ctx.keyGenerateAlgorithmDefinition()), getKeyGeneratorName(ctx.keyGenerateAlgorithmDefinition()));
+                : new KeyGenerateStrategySegment(IdentifierValueUtils.getValue(ctx.columnName()), getAlgorithmSegment(ctx.keyGenerateAlgorithmDefinition()),
+                        getKeyGeneratorName(ctx.keyGenerateAlgorithmDefinition()));
     }
     
     @Override
@@ -375,6 +377,7 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
         return ctx.dataNode().stream().map(this::getIdentifierValueForDataNodes).collect(Collectors.toList());
     }
     
+    @Nullable
     private String getIdentifierValueForDataNodes(final ParseTree context) {
         if (null == context) {
             return null;

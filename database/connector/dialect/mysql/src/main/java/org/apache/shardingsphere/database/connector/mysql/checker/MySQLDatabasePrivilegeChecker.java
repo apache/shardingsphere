@@ -42,7 +42,6 @@ public final class MySQLDatabasePrivilegeChecker implements DialectDatabasePrivi
     
     private static final int MYSQL_MAJOR_VERSION_8 = 8;
     
-    // BINLOG MONITOR is a synonym for REPLICATION CLIENT for MariaDB
     private static final String[][] PIPELINE_REQUIRED_PRIVILEGES =
             {{"ALL PRIVILEGES", "ON *.*"}, {"REPLICATION SLAVE", "REPLICATION CLIENT", "ON *.*"}, {"REPLICATION SLAVE", "BINLOG MONITOR", "ON *.*"}};
     

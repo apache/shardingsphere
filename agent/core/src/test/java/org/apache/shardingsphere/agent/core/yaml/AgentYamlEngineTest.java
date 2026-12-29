@@ -95,8 +95,8 @@ class AgentYamlEngineTest {
                 Arrays.asList(createYamlPointcutParameterConfiguration(0, "java.lang.String"), createYamlPointcutParameterConfiguration(1, "java.lang.String")));
     }
     
-    private void assertYamlPointcutConfiguration(final YamlPointcutConfiguration actual,
-                                                 final String expectedName, final String expectedType, final List<YamlPointcutParameterConfiguration> expectedParams) {
+    private void assertYamlPointcutConfiguration(final YamlPointcutConfiguration actual, final String expectedName, final String expectedType,
+                                                 final List<YamlPointcutParameterConfiguration> expectedParams) {
         assertThat(actual.getName(), is(expectedName));
         assertThat(actual.getType(), is(expectedType));
         assertThat(actual.getParams().size(), is(expectedParams.size()));

@@ -683,8 +683,8 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         int startIndex = ctx.start.getStartIndex();
         int stopIndex = ctx.stop.getStopIndex();
         if (null != ctx.subquery()) {
-            SubquerySegment subquerySegment = new SubquerySegment(
-                    ctx.subquery().getStart().getStartIndex(), ctx.subquery().getStop().getStopIndex(), (SelectStatement) visit(ctx.subquery()), getOriginalText(ctx.subquery()));
+            SubquerySegment subquerySegment = new SubquerySegment(ctx.subquery().getStart().getStartIndex(), ctx.subquery().getStop().getStopIndex(), (SelectStatement) visit(ctx.subquery()),
+                    getOriginalText(ctx.subquery()));
             if (null != ctx.EXISTS()) {
                 subquerySegment.setSelect(subquerySegment.getSelect().withSubqueryType(SubqueryType.EXISTS));
                 return new ExistsSubqueryExpression(startIndex, stopIndex, subquerySegment);
@@ -717,12 +717,12 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
             return visit(ctx.matchExpression());
         }
         if (null != ctx.notOperator()) {
-            ASTNode expression = visit(ctx.simpleExpr(0));
-            if (expression instanceof ExistsSubqueryExpression) {
-                ((ExistsSubqueryExpression) expression).setNot(true);
-                return expression;
+            ASTNode result = visit(ctx.simpleExpr(0));
+            if (result instanceof ExistsSubqueryExpression) {
+                ((ExistsSubqueryExpression) result).setNot(true);
+                return result;
             }
-            return new NotExpression(startIndex, stopIndex, (ExpressionSegment) expression, "!".equalsIgnoreCase(ctx.notOperator().getText()));
+            return new NotExpression(startIndex, stopIndex, (ExpressionSegment) result, "!".equalsIgnoreCase(ctx.notOperator().getText()));
         }
         if (null != ctx.LP_() && 1 == ctx.expr().size()) {
             ASTNode result = visit(ctx.expr(0));
@@ -1393,14 +1393,14 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     
     private String getVersionGuardKey(final int guardedTokenIndex) {
         Token opener = executableCommentTokens.get(versionedCommentTokenIndexes.previousClearBit(guardedTokenIndex));
-        String version = opener.getText().substring("/*!".length());
-        if (6 != version.length()) {
-            return version;
+        String result = opener.getText().substring("/*!".length());
+        if (6 != result.length()) {
+            return result;
         }
         int nextIndex = opener.getStopIndex() + 1;
         String nextCharacter = opener.getInputStream().getText(Interval.of(nextIndex, nextIndex));
         char next = nextCharacter.charAt(0);
-        return ' ' == next || next >= '\t' && next <= '\r' ? version : version.concat(nextCharacter);
+        return ' ' == next || next >= '\t' && next <= '\r' ? result : result.concat(nextCharacter);
     }
     
     private boolean isVersionDependentNestedComma(final int unguardedDepth, final int minimumDepth, final SortedMap<String, Integer> depthByVersion, final String commaVersion) {
@@ -2140,14 +2140,14 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         if (null == replaceClause) {
             replaceClause = ctx.replaceSelectClause();
         }
-        InsertStatement result = null == replaceClause
+        InsertStatement insertStatement = null == replaceClause
                 ? InsertStatement.builder().databaseType(databaseType).setAssignment((SetAssignmentSegment) visit(ctx.setAssignmentsClause())).build()
                 : (InsertStatement) visit(replaceClause);
-        InsertStatement actual = createInsertStatementBuilder(result).replace(true).table((SimpleTableSegment) visit(ctx.tableName()))
-                .returning(null == ctx.returningClause() ? result.getReturning().orElse(null) : (ReturningSegment) visit(ctx.returningClause())).build();
-        copyInsertStatementMetadata(result, actual);
-        actual.addParameterMarkers(getParameterMarkerSegments());
-        return actual;
+        InsertStatement result = createInsertStatementBuilder(insertStatement).replace(true).table((SimpleTableSegment) visit(ctx.tableName()))
+                .returning(null == ctx.returningClause() ? insertStatement.getReturning().orElse(null) : (ReturningSegment) visit(ctx.returningClause())).build();
+        copyInsertStatementMetadata(insertStatement, result);
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     private InsertStatement.InsertStatementBuilder createInsertStatementBuilder(final InsertStatement insertStatement) {
@@ -2234,24 +2234,24 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     
     @Override
     public ASTNode visitUpdate(final UpdateContext ctx) {
-        UpdateStatement.UpdateStatementBuilder result = UpdateStatement.builder().databaseType(databaseType).ignore(null != ctx.updateSpecification().IGNORE());
+        UpdateStatement.UpdateStatementBuilder builder = UpdateStatement.builder().databaseType(databaseType).ignore(null != ctx.updateSpecification().IGNORE());
         if (null != ctx.withClause()) {
-            result.with((WithSegment) visit(ctx.withClause()));
+            builder.with((WithSegment) visit(ctx.withClause()));
         }
         TableSegment tableSegment = (TableSegment) visit(ctx.tableReferences());
-        result.table(tableSegment).setAssignment((SetAssignmentSegment) visit(ctx.setAssignmentsClause()));
+        builder.table(tableSegment).setAssignment((SetAssignmentSegment) visit(ctx.setAssignmentsClause()));
         if (null != ctx.whereClause()) {
-            result.where((WhereSegment) visit(ctx.whereClause()));
+            builder.where((WhereSegment) visit(ctx.whereClause()));
         }
         if (null != ctx.orderByClause()) {
-            result.orderBy((OrderBySegment) visit(ctx.orderByClause()));
+            builder.orderBy((OrderBySegment) visit(ctx.orderByClause()));
         }
         if (null != ctx.limitClause()) {
-            result.limit((LimitSegment) visit(ctx.limitClause()));
+            builder.limit((LimitSegment) visit(ctx.limitClause()));
         }
-        UpdateStatement updateStatement = result.build();
-        updateStatement.addParameterMarkers(getParameterMarkerSegments());
-        return updateStatement;
+        UpdateStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override
@@ -2297,30 +2297,30 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
     
     @Override
     public ASTNode visitDelete(final DeleteContext ctx) {
-        DeleteStatement.DeleteStatementBuilder result = DeleteStatement.builder().databaseType(databaseType);
+        DeleteStatement.DeleteStatementBuilder builder = DeleteStatement.builder().databaseType(databaseType);
         if (null != ctx.withClause()) {
-            result.with((WithSegment) visit(ctx.withClause()));
+            builder.with((WithSegment) visit(ctx.withClause()));
         }
         if (null != ctx.multipleTablesClause()) {
-            result.table((TableSegment) visit(ctx.multipleTablesClause()));
+            builder.table((TableSegment) visit(ctx.multipleTablesClause()));
         } else {
-            result.table((TableSegment) visit(ctx.singleTableClause()));
+            builder.table((TableSegment) visit(ctx.singleTableClause()));
         }
         if (null != ctx.whereClause()) {
-            result.where((WhereSegment) visit(ctx.whereClause()));
+            builder.where((WhereSegment) visit(ctx.whereClause()));
         }
         if (null != ctx.orderByClause()) {
-            result.orderBy((OrderBySegment) visit(ctx.orderByClause()));
+            builder.orderBy((OrderBySegment) visit(ctx.orderByClause()));
         }
         if (null != ctx.limitClause()) {
-            result.limit((LimitSegment) visit(ctx.limitClause()));
+            builder.limit((LimitSegment) visit(ctx.limitClause()));
         }
         if (null != ctx.returningClause()) {
-            result.returning((ReturningSegment) visit(ctx.returningClause()));
+            builder.returning((ReturningSegment) visit(ctx.returningClause()));
         }
-        DeleteStatement deleteStatement = result.build();
-        deleteStatement.addParameterMarkers(getParameterMarkerSegments());
-        return deleteStatement;
+        DeleteStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override
@@ -2711,10 +2711,10 @@ public abstract class MySQLStatementVisitor extends MySQLStatementBaseVisitor<AS
         if (null != ctx.collationName()) {
             return new LiteralExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.collationName().textOrIdentifier().getText());
         }
-        ParameterMarkerExpressionSegment segment = new ParameterMarkerExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(),
+        ParameterMarkerExpressionSegment result = new ParameterMarkerExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(),
                 ((ParameterMarkerValue) visit(ctx.parameterMarker())).getValue());
-        parameterMarkerSegments.add(segment);
-        return segment;
+        parameterMarkerSegments.add(result);
+        return result;
     }
     
     @Override

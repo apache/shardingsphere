@@ -103,7 +103,7 @@ public final class AgentE2ETestEnvironment {
         if (Adapter.PROXY.getValue().equalsIgnoreCase(testConfig.getAdapter())) {
             createProxyEnvironment(storageContainerOption, agentPluginContainer.orElse(null));
         } else if (Adapter.JDBC.getValue().equalsIgnoreCase(testConfig.getAdapter())) {
-            createJDBCEnvironment(storageContainerOption, agentPluginContainer.orElse(null));
+            createJdbcEnvironment(storageContainerOption, agentPluginContainer.orElse(null));
         }
         log.info("Waiting to collect data ...");
         long collectDataWaitSeconds = testConfig.getCollectDataWaitSeconds();
@@ -147,11 +147,11 @@ public final class AgentE2ETestEnvironment {
         return new AdaptorContainerConfiguration("sharding_db", Collections.emptyList(), mountedResources, imageConfig.getProxyImage(), "");
     }
     
-    private void createJDBCEnvironment(final StorageContainerOption storageContainerOption, final DockerE2EContainer agentPluginContainer) {
+    private void createJdbcEnvironment(final StorageContainerOption storageContainerOption, final DockerE2EContainer agentPluginContainer) {
         containers = new E2EContainers(null);
         StorageContainer storageContainer = new DockerStorageContainer(imageConfig.getMysqlImage(), storageContainerOption, null);
-        ShardingSphereJdbcAgentContainer jdbcAgentContainer = new ShardingSphereJdbcAgentContainer(
-                imageConfig.getJdbcProjectImage(), testConfig.getPluginType(), testConfig.isLogEnabled() ? this::collectLogs : null);
+        ShardingSphereJdbcAgentContainer jdbcAgentContainer = new ShardingSphereJdbcAgentContainer(imageConfig.getJdbcProjectImage(), testConfig.getPluginType(),
+                testConfig.isLogEnabled() ? this::collectLogs : null);
         jdbcAgentContainer.dependsOn(storageContainer);
         if (null != agentPluginContainer) {
             jdbcAgentContainer.dependsOn(agentPluginContainer);

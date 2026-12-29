@@ -134,8 +134,7 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
     @Test
     void assertResolveColumnsForParameterMarkersWithMissingTable() {
         InsertStatementContext sqlStatementContext = createInsertStatementContext(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("unknown_user"))),
-                Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("id"))),
-                Collections.singletonList(new ParameterMarkerExpressionSegment(0, 0, 0)), Collections.emptyList());
+                Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("id"))), Collections.singletonList(new ParameterMarkerExpressionSegment(0, 0, 0)), Collections.emptyList());
         List<ShardingSphereColumn> actualColumns = MySQLComStmtPrepareParameterMarkerExtractor.resolveColumnsForParameterMarkers(sqlStatementContext, schema);
         assertThat(actualColumns, is(Collections.singletonList(null)));
     }
@@ -145,8 +144,8 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
         ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("name"));
         ColumnAssignmentSegment columnAssignmentSegment = new ColumnAssignmentSegment(0, 0, Collections.singletonList(columnSegment), new ParameterMarkerExpressionSegment(0, 0, 1));
         InsertStatementContext sqlStatementContext = createInsertStatementContext(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("user"))),
-                Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("id"))),
-                Collections.singletonList(new ParameterMarkerExpressionSegment(0, 0, 0)), Collections.singletonList(columnAssignmentSegment));
+                Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("id"))), Collections.singletonList(new ParameterMarkerExpressionSegment(0, 0, 0)),
+                Collections.singletonList(columnAssignmentSegment));
         List<ShardingSphereColumn> actualColumns = MySQLComStmtPrepareParameterMarkerExtractor.resolveColumnsForParameterMarkers(sqlStatementContext, schema);
         List<ShardingSphereColumn> expectedColumns = createExpectedColumns(schema, Arrays.asList("id", "name"));
         assertThat(actualColumns, is(expectedColumns));
@@ -165,8 +164,8 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
     @Test
     void assertResolveColumnsForParameterMarkersWithMissingInsertColumn() {
         InsertStatementContext sqlStatementContext = createInsertStatementContext(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("user"))),
-                Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("missing_column"))),
-                Collections.singletonList(new ParameterMarkerExpressionSegment(0, 0, 0)), Collections.emptyList());
+                Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("missing_column"))), Collections.singletonList(new ParameterMarkerExpressionSegment(0, 0, 0)),
+                Collections.emptyList());
         assertThrows(ColumnNotFoundException.class, () -> MySQLComStmtPrepareParameterMarkerExtractor.resolveColumnsForParameterMarkers(sqlStatementContext, schema));
     }
     
@@ -268,8 +267,8 @@ class MySQLComStmtPrepareParameterMarkerExtractorTest {
                 Arguments.of("delete where", "DELETE FROM user WHERE name = ?", Collections.singletonList("name")));
     }
     
-    private InsertStatementContext createInsertStatementContext(final SimpleTableSegment table, final List<ColumnSegment> insertColumns,
-                                                                final List<ExpressionSegment> values, final List<ColumnAssignmentSegment> onDuplicateAssignments) {
+    private InsertStatementContext createInsertStatementContext(final SimpleTableSegment table, final List<ColumnSegment> insertColumns, final List<ExpressionSegment> values,
+                                                                final List<ColumnAssignmentSegment> onDuplicateAssignments) {
         InsertStatement insertStatement = InsertStatement.builder()
                 .databaseType(databaseType)
                 .table(table)

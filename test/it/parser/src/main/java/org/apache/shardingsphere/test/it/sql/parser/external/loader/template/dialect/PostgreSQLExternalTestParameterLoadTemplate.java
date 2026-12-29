@@ -67,8 +67,8 @@ public final class PostgreSQLExternalTestParameterLoadTemplate implements Extern
     private static final Map<String, ParseExpectation> VERIFIED_NATIVE_REJECTIONS = loadVerifiedNativeRejections();
     
     @Override
-    public Collection<ExternalSQLTestParameter> load(final String sqlCaseFileName, final List<String> sqlCaseFileContent,
-                                                     final List<String> resultFileContent, final String databaseType, final String reportType) {
+    public Collection<ExternalSQLTestParameter> load(final String sqlCaseFileName, final List<String> sqlCaseFileContent, final List<String> resultFileContent, final String databaseType,
+                                                     final String reportType) {
         List<ScriptStatement> statements = new ScriptReader(sqlCaseFileContent, databaseType).read();
         int[] echoes = findEchoes(statements, resultFileContent);
         List<ScriptStatement> sqlStatements = statements.stream().filter(each -> !each.sql.isEmpty()).collect(Collectors.toList());

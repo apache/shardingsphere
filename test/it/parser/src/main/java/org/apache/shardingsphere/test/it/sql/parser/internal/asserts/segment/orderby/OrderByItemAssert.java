@@ -125,8 +125,8 @@ public final class OrderByItemAssert {
         SQLSegmentAssert.assertIs(assertContext, actual, expected);
     }
     
-    private static void assertExpressionOrderByItem(final SQLCaseAssertContext assertContext,
-                                                    final ExpressionOrderByItemSegment actual, final ExpectedExpressionOrderByItem expected, final String type) {
+    private static void assertExpressionOrderByItem(final SQLCaseAssertContext assertContext, final ExpressionOrderByItemSegment actual, final ExpectedExpressionOrderByItem expected,
+                                                    final String type) {
         assertThat(assertContext.getText(String.format("%s item expression assertion error: ", type)), actual.getExpression(), is(expected.getExpression()));
         if (null != expected.getExpr()) {
             ExpressionAssert.assertExpression(assertContext, actual.getExpr(), expected.getExpr());

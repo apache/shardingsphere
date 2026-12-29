@@ -17,11 +17,14 @@
 
 package org.apache.shardingsphere.sqlfederation.distsql.handler.query;
 
+import org.apache.shardingsphere.distsql.handler.executor.spi.query.DistSQLQueryExecutor;
 import org.apache.shardingsphere.distsql.statement.DistSQLStatement;
 import org.apache.shardingsphere.infra.config.rule.scope.GlobalRuleConfiguration;
 import org.apache.shardingsphere.infra.merge.result.impl.local.LocalDataQueryResultRow;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sqlfederation.config.SQLFederationCacheOption;
 import org.apache.shardingsphere.sqlfederation.config.SQLFederationRuleConfiguration;
+import org.apache.shardingsphere.sqlfederation.distsql.statement.queryable.ShowSQLFederationRuleStatement;
 import org.apache.shardingsphere.sqlfederation.rule.SQLFederationRule;
 import org.apache.shardingsphere.sqlfederation.spi.SQLFederationProvider;
 import org.apache.shardingsphere.test.it.distsql.handler.engine.query.DistSQLGlobalRuleQueryExecutorAssert;
@@ -61,7 +64,7 @@ class ShowSQLFederationRuleExecutorTest {
         when(rule.getProvider()).thenReturn(provider);
         when(rule.isSqlFederationEnabled()).thenReturn(true);
         when(provider.getType()).thenReturn("CALCITE");
-        ShowSQLFederationRuleExecutor executor = new ShowSQLFederationRuleExecutor();
+        ShowSQLFederationRuleExecutor executor = (ShowSQLFederationRuleExecutor) TypedSPILoader.getService(DistSQLQueryExecutor.class, ShowSQLFederationRuleStatement.class);
         executor.setRule(rule);
         LocalDataQueryResultRow actual = executor.getRows(null, null).iterator().next();
         assertThat(actual.getCell(1), is("true"));

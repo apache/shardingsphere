@@ -53,8 +53,8 @@ public final class EncryptColumnAssert {
             if (null == expected.getAssistedQuery()) {
                 assertNull(actual.getAssistedQuery(), assertContext.getText(String.format("`%s`'s assertion error", actual.getClass().getSimpleName())));
             } else {
-                assertThat(assertContext.getText(String.format("`%s`'s assertion error", actual.getClass().getSimpleName())),
-                        actual.getAssistedQuery().getName(), is(expected.getAssistedQuery().getName()));
+                assertThat(assertContext.getText(String.format("`%s`'s assertion error", actual.getClass().getSimpleName())), actual.getAssistedQuery().getName(),
+                        is(expected.getAssistedQuery().getName()));
                 AlgorithmAssert.assertIs(assertContext, actual.getAssistedQuery().getEncryptor(), expected.getAssistedQuery().getEncryptor());
             }
             if (null == expected.getLikeQuery()) {

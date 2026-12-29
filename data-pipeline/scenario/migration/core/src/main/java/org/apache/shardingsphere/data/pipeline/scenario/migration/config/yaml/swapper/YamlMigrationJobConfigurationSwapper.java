@@ -58,12 +58,11 @@ public final class YamlMigrationJobConfigurationSwapper implements YamlPipelineJ
     
     @Override
     public MigrationJobConfiguration swapToObject(final YamlMigrationJobConfiguration yamlConfig) {
-        return new MigrationJobConfiguration(yamlConfig.getJobId(), yamlConfig.getDatabaseName(),
-                TypedSPILoader.getService(DatabaseType.class, yamlConfig.getSourceDatabaseType()), TypedSPILoader.getService(DatabaseType.class, yamlConfig.getTargetDatabaseType()),
-                yamlConfig.getSources().entrySet().stream().collect(Collectors.toMap(Entry::getKey,
-                        entry -> dataSourceConfigSwapper.swapToObject(entry.getValue()), (oldValue, currentValue) -> oldValue, LinkedHashMap::new)),
-                dataSourceConfigSwapper.swapToObject(yamlConfig.getTarget()),
-                yamlConfig.getTargetTableNames(), yamlConfig.getTargetTableSchemaMap(),
+        return new MigrationJobConfiguration(yamlConfig.getJobId(), yamlConfig.getDatabaseName(), TypedSPILoader.getService(DatabaseType.class, yamlConfig.getSourceDatabaseType()),
+                TypedSPILoader.getService(DatabaseType.class, yamlConfig.getTargetDatabaseType()),
+                yamlConfig.getSources().entrySet().stream().collect(Collectors.toMap(Entry::getKey, entry -> dataSourceConfigSwapper.swapToObject(entry.getValue()),
+                        (oldValue, currentValue) -> oldValue, LinkedHashMap::new)),
+                dataSourceConfigSwapper.swapToObject(yamlConfig.getTarget()), yamlConfig.getTargetTableNames(), yamlConfig.getTargetTableSchemaMap(),
                 JobDataNodeLine.unmarshal(yamlConfig.getTablesFirstDataNodes()), yamlConfig.getJobShardingDataNodes().stream().map(JobDataNodeLine::unmarshal).collect(Collectors.toList()),
                 yamlConfig.getConcurrency(), yamlConfig.getRetryTimes());
     }

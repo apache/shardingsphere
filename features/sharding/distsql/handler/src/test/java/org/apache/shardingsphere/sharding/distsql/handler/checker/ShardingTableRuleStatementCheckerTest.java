@@ -316,7 +316,7 @@ class ShardingTableRuleStatementCheckerTest {
     }
     
     @Test
-    void assertIsValidBindingTableGroupsWithAlphabeticalSuffix() {
+    void assertIsValidBindingTableGroups() {
         ShardingRuleConfiguration ruleConfig = new ShardingRuleConfiguration();
         ShardingTableRuleConfiguration orderConfig = new ShardingTableRuleConfiguration("t_order", "ds_0.t_order_${['a','b']}");
         orderConfig.setTableShardingStrategy(new StandardShardingStrategyConfiguration("order_id", "inline_table"));

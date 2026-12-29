@@ -69,6 +69,11 @@ public final class FirebirdPrepareStatementPacket extends FirebirdCommandPacket 
         }
     }
     
+    /**
+     * Check whether the statement handle is valid.
+     *
+     * @return whether the statement handle is valid
+     */
     public boolean isValidStatementHandle() {
         return 0xFFFF != statementId;
     }
@@ -83,6 +88,11 @@ public final class FirebirdPrepareStatementPacket extends FirebirdCommandPacket 
         return currentItemIdx < infoItems.size();
     }
     
+    /**
+     * Get the current SQL information item.
+     *
+     * @return current SQL information item
+     */
     public FirebirdSQLInfoPacketType getCurrentItem() {
         return infoItems.get(currentItemIdx);
     }

@@ -46,7 +46,7 @@ public final class IpUtils {
         Enumeration<NetworkInterface> netInterfaces;
         try {
             netInterfaces = NetworkInterface.getNetworkInterfaces();
-        } catch (final SocketException ex) {
+        } catch (final SocketException ignored) {
             return "UnknownIP";
         }
         String result = null;

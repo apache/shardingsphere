@@ -143,8 +143,7 @@ public final class DockerStorageContainer extends DockerE2EContainer implements 
         }
         try (
                 Connection connection = createConnection(option.getConnectOption(), option.getConnectOption().getURL("localhost", getMappedPort()),
-                        option.getCreateOption().getDefaultUserWhenUnsupportedDockerEntrypoint().orElse(""),
-                        option.getCreateOption().getDefaultPasswordWhenUnsupportedDockerEntrypoint().orElse(""))) {
+                        option.getCreateOption().getDefaultUserWhenUnsupportedDockerEntrypoint().orElse(""), option.getCreateOption().getDefaultPasswordWhenUnsupportedDockerEntrypoint().orElse(""))) {
             for (String each : new MountSQLResourceGenerator(option.getType(), option.getCreateOption()).generate(majorVersion, scenario).keySet()) {
                 SQLScriptUtils.execute(connection, each);
             }
@@ -167,7 +166,7 @@ public final class DockerStorageContainer extends DockerE2EContainer implements 
     }
     
     private Map<String, DataSource> createAccessDataSources(final Collection<String> databaseNames) {
-        return databaseNames.stream().distinct().collect(Collectors.toMap(Function.identity(), this::createAccessDataSource, (previous, current) -> previous, LinkedHashMap::new));
+        return databaseNames.stream().distinct().collect(Collectors.toMap(Function.identity(), this::createAccessDataSource, (oldValue, currentValue) -> oldValue, LinkedHashMap::new));
     }
     
     /**

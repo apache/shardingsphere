@@ -237,8 +237,7 @@ class MCPJdbcStatementExecutorTest {
         MCPJdbcTransactionResourceManager transactionResourceManager = mock(MCPJdbcTransactionResourceManager.class);
         when(transactionResourceManager.findTransactionConnection(anyString(), anyString())).thenReturn(Optional.of(connection));
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Collections.emptyMap(), transactionResourceManager);
-        SQLExecutionResult actual = statementExecutor.execute(new SQLExecutionRequest("session-1",
-                "logic_db", "public", "UPDATE orders SET status = 'DONE'", 10, 1000),
+        SQLExecutionResult actual = statementExecutor.execute(new SQLExecutionRequest("session-1", "logic_db", "public", "UPDATE orders SET status = 'DONE'", 10, 1000),
                 new ClassificationResult(SupportedMCPStatement.DML, "UPDATE", "UPDATE orders SET status = 'DONE'", "", List.of(), false),
                 createDatabaseCapability(SchemaExecutionSemantics.BEST_EFFORT));
         assertThat(actual.getAffectedRows(), is(2));
@@ -260,8 +259,7 @@ class MCPJdbcStatementExecutorTest {
         RuntimeDatabaseConfiguration databaseConfig = mock(RuntimeDatabaseConfiguration.class);
         when(databaseConfig.openConnection(anyString())).thenReturn(connection);
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Map.of("logic_db", databaseConfig), transactionResourceManager);
-        SQLExecutionResult actual = statementExecutor.execute(new SQLExecutionRequest("session-1",
-                "logic_db", "public", "SELECT status FROM orders", 10, 1000, true),
+        SQLExecutionResult actual = statementExecutor.execute(new SQLExecutionRequest("session-1", "logic_db", "public", "SELECT status FROM orders", 10, 1000, true),
                 new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT status FROM orders", "", List.of(), false),
                 createDatabaseCapability(SchemaExecutionSemantics.FIXED_TO_DATABASE));
         assertThat(actual.getRows().size(), is(1));
@@ -279,8 +277,7 @@ class MCPJdbcStatementExecutorTest {
         MCPJdbcTransactionResourceManager transactionResourceManager = mock(MCPJdbcTransactionResourceManager.class);
         when(transactionResourceManager.findTransactionConnection(anyString(), anyString())).thenReturn(Optional.of(connection));
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Collections.emptyMap(), transactionResourceManager);
-        SQLExecutionResult actual = statementExecutor.execute(new SQLExecutionRequest("session-1",
-                "logic_db", "public", "SELECT status FROM orders", 10, 1000, true),
+        SQLExecutionResult actual = statementExecutor.execute(new SQLExecutionRequest("session-1", "logic_db", "public", "SELECT status FROM orders", 10, 1000, true),
                 new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT status FROM orders", "", List.of(), false),
                 createDatabaseCapability(SchemaExecutionSemantics.FIXED_TO_DATABASE));
         assertThat(actual.getRows().size(), is(1));
@@ -303,8 +300,7 @@ class MCPJdbcStatementExecutorTest {
         RuntimeDatabaseConfiguration databaseConfig = mock(RuntimeDatabaseConfiguration.class);
         when(databaseConfig.openConnection(anyString())).thenReturn(connection);
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Map.of("logic_db", databaseConfig), transactionResourceManager);
-        SQLExecutionResult actual = statementExecutor.execute(new SQLExecutionRequest("session-1",
-                "logic_db", " ", "SELECT status FROM orders", 0, 0),
+        SQLExecutionResult actual = statementExecutor.execute(new SQLExecutionRequest("session-1", "logic_db", " ", "SELECT status FROM orders", 0, 0),
                 new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT status FROM orders", "", List.of(), false),
                 createDatabaseCapability(SchemaExecutionSemantics.FIXED_TO_DATABASE));
         assertThat(actual.getRows().size(), is(2));
@@ -326,8 +322,7 @@ class MCPJdbcStatementExecutorTest {
         RuntimeDatabaseConfiguration databaseConfig = mock(RuntimeDatabaseConfiguration.class);
         when(databaseConfig.openConnection(anyString())).thenReturn(connection);
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Map.of("logic_db", databaseConfig), transactionResourceManager);
-        SQLExecutionResult actual = statementExecutor.execute(new SQLExecutionRequest("session-1",
-                "logic_db", "public", "SELECT status FROM orders", Integer.MAX_VALUE, 1000),
+        SQLExecutionResult actual = statementExecutor.execute(new SQLExecutionRequest("session-1", "logic_db", "public", "SELECT status FROM orders", Integer.MAX_VALUE, 1000),
                 new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT status FROM orders", "", List.of(), false),
                 createDatabaseCapability(SchemaExecutionSemantics.FIXED_TO_DATABASE));
         assertTrue(actual.getRows().isEmpty());
@@ -347,10 +342,10 @@ class MCPJdbcStatementExecutorTest {
         RuntimeDatabaseConfiguration databaseConfig = mock(RuntimeDatabaseConfiguration.class);
         when(databaseConfig.openConnection(anyString())).thenReturn(connection);
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Map.of("logic_db", databaseConfig), transactionResourceManager);
-        SQLExecutionResult actual = statementExecutor.execute(new SQLExecutionRequest("session-1",
-                "logic_db", "public", "WITH updated_orders AS (UPDATE orders SET status = 'DONE' RETURNING *) SELECT * FROM updated_orders", 10, 1000),
-                new ClassificationResult(SupportedMCPStatement.DML, "SELECT",
-                        "WITH updated_orders AS (UPDATE orders SET status = 'DONE' RETURNING *) SELECT * FROM updated_orders", "", List.of(), false),
+        SQLExecutionResult actual = statementExecutor.execute(new SQLExecutionRequest("session-1", "logic_db", "public",
+                "WITH updated_orders AS (UPDATE orders SET status = 'DONE' RETURNING *) SELECT * FROM updated_orders", 10, 1000),
+                new ClassificationResult(SupportedMCPStatement.DML, "SELECT", "WITH updated_orders AS (UPDATE orders SET status = 'DONE' RETURNING *) SELECT * FROM updated_orders", "", List.of(),
+                        false),
                 createDatabaseCapability(SchemaExecutionSemantics.FIXED_TO_DATABASE));
         assertThat(actual.getResultKind(), is(SQLExecutionResultKind.RESULT_SET));
         assertThat(actual.getStatementClass(), is(SupportedMCPStatement.DML));
@@ -366,8 +361,7 @@ class MCPJdbcStatementExecutorTest {
         RuntimeDatabaseConfiguration databaseConfig = mock(RuntimeDatabaseConfiguration.class);
         when(databaseConfig.openConnection(anyString())).thenReturn(connection);
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Map.of("logic_db", databaseConfig), transactionResourceManager);
-        SQLExecutionResult actual = statementExecutor.execute(new SQLExecutionRequest("session-1",
-                "logic_db", "logic_db", "UPDATE orders SET status = 'DONE'", 10, 1000),
+        SQLExecutionResult actual = statementExecutor.execute(new SQLExecutionRequest("session-1", "logic_db", "logic_db", "UPDATE orders SET status = 'DONE'", 10, 1000),
                 new ClassificationResult(SupportedMCPStatement.DML, "UPDATE", "UPDATE orders SET status = 'DONE'", "", List.of(), false),
                 createDatabaseCapability(SchemaExecutionSemantics.FIXED_TO_DATABASE));
         assertThat(actual.getAffectedRows(), is(1));
@@ -383,8 +377,8 @@ class MCPJdbcStatementExecutorTest {
         RuntimeDatabaseConfiguration databaseConfig = mock(RuntimeDatabaseConfiguration.class);
         when(databaseConfig.openConnection(anyString())).thenReturn(connection);
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Map.of("logic_db", databaseConfig), transactionResourceManager);
-        MCPUnsupportedException actual = assertThrows(MCPUnsupportedException.class, () -> statementExecutor.execute(new SQLExecutionRequest("session-1",
-                "logic_db", "public", "UPDATE orders SET status = 'DONE'", 10, 1000),
+        MCPUnsupportedException actual = assertThrows(MCPUnsupportedException.class, () -> statementExecutor.execute(new SQLExecutionRequest("session-1", "logic_db", "public",
+                "UPDATE orders SET status = 'DONE'", 10, 1000),
                 new ClassificationResult(SupportedMCPStatement.DML, "UPDATE", "UPDATE orders SET status = 'DONE'", "", List.of(), false),
                 createDatabaseCapability(SchemaExecutionSemantics.BEST_EFFORT)));
         assertThat(actual.getMessage(), is("schema"));
@@ -401,8 +395,8 @@ class MCPJdbcStatementExecutorTest {
         RuntimeDatabaseConfiguration databaseConfig = mock(RuntimeDatabaseConfiguration.class);
         when(databaseConfig.openConnection(anyString())).thenReturn(connection);
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Map.of("logic_db", databaseConfig), transactionResourceManager);
-        QueryDidNotReturnResultSetException actual = assertThrows(QueryDidNotReturnResultSetException.class, () -> statementExecutor.execute(new SQLExecutionRequest("session-1",
-                "logic_db", "public", "SELECT status FROM orders", 10, 1000),
+        QueryDidNotReturnResultSetException actual = assertThrows(QueryDidNotReturnResultSetException.class, () -> statementExecutor.execute(new SQLExecutionRequest("session-1", "logic_db", "public",
+                "SELECT status FROM orders", 10, 1000),
                 new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT status FROM orders", "", List.of(), false),
                 createDatabaseCapability(SchemaExecutionSemantics.FIXED_TO_DATABASE)));
         assertThat(actual.getMessage(), is("Query did not return a result set."));
@@ -416,8 +410,8 @@ class MCPJdbcStatementExecutorTest {
         RuntimeDatabaseConfiguration databaseConfig = mock(RuntimeDatabaseConfiguration.class);
         when(databaseConfig.openConnection(anyString())).thenReturn(connection);
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Map.of("logic_db", databaseConfig), transactionResourceManager);
-        StatementClassNotSupportedException actual = assertThrows(StatementClassNotSupportedException.class, () -> statementExecutor.execute(new SQLExecutionRequest("session-1",
-                "logic_db", "public", "BEGIN", 10, 1000),
+        StatementClassNotSupportedException actual = assertThrows(StatementClassNotSupportedException.class, () -> statementExecutor.execute(new SQLExecutionRequest("session-1", "logic_db", "public",
+                "BEGIN", 10, 1000),
                 new ClassificationResult(SupportedMCPStatement.TRANSACTION_CONTROL, "BEGIN", "BEGIN", "", List.of(), false), createDatabaseCapability(SchemaExecutionSemantics.FIXED_TO_DATABASE)));
         assertThat(actual.getMessage(), is("Statement class is not supported."));
     }
@@ -459,10 +453,9 @@ class MCPJdbcStatementExecutorTest {
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Map.of("logic_db", databaseConfig), transactionResourceManager);
         MCPDatabaseCapability databaseCapability = createDatabaseCapability(SchemaExecutionSemantics.FIXED_TO_DATABASE);
         when(databaseCapability.getDatabaseType()).thenReturn(databaseType);
-        ShardingSphereMCPException actual = assertThrows(expectedExceptionClass, () -> statementExecutor.execute(new SQLExecutionRequest("session-1",
-                "logic_db", "public", "SELECT status FROM orders", 10, 1000),
-                new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT status FROM orders", "", List.of(), false),
-                databaseCapability));
+        ShardingSphereMCPException actual = assertThrows(expectedExceptionClass, () -> statementExecutor.execute(
+                new SQLExecutionRequest("session-1", "logic_db", "public", "SELECT status FROM orders", 10, 1000),
+                new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT status FROM orders", "", List.of(), false), databaseCapability));
         assertThat(actual.getClass(), is(expectedExceptionClass));
         assertThat(actual.getMessage(), is(sqlException.getMessage()));
         assertThat(actual.getCause(), is(sqlException));
@@ -475,8 +468,8 @@ class MCPJdbcStatementExecutorTest {
         IllegalStateException cause = new IllegalStateException("Transaction already active.");
         when(transactionResourceManager.findTransactionConnection(anyString(), anyString())).thenThrow(cause);
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Collections.emptyMap(), transactionResourceManager);
-        MCPTransactionStateException actual = assertThrows(MCPTransactionStateException.class, () -> statementExecutor.execute(new SQLExecutionRequest("session-1",
-                "logic_db", "public", "SELECT status FROM orders", 10, 1000),
+        MCPTransactionStateException actual = assertThrows(MCPTransactionStateException.class, () -> statementExecutor.execute(new SQLExecutionRequest("session-1", "logic_db", "public",
+                "SELECT status FROM orders", 10, 1000),
                 new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT status FROM orders", "", List.of(), false),
                 createDatabaseCapability(SchemaExecutionSemantics.FIXED_TO_DATABASE)));
         assertThat(actual.getMessage(), is("Transaction already active."));
@@ -488,8 +481,8 @@ class MCPJdbcStatementExecutorTest {
         MCPJdbcTransactionResourceManager transactionResourceManager = mock(MCPJdbcTransactionResourceManager.class);
         when(transactionResourceManager.findTransactionConnection(anyString(), anyString())).thenReturn(Optional.empty());
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Collections.emptyMap(), transactionResourceManager);
-        MCPUnavailableException actual = assertThrows(MCPUnavailableException.class, () -> statementExecutor.execute(new SQLExecutionRequest("session-1",
-                "missing_db", "public", "SELECT status FROM orders", 10, 1000),
+        MCPUnavailableException actual = assertThrows(MCPUnavailableException.class, () -> statementExecutor.execute(new SQLExecutionRequest("session-1", "missing_db", "public",
+                "SELECT status FROM orders", 10, 1000),
                 new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT status FROM orders", "", List.of(), false),
                 createDatabaseCapability(SchemaExecutionSemantics.FIXED_TO_DATABASE)));
         assertThat(actual.getMessage(), is("Database `missing_db` is not configured."));
@@ -507,8 +500,8 @@ class MCPJdbcStatementExecutorTest {
         RuntimeDatabaseConfiguration databaseConfig = mock(RuntimeDatabaseConfiguration.class);
         when(databaseConfig.openConnection(anyString())).thenReturn(connection);
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Map.of("logic_db", databaseConfig), transactionResourceManager);
-        MCPQueryFailedException actual = assertThrows(MCPQueryFailedException.class, () -> statementExecutor.execute(new SQLExecutionRequest("session-1", "logic_db",
-                "public", "UPDATE orders SET status = 'DONE'", 10, 1000),
+        MCPQueryFailedException actual = assertThrows(MCPQueryFailedException.class, () -> statementExecutor.execute(new SQLExecutionRequest("session-1", "logic_db", "public",
+                "UPDATE orders SET status = 'DONE'", 10, 1000),
                 new ClassificationResult(SupportedMCPStatement.DML, "UPDATE", "UPDATE orders SET status = 'DONE'", "", List.of(), false),
                 createDatabaseCapability(SchemaExecutionSemantics.FIXED_TO_DATABASE)));
         assertThat(actual.getMessage(), is("statement close failed"));
@@ -523,8 +516,7 @@ class MCPJdbcStatementExecutorTest {
         RuntimeDatabaseConfiguration databaseConfig = mock(RuntimeDatabaseConfiguration.class);
         when(databaseConfig.openConnection(anyString())).thenReturn(connection);
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Map.of("logic_db", databaseConfig), transactionResourceManager);
-        SQLExecutionResult actual = statementExecutor.execute(new SQLExecutionRequest("session-1",
-                "logic_db", "public", "UPDATE orders SET status = 'DONE'", 10, 1000),
+        SQLExecutionResult actual = statementExecutor.execute(new SQLExecutionRequest("session-1", "logic_db", "public", "UPDATE orders SET status = 'DONE'", 10, 1000),
                 new ClassificationResult(SupportedMCPStatement.DML, "UPDATE", "UPDATE orders SET status = 'DONE'", "", List.of(), false),
                 createDatabaseCapability(SchemaExecutionSemantics.FIXED_TO_DATABASE));
         assertThat(actual.getAffectedRows(), is(1));
@@ -538,8 +530,7 @@ class MCPJdbcStatementExecutorTest {
         RuntimeDatabaseConfiguration databaseConfig = mock(RuntimeDatabaseConfiguration.class);
         when(databaseConfig.openConnection(anyString())).thenReturn(null);
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Map.of("logic_db", databaseConfig), transactionResourceManager);
-        assertThrows(NullPointerException.class, () -> statementExecutor.execute(new SQLExecutionRequest("session-1",
-                "logic_db", "", "SELECT status FROM orders", 0, 0),
+        assertThrows(NullPointerException.class, () -> statementExecutor.execute(new SQLExecutionRequest("session-1", "logic_db", "", "SELECT status FROM orders", 0, 0),
                 new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT status FROM orders", "", List.of(), false),
                 createDatabaseCapability(SchemaExecutionSemantics.FIXED_TO_DATABASE)));
     }
@@ -553,8 +544,7 @@ class MCPJdbcStatementExecutorTest {
         RuntimeDatabaseConfiguration databaseConfig = mock(RuntimeDatabaseConfiguration.class);
         when(databaseConfig.openConnection(anyString())).thenReturn(connection);
         MCPJdbcStatementExecutor statementExecutor = new MCPJdbcStatementExecutor(Map.of("logic_db", databaseConfig), transactionResourceManager);
-        assertThrows(NullPointerException.class, () -> statementExecutor.execute(new SQLExecutionRequest("session-1",
-                "logic_db", "", "SELECT status FROM orders", 0, 0),
+        assertThrows(NullPointerException.class, () -> statementExecutor.execute(new SQLExecutionRequest("session-1", "logic_db", "", "SELECT status FROM orders", 0, 0),
                 new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT status FROM orders", "", List.of(), false),
                 createDatabaseCapability(SchemaExecutionSemantics.FIXED_TO_DATABASE)));
     }

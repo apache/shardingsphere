@@ -69,8 +69,8 @@ class DropShadowAlgorithmExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("checkBeforeUpdateFailureArguments")
-    void assertCheckBeforeUpdateWithInvalidInput(final String name, final ShadowRuleConfiguration ruleConfig,
-                                                 final DropShadowAlgorithmStatement sqlStatement, final Class<? extends Exception> expectedException) {
+    void assertCheckBeforeUpdateWithInvalidInput(final String name, final ShadowRuleConfiguration ruleConfig, final DropShadowAlgorithmStatement sqlStatement,
+                                                 final Class<? extends Exception> expectedException) {
         executor.setRule(createRule(ruleConfig));
         assertThrows(expectedException, () -> executor.checkBeforeUpdate(sqlStatement));
     }

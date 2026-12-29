@@ -33,8 +33,7 @@ class AuthorityRuleConfigurationYamlIT extends YamlRuleConfigurationIT {
     }
     
     private static AuthorityRuleConfiguration getExpectedRuleConfiguration() {
-        return new AuthorityRuleConfiguration(
-                Arrays.asList(new UserConfiguration("root", "root", "%", null, true), new UserConfiguration("sharding", "sharding", "%", null, false)),
+        return new AuthorityRuleConfiguration(Arrays.asList(new UserConfiguration("root", "root", "%", null, true), new UserConfiguration("sharding", "sharding", "%", null, false)),
                 new AlgorithmConfiguration("ALL_PERMITTED", new Properties()), Collections.singletonMap("fixture", new AlgorithmConfiguration("FIXTURE", new Properties())), "fixture");
     }
 }

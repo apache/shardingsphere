@@ -77,12 +77,12 @@ public final class FirebirdCreateBlobCommandPacket extends FirebirdCommandPacket
      * @return length of packet
      */
     public static int getLength(final FirebirdCommandPacketType commandType, final FirebirdPacketPayload payload) {
-        int length = 4;
+        int result = 4;
         if (FirebirdCommandPacketType.CREATE_BLOB2 == commandType) {
-            length += payload.getBufferLength(length);
+            result += payload.getBufferLength(result);
         }
-        length += 4;
-        length += 8;
-        return length;
+        result += 4;
+        result += 8;
+        return result;
     }
 }

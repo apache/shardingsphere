@@ -83,7 +83,7 @@ public final class InsertClauseShardingConditionEngine {
         String tableName = sqlStatementContext.getSqlStatement().getTable().map(optional -> optional.getTableName().getIdentifier().getValue())
                 .orElseGet(() -> sqlStatementContext.getTablesContext().getTableNames().iterator().next());
         Collection<String> columnNames = getColumnNames(sqlStatementContext);
-        List<InsertValueContext> insertValueContexts = sqlStatementContext.getInsertValueContexts();
+        Collection<InsertValueContext> insertValueContexts = sqlStatementContext.getInsertValueContexts();
         List<ShardingCondition> result = new ArrayList<>(insertValueContexts.size());
         int rowNumber = 0;
         for (InsertValueContext each : insertValueContexts) {
@@ -104,13 +104,11 @@ public final class InsertClauseShardingConditionEngine {
         return new LinkedHashSet<>(columnNames);
     }
     
-    private ShardingCondition createShardingCondition(final String tableName, final Iterator<String> columnNames,
-                                                      final InsertValueContext insertValueContext, final List<Object> params, final int rowNumber) {
+    private ShardingCondition createShardingCondition(final String tableName, final Iterator<String> columnNames, final InsertValueContext insertValueContext, final List<Object> params,
+                                                      final int rowNumber) {
         ShardingCondition result = new ShardingCondition();
         for (ExpressionSegment each : insertValueContext.getValueExpressions()) {
-            if (!columnNames.hasNext()) {
-                throw new InsertColumnsAndValuesMismatchedException(rowNumber);
-            }
+            ShardingSpherePreconditions.checkState(columnNames.hasNext(), () -> new InsertColumnsAndValuesMismatchedException(rowNumber));
             Optional<String> shardingColumn = rule.findShardingColumn(columnNames.next(), tableName);
             if (!shardingColumn.isPresent()) {
                 continue;
@@ -179,7 +177,7 @@ public final class InsertClauseShardingConditionEngine {
         try {
             Integer value = Integer.valueOf(expressionSegment.getText());
             condition.getValues().add(new ListShardingConditionValue<>(shardingColumn, tableName, Collections.singletonList(value)));
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             condition.getValues().add(new ListShardingConditionValue<>(shardingColumn, tableName, Collections.singletonList(expressionSegment.getText())));
         }
     }

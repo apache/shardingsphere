@@ -30,6 +30,7 @@ import org.apache.shardingsphere.test.it.rewriter.entity.RewriteAssertionsRootEn
 import org.apache.shardingsphere.test.it.rewriter.entity.RewriteOutputEntity;
 import org.apache.shardingsphere.test.it.rewriter.loader.RewriteAssertionsRootEntityLoader;
 
+import javax.annotation.Nullable;
 import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -111,20 +112,20 @@ public final class SQLRewriteEngineTestParametersBuilder {
         return result;
     }
     
-    private static void appendFromDirectory(final String type, final File directory, final String path, final Map<String, RewriteAssertionsRootEntity> result) {
+    private static void appendFromDirectory(final String type, final File directory, final String path, final Map<String, RewriteAssertionsRootEntity> assertions) {
         for (File each : Objects.requireNonNull(directory.listFiles())) {
             if (each.isFile()) {
-                appendFromFile(type, each, path, result);
+                appendFromFile(type, each, path, assertions);
             } else {
-                appendFromDirectory(type, each, path + "/" + each.getName(), result);
+                appendFromDirectory(type, each, path + "/" + each.getName(), assertions);
             }
         }
     }
     
-    private static void appendFromFile(final String type, final File file, final String path, final Map<String, RewriteAssertionsRootEntity> result) {
+    private static void appendFromFile(final String type, final File file, final String path, final Map<String, RewriteAssertionsRootEntity> assertions) {
         if (file.getName().endsWith(".xml")) {
             String key = path.toLowerCase().replace(type.toLowerCase() + "/", "") + "/" + file.getName();
-            result.put(key, new RewriteAssertionsRootEntityLoader().load(path + "/" + file.getName()));
+            assertions.put(key, new RewriteAssertionsRootEntityLoader().load(path + "/" + file.getName()));
         }
     }
     
@@ -185,29 +186,29 @@ public final class SQLRewriteEngineTestParametersBuilder {
         return Files.readAllLines(Paths.get(fileURL.toURI())).stream().collect(Collectors.joining(System.lineSeparator()));
     }
     
-    private static void appendLiteralCases(final String type, final String fileName, final String ruleFile, final RewriteAssertionEntity assertionEntity,
-                                           final String databaseType, final Collection<SQLRewriteEngineTestParameters> result) {
+    private static void appendLiteralCases(final String type, final String fileName, final String ruleFile, final RewriteAssertionEntity assertionEntity, final String databaseType,
+                                           final Collection<SQLRewriteEngineTestParameters> testParams) {
         if (null == assertionEntity.getInput().getParameters() || assertionEntity.getInput().getParameters().isEmpty()) {
-            result.add(new SQLRewriteEngineTestParameters(type, assertionEntity.getId(), fileName, ruleFile, assertionEntity.getInput().getSql(),
+            testParams.add(new SQLRewriteEngineTestParameters(type, assertionEntity.getId(), fileName, ruleFile, assertionEntity.getInput().getSql(),
                     createParameters(assertionEntity.getInput().getParameters(), null), createOutputSQLs(assertionEntity.getOutputs()), createOutputGroupedParameters(assertionEntity.getOutputs()),
                     databaseType, SQLExecuteType.LITERAL));
         } else {
-            result.add(new SQLRewriteEngineTestParameters(type, assertionEntity.getId(), fileName, ruleFile, assertionEntity.getInput().getSql(),
+            testParams.add(new SQLRewriteEngineTestParameters(type, assertionEntity.getId(), fileName, ruleFile, assertionEntity.getInput().getSql(),
                     createParameters(assertionEntity.getInput().getParameters(), assertionEntity.getInput().getSql()), createOutputSQLs(assertionEntity.getOutputs()),
                     createOutputGroupedParameters(assertionEntity.getOutputs()), databaseType, SQLExecuteType.PLACEHOLDER));
-            result.add(new SQLRewriteEngineTestParameters(type, assertionEntity.getId(), fileName, ruleFile,
+            testParams.add(new SQLRewriteEngineTestParameters(type, assertionEntity.getId(), fileName, ruleFile,
                     getLiteralSQL(assertionEntity.getInput().getSql(), assertionEntity.getInput().getParameters()), Collections.emptyList(), createLiteralOutputSQLs(assertionEntity.getOutputs()),
                     createLiteralOutputGroupedParameters(assertionEntity.getOutputs()), databaseType, SQLExecuteType.LITERAL));
         }
     }
     
-    private static SQLExecuteType getSQLExecuteType(final RewriteAssertionEntity each) {
-        return null == each.getInput().getParameters() || each.getInput().getParameters().isEmpty() ? SQLExecuteType.LITERAL : SQLExecuteType.PLACEHOLDER;
+    private static SQLExecuteType getSQLExecuteType(final RewriteAssertionEntity assertion) {
+        return null == assertion.getInput().getParameters() || assertion.getInput().getParameters().isEmpty() ? SQLExecuteType.LITERAL : SQLExecuteType.PLACEHOLDER;
     }
     
-    private static String getLiteralSQL(final String sql, final String parameters) {
-        List<String> params =
-                Splitter.on(COMMA_WITH_SPACE_SEPARATOR).omitEmptyStrings().trimResults().splitToList(parameters).stream().map(SQLRewriteEngineTestParametersBuilder::createLiteralParameter)
+    private static String getLiteralSQL(final String sql, final String literalParams) {
+        Collection<String> params =
+                Splitter.on(COMMA_WITH_SPACE_SEPARATOR).omitEmptyStrings().trimResults().splitToList(literalParams).stream().map(SQLRewriteEngineTestParametersBuilder::createLiteralParameter)
                         .collect(Collectors.toList());
         return params.isEmpty() ? sql : String.format(sql.replace("%", "ÿ").replace("?", "%s"), params.toArray()).replace("ÿ", "%").replace("%%", "%").replace("'%'", "'%%'");
     }
@@ -230,8 +231,8 @@ public final class SQLRewriteEngineTestParametersBuilder {
         return result;
     }
     
-    private static List<String> splitParameters(final String parameters) {
-        return null == parameters ? Collections.emptyList() : Splitter.on(",").omitEmptyStrings().trimResults().splitToList(parameters);
+    private static List<String> splitParameters(final String params) {
+        return null == params ? Collections.emptyList() : Splitter.on(",").omitEmptyStrings().trimResults().splitToList(params);
     }
     
     private static List<String> getIfNullColumnNames(final String sql) {
@@ -246,6 +247,7 @@ public final class SQLRewriteEngineTestParametersBuilder {
         return result;
     }
     
+    @Nullable
     private static Object createInputParameter(final String inputParam, final String ifNullColumnName) {
         String actualInputParam = replaceEscapedChars(inputParam);
         if ("NULL".equalsIgnoreCase(actualInputParam)) {

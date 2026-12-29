@@ -53,7 +53,6 @@ class FirebirdBatchCreateCommandPacketTest {
         FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
         ByteBuf blrBuffer = mock(ByteBuf.class);
         when(payload.readBuffer()).thenReturn(blrBuffer);
-        when(blrBuffer.isReadable()).thenReturn(false);
         assertThrows(DatabaseProtocolException.class, () -> new FirebirdBatchCreateCommandPacket(payload));
         verify(payload).skipReserved(4);
     }

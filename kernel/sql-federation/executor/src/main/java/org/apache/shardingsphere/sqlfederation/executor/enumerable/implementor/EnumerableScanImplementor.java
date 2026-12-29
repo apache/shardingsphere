@@ -98,7 +98,7 @@ public final class EnumerableScanImplementor implements ScanImplementor {
             executorContext.getPreviewExecutionUnits().addAll(executionContext.getExecutionUnits());
             return createEmptyEnumerable();
         }
-        return createJDBCEnumerable(scanQueryContext, queryContext.getMetaData().getDatabase(executorContext.getCurrentDatabaseName()), executionContext);
+        return createJdbcEnumerable(scanQueryContext, queryContext.getMetaData().getDatabase(executorContext.getCurrentDatabaseName()), executionContext);
     }
     
     private Enumerable<Object> createMemoryEnumerable(final SQLStatementContext sqlStatementContext, final DatabaseType databaseType, final ShardingSphereTable table) {
@@ -147,7 +147,7 @@ public final class EnumerableScanImplementor implements ScanImplementor {
         };
     }
     
-    private AbstractEnumerable<Object> createJDBCEnumerable(final QueryContext queryContext, final ShardingSphereDatabase database, final ExecutionContext executionContext) {
+    private AbstractEnumerable<Object> createJdbcEnumerable(final QueryContext queryContext, final ShardingSphereDatabase database, final ExecutionContext executionContext) {
         return new AbstractEnumerable<Object>() {
             
             @SneakyThrows(SQLException.class)
@@ -158,8 +158,8 @@ public final class EnumerableScanImplementor implements ScanImplementor {
                 setParameters(executionGroupContext.getInputGroups());
                 ShardingSpherePreconditions.checkState(!ProcessRegistry.getInstance().get(executorContext.getProcessId()).isInterrupted(), SQLExecutionInterruptedException::new);
                 processEngine.executeSQL(executionGroupContext, queryContext);
-                List<QueryResult> queryResults = executorContext.getJdbcExecutor().execute(
-                        executionGroupContext, executorContext.getQueryCallback()).stream().map(QueryResult.class::cast).collect(Collectors.toList());
+                List<QueryResult> queryResults = executorContext.getJdbcExecutor().execute(executionGroupContext,
+                        executorContext.getQueryCallback()).stream().map(QueryResult.class::cast).collect(Collectors.toList());
                 MergeEngine mergeEngine = new MergeEngine(queryContext.getMetaData(), database, queryContext.getMetaData().getProps(), queryContext.getConnectionContext());
                 MergedResult mergedResult = mergeEngine.merge(queryResults, queryContext);
                 Collection<Statement> statements = getStatements(executionGroupContext.getInputGroups());

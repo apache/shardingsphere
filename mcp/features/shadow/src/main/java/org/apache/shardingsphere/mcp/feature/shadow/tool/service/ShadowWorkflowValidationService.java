@@ -157,10 +157,10 @@ public final class ShadowWorkflowValidationService implements MCPWorkflowRuntime
                 WorkflowRuleValueUtils.getRuleValue(each, "shadow_algorithm_name")));
     }
     
-    private boolean validateRuleShape(final List<Map<String, Object>> rules, final MCPFeatureQueryFacade queryFacade,
-                                      final ShadowRuleWorkflowRequest request, final ValidationReport validationReport) {
-        List<Map<String, Object>> matchingRules = rules.stream().filter(each -> queryFacade.isSameIdentifier(
-                request.getDatabase(), IdentifierScope.TABLE, request.getRuleName(), WorkflowRuleValueUtils.getRuleValue(each, "rule_name"))).toList();
+    private boolean validateRuleShape(final List<Map<String, Object>> rules, final MCPFeatureQueryFacade queryFacade, final ShadowRuleWorkflowRequest request,
+                                      final ValidationReport validationReport) {
+        List<Map<String, Object>> matchingRules = rules.stream().filter(each -> queryFacade.isSameIdentifier(request.getDatabase(), IdentifierScope.TABLE, request.getRuleName(),
+                WorkflowRuleValueUtils.getRuleValue(each, "rule_name"))).toList();
         if (1 != matchingRules.size()) {
             addMismatch(validationReport, "shadow_rule.row_count", "1", String.valueOf(matchingRules.size()),
                     "Shadow rule row count differs from the single table and algorithm planned by this workflow.");
@@ -206,7 +206,7 @@ public final class ShadowWorkflowValidationService implements MCPWorkflowRuntime
     }
     
     private void addMismatch(final ValidationReport validationReport, final String field, final String expected, final String actual, final String impact) {
-        validationReport.getMismatches().add(validationSupport.createMismatch(WorkflowIssueCode.RULE_STATE_MISMATCH, field, expected, actual,
-                impact, "Inspect current shadow DistSQL-visible state and re-apply or re-plan the workflow."));
+        validationReport.getMismatches().add(validationSupport.createMismatch(WorkflowIssueCode.RULE_STATE_MISMATCH, field, expected, actual, impact,
+                "Inspect current shadow DistSQL-visible state and re-apply or re-plan the workflow."));
     }
 }

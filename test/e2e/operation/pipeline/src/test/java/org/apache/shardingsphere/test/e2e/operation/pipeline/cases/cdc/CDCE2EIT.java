@@ -89,8 +89,6 @@ class CDCE2EIT {
     @EnabledIf("isEnabled")
     @ArgumentsSource(PipelineE2ETestCaseArgumentsProvider.class)
     void assertCDCDataImportSuccess(final PipelineTestParameter testParam) throws SQLException {
-        // If run on NATIVE mode and database timezone is UTC, then: 1) set `e2e.timezone=UTC` in e2e-env.properties, 2) add this line of code in proxy Bootstrap main method.
-        // TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         try (PipelineContainerComposer containerComposer = new PipelineContainerComposer(testParam)) {
             PipelineE2EDistSQLFacade distSQLFacade = new PipelineE2EDistSQLFacade(containerComposer, new CDCJobType());
             distSQLFacade.alterPipelineRule();
@@ -138,11 +136,11 @@ class CDCE2EIT {
                                                     final PipelineDataSource targetDataSource, final QualifiedTable orderQualifiedTable, final IntPkLargeOrderDAO orderDAO) throws SQLException {
         try (CDCClient ignored = buildCDCClientAndStart(targetDataSource, containerComposer)) {
             Awaitility.waitAtMost(10L, TimeUnit.SECONDS).pollInterval(1L, TimeUnit.SECONDS).until(() -> !distSQLFacade.listJobIds().isEmpty());
-            String jobId = distSQLFacade.listJobIds().getFirst();
-            distSQLFacade.waitJobIncrementalStageFinished(jobId);
+            String result = distSQLFacade.listJobIds().getFirst();
+            distSQLFacade.waitJobIncrementalStageFinished(result);
             String orderTableName = orderQualifiedTable.format();
             new E2EIncrementalTask(jdbcDataSource, orderTableName, new SnowflakeKeyGenerateAlgorithm(), containerComposer.getDatabaseType(), 20).run();
-            distSQLFacade.waitJobIncrementalStageFinished(jobId);
+            distSQLFacade.waitJobIncrementalStageFinished(result);
             for (int i = 1; i <= 4; i++) {
                 int orderId = 10000 + i;
                 orderDAO.insert(orderId, i, "OK");
@@ -151,7 +149,7 @@ class CDCE2EIT {
             assertDataMatched(jdbcDataSource, targetDataSource, orderQualifiedTable);
             assertDataMatched(jdbcDataSource, targetDataSource, new QualifiedTable(null, "t_address"));
             assertDataMatched(jdbcDataSource, targetDataSource, new QualifiedTable(null, "t_single"));
-            return jobId;
+            return result;
         }
     }
     
@@ -170,10 +168,10 @@ class CDCE2EIT {
         PipelineTableMetaData tableMetaData = metaDataLoader.getTableMetaData(qualifiedTable.getSchemaName(), qualifiedTable.getTableName());
         List<PipelineColumnMetaData> uniqueKeys = Collections.singletonList(tableMetaData.getColumnMetaData(tableMetaData.getPrimaryKeyColumns().getFirst()));
         ConsistencyCheckJobItemProgressContext progressContext = new ConsistencyCheckJobItemProgressContext("", 0, sourceDataSource.getDatabaseType().getType());
-        progressContext.getTableCheckRangePositions().add(new TableCheckRangePosition(0, null, qualifiedTable.getTableName(),
-                UniqueKeyIngestPosition.ofUnsplit(), UniqueKeyIngestPosition.ofUnsplit(), null));
-        TableInventoryCheckParameter param = new TableInventoryCheckParameter("", sourceDataSource, targetDataSource, qualifiedTable, qualifiedTable,
-                tableMetaData.getColumnNames(), uniqueKeys, null, progressContext);
+        progressContext.getTableCheckRangePositions().add(new TableCheckRangePosition(0, null, qualifiedTable.getTableName(), UniqueKeyIngestPosition.ofUnsplit(), UniqueKeyIngestPosition.ofUnsplit(),
+                null));
+        TableInventoryCheckParameter param = new TableInventoryCheckParameter("", sourceDataSource, targetDataSource, qualifiedTable, qualifiedTable, tableMetaData.getColumnNames(), uniqueKeys, null,
+                progressContext);
         TableDataConsistencyChecker tableChecker = TypedSPILoader.getService(TableDataConsistencyChecker.class, "DATA_MATCH", new Properties());
         TableDataConsistencyCheckResult checkResult = tableChecker.buildTableInventoryChecker(param).checkSingleTableInventoryData();
         assertTrue(checkResult.isMatched());

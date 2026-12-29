@@ -191,8 +191,8 @@ public final class PostgreSQLConstraintsPropertiesAppender {
     }
     
     private void setRemoteName(final Map<String, Object> foreignKey, final Collection<Map<String, Object>> columns) {
-        Map<String, Object> parents = templateExecutor.executeByTemplateForSingleRow(
-                Collections.singletonMap("tid", columns.iterator().next().get("references")), "component/foreign_key/%s/get_parent.ftl");
+        Map<String, Object> parents = templateExecutor.executeByTemplateForSingleRow(Collections.singletonMap("tid", columns.iterator().next().get("references")),
+                "component/foreign_key/%s/get_parent.ftl");
         foreignKey.put("remote_schema", parents.get("schema"));
         foreignKey.put("remote_table", parents.get("table"));
     }

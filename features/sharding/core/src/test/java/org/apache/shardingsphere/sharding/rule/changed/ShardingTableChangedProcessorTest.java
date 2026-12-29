@@ -42,16 +42,16 @@ import static org.mockito.Mockito.when;
 class ShardingTableChangedProcessorTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleItemConfigurationChangedProcessor<ShardingRuleConfiguration, ShardingTableRuleConfiguration> processor = TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("sharding", "tables"));
+    private final RuleItemConfigurationChangedProcessor<ShardingRuleConfiguration, ShardingTableRuleConfiguration> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("sharding", "tables"));
     
     @Test
     void assertSwapRuleItemConfiguration() {
-        ShardingTableRuleConfiguration actual = processor.swapRuleItemConfiguration(null, createYAMLContent());
+        ShardingTableRuleConfiguration actual = processor.swapRuleItemConfiguration(null, createYamlContent());
         assertThat(actual, deepEqual(new ShardingTableRuleConfiguration("foo_tbl", "foo_ds.foo_tbl")));
     }
     
-    private String createYAMLContent() {
+    private String createYamlContent() {
         YamlTableRuleConfiguration yamlConfig = new YamlTableRuleConfiguration();
         yamlConfig.setLogicTable("foo_tbl");
         yamlConfig.setActualDataNodes("foo_ds.foo_tbl");

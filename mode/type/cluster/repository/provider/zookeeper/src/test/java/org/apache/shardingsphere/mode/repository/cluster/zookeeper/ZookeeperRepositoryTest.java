@@ -26,6 +26,8 @@ import org.apache.curator.framework.api.GetChildrenBuilder;
 import org.apache.curator.framework.api.GetDataBuilder;
 import org.apache.curator.framework.api.ProtectACLCreateModeStatPathAndBytesable;
 import org.apache.curator.framework.api.SetDataBuilder;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.mode.repository.cluster.ClusterPersistRepository;
 import org.apache.shardingsphere.mode.repository.cluster.exception.ClusterRepositoryPersistException;
 import org.apache.zookeeper.CreateMode;
 import org.apache.zookeeper.KeeperException.ConnectionLossException;
@@ -39,12 +41,14 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.internal.configuration.plugins.Plugins;
 
+import javax.annotation.Nullable;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,7 +67,7 @@ class ZookeeperRepositoryTest {
     
     @BeforeEach
     void setUp() throws Exception {
-        repository = new ZookeeperRepository();
+        repository = (ZookeeperRepository) TypedSPILoader.getService(ClusterPersistRepository.class, "ZooKeeper");
         fixture = new RepositoryClientFixture();
         Plugins.getMemberAccessor().set(ZookeeperRepository.class.getDeclaredField("client"), repository, fixture.createClient());
     }
@@ -162,6 +166,7 @@ class ZookeeperRepositoryTest {
             return (CuratorFramework) Proxy.newProxyInstance(CuratorFramework.class.getClassLoader(), new Class[]{CuratorFramework.class}, this::handleClientInvocation);
         }
         
+        @Nullable
         private Object handleClientInvocation(final Object proxy, final Method method, final Object[] args) {
             switch (method.getName()) {
                 case "checkExists":
@@ -251,7 +256,7 @@ class ZookeeperRepositoryTest {
         }
         
         private void deleteEntries(final Map<String, byte[]> data, final String key) {
-            List<String> keys = new ArrayList<>(data.keySet());
+            Collection<String> keys = new ArrayList<>(data.keySet());
             for (String each : keys) {
                 if (key.equals(each) || each.startsWith(key + "/")) {
                     data.remove(each);
@@ -278,13 +283,13 @@ class ZookeeperRepositoryTest {
             return result;
         }
         
-        private void collectChildren(final List<String> result, final Map<String, byte[]> data, final String key) {
+        private void collectChildren(final Collection<String> children, final Map<String, byte[]> data, final String key) {
             String prefix = key + "/";
             for (String each : data.keySet()) {
                 if (each.startsWith(prefix)) {
                     String child = each.substring(prefix.length());
                     if (!child.contains("/")) {
-                        result.add(child);
+                        children.add(child);
                     }
                 }
             }
@@ -311,6 +316,7 @@ class ZookeeperRepositoryTest {
             return result;
         }
         
+        @Nullable
         private static Object getDefaultValue(final Class<?> returnType) {
             if (!returnType.isPrimitive()) {
                 return null;

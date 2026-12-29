@@ -169,7 +169,7 @@ class ProxyDatabaseConnectionManagerTest {
     void assertGetConnectionCacheIsEmpty() throws SQLException {
         connectionSession.getTransactionStatus().setInTransaction(true);
         when(backendDataSource.getConnections(anyString(), anyString(), eq(2), any(), any())).thenReturn(MockConnectionUtils.mockNewConnections(2));
-        List<Connection> actualConnections = databaseConnectionManager.getConnections("foo_db", "ds1", 0, 2, ConnectionMode.MEMORY_STRICTLY);
+        Collection<Connection> actualConnections = databaseConnectionManager.getConnections("foo_db", "ds1", 0, 2, ConnectionMode.MEMORY_STRICTLY);
         assertThat(actualConnections.size(), is(2));
         assertThat(databaseConnectionManager.getConnectionSize(), is(2));
         assertTrue(connectionSession.getTransactionStatus().isInTransaction());
@@ -185,7 +185,7 @@ class ProxyDatabaseConnectionManagerTest {
     void assertGetConnectionSizeLessThanCache() throws SQLException {
         connectionSession.getTransactionStatus().setInTransaction(true);
         MockConnectionUtils.setCachedConnections(databaseConnectionManager, "ds1", 10);
-        List<Connection> actualConnections = databaseConnectionManager.getConnections(connectionSession.getUsedDatabaseName(), "ds1", 0, 2, ConnectionMode.MEMORY_STRICTLY);
+        Collection<Connection> actualConnections = databaseConnectionManager.getConnections(connectionSession.getUsedDatabaseName(), "ds1", 0, 2, ConnectionMode.MEMORY_STRICTLY);
         assertThat(actualConnections.size(), is(2));
         assertThat(databaseConnectionManager.getConnectionSize(), is(10));
         assertTrue(connectionSession.getTransactionStatus().isInTransaction());
@@ -196,7 +196,7 @@ class ProxyDatabaseConnectionManagerTest {
         connectionSession.getTransactionStatus().setInTransaction(true);
         MockConnectionUtils.setCachedConnections(databaseConnectionManager, "ds1", 10);
         when(backendDataSource.getConnections(anyString(), anyString(), eq(2), any(), any())).thenReturn(MockConnectionUtils.mockNewConnections(2));
-        List<Connection> actualConnections = databaseConnectionManager.getConnections(connectionSession.getUsedDatabaseName(), "ds1", 0, 12, ConnectionMode.MEMORY_STRICTLY);
+        Collection<Connection> actualConnections = databaseConnectionManager.getConnections(connectionSession.getUsedDatabaseName(), "ds1", 0, 12, ConnectionMode.MEMORY_STRICTLY);
         assertThat(actualConnections.size(), is(12));
         assertThat(databaseConnectionManager.getConnectionSize(), is(12));
         assertTrue(connectionSession.getTransactionStatus().isInTransaction());
@@ -208,7 +208,7 @@ class ProxyDatabaseConnectionManagerTest {
         connectionSession.getConnectionContext().getTransactionContext().beginTransaction(TransactionType.LOCAL.name(), null);
         when(backendDataSource.getConnections(anyString(), anyString(), eq(2), any(), any())).thenReturn(MockConnectionUtils.mockNewConnections(2));
         setConnectionPostProcessors();
-        List<Connection> actualConnections = databaseConnectionManager.getConnections("foo_db", "ds1", 0, 2, ConnectionMode.MEMORY_STRICTLY);
+        Collection<Connection> actualConnections = databaseConnectionManager.getConnections("foo_db", "ds1", 0, 2, ConnectionMode.MEMORY_STRICTLY);
         verify(databaseConnectionManager.getConnectionPostProcessors().iterator().next(), times(2)).process(any());
         assertThat(actualConnections.size(), is(2));
         assertTrue(connectionSession.getTransactionStatus().isInTransaction());
@@ -466,7 +466,7 @@ class ProxyDatabaseConnectionManagerTest {
         connectionSession.getTransactionStatus().setInTransaction(false);
         List<Connection> connections = MockConnectionUtils.mockNewConnections(1);
         when(backendDataSource.getConnections(anyString(), anyString(), eq(1), any(), any())).thenReturn(connections);
-        List<Connection> fetchedConnections = databaseConnectionManager.getConnections(connectionSession.getUsedDatabaseName(), "ds1", 0, 1, null);
+        Collection<Connection> fetchedConnections = databaseConnectionManager.getConnections(connectionSession.getUsedDatabaseName(), "ds1", 0, 1, null);
         assertThat(fetchedConnections.size(), is(1));
         assertTrue(fetchedConnections.contains(connections.get(0)));
         assertConnectionsCached(connectionSession.getUsedDatabaseName() + ".ds1", connections);
@@ -613,14 +613,12 @@ class ProxyDatabaseConnectionManagerTest {
         PreparedStatement preparedStatement = mock(PreparedStatement.class);
         when(cachedConnection.prepareStatement("SELECT 1")).thenReturn(preparedStatement);
         StatementOption statementOption = new StatementOption(false);
-        backendStatement.createStorageResource(
-                new ExecutionUnit("ds", new SQLUnit("SELECT 1", Collections.singletonList(1))),
-                cachedConnection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption, firebirdDatabaseType);
+        backendStatement.createStorageResource(new ExecutionUnit("ds", new SQLUnit("SELECT 1", Collections.singletonList(1))), cachedConnection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption,
+                firebirdDatabaseType);
         databaseConnectionManager.closeExecutionResources();
-        backendStatement.createStorageResource(
-                new ExecutionUnit("ds", new SQLUnit("SELECT 1", Collections.singletonList(2))),
-                cachedConnection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption, firebirdDatabaseType);
-        verify(cachedConnection, times(1)).prepareStatement("SELECT 1");
+        backendStatement.createStorageResource(new ExecutionUnit("ds", new SQLUnit("SELECT 1", Collections.singletonList(2))), cachedConnection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption,
+                firebirdDatabaseType);
+        verify(cachedConnection).prepareStatement("SELECT 1");
         verify(preparedStatement, times(2)).clearParameters();
         verify(preparedStatement).setObject(1, 1);
         verify(preparedStatement).setObject(1, 2);
@@ -680,9 +678,9 @@ class ProxyDatabaseConnectionManagerTest {
     private Connection prepareCachedConnections() {
         Multimap<String, Connection> cachedConnections = (Multimap<String, Connection>) Plugins.getMemberAccessor()
                 .get(ProxyDatabaseConnectionManager.class.getDeclaredField("cachedConnections"), databaseConnectionManager);
-        Connection connection = mock(Connection.class);
-        cachedConnections.put("ignoredDataSourceName", connection);
-        return connection;
+        Connection result = mock(Connection.class);
+        cachedConnections.put("ignoredDataSourceName", result);
+        return result;
     }
     
     @Test

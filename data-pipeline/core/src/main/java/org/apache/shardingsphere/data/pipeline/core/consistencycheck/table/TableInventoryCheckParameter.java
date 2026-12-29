@@ -61,16 +61,14 @@ public final class TableInventoryCheckParameter {
     private final String queryCondition;
     
     public TableInventoryCheckParameter(final String jobId, final int splittingItem, final PipelineDataSource sourceDataSource, final PipelineDataSource targetDataSource,
-                                        final QualifiedTable sourceTable, final QualifiedTable targetTable,
-                                        final List<String> columnNames, final List<PipelineColumnMetaData> uniqueKeys,
+                                        final QualifiedTable sourceTable, final QualifiedTable targetTable, final List<String> columnNames, final List<PipelineColumnMetaData> uniqueKeys,
                                         final JobRateLimitAlgorithm readRateLimitAlgorithm, final ConsistencyCheckJobItemProgressContext progressContext, final String queryCondition) {
-        this(jobId, splittingItem, sourceDataSource, targetDataSource, sourceTable, targetTable, columnNames, uniqueKeys, columnNames, uniqueKeys,
-                readRateLimitAlgorithm, progressContext, queryCondition);
+        this(jobId, splittingItem, sourceDataSource, targetDataSource, sourceTable, targetTable, columnNames, uniqueKeys, columnNames, uniqueKeys, readRateLimitAlgorithm, progressContext,
+                queryCondition);
     }
     
-    public TableInventoryCheckParameter(final String jobId, final PipelineDataSource sourceDataSource, final PipelineDataSource targetDataSource,
-                                        final QualifiedTable sourceTable, final QualifiedTable targetTable,
-                                        final List<String> columnNames, final List<PipelineColumnMetaData> uniqueKeys,
+    public TableInventoryCheckParameter(final String jobId, final PipelineDataSource sourceDataSource, final PipelineDataSource targetDataSource, final QualifiedTable sourceTable,
+                                        final QualifiedTable targetTable, final List<String> columnNames, final List<PipelineColumnMetaData> uniqueKeys,
                                         final JobRateLimitAlgorithm readRateLimitAlgorithm, final ConsistencyCheckJobItemProgressContext progressContext) {
         this(jobId, 0, sourceDataSource, targetDataSource, sourceTable, targetTable, columnNames, uniqueKeys, readRateLimitAlgorithm, progressContext, null);
     }

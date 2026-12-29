@@ -97,7 +97,6 @@ class SQLServerMetaDataLoaderTest {
     void assertLoadWithEmptyColumnMetaData() throws SQLException {
         DataSource dataSource = mockDataSource();
         ResultSet tableMetaDataResultSet = mock(ResultSet.class);
-        when(tableMetaDataResultSet.next()).thenReturn(false);
         when(dataSource.getConnection().prepareStatement(LOAD_COLUMN_META_DATA_WITH_TABLES_LOW_VERSION).executeQuery()).thenReturn(tableMetaDataResultSet);
         when(dataSource.getConnection().getMetaData().getDatabaseMajorVersion()).thenReturn(14);
         DataTypeRegistry.load(dataSource, "SQLServer");
@@ -120,6 +119,74 @@ class SQLServerMetaDataLoaderTest {
         DataTypeRegistry.load(dataSource, "SQLServer");
         Collection<SchemaMetaData> actual = dialectMetaDataLoader.load(new MetaDataLoaderMaterial(Collections.singletonList("tbl"), "foo_ds", dataSource, databaseType, "sharding_db"));
         assertTableMetaData(actual, expectedSecondColumnVisible, expectedIndexColumns);
+    }
+    
+    private ResultSet mockTableMetaDataResultSet(final String secondColumnCollationName) throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, true, false);
+        when(result.getString("TABLE_NAME")).thenReturn("tbl");
+        when(result.getString("COLUMN_NAME")).thenReturn("id", "name");
+        when(result.getString("DATA_TYPE")).thenReturn("int", "varchar");
+        when(result.getString("IS_PRIMARY_KEY")).thenReturn("1", "");
+        when(result.getString("IS_IDENTITY")).thenReturn("1", "");
+        when(result.getString("IS_HIDDEN")).thenReturn("0", "1");
+        when(result.getString("COLLATION_NAME")).thenReturn("SQL_Latin1_General_CP1_CS_AS", secondColumnCollationName);
+        when(result.getString("IS_NULLABLE")).thenReturn("0", "1");
+        return result;
+    }
+    
+    private ResultSet mockCompositeIndexMetaDataResultSet() throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, true, false);
+        when(result.getString("INDEX_NAME")).thenReturn("id", "id");
+        when(result.getString("TABLE_NAME")).thenReturn("tbl", "tbl");
+        when(result.getString("COLUMN_NAME")).thenReturn("id", "name");
+        when(result.getString("IS_UNIQUE")).thenReturn("1", "1");
+        return result;
+    }
+    
+    private ResultSet mockSimpleIndexMetaDataResultSet() throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, false);
+        when(result.getString("INDEX_NAME")).thenReturn("id");
+        when(result.getString("TABLE_NAME")).thenReturn("tbl");
+        when(result.getString("COLUMN_NAME")).thenReturn("id");
+        when(result.getString("IS_UNIQUE")).thenReturn("1");
+        return result;
+    }
+    
+    private void assertTableMetaData(final Collection<SchemaMetaData> schemaMetaDataList, final boolean expectedSecondColumnVisible, final Collection<String> expectedIndexColumns) {
+        assertThat(schemaMetaDataList.size(), is(1));
+        Collection<TableMetaData> tables = schemaMetaDataList.iterator().next().getTables();
+        assertThat(tables.size(), is(1));
+        TableMetaData actualTableMetaData = tables.iterator().next();
+        assertThat(actualTableMetaData.getName(), is("tbl"));
+        assertThat(actualTableMetaData.getColumns().size(), is(2));
+        assertThat(actualTableMetaData.getIndexes().size(), is(1));
+        List<ColumnMetaData> columnsIterator = new ArrayList<>(actualTableMetaData.getColumns());
+        assertColumnMetaData(columnsIterator.get(0), new ColumnMetaData("id", Types.INTEGER, true, true, true, true, false, false));
+        assertColumnMetaData(columnsIterator.get(1), new ColumnMetaData("name", Types.VARCHAR, false, false, false, expectedSecondColumnVisible, false, true));
+        List<IndexMetaData> indexes = new ArrayList<>(actualTableMetaData.getIndexes());
+        IndexMetaData expectedIndexMetaData = new IndexMetaData("id", expectedIndexColumns);
+        expectedIndexMetaData.setUnique(true);
+        assertIndexMetaData(indexes.get(0), expectedIndexMetaData);
+    }
+    
+    private void assertColumnMetaData(final ColumnMetaData actual, final ColumnMetaData expected) {
+        assertThat(actual.getName(), is(expected.getName()));
+        assertThat(actual.getDataType(), is(expected.getDataType()));
+        assertThat(actual.isPrimaryKey(), is(expected.isPrimaryKey()));
+        assertThat(actual.isGenerated(), is(expected.isGenerated()));
+        assertThat(actual.isCaseSensitive(), is(expected.isCaseSensitive()));
+        assertThat(actual.isVisible(), is(expected.isVisible()));
+        assertThat(actual.isUnsigned(), is(expected.isUnsigned()));
+        assertThat(actual.isNullable(), is(expected.isNullable()));
+    }
+    
+    private void assertIndexMetaData(final IndexMetaData actual, final IndexMetaData expected) {
+        assertThat(actual.getName(), is(expected.getName()));
+        assertThat(actual.getColumns(), is(expected.getColumns()));
+        assertThat(actual.isUnique(), is(expected.isUnique()));
     }
     
     @SuppressWarnings({"JDBCResourceOpenedButNotSafelyClosed", "resource"})
@@ -158,20 +225,6 @@ class SQLServerMetaDataLoaderTest {
         return result;
     }
     
-    private ResultSet mockTableMetaDataResultSet(final String secondColumnCollationName) throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, true, false);
-        when(result.getString("TABLE_NAME")).thenReturn("tbl");
-        when(result.getString("COLUMN_NAME")).thenReturn("id", "name");
-        when(result.getString("DATA_TYPE")).thenReturn("int", "varchar");
-        when(result.getString("IS_PRIMARY_KEY")).thenReturn("1", "");
-        when(result.getString("IS_IDENTITY")).thenReturn("1", "");
-        when(result.getString("IS_HIDDEN")).thenReturn("0", "1");
-        when(result.getString("COLLATION_NAME")).thenReturn("SQL_Latin1_General_CP1_CS_AS", secondColumnCollationName);
-        when(result.getString("IS_NULLABLE")).thenReturn("0", "1");
-        return result;
-    }
-    
     private ResultSet mockTableAndViewMetaDataResultSet() throws SQLException {
         ResultSet result = mock(ResultSet.class);
         when(result.next()).thenReturn(true, true, false);
@@ -186,60 +239,6 @@ class SQLServerMetaDataLoaderTest {
         when(result.next()).thenReturn(true, false);
         when(result.getString("TABLE_NAME")).thenReturn("tbl_view");
         return result;
-    }
-    
-    private ResultSet mockSimpleIndexMetaDataResultSet() throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, false);
-        when(result.getString("INDEX_NAME")).thenReturn("id");
-        when(result.getString("TABLE_NAME")).thenReturn("tbl");
-        when(result.getString("COLUMN_NAME")).thenReturn("id");
-        when(result.getString("IS_UNIQUE")).thenReturn("1");
-        return result;
-    }
-    
-    private ResultSet mockCompositeIndexMetaDataResultSet() throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, true, false);
-        when(result.getString("INDEX_NAME")).thenReturn("id", "id");
-        when(result.getString("TABLE_NAME")).thenReturn("tbl", "tbl");
-        when(result.getString("COLUMN_NAME")).thenReturn("id", "name");
-        when(result.getString("IS_UNIQUE")).thenReturn("1", "1");
-        return result;
-    }
-    
-    private void assertTableMetaData(final Collection<SchemaMetaData> schemaMetaDataList, final boolean expectedSecondColumnVisible, final Collection<String> expectedIndexColumns) {
-        assertThat(schemaMetaDataList.size(), is(1));
-        Collection<TableMetaData> tables = schemaMetaDataList.iterator().next().getTables();
-        assertThat(tables.size(), is(1));
-        TableMetaData actualTableMetaData = tables.iterator().next();
-        assertThat(actualTableMetaData.getName(), is("tbl"));
-        assertThat(actualTableMetaData.getColumns().size(), is(2));
-        assertThat(actualTableMetaData.getIndexes().size(), is(1));
-        List<ColumnMetaData> columnsIterator = new ArrayList<>(actualTableMetaData.getColumns());
-        assertColumnMetaData(columnsIterator.get(0), new ColumnMetaData("id", Types.INTEGER, true, true, true, true, false, false));
-        assertColumnMetaData(columnsIterator.get(1), new ColumnMetaData("name", Types.VARCHAR, false, false, false, expectedSecondColumnVisible, false, true));
-        List<IndexMetaData> indexes = new ArrayList<>(actualTableMetaData.getIndexes());
-        IndexMetaData expectedIndexMetaData = new IndexMetaData("id", expectedIndexColumns);
-        expectedIndexMetaData.setUnique(true);
-        assertIndexMetaData(indexes.get(0), expectedIndexMetaData);
-    }
-    
-    private void assertColumnMetaData(final ColumnMetaData actual, final ColumnMetaData expected) {
-        assertThat(actual.getName(), is(expected.getName()));
-        assertThat(actual.getDataType(), is(expected.getDataType()));
-        assertThat(actual.isPrimaryKey(), is(expected.isPrimaryKey()));
-        assertThat(actual.isGenerated(), is(expected.isGenerated()));
-        assertThat(actual.isCaseSensitive(), is(expected.isCaseSensitive()));
-        assertThat(actual.isVisible(), is(expected.isVisible()));
-        assertThat(actual.isUnsigned(), is(expected.isUnsigned()));
-        assertThat(actual.isNullable(), is(expected.isNullable()));
-    }
-    
-    private void assertIndexMetaData(final IndexMetaData actual, final IndexMetaData expected) {
-        assertThat(actual.getName(), is(expected.getName()));
-        assertThat(actual.getColumns(), is(expected.getColumns()));
-        assertThat(actual.isUnique(), is(expected.isUnique()));
     }
     
     private static Stream<Arguments> loadArguments() {

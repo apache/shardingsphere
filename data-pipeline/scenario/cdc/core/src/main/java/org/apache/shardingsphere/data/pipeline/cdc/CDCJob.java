@@ -103,8 +103,8 @@ public final class CDCJob implements PipelineJob {
         PipelineContextKey contextKey = PipelineJobIdUtils.parseContextKey(jobId);
         CDCJobConfiguration jobConfig = (CDCJobConfiguration) jobType.getOption().getYamlJobConfigurationSwapper().swapToObject(shardingContext.getJobParameter());
         PipelineJobItemManager<TransmissionJobItemProgress> jobItemManager = new PipelineJobItemManager<>(jobType.getOption().getYamlJobItemProgressSwapper());
-        TransmissionProcessContext jobProcessContext = new TransmissionProcessContext(
-                jobId, PipelineProcessConfigurationUtils.fillInDefaultValue(new PipelineProcessConfigurationPersistService().load(contextKey, jobType.getType())));
+        TransmissionProcessContext jobProcessContext = new TransmissionProcessContext(jobId,
+                PipelineProcessConfigurationUtils.fillInDefaultValue(new PipelineProcessConfigurationPersistService().load(contextKey, jobType.getType())));
         PipelineGovernanceFacade governanceFacade = PipelineAPIFactory.getPipelineGovernanceFacade(contextKey);
         Collection<CDCJobItemContext> jobItemContexts = new LinkedList<>();
         for (int shardingItem = 0; shardingItem < jobConfig.getJobShardingCount(); shardingItem++) {
@@ -147,8 +147,8 @@ public final class CDCJob implements PipelineJob {
     }
     
     private ImporterConfiguration buildImporterConfiguration(final CDCJobConfiguration jobConfig, final PipelineProcessConfiguration pipelineProcessConfig, final TableAndSchemaNameMapper mapper) {
-        PipelineDataSourceConfiguration dataSourceConfig = PipelineDataSourceConfigurationFactory.newInstance(
-                jobConfig.getDataSourceConfig().getType(), jobConfig.getDataSourceConfig().getParameter());
+        PipelineDataSourceConfiguration dataSourceConfig = PipelineDataSourceConfigurationFactory.newInstance(jobConfig.getDataSourceConfig().getType(),
+                jobConfig.getDataSourceConfig().getParameter());
         Map<ShardingSphereIdentifier, Collection<String>> tableAndRequiredColumnsMap = getTableAndRequiredColumnsMap(jobConfig);
         PipelineWriteConfiguration write = pipelineProcessConfig.getWrite();
         JobRateLimitAlgorithm writeRateLimitAlgorithm = null == write.getRateLimiter()
@@ -168,17 +168,32 @@ public final class CDCJob implements PipelineJob {
         return result;
     }
     
-    private void initTasks(final Collection<CDCJobItemContext> jobItemContexts,
-                           final PipelineGovernanceFacade governanceFacade, final PipelineJobItemManager<TransmissionJobItemProgress> jobItemManager) {
+    private void initTasks(final Collection<CDCJobItemContext> jobItemContexts, final PipelineGovernanceFacade governanceFacade,
+                           final PipelineJobItemManager<TransmissionJobItemProgress> jobItemManager) {
         try {
             new CDCJobPreparer(jobItemManager).initTasks(jobItemContexts);
             // CHECKSTYLE:OFF
         } catch (final RuntimeException ex) {
             // CHECKSTYLE:ON
+            notifySinkFailure(ex);
             for (PipelineJobItemContext each : jobItemContexts) {
                 initTasksFailed(each.getJobId(), each.getShardingItem(), ex, governanceFacade);
             }
             throw ex;
+        }
+    }
+    
+    private void notifySinkFailure(final Throwable cause) {
+        try {
+            if (sink instanceof CDCSink) {
+                ((CDCSink) sink).onFailure(cause);
+            }
+            // CHECKSTYLE:OFF
+        } catch (final RuntimeException ex) {
+            // CHECKSTYLE:ON
+            if (cause != ex) {
+                cause.addSuppressed(ex);
+            }
         }
     }
     
@@ -245,17 +260,7 @@ public final class CDCJob implements PipelineJob {
             log.error("Task {} execute failed.", identifier, throwable);
             String jobId = jobItemContext.getJobId();
             PipelineAPIFactory.getPipelineGovernanceFacade(PipelineJobIdUtils.parseContextKey(jobId)).getJobItemFacade().getErrorMessage().update(jobId, jobItemContext.getShardingItem(), throwable);
-            try {
-                if (jobItemContext.getSink() instanceof CDCSink) {
-                    ((CDCSink) jobItemContext.getSink()).onFailure(throwable);
-                }
-                // CHECKSTYLE:OFF
-            } catch (final RuntimeException ex) {
-                // CHECKSTYLE:ON
-                if (throwable != ex) {
-                    throwable.addSuppressed(ex);
-                }
-            }
+            notifySinkFailure(throwable);
             try {
                 PipelineJobRegistry.stop(jobId);
                 // CHECKSTYLE:OFF

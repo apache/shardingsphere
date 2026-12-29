@@ -130,8 +130,7 @@ class UpdateStatementBinderTest {
     
     private WithSegment createWithSegment() {
         return new WithSegment(0, 0, new LinkedList<>(Collections.singletonList(
-                new CommonTableExpressionSegment(0, 0, new AliasSegment(0, 0, new IdentifierValue("combined_users")),
-                        new SubquerySegment(0, 0, createWithSelectStatement(), ""), null))),
+                new CommonTableExpressionSegment(0, 0, new AliasSegment(0, 0, new IdentifierValue("combined_users")), new SubquerySegment(0, 0, createWithSelectStatement(), ""), null))),
                 false);
     }
     
@@ -247,8 +246,10 @@ class UpdateStatementBinderTest {
         target.setOwner(new OwnerSegment(10, 10, new IdentifierValue("o")));
         ShorthandProjectionSegment source = new ShorthandProjectionSegment(10, 20);
         source.setOwner(new OwnerSegment(10, 10, new IdentifierValue("u")));
-        return Stream.of(Arguments.of(all, Arrays.asList("t_order", "t_order", "t_order", "t_user")),
-                Arguments.of(target, Arrays.asList("t_order", "t_order", "t_order")), Arguments.of(source, Collections.singletonList("t_user")));
+        return Stream.of(
+                Arguments.of(all, Arrays.asList("t_order", "t_order", "t_order", "t_user")),
+                Arguments.of(target, Arrays.asList("t_order", "t_order", "t_order")),
+                Arguments.of(source, Collections.singletonList("t_user")));
     }
     
     private ShardingSphereMetaData createMetaData() {

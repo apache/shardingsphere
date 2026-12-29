@@ -76,10 +76,7 @@ public final class ShardingSpherePipelineDataSourceConfiguration implements Pipe
     
     public ShardingSpherePipelineDataSourceConfiguration(final String param) {
         YamlRootConfiguration rootConfig = YamlEngine.unmarshal(param, YamlRootConfiguration.class, true);
-        // Need remove dataSourceProperties, because if the parameter at dataSourceProperties will override parameter at jdbcUrl
-        for (Map<String, Object> each : rootConfig.getDataSources().values()) {
-            each.remove("dataSourceProperties");
-        }
+        removeJdbcUrlOverrides(rootConfig);
         parameter = YamlEngine.marshal(rootConfig);
         Map<String, Object> props = rootConfig.getDataSources().values().iterator().next();
         databaseType = DatabaseTypeFactory.get(getJdbcUrl(props));
@@ -98,6 +95,12 @@ public final class ShardingSpherePipelineDataSourceConfiguration implements Pipe
     
     public ShardingSpherePipelineDataSourceConfiguration(final YamlRootConfiguration rootConfig) {
         this(YamlEngine.marshal(getYamlParameterConfiguration(rootConfig)));
+    }
+    
+    private void removeJdbcUrlOverrides(final YamlRootConfiguration rootConfig) {
+        for (Map<String, Object> each : rootConfig.getDataSources().values()) {
+            each.remove("dataSourceProperties");
+        }
     }
     
     private static YamlParameterConfiguration getYamlParameterConfiguration(final YamlRootConfiguration rootConfig) {

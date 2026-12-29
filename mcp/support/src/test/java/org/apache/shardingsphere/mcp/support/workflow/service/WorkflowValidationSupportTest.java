@@ -113,7 +113,7 @@ class WorkflowValidationSupportTest {
     }
     
     @Test
-    void assertResolveOverallStatusReturnsFailedWhenAnySectionFails() {
+    void assertResolveOverallStatus() {
         String actualStatus = validationSupport.resolveOverallStatus(
                 new ValidationSection("passed", List.of(), ""),
                 new ValidationSection("failed", List.of(), ""),
@@ -211,7 +211,7 @@ class WorkflowValidationSupportTest {
     }
     
     @Test
-    void assertCreateMismatchBuildsExpectedPayload() {
+    void assertCreateMismatch() {
         Map<String, Object> actualMismatch = validationSupport.createMismatch("code", "rule", "expected", "actual", "impact", "fix it");
         assertThat(actualMismatch.get("code"), is("code"));
         assertThat(actualMismatch.get("layer"), is("rule"));
@@ -222,7 +222,7 @@ class WorkflowValidationSupportTest {
     }
     
     @Test
-    void assertCreateSQLExecutabilityIssueBuildsExpectedPayload() {
+    void assertCreateSQLExecutabilityIssue() {
         assertThat(validationSupport.createSQLExecutabilityIssue("invalid DistSQL", "CREATE RULE test"), is(Map.of(
                 "code", WorkflowIssueCode.SQL_EXECUTABILITY_FAILED,
                 "severity", "error",

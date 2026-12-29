@@ -380,9 +380,9 @@ public final class DriverDatabaseConnectionManager implements DatabaseConnection
     
     private DataSource getDataSource(final String databaseName, final String dataSourceName, final String cacheKey) throws SQLException {
         if (!currentDatabaseName.equals(databaseName) || connectionContext.getTransactionContext().isTransactionStarted()) {
-            DataSource dataSource = currentDatabaseName.equals(databaseName) ? dataSourceMap.get(cacheKey) : contextManager.getStorageUnits(databaseName).get(dataSourceName).getDataSource();
-            ShardingSpherePreconditions.checkNotNull(dataSource, () -> new NullPointerException(String.format("Missing the data source name: '%s'", dataSourceName)));
-            return dataSource;
+            DataSource result = currentDatabaseName.equals(databaseName) ? dataSourceMap.get(cacheKey) : contextManager.getStorageUnits(databaseName).get(dataSourceName).getDataSource();
+            ShardingSpherePreconditions.checkNotNull(result, () -> new NullPointerException(String.format("Missing the data source name: '%s'", dataSourceName)));
+            return result;
         }
         StorageUnit storageUnit = contextManager.getStorageUnits(databaseName).get(dataSourceName);
         ShardingSpherePreconditions.checkNotNull(storageUnit, () -> new NullPointerException(String.format("Missing the data source name: '%s'", dataSourceName)));
@@ -439,8 +439,8 @@ public final class DriverDatabaseConnectionManager implements DatabaseConnection
     
     private Connection createConnection(final String databaseName, final String dataSourceName, final DataSource dataSource,
                                         final TransactionConnectionContext transactionConnectionContext) throws SQLException {
-        Optional<Connection> connectionInTransaction = getConnectionTransaction().getConnection(
-                databaseName, dataSourceName, transactionConnectionContext, preTransactionMethodInvocationRecorder::replay);
+        Optional<Connection> connectionInTransaction = getConnectionTransaction().getConnection(databaseName, dataSourceName, transactionConnectionContext,
+                preTransactionMethodInvocationRecorder::replay);
         if (connectionInTransaction.isPresent()) {
             return connectionInTransaction.get();
         }

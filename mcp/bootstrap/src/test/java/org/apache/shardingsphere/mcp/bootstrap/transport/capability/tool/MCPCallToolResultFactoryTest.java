@@ -158,8 +158,8 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
     
     @Test
     void assertCreateErrorWithRuntimeValidationRecovery() {
-        MCPErrorPayload errorPayload = MCPErrorConverter.convert(RuntimeDatabaseConnectionException.invalidConfiguration(
-                "logic_db", new IllegalStateException("Invalid runtime database configuration.")));
+        MCPErrorPayload errorPayload = MCPErrorConverter.convert(RuntimeDatabaseConnectionException.invalidConfiguration("logic_db",
+                new IllegalStateException("Invalid runtime database configuration.")));
         CallToolResult actual = new MCPCallToolResultFactory().create(errorPayload);
         assertTrue(actual.isError());
         assertNull(actual.structuredContent());
@@ -169,8 +169,8 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
     @Test
     void assertCreateWithExecutedResultSet() {
         SQLExecutionColumnDefinition column = new SQLExecutionColumnDefinition("order_id", "BIGINT", "BIGINT", false);
-        MCPSuccessPayload response = SQLExecutionPayload.executed(SQLExecutionResult.resultSet(SupportedMCPStatement.DML, "SELECT",
-                List.of(column), List.of(List.of(1L)), true, 1, 0, "WITH changed AS (...) SELECT order_id FROM changed"));
+        MCPSuccessPayload response = SQLExecutionPayload.executed(SQLExecutionResult.resultSet(SupportedMCPStatement.DML, "SELECT", List.of(column), List.of(List.of(1L)), true, 1, 0,
+                "WITH changed AS (...) SELECT order_id FROM changed"));
         CallToolResult actual = createRealDescriptorCallToolResult("database_gateway_execute_update", response);
         Map<String, Object> actualPayload = getStructuredContent(actual);
         assertFalse(actual.isError(), () -> String.valueOf(actualPayload));
@@ -185,8 +185,8 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
     void assertCreateWithPreEpochOffsetDateTime() {
         OffsetDateTime expectedDate = OffsetDateTime.parse("1969-12-31T23:59:59.500Z");
         SQLExecutionColumnDefinition column = new SQLExecutionColumnDefinition("foo_observed_at", "TIMESTAMP_WITH_TIMEZONE", "TIMESTAMP WITH TIME ZONE", false);
-        MCPSuccessPayload response = SQLExecutionPayload.query(SQLExecutionResult.resultSet(SupportedMCPStatement.QUERY, "SELECT",
-                List.of(column), List.of(List.of(expectedDate)), false, 1, 0, "SELECT foo_observed_at FROM foo_table"));
+        MCPSuccessPayload response = SQLExecutionPayload.query(SQLExecutionResult.resultSet(SupportedMCPStatement.QUERY, "SELECT", List.of(column), List.of(List.of(expectedDate)), false, 1, 0,
+                "SELECT foo_observed_at FROM foo_table"));
         MCPToolDescriptor descriptor = ToolDefinitionRegistry.getToolDefinition(CoreToolNames.EXECUTE_QUERY).getDescriptor();
         CallToolResult actual = new MCPCallToolResultFactory().create(descriptor, response);
         assertFalse(actual.isError(), () -> String.valueOf(actual.content()));
@@ -202,8 +202,8 @@ class MCPCallToolResultFactoryTest extends AbstractMCPToolSpecificationFactoryTe
     void assertCreateWithPostEpochOffsetDateTime() {
         OffsetDateTime expectedDate = OffsetDateTime.parse("1970-01-01T00:00:00.500Z");
         SQLExecutionColumnDefinition column = new SQLExecutionColumnDefinition("foo_observed_at", "TIMESTAMP_WITH_TIMEZONE", "TIMESTAMP WITH TIME ZONE", false);
-        MCPSuccessPayload response = SQLExecutionPayload.query(SQLExecutionResult.resultSet(SupportedMCPStatement.QUERY, "SELECT",
-                List.of(column), List.of(List.of(expectedDate)), false, 1, 0, "SELECT foo_observed_at FROM foo_table"));
+        MCPSuccessPayload response = SQLExecutionPayload.query(SQLExecutionResult.resultSet(SupportedMCPStatement.QUERY, "SELECT", List.of(column), List.of(List.of(expectedDate)), false, 1, 0,
+                "SELECT foo_observed_at FROM foo_table"));
         MCPToolDescriptor descriptor = ToolDefinitionRegistry.getToolDefinition(CoreToolNames.EXECUTE_QUERY).getDescriptor();
         CallToolResult actual = new MCPCallToolResultFactory().create(descriptor, response);
         assertFalse(actual.isError(), () -> String.valueOf(actual.content()));

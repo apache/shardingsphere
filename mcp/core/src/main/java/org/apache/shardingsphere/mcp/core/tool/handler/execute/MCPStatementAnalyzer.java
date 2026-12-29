@@ -80,9 +80,7 @@ final class MCPStatementAnalyzer {
         }
         SQLStatement sqlStatement = parse(actualSql, databaseType);
         safetyValidator.checkParsedStatement(sqlStatement);
-        if (sqlStatement instanceof TCLStatement) {
-            throw new MCPUnsupportedSQLStatementException();
-        }
+        ShardingSpherePreconditions.checkState(!(sqlStatement instanceof TCLStatement), MCPUnsupportedSQLStatementException::new);
         boolean ruleDistSQL = isRuleDistSQL(sqlStatement);
         String leadingKeyword = scanner.extractLeadingKeyword();
         SupportedMCPStatement statementClass = resolveStatementClass(sqlStatement, leadingKeyword, ruleDistSQL);
@@ -98,7 +96,7 @@ final class MCPStatementAnalyzer {
     
     private ClassificationResult analyzeSavepointStatement(final String actualSql, final String leadingSql, final String upperLeadingSql) {
         String savepointName = extractSavepointName(leadingSql);
-        ShardingSpherePreconditions.checkState(!savepointName.isEmpty(), () -> new MCPInvalidRequestException("Savepoint name is required."));
+        ShardingSpherePreconditions.checkNotEmpty(savepointName, () -> new MCPInvalidRequestException("Savepoint name is required."));
         return createTCLResult(SupportedMCPStatement.SAVEPOINT, extractTransactionStatementType(upperLeadingSql), actualSql, savepointName);
     }
     
@@ -121,8 +119,8 @@ final class MCPStatementAnalyzer {
         return "";
     }
     
-    private ClassificationResult createTCLResult(final SupportedMCPStatement statementClass, final String statementType, final String sql, final String savepointName) {
-        return new ClassificationResult(statementClass, statementType, sql, savepointName, Set.of(), false);
+    private boolean isTransactionControlStatement(final String upperSql) {
+        return "BEGIN".equals(upperSql) || "START TRANSACTION".equals(upperSql) || "COMMIT".equals(upperSql) || "ROLLBACK".equals(upperSql);
     }
     
     private SQLStatement parse(final String sql, final String databaseType) {
@@ -143,6 +141,18 @@ final class MCPStatementAnalyzer {
                 && DatabaseTypedSPILoader.findService(SQLStatementVisitorFacade.class, databaseType).isPresent(),
                 () -> new MCPUnsupportedException(String.format("SQL parser is not available for database type `%s`.", databaseTypeName)));
         return new ShardingSphereSQLParserEngine(databaseType, DISABLED_CACHE_OPTION, DISABLED_CACHE_OPTION);
+    }
+    
+    private boolean isRuleDistSQL(final SQLStatement sqlStatement) {
+        if (sqlStatement instanceof DatabaseRuleDefinitionStatement) {
+            return true;
+        }
+        for (MCPRuleDistSQLStatementClassifier each : ruleDistSQLStatementClassifiers) {
+            if (each.isRuleDistSQL(sqlStatement)) {
+                return true;
+            }
+        }
+        return false;
     }
     
     private SupportedMCPStatement resolveStatementClass(final SQLStatement sqlStatement, final String leadingKeyword, final boolean ruleDistSQL) {
@@ -185,20 +195,8 @@ final class MCPStatementAnalyzer {
         return leadingKeyword;
     }
     
-    private boolean isRuleDistSQL(final SQLStatement sqlStatement) {
-        if (sqlStatement instanceof DatabaseRuleDefinitionStatement) {
-            return true;
-        }
-        for (MCPRuleDistSQLStatementClassifier each : ruleDistSQLStatementClassifiers) {
-            if (each.isRuleDistSQL(sqlStatement)) {
-                return true;
-            }
-        }
-        return false;
-    }
-    
-    private boolean isTransactionControlStatement(final String upperSql) {
-        return "BEGIN".equals(upperSql) || "START TRANSACTION".equals(upperSql) || "COMMIT".equals(upperSql) || "ROLLBACK".equals(upperSql);
+    private ClassificationResult createTCLResult(final SupportedMCPStatement statementClass, final String statementType, final String sql, final String savepointName) {
+        return new ClassificationResult(statementClass, statementType, sql, savepointName, Set.of(), false);
     }
     
     private String extractTransactionStatementType(final String upperSql) {

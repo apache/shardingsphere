@@ -114,15 +114,15 @@ class ShardingSphereSchemaTest {
     
     @Test
     void assertContainsIndex() {
-        ShardingSphereTable table = new ShardingSphereTable(
-                "foo_tbl", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex("col_idx", Collections.emptyList(), false)), Collections.emptyList());
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex("col_idx", Collections.emptyList(), false)),
+                Collections.emptyList());
         assertTrue(new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList()).containsIndex("foo_tbl", "col_idx"));
     }
     
     @Test
     void assertContainsIndexWithIndexNotExists() {
-        ShardingSphereTable table = new ShardingSphereTable(
-                "foo_tbl", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex("col_idx", Collections.emptyList(), false)), Collections.emptyList());
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex("col_idx", Collections.emptyList(), false)),
+                Collections.emptyList());
         assertFalse(new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList()).containsIndex("foo_tbl", "foo_idx"));
     }
     

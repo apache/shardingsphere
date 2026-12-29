@@ -45,6 +45,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -71,8 +72,8 @@ public final class SubqueryTableSegmentBinder {
                                             final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                             final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts, final boolean fromWithSegment) {
         binderContext.getPivotColumnNames().addAll(segment.getPivot().map(PivotSegment::getPivotColumnNames).orElse(Collections.emptyList()));
-        SQLStatementBinderContext subqueryBinderContext = new SQLStatementBinderContext(
-                binderContext.getMetaData(), binderContext.getCurrentDatabaseName(), binderContext.getHintValueContext(), segment.getSubquery().getSelect());
+        SQLStatementBinderContext subqueryBinderContext = new SQLStatementBinderContext(binderContext.getMetaData(), binderContext.getCurrentDatabaseName(), binderContext.getHintValueContext(),
+                segment.getSubquery().getSelect());
         subqueryBinderContext.getExternalTableBinderContexts().putAll(binderContext.getExternalTableBinderContexts());
         subqueryBinderContext.getCommonTableExpressionsSegmentsUniqueAliases().addAll(binderContext.getCommonTableExpressionsSegmentsUniqueAliases());
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> subqueryOuterTableBinderContexts =
@@ -83,8 +84,8 @@ public final class SubqueryTableSegmentBinder {
         IdentifierValue subqueryTableName = segment.getAliasSegment().map(AliasSegment::getIdentifier).orElseGet(() -> new IdentifierValue(""));
         SubqueryTableSegment result = new SubqueryTableSegment(segment.getStartIndex(), segment.getStopIndex(), boundSubquerySegment);
         segment.getAliasSegment().ifPresent(result::setAlias);
-        Collection<ProjectionSegment> subqueryProjections = SubqueryTableBindUtils.createSubqueryProjections(
-                boundSubSelect.getProjections().getProjections(), subqueryTableName, binderContext.getSqlStatement().getDatabaseType(), TableSourceType.TEMPORARY_TABLE);
+        Collection<ProjectionSegment> subqueryProjections = SubqueryTableBindUtils.createSubqueryProjections(boundSubSelect.getProjections().getProjections(), subqueryTableName,
+                binderContext.getSqlStatement().getDatabaseType(), TableSourceType.TEMPORARY_TABLE);
         Collection<ColumnSegment> boundSubqueryColumns = bindSubqueryColumns(getSubqueryColumns(segment), new ArrayList<>(subqueryProjections));
         result.getColumns().addAll(boundSubqueryColumns);
         if (!boundSubqueryColumns.isEmpty()) {
@@ -94,8 +95,8 @@ public final class SubqueryTableSegmentBinder {
         tableBinderContext.setFromWithSegment(fromWithSegment);
         segment.getAlias().ifPresent(tableBinderContext::setAliasOrTableName);
         tableBinderContexts.put(CaseInsensitiveString.of(subqueryTableName.getValue()), tableBinderContext);
-        segment.getPivot().map(optional -> PivotSegmentBinder.bind(optional, binderContext,
-                createTableBinderContexts(subqueryTableName, tableBinderContext), outerTableBinderContexts)).ifPresent(result::setPivot);
+        segment.getPivot().map(optional -> PivotSegmentBinder.bind(optional, binderContext, createTableBinderContexts(subqueryTableName, tableBinderContext),
+                outerTableBinderContexts)).ifPresent(result::setPivot);
         return result;
     }
     
@@ -158,6 +159,7 @@ public final class SubqueryTableSegmentBinder {
         return result;
     }
     
+    @Nullable
     private static ColumnSegmentBoundInfo copyColumnSegmentBoundInfo(final ColumnSegmentBoundInfo columnBoundInfo) {
         if (null == columnBoundInfo) {
             return null;

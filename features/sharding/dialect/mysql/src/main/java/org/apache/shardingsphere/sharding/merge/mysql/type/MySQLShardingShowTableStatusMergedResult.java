@@ -25,6 +25,7 @@ import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSp
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
 import org.apache.shardingsphere.sharding.rule.ShardingTable;
 
+import javax.annotation.Nullable;
 import java.math.BigInteger;
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
@@ -81,6 +82,7 @@ public final class MySQLShardingShowTableStatusMergedResult extends MemoryMerged
         return null == num1 && null == num2 ? null : getNonNullBigInteger(num1).add(getNonNullBigInteger(num2));
     }
     
+    @Nullable
     private BigInteger avg(final Object sum, final Object number) {
         if (null == sum && null == number) {
             return null;

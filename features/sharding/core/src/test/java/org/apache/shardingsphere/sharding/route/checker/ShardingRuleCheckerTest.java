@@ -64,15 +64,15 @@ class ShardingRuleCheckerTest {
         shardingRuleConfig.setDefaultTableShardingStrategy(new NoneShardingStrategyConfiguration());
         ShardingRule shardingRule = new ShardingRule(shardingRuleConfig, createDataSourcesForInline(), mock(ComputeNodeInstanceContext.class, RETURNS_DEEP_STUBS), Collections.emptyList());
         ShardingTableReferenceRuleConfiguration bindingTableGroup = new ShardingTableReferenceRuleConfiguration("", "t_order,t_order_item");
-        BindingTableCheckedConfiguration checkedConfig = new BindingTableCheckedConfiguration(
-                shardingRule.getDataSourceNames(), shardingRule.getShardingAlgorithms(), shardingRuleConfig.getShardingAlgorithms(), Collections.singleton(bindingTableGroup),
-                shardingRuleConfig.getDefaultDatabaseShardingStrategy(), shardingRuleConfig.getDefaultTableShardingStrategy(), shardingRule.getDefaultShardingColumn());
+        BindingTableCheckedConfiguration checkedConfig = new BindingTableCheckedConfiguration(shardingRule.getDataSourceNames(), shardingRule.getShardingAlgorithms(),
+                shardingRuleConfig.getShardingAlgorithms(), Collections.singleton(bindingTableGroup), shardingRuleConfig.getDefaultDatabaseShardingStrategy(),
+                shardingRuleConfig.getDefaultTableShardingStrategy(), shardingRule.getDefaultShardingColumn());
         ShardingRuleChecker checker = new ShardingRuleChecker(shardingRule);
         assertTrue(checker.isValidBindingTableConfiguration(shardingRule.getShardingTables(), checkedConfig));
     }
     
-    private ShardingTableRuleConfiguration createTableRuleConfigurationWithInlineAlgorithm(final String tableName, final String actualDataNodes,
-                                                                                           final String databaseAlgorithmName, final String tableAlgorithmName) {
+    private ShardingTableRuleConfiguration createTableRuleConfigurationWithInlineAlgorithm(final String tableName, final String actualDataNodes, final String databaseAlgorithmName,
+                                                                                           final String tableAlgorithmName) {
         ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration(tableName, actualDataNodes);
         result.setDatabaseShardingStrategy(new StandardShardingStrategyConfiguration("user_id", databaseAlgorithmName));
         result.setTableShardingStrategy(new StandardShardingStrategyConfiguration("order_id", tableAlgorithmName));
@@ -90,10 +90,9 @@ class ShardingRuleCheckerTest {
         shardingRuleConfig.setDefaultTableShardingStrategy(new NoneShardingStrategyConfiguration());
         ShardingRule shardingRule = new ShardingRule(shardingRuleConfig, createDataSources(), mock(ComputeNodeInstanceContext.class, RETURNS_DEEP_STUBS), Collections.emptyList());
         ShardingTableReferenceRuleConfiguration bindingTableGroup = new ShardingTableReferenceRuleConfiguration("", "t_order,t_order_item,t_product");
-        BindingTableCheckedConfiguration checkedConfig = new BindingTableCheckedConfiguration(
-                shardingRule.getDataSourceNames(), shardingRule.getShardingAlgorithms(), shardingRuleConfig.getShardingAlgorithms(),
-                Collections.singleton(bindingTableGroup), shardingRuleConfig.getDefaultDatabaseShardingStrategy(), shardingRuleConfig.getDefaultTableShardingStrategy(),
-                shardingRule.getDefaultShardingColumn());
+        BindingTableCheckedConfiguration checkedConfig = new BindingTableCheckedConfiguration(shardingRule.getDataSourceNames(), shardingRule.getShardingAlgorithms(),
+                shardingRuleConfig.getShardingAlgorithms(), Collections.singleton(bindingTableGroup), shardingRuleConfig.getDefaultDatabaseShardingStrategy(),
+                shardingRuleConfig.getDefaultTableShardingStrategy(), shardingRule.getDefaultShardingColumn());
         ShardingRuleChecker checker = new ShardingRuleChecker(shardingRule);
         assertTrue(checker.isValidBindingTableConfiguration(shardingRule.getShardingTables(), checkedConfig));
     }

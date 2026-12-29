@@ -34,8 +34,10 @@ import io.etcd.jetcd.watch.WatchEvent;
 import io.etcd.jetcd.watch.WatchResponse;
 import io.grpc.stub.StreamObserver;
 import lombok.SneakyThrows;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.event.DataChangedEvent;
 import org.apache.shardingsphere.mode.event.DataChangedEvent.Type;
+import org.apache.shardingsphere.mode.repository.cluster.ClusterPersistRepository;
 import org.apache.shardingsphere.mode.repository.cluster.etcd.props.EtcdProperties;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,6 +52,7 @@ import org.mockito.quality.Strictness;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
@@ -76,7 +79,7 @@ import static org.mockito.Mockito.when;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class EtcdRepositoryTest {
     
-    private final EtcdRepository repository = new EtcdRepository();
+    private final EtcdRepository repository = (EtcdRepository) TypedSPILoader.getService(ClusterPersistRepository.class, "etcd");
     
     @Mock
     private Client client;
@@ -154,7 +157,7 @@ class EtcdRepositoryTest {
         io.etcd.jetcd.api.KeyValue keyValue2 = io.etcd.jetcd.api.KeyValue.newBuilder().setKey(ByteString.copyFromUtf8("/key/key2")).setValue(ByteString.copyFromUtf8("value3")).build();
         List<KeyValue> keyValues = Arrays.asList(new KeyValue(keyValue1, ByteSequence.EMPTY), new KeyValue(keyValue2, ByteSequence.EMPTY), new KeyValue(keyValue1, ByteSequence.EMPTY));
         when(getResponse.getKvs()).thenReturn(keyValues);
-        List<String> actual = repository.getChildrenKeys("/key");
+        Collection<String> actual = repository.getChildrenKeys("/key");
         assertThat(actual.size(), is(2));
         Iterator<String> iterator = actual.iterator();
         assertThat(iterator.next(), is("key1"));
@@ -279,7 +282,7 @@ class EtcdRepositoryTest {
         return changedEventFuture.get(5L, TimeUnit.SECONDS);
     }
     
-    @SneakyThrows({NoSuchFieldException.class, SecurityException.class, IllegalAccessException.class})
+    @SneakyThrows({NoSuchFieldException.class, IllegalAccessException.class})
     private WatchResponse buildWatchResponse(final WatchEvent.EventType eventType, final long version) {
         WatchResponse result = new WatchResponse(mock(io.etcd.jetcd.api.WatchResponse.class), ByteSequence.EMPTY);
         List<WatchEvent> events = new LinkedList<>();

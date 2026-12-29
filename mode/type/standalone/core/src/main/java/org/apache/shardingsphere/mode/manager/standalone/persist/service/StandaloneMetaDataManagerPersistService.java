@@ -326,15 +326,15 @@ public final class StandaloneMetaDataManagerPersistService implements MetaDataMa
     
     private void persistAndAlterSchemaTables(final ShardingSphereDatabase database, final Collection<String> needReloadTables) {
         MetaDataContexts reloadedMetaDataContexts = createMetaDataContextsWithRebuiltDatabase(database.getName(), metaDataContextManager.getMetaDataContexts());
-        Map<String, Collection<ShardingSphereTable>> schemaAndTablesMap = metaDataPersistFacade.getDatabaseMetaDataFacade().persistAlteredTables(
-                database.getName(), reloadedMetaDataContexts, needReloadTables);
+        Map<String, Collection<ShardingSphereTable>> schemaAndTablesMap = metaDataPersistFacade.getDatabaseMetaDataFacade().persistAlteredTables(database.getName(), reloadedMetaDataContexts,
+                needReloadTables);
         alterSchemaTables(database, schemaAndTablesMap);
     }
     
     private MetaDataContexts createMetaDataContextsWithRebuiltDatabase(final String databaseName, final MetaDataContexts metaDataContexts) {
         ShardingSphereMetaData metaData = metaDataContexts.getMetaData();
-        ShardingSphereMetaData clonedMetaData = new ShardingSphereMetaData(
-                metaData.getAllDatabases(), metaData.getGlobalResourceMetaData(), metaData.getGlobalRuleMetaData(), metaData.getProps(), metaData.getProtocolType());
+        ShardingSphereMetaData clonedMetaData = new ShardingSphereMetaData(metaData.getAllDatabases(), metaData.getGlobalResourceMetaData(), metaData.getGlobalRuleMetaData(), metaData.getProps(),
+                metaData.getProtocolType());
         clonedMetaData.putDatabase(rebuildDatabaseSchemaIndex(databaseName, metaDataContexts));
         return new MetaDataContexts(clonedMetaData, metaDataContexts.getStatistics());
     }
@@ -357,7 +357,7 @@ public final class StandaloneMetaDataManagerPersistService implements MetaDataMa
         GenericSchemaBuilderMaterial material = new GenericSchemaBuilderMaterial(database.getResourceMetaData().getStorageUnits(), database.getRuleMetaData().getRules(),
                 metaDataContexts.getMetaData().getProps(), database.getDefaultSchemaName(), database.getIdentifierContext(), database.getAllSchemas());
         Collection<ShardingSphereSchema> schemas = new LinkedList<>(GenericSchemaBuilder.build(database.getProtocolType(), material).values());
-        return new ShardingSphereDatabase(database.getName(),
-                database.getProtocolType(), database.getResourceMetaData(), database.getRuleMetaData(), schemas, metaDataContexts.getMetaData().getProps());
+        return new ShardingSphereDatabase(database.getName(), database.getProtocolType(), database.getResourceMetaData(), database.getRuleMetaData(), schemas,
+                metaDataContexts.getMetaData().getProps());
     }
 }

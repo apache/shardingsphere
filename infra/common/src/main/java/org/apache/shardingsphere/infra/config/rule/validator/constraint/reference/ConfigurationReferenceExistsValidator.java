@@ -90,8 +90,8 @@ public final class ConfigurationReferenceExistsValidator implements ConstraintVa
         return (!node.pathEnd || isReferenceValid(value, pool, context, rootProperty, path)) && areChildReferencesValid(value, node, pool, context, rootProperty, path);
     }
     
-    private boolean areCollectionReferencesValid(final Collection<?> values, final ReferencePathNode node, final Map<?, ?> pool,
-                                                 final ConstraintValidatorContext context, final String rootProperty, final String path) {
+    private boolean areCollectionReferencesValid(final Collection<?> values, final ReferencePathNode node, final Map<?, ?> pool, final ConstraintValidatorContext context, final String rootProperty,
+                                                 final String path) {
         return values.stream().allMatch(each -> areReferencesValid(each, node, pool, context, rootProperty, path));
     }
     
@@ -105,10 +105,10 @@ public final class ConfigurationReferenceExistsValidator implements ConstraintVa
         return false;
     }
     
-    private boolean areChildReferencesValid(final Object value, final ReferencePathNode node, final Map<?, ?> pool,
-                                            final ConstraintValidatorContext context, final String rootProperty, final String path) {
-        return node.children.entrySet().stream().allMatch(each -> areReferencesValid(
-                getProperty(value, each.getKey()), each.getValue(), pool, context, null == rootProperty ? each.getKey() : rootProperty, path.isEmpty() ? each.getKey() : path + "." + each.getKey()));
+    private boolean areChildReferencesValid(final Object value, final ReferencePathNode node, final Map<?, ?> pool, final ConstraintValidatorContext context, final String rootProperty,
+                                            final String path) {
+        return node.children.entrySet().stream().allMatch(each -> areReferencesValid(getProperty(value, each.getKey()), each.getValue(), pool, context,
+                null == rootProperty ? each.getKey() : rootProperty, path.isEmpty() ? each.getKey() : path + "." + each.getKey()));
     }
     
     private static final class ReferencePathNode {

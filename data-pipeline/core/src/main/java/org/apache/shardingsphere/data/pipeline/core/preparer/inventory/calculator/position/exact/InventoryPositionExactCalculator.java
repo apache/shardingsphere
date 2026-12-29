@@ -54,8 +54,8 @@ public final class InventoryPositionExactCalculator {
      * @return positions
      * @throws SplitPipelineJobByUniqueKeyException if an error occurs while splitting table by unique key
      */
-    public static <T> List<IngestPosition> getPositions(final QualifiedTable qualifiedTable, final String uniqueKey, final int shardingSize,
-                                                        final PipelineDataSource dataSource, final DataTypePositionHandler<T> positionHandler) {
+    public static <T> List<IngestPosition> getPositions(final QualifiedTable qualifiedTable, final String uniqueKey, final int shardingSize, final PipelineDataSource dataSource,
+                                                        final DataTypePositionHandler<T> positionHandler) {
         List<IngestPosition> result = new LinkedList<>();
         UniqueKeyIngestPosition<T> firstPosition = getFirstPosition(qualifiedTable, uniqueKey, shardingSize, dataSource, positionHandler);
         result.add(firstPosition);
@@ -63,8 +63,8 @@ public final class InventoryPositionExactCalculator {
         return result;
     }
     
-    private static <T> UniqueKeyIngestPosition<T> getFirstPosition(final QualifiedTable qualifiedTable, final String uniqueKey, final int shardingSize,
-                                                                   final PipelineDataSource dataSource, final DataTypePositionHandler<T> positionHandler) {
+    private static <T> UniqueKeyIngestPosition<T> getFirstPosition(final QualifiedTable qualifiedTable, final String uniqueKey, final int shardingSize, final PipelineDataSource dataSource,
+                                                                   final DataTypePositionHandler<T> positionHandler) {
         String firstQuerySQL = new PipelinePrepareSQLBuilder(dataSource.getDatabaseType())
                 .buildSplitByUniqueKeyRangedSQL(qualifiedTable.getSchemaName(), qualifiedTable.getTableName(), uniqueKey, false);
         try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(firstQuerySQL)) {
@@ -88,8 +88,7 @@ public final class InventoryPositionExactCalculator {
         }
     }
     
-    private static <T> List<IngestPosition> getLeftPositions(final QualifiedTable qualifiedTable, final String uniqueKey,
-                                                             final int shardingSize, final UniqueKeyIngestPosition<T> firstPosition,
+    private static <T> List<IngestPosition> getLeftPositions(final QualifiedTable qualifiedTable, final String uniqueKey, final int shardingSize, final UniqueKeyIngestPosition<T> firstPosition,
                                                              final PipelineDataSource dataSource, final DataTypePositionHandler<T> positionHandler) {
         List<IngestPosition> result = new LinkedList<>();
         T lowerBound = firstPosition.getUpperBound();

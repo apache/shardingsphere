@@ -79,7 +79,7 @@ public final class SQLUtils {
     public static Number getExactlyNumber(final String value, final int radix) {
         try {
             return getExactlyNumber(new BigInteger(value, radix));
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             return new BigDecimal(value);
         }
     }
@@ -202,16 +202,16 @@ public final class SQLUtils {
     }
     
     private static int getParenthesesOffset(final String value) {
-        int left = 0;
+        int result = 0;
         if (Strings.isNullOrEmpty(value)) {
-            return left;
+            return result;
         }
         int right = value.length() - 1;
-        while (Paren.PARENTHESES.getLeftParen() == value.charAt(left) && Paren.PARENTHESES.getRightParen() == value.charAt(right)) {
-            left++;
+        while (Paren.PARENTHESES.getLeftParen() == value.charAt(result) && Paren.PARENTHESES.getRightParen() == value.charAt(right)) {
+            result++;
             right--;
         }
-        return left;
+        return result;
     }
     
     private static boolean isValidParenthesis(final String text) {

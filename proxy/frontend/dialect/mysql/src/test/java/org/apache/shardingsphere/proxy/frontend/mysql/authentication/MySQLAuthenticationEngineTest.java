@@ -256,9 +256,9 @@ class MySQLAuthenticationEngineTest {
         }
     }
     
-    private void assertAuthenticationErrorPacket(final List<?> arguments) {
-        assertThat(arguments.get(0), is(MySQLVendorError.ER_ACCESS_DENIED_ERROR));
-        assertThat(arguments.get(1), is(new String[]{"root", "127.0.0.1", "YES"}));
+    private void assertAuthenticationErrorPacket(final List<?> args) {
+        assertThat(args.get(0), is(MySQLVendorError.ER_ACCESS_DENIED_ERROR));
+        assertThat(args.get(1), is(new String[]{"root", "127.0.0.1", "YES"}));
     }
     
     @Test
@@ -276,9 +276,9 @@ class MySQLAuthenticationEngineTest {
         }
     }
     
-    private void assertDatabaseAccessDeniedErrorPacket(final List<?> arguments) {
-        assertThat(arguments.get(0), is(MySQLVendorError.ER_DBACCESS_DENIED_ERROR));
-        assertThat(arguments.get(1), is(new String[]{"root", "127.0.0.1", "foo_db"}));
+    private void assertDatabaseAccessDeniedErrorPacket(final List<?> args) {
+        assertThat(args.get(0), is(MySQLVendorError.ER_DBACCESS_DENIED_ERROR));
+        assertThat(args.get(1), is(new String[]{"root", "127.0.0.1", "foo_db"}));
     }
     
     @Test
@@ -294,9 +294,9 @@ class MySQLAuthenticationEngineTest {
         }
     }
     
-    private void assertInvalidDatabaseErrorPacket(final List<?> arguments) {
-        assertThat(arguments.get(0), is(MySQLVendorError.ER_BAD_DB_ERROR));
-        assertThat(arguments.get(1), is(new String[]{"invalid_db"}));
+    private void assertInvalidDatabaseErrorPacket(final List<?> args) {
+        assertThat(args.get(0), is(MySQLVendorError.ER_BAD_DB_ERROR));
+        assertThat(args.get(1), is(new String[]{"invalid_db"}));
     }
     
     @Test

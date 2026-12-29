@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -74,7 +75,7 @@ class PlanBroadcastRuleToolHandlerTest {
             Map<String, Object> actualPayload = actual.toPayload();
             assertTrue(String.valueOf(((Map<?, ?>) ((List<?>) actualPayload.get("distsql_artifacts")).getFirst()).get("sql")).contains("CREATE BROADCAST TABLE RULE"));
             List<?> actualResourcesToRead = (List<?>) actualPayload.get("resources_to_read");
-            List<String> actualResourceUris = extractResourceUris(actualResourcesToRead);
+            Collection<String> actualResourceUris = extractResourceUris(actualResourcesToRead);
             assertTrue(actualResourceUris.contains("shardingsphere://features/broadcast/databases/logic_db/rules"));
             assertThat(findResourceKind(actualResourcesToRead, "shardingsphere://features/broadcast/databases/logic_db/rules"), is("rule"));
             assertFalse(actualResourceUris.contains("shardingsphere://databases/logic_db/schemas/public/tables/t_order/columns"));

@@ -143,25 +143,6 @@ public final class SimpleTableSegmentBinder {
         return result;
     }
     
-    private static Optional<IdentifierValue> getOwnerDatabaseName(final SimpleTableSegment segment, final SQLStatementBinderContext binderContext,
-                                                                  final DialectDatabaseMetaData dialectDatabaseMetaData) {
-        if (!dialectDatabaseMetaData.getSchemaOption().getDefaultSchema().isPresent() || !segment.getOwner().isPresent() || segment.getOwner().get().getOwner().isPresent()) {
-            return Optional.empty();
-        }
-        IdentifierValue owner = segment.getOwner().get().getIdentifier();
-        ShardingSphereDatabase currentDatabase = binderContext.getMetaData().getDatabase(binderContext.getCurrentDatabaseName());
-        if (null != currentDatabase && currentDatabase.containsSchema(owner)) {
-            return Optional.empty();
-        }
-        return binderContext.getMetaData().containsDatabase(owner) ? Optional.of(owner) : Optional.empty();
-    }
-    
-    private static Multimap<CaseInsensitiveString, TableSegmentBinderContext> createTableBinderContexts(final String tableAliasOrName, final TableSegmentBinderContext tableBinderContext) {
-        Multimap<CaseInsensitiveString, TableSegmentBinderContext> result = LinkedHashMultimap.create();
-        result.put(CaseInsensitiveString.of(tableAliasOrName), tableBinderContext);
-        return result;
-    }
-    
     private static Optional<IdentifierValue> getSchemaName(final SimpleTableSegment segment, final SQLStatementBinderContext binderContext, final IdentifierValue databaseName) {
         if (segment.getDbLink().isPresent()) {
             return getDefaultSchemaName(binderContext.getMetaData().getDatabase(databaseName), binderContext.getCurrentSchema());
@@ -207,12 +188,21 @@ public final class SimpleTableSegmentBinder {
     }
     
     private static Optional<IdentifierValue> getCreateSchemaName(final ShardingSphereDatabase database, final Collection<IdentifierValue> currentSchema) {
-        Optional<IdentifierValue> defaultSchemaName = getDefaultSchemaName(database, currentSchema);
-        if (defaultSchemaName.filter(database::containsSchema).isPresent()) {
-            return defaultSchemaName;
+        Optional<IdentifierValue> result = getDefaultSchemaName(database, currentSchema);
+        if (result.filter(database::containsSchema).isPresent()) {
+            return result;
         }
         Collection<ShardingSphereSchema> schemas = database.getAllSchemas().stream().filter(each -> !isSystemSchema(database, each)).collect(Collectors.toList());
-        return 1 == schemas.size() ? Optional.of(new IdentifierValue(schemas.iterator().next().getName())) : defaultSchemaName;
+        return 1 == schemas.size() ? Optional.of(new IdentifierValue(schemas.iterator().next().getName())) : result;
+    }
+    
+    private static boolean isSystemSchema(final ShardingSphereDatabase database, final ShardingSphereSchema schema) {
+        for (String each : new SystemDatabase(database.getProtocolType()).getSystemSchemas()) {
+            if (each.equalsIgnoreCase(schema.getName())) {
+                return true;
+            }
+        }
+        return false;
     }
     
     private static Optional<IdentifierValue> findSchemaIdentifierByTableName(final ShardingSphereDatabase database, final IdentifierValue tableName,
@@ -240,49 +230,6 @@ public final class SimpleTableSegmentBinder {
         return Optional.ofNullable(result);
     }
     
-    private static Optional<IdentifierValue> getDefaultSchemaName(final ShardingSphereDatabase database, final Collection<IdentifierValue> currentSchema) {
-        for (IdentifierValue each : currentSchema) {
-            if (database.containsSchema(each)) {
-                return Optional.of(each);
-            }
-        }
-        return Optional.ofNullable(database.getDefaultSchemaName()).map(IdentifierValue::new);
-    }
-    
-    private static boolean isSystemSchema(final ShardingSphereDatabase database, final ShardingSphereSchema schema) {
-        for (String each : new SystemDatabase(database.getProtocolType()).getSystemSchemas()) {
-            if (each.equalsIgnoreCase(schema.getName())) {
-                return true;
-            }
-        }
-        return false;
-    }
-    
-    private static boolean isUpdateTargetTableAlias(final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
-                                                    @Nullable final IdentifierValue schemaName, final String tableNameValue, final SimpleTableSegment segment) {
-        if (!(binderContext.getSqlStatement() instanceof UpdateStatement)) {
-            return false;
-        }
-        UpdateStatement updateStatement = (UpdateStatement) binderContext.getSqlStatement();
-        if (!updateStatement.getFrom().isPresent()) {
-            return false;
-        }
-        if (!updateStatement.isTargetTableIsFromAlias()) {
-            return false;
-        }
-        if (!(updateStatement.getTable() instanceof SimpleTableSegment)) {
-            return false;
-        }
-        if (!((SimpleTableSegment) updateStatement.getTable()).getTableName().getIdentifier().getValue().equalsIgnoreCase(tableNameValue)) {
-            return false;
-        }
-        if (segment.getAliasName().isPresent()) {
-            return false;
-        }
-        return !segment.getOwner().isPresent() && tableBinderContexts.containsKey(CaseInsensitiveString.of(tableNameValue))
-                || tableBinderContexts.values().stream().anyMatch(each -> isSameUpdateTargetTableContext(segment, schemaName, tableNameValue, each));
-    }
-    
     private static SimpleTableSegment bindUpdateTargetTableAlias(final SimpleTableSegment segment, final SQLStatementBinderContext binderContext,
                                                                  final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts, final IdentifierValue databaseName,
                                                                  @Nullable final IdentifierValue schemaName, final IdentifierValue tableName) {
@@ -305,26 +252,6 @@ public final class SimpleTableSegmentBinder {
         segment.getTableSampleExpression().map(optional -> ExpressionSegmentBinder.bind(optional, SegmentType.JOIN_ON, binderContext, tableBinderContexts, LinkedHashMultimap.create()))
                 .ifPresent(result::setTableSampleExpression);
         return result;
-    }
-    
-    private static boolean isSameUpdateTargetTableContext(final SimpleTableSegment targetTable, @Nullable final IdentifierValue schemaName, final String tableName,
-                                                          final TableSegmentBinderContext tableBinderContext) {
-        return tableBinderContext.getOriginalTableName().map(optional -> optional.getValue().equalsIgnoreCase(tableName)).orElse(false)
-                && isSameUpdateTargetOwner(targetTable, schemaName, tableBinderContext);
-    }
-    
-    private static boolean isSameUpdateTargetOwner(final SimpleTableSegment targetTable, @Nullable final IdentifierValue schemaName, final TableSegmentBinderContext tableBinderContext) {
-        Optional<OwnerSegment> originalOwner = tableBinderContext.getOriginalOwner();
-        if (!targetTable.getOwner().isPresent()) {
-            return !originalOwner.isPresent() || null != schemaName && originalOwner.get().getIdentifier().getValue().equalsIgnoreCase(schemaName.getValue());
-        }
-        return originalOwner.isPresent() && isSameOwner(targetTable.getOwner().get(), originalOwner.get());
-    }
-    
-    private static boolean isSameOwner(final OwnerSegment targetOwner, final OwnerSegment originalOwner) {
-        return targetOwner.getIdentifier().getValue().equalsIgnoreCase(originalOwner.getIdentifier().getValue())
-                && targetOwner.getOwner().isPresent() == originalOwner.getOwner().isPresent()
-                && (!targetOwner.getOwner().isPresent() || isSameOwner(targetOwner.getOwner().get(), originalOwner.getOwner().get()));
     }
     
     private static void checkTableExists(final SQLStatementBinderContext binderContext, final ShardingSphereSchema schema, @Nullable final IdentifierValue schemaName, final IdentifierValue tableName,
@@ -396,10 +323,6 @@ public final class SimpleTableSegmentBinder {
         return simpleTableSegment.getTableName().getIdentifier().getValue().equalsIgnoreCase(tableName);
     }
     
-    private static boolean isRenameTable(final AlterTableStatement alterTableStatement, final String tableName) {
-        return alterTableStatement.getRenameTable().isPresent() && alterTableStatement.getRenameTable().get().getTableName().getIdentifier().getValue().equalsIgnoreCase(tableName);
-    }
-    
     private static boolean isRenameTable(final RenameTableStatement renameTableStatement, final String tableName) {
         for (RenameTableDefinitionSegment each : renameTableStatement.getRenameTables()) {
             if (each.getRenameTable().getTableName().getIdentifier().getValue().equalsIgnoreCase(tableName)) {
@@ -407,6 +330,10 @@ public final class SimpleTableSegmentBinder {
             }
         }
         return false;
+    }
+    
+    private static boolean isRenameTable(final AlterTableStatement alterTableStatement, final String tableName) {
+        return alterTableStatement.getRenameTable().isPresent() && alterTableStatement.getRenameTable().get().getTableName().getIdentifier().getValue().equalsIgnoreCase(tableName);
     }
     
     private static boolean isRenameView(final AlterViewStatement alterViewStatement, final String tableName) {
@@ -444,9 +371,9 @@ public final class SimpleTableSegmentBinder {
     private static Optional<SimpleTableSegmentBinderContext> createSimpleTableBinderContext(final SimpleTableSegment segment, final ShardingSphereSchema schema, final IdentifierValue databaseName,
                                                                                             final IdentifierValue schemaName, final SQLStatementBinderContext binderContext) {
         IdentifierValue tableName = segment.getTableName().getIdentifier();
-        Optional<SimpleTableSegmentBinderContext> externalTableBinderContext = createExternalTableBinderContext(segment, tableName, binderContext);
-        if (externalTableBinderContext.isPresent()) {
-            return externalTableBinderContext;
+        Optional<SimpleTableSegmentBinderContext> result = createExternalTableBinderContext(segment, tableName, binderContext);
+        if (result.isPresent()) {
+            return result;
         }
         if (!segment.getDbLink().isPresent() && null != schema && schema.containsTable(tableName)) {
             return createSimpleTableSegmentBinderContextWithMetaData(segment, schema, databaseName, schemaName, binderContext, tableName);
@@ -455,14 +382,14 @@ public final class SimpleTableSegmentBinder {
             Collection<ProjectionSegment> projectionSegments = createProjectionSegments((CreateTableStatement) binderContext.getSqlStatement(), databaseName, schemaName, tableName);
             return Optional.of(new SimpleTableSegmentBinderContext(projectionSegments, TableSourceType.PHYSICAL_TABLE));
         }
-        SimpleTableSegmentBinderContext result = new SimpleTableSegmentBinderContext(Collections.emptyList(), TableSourceType.TEMPORARY_TABLE);
-        result.setSkipColumnBind(binderContext.getHintValueContext().isSkipMetadataValidate() && segment.getOwner().isPresent());
+        SimpleTableSegmentBinderContext tableContext = new SimpleTableSegmentBinderContext(Collections.emptyList(), TableSourceType.TEMPORARY_TABLE);
+        tableContext.setSkipColumnBind(binderContext.getHintValueContext().isSkipMetadataValidate() && segment.getOwner().isPresent());
         if (isDummyTable(segment, schema, binderContext)) {
-            result.setOriginalTableName(tableName);
-            result.setSkipColumnBind(true);
+            tableContext.setOriginalTableName(tableName);
+            tableContext.setSkipColumnBind(true);
         }
-        segment.getDbLink().ifPresent(optional -> result.setContainsDBLink(true));
-        return Optional.of(result);
+        segment.getDbLink().ifPresent(optional -> tableContext.setContainsDBLink(true));
+        return Optional.of(tableContext);
     }
     
     private static Optional<SimpleTableSegmentBinderContext> createExternalTableBinderContext(final SimpleTableSegment segment, final IdentifierValue tableName,
@@ -475,8 +402,8 @@ public final class SimpleTableSegmentBinder {
             return Optional.empty();
         }
         TableSegmentBinderContext tableSegmentBinderContext = binderContext.getExternalTableBinderContexts().get(caseInsensitiveTableName).iterator().next();
-        Collection<ProjectionSegment> subqueryProjections = SubqueryTableBindUtils.createSubqueryProjections(
-                tableSegmentBinderContext.getProjectionSegments(), segment.getAlias().orElse(tableName), binderContext.getSqlStatement().getDatabaseType(), TableSourceType.TEMPORARY_TABLE);
+        Collection<ProjectionSegment> subqueryProjections = SubqueryTableBindUtils.createSubqueryProjections(tableSegmentBinderContext.getProjectionSegments(), segment.getAlias().orElse(tableName),
+                binderContext.getSqlStatement().getDatabaseType(), TableSourceType.TEMPORARY_TABLE);
         SimpleTableSegmentBinderContext result = new SimpleTableSegmentBinderContext(subqueryProjections, TableSourceType.TEMPORARY_TABLE);
         if (tableSegmentBinderContext instanceof SimpleTableSegmentBinderContext && ((SimpleTableSegmentBinderContext) tableSegmentBinderContext).isFromWithSegment()) {
             result.setFromWithSegment(true);
@@ -499,8 +426,8 @@ public final class SimpleTableSegmentBinder {
         return Optional.of(result);
     }
     
-    private static ColumnSegment createColumnSegment(final SimpleTableSegment segment, final IdentifierValue databaseName, final IdentifierValue schemaName,
-                                                     final ShardingSphereColumn column, final QuoteCharacter quoteCharacter, final IdentifierValue tableName) {
+    private static ColumnSegment createColumnSegment(final SimpleTableSegment segment, final IdentifierValue databaseName, final IdentifierValue schemaName, final ShardingSphereColumn column,
+                                                     final QuoteCharacter quoteCharacter, final IdentifierValue tableName) {
         ColumnSegment result = new ColumnSegment(0, 0, new IdentifierValue(column.getName(), quoteCharacter));
         result.setOwner(new OwnerSegment(0, 0, segment.getAlias().orElse(tableName)));
         result.setColumnBoundInfo(
@@ -508,8 +435,8 @@ public final class SimpleTableSegmentBinder {
         return result;
     }
     
-    private static Collection<ProjectionSegment> createProjectionSegments(final CreateTableStatement sqlStatement, final IdentifierValue databaseName,
-                                                                          final IdentifierValue schemaName, final IdentifierValue tableName) {
+    private static Collection<ProjectionSegment> createProjectionSegments(final CreateTableStatement sqlStatement, final IdentifierValue databaseName, final IdentifierValue schemaName,
+                                                                          final IdentifierValue tableName) {
         Collection<ProjectionSegment> result = new LinkedList<>();
         for (ColumnDefinitionSegment each : sqlStatement.getColumnDefinitions()) {
             each.getColumnName().setColumnBoundInfo(
@@ -529,5 +456,78 @@ public final class SimpleTableSegmentBinder {
         return new DatabaseTypeRegistry(binderContext.getSqlStatement().getDatabaseType()).getDialectDatabaseMetaData().getSQLOption().getDummyTableName()
                 .filter(each -> each.equalsIgnoreCase(tableName)).isPresent()
                 && (null == schema || !schema.containsView(tableName));
+    }
+    
+    private static Multimap<CaseInsensitiveString, TableSegmentBinderContext> createTableBinderContexts(final String tableAliasOrName, final TableSegmentBinderContext tableBinderContext) {
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> result = LinkedHashMultimap.create();
+        result.put(CaseInsensitiveString.of(tableAliasOrName), tableBinderContext);
+        return result;
+    }
+    
+    private static Optional<IdentifierValue> getOwnerDatabaseName(final SimpleTableSegment segment, final SQLStatementBinderContext binderContext,
+                                                                  final DialectDatabaseMetaData dialectDatabaseMetaData) {
+        if (!dialectDatabaseMetaData.getSchemaOption().getDefaultSchema().isPresent() || !segment.getOwner().isPresent() || segment.getOwner().get().getOwner().isPresent()) {
+            return Optional.empty();
+        }
+        IdentifierValue owner = segment.getOwner().get().getIdentifier();
+        ShardingSphereDatabase currentDatabase = binderContext.getMetaData().getDatabase(binderContext.getCurrentDatabaseName());
+        if (null != currentDatabase && currentDatabase.containsSchema(owner)) {
+            return Optional.empty();
+        }
+        return binderContext.getMetaData().containsDatabase(owner) ? Optional.of(owner) : Optional.empty();
+    }
+    
+    private static Optional<IdentifierValue> getDefaultSchemaName(final ShardingSphereDatabase database, final Collection<IdentifierValue> currentSchema) {
+        for (IdentifierValue each : currentSchema) {
+            if (database.containsSchema(each)) {
+                return Optional.of(each);
+            }
+        }
+        return Optional.ofNullable(database.getDefaultSchemaName()).map(IdentifierValue::new);
+    }
+    
+    private static boolean isUpdateTargetTableAlias(final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+                                                    @Nullable final IdentifierValue schemaName, final String tableNameValue, final SimpleTableSegment segment) {
+        if (!(binderContext.getSqlStatement() instanceof UpdateStatement)) {
+            return false;
+        }
+        UpdateStatement updateStatement = (UpdateStatement) binderContext.getSqlStatement();
+        if (!updateStatement.getFrom().isPresent()) {
+            return false;
+        }
+        if (!updateStatement.isTargetTableIsFromAlias()) {
+            return false;
+        }
+        if (!(updateStatement.getTable() instanceof SimpleTableSegment)) {
+            return false;
+        }
+        if (!((SimpleTableSegment) updateStatement.getTable()).getTableName().getIdentifier().getValue().equalsIgnoreCase(tableNameValue)) {
+            return false;
+        }
+        if (segment.getAliasName().isPresent()) {
+            return false;
+        }
+        return !segment.getOwner().isPresent() && tableBinderContexts.containsKey(CaseInsensitiveString.of(tableNameValue))
+                || tableBinderContexts.values().stream().anyMatch(each -> isSameUpdateTargetTableContext(segment, schemaName, tableNameValue, each));
+    }
+    
+    private static boolean isSameUpdateTargetTableContext(final SimpleTableSegment targetTable, @Nullable final IdentifierValue schemaName, final String tableName,
+                                                          final TableSegmentBinderContext tableBinderContext) {
+        return tableBinderContext.getOriginalTableName().map(optional -> optional.getValue().equalsIgnoreCase(tableName)).orElse(false)
+                && isSameUpdateTargetOwner(targetTable, schemaName, tableBinderContext);
+    }
+    
+    private static boolean isSameUpdateTargetOwner(final SimpleTableSegment targetTable, @Nullable final IdentifierValue schemaName, final TableSegmentBinderContext tableBinderContext) {
+        Optional<OwnerSegment> originalOwner = tableBinderContext.getOriginalOwner();
+        if (!targetTable.getOwner().isPresent()) {
+            return !originalOwner.isPresent() || null != schemaName && originalOwner.get().getIdentifier().getValue().equalsIgnoreCase(schemaName.getValue());
+        }
+        return originalOwner.isPresent() && isSameOwner(targetTable.getOwner().get(), originalOwner.get());
+    }
+    
+    private static boolean isSameOwner(final OwnerSegment targetOwner, final OwnerSegment originalOwner) {
+        return targetOwner.getIdentifier().getValue().equalsIgnoreCase(originalOwner.getIdentifier().getValue())
+                && targetOwner.getOwner().isPresent() == originalOwner.getOwner().isPresent()
+                && (!targetOwner.getOwner().isPresent() || isSameOwner(targetOwner.getOwner().get(), originalOwner.getOwner().get()));
     }
 }

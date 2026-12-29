@@ -54,6 +54,7 @@ import org.mockito.quality.Strictness;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -318,7 +319,7 @@ class InsertClauseShardingConditionEngineTest {
     @Test
     void assertCreateShardingConditionsWithCaseSensitiveField() {
         when(rule.findShardingColumn("foo_Col_3", "foo_tbl")).thenReturn(Optional.of("foo_Col_3"));
-        List<ShardingCondition> actual = shardingConditionEngine.createShardingConditions(insertStatementContext, Collections.emptyList());
+        Collection<ShardingCondition> actual = shardingConditionEngine.createShardingConditions(insertStatementContext, Collections.emptyList());
         assertThat(actual.size(), is(1));
     }
 }

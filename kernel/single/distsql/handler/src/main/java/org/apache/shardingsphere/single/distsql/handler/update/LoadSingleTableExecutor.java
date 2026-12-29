@@ -125,8 +125,8 @@ public final class LoadSingleTableExecutor implements DatabaseRuleCreateExecutor
                 boolean tableExists = each.getSchemaName().map(optional -> schemaTableNames.getOrDefault(optional, Collections.emptySet()).contains(tableName))
                         .orElseGet(() -> isSchemaWildcard
                                 ? schemaTableNames.values().stream().anyMatch(tableNames -> tableNames.contains(tableName))
-                                : getDefaultSchemaTableNames(schemaTableNames, defaultSchemaName, storageUnitName, storageUnitDatabaseType,
-                                        aggregatedDataSourceMap.get(storageUnitName), schemaPolicies).contains(tableName));
+                                : getDefaultSchemaTableNames(schemaTableNames, defaultSchemaName, storageUnitName, storageUnitDatabaseType, aggregatedDataSourceMap.get(storageUnitName),
+                                        schemaPolicies).contains(tableName));
                 ShardingSpherePreconditions.checkState(tableExists, () -> new TableNotFoundException(tableName, storageUnitName));
             }
         }
@@ -145,8 +145,8 @@ public final class LoadSingleTableExecutor implements DatabaseRuleCreateExecutor
         Map<String, Map<String, Collection<String>>> result = new LinkedHashMap<>(storageUnitNames.size(), 1F);
         for (String each : storageUnitNames) {
             DataSource dataSource = aggregatedDataSourceMap.get(each);
-            Map<String, Collection<String>> schemaTableNames = SingleTableDataNodeLoader.loadSchemaTableNames(database.getName(), storageUnitDatabaseTypes.get(each),
-                    dataSource, each, Collections.emptySet(), Collections.emptySet());
+            Map<String, Collection<String>> schemaTableNames = SingleTableDataNodeLoader.loadSchemaTableNames(database.getName(), storageUnitDatabaseTypes.get(each), dataSource, each,
+                    Collections.emptySet(), Collections.emptySet());
             if (!schemaTableNames.isEmpty()) {
                 result.put(each, schemaTableNames);
             }
@@ -155,8 +155,7 @@ public final class LoadSingleTableExecutor implements DatabaseRuleCreateExecutor
     }
     
     private Collection<String> getDefaultSchemaTableNames(final Map<String, Collection<String>> schemaTableNames, final String schemaName, final String storageUnitName,
-                                                          final DatabaseType storageUnitDatabaseType, final DataSource dataSource,
-                                                          final Map<String, IdentifierCasePolicy> schemaPolicies) {
+                                                          final DatabaseType storageUnitDatabaseType, final DataSource dataSource, final Map<String, IdentifierCasePolicy> schemaPolicies) {
         if (isSameDatabaseType(database.getProtocolType(), storageUnitDatabaseType)) {
             return schemaTableNames.getOrDefault(schemaName, Collections.emptySet());
         }

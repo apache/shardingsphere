@@ -178,9 +178,9 @@ class MCPDescriptorCatalogLoaderTest {
         assertTrue(actualToolNames.stream().allMatch(each -> each.startsWith("database_gateway_")));
     }
     
-    private void assertOutputProperties(final MCPDescriptorCatalog catalog, final String toolName, final Set<String> expectedProperties) {
+    private void assertOutputProperties(final MCPDescriptorCatalog catalog, final String toolName, final Set<String> expectedProps) {
         Map<?, ?> actualProps = (Map<?, ?>) findTool(catalog, toolName).getOutputSchema().get("properties");
-        for (String each : expectedProperties) {
+        for (String each : expectedProps) {
             assertTrue(actualProps.containsKey(each));
         }
     }

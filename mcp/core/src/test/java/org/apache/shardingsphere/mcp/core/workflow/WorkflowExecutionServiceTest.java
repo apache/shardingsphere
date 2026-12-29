@@ -88,9 +88,8 @@ class WorkflowExecutionServiceTest {
         WorkflowSessionContext workflowSessionContext = new InMemoryWorkflowSessionStore().getSessionContext("session-1");
         workflowSessionContext.save(createSnapshot());
         WorkflowExecutionService executionService = new WorkflowExecutionService();
-        Map<String, Object> actualResponse = executionService.apply(workflowSessionContext, mock(MCPFeatureQueryFacade.class),
-                mock(MCPFeatureExecutionFacade.class), PASSED_RUNTIME_HANDLER, MCPWorkflowApplyArtifactValidator.NO_OP,
-                "session-2", workflowSessionContext.getRequired("plan-1"), List.of(), "review-then-execute");
+        Map<String, Object> actualResponse = executionService.apply(workflowSessionContext, mock(MCPFeatureQueryFacade.class), mock(MCPFeatureExecutionFacade.class), PASSED_RUNTIME_HANDLER,
+                MCPWorkflowApplyArtifactValidator.NO_OP, "session-2", workflowSessionContext.getRequired("plan-1"), List.of(), "review-then-execute");
         assertThat(actualResponse.get("status"), is("failed"));
         assertThat(actualResponse.get("response_mode"), is("terminal"));
         assertThat(actualResponse.get("plan_id"), is("plan-1"));
@@ -114,9 +113,8 @@ class WorkflowExecutionServiceTest {
     void assertApplyRejectsMissingExecutionMode() {
         WorkflowExecutionService executionService = new WorkflowExecutionService();
         MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class,
-                () -> executionService.apply(new InMemoryWorkflowSessionStore().getSessionContext("session-1"),
-                        mock(MCPFeatureQueryFacade.class), mock(MCPFeatureExecutionFacade.class), PASSED_RUNTIME_HANDLER,
-                        MCPWorkflowApplyArtifactValidator.NO_OP, "session-1", createSnapshot(), List.of(), ""));
+                () -> executionService.apply(new InMemoryWorkflowSessionStore().getSessionContext("session-1"), mock(MCPFeatureQueryFacade.class), mock(MCPFeatureExecutionFacade.class),
+                        PASSED_RUNTIME_HANDLER, MCPWorkflowApplyArtifactValidator.NO_OP, "session-1", createSnapshot(), List.of(), ""));
         assertThat(actual.getMessage(), is("database_gateway_apply_workflow execution_mode is required."));
     }
     
@@ -124,9 +122,8 @@ class WorkflowExecutionServiceTest {
     void assertApplyRejectsUnsupportedExecutionMode() {
         WorkflowExecutionService executionService = new WorkflowExecutionService();
         MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class,
-                () -> executionService.apply(new InMemoryWorkflowSessionStore().getSessionContext("session-1"),
-                        mock(MCPFeatureQueryFacade.class), mock(MCPFeatureExecutionFacade.class), PASSED_RUNTIME_HANDLER,
-                        MCPWorkflowApplyArtifactValidator.NO_OP, "session-1", createSnapshot(), List.of(), "auto-execute"));
+                () -> executionService.apply(new InMemoryWorkflowSessionStore().getSessionContext("session-1"), mock(MCPFeatureQueryFacade.class), mock(MCPFeatureExecutionFacade.class),
+                        PASSED_RUNTIME_HANDLER, MCPWorkflowApplyArtifactValidator.NO_OP, "session-1", createSnapshot(), List.of(), "auto-execute"));
         assertThat(actual.getMessage(), is("database_gateway_apply_workflow execution_mode must be one of [preview, review-then-execute, manual-only]."));
     }
     
@@ -134,9 +131,8 @@ class WorkflowExecutionServiceTest {
     void assertApplyRejectsUnsupportedApprovedStep() {
         WorkflowExecutionService executionService = new WorkflowExecutionService();
         MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class,
-                () -> executionService.apply(new InMemoryWorkflowSessionStore().getSessionContext("session-1"),
-                        mock(MCPFeatureQueryFacade.class), mock(MCPFeatureExecutionFacade.class), PASSED_RUNTIME_HANDLER,
-                        MCPWorkflowApplyArtifactValidator.NO_OP, "session-1", createSnapshot(), List.of("review"), "review-then-execute"));
+                () -> executionService.apply(new InMemoryWorkflowSessionStore().getSessionContext("session-1"), mock(MCPFeatureQueryFacade.class), mock(MCPFeatureExecutionFacade.class),
+                        PASSED_RUNTIME_HANDLER, MCPWorkflowApplyArtifactValidator.NO_OP, "session-1", createSnapshot(), List.of("review"), "review-then-execute"));
         assertThat(actual.getMessage(), is("approved_steps must contain only [rule_distsql]."));
     }
     
@@ -241,11 +237,9 @@ class WorkflowExecutionServiceTest {
         WorkflowSessionContext workflowSessionContext = new InMemoryWorkflowSessionStore().getSessionContext("session-1");
         workflowSessionContext.save(snapshot);
         MCPFeatureExecutionFacade executionFacade = mock(MCPFeatureExecutionFacade.class);
-        Map<String, Object> actualResponse = new WorkflowExecutionService().apply(workflowSessionContext, mock(MCPFeatureQueryFacade.class),
-                executionFacade, PASSED_RUNTIME_HANDLER,
-                (workflowSnapshot, artifacts) -> List.of(new WorkflowIssue(WorkflowIssueCode.SQL_EXECUTABILITY_FAILED, "error", "review",
-                        "Generated workflow artifact is invalid.", "Regenerate the workflow artifact before approval.", true,
-                        Map.of("sql", artifacts.iterator().next().displaySql())).toMap()),
+        Map<String, Object> actualResponse = new WorkflowExecutionService().apply(workflowSessionContext, mock(MCPFeatureQueryFacade.class), executionFacade, PASSED_RUNTIME_HANDLER,
+                (workflowSnapshot, artifacts) -> List.of(new WorkflowIssue(WorkflowIssueCode.SQL_EXECUTABILITY_FAILED, "error", "review", "Generated workflow artifact is invalid.",
+                        "Regenerate the workflow artifact before approval.", true, Map.of("sql", artifacts.iterator().next().displaySql())).toMap()),
                 "session-1", snapshot, List.of(), "preview");
         assertThat(actualResponse.get("status"), is("failed"));
         assertThat(actualResponse.get("response_mode"), is("preview"));
@@ -344,8 +338,8 @@ class WorkflowExecutionServiceTest {
         MCPFeatureExecutionFacade executionFacade = mock(MCPFeatureExecutionFacade.class);
         when(executionFacade.execute(any())).thenReturn(mock(SQLExecutionResult.class));
         MCPWorkflowRuntimeHandler workflowRuntimeHandler = mock(MCPWorkflowRuntimeHandler.class);
-        when(workflowRuntimeHandler.validate(any(), any())).thenThrow(new WorkflowSynchronizationException(
-                WorkflowIssueCode.RULE_STATE_MISMATCH, "Mask rule is missing.", List.of(Map.of("code", WorkflowIssueCode.RULE_STATE_MISMATCH))));
+        when(workflowRuntimeHandler.validate(any(), any())).thenThrow(new WorkflowSynchronizationException(WorkflowIssueCode.RULE_STATE_MISMATCH, "Mask rule is missing.",
+                List.of(Map.of("code", WorkflowIssueCode.RULE_STATE_MISMATCH))));
         Map<String, Object> actualResponse = apply(workflowSessionContext, snapshot, executionFacade, workflowRuntimeHandler, List.of("rule_distsql"), "review-then-execute");
         Map<?, ?> actualIssue = (Map<?, ?>) ((List<?>) actualResponse.get("issues")).getFirst();
         assertThat(actualResponse.get("status"), is("failed"));
@@ -374,18 +368,15 @@ class WorkflowExecutionServiceTest {
         return apply(createWorkflowSessionContext(snapshot), snapshot, mock(MCPFeatureExecutionFacade.class), PASSED_RUNTIME_HANDLER, approvedSteps, executionMode);
     }
     
-    private Map<String, Object> apply(final WorkflowContextSnapshot snapshot, final MCPFeatureExecutionFacade executionFacade,
-                                      final MCPWorkflowRuntimeHandler workflowRuntimeHandler, final List<String> approvedSteps,
-                                      final String executionMode) {
+    private Map<String, Object> apply(final WorkflowContextSnapshot snapshot, final MCPFeatureExecutionFacade executionFacade, final MCPWorkflowRuntimeHandler workflowRuntimeHandler,
+                                      final List<String> approvedSteps, final String executionMode) {
         return apply(createWorkflowSessionContext(snapshot), snapshot, executionFacade, workflowRuntimeHandler, approvedSteps, executionMode);
     }
     
-    private Map<String, Object> apply(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot,
-                                      final MCPFeatureExecutionFacade executionFacade,
-                                      final MCPWorkflowRuntimeHandler workflowRuntimeHandler, final List<String> approvedSteps,
-                                      final String executionMode) {
-        return new WorkflowExecutionService().apply(workflowSessionContext, mock(MCPFeatureQueryFacade.class),
-                executionFacade, workflowRuntimeHandler, MCPWorkflowApplyArtifactValidator.NO_OP, "session-1", snapshot, approvedSteps, executionMode);
+    private Map<String, Object> apply(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot, final MCPFeatureExecutionFacade executionFacade,
+                                      final MCPWorkflowRuntimeHandler workflowRuntimeHandler, final List<String> approvedSteps, final String executionMode) {
+        return new WorkflowExecutionService().apply(workflowSessionContext, mock(MCPFeatureQueryFacade.class), executionFacade, workflowRuntimeHandler, MCPWorkflowApplyArtifactValidator.NO_OP,
+                "session-1", snapshot, approvedSteps, executionMode);
     }
     
     private static ValidationReport createValidationReport(final String status) {

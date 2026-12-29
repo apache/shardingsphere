@@ -105,12 +105,12 @@ public final class ExecuteUpdateToolHandler implements MCPToolHandler<MCPFeature
     }
     
     private ClassificationResult checkUpdateStatement(final MCPFeatureRequestContext requestContext, final MCPToolArguments toolArgs, final String sql) {
-        ClassificationResult classificationResult = SQLExecutionToolHandlerSupport.analyze(requestContext, toolArgs, sql);
-        if (SQLExecutionToolHandlerSupport.isQueryStatement(classificationResult)) {
+        ClassificationResult result = SQLExecutionToolHandlerSupport.analyze(requestContext, toolArgs, sql);
+        if (SQLExecutionToolHandlerSupport.isQueryStatement(result)) {
             throw new SQLToolMismatchException("database_gateway_execute_update does not accept read-only SQL. Use database_gateway_execute_query for read-only SQL.", CoreToolNames.EXECUTE_UPDATE,
-                    CoreToolNames.EXECUTE_QUERY, classificationResult, createQuerySuggestedArguments(toolArgs, classificationResult));
+                    CoreToolNames.EXECUTE_QUERY, result, createQuerySuggestedArguments(toolArgs, result));
         }
-        return classificationResult;
+        return result;
     }
     
     private Map<String, Object> createQuerySuggestedArguments(final MCPToolArguments toolArgs, final ClassificationResult classificationResult) {
@@ -147,10 +147,8 @@ public final class ExecuteUpdateToolHandler implements MCPToolHandler<MCPFeature
         return new MCPMapPayload(result);
     }
     
-    private List<Map<String, Object>> createPreviewNextActions(final Map<String, Object> suggestedArgs) {
-        return MCPNextActionUtils.ordered(
-                MCPNextActionUtils.askUser(PREVIEW_CONFIRMATION_REASON, List.of("execution_approved")),
-                MCPNextActionUtils.dependsOn(MCPNextActionUtils.callTool(CoreToolNames.EXECUTE_UPDATE, PREVIEW_EXECUTION_REASON, suggestedArgs), 1));
+    private String createReviewGuidance(final ClassificationResult classificationResult) {
+        return classificationResult.isRuleDistSQL() ? RULE_DIST_SQL_PREVIEW_REVIEW_GUIDANCE : PREVIEW_REVIEW_GUIDANCE;
     }
     
     private String createReviewSummary(final ClassificationResult classificationResult) {
@@ -158,24 +156,26 @@ public final class ExecuteUpdateToolHandler implements MCPToolHandler<MCPFeature
                 String.join(", ", createSideEffectScope(classificationResult)));
     }
     
-    private String createReviewGuidance(final ClassificationResult classificationResult) {
-        return classificationResult.isRuleDistSQL() ? RULE_DIST_SQL_PREVIEW_REVIEW_GUIDANCE : PREVIEW_REVIEW_GUIDANCE;
-    }
-    
-    private List<String> createSideEffectScope(final ClassificationResult classificationResult) {
-        return List.of(classificationResult.getSideEffectScope());
-    }
-    
     private Map<String, Object> createSuggestedArguments(final MCPToolArguments toolArgs, final ClassificationResult classificationResult) {
-        Map<String, Object> args = new LinkedHashMap<>(6, 1F);
-        args.put("database", toolArgs.getStringArgument("database"));
+        Map<String, Object> result = new LinkedHashMap<>(6, 1F);
+        result.put("database", toolArgs.getStringArgument("database"));
         String schema = toolArgs.getStringArgument("schema");
         if (!schema.isEmpty()) {
-            args.put("schema", schema);
+            result.put("schema", schema);
         }
-        args.put("sql", classificationResult.getNormalizedSql());
-        args.put(MCPPayloadFieldNames.EXECUTION_MODE, EXECUTION_MODE_EXECUTE);
-        return args;
+        result.put("sql", classificationResult.getNormalizedSql());
+        result.put(MCPPayloadFieldNames.EXECUTION_MODE, EXECUTION_MODE_EXECUTE);
+        return result;
+    }
+    
+    private List<Map<String, Object>> createResourcesToRead(final MCPToolArguments toolArgs) {
+        String database = toolArgs.getStringArgument("database");
+        if (database.isEmpty()) {
+            return List.of(MCPResourceHintUtils.create("shardingsphere://databases", "logical-database", "read_first", "Read logical databases before execution.",
+                    MCPPayloadFieldNames.RESOURCES_TO_READ));
+        }
+        return List.of(MCPResourceHintUtils.create(String.format("shardingsphere://databases/%s/capabilities", MCPUriPathSegmentUtils.encodePathSegment(database)), "logical-database-capability",
+                "read_first", "Read logical database capabilities before execution.", MCPPayloadFieldNames.RESOURCES_TO_READ));
     }
     
     private Map<String, Object> createArgumentProvenance(final Map<String, Object> suggestedArgs) {
@@ -191,14 +191,14 @@ public final class ExecuteUpdateToolHandler implements MCPToolHandler<MCPFeature
         return result;
     }
     
-    private List<Map<String, Object>> createResourcesToRead(final MCPToolArguments toolArgs) {
-        String database = toolArgs.getStringArgument("database");
-        if (database.isEmpty()) {
-            return List.of(MCPResourceHintUtils.create("shardingsphere://databases", "logical-database", "read_first", "Read logical databases before execution.",
-                    MCPPayloadFieldNames.RESOURCES_TO_READ));
-        }
-        return List.of(MCPResourceHintUtils.create(String.format("shardingsphere://databases/%s/capabilities", MCPUriPathSegmentUtils.encodePathSegment(database)), "logical-database-capability",
-                "read_first", "Read logical database capabilities before execution.", MCPPayloadFieldNames.RESOURCES_TO_READ));
+    private List<Map<String, Object>> createPreviewNextActions(final Map<String, Object> suggestedArgs) {
+        return MCPNextActionUtils.ordered(
+                MCPNextActionUtils.askUser(PREVIEW_CONFIRMATION_REASON, List.of("execution_approved")),
+                MCPNextActionUtils.dependsOn(MCPNextActionUtils.callTool(CoreToolNames.EXECUTE_UPDATE, PREVIEW_EXECUTION_REASON, suggestedArgs), 1));
+    }
+    
+    private List<String> createSideEffectScope(final ClassificationResult classificationResult) {
+        return List.of(classificationResult.getSideEffectScope());
     }
     
 }

@@ -381,6 +381,7 @@ import org.apache.shardingsphere.sql.parser.statement.postgresql.ddl.textsearch.
 import org.apache.shardingsphere.sql.parser.statement.postgresql.ddl.textsearch.PostgreSQLCreateTextSearchStatement;
 import org.apache.shardingsphere.sql.parser.statement.postgresql.ddl.textsearch.PostgreSQLDropTextSearchStatement;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -676,8 +677,8 @@ public final class PostgreSQLDDLStatementVisitor extends PostgreSQLStatementVisi
         CollectionValue<AddColumnDefinitionSegment> result = new CollectionValue<>();
         ColumnDefinitionContext columnDefinition = ctx.columnDefinition();
         if (null != columnDefinition) {
-            AddColumnDefinitionSegment addColumnDefinition = new AddColumnDefinitionSegment(
-                    ctx.columnDefinition().getStart().getStartIndex(), columnDefinition.getStop().getStopIndex(), Collections.singleton((ColumnDefinitionSegment) visit(columnDefinition)));
+            AddColumnDefinitionSegment addColumnDefinition = new AddColumnDefinitionSegment(ctx.columnDefinition().getStart().getStartIndex(), columnDefinition.getStop().getStopIndex(),
+                    Collections.singleton((ColumnDefinitionSegment) visit(columnDefinition)));
             addColumnDefinition.setIfNotExists(null != ctx.ifNotExists());
             result.getValue().add(addColumnDefinition);
         }
@@ -725,8 +726,8 @@ public final class PostgreSQLDDLStatementVisitor extends PostgreSQLStatementVisi
         return createConstraintDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.constraintClause(), ctx.tableConstraintOption());
     }
     
-    private ConstraintDefinitionSegment createConstraintDefinitionSegment(final int startIndex, final int stopIndex,
-                                                                          final ConstraintClauseContext constraintClause, final TableConstraintOptionContext option) {
+    private ConstraintDefinitionSegment createConstraintDefinitionSegment(final int startIndex, final int stopIndex, final ConstraintClauseContext constraintClause,
+                                                                          final TableConstraintOptionContext option) {
         ConstraintDefinitionSegment result = new ConstraintDefinitionSegment(startIndex, stopIndex);
         if (null != constraintClause) {
             result.setConstraintName((ConstraintSegment) visit(constraintClause.constraintName()));
@@ -1400,6 +1401,7 @@ public final class PostgreSQLDDLStatementVisitor extends PostgreSQLStatementVisi
         return result.table(createTableSegment(nameSegmentIterator)).build();
     }
     
+    @Nullable
     private SimpleTableSegment createTableSegment(final Iterator<NameSegment> nameSegmentIterator) {
         if (!nameSegmentIterator.hasNext()) {
             return null;

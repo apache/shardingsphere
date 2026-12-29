@@ -111,8 +111,7 @@ public final class ToolDefinitionRegistry {
         return dispatch(requestContext, definition.getHandler(), arguments);
     }
     
-    private static <T extends MCPRequestContext> MCPSuccessPayload dispatch(final MCPFeatureRuntimeRequestContext requestContext, final MCPToolHandler<T> handler,
-                                                                            final Map<String, Object> arguments) {
-        return handler.handle(handler.getContextType().cast(requestContext), arguments);
+    private static <T extends MCPRequestContext> MCPSuccessPayload dispatch(final MCPFeatureRuntimeRequestContext requestContext, final MCPToolHandler<T> handler, final Map<String, Object> args) {
+        return handler.handle(handler.getContextType().cast(requestContext), args);
     }
 }

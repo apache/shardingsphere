@@ -47,8 +47,8 @@ public final class ReadwriteSplittingRuleConfigurationChecker implements Databas
         checkLoadBalancer(databaseName, ruleConfig);
     }
     
-    private void checkDataSources(final String databaseName, final Collection<ReadwriteSplittingDataSourceGroupRuleConfiguration> configs,
-                                  final Map<String, DataSource> dataSourceMap, final Collection<ShardingSphereRule> builtRules) {
+    private void checkDataSources(final String databaseName, final Collection<ReadwriteSplittingDataSourceGroupRuleConfiguration> configs, final Map<String, DataSource> dataSourceMap,
+                                  final Collection<ShardingSphereRule> builtRules) {
         Collection<String> builtWriteDataSourceNames = new HashSet<>();
         Collection<String> builtReadDataSourceNames = new HashSet<>();
         configs.forEach(each -> new ReadwriteSplittingDataSourceRuleConfigurationChecker(databaseName, each, dataSourceMap).check(builtWriteDataSourceNames, builtReadDataSourceNames, builtRules));

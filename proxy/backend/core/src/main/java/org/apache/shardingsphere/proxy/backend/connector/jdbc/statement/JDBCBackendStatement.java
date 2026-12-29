@@ -33,8 +33,8 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
+import java.util.Collection;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -62,7 +62,7 @@ public final class JDBCBackendStatement implements ExecutorJDBCStatementManager 
     public Statement createStorageResource(final ExecutionUnit executionUnit, final Connection connection, final int connectionOffset,
                                            final ConnectionMode connectionMode, final StatementOption option, final DatabaseType databaseType) throws SQLException {
         String sql = executionUnit.getSqlUnit().getSql();
-        List<Object> params = executionUnit.getSqlUnit().getParameters();
+        Collection<Object> params = executionUnit.getSqlUnit().getParameters();
         PreparedStatement result = getPreparedStatement(connection, sql, option.isReturnGeneratedKeys());
         result.clearParameters();
         Iterator<Object> paramIterator = params.iterator();

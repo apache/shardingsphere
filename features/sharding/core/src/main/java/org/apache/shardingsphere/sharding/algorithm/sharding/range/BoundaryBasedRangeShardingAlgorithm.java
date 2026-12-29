@@ -22,6 +22,7 @@ import com.google.common.collect.Range;
 import org.apache.shardingsphere.infra.algorithm.core.exception.AlgorithmInitializationException;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 
+import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,10 +59,11 @@ public final class BoundaryBasedRangeShardingAlgorithm extends AbstractRangeShar
         return result;
     }
     
+    @Nullable
     private Long parseLong(final String value) {
         try {
             return Long.parseLong(value);
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             return null;
         }
     }

@@ -111,10 +111,9 @@ public final class PostgreSQLRuntimeTestSupport {
     private static Connection getConnection(final GenericContainer<?> container) throws SQLException {
         String jdbcUrl = createJdbcUrl(container);
         try {
-            return new ReadinessProbe(JDBC_READY_TIMEOUT.toMillis(), 250L, 1000L).waitUntilReady(
-                    () -> getConnectionIfReady(jdbcUrl),
-                    (cause, attemptCount, elapsedMillis) -> new SQLException(String.format(
-                            "PostgreSQL JDBC connection did not become ready after %d attempt(s), elapsedMillis=%d.", attemptCount, elapsedMillis), cause));
+            return new ReadinessProbe(JDBC_READY_TIMEOUT.toMillis(), 250L, 1000L).waitUntilReady(() -> getConnectionIfReady(jdbcUrl),
+                    (cause, attemptCount, elapsedMillis) -> new SQLException(
+                            String.format("PostgreSQL JDBC connection did not become ready after %d attempt(s), elapsedMillis=%d.", attemptCount, elapsedMillis), cause));
         } catch (final InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new SQLException("Interrupted while waiting for PostgreSQL JDBC readiness.", ex);

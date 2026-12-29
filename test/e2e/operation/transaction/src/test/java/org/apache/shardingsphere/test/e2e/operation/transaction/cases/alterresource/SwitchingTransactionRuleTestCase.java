@@ -36,8 +36,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
@@ -77,7 +77,7 @@ public final class SwitchingTransactionRuleTestCase extends BaseTransactionTestC
     
     @SneakyThrows(InterruptedException.class)
     private void innerRun(final TransactionContainerComposer containerComposer) {
-        List<Thread> tasks = new ArrayList<>(THREAD_SIZE);
+        Collection<Thread> tasks = new ArrayList<>(THREAD_SIZE);
         for (int i = 0; i < THREAD_SIZE; i++) {
             Thread updateThread = new Thread(new TransactionOperationsTask(getDataSource()));
             updateThread.start();

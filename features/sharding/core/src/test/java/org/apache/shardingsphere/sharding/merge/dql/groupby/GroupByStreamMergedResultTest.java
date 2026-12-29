@@ -66,8 +66,8 @@ class GroupByStreamMergedResultTest {
     @Test
     void assertNextForResultSetsAllEmpty() throws SQLException {
         ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(databaseType);
-        MergedResult actual = resultMerger.merge(Arrays.asList(mockQueryResult(), mockQueryResult(), mockQueryResult()),
-                createSelectStatementContext(), mock(ShardingSphereDatabase.class), mock(ConnectionContext.class));
+        MergedResult actual = resultMerger.merge(Arrays.asList(mockQueryResult(), mockQueryResult(), mockQueryResult()), createSelectStatementContext(), mock(ShardingSphereDatabase.class),
+                mock(ConnectionContext.class));
         assertFalse(actual.next());
     }
     

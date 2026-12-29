@@ -74,6 +74,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedConstruction;
 import org.mockito.invocation.InvocationOnMock;
 
+import javax.annotation.Nullable;
 import javax.sql.DataSource;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -344,20 +345,21 @@ class PreviewExecutorTest {
         doAnswer(this::executePreviewCallback).when(federationEngine).executeQuery(any(), any(), any(SQLFederationContext.class));
     }
     
+    @Nullable
     private Object executePreviewCallback(final InvocationOnMock invocation) throws SQLException {
         SQLFederationContext sqlFederationContext = invocation.getArgument(2);
         assertThat(sqlFederationContext.getProcessId(), is("process_id"));
         JDBCExecutorCallback<? extends ExecuteResult> callback = invocation.getArgument(1);
-        callback.execute(Collections.singletonList(createJDBCExecutionUnit("foo_ds", "SELECT 2", false)), true, "process_id");
+        callback.execute(Collections.singletonList(createJdbcExecutionUnit("foo_ds", "SELECT 2", false)), true, "process_id");
         try {
-            callback.execute(Collections.singletonList(createJDBCExecutionUnit("bar_ds", "SELECT 3", true)), true, "process_id");
+            callback.execute(Collections.singletonList(createJdbcExecutionUnit("bar_ds", "SELECT 3", true)), true, "process_id");
         } catch (final SQLException ignored) {
         }
         sqlFederationContext.getPreviewExecutionUnits().add(createExecutionUnit("bar_ds", "SELECT 2"));
         return null;
     }
     
-    private JDBCExecutionUnit createJDBCExecutionUnit(final String dataSourceName, final String sql, final boolean isThrowSQLException) throws SQLException {
+    private JDBCExecutionUnit createJdbcExecutionUnit(final String dataSourceName, final String sql, final boolean isThrowSQLException) throws SQLException {
         Statement statement = mock(Statement.class);
         if (isThrowSQLException) {
             when(statement.executeQuery(sql)).thenThrow(new SQLException("mock exception"));

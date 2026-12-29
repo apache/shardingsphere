@@ -134,8 +134,7 @@ class DatabaseMetaDataPersistFacadeTest {
     
     @Test
     void assertRenameSchemaWhenSchemaNotEmpty() {
-        ShardingSphereTable table = new ShardingSphereTable("foo_table",
-                Collections.singleton(new ShardingSphereColumn("foo_column", 0, false, false, false, true, false, true)),
+        ShardingSphereTable table = new ShardingSphereTable("foo_table", Collections.singleton(new ShardingSphereColumn("foo_column", 0, false, false, false, true, false, true)),
                 Collections.emptyList(), Collections.emptyList());
         ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", databaseType, Collections.singleton(table), Collections.singleton(new ShardingSphereView("foo_view", "select 1")));
         ShardingSphereDatabase database = createDatabase("foo_db", Collections.singleton(schema));
@@ -204,12 +203,12 @@ class DatabaseMetaDataPersistFacadeTest {
     }
     
     private ShardingSphereDatabase createDatabase(final String databaseName, final Collection<ShardingSphereSchema> schemas) {
-        return new ShardingSphereDatabase(databaseName, databaseType,
-                new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), schemas, new ConfigurationProperties(new Properties()));
+        return new ShardingSphereDatabase(databaseName, databaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), schemas,
+                new ConfigurationProperties(new Properties()));
     }
     
     private ShardingSphereMetaData createMetaData(final ShardingSphereDatabase database) {
-        return new ShardingSphereMetaData(Collections.singleton(database),
-                new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()));
+        return new ShardingSphereMetaData(Collections.singleton(database), new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
+                new ConfigurationProperties(new Properties()));
     }
 }

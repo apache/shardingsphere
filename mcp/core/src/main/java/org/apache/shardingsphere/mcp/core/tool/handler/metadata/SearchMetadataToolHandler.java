@@ -39,9 +39,14 @@ public final class SearchMetadataToolHandler implements MCPToolHandler<MCPFeatur
     private static final int DEFAULT_LIMIT = 100;
     
     private static final Set<SupportedMCPMetadataObjectType> SUPPORTED_OBJECT_TYPES = Set.of(
-            SupportedMCPMetadataObjectType.DATABASE, SupportedMCPMetadataObjectType.SCHEMA, SupportedMCPMetadataObjectType.TABLE,
-            SupportedMCPMetadataObjectType.VIEW, SupportedMCPMetadataObjectType.COLUMN, SupportedMCPMetadataObjectType.INDEX,
-            SupportedMCPMetadataObjectType.STORAGE_UNIT, SupportedMCPMetadataObjectType.SEQUENCE);
+            SupportedMCPMetadataObjectType.DATABASE,
+            SupportedMCPMetadataObjectType.SCHEMA,
+            SupportedMCPMetadataObjectType.TABLE,
+            SupportedMCPMetadataObjectType.VIEW,
+            SupportedMCPMetadataObjectType.COLUMN,
+            SupportedMCPMetadataObjectType.INDEX,
+            SupportedMCPMetadataObjectType.STORAGE_UNIT,
+            SupportedMCPMetadataObjectType.SEQUENCE);
     
     @Override
     public Class<MCPFeatureRequestContext> getContextType() {

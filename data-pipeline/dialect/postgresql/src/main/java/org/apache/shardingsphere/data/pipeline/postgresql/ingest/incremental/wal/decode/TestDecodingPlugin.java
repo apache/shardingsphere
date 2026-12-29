@@ -31,6 +31,7 @@ import org.apache.shardingsphere.data.pipeline.postgresql.ingest.incremental.wal
 import org.apache.shardingsphere.data.pipeline.postgresql.ingest.incremental.wal.event.WriteRowEvent;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
+import javax.annotation.Nullable;
 import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -76,7 +77,7 @@ public final class TestDecodingPlugin implements DecodingPlugin {
         PipelineSQLOperationType type;
         try {
             type = PipelineSQLOperationType.valueOf(rowEventType);
-        } catch (final IllegalArgumentException ex) {
+        } catch (final IllegalArgumentException ignored) {
             throw new IngestException(new StringBuilder("Unknown rowEventType: ").append(rowEventType).toString());
         }
         AbstractRowEvent result;
@@ -166,6 +167,7 @@ public final class TestDecodingPlugin implements DecodingPlugin {
         return eventType.toString();
     }
     
+    @Nullable
     private Object readColumnData(final ByteBuffer data, final String columnType) {
         data.mark();
         if ('n' == data.get() && data.remaining() >= 3 && 'u' == data.get() && 'l' == data.get()) {
@@ -217,53 +219,6 @@ public final class TestDecodingPlugin implements DecodingPlugin {
         }
     }
     
-    private String readNextSegment(final ByteBuffer data) {
-        StringBuilder eventType = new StringBuilder();
-        while (data.hasRemaining()) {
-            char c = (char) data.get();
-            if (' ' == c) {
-                return eventType.toString();
-            }
-            eventType.append(c);
-        }
-        return eventType.toString();
-    }
-    
-    private String readNextJson(final ByteBuffer data) {
-        data.get();
-        int offset = 0;
-        int startPosition = data.position();
-        int level = 0;
-        while (data.hasRemaining()) {
-            offset++;
-            char c = (char) data.get();
-            if ('{' == c) {
-                level++;
-            } else if ('}' == c) {
-                level--;
-                if (0 != level) {
-                    continue;
-                }
-                if ('\'' != data.get()) {
-                    throw new IngestException("Read json data unexpected exception");
-                }
-                if (data.hasRemaining()) {
-                    data.get();
-                }
-                return readStringSegment(data, startPosition, offset).replace("''", "'");
-            }
-        }
-        return null;
-    }
-    
-    private String readStringSegment(final ByteBuffer data, final int startPosition, final int offset) {
-        byte[] result = new byte[offset];
-        for (int i = 0; i < offset; i++) {
-            result[i] = data.get(startPosition + i);
-        }
-        return new String(result, StandardCharsets.UTF_8);
-    }
-    
     private String readNextString(final ByteBuffer data) {
         int offset = 0;
         data.get();
@@ -308,5 +263,53 @@ public final class TestDecodingPlugin implements DecodingPlugin {
         int secondHexChar = Character.digit(hexString.charAt(index + 1), 16);
         Preconditions.checkArgument(-1 != firstHexChar && -1 != secondHexChar, "Illegal hex byte `%s` in index `%d`", hexString, index);
         return (byte) ((firstHexChar << 4) + secondHexChar);
+    }
+    
+    @Nullable
+    private String readNextJson(final ByteBuffer data) {
+        data.get();
+        int offset = 0;
+        int startPosition = data.position();
+        int level = 0;
+        while (data.hasRemaining()) {
+            offset++;
+            char c = (char) data.get();
+            if ('{' == c) {
+                level++;
+            } else if ('}' == c) {
+                level--;
+                if (0 != level) {
+                    continue;
+                }
+                if ('\'' != data.get()) {
+                    throw new IngestException("Read json data unexpected exception");
+                }
+                if (data.hasRemaining()) {
+                    data.get();
+                }
+                return readStringSegment(data, startPosition, offset).replace("''", "'");
+            }
+        }
+        return null;
+    }
+    
+    private String readNextSegment(final ByteBuffer data) {
+        StringBuilder eventType = new StringBuilder();
+        while (data.hasRemaining()) {
+            char c = (char) data.get();
+            if (' ' == c) {
+                return eventType.toString();
+            }
+            eventType.append(c);
+        }
+        return eventType.toString();
+    }
+    
+    private String readStringSegment(final ByteBuffer data, final int startPosition, final int offset) {
+        byte[] result = new byte[offset];
+        for (int i = 0; i < offset; i++) {
+            result[i] = data.get(startPosition + i);
+        }
+        return new String(result, StandardCharsets.UTF_8);
     }
 }

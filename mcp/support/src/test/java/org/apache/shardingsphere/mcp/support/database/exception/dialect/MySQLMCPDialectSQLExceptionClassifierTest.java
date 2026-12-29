@@ -17,7 +17,9 @@
 
 package org.apache.shardingsphere.mcp.support.database.exception.dialect;
 
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mcp.support.database.exception.MCPJDBCErrorCategory;
+import org.apache.shardingsphere.mcp.support.database.spi.MCPDialectSQLExceptionClassifier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -33,7 +35,7 @@ import static org.hamcrest.Matchers.is;
 
 class MySQLMCPDialectSQLExceptionClassifierTest {
     
-    private final MySQLMCPDialectSQLExceptionClassifier classifier = new MySQLMCPDialectSQLExceptionClassifier();
+    private final MCPDialectSQLExceptionClassifier classifier = TypedSPILoader.getService(MCPDialectSQLExceptionClassifier.class, "MySQL");
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertClassifyCases")

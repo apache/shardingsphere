@@ -197,6 +197,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.value.literal.impl.Ot
 import org.apache.shardingsphere.sql.parser.statement.core.value.literal.impl.StringLiteralValue;
 import org.apache.shardingsphere.sql.parser.statement.core.value.parametermarker.ParameterMarkerValue;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -687,8 +688,8 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
         if (null == datetimeExpr.expr()) {
             return new DatetimeExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, text);
         }
-        ExpressionSegment right = new ExpressionProjectionSegment(datetimeExpr.getStart().getStartIndex(),
-                datetimeExpr.getStop().getStopIndex(), datetimeExpr.getText(), (ExpressionSegment) visit(datetimeExpr.expr()));
+        ExpressionSegment right = new ExpressionProjectionSegment(datetimeExpr.getStart().getStartIndex(), datetimeExpr.getStop().getStopIndex(), datetimeExpr.getText(),
+                (ExpressionSegment) visit(datetimeExpr.expr()));
         return new DatetimeExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, text);
     }
     
@@ -791,7 +792,7 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
         if (result instanceof ListExpression) {
             RowExpression rowExpression = new RowExpression(result.getStartIndex(), result.getStopIndex(), getOriginalText(ctx.bitExpr(0)));
             rowExpression.getItems().addAll(((ListExpression) result).getItems());
-            return rowExpression;
+            result = rowExpression;
         }
         return result;
     }
@@ -1000,8 +1001,8 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
     
     @Override
     public ASTNode visitIntervalDayToSecondExpression(final IntervalDayToSecondExpressionContext ctx) {
-        IntervalDayToSecondExpression result = new IntervalDayToSecondExpression(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
-                ctx.DAY().getText(), ctx.TO().getText(), ctx.SECOND().getText());
+        IntervalDayToSecondExpression result = new IntervalDayToSecondExpression(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.DAY().getText(), ctx.TO().getText(),
+                ctx.SECOND().getText());
         if (null != ctx.leadingFieldPrecision()) {
             result.setLeadingFieldPrecision(Integer.parseInt(ctx.leadingFieldPrecision().INTEGER_().getText()));
         }
@@ -1013,8 +1014,8 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
     
     @Override
     public ASTNode visitIntervalYearToMonthExpression(final IntervalYearToMonthExpressionContext ctx) {
-        IntervalYearToMonthExpression result = new IntervalYearToMonthExpression(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
-                ctx.YEAR().getText(), ctx.TO().getText(), ctx.MONTH().getText());
+        IntervalYearToMonthExpression result = new IntervalYearToMonthExpression(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ctx.YEAR().getText(), ctx.TO().getText(),
+                ctx.MONTH().getText());
         if (null != ctx.leadingFieldPrecision()) {
             result.setLeadingFieldPrecision(Integer.parseInt(ctx.leadingFieldPrecision().INTEGER_().getText()));
         }
@@ -1303,11 +1304,11 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
     @Override
     public ASTNode visitXmlPiFunction(final XmlPiFunctionContext ctx) {
         if (null != ctx.identifier()) {
-            return new XmlPiFunctionSegment(ctx.start.getStopIndex(), ctx.stop.getStopIndex(), ctx.XMLPI().getText(),
-                    ctx.identifier().getText(), (ExpressionSegment) visit(ctx.expr(0)), getOriginalText(ctx));
+            return new XmlPiFunctionSegment(ctx.start.getStopIndex(), ctx.stop.getStopIndex(), ctx.XMLPI().getText(), ctx.identifier().getText(), (ExpressionSegment) visit(ctx.expr(0)),
+                    getOriginalText(ctx));
         }
-        return new XmlPiFunctionSegment(ctx.start.getStopIndex(), ctx.stop.getStopIndex(), ctx.XMLPI().getText(),
-                (ExpressionSegment) visit(ctx.expr(0)), (ExpressionSegment) visit(ctx.expr(1)), getOriginalText(ctx));
+        return new XmlPiFunctionSegment(ctx.start.getStopIndex(), ctx.stop.getStopIndex(), ctx.XMLPI().getText(), (ExpressionSegment) visit(ctx.expr(0)), (ExpressionSegment) visit(ctx.expr(1)),
+                getOriginalText(ctx));
     }
     
     @Override
@@ -1333,15 +1334,15 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
         String encoding = null == ctx.STRING_() ? null : ctx.STRING_().getText();
         String version = null == ctx.stringLiterals() ? null : ctx.stringLiterals().getText();
         String identSize = null == ctx.INTEGER_() ? null : ctx.INTEGER_().getText();
-        return new XmlSerializeFunctionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.XMLSERIALIZE().getText(), (ExpressionSegment) visit(ctx.expr()),
-                dataType, encoding, version, identSize, getOriginalText(ctx));
+        return new XmlSerializeFunctionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.XMLSERIALIZE().getText(), (ExpressionSegment) visit(ctx.expr()), dataType, encoding, version,
+                identSize, getOriginalText(ctx));
     }
     
     @Override
     public ASTNode visitXmlTableFunction(final XmlTableFunctionContext ctx) {
         XmlNamespacesClauseSegment xmlNamespacesClause = null == ctx.xmlNamespacesClause() ? null : (XmlNamespacesClauseSegment) visit(ctx.xmlNamespacesClause());
-        return new XmlTableFunctionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.XMLTABLE().getText(),
-                xmlNamespacesClause, ctx.STRING_().getText(), (XmlTableOptionsSegment) visit(ctx.xmlTableOptions()), getOriginalText(ctx));
+        return new XmlTableFunctionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.XMLTABLE().getText(), xmlNamespacesClause, ctx.STRING_().getText(),
+                (XmlTableOptionsSegment) visit(ctx.xmlTableOptions()), getOriginalText(ctx));
     }
     
     @Override
@@ -1356,6 +1357,7 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
         return result;
     }
     
+    @Nullable
     private String getDefaultXmlNamespaceString(final XmlNamespacesClauseContext ctx) {
         for (DefaultStringContext each : ctx.defaultString()) {
             if (null != each && null != each.STRING_()) {
@@ -1566,8 +1568,8 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
     
     @Override
     public ASTNode visitFirstOrLastValueFunction(final FirstOrLastValueFunctionContext ctx) {
-        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
-                null == ctx.FIRST_VALUE() ? ctx.LAST_VALUE().getText() : ctx.FIRST_VALUE().getText(), getOriginalText(ctx));
+        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), null == ctx.FIRST_VALUE() ? ctx.LAST_VALUE().getText() : ctx.FIRST_VALUE().getText(),
+                getOriginalText(ctx));
         result.getParameters().add((ExpressionSegment) visit(ctx.expr()));
         result.setWindow((WindowItemSegment) visit(ctx.overClause()));
         return result;
@@ -1601,15 +1603,19 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
         return result;
     }
     
+    private boolean isRefFunction(final RegularFunctionContext ctx) {
+        return ctx.owner().isEmpty() && "REF".equalsIgnoreCase(ctx.regularFunctionName().getText());
+    }
+    
     private ProcedureCallNameSegment createRegularFunctionCallNameSegment(final RegularFunctionContext ctx) {
         PackageSegment packageSegment = createRegularFunctionPackageSegment(ctx.owner());
-        ProcedureCallNameSegment result = new ProcedureCallNameSegment(
-                null == packageSegment ? ctx.regularFunctionName().start.getStartIndex() : packageSegment.getStartIndex(),
+        ProcedureCallNameSegment result = new ProcedureCallNameSegment(null == packageSegment ? ctx.regularFunctionName().start.getStartIndex() : packageSegment.getStartIndex(),
                 ctx.regularFunctionName().stop.getStopIndex(), new IdentifierValue(ctx.regularFunctionName().getText()));
         result.setPackageSegment(packageSegment);
         return result;
     }
     
+    @Nullable
     private PackageSegment createRegularFunctionPackageSegment(final List<OwnerContext> ownerContexts) {
         if (ownerContexts.isEmpty()) {
             return null;
@@ -1630,10 +1636,6 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
             result = current;
         }
         return result;
-    }
-    
-    private boolean isRefFunction(final RegularFunctionContext ctx) {
-        return ctx.owner().isEmpty() && "REF".equalsIgnoreCase(ctx.regularFunctionName().getText());
     }
     
     @Override
@@ -1675,10 +1677,11 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
             return new IndexOrderByItemSegment(ctx.numberLiterals().getStart().getStartIndex(), ctx.numberLiterals().getStop().getStopIndex(),
                     SQLUtils.getExactlyNumber(ctx.numberLiterals().getText(), 10).intValue(), orderDirection, nullsOrderType);
         }
-        return new ExpressionOrderByItemSegment(ctx.expr().getStart().getStartIndex(), ctx.expr().getStop().getStopIndex(),
-                getOriginalText(ctx.expr()), orderDirection, nullsOrderType, (ExpressionSegment) visit(ctx.expr()));
+        return new ExpressionOrderByItemSegment(ctx.expr().getStart().getStartIndex(), ctx.expr().getStop().getStopIndex(), getOriginalText(ctx.expr()), orderDirection, nullsOrderType,
+                (ExpressionSegment) visit(ctx.expr()));
     }
     
+    @Nullable
     private NullsOrderType generateNullsOrderType(final OrderByItemContext ctx) {
         if (null == ctx.FIRST() && null == ctx.LAST()) {
             return null;

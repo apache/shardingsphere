@@ -104,7 +104,7 @@ class YamlRuleConfigurationReflectionEngineTest {
     @Test
     void assertFindClassWithMultipleSwappers() {
         try (MockedStatic<ShardingSphereServiceLoader> ignored = mockStatic(ShardingSphereServiceLoader.class)) {
-            List<YamlRuleConfigurationSwapper> swappers = new ArrayList<>();
+            List<YamlRuleConfigurationSwapper> swappers = new ArrayList<>(3);
             swappers.add(new FixtureYamlRuleConfigurationSwapper());
             swappers.add(new AnotherYamlRuleConfigurationSwapper());
             swappers.add(new NoAnnotationYamlRuleConfigurationSwapper());

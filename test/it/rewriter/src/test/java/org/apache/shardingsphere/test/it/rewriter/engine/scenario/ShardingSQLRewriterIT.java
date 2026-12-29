@@ -49,8 +49,7 @@ class ShardingSQLRewriterIT extends SQLRewriterIT {
                 new ShardingSphereColumn("account_id", Types.INTEGER, true, true, false, true, false, false),
                 new ShardingSphereColumn("amount", Types.DECIMAL, false, false, false, true, false, false),
                 new ShardingSphereColumn("status", Types.TINYINT, false, false, false, false, false, false)),
-                Collections.singletonList(new ShardingSphereIndex("status_idx_exist", Collections.emptyList(), false)),
-                Collections.emptyList()));
+                Collections.singletonList(new ShardingSphereIndex("status_idx_exist", Collections.emptyList(), false)), Collections.emptyList()));
         tables.add(new ShardingSphereTable("t_account_detail", Arrays.asList(
                 new ShardingSphereColumn("account_id", Types.INTEGER, false, false, false, true, false, false),
                 new ShardingSphereColumn("amount", Types.DECIMAL, false, false, false, true, false, false),
@@ -64,15 +63,13 @@ class ShardingSQLRewriterIT extends SQLRewriterIT {
         tables.add(new ShardingSphereTable("t_single", Arrays.asList(
                 new ShardingSphereColumn("id", Types.INTEGER, false, false, false, true, false, false),
                 new ShardingSphereColumn("account_id", Types.INTEGER, false, false, false, true, false, false)),
-                Collections.singletonList(new ShardingSphereIndex("single_id_idx", Collections.emptyList(), false)),
-                Collections.emptyList()));
+                Collections.singletonList(new ShardingSphereIndex("single_id_idx", Collections.emptyList(), false)), Collections.emptyList()));
         tables.add(new ShardingSphereTable("t_single_extend", Collections.singletonList(
                 new ShardingSphereColumn("id", Types.INTEGER, false, false, false, true, false, false)), Collections.emptyList(), Collections.emptyList()));
         tables.add(new ShardingSphereTable("t_config", Arrays.asList(
                 new ShardingSphereColumn("id", Types.INTEGER, false, false, false, true, false, false),
                 new ShardingSphereColumn("account_id", Types.INTEGER, false, false, false, true, false, false)),
-                Collections.singletonList(new ShardingSphereIndex("broadcast_id_idx", Collections.emptyList(), false)),
-                Collections.emptyList()));
+                Collections.singletonList(new ShardingSphereIndex("broadcast_id_idx", Collections.emptyList(), false)), Collections.emptyList()));
         tables.add(new ShardingSphereTable("T_ROLE", Arrays.asList(
                 new ShardingSphereColumn("id", Types.INTEGER, false, false, false, true, false, false),
                 new ShardingSphereColumn("ROLE_ID", Types.INTEGER, false, false, false, true, false, false)), Collections.emptyList(), Collections.emptyList()));

@@ -96,9 +96,9 @@ public final class OracleCreatePackageStatement extends DDLStatement implements 
      * @param initialization package initialization body, or {@code null} when absent
      * @param tables tables referenced by package declaration types
      */
-    public OracleCreatePackageStatement(final DatabaseType databaseType, final PackageSegment packageName, final PackageSegment packageEndName,
-                                        final boolean body, final boolean replace, final boolean ifNotExists, final Edition edition, final Authorization authorization,
-                                        final RoutineBodySegment initialization, final Collection<SimpleTableSegment> tables) {
+    public OracleCreatePackageStatement(final DatabaseType databaseType, final PackageSegment packageName, final PackageSegment packageEndName, final boolean body, final boolean replace,
+                                        final boolean ifNotExists, final Edition edition, final Authorization authorization, final RoutineBodySegment initialization,
+                                        final Collection<SimpleTableSegment> tables) {
         super(databaseType);
         this.packageName = packageName;
         this.packageEndName = packageEndName;

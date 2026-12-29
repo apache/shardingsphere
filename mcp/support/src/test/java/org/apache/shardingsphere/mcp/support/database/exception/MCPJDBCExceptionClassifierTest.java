@@ -86,7 +86,7 @@ class MCPJDBCExceptionClassifierTest {
     }
     
     @Test
-    void assertClassifyUnambiguousJDBCTypeBeforeDialect() {
+    void assertClassifyUnambiguousJdbcTypeBeforeDialect() {
         assertThat(MCPJDBCExceptionClassifier.classify("MySQL", new SQLTimeoutException("timeout", "42000", 1064)), is(MCPJDBCErrorCategory.TIMEOUT));
     }
     

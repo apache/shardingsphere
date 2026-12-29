@@ -74,12 +74,10 @@ class CreateEncryptRuleExecutorTest {
     }
     
     private CreateEncryptRuleStatement createWrongAESEncryptorSQLStatement() {
-        EncryptColumnSegment tUserColumnSegment = new EncryptColumnSegment("user_id",
-                new EncryptColumnItemSegment("user_cipher", new AlgorithmSegment("AES", new Properties())),
+        EncryptColumnSegment tUserColumnSegment = new EncryptColumnSegment("user_id", new EncryptColumnItemSegment("user_cipher", new AlgorithmSegment("AES", new Properties())),
                 new EncryptColumnItemSegment("assisted_column", new AlgorithmSegment("AES", new Properties())),
                 new EncryptColumnItemSegment("like_column", new AlgorithmSegment("CHAR_DIGEST_LIKE", new Properties())));
-        EncryptColumnSegment tOrderColumnSegment = new EncryptColumnSegment("order_id",
-                new EncryptColumnItemSegment("order_cipher", new AlgorithmSegment("AES", new Properties())),
+        EncryptColumnSegment tOrderColumnSegment = new EncryptColumnSegment("order_id", new EncryptColumnItemSegment("order_cipher", new AlgorithmSegment("AES", new Properties())),
                 new EncryptColumnItemSegment("assisted_column", new AlgorithmSegment("AES", new Properties())),
                 new EncryptColumnItemSegment("like_column", new AlgorithmSegment("CHAR_DIGEST_LIKE", new Properties())));
         EncryptRuleSegment userRuleSegment = new EncryptRuleSegment("t_user", Collections.singleton(tUserColumnSegment));
@@ -100,19 +98,16 @@ class CreateEncryptRuleExecutorTest {
     private CreateEncryptRuleStatement createAESEncryptRuleSQLStatement() {
         EncryptColumnSegment encryptColumnSegment = new EncryptColumnSegment("user_id",
                 new EncryptColumnItemSegment("user_cipher", new AlgorithmSegment("AES", PropertiesBuilder.build(new Property("aes-key-value", "abc"), new Property("digest-algorithm-name", "SHA-1")))),
-                new EncryptColumnItemSegment("assisted_column", null),
-                new EncryptColumnItemSegment("like_column", null));
+                new EncryptColumnItemSegment("assisted_column", null), new EncryptColumnItemSegment("like_column", null));
         EncryptRuleSegment encryptRuleSegment = new EncryptRuleSegment("t_user", Collections.singleton(encryptColumnSegment));
         return new CreateEncryptRuleStatement(true, new LinkedList<>(Collections.singleton(encryptRuleSegment)));
     }
     
     private CreateEncryptRuleStatement createSQLStatement(final String encryptorName) {
-        EncryptColumnSegment tUserColumnSegment = new EncryptColumnSegment("user_id",
-                new EncryptColumnItemSegment("user_cipher", new AlgorithmSegment(encryptorName, new Properties())),
+        EncryptColumnSegment tUserColumnSegment = new EncryptColumnSegment("user_id", new EncryptColumnItemSegment("user_cipher", new AlgorithmSegment(encryptorName, new Properties())),
                 new EncryptColumnItemSegment("assisted_column", new AlgorithmSegment(encryptorName, new Properties())),
                 new EncryptColumnItemSegment("like_column", new AlgorithmSegment(encryptorName, new Properties())));
-        EncryptColumnSegment tOrderColumnSegment = new EncryptColumnSegment("order_id",
-                new EncryptColumnItemSegment("order_cipher", new AlgorithmSegment(encryptorName, new Properties())),
+        EncryptColumnSegment tOrderColumnSegment = new EncryptColumnSegment("order_id", new EncryptColumnItemSegment("order_cipher", new AlgorithmSegment(encryptorName, new Properties())),
                 new EncryptColumnItemSegment("assisted_column", new AlgorithmSegment(encryptorName, new Properties())),
                 new EncryptColumnItemSegment("like_column", new AlgorithmSegment(encryptorName, new Properties())));
         EncryptRuleSegment userRuleSegment = new EncryptRuleSegment("t_user", Collections.singleton(tUserColumnSegment));

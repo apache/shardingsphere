@@ -35,6 +35,7 @@ import org.apache.shardingsphere.database.connector.core.metadata.identifier.Ide
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
+import org.apache.shardingsphere.distsql.handler.executor.spi.update.DistSQLUpdateExecutor;
 import org.apache.shardingsphere.infra.datasource.pool.props.domain.DataSourcePoolProperties;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.identifier.DatabaseIdentifierContext;
@@ -79,7 +80,7 @@ class MigrateTableExecutorTest {
     
     private static final String TARGET_DATABASE_NAME = "foo_target";
     
-    private final MigrateTableExecutor executor = new MigrateTableExecutor();
+    private final MigrateTableExecutor executor = (MigrateTableExecutor) TypedSPILoader.getService(DistSQLUpdateExecutor.class, MigrateTableStatement.class);
     
     @Mock
     private ShardingSphereDatabase database;
@@ -153,8 +154,8 @@ class MigrateTableExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideExplicitSourceIdentifiers")
-    void assertExecuteUpdateCanonicalizesExplicitSourceIdentifiers(final String name, final String sourceSchemaName, final String expectedSchemaName,
-                                                                   final IdentifierValue sourceTableIdentifier, final String expectedTableName) {
+    void assertExecuteUpdateCanonicalizesExplicitSourceIdentifiers(final String name, final String sourceSchemaName, final String expectedSchemaName, final IdentifierValue sourceTableIdentifier,
+                                                                   final String expectedTableName) {
         IdentifierCasePolicy schemaIdentifierCasePolicy = IdentifierCasePolicyFactory.newLowerCasePolicySet().getPolicy(IdentifierScope.SCHEMA);
         IdentifierCasePolicy tableIdentifierCasePolicy = IdentifierCasePolicyFactory.newLowerCasePolicySet().getPolicy(IdentifierScope.TABLE);
         try (
@@ -243,8 +244,7 @@ class MigrateTableExecutorTest {
         when(contextManager.getMetaDataContexts().getMetaData().getDatabase(TARGET_DATABASE_NAME)).thenReturn(database);
         when(database.getIdentifierContext()).thenReturn(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newLowerCasePolicySet()));
         MigrationSourceTargetSegment entry = new MigrationSourceTargetSegment(new IdentifierValue(SOURCE_DATABASE_NAME, QuoteCharacter.BACK_QUOTE),
-                null == sourceSchemaName ? null : new IdentifierValue(sourceSchemaName), sourceTableIdentifier,
-                new IdentifierValue("foo_tbl", QuoteCharacter.NONE));
+                null == sourceSchemaName ? null : new IdentifierValue(sourceSchemaName), sourceTableIdentifier, new IdentifierValue("foo_tbl", QuoteCharacter.NONE));
         return new MigrateTableStatement(null, Collections.singleton(entry));
     }
     

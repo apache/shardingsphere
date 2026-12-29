@@ -133,6 +133,24 @@ class WorkflowPlanningContextValidatorTest {
         assertTrue(snapshot.getIssues().isEmpty());
     }
     
+    private ShardingSphereSchema createSchemaMetadata() {
+        return new ShardingSphereSchema("public", mock(DatabaseType.class), List.of(createTableMetadata()), List.of());
+    }
+    
+    private ShardingSphereTable createTableMetadata() {
+        return new ShardingSphereTable("orders", List.of(), List.of(), List.of());
+    }
+    
+    private MCPColumnMetadata createColumnMetadata() {
+        return new MCPColumnMetadata("orders", "phone", 1, Types.VARCHAR, "VARCHAR", Nullability.NULLABLE);
+    }
+    
+    private void mockIdentifierComparison(final MCPFeatureQueryFacade queryFacade) {
+        when(queryFacade.isSameIdentifier("logic_db", IdentifierScope.TABLE, "orders", "orders")).thenReturn(true);
+        when(queryFacade.isSameIdentifier("logic_db", IdentifierScope.SCHEMA, "public", "public")).thenReturn(true);
+        when(queryFacade.isSameIdentifier("logic_db", IdentifierScope.COLUMN, "phone", "phone")).thenReturn(true);
+    }
+    
     @Test
     void assertEnsurePlanningContextWithMissingTable() {
         WorkflowRequest request = new WorkflowRequest();
@@ -176,33 +194,15 @@ class WorkflowPlanningContextValidatorTest {
     }
     
     @Test
-    void assertEnsureOptionalSupportedIdentifiersAllowsEmptyIdentifier() {
+    void assertEnsureOptionalSupportedIdentifiers() {
         WorkflowContextSnapshot snapshot = new WorkflowContextSnapshot();
         boolean actual = validator.ensureOptionalSupportedIdentifiers("rule", List.of(""), snapshot, "intaking");
         assertTrue(actual);
         assertTrue(snapshot.getIssues().isEmpty());
     }
     
-    private void mockIdentifierComparison(final MCPFeatureQueryFacade queryFacade) {
-        when(queryFacade.isSameIdentifier("logic_db", IdentifierScope.TABLE, "orders", "orders")).thenReturn(true);
-        when(queryFacade.isSameIdentifier("logic_db", IdentifierScope.SCHEMA, "public", "public")).thenReturn(true);
-        when(queryFacade.isSameIdentifier("logic_db", IdentifierScope.COLUMN, "phone", "phone")).thenReturn(true);
-    }
-    
     private RuntimeDatabaseProfile createDatabaseMetadata() {
         return new RuntimeDatabaseProfile("logic_db", "Fixture", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
                 new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet()));
-    }
-    
-    private ShardingSphereSchema createSchemaMetadata() {
-        return new ShardingSphereSchema("public", mock(DatabaseType.class), List.of(createTableMetadata()), List.of());
-    }
-    
-    private ShardingSphereTable createTableMetadata() {
-        return new ShardingSphereTable("orders", List.of(), List.of(), List.of());
-    }
-    
-    private MCPColumnMetadata createColumnMetadata() {
-        return new MCPColumnMetadata("orders", "phone", 1, Types.VARCHAR, "VARCHAR", Nullability.NULLABLE);
     }
 }

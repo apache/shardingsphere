@@ -616,8 +616,8 @@ class ShardingWorkflowPlanningServiceTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertPlanTableRuleRequiredStrategyInputsArguments")
-    void assertPlanTableRuleRequiredStrategyInputs(final String name, final String table, final String dataNodes, final String storageUnits, final String strategyType,
-                                                   final String column, final String shardingColumns, final String algorithmType, final String expectedField, final String expectedMessage) {
+    void assertPlanTableRuleRequiredStrategyInputs(final String name, final String table, final String dataNodes, final String storageUnits, final String strategyType, final String column,
+                                                   final String shardingColumns, final String algorithmType, final String expectedField, final String expectedMessage) {
         ShardingWorkflowRequest request = new ShardingWorkflowRequest();
         request.setDatabase("logic_db");
         request.setTable(table);

@@ -64,8 +64,7 @@ public final class ShardingSphereServerTransportSecurityValidator implements Ser
     }
     
     private String getSessionId(final Map<String, List<String>> headers) {
-        return headers.entrySet().stream()
-                .filter(entry -> HttpHeaders.MCP_SESSION_ID.equalsIgnoreCase(entry.getKey()) && !entry.getValue().isEmpty()).findFirst()
+        return headers.entrySet().stream().filter(entry -> HttpHeaders.MCP_SESSION_ID.equalsIgnoreCase(entry.getKey()) && !entry.getValue().isEmpty()).findFirst()
                 .map(optional -> Objects.toString(optional.getValue().getFirst(), "")).orElse("");
     }
     

@@ -47,8 +47,8 @@ public final class AdapterContainerFactory {
      * @return created instance
      * @throws RuntimeException runtime exception
      */
-    public static AdapterContainer newInstance(final Adapter adapter, final DatabaseType databaseType, final String scenario,
-                                               final AdaptorContainerConfiguration containerConfig, final StorageContainer storageContainer, final Type type) {
+    public static AdapterContainer newInstance(final Adapter adapter, final DatabaseType databaseType, final String scenario, final AdaptorContainerConfiguration containerConfig,
+                                               final StorageContainer storageContainer, final Type type) {
         switch (adapter) {
             case PROXY:
                 return Type.NATIVE == type ? new ShardingSphereProxyEmbeddedContainer(databaseType, containerConfig) : new ShardingSphereProxyDockerContainer(databaseType, containerConfig);

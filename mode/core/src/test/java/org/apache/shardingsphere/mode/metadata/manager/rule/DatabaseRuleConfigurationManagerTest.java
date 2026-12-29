@@ -81,8 +81,7 @@ class DatabaseRuleConfigurationManagerTest {
         when(metaDataContexts.getMetaData().getDatabase(DATABASE_NAME).getRuleMetaData()).thenReturn(ruleMetaData);
         try (
                 MockedConstruction<MetaDataContextsFactory> ignored = mockConstruction(MetaDataContextsFactory.class,
-                        (mock, context) -> when(mock.createByAlterRule(eq(DATABASE_NAME),
-                                any(Collection.class), eq(metaDataContexts))).thenReturn(mock(MetaDataContexts.class)))) {
+                        (mock, context) -> when(mock.createByAlterRule(eq(DATABASE_NAME), any(Collection.class), eq(metaDataContexts))).thenReturn(mock(MetaDataContexts.class)))) {
             new DatabaseRuleConfigurationManager(metaDataContexts, mock(), mock()).refresh(DATABASE_NAME, ruleConfig);
             verify(ignored.constructed().iterator().next()).createByAlterRule(eq(DATABASE_NAME),
                     argThat(actual -> 2 == actual.size() && actual.contains(ruleConfig) && actual.contains(otherRuleConfig)), eq(metaDataContexts));

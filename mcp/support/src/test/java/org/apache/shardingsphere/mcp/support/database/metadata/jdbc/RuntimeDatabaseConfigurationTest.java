@@ -48,7 +48,7 @@ class RuntimeDatabaseConfigurationTest {
         try (Connection actual = new RuntimeDatabaseConfiguration(RecordingDriver.JDBC_URL, "", "", RecordingDriver.class.getName()).openConnection("logic_db")) {
             assertThat(actual, is(RecordingDriver.CONNECTION));
             assertThat(RecordingDriver.lastUrl, is(RecordingDriver.JDBC_URL));
-            assertTrue(RecordingDriver.lastProperties.isEmpty());
+            assertTrue(RecordingDriver.lastProps.isEmpty());
         }
     }
     
@@ -57,8 +57,8 @@ class RuntimeDatabaseConfigurationTest {
         RecordingDriver.reset();
         try (Connection actual = new RuntimeDatabaseConfiguration(RecordingDriver.JDBC_URL, "sa", "pwd", RecordingDriver.class.getName()).openConnection("logic_db")) {
             assertThat(actual, is(RecordingDriver.CONNECTION));
-            assertThat(RecordingDriver.lastProperties.getProperty("user"), is("sa"));
-            assertThat(RecordingDriver.lastProperties.getProperty("password"), is("pwd"));
+            assertThat(RecordingDriver.lastProps.getProperty("user"), is("sa"));
+            assertThat(RecordingDriver.lastProps.getProperty("password"), is("pwd"));
         }
     }
     
@@ -128,7 +128,7 @@ class RuntimeDatabaseConfigurationTest {
         
         private static final RecordingDriver INSTANCE = new RecordingDriver();
         
-        private static Properties lastProperties = new Properties();
+        private static Properties lastProps = new Properties();
         
         private static String lastUrl;
         
@@ -143,7 +143,7 @@ class RuntimeDatabaseConfigurationTest {
         }
         
         private static void reset() {
-            lastProperties = new Properties();
+            lastProps = new Properties();
             lastUrl = null;
             connectionFailure = null;
         }
@@ -157,9 +157,9 @@ class RuntimeDatabaseConfigurationTest {
                 throw connectionFailure;
             }
             lastUrl = url;
-            lastProperties = new Properties();
+            lastProps = new Properties();
             if (null != info) {
-                lastProperties.putAll(info);
+                lastProps.putAll(info);
             }
             return CONNECTION;
         }

@@ -42,8 +42,7 @@ class PlanShardingKeyGeneratorToolHandlerTest {
         try (
                 MockedConstruction<ShardingWorkflowPlanningService> mocked = mockConstruction(ShardingWorkflowPlanningService.class,
                         (mock, context) -> when(mock.planKeyGenerator(any(), any(), any())).thenReturn(ShardingWorkflowToolHandlerTestFixture.createSnapshot(
-                                ShardingFeatureDefinition.KEY_GENERATOR_WORKFLOW_KIND,
-                                "CREATE SHARDING KEY GENERATOR `snowflake_generator`(TYPE(NAME='snowflake'))")))) {
+                                ShardingFeatureDefinition.KEY_GENERATOR_WORKFLOW_KIND, "CREATE SHARDING KEY GENERATOR `snowflake_generator`(TYPE(NAME='snowflake'))")))) {
             WorkflowContextFixture fixture = ShardingWorkflowToolHandlerTestFixture.createWorkflowContextFixture();
             new PlanShardingKeyGeneratorToolHandler().handle(fixture.requestContext(), Map.of(
                     "database", "logic_db", "key_generator", "snowflake_generator", "key_generator_type", "SNOWFLAKE",

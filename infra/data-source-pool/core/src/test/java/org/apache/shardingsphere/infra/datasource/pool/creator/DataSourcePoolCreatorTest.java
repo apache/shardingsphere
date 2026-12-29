@@ -159,8 +159,8 @@ class DataSourcePoolCreatorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("createWithCacheSettings")
-    void assertCreateWithCacheSettings(final String name, final boolean cacheEnabled, final boolean preloaded,
-                                       final boolean expectedCached, final boolean expectedReturnedDataSourceCached, final int expectedSize) {
+    void assertCreateWithCacheSettings(final String name, final boolean cacheEnabled, final boolean preloaded, final boolean expectedCached, final boolean expectedReturnedDataSourceCached,
+                                       final int expectedSize) {
         Map<String, DataSource> cachedDataSources = GlobalDataSourceRegistry.getInstance().getCachedDataSources();
         if (preloaded) {
             cachedDataSources.put("foo_ds", new MockedDataSource());
@@ -175,8 +175,8 @@ class DataSourcePoolCreatorTest {
     @Test
     void assertCreateWithStorageNodes() {
         MockedDataSource storageNode = mock(MockedDataSource.class);
-        MockedDataSource actual = (MockedDataSource) DataSourcePoolCreator.create(
-                "foo_ds", new DataSourcePoolProperties(MockedDataSource.class.getName(), createMockedDataSourceProperties()), false, Collections.singleton(storageNode));
+        MockedDataSource actual = (MockedDataSource) DataSourcePoolCreator.create("foo_ds", new DataSourcePoolProperties(MockedDataSource.class.getName(), createMockedDataSourceProperties()), false,
+                Collections.singleton(storageNode));
         assertMockedDataSource(actual);
         assertThrows(WantedButNotInvoked.class, () -> verify(storageNode).close());
     }
@@ -213,14 +213,14 @@ class DataSourcePoolCreatorTest {
         return result;
     }
     
-    private DataSourcePoolMetaData mockDataSourcePoolMetaData(final String type, final String jdbcUrlPropertiesFieldName, final boolean withDefaultJdbcUrlProperties) {
+    private DataSourcePoolMetaData mockDataSourcePoolMetaData(final String type, final String jdbcUrlPropsFieldName, final boolean withDefaultJdbcUrlProps) {
         DataSourcePoolFieldMetaData fieldMetaData = mock(DataSourcePoolFieldMetaData.class);
         when(fieldMetaData.getJdbcUrlFieldName()).thenReturn("url");
-        when(fieldMetaData.getJdbcUrlPropertiesFieldName()).thenReturn(jdbcUrlPropertiesFieldName);
+        when(fieldMetaData.getJdbcUrlPropertiesFieldName()).thenReturn(jdbcUrlPropsFieldName);
         DataSourcePoolMetaData result = mock(DataSourcePoolMetaData.class);
         Map<String, Object> defaultProps = new LinkedHashMap<>(2, 1F);
         defaultProps.put("maxPoolSize", 100);
-        if (withDefaultJdbcUrlProperties) {
+        if (withDefaultJdbcUrlProps) {
             defaultProps.put("jdbcUrlProperties", new Properties());
         }
         when(result.getDefaultProperties()).thenReturn(defaultProps);

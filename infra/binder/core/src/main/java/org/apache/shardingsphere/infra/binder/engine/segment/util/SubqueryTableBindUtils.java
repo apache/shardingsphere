@@ -61,8 +61,8 @@ public final class SubqueryTableBindUtils {
      * @param tableSourceType table source type
      * @return subquery projections
      */
-    public static Collection<ProjectionSegment> createSubqueryProjections(final Collection<ProjectionSegment> projections, final IdentifierValue subqueryTableName,
-                                                                          final DatabaseType databaseType, final TableSourceType tableSourceType) {
+    public static Collection<ProjectionSegment> createSubqueryProjections(final Collection<ProjectionSegment> projections, final IdentifierValue subqueryTableName, final DatabaseType databaseType,
+                                                                          final TableSourceType tableSourceType) {
         Collection<ProjectionSegment> result = new LinkedList<>();
         for (ProjectionSegment each : projections) {
             if (each instanceof ColumnProjectionSegment) {

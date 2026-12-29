@@ -32,8 +32,8 @@ import java.util.Collections;
  */
 public final class CurrentConnectionsCountAdvice extends AbstractInstanceMethodAdvice {
     
-    private final MetricConfiguration config = new MetricConfiguration("proxy_current_connections",
-            MetricCollectorType.GAUGE, "Current connections of ShardingSphere-Proxy", Collections.emptyList(), Collections.emptyMap());
+    private final MetricConfiguration config = new MetricConfiguration("proxy_current_connections", MetricCollectorType.GAUGE, "Current connections of ShardingSphere-Proxy", Collections.emptyList(),
+            Collections.emptyMap());
     
     @Override
     public void beforeMethod(final TargetAdviceObject target, final TargetAdviceMethod method, final Object[] args, final String pluginType) {

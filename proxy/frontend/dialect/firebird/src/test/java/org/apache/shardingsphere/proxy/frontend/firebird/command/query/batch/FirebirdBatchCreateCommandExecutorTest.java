@@ -321,8 +321,8 @@ class FirebirdBatchCreateCommandExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidBatchParametersBufferArguments")
-    void assertParseBatchParametersWithInvalidBuffer(final String name, final ByteBuf batchParametersBuffer) {
-        assertThrows(DatabaseProtocolException.class, () -> FirebirdBatchCreateCommandExecutor.BatchParameters.parse(batchParametersBuffer));
+    void assertParseBatchParametersWithInvalidBuffer(final String name, final ByteBuf batchParamsBuffer) {
+        assertThrows(DatabaseProtocolException.class, () -> FirebirdBatchCreateCommandExecutor.BatchParameters.parse(batchParamsBuffer));
     }
     
     @Test

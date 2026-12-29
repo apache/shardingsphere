@@ -259,7 +259,9 @@ class EncryptInsertDerivedColumnsTokenGeneratorTest {
         LikeQueryColumnItem likeColumn = mock(LikeQueryColumnItem.class);
         when(likeColumn.getName()).thenReturn("bar_like");
         when(encryptTable.getEncryptColumn("bar_col").getLikeQuery()).thenReturn(Optional.of(likeColumn));
-        Collection<ColumnSegment> columns = Arrays.asList(new ColumnSegment(20, 26, new IdentifierValue("foo_col")), new ColumnSegment(29, 34, new IdentifierValue("status")),
+        Collection<ColumnSegment> columns = Arrays.asList(
+                new ColumnSegment(20, 26, new IdentifierValue("foo_col")),
+                new ColumnSegment(29, 34, new IdentifierValue("status")),
                 new ColumnSegment(37, 43, new IdentifierValue("bar_col")));
         InsertStatementContext insertStatementContext = mockInsertStatementContext(columns, 44);
         when(insertStatementContext.getGeneratedKeyContext()).thenReturn(Optional.of(createGeneratedKeyContext("foo_id", true, true)));

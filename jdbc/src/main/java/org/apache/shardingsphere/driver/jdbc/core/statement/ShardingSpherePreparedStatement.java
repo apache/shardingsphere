@@ -263,7 +263,7 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
                 return statements.iterator().next().execute();
             }
             clearPrevious();
-            this.queryContext = createQueryContext();
+            queryContext = createQueryContext();
             handleAutoCommitBeforeExecution(queryContext.getSqlStatementContext().getSqlStatement(), connection);
             if (sqlStatementContext.getSqlStatement() instanceof DistSQLStatement) {
                 if (distSQLStatementExecutor.isQuery(queryContext)) {
@@ -384,7 +384,7 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
             hasBatchGeneratedValues = true;
         }
         currentResultSet = null;
-        this.queryContext = createQueryContext();
+        queryContext = createQueryContext();
         executeBatchExecutor.addBatch(queryContext, usedDatabase);
         findGeneratedKey().ifPresent(optional -> generatedValues.addAll(optional.getGeneratedValues()));
         clearParameters();

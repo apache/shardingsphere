@@ -87,8 +87,8 @@ final class MySQLComQueryBackendHandlerFactory {
         if (!originalSQLBytes.isPresent() || !requiresBinaryLiteralInspection(sql)) {
             return Optional.empty();
         }
-        ExtractionResult extractionResult = MySQLComQueryBinaryParameterExtractor.extract(
-                originalSQLBytes.get(), connectionSession.getAttributeMap().attr(CommonConstants.CHARSET_ATTRIBUTE_KEY).get());
+        ExtractionResult extractionResult = MySQLComQueryBinaryParameterExtractor.extract(originalSQLBytes.get(),
+                connectionSession.getAttributeMap().attr(CommonConstants.CHARSET_ATTRIBUTE_KEY).get());
         return extractionResult.getBinaryLiteralValues().isEmpty() ? Optional.empty() : Optional.of(extractionResult);
     }
     
@@ -112,9 +112,8 @@ final class MySQLComQueryBackendHandlerFactory {
                 && MySQLComSetOptionPacket.MYSQL_OPTION_MULTI_STATEMENTS_ON == connectionSession.getAttributeMap().attr(MySQLConstants.OPTION_MULTI_STATEMENTS_ATTRIBUTE_KEY).get();
     }
     
-    private static ProxyBackendHandler createSingleStatementHandler(final DatabaseType databaseType, final String sql, final SQLStatement sqlStatement,
-                                                                    final List<Object> binaryLiteralValues, final MySQLComQueryPacket packet,
-                                                                    final ConnectionSession connectionSession) throws SQLException {
+    private static ProxyBackendHandler createSingleStatementHandler(final DatabaseType databaseType, final String sql, final SQLStatement sqlStatement, final List<Object> binaryLiteralValues,
+                                                                    final MySQLComQueryPacket packet, final ConnectionSession connectionSession) throws SQLException {
         if (binaryLiteralValues.isEmpty()) {
             return ProxyBackendHandlerFactory.newInstance(databaseType, sql, sqlStatement, connectionSession, packet.getHintValueContext());
         }

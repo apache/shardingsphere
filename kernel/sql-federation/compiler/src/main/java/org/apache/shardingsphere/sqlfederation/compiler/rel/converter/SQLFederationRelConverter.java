@@ -80,8 +80,8 @@ public final class SQLFederationRelConverter {
         sqlToRelConverter = createSqlToRelConverter(catalogReader, validator, relOptCluster, compilerContext.getSqlParserRule(), databaseType, true);
     }
     
-    private SqlValidator createSqlValidator(final CalciteCatalogReader catalogReader, final RelDataTypeFactory typeFactory,
-                                            final CalciteConnectionConfig connectionConfig, final Collection<SqlOperatorTable> operatorTables) {
+    private SqlValidator createSqlValidator(final CalciteCatalogReader catalogReader, final RelDataTypeFactory typeFactory, final CalciteConnectionConfig connectionConfig,
+                                            final Collection<SqlOperatorTable> operatorTables) {
         SqlValidator.Config validatorConfig = SqlValidator.Config.DEFAULT.withLenientOperatorLookup(connectionConfig.lenientOperatorLookup()).withConformance(connectionConfig.conformance())
                 .withDefaultNullCollation(connectionConfig.defaultNullCollation()).withIdentifierExpansion(true);
         SqlOperatorTable sqlOperatorTable = getSQLOperatorTable(operatorTables, catalogReader);

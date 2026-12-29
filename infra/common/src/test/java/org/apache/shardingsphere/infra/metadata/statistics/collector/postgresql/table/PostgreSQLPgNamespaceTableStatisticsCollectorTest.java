@@ -90,7 +90,7 @@ class PostgreSQLPgNamespaceTableStatisticsCollectorTest {
     private ShardingSphereMetaData createMetaData(final Collection<ShardingSphereSchema> schemas) {
         ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()),
                 new RuleMetaData(Collections.emptyList()), schemas, new ConfigurationProperties(new Properties()));
-        return new ShardingSphereMetaData(Collections.singleton(database), new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()),
-                new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()), databaseType);
+        return new ShardingSphereMetaData(Collections.singleton(database), new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
+                new ConfigurationProperties(new Properties()), databaseType);
     }
 }

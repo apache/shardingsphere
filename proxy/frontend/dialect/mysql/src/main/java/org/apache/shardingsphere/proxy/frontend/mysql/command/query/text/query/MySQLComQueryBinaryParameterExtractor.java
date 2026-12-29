@@ -202,16 +202,16 @@ final class MySQLComQueryBinaryParameterExtractor {
         while (introducerEnd > 0 && isWhitespace(sql[introducerEnd - 1])) {
             introducerEnd--;
         }
-        int introducerStart = introducerEnd - BINARY_INTRODUCER.length;
-        if (introducerStart < 0 || isIdentifierCharacter(introducerStart - 1)) {
+        int result = introducerEnd - BINARY_INTRODUCER.length;
+        if (result < 0 || isIdentifierCharacter(result - 1)) {
             return -1;
         }
         for (int i = 0; i < BINARY_INTRODUCER.length; i++) {
-            if (toLowerCase(sql[introducerStart + i]) != BINARY_INTRODUCER[i]) {
+            if (toLowerCase(sql[result + i]) != BINARY_INTRODUCER[i]) {
                 return -1;
             }
         }
-        return introducerStart;
+        return result;
     }
     
     private boolean isIdentifierCharacter(final int index) {

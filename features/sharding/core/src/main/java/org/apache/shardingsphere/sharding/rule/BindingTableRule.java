@@ -20,6 +20,7 @@ package org.apache.shardingsphere.sharding.rule;
 import com.cedarsoftware.util.CaseInsensitiveMap;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.sharding.exception.metadata.ActualTableNotFoundException;
 import org.apache.shardingsphere.sharding.exception.metadata.BindingTableNotFoundException;
 
@@ -63,9 +64,7 @@ public final class BindingTableRule {
     public String getBindingActualTable(final String dataSource, final String logicTable, final String otherLogicTable, final String otherActualTable) {
         Optional<ShardingTable> otherShardingTable = Optional.ofNullable(shardingTables.get(otherLogicTable));
         int index = otherShardingTable.map(optional -> optional.findActualTableIndex(dataSource, otherActualTable)).orElse(-1);
-        if (-1 == index) {
-            throw new ActualTableNotFoundException(dataSource, otherActualTable);
-        }
+        ShardingSpherePreconditions.checkState(-1 != index, () -> new ActualTableNotFoundException(dataSource, otherActualTable));
         Optional<ShardingTable> shardingTable = Optional.ofNullable(shardingTables.get(logicTable));
         if (shardingTable.isPresent()) {
             return shardingTable.get().getActualDataNodes().get(index).getTableName();

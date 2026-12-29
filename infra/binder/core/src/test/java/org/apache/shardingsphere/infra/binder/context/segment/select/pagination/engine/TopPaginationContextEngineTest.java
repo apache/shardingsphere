@@ -57,8 +57,8 @@ class TopPaginationContextEngineTest {
         ColumnSegment left = new ColumnSegment(0, 10, new IdentifierValue(name));
         LiteralExpressionSegment right = new LiteralExpressionSegment(0, 3, null);
         BinaryOperationExpression expression = new BinaryOperationExpression(0, 0, left, right, ">", null);
-        PaginationContext paginationContext = paginationContextEngine.createPaginationContext(
-                new TopProjectionSegment(0, 10, null, name), Collections.singletonList(expression), Collections.emptyList());
+        PaginationContext paginationContext = paginationContextEngine.createPaginationContext(new TopProjectionSegment(0, 10, null, name), Collections.singletonList(expression),
+                Collections.emptyList());
         assertFalse(paginationContext.getOffsetSegment().isPresent());
         assertFalse(paginationContext.getRowCountSegment().isPresent());
     }
@@ -78,8 +78,8 @@ class TopPaginationContextEngineTest {
         String name = "rowNumberAlias";
         ColumnSegment columnSegment = new ColumnSegment(0, 10, new IdentifierValue(name));
         InExpression inExpression = new InExpression(0, 0, columnSegment, new ListExpression(0, 0), false);
-        PaginationContext paginationContext = paginationContextEngine.createPaginationContext(
-                new TopProjectionSegment(0, 10, null, name), Collections.singletonList(inExpression), Collections.emptyList());
+        PaginationContext paginationContext = paginationContextEngine.createPaginationContext(new TopProjectionSegment(0, 10, null, name), Collections.singletonList(inExpression),
+                Collections.emptyList());
         assertFalse(paginationContext.getOffsetSegment().isPresent());
         assertFalse(paginationContext.getRowCountSegment().isPresent());
     }
@@ -90,8 +90,8 @@ class TopPaginationContextEngineTest {
         ColumnSegment left = new ColumnSegment(0, 10, new IdentifierValue(name));
         ParameterMarkerExpressionSegment right = new ParameterMarkerExpressionSegment(0, 10, 0);
         BinaryOperationExpression expression = new BinaryOperationExpression(0, 0, left, right, ">", null);
-        PaginationContext paginationContext = paginationContextEngine.createPaginationContext(
-                new TopProjectionSegment(0, 10, null, name), Collections.singletonList(expression), Collections.singletonList(1));
+        PaginationContext paginationContext = paginationContextEngine.createPaginationContext(new TopProjectionSegment(0, 10, null, name), Collections.singletonList(expression),
+                Collections.singletonList(1));
         assertTrue(paginationContext.getOffsetSegment().isPresent());
         PaginationValueSegment paginationValueSegment = paginationContext.getOffsetSegment().get();
         assertThat(paginationValueSegment, isA(ParameterMarkerRowNumberValueSegment.class));
@@ -107,8 +107,8 @@ class TopPaginationContextEngineTest {
         ColumnSegment left = new ColumnSegment(0, 10, new IdentifierValue(name));
         LiteralExpressionSegment right = new LiteralExpressionSegment(0, 10, 100);
         BinaryOperationExpression expression = new BinaryOperationExpression(0, 0, left, right, operator, null);
-        PaginationContext paginationContext = paginationContextEngine.createPaginationContext(
-                new TopProjectionSegment(0, 10, null, name), Collections.singletonList(expression), Collections.emptyList());
+        PaginationContext paginationContext = paginationContextEngine.createPaginationContext(new TopProjectionSegment(0, 10, null, name), Collections.singletonList(expression),
+                Collections.emptyList());
         assertTrue(paginationContext.getOffsetSegment().isPresent());
         PaginationValueSegment paginationValueSegment = paginationContext.getOffsetSegment().get();
         assertThat(paginationValueSegment, isA(NumberLiteralRowNumberValueSegment.class));

@@ -104,8 +104,8 @@ public final class PostgreSQLBatchedStatementsExecutor {
     }
     
     private SQLStatementContext createSQLStatementContext(final List<Object> params, final HintValueContext hintValueContext) {
-        SQLStatementContext result = new SQLBindEngine(
-                metaDataContexts.getMetaData(), connectionSession.getCurrentDatabaseName(), hintValueContext).bind(preparedStatement.getSqlStatementContext().getSqlStatement());
+        SQLStatementContext result = new SQLBindEngine(metaDataContexts.getMetaData(), connectionSession.getCurrentDatabaseName(),
+                hintValueContext).bind(preparedStatement.getSqlStatementContext().getSqlStatement());
         if (result instanceof ParameterAware) {
             ((ParameterAware) result).bindParameters(params);
         }
@@ -159,17 +159,17 @@ public final class PostgreSQLBatchedStatementsExecutor {
         executionGroupContext = prepareEngine.prepare(connectionSession.getUsedDatabaseName(), anyExecutionContext, executionUnitParams.keySet(),
                 new ExecutionGroupReportContext(connectionSession.getProcessId(), connectionSession.getUsedDatabaseName(), connectionSession.getConnectionContext().getGrantee()));
         for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
-            prepareJDBCExecutionGroup(each);
+            prepareJdbcExecutionGroup(each);
         }
     }
     
-    private void prepareJDBCExecutionGroup(final ExecutionGroup<JDBCExecutionUnit> group) throws SQLException {
+    private void prepareJdbcExecutionGroup(final ExecutionGroup<JDBCExecutionUnit> group) throws SQLException {
         for (JDBCExecutionUnit each : group.getInputs()) {
-            prepareJDBCExecutionUnit(each);
+            prepareJdbcExecutionUnit(each);
         }
     }
     
-    private void prepareJDBCExecutionUnit(final JDBCExecutionUnit jdbcExecutionUnit) throws SQLException {
+    private void prepareJdbcExecutionUnit(final JDBCExecutionUnit jdbcExecutionUnit) throws SQLException {
         PreparedStatement preparedStatement = (PreparedStatement) jdbcExecutionUnit.getStorageResource();
         for (List<Object> each : executionUnitParams.getOrDefault(jdbcExecutionUnit.getExecutionUnit(), Collections.emptyList())) {
             setBatchParameters(preparedStatement, each);
@@ -195,7 +195,7 @@ public final class PostgreSQLBatchedStatementsExecutor {
         DatabaseType protocolType = database.getProtocolType();
         JDBCExecutorCallback<int[]> callback =
                 new BatchedStatementsJDBCExecutorCallback(protocolType, database.getResourceMetaData(), preparedStatement.getSqlStatementContext().getSqlStatement(), isExceptionThrown);
-        List<int[]> executeResults = jdbcExecutor.execute(executionGroupContext, callback);
+        Collection<int[]> executeResults = jdbcExecutor.execute(executionGroupContext, callback);
         int result = 0;
         for (int[] each : executeResults) {
             result += sumUpdateCounts(each);

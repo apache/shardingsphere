@@ -72,8 +72,8 @@ class AssignmentSegmentBinderTest {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tables = LinkedHashMultimap.create();
         tables.putAll(CaseInsensitiveString.of("t_order"), createTableBinderContexts().get(CaseInsensitiveString.of("t_order")));
         ColumnSegment sourceColumn = new ColumnSegment(0, 0, new IdentifierValue("order_id"));
-        sourceColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_db")),
-                new IdentifierValue("t_item"), new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
+        sourceColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_db")), new IdentifierValue("t_item"),
+                new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
         tables.put(CaseInsensitiveString.of("x"), new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(sourceColumn)), TableSourceType.PHYSICAL_TABLE));
         ColumnSegment value = new ColumnSegment(0, 0, new IdentifierValue("order_id"));
         value.setOwner(new OwnerSegment(0, 0, new IdentifierValue("x")));
@@ -94,8 +94,8 @@ class AssignmentSegmentBinderTest {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tables = LinkedHashMultimap.create();
         tables.putAll(CaseInsensitiveString.of("o"), createTableBinderContexts().get(CaseInsensitiveString.of("t_order")));
         ColumnSegment sourceColumn = new ColumnSegment(0, 0, new IdentifierValue("order_id"));
-        sourceColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_db")),
-                new IdentifierValue("t_item"), new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
+        sourceColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_db")), new IdentifierValue("t_item"),
+                new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
         tables.put(CaseInsensitiveString.of("x"), new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(sourceColumn)), TableSourceType.PHYSICAL_TABLE));
         ColumnSegment value = new ColumnSegment(0, 0, new IdentifierValue("order_id"));
         value.setOwner(new OwnerSegment(0, 0, new IdentifierValue("x")));
@@ -197,8 +197,8 @@ class AssignmentSegmentBinderTest {
     private Multimap<CaseInsensitiveString, TableSegmentBinderContext> createTableBinderContexts() {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> result = LinkedHashMultimap.create();
         ColumnSegment boundColumn = new ColumnSegment(0, 0, new IdentifierValue("order_id"));
-        boundColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_db")),
-                new IdentifierValue("t_order"), new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
+        boundColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_db")), new IdentifierValue("t_order"),
+                new IdentifierValue("order_id"), TableSourceType.PHYSICAL_TABLE));
         result.put(CaseInsensitiveString.of("t_order"), new SimpleTableSegmentBinderContext(Collections.singleton(new ColumnProjectionSegment(boundColumn)), TableSourceType.PHYSICAL_TABLE));
         return result;
     }

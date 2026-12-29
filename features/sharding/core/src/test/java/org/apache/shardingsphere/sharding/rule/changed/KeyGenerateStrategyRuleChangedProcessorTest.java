@@ -47,14 +47,14 @@ class KeyGenerateStrategyRuleChangedProcessorTest {
     
     @Test
     void assertSwapRuleItemConfiguration() {
-        KeyGenerateStrategiesConfiguration actual = processor.swapRuleItemConfiguration(null, createYAMLContent());
+        KeyGenerateStrategiesConfiguration actual = processor.swapRuleItemConfiguration(null, createYamlContent());
         assertThat(actual, isA(KeyGenerateStrategiesConfiguration.class));
         assertThat(actual.getKeyGeneratorName(), is("foo_algo"));
         assertThat(((ColumnKeyGenerateStrategiesRuleConfiguration) actual).getLogicTable(), is("foo_tbl"));
         assertThat(((ColumnKeyGenerateStrategiesRuleConfiguration) actual).getKeyGenerateColumn(), is("foo_col"));
     }
     
-    private String createYAMLContent() {
+    private String createYamlContent() {
         YamlKeyGenerateStrategyRuleConfiguration yamlConfig = new YamlKeyGenerateStrategyRuleConfiguration();
         yamlConfig.setKeyGenerateType("column");
         yamlConfig.setKeyGeneratorName("foo_algo");

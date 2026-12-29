@@ -432,7 +432,6 @@ class ConsistencyCheckTasksRunnerTest {
         PipelineJobManager jobManager = mock(PipelineJobManager.class);
         Plugins.getMemberAccessor().set(ConsistencyCheckTasksRunner.class.getDeclaredField("jobManager"), runner, jobManager);
         PipelineDataConsistencyChecker checker = mock(PipelineDataConsistencyChecker.class);
-        when(checker.isCanceling()).thenReturn(false);
         Plugins.getMemberAccessor().set(ConsistencyCheckTasksRunner.class.getDeclaredField("consistencyChecker"), runner, new AtomicReference<>(checker));
         PipelineContextKey checkContextKey = new PipelineContextKey("check_db", InstanceType.JDBC);
         when(PipelineJobIdUtils.parseContextKey(CHECK_JOB_ID)).thenReturn(checkContextKey);

@@ -40,6 +40,7 @@ import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.transaction.api.TransactionType;
 import org.apache.shardingsphere.transaction.base.seata.at.fixture.MockSeataServer;
 import org.apache.shardingsphere.transaction.base.seata.at.fixture.MockedMysqlDataSource;
+import org.apache.shardingsphere.transaction.spi.ShardingSphereDistributedTransactionManager;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -76,7 +77,8 @@ class SeataATShardingSphereTransactionManagerTest {
     
     private static ExecutorService executorService;
     
-    private final SeataATShardingSphereTransactionManager seataTransactionManager = new SeataATShardingSphereTransactionManager();
+    private final SeataATShardingSphereTransactionManager seataTransactionManager =
+            (SeataATShardingSphereTransactionManager) TypedSPILoader.getService(ShardingSphereDistributedTransactionManager.class, TransactionType.BASE.name());
     
     private MockedMysqlDataSource dataSource;
     

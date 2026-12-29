@@ -27,6 +27,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -54,8 +55,8 @@ class ShardingAlgorithmRecommendationServiceTest {
     @Test
     void assertRecommendDefaultAlgorithms() {
         ShardingWorkflowRequest request = new ShardingWorkflowRequest();
-        List<AlgorithmCandidate> actual = service.recommend(request, List.of(Map.of("type", "MOD"), Map.of("type", "INLINE")),
-                List.of(Map.of("type", "UUID"), Map.of("type", "SNOWFLAKE")), true, true, new LinkedList<>());
+        List<AlgorithmCandidate> actual = service.recommend(request, List.of(Map.of("type", "MOD"), Map.of("type", "INLINE")), List.of(Map.of("type", "UUID"), Map.of("type", "SNOWFLAKE")), true, true,
+                new LinkedList<>());
         assertThat(actual.get(0).getAlgorithmType(), is("INLINE"));
         assertThat(actual.get(0).getRecommendationReason(), is("Selected from algorithms reported by the current Proxy using MCP's built-in sharding preference order."));
         assertThat(actual.get(1).getAlgorithmType(), is("SNOWFLAKE"));
@@ -73,13 +74,12 @@ class ShardingAlgorithmRecommendationServiceTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertRecommendMissingOrFallbackAlgorithmsArguments")
-    void assertRecommendMissingOrFallbackAlgorithms(final String name, final String keyGeneratorType, final List<Map<String, Object>> algorithms,
-                                                    final List<Map<String, Object>> keyGenerators, final boolean includeSharding, final List<String> expectedTypes,
-                                                    final List<String> expectedIssueCodes) {
+    void assertRecommendMissingOrFallbackAlgorithms(final String name, final String keyGeneratorType, final List<Map<String, Object>> algorithms, final List<Map<String, Object>> keyGenerators,
+                                                    final boolean includeSharding, final List<String> expectedTypes, final List<String> expectedIssueCodes) {
         ShardingWorkflowRequest request = new ShardingWorkflowRequest();
         request.setKeyGeneratorType(keyGeneratorType);
         List<WorkflowIssue> issues = new ArrayList<>(expectedIssueCodes.size());
-        List<AlgorithmCandidate> actual = service.recommend(request, algorithms, keyGenerators, includeSharding, true, issues);
+        Collection<AlgorithmCandidate> actual = service.recommend(request, algorithms, keyGenerators, includeSharding, true, issues);
         assertThat(actual.stream().map(AlgorithmCandidate::getAlgorithmType).toList(), is(expectedTypes));
         assertThat(issues.stream().map(WorkflowIssue::getCode).toList(), is(expectedIssueCodes));
     }

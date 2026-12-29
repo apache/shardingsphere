@@ -105,58 +105,128 @@ public final class ShardingWorkflowRequest extends WorkflowRequest {
         return result;
     }
     
+    /**
+     * Set the sharding rule name.
+     *
+     * @param ruleName sharding rule name, or {@code null} for an empty string
+     */
     public void setRuleName(final String ruleName) {
         this.ruleName = normalizeShardingValue(ruleName);
     }
     
+    /**
+     * Set the data node expression.
+     *
+     * @param dataNodes data node expression, or {@code null} for an empty string
+     */
     public void setDataNodes(final String dataNodes) {
         this.dataNodes = normalizeShardingValue(dataNodes);
     }
     
+    /**
+     * Set the storage units.
+     *
+     * @param storageUnits storage units, or {@code null} for an empty string
+     */
     public void setStorageUnits(final String storageUnits) {
         this.storageUnits = normalizeShardingValue(storageUnits);
     }
     
+    /**
+     * Set the sharding strategy type.
+     *
+     * @param strategyType sharding strategy type, or {@code null} for an empty string
+     */
     public void setStrategyType(final String strategyType) {
         this.strategyType = normalizeShardingValue(strategyType);
     }
     
+    /**
+     * Set the sharding columns.
+     *
+     * @param shardingColumns sharding columns, or {@code null} for an empty string
+     */
     public void setShardingColumns(final String shardingColumns) {
         this.shardingColumns = normalizeShardingValue(shardingColumns);
     }
     
+    /**
+     * Set the default sharding strategy type.
+     *
+     * @param defaultStrategyType default sharding strategy type, or {@code null} for an empty string
+     */
     public void setDefaultStrategyType(final String defaultStrategyType) {
         this.defaultStrategyType = normalizeShardingValue(defaultStrategyType);
     }
     
+    /**
+     * Set the generated key column.
+     *
+     * @param keyGenerateColumn generated key column, or {@code null} for an empty string
+     */
     public void setKeyGenerateColumn(final String keyGenerateColumn) {
         this.keyGenerateColumn = normalizeShardingValue(keyGenerateColumn);
     }
     
+    /**
+     * Set the key generator name.
+     *
+     * @param keyGeneratorName key generator name, or {@code null} for an empty string
+     */
     public void setKeyGeneratorName(final String keyGeneratorName) {
         this.keyGeneratorName = normalizeShardingValue(keyGeneratorName);
     }
     
+    /**
+     * Set the key generator type.
+     *
+     * @param keyGeneratorType key generator type, or {@code null} for an empty string
+     */
     public void setKeyGeneratorType(final String keyGeneratorType) {
         this.keyGeneratorType = normalizeShardingValue(keyGeneratorType);
     }
     
+    /**
+     * Set the sequence name.
+     *
+     * @param sequenceName sequence name, or {@code null} for an empty string
+     */
     public void setSequenceName(final String sequenceName) {
         this.sequenceName = normalizeShardingValue(sequenceName);
     }
     
+    /**
+     * Set the key generation strategy name.
+     *
+     * @param keyGenerateStrategyName key generation strategy name, or {@code null} for an empty string
+     */
     public void setKeyGenerateStrategyName(final String keyGenerateStrategyName) {
         this.keyGenerateStrategyName = normalizeShardingValue(keyGenerateStrategyName);
     }
     
+    /**
+     * Set the sharding component type.
+     *
+     * @param componentType sharding component type, or {@code null} for an empty string
+     */
     public void setComponentType(final String componentType) {
         this.componentType = normalizeShardingValue(componentType);
     }
     
+    /**
+     * Set the sharding component name.
+     *
+     * @param componentName sharding component name, or {@code null} for an empty string
+     */
     public void setComponentName(final String componentName) {
         this.componentName = normalizeShardingValue(componentName);
     }
     
+    /**
+     * Set the hint disable setting.
+     *
+     * @param allowHintDisable hint disable setting, or {@code null} for an empty string
+     */
     public void setAllowHintDisable(final String allowHintDisable) {
         this.allowHintDisable = normalizeShardingValue(allowHintDisable);
     }

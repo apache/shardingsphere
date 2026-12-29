@@ -61,9 +61,8 @@ public final class ExecutorContext {
     
     private final String processId;
     
-    public ExecutorContext(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine,
-                           final JDBCExecutorCallback<? extends ExecuteResult> queryCallback, final ShardingSphereStatistics statistics,
-                           final String currentDatabaseName, final String currentSchemaName, final String processId) {
+    public ExecutorContext(final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine, final JDBCExecutorCallback<? extends ExecuteResult> queryCallback,
+                           final ShardingSphereStatistics statistics, final String currentDatabaseName, final String currentSchemaName, final String processId) {
         this(prepareEngine, null, queryCallback, statistics, currentDatabaseName, currentSchemaName, processId);
     }
     

@@ -91,12 +91,12 @@ public final class SchemaMetaDataUtils {
                 .filter(each -> !new DatabaseTypeRegistry(each).getDialectDatabaseMetaData().getConnectionOption().isSupportThreeTierStorageStructure()).collect(Collectors.toList());
     }
     
-    private static void checkDataSourceTypeIncludeInstanceAndSetDatabaseTableMap(final Collection<DatabaseType> notSupportThreeTierStructureStorageTypes,
-                                                                                 final DataNodes dataNodes, final String tableName) {
+    private static void checkDataSourceTypeIncludeInstanceAndSetDatabaseTableMap(final Collection<DatabaseType> notSupportThreeTierStructureStorageTypes, final DataNodes dataNodes,
+                                                                                 final String tableName) {
         for (DataNode each : dataNodes.getDataNodes(tableName)) {
             ShardingSpherePreconditions.checkState(notSupportThreeTierStructureStorageTypes.isEmpty() || !each.getDataSourceName().contains("."),
-                    () -> new UnsupportedActualDataNodeStructureException(
-                            each.getDataSourceName(), each.getTableName(), notSupportThreeTierStructureStorageTypes.iterator().next().getJdbcUrlPrefixes()));
+                    () -> new UnsupportedActualDataNodeStructureException(each.getDataSourceName(), each.getTableName(),
+                            notSupportThreeTierStructureStorageTypes.iterator().next().getJdbcUrlPrefixes()));
             if (each.getDataSourceName().contains(".")) {
                 String database = each.getDataSourceName().split("\\.")[1];
                 GlobalDataSourceRegistry.getInstance().getCachedDatabaseTables().put(each.getTableName(), database);
@@ -104,9 +104,8 @@ public final class SchemaMetaDataUtils {
         }
     }
     
-    private static void addAllActualTableDataNode(final GenericSchemaBuilderMaterial material,
-                                                  final Map<String, Collection<String>> dataSourceTableGroups, final DataNodes dataNodes, final String table,
-                                                  final DatabaseType protocolType, final boolean tableNameLoadedFromStorage) {
+    private static void addAllActualTableDataNode(final GenericSchemaBuilderMaterial material, final Map<String, Collection<String>> dataSourceTableGroups, final DataNodes dataNodes,
+                                                  final String table, final DatabaseType protocolType, final boolean tableNameLoadedFromStorage) {
         Collection<DataNode> tableDataNodes = dataNodes.getDataNodes(table);
         if (tableDataNodes.isEmpty() && !material.getStorageUnits().isEmpty()) {
             String dataSourceName = material.getStorageUnits().keySet().iterator().next();
@@ -116,9 +115,8 @@ public final class SchemaMetaDataUtils {
         }
     }
     
-    private static void addOneActualTableDataNode(final GenericSchemaBuilderMaterial material,
-                                                  final Map<String, Collection<String>> dataSourceTableGroups, final DataNodes dataNodes, final String table,
-                                                  final DatabaseType protocolType, final boolean tableNameLoadedFromStorage) {
+    private static void addOneActualTableDataNode(final GenericSchemaBuilderMaterial material, final Map<String, Collection<String>> dataSourceTableGroups, final DataNodes dataNodes,
+                                                  final String table, final DatabaseType protocolType, final boolean tableNameLoadedFromStorage) {
         Optional<DataNode> dataNode = dataNodes.getDataNodes(table).stream().filter(each -> isSameDataSourceNameSchemaName(material, each)).findFirst();
         if (!dataNode.isPresent() && !material.getStorageUnits().keySet().iterator().hasNext()) {
             return;
@@ -142,8 +140,7 @@ public final class SchemaMetaDataUtils {
     }
     
     private static Collection<MetaDataLoaderMaterial> buildMaterials(final GenericSchemaBuilderMaterial material, final String dataSourceName, final Collection<String> actualTableNames,
-                                                                     final DatabaseType storageType, final String defaultSchemaName,
-                                                                     final int loadTableMetadataBatchSize) {
+                                                                     final DatabaseType storageType, final String defaultSchemaName, final int loadTableMetadataBatchSize) {
         Collection<MetaDataLoaderMaterial> result = new LinkedList<>();
         DataSource dataSource = getDataSource(material, dataSourceName);
         for (List<String> each : Lists.partition(new ArrayList<>(actualTableNames), loadTableMetadataBatchSize)) {

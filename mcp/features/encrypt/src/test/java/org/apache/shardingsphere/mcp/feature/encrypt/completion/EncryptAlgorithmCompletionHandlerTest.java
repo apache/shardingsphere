@@ -86,7 +86,8 @@ class EncryptAlgorithmCompletionHandlerTest {
     private static Collection<Arguments> unsupportedReferences() {
         return List.of(
                 Arguments.of("foreign prompt", "prompt", "plan_mask_rule", "algorithm_type"),
-                Arguments.of("foreign resource", "resource", "shardingsphere://features/mask/algorithms", "algorithm_type"));
+                Arguments.of("foreign resource", "resource", "shardingsphere://features/mask/algorithms", "algorithm_type"),
+                Arguments.of("unsupported argument", "prompt", EncryptFeatureDefinition.PLAN_PROMPT_NAME, "unknown"));
     }
     
     private MCPCompletionRequest createRequestContext(final String referenceType, final String reference, final String argumentName) {

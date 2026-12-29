@@ -94,8 +94,8 @@ class SimpleTableSegmentBinderTest {
         if (!alias.isEmpty()) {
             segment.setAlias(new AliasSegment(11, 11 + alias.length() - 1, expectedOwner));
         }
-        SQLStatementBinderContext context = new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(),
-                SelectStatement.builder().databaseType(databaseType).build(), Collections.emptyList());
+        SQLStatementBinderContext context = new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(), SelectStatement.builder().databaseType(databaseType).build(),
+                Collections.emptyList());
         SimpleTableSegmentBinderContext externalContext = new SimpleTableSegmentBinderContext(Collections.emptyList(), TableSourceType.TEMPORARY_TABLE);
         externalContext.setFromWithSegment(true);
         context.getExternalTableBinderContexts().put(CaseInsensitiveString.of(tableName.getValue()), externalContext);
@@ -117,8 +117,8 @@ class SimpleTableSegmentBinderTest {
         SimpleTableSegment simpleTableSegment = new SimpleTableSegment(new TableNameSegment(0, 10, new IdentifierValue("t_not_exists")));
         ShardingSphereMetaData metaData = createMetaData();
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
-        assertThrows(TableNotFoundException.class, () -> SimpleTableSegmentBinder.bind(
-                simpleTableSegment, new SQLStatementBinderContext(metaData, "foo_db", new HintValueContext(), SelectStatement.builder().databaseType(databaseType).build()), tableBinderContexts));
+        assertThrows(TableNotFoundException.class, () -> SimpleTableSegmentBinder.bind(simpleTableSegment,
+                new SQLStatementBinderContext(metaData, "foo_db", new HintValueContext(), SelectStatement.builder().databaseType(databaseType).build()), tableBinderContexts));
     }
     
     @Test
@@ -128,8 +128,8 @@ class SimpleTableSegmentBinderTest {
         HintValueContext hintValueContext = new HintValueContext();
         hintValueContext.setSkipMetadataValidate(true);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
-        SimpleTableSegment actual = SimpleTableSegmentBinder.bind(simpleTableSegment, new SQLStatementBinderContext(
-                createMetaData(), "foo_db", hintValueContext, SelectStatement.builder().databaseType(databaseType).build()), tableBinderContexts);
+        SimpleTableSegment actual = SimpleTableSegmentBinder.bind(simpleTableSegment, new SQLStatementBinderContext(createMetaData(), "foo_db", hintValueContext,
+                SelectStatement.builder().databaseType(databaseType).build()), tableBinderContexts);
         assertThat(actual.getTableName().getTableBoundInfo().get().getOriginalDatabase().getValue(), is("foo_db"));
         assertThat(actual.getTableName().getTableBoundInfo().get().getOriginalSchema().getValue(), is("yanyi"));
         assertTrue(((SimpleTableSegmentBinderContext) tableBinderContexts.values().iterator().next()).isSkipColumnBind());
@@ -180,8 +180,8 @@ class SimpleTableSegmentBinderTest {
         simpleTableSegment.setTableSampled(true);
         simpleTableSegment.setTableSampleExpression(new ColumnSegment(31, 38, new IdentifierValue("order_id")));
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
-        SimpleTableSegment actual = SimpleTableSegmentBinder.bind(simpleTableSegment, new SQLStatementBinderContext(
-                createMetaData(), "foo_db", new HintValueContext(), SelectStatement.builder().databaseType(databaseType).build()), tableBinderContexts);
+        SimpleTableSegment actual = SimpleTableSegmentBinder.bind(simpleTableSegment, new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(),
+                SelectStatement.builder().databaseType(databaseType).build()), tableBinderContexts);
         assertTrue(actual.isTableSampled());
         assertTrue(actual.getTableSampleExpression().isPresent());
         assertThat(actual.getTableSampleExpression().get(), isA(ColumnSegment.class));
@@ -195,8 +195,8 @@ class SimpleTableSegmentBinderTest {
         SimpleTableSegment simpleTableSegment = new SimpleTableSegment(new TableNameSegment(20, 27, new IdentifierValue("t_order")));
         simpleTableSegment.setOwner(new OwnerSegment(0, 18, new IdentifierValue("sharding_db")));
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
-        SimpleTableSegment actual = SimpleTableSegmentBinder.bind(simpleTableSegment, new SQLStatementBinderContext(
-                createMetaData(), "foo_db", new HintValueContext(), SelectStatement.builder().databaseType(hiveDatabaseType).build()), tableBinderContexts);
+        SimpleTableSegment actual = SimpleTableSegmentBinder.bind(simpleTableSegment, new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(),
+                SelectStatement.builder().databaseType(hiveDatabaseType).build()), tableBinderContexts);
         assertThat(actual.getTableName().getTableBoundInfo().get().getOriginalDatabase().getValue(), is("sharding_db"));
         assertThat(actual.getTableName().getTableBoundInfo().get().getOriginalSchema().getValue(), is("sharding_db"));
     }
@@ -206,8 +206,8 @@ class SimpleTableSegmentBinderTest {
         SimpleTableSegment simpleTableSegment = new SimpleTableSegment(new TableNameSegment(20, 27, new IdentifierValue("t_order")));
         simpleTableSegment.setOwner(new OwnerSegment(0, 18, new IdentifierValue("sharding_db")));
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
-        SimpleTableSegment actual = SimpleTableSegmentBinder.bind(simpleTableSegment, new SQLStatementBinderContext(
-                createHiveMetaDataWithLoadedSchema(), "foo_db", new HintValueContext(), SelectStatement.builder().databaseType(hiveDatabaseType).build()), tableBinderContexts);
+        SimpleTableSegment actual = SimpleTableSegmentBinder.bind(simpleTableSegment, new SQLStatementBinderContext(createHiveMetaDataWithLoadedSchema(), "foo_db", new HintValueContext(),
+                SelectStatement.builder().databaseType(hiveDatabaseType).build()), tableBinderContexts);
         assertThat(actual.getTableName().getTableBoundInfo().get().getOriginalDatabase().getValue(), is("sharding_db"));
         assertThat(actual.getTableName().getTableBoundInfo().get().getOriginalSchema().getValue(), is("ds_sharding_db"));
     }
@@ -246,8 +246,8 @@ class SimpleTableSegmentBinderTest {
     void assertBindDefaultSchemaWhenTableNameIsNotUnique() {
         SimpleTableSegment simpleTableSegment = new SimpleTableSegment(new TableNameSegment(0, 6, new IdentifierValue("t_order")));
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts = LinkedHashMultimap.create();
-        SimpleTableSegment actual = SimpleTableSegmentBinder.bind(simpleTableSegment, new SQLStatementBinderContext(
-                createHiveMetaDataWithDuplicateTables(), "foo_db", new HintValueContext(), SelectStatement.builder().databaseType(hiveDatabaseType).build()), tableBinderContexts);
+        SimpleTableSegment actual = SimpleTableSegmentBinder.bind(simpleTableSegment, new SQLStatementBinderContext(createHiveMetaDataWithDuplicateTables(), "foo_db", new HintValueContext(),
+                SelectStatement.builder().databaseType(hiveDatabaseType).build()), tableBinderContexts);
         assertThat(actual.getTableName().getTableBoundInfo().get().getOriginalSchema().getValue(), is("default"));
     }
     

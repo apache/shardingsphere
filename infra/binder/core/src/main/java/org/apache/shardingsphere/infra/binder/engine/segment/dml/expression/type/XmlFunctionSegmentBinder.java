@@ -72,7 +72,7 @@ public final class XmlFunctionSegmentBinder {
                                                    final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                                    final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
         return new XmlSerializeFunctionSegment(segment.getStartIndex(), segment.getStopIndex(), segment.getFunctionName(),
-                ExpressionSegmentBinder.bind(segment.getParameter(), parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts),
-                segment.getDataType(), segment.getEncoding(), segment.getVersion(), segment.getIdentSize(), segment.getText());
+                ExpressionSegmentBinder.bind(segment.getParameter(), parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts), segment.getDataType(), segment.getEncoding(),
+                segment.getVersion(), segment.getIdentSize(), segment.getText());
     }
 }

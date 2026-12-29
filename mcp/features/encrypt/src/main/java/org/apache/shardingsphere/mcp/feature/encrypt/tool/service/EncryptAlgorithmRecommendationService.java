@@ -75,28 +75,27 @@ public final class EncryptAlgorithmRecommendationService {
         return algorithms.isEmpty() ? "" : WorkflowAlgorithmUtils.getAlgorithmType(algorithms.getFirst());
     }
     
-    private String resolveSpecifiedPrimaryEncryptAlgorithm(final EncryptWorkflowRequest request, final List<Map<String, Object>> algorithms,
-                                                           final List<WorkflowIssue> issues, final String algorithmType) {
+    private String resolveSpecifiedPrimaryEncryptAlgorithm(final EncryptWorkflowRequest request, final List<Map<String, Object>> algorithms, final List<WorkflowIssue> issues,
+                                                           final String algorithmType) {
         if (!WorkflowAlgorithmUtils.containsAlgorithm(algorithms, algorithmType)) {
             issues.add(new WorkflowIssue(WorkflowIssueCode.ALGORITHM_NOT_FOUND, "error", WorkflowLifecycle.STEP_SELECTING_ALGORITHM,
                     String.format("Encrypt algorithm `%s` is not visible from the current Proxy.", algorithmType), "Choose an available encrypt algorithm.", false, Map.of()));
             return "";
         }
         if (Boolean.TRUE.equals(request.getOptions().getRequiresDecrypt()) && isKnownUnsupported(algorithmType, EncryptFeatureDefinition.ALGORITHM_CAPABILITY_DECRYPT)) {
-            addSpecifiedCapabilityConflictIssue(issues,
-                    String.format("Encrypt algorithm `%s` does not support decrypt but decrypt support is required.", algorithmType),
+            addSpecifiedCapabilityConflictIssue(issues, String.format("Encrypt algorithm `%s` does not support decrypt but decrypt support is required.", algorithmType),
                     "Choose an algorithm that supports decrypt, such as AES.");
             return "";
         }
         return algorithmType;
     }
     
-    private void addAssistedQueryCandidate(final List<AlgorithmCandidate> candidates, final EncryptWorkflowRequest request,
-                                           final List<Map<String, Object>> algorithms, final List<WorkflowIssue> issues) {
+    private void addAssistedQueryCandidate(final List<AlgorithmCandidate> candidates, final EncryptWorkflowRequest request, final List<Map<String, Object>> algorithms,
+                                           final List<WorkflowIssue> issues) {
         String assistedQueryType = resolveAssistedQueryAlgorithm(request, algorithms, issues);
         if (assistedQueryType.isEmpty()) {
-            addCapabilityConflictIssue(issues, request.getOptions().getAssistedQueryAlgorithmType(),
-                    "No assisted-query algorithm is available for the current requirement.", "Install or specify a supported assisted-query algorithm.");
+            addCapabilityConflictIssue(issues, request.getOptions().getAssistedQueryAlgorithmType(), "No assisted-query algorithm is available for the current requirement.",
+                    "Install or specify a supported assisted-query algorithm.");
             return;
         }
         AlgorithmCandidate assistedQueryCandidate = createEncryptCandidate(EncryptFeatureDefinition.ALGORITHM_ROLE_ASSISTED_QUERY, assistedQueryType, request);
@@ -114,8 +113,7 @@ public final class EncryptAlgorithmRecommendationService {
     private String resolveSpecifiedAssistedQueryAlgorithm(final List<Map<String, Object>> algorithms, final List<WorkflowIssue> issues, final String algorithmType) {
         if (!WorkflowAlgorithmUtils.containsAlgorithm(algorithms, algorithmType)) {
             issues.add(new WorkflowIssue(WorkflowIssueCode.ALGORITHM_NOT_FOUND, "error", WorkflowLifecycle.STEP_SELECTING_ALGORITHM,
-                    String.format("Assisted-query algorithm `%s` is not visible from the current Proxy.", algorithmType),
-                    "Choose an available assisted-query algorithm.", false, Map.of()));
+                    String.format("Assisted-query algorithm `%s` is not visible from the current Proxy.", algorithmType), "Choose an available assisted-query algorithm.", false, Map.of()));
             return "";
         }
         return algorithmType;
@@ -124,8 +122,8 @@ public final class EncryptAlgorithmRecommendationService {
     private void addLikeQueryCandidate(final List<AlgorithmCandidate> candidates, final EncryptWorkflowRequest request, final List<Map<String, Object>> algorithms, final List<WorkflowIssue> issues) {
         String likeQueryType = resolveLikeQueryAlgorithm(request, algorithms, issues);
         if (likeQueryType.isEmpty()) {
-            addCapabilityConflictIssue(issues, request.getOptions().getLikeQueryAlgorithmType(),
-                    "No like-query algorithm is available for the current requirement.", "Install or specify a supported like-query algorithm.");
+            addCapabilityConflictIssue(issues, request.getOptions().getLikeQueryAlgorithmType(), "No like-query algorithm is available for the current requirement.",
+                    "Install or specify a supported like-query algorithm.");
             return;
         }
         AlgorithmCandidate likeQueryCandidate = createEncryptCandidate(EncryptFeatureDefinition.ALGORITHM_ROLE_LIKE_QUERY, likeQueryType, request);
@@ -148,13 +146,11 @@ public final class EncryptAlgorithmRecommendationService {
     private String resolveSpecifiedLikeQueryAlgorithm(final List<Map<String, Object>> algorithms, final List<WorkflowIssue> issues, final String algorithmType) {
         if (!WorkflowAlgorithmUtils.containsAlgorithm(algorithms, algorithmType)) {
             issues.add(new WorkflowIssue(WorkflowIssueCode.ALGORITHM_NOT_FOUND, "error", WorkflowLifecycle.STEP_SELECTING_ALGORITHM,
-                    String.format("LIKE-query algorithm `%s` is not visible from the current Proxy.", algorithmType),
-                    "Choose an available LIKE-query algorithm.", false, Map.of()));
+                    String.format("LIKE-query algorithm `%s` is not visible from the current Proxy.", algorithmType), "Choose an available LIKE-query algorithm.", false, Map.of()));
             return "";
         }
         if (isKnownUnsupported(algorithmType, EncryptFeatureDefinition.ALGORITHM_CAPABILITY_LIKE)) {
-            addSpecifiedCapabilityConflictIssue(issues,
-                    String.format("LIKE-query algorithm `%s` does not support LIKE filtering.", algorithmType),
+            addSpecifiedCapabilityConflictIssue(issues, String.format("LIKE-query algorithm `%s` does not support LIKE filtering.", algorithmType),
                     "Choose a LIKE-query algorithm that supports LIKE filtering.");
             return "";
         }

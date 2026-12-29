@@ -97,22 +97,22 @@ public final class XATransactionDataSource implements AutoCloseable {
             return result;
         }
         Transaction transaction = xaTransactionManagerProvider.getTransactionManager().getTransaction();
-        Connection connection = dataSource.getConnection();
-        replayTransactionOption(connection, transactionOptionReplayCallback);
+        Connection result = dataSource.getConnection();
+        replayTransactionOption(result, transactionOptionReplayCallback);
         try {
-            enlistResource(connection, transaction);
+            enlistResource(result, transaction);
             // CHECKSTYLE:OFF
         } catch (final RuntimeException | SystemException | RollbackException ex) {
             // CHECKSTYLE:ON
-            closeConnection(connection);
+            closeConnection(result);
             throw ex;
             // CHECKSTYLE:OFF
         } catch (final Exception ex) {
             // CHECKSTYLE:ON
-            closeConnection(connection);
+            closeConnection(result);
             throw new SQLException(ex);
         }
-        return connection;
+        return result;
     }
     
     private void replayTransactionOption(final Connection connection, final TransactionOptionReplayCallback transactionOptionReplayCallback) throws SQLException {

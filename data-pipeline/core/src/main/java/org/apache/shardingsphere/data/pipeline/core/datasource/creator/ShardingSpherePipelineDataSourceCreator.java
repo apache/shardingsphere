@@ -50,6 +50,8 @@ import java.util.Properties;
  */
 public final class ShardingSpherePipelineDataSourceCreator implements PipelineDataSourceCreator {
     
+    private static final int MAX_CONNECTIONS_PER_STREAMING_QUERY = 100000;
+    
     @Override
     public DataSource create(final Object dataSourceConfig) throws SQLException {
         ShardingSpherePipelineDataSourceConfiguration config = (ShardingSpherePipelineDataSourceConfiguration) dataSourceConfig;
@@ -102,8 +104,7 @@ public final class ShardingSpherePipelineDataSourceCreator implements PipelineDa
             }
         }
         result.put(TemporaryConfigurationPropertyKey.SYSTEM_SCHEMA_METADATA_ASSEMBLY_ENABLED.getKey(), String.valueOf(Boolean.FALSE));
-        // Set a large enough value to enable ConnectionMode.MEMORY_STRICTLY, make sure streaming query work.
-        result.put(ConfigurationPropertyKey.MAX_CONNECTIONS_SIZE_PER_QUERY.getKey(), 100000);
+        result.put(ConfigurationPropertyKey.MAX_CONNECTIONS_SIZE_PER_QUERY.getKey(), MAX_CONNECTIONS_PER_STREAMING_QUERY);
         return result;
     }
     

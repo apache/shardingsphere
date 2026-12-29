@@ -81,8 +81,8 @@ class DataSourcePoolPropertiesValidatorTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("validateWithMockedDataSourcePrivilegesArguments")
     void assertValidateWithMockedDataSourcePrivileges(final String name, final Collection<PrivilegeCheckType> expectedPrivileges) {
-        assertTrue(DataSourcePoolPropertiesValidator.validate(
-                Collections.singletonMap("foo_ds", new DataSourcePoolProperties(MockedDataSource.class.getName(), createMockedDataSourceProperties())), expectedPrivileges).isEmpty());
+        assertTrue(DataSourcePoolPropertiesValidator.validate(Collections.singletonMap("foo_ds", new DataSourcePoolProperties(MockedDataSource.class.getName(), createMockedDataSourceProperties())),
+                expectedPrivileges).isEmpty());
     }
     
     @Test

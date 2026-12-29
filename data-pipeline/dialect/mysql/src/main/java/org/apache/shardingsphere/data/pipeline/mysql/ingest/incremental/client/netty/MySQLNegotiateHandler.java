@@ -123,8 +123,8 @@ public final class MySQLNegotiateHandler extends ChannelInboundHandlerAdapter {
     
     private void handleCachingSha2Auth(final ChannelHandlerContext ctx, final MySQLAuthMoreDataPacket authMoreData) {
         if (publicKeyRequested) {
-            ctx.channel().writeAndFlush(new MySQLAuthSwitchResponsePacket(PasswordEncryption.encryptWithRSAPublicKey(
-                    password, seed, serverVersion.greaterThanOrEqualTo(8, 0, 5) ? "RSA/ECB/OAEPWithSHA-1AndMGF1Padding" : "RSA/ECB/PKCS1Padding", new String(authMoreData.getPluginData()))));
+            ctx.channel().writeAndFlush(new MySQLAuthSwitchResponsePacket(PasswordEncryption.encryptWithRSAPublicKey(password, seed,
+                    serverVersion.greaterThanOrEqualTo(8, 0, 5) ? "RSA/ECB/OAEPWithSHA-1AndMGF1Padding" : "RSA/ECB/PKCS1Padding", new String(authMoreData.getPluginData()))));
         } else {
             if (PERFORM_FULL_AUTHENTICATION == authMoreData.getPluginData()[0]) {
                 publicKeyRequested = true;

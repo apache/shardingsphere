@@ -133,9 +133,9 @@ public final class FirebirdSRPAuthenticationData {
     }
     
     private static byte[] generateSalt() {
-        byte[] saltBytes = new byte[SRP_SALT_SIZE];
-        RANDOM.nextBytes(saltBytes);
-        return saltBytes;
+        byte[] result = new byte[SRP_SALT_SIZE];
+        RANDOM.nextBytes(result);
+        return result;
     }
     
     private BigInteger computePublicKey() {
@@ -184,6 +184,11 @@ public final class FirebirdSRPAuthenticationData {
         return fromBigByteArray(sha1(pad(x), pad(y)));
     }
     
+    /**
+     * Get the public key in hexadecimal.
+     *
+     * @return public key in hexadecimal
+     */
     public String getPublicKeyHex() {
         return ByteArrayHelper.toHexString(pad(publicKey));
     }
@@ -195,7 +200,7 @@ public final class FirebirdSRPAuthenticationData {
                 md.update(each);
             }
             return md.digest();
-        } catch (final NoSuchAlgorithmException ex) {
+        } catch (final NoSuchAlgorithmException ignored) {
             throw new DatabaseProtocolException("Unrecognised hash algorithm `%s`.", clientProofHashAlgorithm);
         }
     }

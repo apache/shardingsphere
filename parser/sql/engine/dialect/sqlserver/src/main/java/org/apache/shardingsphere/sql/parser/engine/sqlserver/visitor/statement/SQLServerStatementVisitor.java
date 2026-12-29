@@ -617,10 +617,10 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
         }
         if (astNode instanceof ParameterMarkerValue) {
             ParameterMarkerValue parameterMarker = (ParameterMarkerValue) astNode;
-            ParameterMarkerExpressionSegment segment = new ParameterMarkerExpressionSegment(context.start.getStartIndex(), context.stop.getStopIndex(),
-                    parameterMarker.getValue(), parameterMarker.getType());
-            parameterMarkerSegments.add(segment);
-            return segment;
+            ParameterMarkerExpressionSegment result = new ParameterMarkerExpressionSegment(context.start.getStartIndex(), context.stop.getStopIndex(), parameterMarker.getValue(),
+                    parameterMarker.getType());
+            parameterMarkerSegments.add(result);
+            return result;
         }
         if (astNode instanceof SubquerySegment) {
             return new SubqueryExpressionSegment((SubquerySegment) astNode);
@@ -722,13 +722,13 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
         if (AggregationType.isAggregationType(aggregationType)) {
             return createAggregationSegment(ctx, aggregationType);
         }
-        FunctionSegment functionSegment = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), aggregationType, getOriginalText(ctx));
+        FunctionSegment result = new FunctionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), aggregationType, getOriginalText(ctx));
         if (null != ctx.expr()) {
             for (ExprContext each : ctx.expr()) {
-                functionSegment.getParameters().add((ExpressionSegment) visit(each));
+                result.getParameters().add((ExpressionSegment) visit(each));
             }
         }
-        return functionSegment;
+        return result;
     }
     
     private ASTNode createAggregationSegment(final AggregationFunctionContext ctx, final String aggregationType) {
@@ -1264,28 +1264,19 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
                 .where(where).groupBy(groupBy).having(having).orderBy(orderBy).limit(limit).build();
     }
     
-    @SuppressWarnings("unchecked")
-    private Collection<CommonTableExpressionSegment> getCommonTableExpressionSegmentsUsingCteClauseSet(final CteClauseSetContext ctx) {
-        Collection<CommonTableExpressionSegment> result = new LinkedList<>();
-        for (CteClauseContext each : ctx.cteClause()) {
-            SubquerySegment subquery = new SubquerySegment(each.subquery().aggregationClause().start.getStartIndex(),
-                    each.subquery().aggregationClause().stop.getStopIndex(), (SelectStatement) visit(each.subquery()), getOriginalText(each.subquery()));
-            CommonTableExpressionSegment commonTableExpression = new CommonTableExpressionSegment(each.start.getStartIndex(), each.stop.getStopIndex(), (AliasSegment) visit(each.alias()), subquery,
-                    null);
-            if (null != each.columnNames()) {
-                ColumnNamesContext columnNames = each.columnNames();
-                CollectionValue<ColumnSegment> columns = (CollectionValue<ColumnSegment>) visit(columnNames);
-                commonTableExpression.getColumns().addAll(columns.getValue());
-            }
-            result.add(commonTableExpression);
-        }
-        return result;
+    private boolean isDistinct(final SelectClauseContext ctx) {
+        return ((BooleanLiteralValue) visit(ctx.duplicateSpecification())).getValue();
     }
     
-    @Override
-    public ASTNode visitHavingClause(final HavingClauseContext ctx) {
-        ExpressionSegment expr = (ExpressionSegment) visit(ctx.expr());
-        return new HavingSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), expr);
+    private OrderBySegment getOrderBySegment(final OrderByClauseContext ctx) {
+        Collection<OrderByItemSegment> items = new LinkedList<>();
+        int orderByStartIndex = ctx.start.getStartIndex();
+        int orderByStopIndex = ctx.start.getStartIndex();
+        for (OrderByItemContext each : ctx.orderByItem()) {
+            items.add((OrderByItemSegment) visit(each));
+            orderByStopIndex = each.stop.getStopIndex();
+        }
+        return new OrderBySegment(orderByStartIndex, orderByStopIndex, items);
     }
     
     private LimitSegment getLimitSegment(final OrderByClauseContext ctx) {
@@ -1316,19 +1307,28 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
         return result;
     }
     
-    private OrderBySegment getOrderBySegment(final OrderByClauseContext ctx) {
-        Collection<OrderByItemSegment> items = new LinkedList<>();
-        int orderByStartIndex = ctx.start.getStartIndex();
-        int orderByStopIndex = ctx.start.getStartIndex();
-        for (OrderByItemContext each : ctx.orderByItem()) {
-            items.add((OrderByItemSegment) visit(each));
-            orderByStopIndex = each.stop.getStopIndex();
+    @SuppressWarnings("unchecked")
+    private Collection<CommonTableExpressionSegment> getCommonTableExpressionSegmentsUsingCteClauseSet(final CteClauseSetContext ctx) {
+        Collection<CommonTableExpressionSegment> result = new LinkedList<>();
+        for (CteClauseContext each : ctx.cteClause()) {
+            SubquerySegment subquery = new SubquerySegment(each.subquery().aggregationClause().start.getStartIndex(), each.subquery().aggregationClause().stop.getStopIndex(),
+                    (SelectStatement) visit(each.subquery()), getOriginalText(each.subquery()));
+            CommonTableExpressionSegment commonTableExpression = new CommonTableExpressionSegment(each.start.getStartIndex(), each.stop.getStopIndex(), (AliasSegment) visit(each.alias()), subquery,
+                    null);
+            if (null != each.columnNames()) {
+                ColumnNamesContext columnNames = each.columnNames();
+                CollectionValue<ColumnSegment> columns = (CollectionValue<ColumnSegment>) visit(columnNames);
+                commonTableExpression.getColumns().addAll(columns.getValue());
+            }
+            result.add(commonTableExpression);
         }
-        return new OrderBySegment(orderByStartIndex, orderByStopIndex, items);
+        return result;
     }
     
-    private boolean isDistinct(final SelectClauseContext ctx) {
-        return ((BooleanLiteralValue) visit(ctx.duplicateSpecification())).getValue();
+    @Override
+    public ASTNode visitHavingClause(final HavingClauseContext ctx) {
+        ExpressionSegment expr = (ExpressionSegment) visit(ctx.expr());
+        return new HavingSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), expr);
     }
     
     @Override
@@ -1472,7 +1472,7 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     @Override
     public ASTNode visitInsert(final InsertContext ctx) {
         InsertStatement insertStatement = getInsertStatement(ctx);
-        InsertStatement.InsertStatementBuilder result = InsertStatement.builder()
+        InsertStatement.InsertStatementBuilder builder = InsertStatement.builder()
                 .databaseType(insertStatement.getDatabaseType())
                 .table(insertStatement.getTable().orElse(null))
                 .insertColumns(insertStatement.getInsertColumns().orElse(null))
@@ -1495,23 +1495,23 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
                 .values(insertStatement.getValues())
                 .derivedInsertColumns(insertStatement.getDerivedInsertColumns());
         if (null != ctx.withClause()) {
-            result.with((WithSegment) visit(ctx.withClause()));
+            builder.with((WithSegment) visit(ctx.withClause()));
         }
         if (null != ctx.withTableHint()) {
-            result.withTableHint((WithTableHintSegment) visit(ctx.withTableHint()));
+            builder.withTableHint((WithTableHintSegment) visit(ctx.withTableHint()));
         }
         if (null != ctx.tableName()) {
-            result.table((SimpleTableSegment) visit(ctx.tableName()));
+            builder.table((SimpleTableSegment) visit(ctx.tableName()));
         }
         if (null != ctx.rowSetFunction()) {
-            result.rowSetFunction((FunctionSegment) visit(ctx.rowSetFunction()));
+            builder.rowSetFunction((FunctionSegment) visit(ctx.rowSetFunction()));
         }
-        InsertStatement actual = result.build();
-        actual.addParameterMarkers(insertStatement.getParameterMarkers());
-        actual.getVariableNames().addAll(insertStatement.getVariableNames());
-        actual.getComments().addAll(insertStatement.getComments());
-        actual.addParameterMarkers(getParameterMarkerSegments());
-        return actual;
+        InsertStatement result = builder.build();
+        result.addParameterMarkers(insertStatement.getParameterMarkers());
+        result.getVariableNames().addAll(insertStatement.getVariableNames());
+        result.getComments().addAll(insertStatement.getComments());
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     private InsertStatement getInsertStatement(final InsertContext ctx) {
@@ -1660,8 +1660,8 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     }
     
     private ProjectionSegment createScalarExpressionContext(final ScalarExpressionContext context) {
-        ExpressionProjectionSegment result = new ExpressionProjectionSegment(context.start.getStartIndex(), context.stop.getStopIndex(),
-                getOriginalText(context), (ExpressionSegment) visit(context.expr()));
+        ExpressionProjectionSegment result = new ExpressionProjectionSegment(context.start.getStartIndex(), context.stop.getStopIndex(), getOriginalText(context),
+                (ExpressionSegment) visit(context.expr()));
         if (null != context.alias()) {
             result.setAlias(new AliasSegment(context.alias().start.getStartIndex(), context.alias().stop.getStopIndex(), new IdentifierValue(context.alias().getText())));
         }
@@ -1721,34 +1721,34 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     
     @Override
     public ASTNode visitUpdate(final UpdateContext ctx) {
-        UpdateStatement.UpdateStatementBuilder result = UpdateStatement.builder().databaseType(databaseType);
+        UpdateStatement.UpdateStatementBuilder builder = UpdateStatement.builder().databaseType(databaseType);
         if (null != ctx.withClause()) {
-            result.with((WithSegment) visit(ctx.withClause()));
+            builder.with((WithSegment) visit(ctx.withClause()));
         }
         TableSegment targetTable = (TableSegment) visit(ctx.tableReferences());
-        result.table(targetTable);
-        result.setAssignment((SetAssignmentSegment) visit(ctx.setAssignmentsClause()));
+        builder.table(targetTable);
+        builder.setAssignment((SetAssignmentSegment) visit(ctx.setAssignmentsClause()));
         TableSegment fromTable = null;
         if (null != ctx.fromClause()) {
             fromTable = (TableSegment) visit(ctx.fromClause());
-            result.from(fromTable);
+            builder.from(fromTable);
         }
         if (null != ctx.withTableHint()) {
-            result.withTableHint((WithTableHintSegment) visit(ctx.withTableHint()));
+            builder.withTableHint((WithTableHintSegment) visit(ctx.withTableHint()));
         }
         if (null != ctx.whereClause()) {
-            result.where((WhereSegment) visit(ctx.whereClause()));
+            builder.where((WhereSegment) visit(ctx.whereClause()));
         }
         if (null != ctx.optionHint()) {
-            result.optionHint((OptionHintSegment) visit(ctx.optionHint()));
+            builder.optionHint((OptionHintSegment) visit(ctx.optionHint()));
         }
         if (null != ctx.outputClause()) {
-            result.output((OutputSegment) visit(ctx.outputClause()));
+            builder.output((OutputSegment) visit(ctx.outputClause()));
         }
-        result.targetTableIsFromAlias(isTargetTableAliasInFromClause(targetTable, fromTable));
-        UpdateStatement updateStatement = result.build();
-        updateStatement.addParameterMarkers(getParameterMarkerSegments());
-        return updateStatement;
+        builder.targetTableIsFromAlias(isTargetTableAliasInFromClause(targetTable, fromTable));
+        UpdateStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     private boolean isTargetTableAliasInFromClause(final TableSegment targetTable, final TableSegment fromTable) {
@@ -1847,24 +1847,24 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     
     @Override
     public ASTNode visitDelete(final DeleteContext ctx) {
-        DeleteStatement.DeleteStatementBuilder result = DeleteStatement.builder().databaseType(databaseType);
+        DeleteStatement.DeleteStatementBuilder builder = DeleteStatement.builder().databaseType(databaseType);
         if (null != ctx.withClause()) {
-            result.with((WithSegment) visit(ctx.withClause()));
+            builder.with((WithSegment) visit(ctx.withClause()));
         }
         if (null != ctx.multipleTablesClause()) {
-            result.table((TableSegment) visit(ctx.multipleTablesClause()));
+            builder.table((TableSegment) visit(ctx.multipleTablesClause()));
         } else {
-            result.table((TableSegment) visit(ctx.singleTableClause()));
+            builder.table((TableSegment) visit(ctx.singleTableClause()));
         }
         if (null != ctx.outputClause()) {
-            result.output((OutputSegment) visit(ctx.outputClause()));
+            builder.output((OutputSegment) visit(ctx.outputClause()));
         }
         if (null != ctx.whereClause()) {
-            result.where((WhereSegment) visit(ctx.whereClause()));
+            builder.where((WhereSegment) visit(ctx.whereClause()));
         }
-        DeleteStatement deleteStatement = result.build();
-        deleteStatement.addParameterMarkers(getParameterMarkerSegments());
-        return deleteStatement;
+        DeleteStatement result = builder.build();
+        result.addParameterMarkers(getParameterMarkerSegments());
+        return result;
     }
     
     @Override
@@ -1933,12 +1933,14 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
     private ASTNode createProjection(final ProjectionContext ctx, final AliasSegment alias) {
         ASTNode projection = visit(ctx.expr());
         if (projection instanceof AggregationProjectionSegment) {
-            ((AggregationProjectionSegment) projection).setAlias(alias);
-            return projection;
+            AggregationProjectionSegment result = (AggregationProjectionSegment) projection;
+            result.setAlias(alias);
+            return result;
         }
         if (projection instanceof ExpressionProjectionSegment) {
-            ((ExpressionProjectionSegment) projection).setAlias(alias);
-            return projection;
+            ExpressionProjectionSegment result = (ExpressionProjectionSegment) projection;
+            result.setAlias(alias);
+            return result;
         }
         if (projection instanceof FunctionSegment) {
             FunctionSegment segment = (FunctionSegment) projection;
@@ -1976,7 +1978,7 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
         if (projection instanceof ParameterMarkerExpressionSegment) {
             ParameterMarkerExpressionSegment result = (ParameterMarkerExpressionSegment) projection;
             result.setAlias(alias);
-            return projection;
+            return result;
         }
         ExpressionSegment column = (ExpressionSegment) projection;
         ExpressionProjectionSegment result = new ExpressionProjectionSegment(getStartIndexWithAlias(column, alias), getStopIndexWithAlias(column, alias), String.valueOf(column.getText()), column);
@@ -2235,8 +2237,8 @@ public abstract class SQLServerStatementVisitor extends SQLServerStatementBaseVi
                 indexSegments.add((IndexSegment) visit(each));
             }
         }
-        return new SQLServerUpdateStatisticsStatement(databaseType, null == ctx.tableName() ? null : (SimpleTableSegment) visit(ctx.tableName()),
-                indexSegments, null == ctx.statisticsWithClause() ? null : (StatisticsStrategySegment) visit(ctx.statisticsWithClause()));
+        return new SQLServerUpdateStatisticsStatement(databaseType, null == ctx.tableName() ? null : (SimpleTableSegment) visit(ctx.tableName()), indexSegments,
+                null == ctx.statisticsWithClause() ? null : (StatisticsStrategySegment) visit(ctx.statisticsWithClause()));
     }
     
     @Override

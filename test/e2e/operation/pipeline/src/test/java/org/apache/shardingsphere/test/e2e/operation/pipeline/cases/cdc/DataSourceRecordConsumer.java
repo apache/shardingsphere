@@ -32,6 +32,7 @@ import org.apache.shardingsphere.data.pipeline.core.metadata.model.PipelineTable
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.test.e2e.operation.pipeline.util.SQLBuilderUtils;
 
+import javax.annotation.Nullable;
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.Date;
@@ -190,6 +191,7 @@ public final class DataSourceRecordConsumer implements Consumer<List<Record>> {
         return tableColumns.stream().filter(each -> "order_id".equals(each.getName())).findFirst().orElseThrow(() -> new UnsupportedOperationException("No primary key found in the t_order"));
     }
     
+    @Nullable
     private Object convertValueFromAny(final PipelineTableMetaData tableMetaData, final TableColumn tableColumn) {
         PipelineColumnMetaData columnMetaData = tableMetaData.getColumnMetaData(tableColumn.getName());
         Object result;
@@ -205,7 +207,6 @@ public final class DataSourceRecordConsumer implements Consumer<List<Record>> {
         return switch (columnMetaData.getDataType()) {
             case Types.TIME -> {
                 if ("TIME".equalsIgnoreCase(columnMetaData.getDataTypeName())) {
-                    // Time.valueOf() will lose nanos
                     yield LocalTime.ofNanoOfDay((Long) result);
                 }
                 yield result;

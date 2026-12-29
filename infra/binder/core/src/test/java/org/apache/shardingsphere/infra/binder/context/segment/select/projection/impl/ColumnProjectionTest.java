@@ -47,8 +47,8 @@ class ColumnProjectionTest {
     
     @Test
     void assertGetOriginalTableWithEmptyOriginalTableAndWithOwner() {
-        ColumnProjection projection = new ColumnProjection(new IdentifierValue("owner"), new IdentifierValue("name"), new IdentifierValue("alias"), databaseType,
-                null, null, new ColumnSegmentBoundInfo(new IdentifierValue("")));
+        ColumnProjection projection = new ColumnProjection(new IdentifierValue("owner"), new IdentifierValue("name"), new IdentifierValue("alias"), databaseType, null, null,
+                new ColumnSegmentBoundInfo(new IdentifierValue("")));
         assertThat(projection.getOriginalTable(), is(new IdentifierValue("owner")));
     }
     
@@ -61,8 +61,8 @@ class ColumnProjectionTest {
     
     @Test
     void assertGetOriginalTable() {
-        ColumnProjection projection = new ColumnProjection(new IdentifierValue("owner"), new IdentifierValue("name"), new IdentifierValue("alias"), databaseType,
-                null, null, new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(null, null), new IdentifierValue("tbl"), new IdentifierValue(""), TableSourceType.PHYSICAL_TABLE));
+        ColumnProjection projection = new ColumnProjection(new IdentifierValue("owner"), new IdentifierValue("name"), new IdentifierValue("alias"), databaseType, null, null,
+                new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(null, null), new IdentifierValue("tbl"), new IdentifierValue(""), TableSourceType.PHYSICAL_TABLE));
         assertThat(projection.getOriginalTable(), is(new IdentifierValue("tbl")));
     }
     
@@ -73,15 +73,15 @@ class ColumnProjectionTest {
     
     @Test
     void assertGetOriginalColumnWithEmptyOriginalColumn() {
-        ColumnProjection projection = new ColumnProjection(null, new IdentifierValue("name"), new IdentifierValue("alias"), databaseType,
-                null, null, new ColumnSegmentBoundInfo(new IdentifierValue("")));
+        ColumnProjection projection = new ColumnProjection(null, new IdentifierValue("name"), new IdentifierValue("alias"), databaseType, null, null,
+                new ColumnSegmentBoundInfo(new IdentifierValue("")));
         assertThat(projection.getOriginalColumn(), is(new IdentifierValue("name")));
     }
     
     @Test
     void assertGetOriginalColumn() {
-        ColumnProjection projection = new ColumnProjection(null, new IdentifierValue("name"), new IdentifierValue("alias"),
-                databaseType, null, null, new ColumnSegmentBoundInfo(new IdentifierValue("col")));
+        ColumnProjection projection = new ColumnProjection(null, new IdentifierValue("name"), new IdentifierValue("alias"), databaseType, null, null,
+                new ColumnSegmentBoundInfo(new IdentifierValue("col")));
         assertThat(projection.getOriginalColumn(), is(new IdentifierValue("col")));
     }
     

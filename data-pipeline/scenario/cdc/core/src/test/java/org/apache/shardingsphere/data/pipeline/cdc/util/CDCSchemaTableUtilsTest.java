@@ -145,8 +145,8 @@ class CDCSchemaTableUtilsTest {
     void assertParseTableExpressionsDistinguishesQuotedAndUnquotedSchemaNames() {
         ShardingSphereSchema unquotedSchema = mockSchema("caseschema", "t_unquoted");
         ShardingSphereSchema quotedSchema = mockSchema("CaseSchema", "t_quoted");
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "sharding_db", databaseType, null, null, Arrays.asList(unquotedSchema, quotedSchema), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("sharding_db", databaseType, null, null, Arrays.asList(unquotedSchema, quotedSchema),
+                new ConfigurationProperties(new Properties()));
         List<SchemaTable> schemaTables = Arrays.asList(
                 SchemaTable.newBuilder().setSchema("CaseSchema").setTable("t_unquoted").build(),
                 SchemaTable.newBuilder().setSchema("\"CaseSchema\"").setTable("t_quoted").build());

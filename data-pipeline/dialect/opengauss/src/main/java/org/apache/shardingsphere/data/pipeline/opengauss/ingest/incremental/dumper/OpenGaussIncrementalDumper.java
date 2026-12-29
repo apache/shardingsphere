@@ -119,8 +119,8 @@ public final class OpenGaussIncrementalDumper extends AbstractPipelineLifecycleR
         PGReplicationStream stream = null;
         int majorVersion = getMajorVersion();
         try (PgConnection connection = getReplicationConnectionUnwrap()) {
-            stream = logicalReplication.createReplicationStream(
-                    connection, walPosition.get().getLogSequenceNumber(), PostgreSQLSlotNameGenerator.getUniqueSlotName(connection, dumperContext.getJobId()), majorVersion);
+            stream = logicalReplication.createReplicationStream(connection, walPosition.get().getLogSequenceNumber(),
+                    PostgreSQLSlotNameGenerator.getUniqueSlotName(connection, dumperContext.getJobId()), majorVersion);
             DecodingPlugin decodingPlugin = new MppdbDecodingPlugin(new OpenGaussTimestampUtils(connection.getTimestampUtils()), decodeWithTX, majorVersion >= 3);
             consumeWALEvents(stream, decodingPlugin, majorVersion);
         } finally {

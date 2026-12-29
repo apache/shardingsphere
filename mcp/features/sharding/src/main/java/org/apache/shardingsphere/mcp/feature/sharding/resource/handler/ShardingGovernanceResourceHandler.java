@@ -78,8 +78,8 @@ public final class ShardingGovernanceResourceHandler extends AbstractShardingRes
         return switch (resourceKind) {
             case AUDITORS -> getInspectionService().queryAuditors(requestContext.getQueryFacade(), databaseName);
             case UNUSED_AUDITORS -> getInspectionService().queryUnusedAuditors(requestContext.getQueryFacade(), databaseName);
-            case AUDITOR_USED_TABLE_RULES -> getInspectionService().queryTableRulesUsedAuditor(
-                    requestContext.getQueryFacade(), databaseName, uriVariables.getValue(ShardingFeatureDefinition.AUDITOR_FIELD));
+            case AUDITOR_USED_TABLE_RULES -> getInspectionService().queryTableRulesUsedAuditor(requestContext.getQueryFacade(), databaseName,
+                    uriVariables.getValue(ShardingFeatureDefinition.AUDITOR_FIELD));
             case RULE_COUNT -> getInspectionService().queryRuleCount(requestContext.getQueryFacade(), databaseName);
         };
     }

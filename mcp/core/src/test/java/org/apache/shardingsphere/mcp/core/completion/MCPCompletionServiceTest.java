@@ -146,8 +146,8 @@ class MCPCompletionServiceTest {
     
     @Test
     void assertCompleteReplacesEmptyContextWithInferredContext() {
-        MCPCompletionResult actual = complete(mock(WorkflowSessionContext.class), createDescriptor("inspect_metadata", "table", 50), "table", "t_",
-                Map.of("database", "logic_db", "schema", ""), List.of(new InferredContextCompletionHandler()));
+        MCPCompletionResult actual = complete(mock(WorkflowSessionContext.class), createDescriptor("inspect_metadata", "table", 50), "table", "t_", Map.of("database", "logic_db", "schema", ""),
+                List.of(new InferredContextCompletionHandler()));
         assertThat(actual.getValues(), is(List.of("t_order")));
         assertThat(((Map<?, ?>) actual.getMeta().get(MCPShardingSphereMetadataKeys.CONTEXT_ARGUMENTS)).get("schema"), is("public"));
         assertThat(actual.getMeta().get(MCPShardingSphereMetadataKeys.DIAGNOSTIC), is("ok"));
@@ -155,8 +155,8 @@ class MCPCompletionServiceTest {
     
     @Test
     void assertCompleteRejectsUndeclaredArgumentBeforeHandlerInvocation() {
-        MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class, () -> complete(mock(WorkflowSessionContext.class),
-                createDescriptor("inspect_metadata", "database", 50), "table", "t_", new LinkedHashMap<>(), List.of(new UnexpectedCompletionHandler())));
+        MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class, () -> complete(mock(WorkflowSessionContext.class), createDescriptor("inspect_metadata", "database", 50),
+                "table", "t_", new LinkedHashMap<>(), List.of(new UnexpectedCompletionHandler())));
         assertThat(actual.getMessage(), is("Completion argument `table` is not declared for prompt `inspect_metadata`."));
     }
     
@@ -208,13 +208,13 @@ class MCPCompletionServiceTest {
     }
     
     private MCPCompletionResult complete(final WorkflowSessionContext workflowSessionContext, final MCPCompletionTargetDescriptor descriptor, final String argumentName, final String prefix,
-                                         final Map<String, String> contextArguments) {
-        return complete(workflowSessionContext, descriptor, argumentName, prefix, contextArguments, List.of(new MetadataCompletionHandler(), new WorkflowPlanIdCompletionHandler()));
+                                         final Map<String, String> contextArgs) {
+        return complete(workflowSessionContext, descriptor, argumentName, prefix, contextArgs, List.of(new MetadataCompletionHandler(), new WorkflowPlanIdCompletionHandler()));
     }
     
     private MCPCompletionResult complete(final WorkflowSessionContext workflowSessionContext, final MCPCompletionTargetDescriptor descriptor, final String argumentName, final String prefix,
-                                         final Map<String, String> contextArguments, final Collection<MCPCompletionHandler<?>> completionHandlers) {
-        return createCompletionService(createRuntimeContext(workflowSessionContext), completionHandlers).complete("session-1", descriptor, argumentName, prefix, contextArguments);
+                                         final Map<String, String> contextArgs, final Collection<MCPCompletionHandler<?>> completionHandlers) {
+        return createCompletionService(createRuntimeContext(workflowSessionContext), completionHandlers).complete("session-1", descriptor, argumentName, prefix, contextArgs);
     }
     
     private MCPCompletionService createCompletionService(final MCPRuntimeContext runtimeContext, final Collection<MCPCompletionHandler<?>> completionHandlers) {

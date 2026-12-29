@@ -368,7 +368,7 @@ class InsertStatementContextTest {
         tableNameSegment.setTableBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")));
         InsertStatement insertStatement = InsertStatement.builder().databaseType(databaseType).insertColumns(insertColumnsSegment).table(new SimpleTableSegment(tableNameSegment)).build();
         InsertStatementContext insertStatementContext = createInsertStatementContext(insertStatement);
-        List<String> columnNames = insertStatementContext.getInsertColumnNames();
+        Collection<String> columnNames = insertStatementContext.getInsertColumnNames();
         assertThat(columnNames.size(), is(1));
         assertThat(columnNames.iterator().next(), is("col"));
     }
@@ -385,7 +385,7 @@ class InsertStatementContextTest {
         tableNameSegment.setTableBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_schema")));
         when(insertStatement.getTable()).thenReturn(Optional.of(new SimpleTableSegment(tableNameSegment)));
         InsertStatementContext insertStatementContext = createInsertStatementContext(insertStatement);
-        List<String> columnNames = insertStatementContext.getInsertColumnNames();
+        Collection<String> columnNames = insertStatementContext.getInsertColumnNames();
         assertThat(columnNames.size(), is(1));
         assertThat(columnNames.iterator().next(), is("col"));
     }

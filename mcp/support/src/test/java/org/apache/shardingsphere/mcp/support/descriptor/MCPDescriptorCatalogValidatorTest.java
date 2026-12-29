@@ -48,35 +48,30 @@ class MCPDescriptorCatalogValidatorTest {
     
     @Test
     void assertValidateScopedProtocolNonGoalFieldsAreNotRequired() {
-        assertDoesNotThrow(() -> MCPDescriptorCatalogValidator.validate(createCatalog(
-                List.of(createResourceDescriptor(MCPResourceAnnotations.EMPTY)),
+        assertDoesNotThrow(() -> MCPDescriptorCatalogValidator.validate(createCatalog(List.of(createResourceDescriptor(MCPResourceAnnotations.EMPTY)),
                 List.of(createToolDescriptor(createReadOnlyToolAnnotations())))));
     }
     
     @Test
     void assertValidateRejectsRemovedModelFacingOutputField() {
-        assertValidationError(createCatalog(List.of(), List.of(createToolDescriptor(
-                "database_gateway_test_tool", createReadOnlyToolAnnotations(),
+        assertValidationError(createCatalog(List.of(), List.of(createToolDescriptor("database_gateway_test_tool", createReadOnlyToolAnnotations(),
                 createOutputSchema(Map.of("recommended_next_tool", Map.of("type", "string", "description", "Removed alias.")))))),
                 "Tool `database_gateway_test_tool` model-facing contract must use canonical fields instead of removed `recommended_next_tool`.");
     }
     
     @Test
     void assertValidateRejectsRemovedModelFacingInputField() {
-        assertValidationError(createCatalog(List.of(), List.of(new MCPToolDescriptor(
-                "database_gateway_test_tool", "Test Tool", "Run a test tool.",
-                createInputSchema(Map.of("query", Map.of("type", "string", "description", "Query."),
-                        "user_overrides", Map.of("type", "object", "description", "Removed duplicate input."))),
+        assertValidationError(createCatalog(List.of(), List.of(new MCPToolDescriptor("database_gateway_test_tool", "Test Tool", "Run a test tool.",
+                createInputSchema(Map.of("query", Map.of("type", "string", "description", "Query."), "user_overrides", Map.of("type", "object", "description", "Removed duplicate input."))),
                 createOutputSchema(), createReadOnlyToolAnnotations(), Map.of()))),
                 "Tool `database_gateway_test_tool` model-facing contract must use canonical fields instead of removed `user_overrides`.");
     }
     
     @Test
     void assertValidateRejectsRemovedModelFacingRequiredInputField() {
-        assertValidationError(createCatalog(List.of(), List.of(new MCPToolDescriptor(
-                "database_gateway_test_tool", "Test Tool", "Run a test tool.",
-                createInputSchema(Map.of("query", Map.of("type", "string", "description", "Query.")), List.of("query", "required_arguments")),
-                createOutputSchema(), createReadOnlyToolAnnotations(), Map.of()))),
+        assertValidationError(createCatalog(List.of(), List.of(new MCPToolDescriptor("database_gateway_test_tool", "Test Tool", "Run a test tool.",
+                createInputSchema(Map.of("query", Map.of("type", "string", "description", "Query.")), List.of("query", "required_arguments")), createOutputSchema(), createReadOnlyToolAnnotations(),
+                Map.of()))),
                 "Tool `database_gateway_test_tool` model-facing contract must use canonical fields instead of removed `required_arguments`.");
     }
     
@@ -84,28 +79,23 @@ class MCPDescriptorCatalogValidatorTest {
     void assertValidateRejectsUnsupportedInputSchemaTopLevelField() {
         Map<String, Object> inputSchema = new LinkedHashMap<>(createInputSchema());
         inputSchema.put("oneOf", List.of(Map.of("required", List.of("query"))));
-        assertValidationError(createCatalog(List.of(), List.of(new MCPToolDescriptor(
-                "database_gateway_test_tool", "Test Tool", "Run a test tool.", inputSchema,
-                createOutputSchema(), createReadOnlyToolAnnotations(), Map.of()))),
+        assertValidationError(createCatalog(List.of(), List.of(new MCPToolDescriptor("database_gateway_test_tool", "Test Tool", "Run a test tool.", inputSchema, createOutputSchema(),
+                createReadOnlyToolAnnotations(), Map.of()))),
                 "Tool `database_gateway_test_tool` inputSchema contains unsupported top-level field `oneOf`.");
     }
     
     @Test
     void assertValidateRejectsUnsupportedNestedInputSchemaField() {
-        assertValidationError(createCatalog(List.of(), List.of(new MCPToolDescriptor(
-                "database_gateway_test_tool", "Test Tool", "Run a test tool.",
-                createInputSchema(Map.of("query", Map.of("type", "string", "description", "Query.", "pattern", ".+"))),
-                createOutputSchema(), createReadOnlyToolAnnotations(), Map.of()))),
+        assertValidationError(createCatalog(List.of(), List.of(new MCPToolDescriptor("database_gateway_test_tool", "Test Tool", "Run a test tool.",
+                createInputSchema(Map.of("query", Map.of("type", "string", "description", "Query.", "pattern", ".+"))), createOutputSchema(), createReadOnlyToolAnnotations(), Map.of()))),
                 "Tool `database_gateway_test_tool` inputSchema at `inputSchema.properties.query` contains unsupported field `pattern`.");
     }
     
     @Test
     void assertValidateRejectsMissingNestedInputDescription() {
-        assertValidationError(createCatalog(List.of(), List.of(new MCPToolDescriptor(
-                "database_gateway_test_tool", "Test Tool", "Run a test tool.",
-                createInputSchema(Map.of("intent", Map.of("type", "object", "description", "Structured intent.", "properties",
-                        Map.of("query", Map.of("type", "string"))))),
-                createOutputSchema(), createReadOnlyToolAnnotations(), Map.of()))),
+        assertValidationError(createCatalog(List.of(), List.of(new MCPToolDescriptor("database_gateway_test_tool", "Test Tool", "Run a test tool.",
+                createInputSchema(Map.of("intent", Map.of("type", "object", "description", "Structured intent.", "properties", Map.of("query", Map.of("type", "string"))))), createOutputSchema(),
+                createReadOnlyToolAnnotations(), Map.of()))),
                 "Tool `database_gateway_test_tool` inputSchema property `inputSchema.properties.intent.properties.query` description is required.");
     }
     
@@ -121,8 +111,8 @@ class MCPDescriptorCatalogValidatorTest {
     @Test
     void assertValidateRejectsPlanningRuntimeWithoutWorkflowKind() {
         String toolName = "database_gateway_test_plan_rule";
-        assertValidationError(createToolRuntimeCatalog(List.of(), List.of(createToolDescriptor(toolName, createPlanningToolAnnotations(),
-                createWorkflowPlanOutputSchema(), createPlanningToolMetaWithoutWorkflowKind())),
+        assertValidationError(createToolRuntimeCatalog(List.of(), List.of(createToolDescriptor(toolName, createPlanningToolAnnotations(), createWorkflowPlanOutputSchema(),
+                createPlanningToolMetaWithoutWorkflowKind())),
                 List.of(new MCPToolRuntimeDescriptor(toolName, "plan"))),
                 "Tool `database_gateway_test_plan_rule` metadata must declare `org.apache.shardingsphere/workflow-kind`.");
     }
@@ -130,8 +120,8 @@ class MCPDescriptorCatalogValidatorTest {
     @Test
     void assertValidateRejectsDuplicatePlanningWorkflowKind() {
         MCPToolDescriptor firstTool = createToolDescriptor("database_gateway_test_plan_rule", createPlanningToolAnnotations(), createWorkflowPlanOutputSchema(), createPlanningToolMeta("test.rule"));
-        MCPToolDescriptor secondTool = createToolDescriptor("database_gateway_test_plan_rule_again", createPlanningToolAnnotations(),
-                createWorkflowPlanOutputSchema(), createPlanningToolMeta("test.rule"));
+        MCPToolDescriptor secondTool = createToolDescriptor("database_gateway_test_plan_rule_again", createPlanningToolAnnotations(), createWorkflowPlanOutputSchema(),
+                createPlanningToolMeta("test.rule"));
         assertValidationError(createToolRuntimeCatalog(List.of(), List.of(firstTool, secondTool), List.of(
                 new MCPToolRuntimeDescriptor(firstTool.getName(), "plan"),
                 new MCPToolRuntimeDescriptor(secondTool.getName(), "plan"))),
@@ -141,8 +131,7 @@ class MCPDescriptorCatalogValidatorTest {
     @Test
     void assertValidateRejectsUnsupportedWorkflowRole() {
         MCPToolDescriptor descriptor = createToolDescriptor(createReadOnlyToolAnnotations());
-        assertValidationError(createToolRuntimeCatalog(List.of(), List.of(descriptor),
-                List.of(new MCPToolRuntimeDescriptor(descriptor.getName(), "execute"))),
+        assertValidationError(createToolRuntimeCatalog(List.of(), List.of(descriptor), List.of(new MCPToolRuntimeDescriptor(descriptor.getName(), "execute"))),
                 "Tool `database_gateway_test_tool` runtime workflowRole `execute` is unsupported.");
     }
     
@@ -211,16 +200,14 @@ class MCPDescriptorCatalogValidatorTest {
     
     @Test
     void assertValidateRejectsUnsupportedNextActionSchemaField() {
-        assertValidationError(createCatalog(List.of(), List.of(createToolDescriptor(
-                "database_gateway_test_tool", createReadOnlyToolAnnotations(),
+        assertValidationError(createCatalog(List.of(), List.of(createToolDescriptor("database_gateway_test_tool", createReadOnlyToolAnnotations(),
                 createOutputSchema(Map.of("next_actions", createNextActionsSchema("extra_context")))))),
                 "Tool `database_gateway_test_tool` next_actions item contains unsupported field `extra_context`.");
     }
     
     @Test
     void assertValidateRejectsUnsupportedNextActionExampleField() {
-        assertValidationError(createCatalog(List.of(), List.of(createToolDescriptor(
-                "database_gateway_test_tool", createReadOnlyToolAnnotations(),
+        assertValidationError(createCatalog(List.of(), List.of(createToolDescriptor("database_gateway_test_tool", createReadOnlyToolAnnotations(),
                 createOutputSchema(Map.of("next_actions", createNextActionsSchema()), List.of(Map.of("next_actions", List.of(
                         Map.of("order", 1, "type", "tool_call", "title", "Retry", "tool_name", "database_gateway_test_tool", "arguments", Map.of(), "extra_context", "bad")))))))),
                 "Tool `database_gateway_test_tool` next_actions example `tool_call` contains unsupported field `extra_context`.");
@@ -228,23 +215,21 @@ class MCPDescriptorCatalogValidatorTest {
     
     @Test
     void assertValidateRejectsMissingNextActionExampleField() {
-        assertValidationError(createCatalog(List.of(), List.of(createToolDescriptor(
-                "database_gateway_test_tool", createReadOnlyToolAnnotations(),
-                createOutputSchema(Map.of("next_actions", createNextActionsSchema()), List.of(Map.of("next_actions", List.of(
-                        Map.of("order", 1, "type", "tool_call", "title", "Retry", "tool_name", "database_gateway_test_tool")))))))),
+        assertValidationError(createCatalog(List.of(), List.of(createToolDescriptor("database_gateway_test_tool", createReadOnlyToolAnnotations(),
+                createOutputSchema(Map.of("next_actions", createNextActionsSchema()),
+                        List.of(Map.of("next_actions", List.of(Map.of("order", 1, "type", "tool_call", "title", "Retry", "tool_name", "database_gateway_test_tool")))))))),
                 "Tool `database_gateway_test_tool` next_actions example `tool_call` must contain `arguments`.");
     }
     
     @Test
     void assertValidateAcceptsFeatureOwnedToolDescriptorWithoutExtensionMarker() {
-        assertDoesNotThrow(() -> MCPDescriptorCatalogValidator.validate(createCatalog(List.of(), List.of(createToolDescriptor(
-                "database_gateway_extension_test_tool", createReadOnlyToolAnnotations("Extension Tool"), createOutputSchema())))));
+        assertDoesNotThrow(() -> MCPDescriptorCatalogValidator.validate(createCatalog(List.of(), List.of(createToolDescriptor("database_gateway_extension_test_tool",
+                createReadOnlyToolAnnotations("Extension Tool"), createOutputSchema())))));
     }
     
     @Test
     void assertValidateRejectsIncompleteCoreToolDescriptor() {
-        assertValidationError(createCatalog(List.of(), List.of(createToolDescriptor(
-                "database_gateway_search_metadata", createReadOnlyToolAnnotations("Search Metadata"), createOutputSchema()))),
+        assertValidationError(createCatalog(List.of(), List.of(createToolDescriptor("database_gateway_search_metadata", createReadOnlyToolAnnotations("Search Metadata"), createOutputSchema()))),
                 "Tool `database_gateway_search_metadata` outputSchema must declare `response_mode`.");
     }
     
@@ -270,8 +255,8 @@ class MCPDescriptorCatalogValidatorTest {
         Map<String, Object> props = new LinkedHashMap<>((Map<String, Object>) outputSchema.get("properties"));
         props.remove("secret_reference_summary");
         outputSchema.put("properties", props);
-        assertValidationError(createCatalog(List.of(), List.of(new MCPToolDescriptor(
-                descriptor.getName(), descriptor.getTitle(), descriptor.getDescription(), descriptor.getInputSchema(), outputSchema, descriptor.getAnnotations(), descriptor.getMeta()))),
+        assertValidationError(createCatalog(List.of(), List.of(new MCPToolDescriptor(descriptor.getName(), descriptor.getTitle(), descriptor.getDescription(), descriptor.getInputSchema(),
+                outputSchema, descriptor.getAnnotations(), descriptor.getMeta()))),
                 "Tool `database_gateway_apply_workflow` outputSchema must declare `secret_reference_summary`.");
     }
     
@@ -317,8 +302,8 @@ class MCPDescriptorCatalogValidatorTest {
                 Map.of("org.apache.shardingsphere/client-form-only-arguments", List.of("database", "schema")));
         MCPCompletionTargetDescriptor completion = new MCPCompletionTargetDescriptor("prompt", "test_prompt", List.of("database", "schema"), 50,
                 Map.of(MCPShardingSphereMetadataKeys.REQUIRED_CONTEXT_ARGUMENTS, Map.of("schema", List.of("tenant"))));
-        assertValidationError(createPromptCatalog(List.of(prompt),
-                List.of(new MCPPromptTemplateBinding("test_prompt", "META-INF/shardingsphere-mcp/prompts/fixture-uri-template.md")), List.of(completion)),
+        assertValidationError(createPromptCatalog(List.of(prompt), List.of(new MCPPromptTemplateBinding("test_prompt", "META-INF/shardingsphere-mcp/prompts/fixture-uri-template.md")),
+                List.of(completion)),
                 "Completion target `prompt:test_prompt` context argument `tenant` for `schema` is not declared by the target.");
     }
     
@@ -426,24 +411,24 @@ class MCPDescriptorCatalogValidatorTest {
         return createInputSchema(Map.of("query", Map.of("type", "string", "description", "Query.")));
     }
     
-    private Map<String, Object> createInputSchema(final Map<String, Object> properties) {
-        return createInputSchema(properties, List.of("query"));
+    private Map<String, Object> createInputSchema(final Map<String, Object> props) {
+        return createInputSchema(props, List.of("query"));
     }
     
-    private Map<String, Object> createInputSchema(final Map<String, Object> properties, final List<String> requiredFields) {
-        return Map.of("type", "object", "properties", properties, "required", requiredFields, "additionalProperties", false);
+    private Map<String, Object> createInputSchema(final Map<String, Object> props, final List<String> requiredFields) {
+        return Map.of("type", "object", "properties", props, "required", requiredFields, "additionalProperties", false);
     }
     
     private Map<String, Object> createOutputSchema() {
         return createOutputSchema(Map.of("status", Map.of("type", "string", "description", "Status.")));
     }
     
-    private Map<String, Object> createOutputSchema(final Map<String, Object> properties) {
-        return Map.of("type", "object", "properties", properties, "examples", List.of(Map.of("status", "ok")));
+    private Map<String, Object> createOutputSchema(final Map<String, Object> props) {
+        return Map.of("type", "object", "properties", props, "examples", List.of(Map.of("status", "ok")));
     }
     
-    private Map<String, Object> createOutputSchema(final Map<String, Object> properties, final List<Map<String, Object>> examples) {
-        return Map.of("type", "object", "properties", properties, "examples", examples);
+    private Map<String, Object> createOutputSchema(final Map<String, Object> props, final List<Map<String, Object>> examples) {
+        return Map.of("type", "object", "properties", props, "examples", examples);
     }
     
     private Map<String, Object> createWorkflowPlanOutputSchema() {

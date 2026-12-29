@@ -55,6 +55,7 @@ class MaskBeforeSpecialCharsAlgorithmTest {
         protected Collection<MaskAlgorithmInitCaseAssert> getCaseAsserts() {
             return Arrays.asList(
                     new MaskAlgorithmInitCaseAssert("empty_special_char", PropertiesBuilder.build(new Property("special-chars", ""))),
+                    new MaskAlgorithmInitCaseAssert("missing_replace_char", PropertiesBuilder.build(new Property("special-chars", "d1"))),
                     new MaskAlgorithmInitCaseAssert("empty_replace_char", PropertiesBuilder.build(new Property("special-chars", "d1"), new Property("replace-char", ""))));
         }
     }

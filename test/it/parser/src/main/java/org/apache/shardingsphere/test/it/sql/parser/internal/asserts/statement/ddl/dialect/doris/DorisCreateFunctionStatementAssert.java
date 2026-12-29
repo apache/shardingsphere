@@ -29,6 +29,7 @@ import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.s
 import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.segment.impl.type.ExpectedDataTypeSegment;
 import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.statement.ddl.standard.function.CreateFunctionStatementTestCase;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -130,7 +131,7 @@ public final class DorisCreateFunctionStatementAssert {
     private static void assertProperties(final SQLCaseAssertContext assertContext, final DorisCreateFunctionStatement actual, final CreateFunctionStatementTestCase expected) {
         if (!expected.getProperties().isEmpty()) {
             Map<String, String> actualProps = actual.getProperties();
-            List<ExpectedProperty> expectedProps = expected.getProperties();
+            Collection<ExpectedProperty> expectedProps = expected.getProperties();
             assertFalse(actualProps.isEmpty(), assertContext.getText("Properties should not be empty"));
             for (ExpectedProperty each : expectedProps) {
                 assertTrue(actualProps.containsKey(each.getKey()), assertContext.getText(String.format("Property key '%s' not found", each.getKey())));

@@ -53,8 +53,8 @@ class IndexReviseEngineTest {
     void assertReviseWithoutIndexReviser() {
         when(metaDataReviseEntry.getIndexReviser(any(), eq("foo_tbl"))).thenReturn(Optional.empty());
         Collection<IndexMetaData> originalMetaDataList = Collections.singleton(new IndexMetaData("foo_idx"));
-        Collection<IndexMetaData> actual = indexReviseEngine.revise("foo_tbl",
-                originalMetaDataList, Collections.singleton(new TableMetaData("foo_tbl", Collections.emptyList(), originalMetaDataList, Collections.emptyList())), Collections.emptyList());
+        Collection<IndexMetaData> actual = indexReviseEngine.revise("foo_tbl", originalMetaDataList,
+                Collections.singleton(new TableMetaData("foo_tbl", Collections.emptyList(), originalMetaDataList, Collections.emptyList())), Collections.emptyList());
         assertThat(actual.size(), is(1));
         assertIndexMetaData(actual.iterator().next(), new IndexMetaData("foo_idx"));
     }
@@ -65,8 +65,8 @@ class IndexReviseEngineTest {
         when(reviser.revise(eq("foo_tbl"), any(), any(), anyCollection(), any())).thenReturn(Optional.of(new IndexMetaData("foo_idx")));
         when(metaDataReviseEntry.getIndexReviser(any(), eq("foo_tbl"))).thenReturn(Optional.of(reviser));
         Collection<IndexMetaData> originalMetaDataList = Arrays.asList(new IndexMetaData("idx_0"), new IndexMetaData("idx_1"));
-        Collection<IndexMetaData> actual = indexReviseEngine.revise("foo_tbl",
-                originalMetaDataList, Collections.singleton(new TableMetaData("foo_tbl", Collections.emptyList(), originalMetaDataList, Collections.emptyList())), Collections.emptyList());
+        Collection<IndexMetaData> actual = indexReviseEngine.revise("foo_tbl", originalMetaDataList,
+                Collections.singleton(new TableMetaData("foo_tbl", Collections.emptyList(), originalMetaDataList, Collections.emptyList())), Collections.emptyList());
         assertThat(actual.size(), is(2));
         assertIndexMetaData(actual.iterator().next(), new IndexMetaData("foo_idx"));
         assertIndexMetaData(actual.iterator().next(), new IndexMetaData("foo_idx"));
