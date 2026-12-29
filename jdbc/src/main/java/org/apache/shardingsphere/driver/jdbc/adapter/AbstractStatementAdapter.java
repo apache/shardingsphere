@@ -102,7 +102,7 @@ public abstract class AbstractStatementAdapter extends WrapperAdapter implements
                 return;
             }
             DialectDatabaseMetaData dialectDatabaseMetaData = new DatabaseTypeRegistry(database.getProtocolType()).getDialectDatabaseMetaData();
-            if (dialectDatabaseMetaData.getSchemaOption().getDefaultSchema().isPresent()) {
+            if (dialectDatabaseMetaData.getTransactionOption().isReturnRollbackStatementWhenCommitFailed()) {
                 connection.getDatabaseConnectionManager().getConnectionContext().getTransactionContext().setExceptionOccur(true);
             }
         }

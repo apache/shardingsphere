@@ -397,7 +397,9 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
             if (!hasBatchGeneratedValues) {
                 generatedValues.clear();
             }
-            handleAutoCommitBeforeExecution(sqlStatementContext.getSqlStatement(), connection);
+            if (executeBatchExecutor.hasBatchEntries()) {
+                handleAutoCommitBeforeExecution(sqlStatementContext.getSqlStatement(), connection);
+            }
             return executeBatchExecutor.executeBatch(usedDatabase, sqlStatementContext, generatedValues, statementOption,
                     (StatementAddCallback<PreparedStatement>) (statements, parameterSets) -> this.statements.addAll(statements),
                     this::replaySetParameter,
