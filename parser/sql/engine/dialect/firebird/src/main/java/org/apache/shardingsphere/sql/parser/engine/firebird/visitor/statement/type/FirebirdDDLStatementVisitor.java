@@ -43,14 +43,18 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Crea
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.CreateSequenceContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.CreateTableContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.CreateTriggerContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.CreateViewContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DataTypeOptionContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DropColumnSpecificationContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DropConstraintSpecificationContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DropDatabaseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DropTableContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DropViewContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ExecuteStmtContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ModifyColumnSpecificationContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ParameterMarkerContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ViewAliasClauseContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ViewAliasContext;
 import org.apache.shardingsphere.sql.parser.engine.firebird.visitor.statement.FirebirdStatementVisitor;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.AlterDefinitionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.CreateDefinitionSegment;
@@ -62,6 +66,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.constrain
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.constraint.ConstraintSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.constraint.alter.AddConstraintDefinitionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.constraint.alter.DropConstraintDefinitionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.ddl.view.ViewColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.DataTypeSegment;
@@ -83,6 +88,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.ta
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.table.DropTableStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.trigger.AlterTriggerStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.trigger.CreateTriggerStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.view.CreateViewStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.ddl.view.DropViewStatement;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.value.collection.CollectionValue;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.apache.shardingsphere.sql.parser.statement.core.value.parametermarker.ParameterMarkerValue;
@@ -96,8 +104,39 @@ import java.util.LinkedList;
  */
 public final class FirebirdDDLStatementVisitor extends FirebirdStatementVisitor implements DDLStatementVisitor {
     
+    private final FirebirdDMLStatementVisitor dmlStatementVisitor;
+    
     public FirebirdDDLStatementVisitor(final DatabaseType databaseType) {
         super(databaseType);
+        dmlStatementVisitor = new FirebirdDMLStatementVisitor(databaseType);
+    }
+    
+    @Override
+    public ASTNode visitCreateView(final CreateViewContext ctx) {
+        CreateViewStatement result = new CreateViewStatement(getDatabaseType());
+        result.setReplaceView(null != ctx.OR());
+        result.setView((SimpleTableSegment) visit(ctx.viewName()));
+        if (null != ctx.viewAliasClause()) {
+            result.getColumns().addAll(createViewColumns(ctx.viewAliasClause()));
+        }
+        result.setViewDefinition(getOriginalText(ctx.select()));
+        result.setSelect((SelectStatement) dmlStatementVisitor.visit(ctx.select()));
+        getParameterMarkerSegments().addAll(dmlStatementVisitor.getParameterMarkerSegments());
+        return result;
+    }
+    
+    private Collection<ViewColumnSegment> createViewColumns(final ViewAliasClauseContext ctx) {
+        Collection<ViewColumnSegment> result = new LinkedList<>();
+        for (ViewAliasContext each : ctx.viewAlias()) {
+            ColumnSegment column = (ColumnSegment) visit(each.columnName());
+            result.add(new ViewColumnSegment(column.getStartIndex(), column.getStopIndex(), column, null));
+        }
+        return result;
+    }
+    
+    @Override
+    public ASTNode visitDropView(final DropViewContext ctx) {
+        return new DropViewStatement(getDatabaseType(), Collections.singletonList((SimpleTableSegment) visit(ctx.viewName())), false);
     }
     
     @SuppressWarnings("unchecked")

@@ -17,7 +17,6 @@
 
 package org.apache.shardingsphere.sql.parser.engine.firebird.visitor.statement;
 
-import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -64,6 +63,7 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Stri
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.TableNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.TableNamesContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.VariableContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ViewNameContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.WithClauseContext;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.AggregationType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.OrderDirection;
@@ -126,7 +126,7 @@ import java.util.stream.Collectors;
  * Statement visitor for Firebird.
  */
 @RequiredArgsConstructor
-@Getter(AccessLevel.PROTECTED)
+@Getter
 public abstract class FirebirdStatementVisitor extends FirebirdStatementBaseVisitor<ASTNode> {
     
     private final DatabaseType databaseType;
@@ -205,6 +205,17 @@ public abstract class FirebirdStatementVisitor extends FirebirdStatementBaseVisi
     @Override
     public final ASTNode visitTableName(final TableNameContext ctx) {
         SimpleTableSegment result = new SimpleTableSegment(new TableNameSegment(ctx.name().getStart().getStartIndex(), ctx.name().getStop().getStopIndex(), (IdentifierValue) visit(ctx.name())));
+        OwnerContext owner = ctx.owner();
+        if (null != owner) {
+            result.setOwner(new OwnerSegment(owner.getStart().getStartIndex(), owner.getStop().getStopIndex(), (IdentifierValue) visit(owner.identifier())));
+        }
+        return result;
+    }
+    
+    @Override
+    public final ASTNode visitViewName(final ViewNameContext ctx) {
+        SimpleTableSegment result = new SimpleTableSegment(new TableNameSegment(
+                ctx.identifier().getStart().getStartIndex(), ctx.identifier().getStop().getStopIndex(), (IdentifierValue) visit(ctx.identifier())));
         OwnerContext owner = ctx.owner();
         if (null != owner) {
             result.setOwner(new OwnerSegment(owner.getStart().getStartIndex(), owner.getStop().getStopIndex(), (IdentifierValue) visit(owner.identifier())));
