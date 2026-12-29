@@ -1046,3 +1046,15 @@ TRANSACTION_DESCRIPTION
 EXTERNAL_FILE_DESCRIPTION
     : E X T E R N A L UL_ F I L E UL_ D E S C R I P T I O N
     ;
+
+PLAN
+    : P L A N
+    ;
+
+SORT
+    : S O R T
+    ;
+
+HASH
+    : H A S H
+    ;

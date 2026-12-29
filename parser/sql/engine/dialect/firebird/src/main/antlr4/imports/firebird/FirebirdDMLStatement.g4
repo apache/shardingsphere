@@ -36,7 +36,7 @@ returningClause
     ;
 
 update
-    : UPDATE tableReferences setAssignmentsClause whereClause? returningClause?
+    : UPDATE tableReferences setAssignmentsClause whereClause? planClause? returningClause?
     ;
 
 assignment
@@ -61,7 +61,7 @@ blobValue
     ;
 
 delete
-    : DELETE singleTableClause whereClause? returningClause?
+    : DELETE singleTableClause whereClause? planClause? returningClause?
     ;
 
 singleTableClause
@@ -77,7 +77,34 @@ combineClause
     ;
 
 selectClause
-    : SELECT firstSkipClause? selectSpecification* projections fromClause? whereClause? groupByClause? havingClause? orderByClause? limitClause? optimizeClause?
+    : SELECT firstSkipClause? selectSpecification* projections fromClause? whereClause? groupByClause? havingClause? planClause? orderByClause? limitClause? optimizeClause?
+    ;
+
+planClause
+    : PLAN planExpression
+    ;
+
+planExpression
+    : planType? LP_ planItem (COMMA_ planItem)* RP_
+    ;
+
+planType
+    : JOIN
+    | SORT MERGE
+    | MERGE
+    | HASH
+    | SORT
+    ;
+
+planItem
+    : tableName+ accessType
+    | planExpression
+    ;
+
+accessType
+    : NATURAL
+    | INDEX LP_ identifier (COMMA_ identifier)* RP_
+    | ORDER identifier (INDEX LP_ identifier (COMMA_ identifier)* RP_)?
     ;
 
 selectSpecification

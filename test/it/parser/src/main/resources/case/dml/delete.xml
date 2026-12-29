@@ -1137,4 +1137,20 @@
             </expr>
         </where>
     </delete>
+    <delete sql-case-id="delete_plan_natural_firebird">
+        <table name="t_order" start-index="12" stop-index="18" />
+        <where start-index="20" stop-index="37">
+            <expr>
+                <binary-operation-expression start-index="26" stop-index="37">
+                    <left>
+                        <column name="order_id" start-index="26" stop-index="33" />
+                    </left>
+                    <operator>=</operator>
+                    <right>
+                        <literal-expression value="1" start-index="37" stop-index="37" />
+                    </right>
+                </binary-operation-expression>
+            </expr>
+        </where>
+    </delete>
 </sql-parser-test-cases>
