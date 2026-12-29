@@ -3344,4 +3344,66 @@
             </expr>
         </where>
     </update>
+    <update sql-case-id="update_with_order_by_rows_firebird">
+        <table start-index="7" stop-index="13">
+            <simple-table name="t_order" start-index="7" stop-index="13" />
+        </table>
+        <set start-index="15" stop-index="30">
+            <assignment start-index="19" stop-index="30">
+                <column name="status" start-index="19" stop-index="24" />
+                <assignment-value>
+                    <literal-expression value="x" start-index="28" stop-index="30" />
+                </assignment-value>
+            </assignment>
+        </set>
+        <where start-index="32" stop-index="49">
+            <expr>
+                <binary-operation-expression start-index="38" stop-index="49">
+                    <left>
+                        <column name="order_id" start-index="38" stop-index="45" />
+                    </left>
+                    <operator>=</operator>
+                    <right>
+                        <literal-expression value="1" start-index="49" stop-index="49" />
+                    </right>
+                </binary-operation-expression>
+            </expr>
+        </where>
+        <order-by>
+            <column-item name="order_id" start-index="60" stop-index="67" />
+        </order-by>
+        <limit start-index="69" stop-index="74">
+            <row-count value="1" start-index="74" stop-index="74" />
+        </limit>
+    </update>
+    <update sql-case-id="update_with_rows_firebird">
+        <table start-index="7" stop-index="13">
+            <simple-table name="t_order" start-index="7" stop-index="13" />
+        </table>
+        <set start-index="15" stop-index="30">
+            <assignment start-index="19" stop-index="30">
+                <column name="status" start-index="19" stop-index="24" />
+                <assignment-value>
+                    <literal-expression value="x" start-index="28" stop-index="30" />
+                </assignment-value>
+            </assignment>
+        </set>
+        <where start-index="32" stop-index="49">
+            <expr>
+                <binary-operation-expression start-index="38" stop-index="49">
+                    <left>
+                        <column name="order_id" start-index="38" stop-index="45" />
+                    </left>
+                    <operator>=</operator>
+                    <right>
+                        <literal-expression value="1" start-index="49" stop-index="49" />
+                    </right>
+                </binary-operation-expression>
+            </expr>
+        </where>
+        <limit start-index="51" stop-index="61">
+            <offset value="1" start-index="56" stop-index="56" />
+            <row-count value="2" start-index="56" stop-index="61" />
+        </limit>
+    </update>
 </sql-parser-test-cases>

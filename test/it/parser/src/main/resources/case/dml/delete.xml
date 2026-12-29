@@ -1137,4 +1137,46 @@
             </expr>
         </where>
     </delete>
+    <delete sql-case-id="delete_with_order_by_rows_firebird">
+        <table name="t_order" start-index="12" stop-index="18" />
+        <where start-index="20" stop-index="37">
+            <expr>
+                <binary-operation-expression start-index="26" stop-index="37">
+                    <left>
+                        <column name="order_id" start-index="26" stop-index="33" />
+                    </left>
+                    <operator>=</operator>
+                    <right>
+                        <literal-expression value="1" start-index="37" stop-index="37" />
+                    </right>
+                </binary-operation-expression>
+            </expr>
+        </where>
+        <order-by>
+            <column-item name="order_id" start-index="48" stop-index="55" />
+        </order-by>
+        <limit start-index="57" stop-index="62">
+            <row-count value="1" start-index="62" stop-index="62" />
+        </limit>
+    </delete>
+    <delete sql-case-id="delete_with_rows_firebird">
+        <table name="t_order" start-index="12" stop-index="18" />
+        <where start-index="20" stop-index="37">
+            <expr>
+                <binary-operation-expression start-index="26" stop-index="37">
+                    <left>
+                        <column name="order_id" start-index="26" stop-index="33" />
+                    </left>
+                    <operator>=</operator>
+                    <right>
+                        <literal-expression value="1" start-index="37" stop-index="37" />
+                    </right>
+                </binary-operation-expression>
+            </expr>
+        </where>
+        <limit start-index="39" stop-index="49">
+            <offset value="1" start-index="44" stop-index="44" />
+            <row-count value="2" start-index="44" stop-index="49" />
+        </limit>
+    </delete>
 </sql-parser-test-cases>

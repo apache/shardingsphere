@@ -34,6 +34,7 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Comb
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DeleteContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.DuplicateSpecificationContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.EscapedTableReferenceContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.FirstSkipClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.FirstValueContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.FromClauseContext;
@@ -53,6 +54,7 @@ import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.Proj
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ProjectionsContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.QualifiedShorthandContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.ReturningClauseContext;
+import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.RowsClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.SelectClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.SelectContext;
 import org.apache.shardingsphere.sql.parser.autogen.FirebirdStatementParser.SelectSpecificationContext;
@@ -79,6 +81,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.Bina
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonExpressionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.ParameterMarkerExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubqueryExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubquerySegment;
@@ -93,6 +96,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.Gro
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.OrderBySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.OrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.PaginationValueSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ExpressionLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.LimitSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.NumberLiteralLimitValueSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.ParameterMarkerLimitValueSegment;
@@ -179,6 +183,12 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
         if (null != ctx.whereClause()) {
             result.where((WhereSegment) visit(ctx.whereClause()));
         }
+        if (null != ctx.orderByClause()) {
+            result.orderBy((OrderBySegment) visit(ctx.orderByClause()));
+        }
+        if (null != ctx.rowsClause()) {
+            result.limit(createRowsClauseLimit(ctx.rowsClause()));
+        }
         if (null != ctx.returningClause()) {
             result.returning((ReturningSegment) visit(ctx.returningClause()));
         }
@@ -224,6 +234,12 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
         DeleteStatement.DeleteStatementBuilder result = DeleteStatement.builder().databaseType(getDatabaseType()).table((TableSegment) visit(ctx.singleTableClause()));
         if (null != ctx.whereClause()) {
             result.where((WhereSegment) visit(ctx.whereClause()));
+        }
+        if (null != ctx.orderByClause()) {
+            result.orderBy((OrderBySegment) visit(ctx.orderByClause()));
+        }
+        if (null != ctx.rowsClause()) {
+            result.limit(createRowsClauseLimit(ctx.rowsClause()));
         }
         if (null != ctx.returningClause()) {
             result.returning((ReturningSegment) visit(ctx.returningClause()));
@@ -340,23 +356,72 @@ public final class FirebirdDMLStatementVisitor extends FirebirdStatementVisitor 
     
     @Override
     public ASTNode visitLimitClause(final LimitClauseContext ctx) {
-        PaginationValueSegment rowCount = null;
-        PaginationValueSegment offset = null;
         if (null != ctx.rowsClause()) {
-            offset = (PaginationValueSegment) visitLimitValue(ctx.rowsClause().expr(0));
-            if (ctx.rowsClause().expr().size() > 1) {
-                rowCount = (PaginationValueSegment) visitLimitValue(ctx.rowsClause().expr(1));
-            }
-        } else {
-            OffsetDefinitionContext offsetDefinition = ctx.offsetDefinition();
-            if (null != offsetDefinition.offsetClause()) {
-                offset = (PaginationValueSegment) visitLimitValue(offsetDefinition.offsetClause().limitOffset());
-            }
-            if (null != offsetDefinition.fetchClause()) {
-                rowCount = (PaginationValueSegment) visitLimitValue(offsetDefinition.fetchClause().limitRowCount());
-            }
+            return createRowsClauseLimit(ctx.rowsClause());
+        }
+        PaginationValueSegment offset = null;
+        PaginationValueSegment rowCount = null;
+        OffsetDefinitionContext offsetDefinition = ctx.offsetDefinition();
+        if (null != offsetDefinition.offsetClause()) {
+            offset = (PaginationValueSegment) visitLimitValue(offsetDefinition.offsetClause().limitOffset());
+        }
+        if (null != offsetDefinition.fetchClause()) {
+            rowCount = (PaginationValueSegment) visitLimitValue(offsetDefinition.fetchClause().limitRowCount());
         }
         return new LimitSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), offset, rowCount);
+    }
+    
+    private LimitSegment createRowsClauseLimit(final RowsClauseContext ctx) {
+        ExprContext startCtx = ctx.expr(0);
+        ExpressionSegment startExpression = (ExpressionSegment) visit(startCtx);
+        if (1 == ctx.expr().size()) {
+            return new LimitSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), null, createRowsClauseValue(startCtx, startExpression));
+        }
+        ExprContext endCtx = ctx.expr(1);
+        ExpressionSegment endExpression = (ExpressionSegment) visit(endCtx);
+        return new LimitSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
+                createRowsClauseOffset(startCtx, startExpression), createRowsClauseRowCount(startCtx, startExpression, endCtx, endExpression));
+    }
+    
+    private PaginationValueSegment createRowsClauseValue(final ExprContext ctx, final ExpressionSegment expression) {
+        if (isNumberLiteral(expression)) {
+            return new NumberLiteralLimitValueSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), getNumberLiteralValue(expression));
+        }
+        if (expression instanceof ParameterMarkerExpressionSegment) {
+            return new ParameterMarkerLimitValueSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), ((ParameterMarkerExpressionSegment) expression).getParameterMarkerIndex());
+        }
+        return new ExpressionLimitValueSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), expression);
+    }
+    
+    private PaginationValueSegment createRowsClauseOffset(final ExprContext ctx, final ExpressionSegment expression) {
+        if (isNumberLiteral(expression)) {
+            return new NumberLiteralLimitValueSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), Math.max(0L, getNumberLiteralValue(expression) - 1L));
+        }
+        ExpressionSegment offsetExpression = new BinaryOperationExpression(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), expression,
+                new LiteralExpressionSegment(ctx.getStop().getStopIndex(), ctx.getStop().getStopIndex(), 1L), "-", getOriginalText(ctx) + " - 1");
+        return new ExpressionLimitValueSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), offsetExpression);
+    }
+    
+    private PaginationValueSegment createRowsClauseRowCount(final ExprContext startCtx, final ExpressionSegment startExpression, final ExprContext endCtx, final ExpressionSegment endExpression) {
+        if (isNumberLiteral(startExpression) && isNumberLiteral(endExpression)) {
+            return new NumberLiteralLimitValueSegment(startCtx.getStart().getStartIndex(), endCtx.getStop().getStopIndex(),
+                    getNumberLiteralValue(endExpression) - getNumberLiteralValue(startExpression) + 1L);
+        }
+        String startText = getOriginalText(startCtx);
+        String endText = getOriginalText(endCtx);
+        ExpressionSegment difference = new BinaryOperationExpression(startCtx.getStart().getStartIndex(), endCtx.getStop().getStopIndex(), endExpression, startExpression,
+                "-", endText + " - " + startText);
+        ExpressionSegment rowCountExpression = new BinaryOperationExpression(startCtx.getStart().getStartIndex(), endCtx.getStop().getStopIndex(), difference,
+                new LiteralExpressionSegment(endCtx.getStop().getStopIndex(), endCtx.getStop().getStopIndex(), 1L), "+", "(" + endText + " - " + startText + ") + 1");
+        return new ExpressionLimitValueSegment(startCtx.getStart().getStartIndex(), endCtx.getStop().getStopIndex(), rowCountExpression);
+    }
+    
+    private boolean isNumberLiteral(final ExpressionSegment expression) {
+        return expression instanceof LiteralExpressionSegment && ((LiteralExpressionSegment) expression).getLiterals() instanceof Number;
+    }
+    
+    private long getNumberLiteralValue(final ExpressionSegment expression) {
+        return ((Number) ((LiteralExpressionSegment) expression).getLiterals()).longValue();
     }
     
     private ASTNode visitLimitValue(final ParserRuleContext ctx) {

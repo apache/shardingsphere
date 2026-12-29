@@ -62,4 +62,6 @@
     <sql-case id="delete_with_returning_postgresql_regression" value="WITH seed(id) AS (SELECT ?) DELETE FROM foo WHERE id = ? RETURNING id, ?" db-types="PostgreSQL" case-types="Placeholder" />
     <sql-case id="delete_with_returning_aliases_postgresql_regression" value="WITH seed(id) AS (SELECT ?) DELETE FROM foo WHERE id = ? RETURNING WITH (OLD AS old_row, NEW AS new_row) old_row.id, new_row.id, ?" db-types="PostgreSQL" case-types="Placeholder" />
     <sql-case id="delete_current_of_quoted_pg" value="delete from t_order where current of &quot;Foo&quot;" db-types="PostgreSQL" />
+    <sql-case id="delete_with_order_by_rows_firebird" value="DELETE FROM t_order WHERE order_id = 1 ORDER BY order_id ROWS 1" db-types="Firebird" />
+    <sql-case id="delete_with_rows_firebird" value="DELETE FROM t_order WHERE order_id = 1 ROWS 2 TO 3" db-types="Firebird" />
 </sql-cases>

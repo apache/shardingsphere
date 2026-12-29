@@ -102,4 +102,6 @@
     <sql-case id="update_member_target_pg" value="UPDATE t_order SET status.value = 'foo'" db-types="PostgreSQL" />
     <sql-case id="update_indirection_parameters_postgresql_regression" value="UPDATE foo SET items[?] = ?, span[?:?] = ?" db-types="PostgreSQL" case-types="Placeholder" />
     <sql-case id="update_ignore_sequential_values_mysql" value="UPDATE IGNORE t_order SET user_id = ?, merchant_id = user_id WHERE order_id = ?" db-types="MySQL" case-types="PLACEHOLDER" />
+    <sql-case id="update_with_order_by_rows_firebird" value="UPDATE t_order SET status = 'x' WHERE order_id = 1 ORDER BY order_id ROWS 1" db-types="Firebird" />
+    <sql-case id="update_with_rows_firebird" value="UPDATE t_order SET status = 'x' WHERE order_id = 1 ROWS 2 TO 3" db-types="Firebird" />
 </sql-cases>
