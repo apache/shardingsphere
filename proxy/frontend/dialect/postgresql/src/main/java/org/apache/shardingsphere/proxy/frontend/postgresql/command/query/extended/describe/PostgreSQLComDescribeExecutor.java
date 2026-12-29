@@ -114,7 +114,7 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
         if (preparedStatement.getSqlStatementContext().getSqlStatement() instanceof InsertStatement) {
             describeInsertStatementByDatabaseMetaData(preparedStatement);
         } else {
-            tryDescribePreparedStatementByJDBC(preparedStatement);
+            tryDescribePreparedStatementByJdbc(preparedStatement);
         }
     }
     
@@ -180,6 +180,12 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
         return new PostgreSQLRowDescriptionPacket(result);
     }
     
+    private void appendShorthandColumns(final ShardingSphereTable table, final Collection<PostgreSQLColumnDescription> columns) {
+        for (ShardingSphereColumn each : table.getAllColumns()) {
+            columns.add(new PostgreSQLColumnDescription(each.getName(), 0, each.getDataType(), estimateColumnLength(each.getDataType()), ""));
+        }
+    }
+    
     private int setInsertParameterTypes(final PostgreSQLServerPreparedStatement preparedStatement, final InsertValuesSegment row, final Collection<Integer> unspecifiedTypeParameterIndexes,
                                         final String logicTableName, final ShardingSphereTable table, final List<ShardingSphereIdentifier> columnNamesOfInsert, final int offset) {
         int result = offset;
@@ -197,12 +203,6 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
             preparedStatement.getParameterTypes().set(result++, PostgreSQLBinaryColumnType.valueOfJDBCType(table.getColumn(columnName).getDataType()));
         }
         return result;
-    }
-    
-    private void appendShorthandColumns(final ShardingSphereTable table, final Collection<PostgreSQLColumnDescription> columns) {
-        for (ShardingSphereColumn each : table.getAllColumns()) {
-            columns.add(new PostgreSQLColumnDescription(each.getName(), 0, each.getDataType(), estimateColumnLength(each.getDataType()), ""));
-        }
     }
     
     private ShardingSphereColumn generateDefaultColumn(final ColumnProjectionSegment segment) {
@@ -243,7 +243,7 @@ public final class PostgreSQLComDescribeExecutor implements CommandExecutor {
         }
     }
     
-    private void tryDescribePreparedStatementByJDBC(final PostgreSQLServerPreparedStatement logicPreparedStatement) throws SQLException {
+    private void tryDescribePreparedStatementByJdbc(final PostgreSQLServerPreparedStatement logicPreparedStatement) throws SQLException {
         try (PreparedStatement actualPreparedStatement = PostgreSQLPreparedStatementMetadataFactory.load(connectionSession, logicPreparedStatement, Collections.emptyList())) {
             PostgreSQLPreparedStatementParameterTypeResolver.resolveParameterTypes(logicPreparedStatement, actualPreparedStatement);
             populateColumnTypes(logicPreparedStatement, actualPreparedStatement);

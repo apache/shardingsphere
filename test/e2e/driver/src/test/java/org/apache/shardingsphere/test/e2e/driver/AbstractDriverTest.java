@@ -49,6 +49,17 @@ public abstract class AbstractDriverTest {
         }
     }
     
+    private static DataSource buildDataSource(final String dataSourceName) {
+        HikariDataSource result = new HikariDataSource();
+        result.setDriverClassName("org.h2.Driver");
+        result.setJdbcUrl(String.format("jdbc:h2:mem:%s;DATABASE_TO_UPPER=false;MODE=MySQL", dataSourceName));
+        result.setUsername("sa");
+        result.setPassword("");
+        result.setMinimumIdle(0);
+        result.setMaximumPoolSize(50);
+        return result;
+    }
+    
     private static void initializeSchema(final String dataSourceName) throws SQLException {
         try (Connection connection = ACTUAL_DATA_SOURCES.get(dataSourceName).getConnection()) {
             if ("encrypt".equals(dataSourceName)) {
@@ -61,17 +72,6 @@ public abstract class AbstractDriverTest {
                 RunScript.execute(connection, new InputStreamReader(Objects.requireNonNull(Thread.currentThread().getContextClassLoader().getResourceAsStream("sql/jdbc_init.sql"))));
             }
         }
-    }
-    
-    private static DataSource buildDataSource(final String dataSourceName) {
-        HikariDataSource result = new HikariDataSource();
-        result.setDriverClassName("org.h2.Driver");
-        result.setJdbcUrl(String.format("jdbc:h2:mem:%s;DATABASE_TO_UPPER=false;MODE=MySQL", dataSourceName));
-        result.setUsername("sa");
-        result.setPassword("");
-        result.setMinimumIdle(0);
-        result.setMaximumPoolSize(50);
-        return result;
     }
     
     protected static Map<String, DataSource> getActualDataSources() {

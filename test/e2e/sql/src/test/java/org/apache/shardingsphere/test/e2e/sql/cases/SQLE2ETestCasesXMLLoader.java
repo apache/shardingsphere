@@ -114,13 +114,13 @@ public final class SQLE2ETestCasesXMLLoader {
         return unmarshal(file.getPath()).getTestCases().stream().map(each -> new SQLE2ETestCaseContext(each, getParentPath(file))).collect(Collectors.toList());
     }
     
-    private String getParentPath(final File file) {
-        return file.getParent().replaceAll("(/cases/.+)/cases/.+", "$1");
-    }
-    
     private SQLE2ETestCases unmarshal(final String e2eCasesFile) throws IOException, JAXBException {
         try (FileReader reader = new FileReader(e2eCasesFile)) {
             return (SQLE2ETestCases) JAXBContext.newInstance(SQLE2ETestCases.class).createUnmarshaller().unmarshal(reader);
         }
+    }
+    
+    private String getParentPath(final File file) {
+        return file.getParent().replaceAll("(/cases/.+)/cases/.+", "$1");
     }
 }

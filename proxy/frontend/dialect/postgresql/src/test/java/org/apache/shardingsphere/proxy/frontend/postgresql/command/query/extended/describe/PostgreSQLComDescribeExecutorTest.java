@@ -200,7 +200,7 @@ class PostgreSQLComDescribeExecutorTest {
         ConnectionContext connectionContext = mock(ConnectionContext.class);
         when(connectionContext.getCurrentDatabaseName()).thenReturn(Optional.of(DATABASE_NAME));
         when(connectionSession.getConnectionContext()).thenReturn(connectionContext);
-        prepareJDBCBackendConnectionWithParamTypes(sql, new int[]{Types.INTEGER}, new String[]{"int4"});
+        prepareJdbcBackendConnectionWithParamTypes(sql, new int[]{Types.INTEGER}, new String[]{"int4"});
         PostgreSQLServerPreparedStatement preparedStatement = new PostgreSQLServerPreparedStatement(sql, sqlStatementContext, new HintValueContext(),
                 new ArrayList<>(Collections.singletonList(PostgreSQLBinaryColumnType.UNSPECIFIED)), Collections.singletonList(0));
         preparedStatement.setRowDescription(PostgreSQLNoDataPacket.getInstance());
@@ -282,7 +282,7 @@ class PostgreSQLComDescribeExecutorTest {
                 Collections.emptyList(), Collections.emptyList());
         ContextManager contextManager = mockContextManager(table);
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        prepareJDBCBackendConnectionForResultMetaData(sql, 3);
+        prepareJdbcBackendConnectionForResultMetaData(sql, 3);
         List<PostgreSQLBinaryColumnType> parameterTypes = Arrays.asList(PostgreSQLBinaryColumnType.INT4, PostgreSQLBinaryColumnType.UNSPECIFIED);
         List<Integer> parameterIndexes = IntStream.range(0, sqlStatement.getParameterCount()).boxed().collect(Collectors.toList());
         connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(
@@ -397,7 +397,7 @@ class PostgreSQLComDescribeExecutorTest {
         when(sqlStatementContext.getSqlStatement()).thenReturn(sqlStatement);
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        prepareJDBCBackendConnectionForResultMetaData(sql, expectedColumns.size());
+        prepareJdbcBackendConnectionForResultMetaData(sql, expectedColumns.size());
         if ("returning complex columns".equals(testName)) {
             columnTypeOIDs = new HashMap<>(2, 1F);
             columnTypeOIDs.put(12, 2249);
@@ -437,7 +437,7 @@ class PostgreSQLComDescribeExecutorTest {
         SQLStatement sqlStatement = SQL_PARSER_ENGINE.parse(sql, false);
         SQLStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(sqlStatement);
-        prepareJDBCBackendConnection(sql);
+        prepareJdbcBackendConnection(sql);
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
         ConnectionContext connectionContext = mock(ConnectionContext.class);
@@ -471,6 +471,29 @@ class PostgreSQLComDescribeExecutorTest {
             assertThat(actualColumnDescription.getTypeModifier(), is(-1));
             assertThat(actualColumnDescription.getDataFormat(), is(PostgreSQLValueFormat.TEXT.getCode()));
         }
+    }
+    
+    @SuppressWarnings("JDBCResourceOpenedButNotSafelyClosed")
+    private void prepareJdbcBackendConnection(final String sql) throws SQLException {
+        ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
+        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
+        ParameterMetaData parameterMetaData = mock(ParameterMetaData.class);
+        when(parameterMetaData.getParameterType(1)).thenReturn(Types.INTEGER);
+        when(connection.prepareStatement(sql).getParameterMetaData()).thenReturn(parameterMetaData);
+        ResultSetMetaData resultSetMetaData = prepareResultSetMetaData();
+        when(connection.prepareStatement(sql).getMetaData()).thenReturn(resultSetMetaData);
+        when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any(ConnectionMode.class))).thenReturn(Collections.singletonList(connection));
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(databaseConnectionManager);
+    }
+    
+    private ResultSetMetaData prepareResultSetMetaData() throws SQLException {
+        ResultSetMetaData result = mock(ResultSetMetaData.class);
+        when(result.getColumnCount()).thenReturn(4);
+        when(result.getColumnName(anyInt())).thenReturn("id", "k", "c", "pad");
+        when(result.getColumnType(anyInt())).thenReturn(Types.INTEGER, Types.INTEGER, Types.CHAR, Types.CHAR);
+        when(result.getColumnDisplaySize(anyInt())).thenReturn(11, 11, 60, 120);
+        when(result.getColumnTypeName(anyInt())).thenReturn("int4", "int4", "char", "char");
+        return result;
     }
     
     @Test
@@ -527,7 +550,7 @@ class PostgreSQLComDescribeExecutorTest {
         ContextManager contextManager = mockContextManager(table);
         when(contextManager.getDatabase(DATABASE_NAME).getDefaultSchemaName()).thenReturn("public");
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
-        prepareJDBCBackendConnectionForResultMetaData(sql, 1);
+        prepareJdbcBackendConnectionForResultMetaData(sql, 1);
         connectionSession.getServerPreparedStatementRegistry().addPreparedStatement("foo_returning", new PostgreSQLServerPreparedStatement(sql, sqlStatementContext, new HintValueContext(),
                 new ArrayList<>(Collections.singletonList(PostgreSQLBinaryColumnType.UNSPECIFIED)), Collections.singletonList(0)));
         Iterator<DatabasePacket> actualPackets = executor.execute().iterator();
@@ -649,7 +672,7 @@ class PostgreSQLComDescribeExecutorTest {
         SQLStatement sqlStatement = SQL_PARSER_ENGINE.parse(sql, false);
         SQLStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(sqlStatement);
-        prepareJDBCBackendConnectionWithNullMetaData(sql);
+        prepareJdbcBackendConnectionWithNullMetaData(sql);
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
         List<PostgreSQLBinaryColumnType> parameterTypes = new ArrayList<>();
@@ -666,6 +689,16 @@ class PostgreSQLComDescribeExecutorTest {
         parameterDescription.write(mockPayload);
         verify(mockPayload).writeInt2(0);
         assertThat(actualIterator.next(), is(PostgreSQLNoDataPacket.getInstance()));
+    }
+    
+    private void prepareJdbcBackendConnectionWithNullMetaData(final String sql) throws SQLException {
+        ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
+        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
+        PreparedStatement preparedStatement = mock(PreparedStatement.class, RETURNS_DEEP_STUBS);
+        when(preparedStatement.getMetaData()).thenReturn(null);
+        when(connection.prepareStatement(sql)).thenReturn(preparedStatement);
+        when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any(ConnectionMode.class))).thenReturn(Collections.singletonList(connection));
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(databaseConnectionManager);
     }
     
     @SuppressWarnings("unchecked")
@@ -693,7 +726,7 @@ class PostgreSQLComDescribeExecutorTest {
         ConnectionContext connectionContext = mock(ConnectionContext.class);
         when(connectionContext.getCurrentDatabaseName()).thenReturn(Optional.of(DATABASE_NAME));
         when(connectionSession.getConnectionContext()).thenReturn(connectionContext);
-        prepareJDBCBackendConnectionWithPreparedStatement(sql);
+        prepareJdbcBackendConnectionWithPreparedStatement(sql);
         connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(statementId, preparedStatement);
         Collection<DatabasePacket> actual = executor.execute();
         Iterator<DatabasePacket> actualIterator = actual.iterator();
@@ -714,7 +747,7 @@ class PostgreSQLComDescribeExecutorTest {
         SQLStatement sqlStatement = SQL_PARSER_ENGINE.parse(sql, false);
         SQLStatementContext sqlStatementContext = mock(SelectStatementContext.class);
         when(sqlStatementContext.getSqlStatement()).thenReturn(sqlStatement);
-        prepareJDBCBackendConnectionWithParamTypes(sql, new int[]{Types.INTEGER, Types.SMALLINT}, new String[]{"int4", "int2"});
+        prepareJdbcBackendConnectionWithParamTypes(sql, new int[]{Types.INTEGER, Types.SMALLINT}, new String[]{"int4", "int2"});
         List<PostgreSQLBinaryColumnType> parameterTypes = Arrays.asList(PostgreSQLBinaryColumnType.INT4, PostgreSQLBinaryColumnType.UNSPECIFIED);
         List<Integer> parameterIndexes = IntStream.range(0, sqlStatement.getParameterCount()).boxed().collect(Collectors.toList());
         ContextManager contextManager = mockContextManager();
@@ -803,40 +836,7 @@ class PostgreSQLComDescribeExecutorTest {
         return result;
     }
     
-    @SuppressWarnings("JDBCResourceOpenedButNotSafelyClosed")
-    private void prepareJDBCBackendConnection(final String sql) throws SQLException {
-        ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
-        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
-        ParameterMetaData parameterMetaData = mock(ParameterMetaData.class);
-        when(parameterMetaData.getParameterType(1)).thenReturn(Types.INTEGER);
-        when(connection.prepareStatement(sql).getParameterMetaData()).thenReturn(parameterMetaData);
-        ResultSetMetaData resultSetMetaData = prepareResultSetMetaData();
-        when(connection.prepareStatement(sql).getMetaData()).thenReturn(resultSetMetaData);
-        when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any(ConnectionMode.class))).thenReturn(Collections.singletonList(connection));
-        when(connectionSession.getDatabaseConnectionManager()).thenReturn(databaseConnectionManager);
-    }
-    
-    private ResultSetMetaData prepareResultSetMetaData() throws SQLException {
-        ResultSetMetaData result = mock(ResultSetMetaData.class);
-        when(result.getColumnCount()).thenReturn(4);
-        when(result.getColumnName(anyInt())).thenReturn("id", "k", "c", "pad");
-        when(result.getColumnType(anyInt())).thenReturn(Types.INTEGER, Types.INTEGER, Types.CHAR, Types.CHAR);
-        when(result.getColumnDisplaySize(anyInt())).thenReturn(11, 11, 60, 120);
-        when(result.getColumnTypeName(anyInt())).thenReturn("int4", "int4", "char", "char");
-        return result;
-    }
-    
-    private void prepareJDBCBackendConnectionWithNullMetaData(final String sql) throws SQLException {
-        ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
-        Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
-        PreparedStatement preparedStatement = mock(PreparedStatement.class, RETURNS_DEEP_STUBS);
-        when(preparedStatement.getMetaData()).thenReturn(null);
-        when(connection.prepareStatement(sql)).thenReturn(preparedStatement);
-        when(databaseConnectionManager.getConnections(any(), nullable(String.class), anyInt(), anyInt(), any(ConnectionMode.class))).thenReturn(Collections.singletonList(connection));
-        when(connectionSession.getDatabaseConnectionManager()).thenReturn(databaseConnectionManager);
-    }
-    
-    private void prepareJDBCBackendConnectionWithPreparedStatement(final String sql) throws SQLException {
+    private void prepareJdbcBackendConnectionWithPreparedStatement(final String sql) throws SQLException {
         ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
         Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
         PreparedStatement preparedStatement = mock(PreparedStatement.class);
@@ -845,7 +845,7 @@ class PostgreSQLComDescribeExecutorTest {
         when(connectionSession.getDatabaseConnectionManager()).thenReturn(databaseConnectionManager);
     }
     
-    private void prepareJDBCBackendConnectionForResultMetaData(final String sql, final int columnCount) throws SQLException {
+    private void prepareJdbcBackendConnectionForResultMetaData(final String sql, final int columnCount) throws SQLException {
         ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class);
         Connection connection = mock(Connection.class);
         PreparedStatement preparedStatement = mock(PreparedStatement.class);
@@ -858,7 +858,7 @@ class PostgreSQLComDescribeExecutorTest {
         when(connectionSession.getDatabaseConnectionManager()).thenReturn(databaseConnectionManager);
     }
     
-    private void prepareJDBCBackendConnectionWithParamTypes(final String sql, final int[] paramTypes, final String[] paramTypeNames) throws SQLException {
+    private void prepareJdbcBackendConnectionWithParamTypes(final String sql, final int[] paramTypes, final String[] paramTypeNames) throws SQLException {
         ParameterMetaData parameterMetaData = mock(ParameterMetaData.class);
         for (int i = 0; i < paramTypes.length; i++) {
             int index = i + 1;
@@ -925,10 +925,6 @@ class PostgreSQLComDescribeExecutorTest {
                         Collections.singletonList(expectedColumn("id", Types.INTEGER, 4, "int4"))));
     }
     
-    private static PostgreSQLColumnDescription expectedColumn(final String columnName, final int jdbcType, final int columnLength, final String columnTypeName) {
-        return new PostgreSQLColumnDescription(columnName, 0, jdbcType, columnLength, columnTypeName);
-    }
-    
     private static List<PostgreSQLColumnDescription> getExpectedReturningColumns() {
         return Arrays.asList(
                 expectedColumn("id", Types.INTEGER, 4, "int4"),
@@ -944,5 +940,9 @@ class PostgreSQLComDescribeExecutorTest {
                 expectedColumn("pad", Types.CHAR, 1, "char"),
                 new PostgreSQLColumnDescription("t_order", 0, 2249, -1, PostgreSQLValueFormat.TEXT.getCode()),
                 new PostgreSQLColumnDescription("alias_t_order", 0, 2249, -1, PostgreSQLValueFormat.TEXT.getCode()));
+    }
+    
+    private static PostgreSQLColumnDescription expectedColumn(final String columnName, final int jdbcType, final int columnLength, final String columnTypeName) {
+        return new PostgreSQLColumnDescription(columnName, 0, jdbcType, columnLength, columnTypeName);
     }
 }

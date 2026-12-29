@@ -118,6 +118,11 @@ public final class PackagedDistributionProcessSupport implements AutoCloseable {
         }
     }
     
+    /**
+     * Check whether the distribution process is running.
+     *
+     * @return whether the process is running
+     */
     public boolean isAlive() {
         return null != process && process.isAlive();
     }

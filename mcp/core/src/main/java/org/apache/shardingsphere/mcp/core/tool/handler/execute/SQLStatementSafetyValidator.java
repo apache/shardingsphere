@@ -62,8 +62,31 @@ final class SQLStatementSafetyValidator {
         }
     }
     
+    private boolean isAlterSystemStatement(final String upperSql) {
+        String[] words = WHITESPACE_PATTERN.split(upperSql, 3);
+        return words.length >= 2 && "ALTER".equals(words[0]) && "SYSTEM".equals(words[1]);
+    }
+    
+    private boolean isMetadataIntrospectionStatement(final String upperSql) {
+        return "SHOW".equals(upperSql) || upperSql.startsWith("SHOW ") || "DESCRIBE".equals(upperSql) || upperSql.startsWith("DESCRIBE ") || "DESC".equals(upperSql) || upperSql.startsWith("DESC ");
+    }
+    
     void checkParsedStatement(final SQLStatement sqlStatement) {
         new SQLStatementTreeWalker(this::checkStatement, this::checkExpression).walk(sqlStatement);
+    }
+    
+    private void checkStatement(final SQLStatement sqlStatement) {
+        if (isBannedStatementType(sqlStatement) || containsExecutableComment(sqlStatement)) {
+            throw new MCPBannedSQLStatementException();
+        }
+        if (sqlStatement instanceof SelectStatement select) {
+            if (select.getInto().isPresent() || select.getOutfile().isPresent()) {
+                throw new MCPBannedSQLStatementException();
+            }
+            if (select.getLock().isPresent()) {
+                throw new MCPLockingReadStatementException();
+            }
+        }
     }
     
     private boolean isBannedStatementType(final SQLStatement sqlStatement) {
@@ -90,20 +113,6 @@ final class SQLStatementSafetyValidator {
         return false;
     }
     
-    private void checkStatement(final SQLStatement sqlStatement) {
-        if (isBannedStatementType(sqlStatement) || containsExecutableComment(sqlStatement)) {
-            throw new MCPBannedSQLStatementException();
-        }
-        if (sqlStatement instanceof SelectStatement select) {
-            if (select.getInto().isPresent() || select.getOutfile().isPresent()) {
-                throw new MCPBannedSQLStatementException();
-            }
-            if (select.getLock().isPresent()) {
-                throw new MCPLockingReadStatementException();
-            }
-        }
-    }
-    
     private void checkExpression(final ExpressionSegment expression) {
         if (expression instanceof FunctionSegment function) {
             checkFunction(function);
@@ -120,15 +129,6 @@ final class SQLStatementSafetyValidator {
                 || "LAST_INSERT_ID".equals(functionName) && !function.getParameters().isEmpty()) {
             throw new MCPBannedSQLStatementException();
         }
-    }
-    
-    private boolean isMetadataIntrospectionStatement(final String upperSql) {
-        return "SHOW".equals(upperSql) || upperSql.startsWith("SHOW ") || "DESCRIBE".equals(upperSql) || upperSql.startsWith("DESCRIBE ") || "DESC".equals(upperSql) || upperSql.startsWith("DESC ");
-    }
-    
-    private boolean isAlterSystemStatement(final String upperSql) {
-        String[] words = WHITESPACE_PATTERN.split(upperSql, 3);
-        return words.length >= 2 && "ALTER".equals(words[0]) && "SYSTEM".equals(words[1]);
     }
     
     private String extractStatementType(final String upperSql) {

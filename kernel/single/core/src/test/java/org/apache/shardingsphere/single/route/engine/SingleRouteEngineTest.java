@@ -184,6 +184,15 @@ class SingleRouteEngineTest {
         assertThrows(SingleTableNotFoundException.class, () -> engine.route(routeContext, mockSingleRuleWithoutTableDataNode(), mockDatabase()));
     }
     
+    private SingleRule mockSingleRuleWithoutTableDataNode() {
+        SingleRule result = mock(SingleRule.class);
+        MutableDataNodeRuleAttribute ruleAttribute = mock(MutableDataNodeRuleAttribute.class);
+        when(result.findTableDataNode(any(), any())).thenReturn(Optional.empty());
+        when(result.getAttributes()).thenReturn(new RuleAttributes(ruleAttribute));
+        when(result.isAllTablesInSameComputeNode(any(), any(), any())).thenReturn(true);
+        return result;
+    }
+    
     private Map<String, DataSource> createDataSourceMap() throws SQLException {
         Map<String, DataSource> result = new HashMap<>(2, 1F);
         Connection connection = mock(Connection.class, RETURNS_DEEP_STUBS);
@@ -227,15 +236,6 @@ class SingleRouteEngineTest {
     private SingleRule mockSingleRuleWithTableDataNode(final DataNode tableDataNode, final boolean allTablesInSameComputeNode) {
         SingleRule result = mockSingleRuleWithTableDataNode(tableDataNode);
         when(result.isAllTablesInSameComputeNode(any(), any(), any())).thenReturn(allTablesInSameComputeNode);
-        return result;
-    }
-    
-    private SingleRule mockSingleRuleWithoutTableDataNode() {
-        SingleRule result = mock(SingleRule.class);
-        MutableDataNodeRuleAttribute ruleAttribute = mock(MutableDataNodeRuleAttribute.class);
-        when(result.findTableDataNode(any(), any())).thenReturn(Optional.empty());
-        when(result.getAttributes()).thenReturn(new RuleAttributes(ruleAttribute));
-        when(result.isAllTablesInSameComputeNode(any(), any(), any())).thenReturn(true);
         return result;
     }
     

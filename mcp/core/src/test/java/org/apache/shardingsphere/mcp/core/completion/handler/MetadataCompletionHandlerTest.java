@@ -89,6 +89,11 @@ class MetadataCompletionHandlerTest {
         assertThat(actual.getMissingContextArguments(), is(List.of()));
     }
     
+    private RuntimeDatabaseProfile createDatabaseMetadata() {
+        return new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
+                new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet()));
+    }
+    
     @Test
     void assertCompleteSchema() {
         MCPMetadataQueryFacade metadataQueryFacade = mock(MCPMetadataQueryFacade.class);
@@ -227,8 +232,8 @@ class MetadataCompletionHandlerTest {
         assertThat(actual.getNearestResourceUri(), is("shardingsphere://databases"));
     }
     
-    private MCPCompletionRequest createRequestContext(final String argumentName, final Map<String, String> contextArguments) {
-        return new MCPCompletionRequest(new MCPCompletionTargetDescriptor("prompt", "inspect_metadata", List.of(argumentName), 50, Map.of()), argumentName, contextArguments);
+    private MCPCompletionRequest createRequestContext(final String argumentName, final Map<String, String> contextArgs) {
+        return new MCPCompletionRequest(new MCPCompletionTargetDescriptor("prompt", "inspect_metadata", List.of(argumentName), 50, Map.of()), argumentName, contextArgs);
     }
     
     private MCPFeatureRequestContext createHandlerContext(final MCPMetadataQueryFacade metadataQueryFacade) {
@@ -259,11 +264,6 @@ class MetadataCompletionHandlerTest {
     
     private RuntimeDatabaseProfile createDatabaseProfile(final String database) {
         return new RuntimeDatabaseProfile(database, "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
-                new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet()));
-    }
-    
-    private RuntimeDatabaseProfile createDatabaseMetadata() {
-        return new RuntimeDatabaseProfile("logic_db", "FixtureDB", "1.0", TransactionCapability.LOCAL_WITH_SAVEPOINT,
                 new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newInsensitivePolicySet()));
     }
     

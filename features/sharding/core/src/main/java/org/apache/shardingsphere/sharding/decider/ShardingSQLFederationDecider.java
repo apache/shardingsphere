@@ -95,6 +95,29 @@ public final class ShardingSQLFederationDecider implements SQLFederationDecider<
         return tableNames.size() > 1 && !rule.isBindingTablesUseShardingColumnsJoin(selectStatementContext, tableNames);
     }
     
+    private void appendTableDataNodes(final ShardingRule rule, final ShardingSphereDatabase database, final Collection<String> tableNames, final Collection<DataNode> includedDataNodes) {
+        DataNodes dataNodes = new DataNodes(database.getRuleMetaData().getRules());
+        for (String each : tableNames) {
+            rule.findShardingTable(each).ifPresent(optional -> includedDataNodes.addAll(dataNodes.getDataNodes(each)));
+        }
+    }
+    
+    private boolean isAllShardingTables(final SelectStatementContext selectStatementContext, final Collection<String> tableNames) {
+        return tableNames.size() == selectStatementContext.getTablesContext().getTableNames().size();
+    }
+    
+    private boolean isSubqueryAllSameShardingConditions(final SelectStatementContext selectStatementContext, final List<Object> params, final RuleMetaData globalRuleMetaData,
+                                                        final ShardingSphereDatabase database, final ShardingRule rule) {
+        if (!selectStatementContext.isContainsSubquery()) {
+            return false;
+        }
+        if (selectStatementContext.isContainsCombine()) {
+            return false;
+        }
+        ShardingConditions shardingConditions = createShardingConditions(selectStatementContext, params, globalRuleMetaData, database, rule);
+        return shardingConditions.isSameShardingCondition();
+    }
+    
     private boolean isSingleOrJoinWithSameEqualityShardingCondition(final SelectStatementContext selectStatementContext, final List<Object> params, final RuleMetaData globalRuleMetaData,
                                                                     final ShardingSphereDatabase database, final ShardingRule rule, final Collection<String> tableNames) {
         if (selectStatementContext.isContainsSubquery() || selectStatementContext.isContainsCombine()) {
@@ -134,6 +157,10 @@ public final class ShardingSQLFederationDecider implements SQLFederationDecider<
             }
         }
         return false;
+    }
+    
+    private boolean isSelfJoinWithoutShardingColumn(final SelectStatementContext selectStatementContext, final ShardingRule rule, final Collection<String> tableNames) {
+        return 1 == tableNames.size() && selectStatementContext.isContainsJoinQuery() && !rule.isBindingTablesUseShardingColumnsJoin(selectStatementContext, tableNames);
     }
     
     private boolean isAllEqualitySameShardingValues(final ShardingConditions shardingConditions, final Collection<String> tableNames) {
@@ -176,22 +203,6 @@ public final class ShardingSQLFederationDecider implements SQLFederationDecider<
         return Collections.emptyIterator();
     }
     
-    private boolean isSubqueryAllSameShardingConditions(final SelectStatementContext selectStatementContext, final List<Object> params, final RuleMetaData globalRuleMetaData,
-                                                        final ShardingSphereDatabase database, final ShardingRule rule) {
-        if (!selectStatementContext.isContainsSubquery()) {
-            return false;
-        }
-        if (selectStatementContext.isContainsCombine()) {
-            return false;
-        }
-        ShardingConditions shardingConditions = createShardingConditions(selectStatementContext, params, globalRuleMetaData, database, rule);
-        return shardingConditions.isSameShardingCondition();
-    }
-    
-    private boolean isAllShardingTables(final SelectStatementContext selectStatementContext, final Collection<String> tableNames) {
-        return tableNames.size() == selectStatementContext.getTablesContext().getTableNames().size();
-    }
-    
     private ShardingConditions createShardingConditions(final SelectStatementContext selectStatementContext, final List<Object> params, final RuleMetaData globalRuleMetaData,
                                                         final ShardingSphereDatabase database, final ShardingRule rule) {
         List<ShardingCondition> shardingConditions = new ShardingConditionEngine(globalRuleMetaData, database, rule).createShardingConditions(selectStatementContext, params);
@@ -200,17 +211,6 @@ public final class ShardingSQLFederationDecider implements SQLFederationDecider<
             result.merge();
         }
         return result;
-    }
-    
-    private boolean isSelfJoinWithoutShardingColumn(final SelectStatementContext selectStatementContext, final ShardingRule rule, final Collection<String> tableNames) {
-        return 1 == tableNames.size() && selectStatementContext.isContainsJoinQuery() && !rule.isBindingTablesUseShardingColumnsJoin(selectStatementContext, tableNames);
-    }
-    
-    private void appendTableDataNodes(final ShardingRule rule, final ShardingSphereDatabase database, final Collection<String> tableNames, final Collection<DataNode> includedDataNodes) {
-        DataNodes dataNodes = new DataNodes(database.getRuleMetaData().getRules());
-        for (String each : tableNames) {
-            rule.findShardingTable(each).ifPresent(optional -> includedDataNodes.addAll(dataNodes.getDataNodes(each)));
-        }
     }
     
     @Override

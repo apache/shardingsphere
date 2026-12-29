@@ -69,6 +69,21 @@ public final class MCPJdbcTransactionStatementExecutor {
         }
     }
     
+    private void executeBeginTransaction(final String sessionId, final String databaseName, final MCPDatabaseCapability databaseCapability) {
+        ShardingSpherePreconditions.checkState(databaseCapability.supportsTransactionControl(), () -> new MCPUnsupportedException("Transaction control is not supported."));
+        sessionManager.getTransactionResourceManager().beginTransaction(sessionId, databaseName);
+    }
+    
+    private void executeCommit(final String sessionId, final MCPDatabaseCapability databaseCapability) {
+        ShardingSpherePreconditions.checkState(databaseCapability.supportsTransactionControl(), () -> new MCPUnsupportedException("Transaction control is not supported."));
+        sessionManager.getTransactionResourceManager().commitTransaction(sessionId);
+    }
+    
+    private void executeRollback(final String sessionId, final MCPDatabaseCapability databaseCapability) {
+        ShardingSpherePreconditions.checkState(databaseCapability.supportsTransactionControl(), () -> new MCPUnsupportedException("Transaction control is not supported."));
+        sessionManager.getTransactionResourceManager().rollbackTransaction(sessionId);
+    }
+    
     private void executeSavepointStatement(final String sessionId, final MCPDatabaseCapability databaseCapability, final ClassificationResult classificationResult) {
         String statementType = classificationResult.getStatementType();
         String savepointName = classificationResult.getSavepointName().orElse("");
@@ -87,30 +102,15 @@ public final class MCPJdbcTransactionStatementExecutor {
         }
     }
     
+    private void executeSavepoint(final String sessionId, final MCPDatabaseCapability databaseCapability, final String savepointName) {
+        ShardingSpherePreconditions.checkState(databaseCapability.supportsSavepoint(), () -> new MCPUnsupportedException("Savepoint is not supported."));
+        sessionManager.getTransactionResourceManager().createSavepoint(sessionId, savepointName);
+    }
+    
     private String getRequiredSavepointName(final String savepointName) {
         String result = savepointName.trim();
         ShardingSpherePreconditions.checkNotEmpty(result, () -> new IllegalArgumentException("Savepoint name is required."));
         return result;
-    }
-    
-    private void executeBeginTransaction(final String sessionId, final String databaseName, final MCPDatabaseCapability databaseCapability) {
-        ShardingSpherePreconditions.checkState(databaseCapability.supportsTransactionControl(), () -> new MCPUnsupportedException("Transaction control is not supported."));
-        sessionManager.getTransactionResourceManager().beginTransaction(sessionId, databaseName);
-    }
-    
-    private void executeCommit(final String sessionId, final MCPDatabaseCapability databaseCapability) {
-        ShardingSpherePreconditions.checkState(databaseCapability.supportsTransactionControl(), () -> new MCPUnsupportedException("Transaction control is not supported."));
-        sessionManager.getTransactionResourceManager().commitTransaction(sessionId);
-    }
-    
-    private void executeRollback(final String sessionId, final MCPDatabaseCapability databaseCapability) {
-        ShardingSpherePreconditions.checkState(databaseCapability.supportsTransactionControl(), () -> new MCPUnsupportedException("Transaction control is not supported."));
-        sessionManager.getTransactionResourceManager().rollbackTransaction(sessionId);
-    }
-    
-    private void executeSavepoint(final String sessionId, final MCPDatabaseCapability databaseCapability, final String savepointName) {
-        ShardingSpherePreconditions.checkState(databaseCapability.supportsSavepoint(), () -> new MCPUnsupportedException("Savepoint is not supported."));
-        sessionManager.getTransactionResourceManager().createSavepoint(sessionId, savepointName);
     }
     
     private void executeRollbackSavepoint(final String sessionId, final MCPDatabaseCapability databaseCapability, final String savepointName) {

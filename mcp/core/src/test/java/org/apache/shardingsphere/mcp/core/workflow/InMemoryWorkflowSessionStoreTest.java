@@ -115,6 +115,13 @@ class InMemoryWorkflowSessionStoreTest {
         assertThat(actual.get(1).getPlanId(), is("plan-3"));
     }
     
+    private InMemoryWorkflowSessionStore createStore(final Clock clock) {
+        try (MockedStatic<Clock> mockedClock = mockStatic(Clock.class)) {
+            mockedClock.when(Clock::systemUTC).thenReturn(clock);
+            return new InMemoryWorkflowSessionStore();
+        }
+    }
+    
     @Test
     void assertRemoveSessionKeepsOtherSessions() {
         InMemoryWorkflowSessionStore store = new InMemoryWorkflowSessionStore();
@@ -130,13 +137,6 @@ class InMemoryWorkflowSessionStoreTest {
         result.setPlanId(planId);
         result.setStatus(status);
         return result;
-    }
-    
-    private InMemoryWorkflowSessionStore createStore(final Clock clock) {
-        try (MockedStatic<Clock> mockedClock = mockStatic(Clock.class)) {
-            mockedClock.when(Clock::systemUTC).thenReturn(clock);
-            return new InMemoryWorkflowSessionStore();
-        }
     }
     
     private static final class MutableClock extends Clock {

@@ -167,6 +167,13 @@ public final class MCPRegistryMetadataCommand {
         ShardingSpherePreconditions.checkState(SUPPORTED_TRANSPORTS.equals(transportTypes), () -> new IllegalArgumentException(PACKAGE_SHAPE_ERROR_MESSAGE));
     }
     
+    private static void validateString(final Map<String, Object> target, final String key, final int maxLength) {
+        Object value = target.get(key);
+        ShardingSpherePreconditions.checkState(value instanceof String string && !string.isBlank(), () -> new IllegalArgumentException("server.json field " + key + " must be a non-empty string."));
+        ShardingSpherePreconditions.checkState(((String) value).length() <= maxLength,
+                () -> new IllegalArgumentException("server.json field " + key + " must be at most " + maxLength + " characters."));
+    }
+    
     private static String validatePackage(final Map<String, Object> packageMetadata, final String serverVersion, final boolean allowSnapshot) {
         ShardingSpherePreconditions.checkState("oci".equals(packageMetadata.get("registryType")), () -> new IllegalArgumentException("MCP Registry package registryType must be oci."));
         String identifier = String.valueOf(packageMetadata.get("identifier"));
@@ -212,13 +219,6 @@ public final class MCPRegistryMetadataCommand {
     private static Map<String, Object> asMap(final Object value, final String message) {
         ShardingSpherePreconditions.checkState(value instanceof Map<?, ?>, () -> new IllegalArgumentException(message));
         return (Map<String, Object>) value;
-    }
-    
-    private static void validateString(final Map<String, Object> target, final String key, final int maxLength) {
-        Object value = target.get(key);
-        ShardingSpherePreconditions.checkState(value instanceof String string && !string.isBlank(), () -> new IllegalArgumentException("server.json field " + key + " must be a non-empty string."));
-        ShardingSpherePreconditions.checkState(((String) value).length() <= maxLength,
-                () -> new IllegalArgumentException("server.json field " + key + " must be at most " + maxLength + " characters."));
     }
     
     private static void validateVersion(final String label, final String value, final boolean allowSnapshot) {

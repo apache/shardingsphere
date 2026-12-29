@@ -56,22 +56,47 @@ public final class EncryptWorkflowOptions {
     
     private final Map<String, SecretReferenceValue> likeQueryAlgorithmSecretReferences = new LinkedHashMap<>(8, 1F);
     
+    /**
+     * Set the assisted query algorithm type.
+     *
+     * @param assistedQueryAlgorithmType assisted query algorithm type, or {@code null} for an empty string
+     */
     public void setAssistedQueryAlgorithmType(final String assistedQueryAlgorithmType) {
         this.assistedQueryAlgorithmType = normalize(assistedQueryAlgorithmType);
     }
     
+    /**
+     * Set the LIKE query algorithm type.
+     *
+     * @param likeQueryAlgorithmType LIKE query algorithm type, or {@code null} for an empty string
+     */
     public void setLikeQueryAlgorithmType(final String likeQueryAlgorithmType) {
         this.likeQueryAlgorithmType = normalize(likeQueryAlgorithmType);
     }
     
+    /**
+     * Set the cipher column name.
+     *
+     * @param cipherColumnName cipher column name, or {@code null} for an empty string
+     */
     public void setCipherColumnName(final String cipherColumnName) {
         this.cipherColumnName = normalize(cipherColumnName);
     }
     
+    /**
+     * Set the assisted query column name.
+     *
+     * @param assistedQueryColumnName assisted query column name, or {@code null} for an empty string
+     */
     public void setAssistedQueryColumnName(final String assistedQueryColumnName) {
         this.assistedQueryColumnName = normalize(assistedQueryColumnName);
     }
     
+    /**
+     * Set the LIKE query column name.
+     *
+     * @param likeQueryColumnName LIKE query column name, or {@code null} for an empty string
+     */
     public void setLikeQueryColumnName(final String likeQueryColumnName) {
         this.likeQueryColumnName = normalize(likeQueryColumnName);
     }

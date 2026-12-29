@@ -63,12 +63,9 @@ public final class MySQLBinlogTableMapEventPacket extends AbstractMySQLBinlogEve
         readColumnDefs(payload);
         readColumnMetaDefs(payload);
         nullBitMap = new MySQLNullBitmap(columnCount, payload);
-        // mysql 8 binlog table map event include column type def
-        // for support lower than 8, read column type def by sql query
-        // so skip readable bytes here
-        int remainBytesLength = getRemainBytesLength(payload);
-        if (remainBytesLength > 0) {
-            payload.skipReserved(remainBytesLength);
+        int remainingMetadataLength = getRemainBytesLength(payload);
+        if (remainingMetadataLength > 0) {
+            payload.skipReserved(remainingMetadataLength);
         }
     }
     

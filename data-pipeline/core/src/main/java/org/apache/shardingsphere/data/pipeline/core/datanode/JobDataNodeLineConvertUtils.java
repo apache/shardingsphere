@@ -49,13 +49,8 @@ public final class JobDataNodeLineConvertUtils {
         for (Entry<String, Map<String, List<DataNode>>> entry : groupDataSourceDataNodesMapByDataSourceName(tableAndDataNodesMap).entrySet()) {
             result.add(Pair.of(entry.getKey(), new JobDataNodeLine(getJobDataNodeEntries(entry.getValue()))));
         }
-        // Sort by dataSourceName, make sure data node lines have the same ordering
         result.sort(Entry.comparingByKey());
         return result.stream().map(Pair::getValue).collect(Collectors.toList());
-    }
-    
-    private static List<JobDataNodeEntry> getJobDataNodeEntries(final Map<String, List<DataNode>> dataNodeMap) {
-        return dataNodeMap.entrySet().stream().map(entry -> new JobDataNodeEntry(entry.getKey(), entry.getValue())).collect(Collectors.toList());
     }
     
     private static Map<String, Map<String, List<DataNode>>> groupDataSourceDataNodesMapByDataSourceName(final Map<String, List<DataNode>> actualDataNodes) {
@@ -71,6 +66,10 @@ public final class JobDataNodeLineConvertUtils {
             Map<String, List<DataNode>> groupedDataNodesMap = groupedNodes.computeIfAbsent(each.getDataSourceName(), key -> new LinkedHashMap<>());
             groupedDataNodesMap.computeIfAbsent(tableName, key -> new LinkedList<>()).add(each);
         }
+    }
+    
+    private static List<JobDataNodeEntry> getJobDataNodeEntries(final Map<String, List<DataNode>> dataNodeMap) {
+        return dataNodeMap.entrySet().stream().map(entry -> new JobDataNodeEntry(entry.getKey(), entry.getValue())).collect(Collectors.toList());
     }
     
     /**

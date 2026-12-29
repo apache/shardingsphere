@@ -101,6 +101,10 @@ public final class RuntimeDatabaseValidationService {
         return RuntimeDatabaseValidationResult.ready(database, checks);
     }
     
+    private String normalize(final String value) {
+        return Objects.toString(value, "").trim();
+    }
+    
     private Optional<RuntimeDatabaseConfiguration> findRuntimeDatabaseConfiguration(final String database, final Function<String, Optional<RuntimeDatabaseConfiguration>> runtimeDatabaseResolver) {
         return database.isEmpty() ? Optional.empty() : runtimeDatabaseResolver.apply(database);
     }
@@ -176,9 +180,5 @@ public final class RuntimeDatabaseValidationService {
     private boolean matches(final String storedName, final String identifier, final DatabaseIdentifierContext identifierContext, final IdentifierScope identifierScope) {
         String actualStoredName = Objects.toString(storedName, "").trim();
         return !actualStoredName.isEmpty() && identifierContext.matchesMetaData(identifierScope, actualStoredName, new IdentifierValue(identifier));
-    }
-    
-    private String normalize(final String value) {
-        return Objects.toString(value, "").trim();
     }
 }

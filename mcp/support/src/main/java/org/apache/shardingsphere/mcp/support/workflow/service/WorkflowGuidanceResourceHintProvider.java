@@ -66,6 +66,11 @@ public final class WorkflowGuidanceResourceHintProvider {
         addResources(resourcesToRead, (Collection<?>) relatedResourceUris, request);
     }
     
+    private String resolveWorkflowKind(final WorkflowContextSnapshot snapshot) {
+        WorkflowKind workflowKind = snapshot.getWorkflowKind();
+        return null == workflowKind ? "" : workflowKind.getValue();
+    }
+    
     private void addResources(final Collection<Map<String, Object>> resourcesToRead, final Collection<?> uriTemplates, final WorkflowRequest request) {
         for (Object each : uriTemplates) {
             String uriTemplate = String.valueOf(each);
@@ -104,10 +109,6 @@ public final class WorkflowGuidanceResourceHintProvider {
         return value.isEmpty() ? Optional.empty() : Optional.of(uriTemplate.replace(placeholder, MCPUriPathSegmentUtils.encodePathSegment(value)));
     }
     
-    private String resolveDescriptorResourceAction(final MCPResourceDescriptor descriptor) {
-        return descriptor.isTemplated() ? "inspect_detail" : "read_first";
-    }
-    
     private void addResourceHint(final Collection<Map<String, Object>> resourcesToRead, final String uri, final String resourceKind, final String action, final String reason) {
         if (resourcesToRead.stream().anyMatch(each -> uri.equals(each.get("uri")))) {
             return;
@@ -115,9 +116,8 @@ public final class WorkflowGuidanceResourceHintProvider {
         resourcesToRead.add(MCPResourceHintUtils.create(uri, resourceKind, action, reason, MCPPayloadFieldNames.RESOURCES_TO_READ));
     }
     
-    private String resolveWorkflowKind(final WorkflowContextSnapshot snapshot) {
-        WorkflowKind workflowKind = snapshot.getWorkflowKind();
-        return null == workflowKind ? "" : workflowKind.getValue();
+    private String resolveDescriptorResourceAction(final MCPResourceDescriptor descriptor) {
+        return descriptor.isTemplated() ? "inspect_detail" : "read_first";
     }
     
 }

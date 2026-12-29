@@ -63,7 +63,7 @@ public final class MaskMergedResult extends DecoratorMergedResult {
         if (!rule.isPresent() || !rule.get().findMaskTable(originalTableName).map(optional -> optional.findAlgorithm(originalColumnName).isPresent()).orElse(false)) {
             return getMergedResult().getValue(columnIndex, type);
         }
-        Optional<MaskAlgorithm> maskAlgorithm = rule.get().findMaskTable(originalTableName).flatMap(optional -> optional.findAlgorithm(originalColumnName));
+        Optional<MaskAlgorithm> maskAlgorithm = rule.get().findMaskTable(originalTableName).flatMap(maskTable -> maskTable.findAlgorithm(originalColumnName));
         if (!maskAlgorithm.isPresent()) {
             return getMergedResult().getValue(columnIndex, type);
         }

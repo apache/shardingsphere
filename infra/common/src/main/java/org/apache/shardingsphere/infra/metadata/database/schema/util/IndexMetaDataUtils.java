@@ -109,6 +109,12 @@ public final class IndexMetaDataUtils {
         return truncateToUtf8Bytes(logicIndexName, Math.max(0, maxLength - getUtf8Length(truncatedSuffix))) + truncatedSuffix;
     }
     
+    private static int getIndexNameMaxLength(final DatabaseType databaseType) {
+        return null == databaseType
+                ? Integer.MAX_VALUE
+                : DatabaseTypedSPILoader.findService(DialectDatabaseMetaData.class, databaseType).map(optional -> optional.getIndexOption().getIndexNameMaxLength()).orElse(Integer.MAX_VALUE);
+    }
+    
     /**
      * Get shortened actual index name for compatibility with the previous shortened suffix format.
      *
@@ -147,6 +153,10 @@ public final class IndexMetaDataUtils {
         }
         String result = stripActualIndexNameSuffix(actualIndexName, getShortenedActualIndexNameSuffix(actualTableName));
         return result.equals(actualIndexName) ? getLogicIndexName(actualIndexName, actualTableName) : result;
+    }
+    
+    private static int getLengthSafeGeneratedSuffixLength() {
+        return HASHED_INDEX_SUFFIX_PREFIX.length() + LENGTH_SAFE_INDEX_SUFFIX_HASH_LENGTH;
     }
     
     /**
@@ -271,16 +281,6 @@ public final class IndexMetaDataUtils {
         }
         String actualPrefix = actualIndexName.substring(0, actualIndexName.length() - suffix.length());
         return actualPrefix.equals(truncateToUtf8Bytes(logicIndexName, getUtf8Length(actualPrefix)));
-    }
-    
-    private static int getIndexNameMaxLength(final DatabaseType databaseType) {
-        return null == databaseType
-                ? Integer.MAX_VALUE
-                : DatabaseTypedSPILoader.findService(DialectDatabaseMetaData.class, databaseType).map(optional -> optional.getIndexOption().getIndexNameMaxLength()).orElse(Integer.MAX_VALUE);
-    }
-    
-    private static int getLengthSafeGeneratedSuffixLength() {
-        return HASHED_INDEX_SUFFIX_PREFIX.length() + LENGTH_SAFE_INDEX_SUFFIX_HASH_LENGTH;
     }
     
     private static String truncateToUtf8Bytes(final String value, final int maxBytes) {

@@ -862,6 +862,18 @@ class PostgreSQLColumnPropertiesAppenderTest {
         assertThat((Collection<?>) actualColumn.get("edit_types"), contains("alpha", "numeric(5,2)"));
     }
     
+    private Map<String, Object> createUnmatchedColumn() {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("name", "other");
+        result.put("atttypid", 2);
+        result.put("cltype", "text");
+        result.put("typname", "text");
+        result.put("typnspname", "public");
+        result.put("attndims", 0);
+        result.put("atttypmod", -1);
+        return result;
+    }
+    
     private Map<String, Object> createInheritEntry(final long oid) {
         Map<String, Object> result = new LinkedHashMap<>(2, 1F);
         result.put("inherits", "parent");
@@ -885,18 +897,6 @@ class PostgreSQLColumnPropertiesAppenderTest {
         Map<String, Object> result = new LinkedHashMap<>(2, 1F);
         result.put("name", "col");
         result.put("inheritedfrom", "parent_type");
-        return result;
-    }
-    
-    private Map<String, Object> createUnmatchedColumn() {
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("name", "other");
-        result.put("atttypid", 2);
-        result.put("cltype", "text");
-        result.put("typname", "text");
-        result.put("typnspname", "public");
-        result.put("attndims", 0);
-        result.put("atttypmod", -1);
         return result;
     }
     

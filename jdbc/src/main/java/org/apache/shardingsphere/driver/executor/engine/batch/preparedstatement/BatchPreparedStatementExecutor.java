@@ -179,13 +179,13 @@ public final class BatchPreparedStatementExecutor {
     }
     
     private void accumulate(final int[] executeResult, final int[] addBatchCounts, final JDBCExecutionUnit executionUnit) {
-        for (Entry<Integer, Integer> entry : getJDBCAndActualAddBatchCallTimesMap(executionUnit).entrySet()) {
+        for (Entry<Integer, Integer> entry : getJdbcAndActualAddBatchCallTimesMap(executionUnit).entrySet()) {
             int value = null == executeResult || 0 == executeResult.length ? 0 : executeResult[entry.getValue()];
             addBatchCounts[entry.getKey()] += value;
         }
     }
     
-    private Map<Integer, Integer> getJDBCAndActualAddBatchCallTimesMap(final JDBCExecutionUnit executionUnit) {
+    private Map<Integer, Integer> getJdbcAndActualAddBatchCallTimesMap(final JDBCExecutionUnit executionUnit) {
         for (BatchExecutionUnit each : batchExecutionUnits) {
             if (isSameDataSourceAndSQL(each, executionUnit)) {
                 return each.getJdbcAndActualAddBatchCallTimesMap();
@@ -226,7 +226,7 @@ public final class BatchPreparedStatementExecutor {
      */
     public List<List<Object>> getParameterSet(final Statement statement) {
         for (ExecutionGroup<JDBCExecutionUnit> each : executionGroupContext.getInputGroups()) {
-            Optional<JDBCExecutionUnit> result = findJDBCExecutionUnit(statement, each);
+            Optional<JDBCExecutionUnit> result = findJdbcExecutionUnit(statement, each);
             if (result.isPresent()) {
                 return getParameterSets(result.get());
             }
@@ -234,7 +234,7 @@ public final class BatchPreparedStatementExecutor {
         return Collections.emptyList();
     }
     
-    private Optional<JDBCExecutionUnit> findJDBCExecutionUnit(final Statement statement, final ExecutionGroup<JDBCExecutionUnit> executionGroup) {
+    private Optional<JDBCExecutionUnit> findJdbcExecutionUnit(final Statement statement, final ExecutionGroup<JDBCExecutionUnit> executionGroup) {
         for (JDBCExecutionUnit each : executionGroup.getInputs()) {
             if (each.getStorageResource().equals(statement)) {
                 return Optional.of(each);

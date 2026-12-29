@@ -534,19 +534,19 @@ public final class SQLServerDDLStatementVisitor extends SQLServerStatementVisito
                 isVariableTableColumnPrimaryKey(ctx), isVariableTableColumnNotNull(ctx), getText(ctx));
     }
     
-    private boolean isVariableTableColumnNotNull(final VariableTableColumnDefinitionContext ctx) {
-        if (null == ctx.variableTableColumnConstraint()) {
-            return false;
-        }
-        VariableTableColumnConstraintContext constraint = ctx.variableTableColumnConstraint();
-        return null != constraint.NOT() && null != constraint.NULL();
-    }
-    
     private boolean isVariableTableColumnPrimaryKey(final VariableTableColumnDefinitionContext ctx) {
         if (null == ctx.variableTableColumnConstraint()) {
             return false;
         }
         VariableTableColumnConstraintContext constraint = ctx.variableTableColumnConstraint();
         return null != constraint.PRIMARY() && null != constraint.KEY();
+    }
+    
+    private boolean isVariableTableColumnNotNull(final VariableTableColumnDefinitionContext ctx) {
+        if (null == ctx.variableTableColumnConstraint()) {
+            return false;
+        }
+        VariableTableColumnConstraintContext constraint = ctx.variableTableColumnConstraint();
+        return null != constraint.NOT() && null != constraint.NULL();
     }
 }

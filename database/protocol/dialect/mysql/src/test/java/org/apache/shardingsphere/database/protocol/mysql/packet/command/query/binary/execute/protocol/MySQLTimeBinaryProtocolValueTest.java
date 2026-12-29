@@ -145,6 +145,12 @@ class MySQLTimeBinaryProtocolValueTest {
                 Arguments.of("twelve_bytes_fractional_second", new int[]{12, 0, 10, 59, 0}, new int[]{0, 230000}, createTimestamp(230_000_000)));
     }
     
+    private static Timestamp createTimestamp(final int nanos) {
+        Timestamp result = Timestamp.valueOf(LocalDateTime.of(0, 1, 1, 10, 59, 0));
+        result.setNanos(nanos);
+        return result;
+    }
+    
     private static Stream<Arguments> writeArguments() {
         return Stream.of(
                 Arguments.of("time_and_nanos_absent", Time.valueOf(LocalTime.of(0, 0)), Collections.singletonList(0), Collections.emptyList()),
@@ -156,11 +162,5 @@ class MySQLTimeBinaryProtocolValueTest {
     
     private static Time createTimeAtLocalDateStart() {
         return new Time(LocalDate.of(1970, 1, 1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() + 1);
-    }
-    
-    private static Timestamp createTimestamp(final int nanos) {
-        Timestamp result = Timestamp.valueOf(LocalDateTime.of(0, 1, 1, 10, 59, 0));
-        result.setNanos(nanos);
-        return result;
     }
 }

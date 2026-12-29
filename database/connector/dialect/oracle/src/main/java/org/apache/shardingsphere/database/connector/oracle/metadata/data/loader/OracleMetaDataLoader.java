@@ -224,6 +224,14 @@ public final class OracleMetaDataLoader implements DialectMetaDataLoader {
         return new ColumnMetaData(columnName, dataType, primaryKey, generated, caseSensitive, isVisible, false, nullable);
     }
     
+    private String getOriginalDataType(final String dataType) {
+        int index = dataType.indexOf('(');
+        if (index > 0) {
+            return dataType.substring(0, index);
+        }
+        return dataType;
+    }
+    
     private boolean isCaseSensitive(final int dataType, final String collation, final boolean collationSupported) {
         return collationSupported ? null != collation && isCaseSensitive(collation) : dataTypeOption.isStringDataType(dataType);
     }
@@ -233,14 +241,6 @@ public final class OracleMetaDataLoader implements DialectMetaDataLoader {
             return false;
         }
         return Arrays.stream(collation.split("_")).noneMatch(each -> "CI".equals(each) || "AI".equals(each) || "S1".equals(each) || "S2".equals(each));
-    }
-    
-    private String getOriginalDataType(final String dataType) {
-        int index = dataType.indexOf('(');
-        if (index > 0) {
-            return dataType.substring(0, index);
-        }
-        return dataType;
     }
     
     private boolean versionContainsIdentityColumn(final DatabaseMetaData databaseMetaData) throws SQLException {

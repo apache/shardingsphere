@@ -44,7 +44,6 @@ public final class MySQLPipelineDatabaseVariableChecker implements DialectPipeli
     static {
         REQUIRED_VARIABLES.put("LOG_BIN", "ON");
         REQUIRED_VARIABLES.put("BINLOG_FORMAT", "ROW");
-        // It does not exist in all versions of MySQL
         REQUIRED_VARIABLES.put("BINLOG_ROW_IMAGE", "FULL");
         SHOW_VARIABLES_SQL = String.format("SHOW VARIABLES WHERE Variable_name IN (%s)", REQUIRED_VARIABLES.keySet().stream().map(each -> "?").collect(Collectors.joining(",")));
     }

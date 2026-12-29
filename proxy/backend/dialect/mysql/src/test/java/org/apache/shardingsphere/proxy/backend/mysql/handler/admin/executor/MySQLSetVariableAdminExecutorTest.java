@@ -91,6 +91,20 @@ class MySQLSetVariableAdminExecutorTest {
         assertThat(connectionSession.getAttributeMap().attr(CommonConstants.CHARSET_ATTRIBUTE_KEY).get(), is(StandardCharsets.UTF_8));
     }
     
+    private SetStatement prepareSetStatement() {
+        VariableSegment maxConnectionVariableSegment = new VariableSegment(0, 0, "max_connections", "global");
+        VariableAssignSegment setGlobalMaxConnectionAssignSegment = new VariableAssignSegment(0, 0, maxConnectionVariableSegment, "151");
+        VariableSegment characterSetClientSegment = new VariableSegment(0, 0, "character_set_client");
+        VariableAssignSegment setCharacterSetClientVariableSegment = new VariableAssignSegment(0, 0, characterSetClientSegment, "'utf8mb4'");
+        return new SetStatement(databaseType, Arrays.asList(setGlobalMaxConnectionAssignSegment, setCharacterSetClientVariableSegment));
+    }
+    
+    private ConnectionContext mockConnectionContext() {
+        ConnectionContext result = mock(ConnectionContext.class);
+        when(result.getCurrentDatabaseName()).thenReturn(Optional.of("foo_db"));
+        return result;
+    }
+    
     @Test
     void assertExecuteWithCharacterSetResults() throws SQLException {
         SetStatement setStatement = new SetStatement(databaseType, Collections.singletonList(new VariableAssignSegment(0, 0, new VariableSegment(0, 0, "character_set_results"), "'latin1'")));
@@ -278,12 +292,6 @@ class MySQLSetVariableAdminExecutorTest {
         assertThat(recorder.toSetSQLs(databaseType.getType()), is(Collections.singletonList("SET @test_var=1")));
     }
     
-    private ConnectionContext mockConnectionContext() {
-        ConnectionContext result = mock(ConnectionContext.class);
-        when(result.getCurrentDatabaseName()).thenReturn(Optional.of("foo_db"));
-        return result;
-    }
-    
     private ConnectionSession mockConnectionSession() {
         ConnectionSession result = mock(ConnectionSession.class);
         when(result.getAttributeMap()).thenReturn(new DefaultAttributeMap());
@@ -308,14 +316,6 @@ class MySQLSetVariableAdminExecutorTest {
                 Arguments.of("quoted NULL result", "character_set_results", "'NULL'"),
                 Arguments.of("quoted DEFAULT client", "character_set_client", "'DEFAULT'"),
                 Arguments.of("quoted DEFAULT connection", "character_set_connection", "'DEFAULT'"));
-    }
-    
-    private SetStatement prepareSetStatement() {
-        VariableSegment maxConnectionVariableSegment = new VariableSegment(0, 0, "max_connections", "global");
-        VariableAssignSegment setGlobalMaxConnectionAssignSegment = new VariableAssignSegment(0, 0, maxConnectionVariableSegment, "151");
-        VariableSegment characterSetClientSegment = new VariableSegment(0, 0, "character_set_client");
-        VariableAssignSegment setCharacterSetClientVariableSegment = new VariableAssignSegment(0, 0, characterSetClientSegment, "'utf8mb4'");
-        return new SetStatement(databaseType, Arrays.asList(setGlobalMaxConnectionAssignSegment, setCharacterSetClientVariableSegment));
     }
     
     private ShardingSphereMetaData mockMetaData() {

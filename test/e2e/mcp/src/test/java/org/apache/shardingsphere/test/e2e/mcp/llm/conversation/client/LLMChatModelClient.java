@@ -101,24 +101,24 @@ public final class LLMChatModelClient {
     
     private Map<String, Object> createCompletionRequestPayload(final List<LLMChatMessage> messages, final List<Map<String, Object>> tools,
                                                                final String toolChoice, final Map<String, Object> responseFormat, final int maxTokens) {
-        Map<String, Object> requestPayload = new LinkedHashMap<>(16, 1F);
-        requestPayload.put("model", config.getModelName());
-        requestPayload.put("messages", createMessages(messages));
-        requestPayload.put("stream", false);
-        requestPayload.put("temperature", 0);
-        requestPayload.put("seed", 1);
-        requestPayload.put("reasoning_effort", "none");
-        requestPayload.put("max_tokens", maxTokens);
+        Map<String, Object> result = new LinkedHashMap<>(16, 1F);
+        result.put("model", config.getModelName());
+        result.put("messages", createMessages(messages));
+        result.put("stream", false);
+        result.put("temperature", 0);
+        result.put("seed", 1);
+        result.put("reasoning_effort", "none");
+        result.put("max_tokens", maxTokens);
         if (!tools.isEmpty()) {
-            requestPayload.put("tools", tools);
+            result.put("tools", tools);
         }
         if (!toolChoice.isEmpty()) {
-            requestPayload.put("tool_choice", toolChoice);
+            result.put("tool_choice", toolChoice);
         }
         if (!responseFormat.isEmpty()) {
-            requestPayload.put("response_format", responseFormat);
+            result.put("response_format", responseFormat);
         }
-        return requestPayload;
+        return result;
     }
     
     private List<Map<String, Object>> createMessages(final List<LLMChatMessage> messages) {

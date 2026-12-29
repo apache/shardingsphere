@@ -240,8 +240,8 @@ class HttpProxyEncryptWorkflowE2EIT extends AbstractHttpProxyWorkflowE2EIT {
         assertValidationPassed(interactionClient.call(VALIDATE_TOOL_NAME, Map.of("plan_id", planId)));
     }
     
-    private Map<String, Object> createEncryptPlanArguments(final Map<String, Object> arguments, final boolean requiresEqualityFilter) {
-        Map<String, Object> result = new LinkedHashMap<>(arguments);
+    private Map<String, Object> createEncryptPlanArguments(final Map<String, Object> args, final boolean requiresEqualityFilter) {
+        Map<String, Object> result = new LinkedHashMap<>(args);
         result.put("operation_type", "create");
         result.put("requires_decrypt", true);
         result.put("requires_equality_filter", requiresEqualityFilter);

@@ -126,37 +126,6 @@ public final class EncryptGeneratorFixtureBuilder {
                 .insertColumns(insertColumnsSegment).values(Collections.singletonList(new InsertValuesSegment(0, 0, createValueExpressions()))).build();
     }
     
-    private static InsertStatement createInsertSelectStatement(final boolean containsInsertColumns) {
-        InsertColumnsSegment insertColumnsSegment;
-        ColumnSegment userIdColumn = new ColumnSegment(0, 0, new IdentifierValue("user_id"));
-        userIdColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_db")), new IdentifierValue("t_user"),
-                new IdentifierValue("user_id"), TableSourceType.PHYSICAL_TABLE));
-        ColumnSegment userNameColumn = new ColumnSegment(0, 0, new IdentifierValue("user_name"));
-        userNameColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_db")),
-                new IdentifierValue("t_user"), new IdentifierValue("user_name"), TableSourceType.PHYSICAL_TABLE));
-        List<ColumnSegment> insertColumns = Arrays.asList(userIdColumn, userNameColumn);
-        List<ColumnSegment> derivedInsertColumns = new ArrayList<>();
-        if (containsInsertColumns) {
-            insertColumnsSegment = new InsertColumnsSegment(0, 0, insertColumns);
-        } else {
-            insertColumnsSegment = new InsertColumnsSegment(0, 0, Collections.emptyList());
-            derivedInsertColumns.addAll(insertColumns);
-        }
-        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
-        projections.getProjections().add(new ColumnProjectionSegment(userIdColumn));
-        ColumnSegment statusColumn = new ColumnSegment(0, 0, new IdentifierValue("status"));
-        statusColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_db")), new IdentifierValue("t_user"),
-                new IdentifierValue("status"), TableSourceType.PHYSICAL_TABLE));
-        projections.getProjections().add(new ColumnProjectionSegment(statusColumn));
-        SelectStatement selectStatement = SelectStatement.builder()
-                .databaseType(DATABASE_TYPE)
-                .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user"))))
-                .projections(projections)
-                .build();
-        return InsertStatement.builder().databaseType(DATABASE_TYPE).table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user"))))
-                .insertColumns(insertColumnsSegment).derivedInsertColumns(derivedInsertColumns).insertSelect(new SubquerySegment(0, 0, selectStatement, "")).build();
-    }
-    
     /**
      * Create update statement context.
      *
@@ -228,5 +197,36 @@ public final class EncryptGeneratorFixtureBuilder {
         ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(database), new ResourceMetaData(Collections.emptyMap(), Collections.emptyMap()),
                 new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()), database.getProtocolType());
         return new InsertStatementContext(createInsertSelectStatement(containsInsertColumns), metaData, "foo_db");
+    }
+    
+    private static InsertStatement createInsertSelectStatement(final boolean containsInsertColumns) {
+        InsertColumnsSegment insertColumnsSegment;
+        ColumnSegment userIdColumn = new ColumnSegment(0, 0, new IdentifierValue("user_id"));
+        userIdColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_db")), new IdentifierValue("t_user"),
+                new IdentifierValue("user_id"), TableSourceType.PHYSICAL_TABLE));
+        ColumnSegment userNameColumn = new ColumnSegment(0, 0, new IdentifierValue("user_name"));
+        userNameColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_db")),
+                new IdentifierValue("t_user"), new IdentifierValue("user_name"), TableSourceType.PHYSICAL_TABLE));
+        List<ColumnSegment> insertColumns = Arrays.asList(userIdColumn, userNameColumn);
+        List<ColumnSegment> derivedInsertColumns = new ArrayList<>();
+        if (containsInsertColumns) {
+            insertColumnsSegment = new InsertColumnsSegment(0, 0, insertColumns);
+        } else {
+            insertColumnsSegment = new InsertColumnsSegment(0, 0, Collections.emptyList());
+            derivedInsertColumns.addAll(insertColumns);
+        }
+        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
+        projections.getProjections().add(new ColumnProjectionSegment(userIdColumn));
+        ColumnSegment statusColumn = new ColumnSegment(0, 0, new IdentifierValue("status"));
+        statusColumn.setColumnBoundInfo(new ColumnSegmentBoundInfo(new TableSegmentBoundInfo(new IdentifierValue("foo_db"), new IdentifierValue("foo_db")), new IdentifierValue("t_user"),
+                new IdentifierValue("status"), TableSourceType.PHYSICAL_TABLE));
+        projections.getProjections().add(new ColumnProjectionSegment(statusColumn));
+        SelectStatement selectStatement = SelectStatement.builder()
+                .databaseType(DATABASE_TYPE)
+                .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user"))))
+                .projections(projections)
+                .build();
+        return InsertStatement.builder().databaseType(DATABASE_TYPE).table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user"))))
+                .insertColumns(insertColumnsSegment).derivedInsertColumns(derivedInsertColumns).insertSelect(new SubquerySegment(0, 0, selectStatement, "")).build();
     }
 }

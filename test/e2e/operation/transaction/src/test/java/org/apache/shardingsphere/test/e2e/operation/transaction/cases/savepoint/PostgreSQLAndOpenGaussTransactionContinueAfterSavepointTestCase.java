@@ -98,17 +98,17 @@ public final class PostgreSQLAndOpenGaussTransactionContinueAfterSavepointTestCa
         insertStatement.executeUpdate();
     }
     
+    private void setAccount(final PreparedStatement insertStatement, final int id, final int balance) throws SQLException {
+        insertStatement.setInt(1, id);
+        insertStatement.setInt(2, balance);
+        insertStatement.setInt(3, id);
+    }
+    
     private void prepareAccount() throws SQLException {
         try (Connection connection = getDataSource().getConnection()) {
             executeWithLog(connection, "DELETE FROM account");
             executeWithLog(connection, "INSERT INTO account (id, balance, transaction_id) VALUES (1, 1, 1)");
         }
-    }
-    
-    private void setAccount(final PreparedStatement insertStatement, final int id, final int balance) throws SQLException {
-        insertStatement.setInt(1, id);
-        insertStatement.setInt(2, balance);
-        insertStatement.setInt(3, id);
     }
     
     private void assertCommittedBalances() throws SQLException {

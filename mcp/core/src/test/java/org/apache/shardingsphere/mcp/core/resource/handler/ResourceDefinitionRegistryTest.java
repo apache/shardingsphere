@@ -80,6 +80,12 @@ class ResourceDefinitionRegistryTest {
         }
     }
     
+    private static MCPHandlerProvider createHandlerProvider(final Collection<MCPResourceHandler<?>> resourceHandlers) {
+        MCPHandlerProvider result = mock(MCPHandlerProvider.class);
+        when(result.getResourceHandlers()).thenReturn(resourceHandlers);
+        return result;
+    }
+    
     @Test
     void assertGetSupportedResourceDescriptors() {
         Collection<String> actual = ResourceDefinitionRegistry.getSupportedResourceDescriptors().stream().map(MCPResourceDescriptor::getUriTemplate).toList();
@@ -150,12 +156,6 @@ class ResourceDefinitionRegistryTest {
         MCPResourceHandler<MCPFeatureRuntimeRequestContext> result = mock(MCPResourceHandler.class);
         when(result.getContextType()).thenReturn(MCPFeatureRuntimeRequestContext.class);
         when(result.getResourceUriTemplate()).thenReturn("shardingsphere://unsupported");
-        return result;
-    }
-    
-    private static MCPHandlerProvider createHandlerProvider(final Collection<MCPResourceHandler<?>> resourceHandlers) {
-        MCPHandlerProvider result = mock(MCPHandlerProvider.class);
-        when(result.getResourceHandlers()).thenReturn(resourceHandlers);
         return result;
     }
     

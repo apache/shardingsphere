@@ -127,6 +127,14 @@ class MCPCompletionServiceTest {
         assertThat(((Map<?, ?>) ((List<?>) actual.getMeta().get(MCPShardingSphereMetadataKeys.VALUE_DETAILS)).getFirst()).get("rankingReason"), is("recent-plan-first-for-plan_id"));
     }
     
+    private WorkflowContextSnapshot createSnapshot(final String planId, final String status, final Instant updateTime) {
+        WorkflowContextSnapshot result = new WorkflowContextSnapshot();
+        result.setPlanId(planId);
+        result.setStatus(status);
+        result.setUpdateTime(updateTime);
+        return result;
+    }
+    
     @Test
     void assertCompleteCapsMaxValues() {
         MCPCompletionResult actual = complete(mock(WorkflowSessionContext.class), createDescriptor("foo_prompt", "value", 101), "value", "value-", new LinkedHashMap<>(),
@@ -200,13 +208,13 @@ class MCPCompletionServiceTest {
     }
     
     private MCPCompletionResult complete(final WorkflowSessionContext workflowSessionContext, final MCPCompletionTargetDescriptor descriptor, final String argumentName, final String prefix,
-                                         final Map<String, String> contextArguments) {
-        return complete(workflowSessionContext, descriptor, argumentName, prefix, contextArguments, List.of(new MetadataCompletionHandler(), new WorkflowPlanIdCompletionHandler()));
+                                         final Map<String, String> contextArgs) {
+        return complete(workflowSessionContext, descriptor, argumentName, prefix, contextArgs, List.of(new MetadataCompletionHandler(), new WorkflowPlanIdCompletionHandler()));
     }
     
     private MCPCompletionResult complete(final WorkflowSessionContext workflowSessionContext, final MCPCompletionTargetDescriptor descriptor, final String argumentName, final String prefix,
-                                         final Map<String, String> contextArguments, final Collection<MCPCompletionHandler<?>> completionHandlers) {
-        return createCompletionService(createRuntimeContext(workflowSessionContext), completionHandlers).complete("session-1", descriptor, argumentName, prefix, contextArguments);
+                                         final Map<String, String> contextArgs, final Collection<MCPCompletionHandler<?>> completionHandlers) {
+        return createCompletionService(createRuntimeContext(workflowSessionContext), completionHandlers).complete("session-1", descriptor, argumentName, prefix, contextArgs);
     }
     
     private MCPCompletionService createCompletionService(final MCPRuntimeContext runtimeContext, final Collection<MCPCompletionHandler<?>> completionHandlers) {
@@ -235,14 +243,6 @@ class MCPCompletionServiceTest {
         when(result.getDatabaseCapabilityProvider()).thenReturn(databaseCapabilityProvider);
         when(result.getWorkflowSessionContext("session-1")).thenReturn(workflowSessionContext);
         when(result.getSessionManager()).thenReturn(sessionManager);
-        return result;
-    }
-    
-    private WorkflowContextSnapshot createSnapshot(final String planId, final String status, final Instant updateTime) {
-        WorkflowContextSnapshot result = new WorkflowContextSnapshot();
-        result.setPlanId(planId);
-        result.setStatus(status);
-        result.setUpdateTime(updateTime);
         return result;
     }
     

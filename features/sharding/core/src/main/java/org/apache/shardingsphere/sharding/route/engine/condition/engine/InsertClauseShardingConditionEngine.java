@@ -93,27 +93,6 @@ public final class InsertClauseShardingConditionEngine {
         return result;
     }
     
-    private void appendMissingShardingConditions(final InsertStatementContext sqlStatementContext, final Collection<String> columnNames, final List<ShardingCondition> shardingConditions) {
-        Optional<String> schemaName = sqlStatementContext.getTablesContext().getSchemaName();
-        ShardingSphereSchema schema = schemaName.isPresent() ? database.getSchema(schemaName.get()) : database.findDefaultSchema().orElse(null);
-        ShardingSpherePreconditions.checkNotNull(schema, () -> new SchemaNotFoundException(schemaName.orElseGet(database::getDefaultSchemaName)));
-        IdentifierValue tableIdentifier = sqlStatementContext.getSqlStatement().getTable().map(optional -> optional.getTableName().getIdentifier())
-                .orElseGet(() -> new IdentifierValue(sqlStatementContext.getTablesContext().getTableNames().iterator().next()));
-        String tableName = tableIdentifier.getValue();
-        ShardingSpherePreconditions.checkState(schema.containsTable(tableIdentifier), () -> new NoSuchTableException(tableName));
-        for (String each : schema.getTable(tableIdentifier).findColumnNamesIfNotExistedFrom(columnNames)) {
-            if (!rule.isGenerateKeyColumn(each, tableName) && rule.findShardingColumn(each, tableName).isPresent()) {
-                appendMissingShardingConditions(tableName, each, shardingConditions);
-            }
-        }
-    }
-    
-    private void appendMissingShardingConditions(final String tableName, final String columnName, final List<ShardingCondition> shardingConditions) {
-        for (ShardingCondition each : shardingConditions) {
-            each.getValues().add(new ListShardingConditionValue<>(columnName, tableName, Collections.singletonList(null)));
-        }
-    }
-    
     private Collection<String> getColumnNames(final InsertStatementContext insertStatementContext) {
         Optional<GeneratedKeyContext> generatedKey = insertStatementContext.getGeneratedKeyContext();
         List<String> columnNames = insertStatementContext.getColumnNames();
@@ -169,6 +148,27 @@ public final class InsertClauseShardingConditionEngine {
         return result instanceof ParameterMarkerExpressionSegment && params.get(((ParameterMarkerExpressionSegment) result).getParameterMarkerIndex()) instanceof Integer ? result : expressionSegment;
     }
     
+    private void appendMissingShardingConditions(final InsertStatementContext sqlStatementContext, final Collection<String> columnNames, final List<ShardingCondition> shardingConditions) {
+        Optional<String> schemaName = sqlStatementContext.getTablesContext().getSchemaName();
+        ShardingSphereSchema schema = schemaName.isPresent() ? database.getSchema(schemaName.get()) : database.findDefaultSchema().orElse(null);
+        ShardingSpherePreconditions.checkNotNull(schema, () -> new SchemaNotFoundException(schemaName.orElseGet(database::getDefaultSchemaName)));
+        IdentifierValue tableIdentifier = sqlStatementContext.getSqlStatement().getTable().map(optional -> optional.getTableName().getIdentifier())
+                .orElseGet(() -> new IdentifierValue(sqlStatementContext.getTablesContext().getTableNames().iterator().next()));
+        String tableName = tableIdentifier.getValue();
+        ShardingSpherePreconditions.checkState(schema.containsTable(tableIdentifier), () -> new NoSuchTableException(tableName));
+        for (String each : schema.getTable(tableIdentifier).findColumnNamesIfNotExistedFrom(columnNames)) {
+            if (!rule.isGenerateKeyColumn(each, tableName) && rule.findShardingColumn(each, tableName).isPresent()) {
+                appendMissingShardingConditions(tableName, each, shardingConditions);
+            }
+        }
+    }
+    
+    private void appendMissingShardingConditions(final String tableName, final String columnName, final List<ShardingCondition> shardingConditions) {
+        for (ShardingCondition each : shardingConditions) {
+            each.getValues().add(new ListShardingConditionValue<>(columnName, tableName, Collections.singletonList(null)));
+        }
+    }
+    
     private Object getShardingValue(final SimpleExpressionSegment expressionSegment, final List<Object> params) {
         return expressionSegment instanceof ParameterMarkerExpressionSegment
                 ? params.get(((ParameterMarkerExpressionSegment) expressionSegment).getParameterMarkerIndex())
@@ -179,7 +179,7 @@ public final class InsertClauseShardingConditionEngine {
         try {
             Integer value = Integer.valueOf(expressionSegment.getText());
             condition.getValues().add(new ListShardingConditionValue<>(shardingColumn, tableName, Collections.singletonList(value)));
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             condition.getValues().add(new ListShardingConditionValue<>(shardingColumn, tableName, Collections.singletonList(expressionSegment.getText())));
         }
     }

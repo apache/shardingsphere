@@ -187,5 +187,5 @@ The following code of conduct is based on full compliance with the [Apache Softw
   For example, the top-level `name` in `nightly-e2e-operation.yml` is `Nightly - E2E Operation`.
 - The `name` attribute under Step should describe the function of the step, with the first letter of each word capitalized and prepositions in lowercase. For example: `Build Project with Maven`.
 - The `job` attribute naming in Workflow must be unique within the Workflow.
-- When using `matrix`, you must add job parallelism limit of 20. For example: `max-parallel: 20`.
-- Must set timeout for jobs, maximum not exceeding 1 hour. For example: `timeout-minutes: 10`.
+- Every job that uses a matrix must set `max-parallel: 15` under `strategy`.
+- Every job that specifies `runs-on` must set `timeout-minutes` to at most 180 (3 hours).

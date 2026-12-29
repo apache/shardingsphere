@@ -538,7 +538,7 @@ public final class ShardingRule implements DatabaseRule {
      * @return sharding column
      */
     public Optional<String> findShardingColumn(final String columnName, final String tableName) {
-        return Optional.ofNullable(shardingTables.get(tableName)).flatMap(optional -> findShardingColumn(optional, columnName));
+        return Optional.ofNullable(shardingTables.get(tableName)).flatMap(shardingTable -> findShardingColumn(shardingTable, columnName));
     }
     
     private Optional<String> findShardingColumn(final ShardingTable shardingTable, final String columnName) {

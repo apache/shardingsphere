@@ -35,7 +35,7 @@ public abstract class MaskAlgorithmInitArgumentsProvider implements ArgumentsPro
     private final String type;
     
     @Override
-    public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+    public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
         return getCaseAsserts().stream().map(each -> Arguments.of(type, each.getName(), each.getProps()));
     }
     

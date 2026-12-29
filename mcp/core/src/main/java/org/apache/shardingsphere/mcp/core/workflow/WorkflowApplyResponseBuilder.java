@@ -73,6 +73,16 @@ public final class WorkflowApplyResponseBuilder {
         return result;
     }
     
+    private String resolveResponseMode(final String status, final String executionMode) {
+        if (WorkflowLifecycle.EXECUTION_MODE_PREVIEW.equals(executionMode)) {
+            return MCPResponseMode.PREVIEW;
+        }
+        if (WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY.equals(executionMode)) {
+            return MCPResponseMode.MANUAL_ONLY;
+        }
+        return WorkflowLifecycle.STATUS_COMPLETED.equals(status) ? MCPResponseMode.EXECUTED : MCPResponseMode.TERMINAL;
+    }
+    
     /**
      * Build failed workflow apply response payload.
      *
@@ -106,14 +116,17 @@ public final class WorkflowApplyResponseBuilder {
         return result;
     }
     
-    private String resolveResponseMode(final String status, final String executionMode) {
-        if (WorkflowLifecycle.EXECUTION_MODE_PREVIEW.equals(executionMode)) {
-            return MCPResponseMode.PREVIEW;
-        }
-        if (WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY.equals(executionMode)) {
-            return MCPResponseMode.MANUAL_ONLY;
-        }
-        return WorkflowLifecycle.STATUS_COMPLETED.equals(status) ? MCPResponseMode.EXECUTED : MCPResponseMode.TERMINAL;
+    private List<Map<String, Object>> createPreviewArtifacts(final Collection<WorkflowArtifactBundle.ExecutableWorkflowArtifact> executableArtifacts) {
+        return executableArtifacts.stream().map(this::createPreviewArtifact).toList();
+    }
+    
+    private Map<String, Object> createPreviewArtifact(final WorkflowArtifactBundle.ExecutableWorkflowArtifact artifact) {
+        Map<String, Object> result = new LinkedHashMap<>(5, 1F);
+        result.put("approval_step", WorkflowArtifactPayloadUtils.STEP_RULE_DISTSQL);
+        result.put("artifact_type", WorkflowArtifactPayloadUtils.ARTIFACT_TYPE_RULE_DISTSQL);
+        result.put("sql", artifact.displaySql());
+        result.put("side_effect_scope", "rule-metadata");
+        return result;
     }
     
     private String createSummary(final String planId, final String status, final String executionMode, final Collection<Map<String, Object>> issues,
@@ -132,19 +145,6 @@ public final class WorkflowApplyResponseBuilder {
             return String.format("Workflow apply failed for plan `%s` with %d issue(s).", planId, issues.size());
         }
         return String.format("Workflow apply returned status `%s` for plan `%s`.", status, planId);
-    }
-    
-    private List<Map<String, Object>> createPreviewArtifacts(final Collection<WorkflowArtifactBundle.ExecutableWorkflowArtifact> executableArtifacts) {
-        return executableArtifacts.stream().map(this::createPreviewArtifact).toList();
-    }
-    
-    private Map<String, Object> createPreviewArtifact(final WorkflowArtifactBundle.ExecutableWorkflowArtifact artifact) {
-        Map<String, Object> result = new LinkedHashMap<>(5, 1F);
-        result.put("approval_step", WorkflowArtifactPayloadUtils.STEP_RULE_DISTSQL);
-        result.put("artifact_type", WorkflowArtifactPayloadUtils.ARTIFACT_TYPE_RULE_DISTSQL);
-        result.put("sql", artifact.displaySql());
-        result.put("side_effect_scope", "rule-metadata");
-        return result;
     }
     
     private Map<String, Object> createPreviewReviewFocus(final String applyExecutionMode, final List<Map<String, Object>> previewArtifacts) {

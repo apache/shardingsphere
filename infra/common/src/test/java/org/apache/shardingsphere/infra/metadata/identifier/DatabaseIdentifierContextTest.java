@@ -44,6 +44,10 @@ class DatabaseIdentifierContextTest {
         assertTrue(context.isHeterogeneousTableLookupEnabled());
     }
     
+    private IdentifierCasePolicy createLowerRule() {
+        return new IdentifierCasePolicy(LookupMode.EXACT, LookupMode.NORMALIZED, each -> each, each -> each.toLowerCase(Locale.ENGLISH), each -> each.toLowerCase(Locale.ENGLISH), each -> true);
+    }
+    
     @Test
     void assertMatchesMetaData() {
         assertTrue(createContextWithDistinctPolicies().matchesMetaData(IdentifierScope.TABLE, "foo", new IdentifierValue("FOO")));
@@ -67,10 +71,6 @@ class DatabaseIdentifierContextTest {
     private DatabaseIdentifierContext createContextWithDistinctPolicies() {
         return new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newUpperCasePolicySet(), IdentifierCasePolicyFactory.newLowerCasePolicySet(),
                 IdentifierCasePolicyFactory.newInsensitivePolicySet(), false);
-    }
-    
-    private IdentifierCasePolicy createLowerRule() {
-        return new IdentifierCasePolicy(LookupMode.EXACT, LookupMode.NORMALIZED, each -> each, each -> each.toLowerCase(Locale.ENGLISH), each -> each.toLowerCase(Locale.ENGLISH), each -> true);
     }
     
     private IdentifierCasePolicy createUpperRule() {

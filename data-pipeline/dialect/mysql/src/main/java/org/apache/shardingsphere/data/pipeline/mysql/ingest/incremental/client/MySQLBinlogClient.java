@@ -206,6 +206,21 @@ public final class MySQLBinlogClient {
         waitExpectedResponse(MySQLOKPacket.class);
     }
     
+    private void dumpBinlog(final String binlogFileName, final long binlogPosition, final int checksumLength) {
+        responseCallback = null;
+        channel.pipeline().remove(MySQLCommandPacketDecoder.class);
+        channel.pipeline().remove(MySQLCommandResponseHandler.class);
+        String tableKey = String.join(":", connectInfo.getHost(), String.valueOf(connectInfo.getPort()));
+        channel.pipeline().addLast(new MySQLBinlogEventPacketDecoder(checksumLength, GlobalTableMapEventMapping.getTableMapEventMap(tableKey), decodeWithTX));
+        channel.pipeline().addLast(new MySQLBinlogEventHandler(new PlaceholderBinlogEvent(binlogFileName, binlogPosition, 0L)));
+        resetSequenceID();
+        channel.writeAndFlush(new MySQLComBinlogDumpCommandPacket((int) binlogPosition, connectInfo.getServerId(), binlogFileName));
+    }
+    
+    private void resetSequenceID() {
+        channel.attr(MySQLConstants.SEQUENCE_ID_ATTRIBUTE_KEY).get().set(0);
+    }
+    
     private int queryChecksumLength() {
         if (!serverVersion.greaterThanOrEqualTo(5, 6, 0)) {
             return 0;
@@ -220,21 +235,6 @@ public final class MySQLBinlogClient {
             default:
                 throw new UnsupportedSQLOperationException(checksumType);
         }
-    }
-    
-    private void dumpBinlog(final String binlogFileName, final long binlogPosition, final int checksumLength) {
-        responseCallback = null;
-        channel.pipeline().remove(MySQLCommandPacketDecoder.class);
-        channel.pipeline().remove(MySQLCommandResponseHandler.class);
-        String tableKey = String.join(":", connectInfo.getHost(), String.valueOf(connectInfo.getPort()));
-        channel.pipeline().addLast(new MySQLBinlogEventPacketDecoder(checksumLength, GlobalTableMapEventMapping.getTableMapEventMap(tableKey), decodeWithTX));
-        channel.pipeline().addLast(new MySQLBinlogEventHandler(new PlaceholderBinlogEvent(binlogFileName, binlogPosition, 0L)));
-        resetSequenceID();
-        channel.writeAndFlush(new MySQLComBinlogDumpCommandPacket((int) binlogPosition, connectInfo.getServerId(), binlogFileName));
-    }
-    
-    private void resetSequenceID() {
-        channel.attr(MySQLConstants.SEQUENCE_ID_ATTRIBUTE_KEY).get().set(0);
     }
     
     /**

@@ -65,6 +65,10 @@ class AgentYamlEngineTest {
         }
     }
     
+    private String getResourceURL() throws UnsupportedEncodingException {
+        return URLDecoder.decode(Objects.requireNonNull(Thread.currentThread().getContextClassLoader().getResource("")).getFile(), "UTF8");
+    }
+    
     @Test
     void assertUnmarshalYamlAdvisorsConfiguration() {
         InputStream inputStream = getClass().getResourceAsStream("/META-INF/conf/advisors.yaml");
@@ -133,10 +137,6 @@ class AgentYamlEngineTest {
         ConstructorException actual = assertThrows(ConstructorException.class, () -> AgentYamlEngine.unmarshalYamlAgentConfiguration(
                 new ByteArrayInputStream("plugins:\n  logging:\n    null:\n      port: 8080\n".getBytes(StandardCharsets.UTF_8))));
         assertThat(actual.getMessage(), containsString("YAML map key cannot be null."));
-    }
-    
-    private String getResourceURL() throws UnsupportedEncodingException {
-        return URLDecoder.decode(Objects.requireNonNull(Thread.currentThread().getContextClassLoader().getResource("")).getFile(), "UTF8");
     }
     
     private void assertLogFixturePluginConfiguration(final PluginConfiguration actual) {

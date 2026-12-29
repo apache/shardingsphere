@@ -29,13 +29,6 @@ import java.time.temporal.TemporalUnit;
  */
 public final class MonthTemporalHandler implements TemporalHandler<Month> {
     
-    /*
-     * After the sharding key is formatted as a {@link String}, if the length of the {@link String} is less than `datetime-pattern`, it usually means there is a problem with the sharding key.
-     *
-     * @param endpoint A class carrying time information with an unknown class name.
-     *
-     * @return {@link java.time.Month}
-     */
     @Override
     public Month parse(final CharSequence text, final DateTimeFormatter formatter) {
         return Month.of(Integer.parseInt(text.toString()));

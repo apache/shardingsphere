@@ -142,7 +142,7 @@ public final class EncryptRule implements DatabaseRule, PartialRuleUpdateSupport
      */
     @HighFrequencyInvocation
     public Optional<EncryptAlgorithm> findEncryptor(final String tableName, final String columnName, final EncryptColumnItemType columnItemType) {
-        return findEncryptTable(tableName).flatMap(optional -> optional.findEncryptor(columnName, columnItemType));
+        return findEncryptTable(tableName).flatMap(table -> table.findEncryptor(columnName, columnItemType));
     }
     
     @Override

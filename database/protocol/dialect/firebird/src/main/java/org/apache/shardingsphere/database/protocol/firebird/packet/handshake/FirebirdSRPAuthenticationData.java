@@ -128,10 +128,6 @@ public final class FirebirdSRPAuthenticationData {
         return byteArray.length > SRP_KEY_SIZE ? Arrays.copyOfRange(byteArray, byteArray.length - SRP_KEY_SIZE, byteArray.length) : byteArray;
     }
     
-    private BigInteger getScramble(final BigInteger x, final BigInteger y) {
-        return fromBigByteArray(sha1(pad(x), pad(y)));
-    }
-    
     private static BigInteger generateSecret() {
         return new BigInteger(SRP_KEY_SIZE, RANDOM);
     }
@@ -160,14 +156,6 @@ public final class FirebirdSRPAuthenticationData {
         return fromBigByteArray(sha1(salt, hash1));
     }
     
-    private byte[] computeServerSessionKey() {
-        BigInteger u = getScramble(clientPublicKey, publicKey);
-        BigInteger vu = verifier.modPow(u, N);
-        BigInteger avu = clientPublicKey.multiply(vu).mod(N);
-        BigInteger sessionSecret = avu.modPow(privateKey, N);
-        return sha1(toBigByteArray(sessionSecret));
-    }
-    
     /**
      * Generate server proof for SRP (Secure Remote Password) authentication.
      *
@@ -184,6 +172,23 @@ public final class FirebirdSRPAuthenticationData {
         return clientProof;
     }
     
+    private byte[] computeServerSessionKey() {
+        BigInteger u = getScramble(clientPublicKey, publicKey);
+        BigInteger vu = verifier.modPow(u, N);
+        BigInteger avu = clientPublicKey.multiply(vu).mod(N);
+        BigInteger sessionSecret = avu.modPow(privateKey, N);
+        return sha1(toBigByteArray(sessionSecret));
+    }
+    
+    private BigInteger getScramble(final BigInteger x, final BigInteger y) {
+        return fromBigByteArray(sha1(pad(x), pad(y)));
+    }
+    
+    /**
+     * Get the public key in hexadecimal.
+     *
+     * @return public key in hexadecimal
+     */
     public String getPublicKeyHex() {
         return ByteArrayHelper.toHexString(pad(publicKey));
     }
@@ -195,7 +200,7 @@ public final class FirebirdSRPAuthenticationData {
                 md.update(each);
             }
             return md.digest();
-        } catch (final NoSuchAlgorithmException ex) {
+        } catch (final NoSuchAlgorithmException ignored) {
             throw new DatabaseProtocolException("Unrecognised hash algorithm `%s`.", clientProofHashAlgorithm);
         }
     }

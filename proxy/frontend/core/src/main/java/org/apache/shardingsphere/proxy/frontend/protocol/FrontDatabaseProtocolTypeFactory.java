@@ -64,13 +64,13 @@ public final class FrontDatabaseProtocolTypeFactory {
         return database.isPresent() ? getProtocolType(database.get()) : defaultDatabaseType;
     }
     
-    private static DatabaseType getProtocolType(final ShardingSphereDatabase database) {
-        return database.getResourceMetaData().getStorageUnits().values().iterator().next().getStorageType();
-    }
-    
     private static Optional<DatabaseType> findConfiguredDatabaseType() {
         DatabaseType configuredDatabaseType = ProxyContext.getInstance()
                 .getContextManager().getMetaDataContexts().getMetaData().getProps().getValue(ConfigurationPropertyKey.PROXY_FRONTEND_DATABASE_PROTOCOL_TYPE);
         return Optional.ofNullable(configuredDatabaseType);
+    }
+    
+    private static DatabaseType getProtocolType(final ShardingSphereDatabase database) {
+        return database.getResourceMetaData().getStorageUnits().values().iterator().next().getStorageType();
     }
 }

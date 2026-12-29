@@ -55,6 +55,13 @@ class OpenGaussSQLFederationFunctionRegisterTest {
         assertFunction(schemaPlus.getFunctions("pg_get_userbyid"), PostgreSQLSystemFunction.class, "pgGetUserById");
     }
     
+    private void assertFunction(final Collection<Function> functions, final Class<?> expectedClass, final String expectedMethod) {
+        assertThat(functions.size(), is(1));
+        ScalarFunctionImpl actualFunction = (ScalarFunctionImpl) functions.iterator().next();
+        assertTrue(expectedClass.isAssignableFrom(actualFunction.method.getDeclaringClass()));
+        assertThat(actualFunction.method.getName(), is(expectedMethod));
+    }
+    
     @Test
     void assertDelegateOnlyWhenNotPgCatalog() {
         SchemaPlus schemaPlus = Frameworks.createRootSchema(true);
@@ -71,12 +78,5 @@ class OpenGaussSQLFederationFunctionRegisterTest {
     @Test
     void assertGetUnsupportedFunctionNames() {
         assertThat(register.getUnsupportedFunctionNames(), contains("NLSSORT"));
-    }
-    
-    private void assertFunction(final Collection<Function> functions, final Class<?> expectedClass, final String expectedMethod) {
-        assertThat(functions.size(), is(1));
-        ScalarFunctionImpl actualFunction = (ScalarFunctionImpl) functions.iterator().next();
-        assertTrue(expectedClass.isAssignableFrom(actualFunction.method.getDeclaringClass()));
-        assertThat(actualFunction.method.getName(), is(expectedMethod));
     }
 }

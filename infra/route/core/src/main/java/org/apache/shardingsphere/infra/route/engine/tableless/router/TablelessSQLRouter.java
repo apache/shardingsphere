@@ -57,15 +57,15 @@ public final class TablelessSQLRouter {
         return routeContext;
     }
     
-    private RouteContext createSingleRouteContext(final String aggregatedDataSource) {
-        RouteContext result = new RouteContext();
-        result.getRouteUnits().add(new RouteUnit(new RouteMapper(aggregatedDataSource, aggregatedDataSource), Collections.emptyList()));
-        return result;
-    }
-    
     private Collection<String> getAggregatedDataSources(final ShardingSphereDatabase database) {
         Collection<AggregatedDataSourceRuleAttribute> attributes = database.getRuleMetaData().getAttributes(AggregatedDataSourceRuleAttribute.class);
         ShardingSpherePreconditions.checkNotEmpty(attributes, () -> new UnsupportedOperationException("Can not find aggregated data source"));
         return attributes.iterator().next().getAggregatedDataSources().keySet();
+    }
+    
+    private RouteContext createSingleRouteContext(final String aggregatedDataSource) {
+        RouteContext result = new RouteContext();
+        result.getRouteUnits().add(new RouteUnit(new RouteMapper(aggregatedDataSource, aggregatedDataSource), Collections.emptyList()));
+        return result;
     }
 }

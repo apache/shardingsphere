@@ -66,19 +66,19 @@ public final class RuntimeDatabaseConfiguration {
         }
     }
     
-    private RuntimeDatabaseConnectionException createConnectionFailedException(final String databaseName, final SQLException cause) {
-        try {
-            return RuntimeDatabaseConnectionException.connectionFailed(databaseName, DatabaseTypeFactory.get(Objects.toString(jdbcUrl, "")).getType(), cause);
-        } catch (final UnsupportedStorageTypeException ignored) {
-            return RuntimeDatabaseConnectionException.connectionFailed(databaseName, cause);
-        }
-    }
-    
     private void loadDriver(final String databaseName) {
         try {
             Class.forName(Objects.toString(driverClassName, ""));
         } catch (final ClassNotFoundException ex) {
             throw RuntimeDatabaseConnectionException.missingJdbcDriver(databaseName, ex);
+        }
+    }
+    
+    private RuntimeDatabaseConnectionException createConnectionFailedException(final String databaseName, final SQLException cause) {
+        try {
+            return RuntimeDatabaseConnectionException.connectionFailed(databaseName, DatabaseTypeFactory.get(Objects.toString(jdbcUrl, "")).getType(), cause);
+        } catch (final UnsupportedStorageTypeException ignored) {
+            return RuntimeDatabaseConnectionException.connectionFailed(databaseName, cause);
         }
     }
 }

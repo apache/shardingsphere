@@ -71,7 +71,7 @@ public final class DeleteStatementConverter implements SQLStatementConverter<Del
         SqlNodeList targetTableAliases = convertTargetTableAliases(multiTableSegment);
         SqlNode condition = deleteStatement.getWhere().flatMap(WhereConverter::convert).orElse(null);
         SqlDelete sqlDelete = new SqlDelete(SqlParserPos.ZERO, targetTables.get(0), condition, null, targetTableAliases.isEmpty() ? null : (SqlIdentifier) targetTableAliases.get(0));
-        return deleteStatement.getWith().flatMap(optional -> WithConverter.convert(optional, sqlDelete)).orElse(sqlDelete);
+        return deleteStatement.getWith().flatMap(withSegment -> WithConverter.convert(withSegment, sqlDelete)).orElse(sqlDelete);
     }
     
     private SqlNodeList convertTargetTables(final DeleteMultiTableSegment multiTableSegment) {
@@ -108,7 +108,7 @@ public final class DeleteStatementConverter implements SQLStatementConverter<Del
         SqlNode condition = deleteStatement.getWhere().flatMap(WhereConverter::convert).orElse(null);
         SqlIdentifier alias = deleteStatement.getTable().getAliasName().map(optional -> new SqlIdentifier(optional, SqlParserPos.ZERO)).orElse(null);
         SqlDelete sqlDelete = new SqlDelete(SqlParserPos.ZERO, getTargetTableName(deleteTable), condition, null, alias);
-        return deleteStatement.getWith().flatMap(optional -> WithConverter.convert(optional, sqlDelete)).orElse(sqlDelete);
+        return deleteStatement.getWith().flatMap(withSegment -> WithConverter.convert(withSegment, sqlDelete)).orElse(sqlDelete);
     }
     
     private SqlNode getTargetTableName(final SqlNode deleteTable) {

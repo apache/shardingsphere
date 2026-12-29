@@ -71,21 +71,6 @@ public final class FirebirdErrorSegmentResolver {
         return Collections.singletonList(new Segment(code, toArguments(message), null));
     }
     
-    private static List<Segment> buildTemplatedSegments(final int code, final List<String> params, final String message, final List<Object> messageArgs) {
-        List<Segment> result = new ArrayList<>();
-        result.add(new Segment(code, toTypedArguments(params, messageArgs), null));
-        String remainder = stripSeparator(message.substring(render(code, params).length()));
-        if (!remainder.isEmpty()) {
-            result.add(new Segment(ISCConstants.isc_random, Collections.singletonList(remainder), null));
-        }
-        return result;
-    }
-    
-    private static List<Object> toTypedArguments(final List<String> params, final List<Object> messageArgs) {
-        List<String> renderedArgs = messageArgs.stream().map(String::valueOf).collect(Collectors.toList());
-        return params.equals(renderedArgs) ? messageArgs : new ArrayList<>(params);
-    }
-    
     private static List<String> recoverParameters(final int code, final String message) {
         GDSMessage template = GDSExceptionHelper.getMessage(code);
         int count = template.getParamCount();
@@ -108,6 +93,21 @@ public final class FirebirdErrorSegmentResolver {
             position = end + tail.length();
         }
         return message.startsWith(render(code, result)) ? result : null;
+    }
+    
+    private static List<Segment> buildTemplatedSegments(final int code, final List<String> params, final String message, final List<Object> messageArgs) {
+        List<Segment> result = new ArrayList<>();
+        result.add(new Segment(code, toTypedArguments(params, messageArgs), null));
+        String remainder = stripSeparator(message.substring(render(code, params).length()));
+        if (!remainder.isEmpty()) {
+            result.add(new Segment(ISCConstants.isc_random, Collections.singletonList(remainder), null));
+        }
+        return result;
+    }
+    
+    private static List<Object> toTypedArguments(final List<String> params, final List<Object> messageArgs) {
+        List<String> renderedArgs = messageArgs.stream().map(String::valueOf).collect(Collectors.toList());
+        return params.equals(renderedArgs) ? messageArgs : new ArrayList<>(params);
     }
     
     private static String render(final int code, final List<String> params) {

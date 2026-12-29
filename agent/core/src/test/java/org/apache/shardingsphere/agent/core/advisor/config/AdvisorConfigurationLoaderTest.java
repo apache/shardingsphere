@@ -76,6 +76,6 @@ class AdvisorConfigurationLoaderTest {
     }
     
     private void assertAdvisor(final Collection<MethodAdvisorConfiguration> actual, final ElementMatcher<?> pointcut, final String pluginType) {
-        assertTrue(actual.stream().anyMatch(each -> each.getAdviceClassName().equals(ADVICE) && each.getPluginType().equals(pluginType) && each.getPointcut().equals(pointcut)));
+        assertTrue(actual.stream().anyMatch(each -> ADVICE.equals(each.getAdviceClassName()) && each.getPluginType().equals(pluginType) && each.getPointcut().equals(pointcut)));
     }
 }

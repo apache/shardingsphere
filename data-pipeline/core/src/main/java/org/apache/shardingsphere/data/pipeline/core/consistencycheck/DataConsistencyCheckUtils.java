@@ -116,10 +116,6 @@ public final class DataConsistencyCheckUtils {
         return equalsBuilder.append(thisColumnValue, thatColumnValue).isEquals();
     }
     
-    private static long toFlooredSeconds(final Timestamp timestamp) {
-        return Math.floorDiv(timestamp.getTime(), 1000L);
-    }
-    
     @HighFrequencyInvocation
     private static boolean isNumberEquals(final Number one, final Number another) {
         if (isInteger(one) && isInteger(another)) {
@@ -133,6 +129,10 @@ public final class DataConsistencyCheckUtils {
     
     private static boolean isInteger(final Number value) {
         return value instanceof Long || value instanceof Integer || value instanceof Short || value instanceof Byte;
+    }
+    
+    private static long toFlooredSeconds(final Timestamp timestamp) {
+        return Math.floorDiv(timestamp.getTime(), 1000L);
     }
     
     private static boolean isNonFinite(final Number value) {

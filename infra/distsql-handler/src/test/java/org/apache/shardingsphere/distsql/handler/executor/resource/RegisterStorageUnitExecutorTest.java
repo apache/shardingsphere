@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.distsql.handler.executor.resource;
 
+import org.apache.shardingsphere.distsql.handler.executor.spi.update.DistSQLUpdateExecutor;
 import org.apache.shardingsphere.distsql.handler.validate.DistSQLDataSourcePoolPropertiesValidator;
 import org.apache.shardingsphere.distsql.segment.HostnameAndPortBasedDataSourceSegment;
 import org.apache.shardingsphere.distsql.segment.URLBasedDataSourceSegment;
@@ -25,6 +26,7 @@ import org.apache.shardingsphere.infra.exception.kernel.metadata.resource.storag
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
 import org.apache.shardingsphere.infra.rule.attribute.datasource.DataSourceMapperRuleAttribute;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.mode.metadata.MetaDataContexts;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
@@ -50,7 +52,7 @@ import static org.mockito.Mockito.when;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class RegisterStorageUnitExecutorTest {
     
-    private final RegisterStorageUnitExecutor executor = new RegisterStorageUnitExecutor();
+    private final RegisterStorageUnitExecutor executor = (RegisterStorageUnitExecutor) TypedSPILoader.getService(DistSQLUpdateExecutor.class, RegisterStorageUnitStatement.class);
     
     @Mock
     private ShardingSphereDatabase database;

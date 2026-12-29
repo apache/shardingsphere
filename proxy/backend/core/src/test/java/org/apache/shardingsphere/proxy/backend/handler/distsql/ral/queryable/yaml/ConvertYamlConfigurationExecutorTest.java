@@ -99,16 +99,17 @@ class ConvertYamlConfigurationExecutorTest {
         }
     }
     
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("invalidInputCases")
-    void assertExecuteWithInvalidInput(final String caseName, final String filePath, final boolean classPathResource,
-                                       final Class<? extends Throwable> expectedExceptionType, final String expectedMessage) {
-        Throwable actual = assertThrows(expectedExceptionType, () -> executor.getRows(new ConvertYamlConfigurationStatement(resolveFilePath(filePath, classPathResource)), mock()));
-        assertThat(actual.getMessage(), is(expectedMessage));
+    @Test
+    void assertExecuteWithoutDatabaseName() {
+        String filePath = Objects.requireNonNull(ConvertYamlConfigurationExecutorTest.class.getResource("/conf/convert/database-without-database-name.yaml")).getPath();
+        NullPointerException actual = assertThrows(NullPointerException.class, () -> executor.getRows(new ConvertYamlConfigurationStatement(filePath), mock()));
+        assertThat(actual.getMessage(), is("`databaseName` in file `database-without-database-name.yaml` is required."));
     }
     
-    private String resolveFilePath(final String filePath, final boolean classPathResource) {
-        return classPathResource ? Objects.requireNonNull(ConvertYamlConfigurationExecutorTest.class.getResource(filePath)).getPath() : filePath;
+    @Test
+    void assertExecuteWithMissingFile() {
+        FileIOException actual = assertThrows(FileIOException.class, () -> executor.getRows(new ConvertYamlConfigurationStatement(MISSING_FILE_PATH), mock()));
+        assertThat(actual.getMessage(), is(String.format("File access failed, file is: %s", new File(MISSING_FILE_PATH).getAbsolutePath())));
     }
     
     private void assertRowData(final Collection<LocalDataQueryResultRow> data, final String expectedRow) {
@@ -268,14 +269,6 @@ class ConvertYamlConfigurationExecutorTest {
         YamlDataSourceConfiguration dataSourceConfig = createConnectionOnlyDataSourceConfig();
         dataSourceConfig.setCustomPoolProps(PropertiesBuilder.build(new Property("foo_1", "bar_1")));
         return createYamlConfig("custom_pool_props_only_db", dataSourceConfig);
-    }
-    
-    private static Stream<Arguments> invalidInputCases() {
-        return Stream.of(
-                Arguments.of("missing-database-name", "/conf/convert/database-without-database-name.yaml", true,
-                        NullPointerException.class, "`databaseName` in file `database-without-database-name.yaml` is required."),
-                Arguments.of("missing-file", MISSING_FILE_PATH, false, FileIOException.class,
-                        String.format("File access failed, file is: %s", new File(MISSING_FILE_PATH).getAbsolutePath())));
     }
     
     private static String toExpectedRow(final String... lines) {

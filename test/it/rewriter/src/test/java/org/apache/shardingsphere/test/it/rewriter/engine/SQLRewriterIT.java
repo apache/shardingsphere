@@ -141,13 +141,6 @@ public abstract class SQLRewriterIT {
                 : ((RouteSQLRewriteResult) sqlRewriteResult).getSqlRewriteUnits().values();
     }
     
-    private void assertParameters(final SQLRewriteUnit actual, final SQLRewriteEngineTestParameters testParams, final int count) {
-        assertThat(actual.getParameters().size(), is(testParams.getOutputGroupedParameters().get(count).size()));
-        for (int i = 0; i < actual.getParameters().size(); i++) {
-            assertThat(String.valueOf(actual.getParameters().get(i)), is(String.valueOf(testParams.getOutputGroupedParameters().get(count).get(i))));
-        }
-    }
-    
     private RewriteScenarioContext getCachedRewriteScenarioContext(final SQLRewriteEngineTestParameters testParams,
                                                                    final DatabaseType databaseType, final SQLStatement sqlStatement) throws IOException, SQLException {
         String cacheKey = getRewriteScenarioCacheKey(testParams, sqlStatement);
@@ -158,6 +151,14 @@ public abstract class SQLRewriterIT {
         RewriteScenarioContext created = createRewriteScenarioContext(testParams, databaseType, sqlStatement);
         REWRITE_SCENARIO_CONTEXT_CACHE.put(cacheKey, created);
         return created;
+    }
+    
+    private String getRewriteScenarioCacheKey(final SQLRewriteEngineTestParameters testParams, final SQLStatement sqlStatement) {
+        return getClass().getName() + ':' + testParams.getDatabaseType() + ':' + testParams.getRuleFile() + ':' + testParams.getFileName() + ':' + getRewriteSQLType(sqlStatement);
+    }
+    
+    private String getRewriteSQLType(final SQLStatement sqlStatement) {
+        return sqlStatement instanceof CreateTableStatement ? "create_table" : "other";
     }
     
     private RewriteScenarioContext createRewriteScenarioContext(final SQLRewriteEngineTestParameters testParams, final DatabaseType databaseType,
@@ -179,12 +180,11 @@ public abstract class SQLRewriterIT {
         return YamlEngine.unmarshal(new File(url.getFile()), YamlRootConfiguration.class);
     }
     
-    private String getRewriteScenarioCacheKey(final SQLRewriteEngineTestParameters testParams, final SQLStatement sqlStatement) {
-        return getClass().getName() + ':' + testParams.getDatabaseType() + ':' + testParams.getRuleFile() + ':' + testParams.getFileName() + ':' + getRewriteSQLType(sqlStatement);
-    }
-    
-    private String getRewriteSQLType(final SQLStatement sqlStatement) {
-        return sqlStatement instanceof CreateTableStatement ? "create_table" : "other";
+    private void assertParameters(final SQLRewriteUnit actual, final SQLRewriteEngineTestParameters testParams, final int count) {
+        assertThat(actual.getParameters().size(), is(testParams.getOutputGroupedParameters().get(count).size()));
+        for (int i = 0; i < actual.getParameters().size(); i++) {
+            assertThat(String.valueOf(actual.getParameters().get(i)), is(String.valueOf(testParams.getOutputGroupedParameters().get(count).get(i))));
+        }
     }
     
     private ShardingSphereDatabase createDatabase(final YamlRootConfiguration rootConfig, final SQLStatement sqlStatement, final DatabaseType databaseType) throws SQLException {
@@ -199,13 +199,6 @@ public abstract class SQLRewriterIT {
         RuleMetaData ruleMetaData = new RuleMetaData(rules);
         Collection<ShardingSphereSchema> schemas = mockSchemas(schemaName);
         return new ShardingSphereDatabase(databaseName, databaseType, resourceMetaData, ruleMetaData, schemas, props);
-    }
-    
-    private ConfigurationProperties createConfigurationProperties(final YamlRootConfiguration rootConfig) {
-        Properties result = new Properties();
-        result.putAll(rootConfig.getProps());
-        result.putIfAbsent(TemporaryConfigurationPropertyKey.METADATA_IDENTIFIER_CASE_SENSITIVITY.getKey(), MetadataIdentifierCaseSensitivity.INSENSITIVE.name());
-        return new ConfigurationProperties(result);
     }
     
     private Map<String, StorageUnit> createStorageUnits(final DatabaseConfiguration databaseConfig, final DatabaseType databaseType) throws SQLException {
@@ -224,6 +217,13 @@ public abstract class SQLRewriterIT {
             result.put(entry.getKey(), storageUnit);
         }
         return result;
+    }
+    
+    private ConfigurationProperties createConfigurationProperties(final YamlRootConfiguration rootConfig) {
+        Properties result = new Properties();
+        result.putAll(rootConfig.getProps());
+        result.putIfAbsent(TemporaryConfigurationPropertyKey.METADATA_IDENTIFIER_CASE_SENSITIVITY.getKey(), MetadataIdentifierCaseSensitivity.INSENSITIVE.name());
+        return new ConfigurationProperties(result);
     }
     
     private SQLStatementContext bind(final SQLRewriteEngineTestParameters testParams, final ShardingSphereMetaData metaData, final String databaseName,
@@ -275,7 +275,7 @@ public abstract class SQLRewriterIT {
     private static final class TestCaseArgumentsProvider implements ArgumentsProvider {
         
         @Override
-        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
             SQLRewriterITSettings settings = context.getRequiredTestClass().getAnnotation(SQLRewriterITSettings.class);
             Preconditions.checkNotNull(settings, "Annotation SQLRewriterITSettings is required.");
             return SQLRewriteEngineTestParametersBuilder.loadTestParameters(settings.value().toUpperCase(), settings.value(), SQLRewriterIT.class).stream().map(Arguments::of);

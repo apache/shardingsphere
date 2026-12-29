@@ -201,25 +201,15 @@ public final class ShardingRuleChecker {
         if (algorithmExpression1.isPresent() && algorithmExpression2.isPresent()) {
             return algorithmExpression1.equals(algorithmExpression2);
         }
-        AlgorithmConfiguration algorithmConfiguration1 = getAlgorithmConfiguration(sampleShardingTable, databaseAlgorithm, checkedConfig);
-        AlgorithmConfiguration algorithmConfiguration2 = getAlgorithmConfiguration(shardingTable, databaseAlgorithm, checkedConfig);
-        if (null == algorithmConfiguration1 && null == algorithmConfiguration2) {
+        AlgorithmConfiguration algorithmConfig1 = getAlgorithmConfiguration(sampleShardingTable, databaseAlgorithm, checkedConfig);
+        AlgorithmConfiguration algorithmConfig2 = getAlgorithmConfiguration(shardingTable, databaseAlgorithm, checkedConfig);
+        if (null == algorithmConfig1 && null == algorithmConfig2) {
             return true;
         }
-        if (null == algorithmConfiguration1 || null == algorithmConfiguration2) {
+        if (null == algorithmConfig1 || null == algorithmConfig2) {
             return false;
         }
-        return algorithmConfiguration1.equals(algorithmConfiguration2);
-    }
-    
-    private AlgorithmConfiguration getAlgorithmConfiguration(final ShardingTable shardingTable, final boolean databaseAlgorithm, final BindingTableCheckedConfiguration checkedConfig) {
-        ShardingStrategyConfiguration shardingStrategyConfig = databaseAlgorithm
-                ? shardingRule.getDatabaseShardingStrategyConfiguration(shardingTable)
-                : shardingRule.getTableShardingStrategyConfiguration(shardingTable);
-        if (null == shardingStrategyConfig) {
-            return null;
-        }
-        return checkedConfig.getAlgorithmConfigs().get(shardingStrategyConfig.getShardingAlgorithmName());
+        return algorithmConfig1.equals(algorithmConfig2);
     }
     
     private Optional<String> getAlgorithmExpression(final ShardingTable shardingTable, final boolean databaseAlgorithm, final BindingTableCheckedConfiguration checkedConfig) {
@@ -241,6 +231,16 @@ public final class ShardingRuleChecker {
             shardingColumn = ((StandardShardingStrategyConfiguration) shardingStrategyConfig).getShardingColumn();
         }
         return null == shardingColumn ? "" : shardingColumn;
+    }
+    
+    private AlgorithmConfiguration getAlgorithmConfiguration(final ShardingTable shardingTable, final boolean databaseAlgorithm, final BindingTableCheckedConfiguration checkedConfig) {
+        ShardingStrategyConfiguration shardingStrategyConfig = databaseAlgorithm
+                ? shardingRule.getDatabaseShardingStrategyConfiguration(shardingTable)
+                : shardingRule.getTableShardingStrategyConfiguration(shardingTable);
+        if (null == shardingStrategyConfig) {
+            return null;
+        }
+        return checkedConfig.getAlgorithmConfigs().get(shardingStrategyConfig.getShardingAlgorithmName());
     }
     
     /**

@@ -17,8 +17,11 @@
 
 package org.apache.shardingsphere.data.pipeline.core.datasource.creator;
 
+import org.apache.shardingsphere.data.pipeline.api.type.StandardPipelineDataSourceConfiguration;
+import org.apache.shardingsphere.data.pipeline.spi.PipelineDataSourceCreator;
 import org.apache.shardingsphere.infra.datasource.pool.creator.DataSourcePoolCreator;
 import org.apache.shardingsphere.infra.datasource.pool.props.domain.DataSourcePoolProperties;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDataSource;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
@@ -26,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import javax.sql.DataSource;
+import java.sql.SQLException;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.sameInstance;
@@ -37,10 +41,10 @@ import static org.mockito.Mockito.when;
 class StandardPipelineDataSourceCreatorTest {
     
     @Test
-    void assertCreate() {
+    void assertCreate() throws SQLException {
         DataSourcePoolProperties dataSourceProps = mock(DataSourcePoolProperties.class);
         DataSource expected = new MockedDataSource();
         when(DataSourcePoolCreator.create(dataSourceProps)).thenReturn(expected);
-        assertThat(new StandardPipelineDataSourceCreator().create(dataSourceProps), sameInstance(expected));
+        assertThat(TypedSPILoader.getService(PipelineDataSourceCreator.class, StandardPipelineDataSourceConfiguration.TYPE).create(dataSourceProps), sameInstance(expected));
     }
 }

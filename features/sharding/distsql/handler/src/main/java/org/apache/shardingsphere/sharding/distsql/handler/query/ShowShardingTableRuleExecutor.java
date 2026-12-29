@@ -96,6 +96,12 @@ public final class ShowShardingTableRuleExecutor implements DistSQLQueryExecutor
                 getAllowHintDisable(ruleConfig, shardingTableRuleConfig.getAuditStrategy()));
     }
     
+    private Optional<ShardingStrategyConfiguration> getDatabaseShardingStrategy(final ShardingRuleConfiguration ruleConfig, final ShardingTableRuleConfiguration shardingTableRuleConfig) {
+        return null == shardingTableRuleConfig.getDatabaseShardingStrategy()
+                ? Optional.ofNullable(ruleConfig.getDefaultDatabaseShardingStrategy())
+                : Optional.of(shardingTableRuleConfig.getDatabaseShardingStrategy());
+    }
+    
     private LocalDataQueryResultRow buildAutoTableRowData(final ShardingRuleConfiguration ruleConfig, final ShardingAutoTableRuleConfiguration shardingAutoTableRuleConfig) {
         Optional<ShardingStrategyConfiguration> tableShardingStrategyConfig = getTableShardingStrategy(ruleConfig, shardingAutoTableRuleConfig.getShardingStrategy());
         KeyGenerateStrategyConfiguration keyGenerateStrategyConfig = getTableKeyGenerateStrategyConfiguration(ruleConfig, shardingAutoTableRuleConfig.getLogicTable()).orElse(null);
@@ -106,6 +112,10 @@ public final class ShowShardingTableRuleExecutor implements DistSQLQueryExecutor
                 getKeyGenerateColumn(ruleConfig, keyGenerateStrategyConfig), getKeyGeneratorType(ruleConfig, keyGenerateStrategyConfig),
                 getKeyGeneratorProps(ruleConfig, keyGenerateStrategyConfig), getAuditorTypes(ruleConfig, shardingAutoTableRuleConfig.getAuditStrategy()),
                 getAllowHintDisable(ruleConfig, shardingAutoTableRuleConfig.getAuditStrategy()));
+    }
+    
+    private String getStrategyType(final ShardingStrategyConfiguration shardingStrategyConfig) {
+        return shardingStrategyConfig.getType();
     }
     
     private String getShardingColumn(final ShardingStrategyConfiguration shardingStrategyConfig) {
@@ -128,18 +138,8 @@ public final class ShowShardingTableRuleExecutor implements DistSQLQueryExecutor
                 : getAlgorithmConfiguration(ruleConfig, shardingStrategyConfig.getShardingAlgorithmName()).getProps();
     }
     
-    private Optional<ShardingStrategyConfiguration> getDatabaseShardingStrategy(final ShardingRuleConfiguration ruleConfig, final ShardingTableRuleConfiguration shardingTableRuleConfig) {
-        return null == shardingTableRuleConfig.getDatabaseShardingStrategy()
-                ? Optional.ofNullable(ruleConfig.getDefaultDatabaseShardingStrategy())
-                : Optional.of(shardingTableRuleConfig.getDatabaseShardingStrategy());
-    }
-    
     private AlgorithmConfiguration getAlgorithmConfiguration(final ShardingRuleConfiguration ruleConfig, final String algorithmName) {
         return ruleConfig.getShardingAlgorithms().get(algorithmName);
-    }
-    
-    private String getStrategyType(final ShardingStrategyConfiguration shardingStrategyConfig) {
-        return shardingStrategyConfig.getType();
     }
     
     private Optional<ShardingStrategyConfiguration> getTableShardingStrategy(final ShardingRuleConfiguration ruleConfig, final ShardingStrategyConfiguration shardingStrategyConfig) {

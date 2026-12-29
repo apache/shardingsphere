@@ -107,6 +107,21 @@ class PlanEncryptRuleToolHandlerTest {
         }
     }
     
+    private WorkflowContextSnapshot createDetailedSnapshot() {
+        EncryptWorkflowRequest request = new EncryptWorkflowRequest();
+        request.setDatabase("logic_db");
+        request.setSchema("public");
+        request.setTable("orders");
+        request.setColumn("phone");
+        request.getPrimaryAlgorithmProperties().put("aes-key-value", "123456");
+        WorkflowContextSnapshot result = createSnapshot("plan-1", "planned");
+        result.setRequest(request);
+        result.getPropertyRequirements().add(new AlgorithmPropertyRequirement("primary", "aes-key-value", true, true, "key", ""));
+        result.getRuleArtifacts().add(new RuleArtifact("create", "CREATE ENCRYPT RULE `orders` (PROPERTIES('aes-key-value'='123456'))"));
+        result.setInteractionPlan(createInteractionPlan());
+        return result;
+    }
+    
     @Test
     void assertHandlePlanEncryptRuleWithSecretReferences() {
         try (MockedConstruction<EncryptWorkflowPlanningService> mockedConstruction = mockConstruction(EncryptWorkflowPlanningService.class)) {
@@ -152,17 +167,6 @@ class PlanEncryptRuleToolHandlerTest {
         }
     }
     
-    private WorkflowContextSnapshot createSnapshot(final String planId, final String status) {
-        WorkflowContextSnapshot result = new WorkflowContextSnapshot();
-        result.setPlanId(planId);
-        result.setWorkflowKind(EncryptFeatureDefinition.WORKFLOW_KIND);
-        result.setStatus(status);
-        result.setRequest(new EncryptWorkflowRequest());
-        result.setClarifiedIntent(new ClarifiedIntent());
-        result.setInteractionPlan(createInteractionPlan());
-        return result;
-    }
-    
     private WorkflowContextSnapshot createClarifyingSnapshot() {
         EncryptWorkflowRequest request = new EncryptWorkflowRequest();
         request.setAlgorithmType("AES");
@@ -172,17 +176,13 @@ class PlanEncryptRuleToolHandlerTest {
         return result;
     }
     
-    private WorkflowContextSnapshot createDetailedSnapshot() {
-        EncryptWorkflowRequest request = new EncryptWorkflowRequest();
-        request.setDatabase("logic_db");
-        request.setSchema("public");
-        request.setTable("orders");
-        request.setColumn("phone");
-        request.getPrimaryAlgorithmProperties().put("aes-key-value", "123456");
-        WorkflowContextSnapshot result = createSnapshot("plan-1", "planned");
-        result.setRequest(request);
-        result.getPropertyRequirements().add(new AlgorithmPropertyRequirement("primary", "aes-key-value", true, true, "key", ""));
-        result.getRuleArtifacts().add(new RuleArtifact("create", "CREATE ENCRYPT RULE `orders` (PROPERTIES('aes-key-value'='123456'))"));
+    private WorkflowContextSnapshot createSnapshot(final String planId, final String status) {
+        WorkflowContextSnapshot result = new WorkflowContextSnapshot();
+        result.setPlanId(planId);
+        result.setWorkflowKind(EncryptFeatureDefinition.WORKFLOW_KIND);
+        result.setStatus(status);
+        result.setRequest(new EncryptWorkflowRequest());
+        result.setClarifiedIntent(new ClarifiedIntent());
         result.setInteractionPlan(createInteractionPlan());
         return result;
     }

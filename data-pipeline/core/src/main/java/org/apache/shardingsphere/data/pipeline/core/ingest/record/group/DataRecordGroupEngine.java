@@ -76,6 +76,13 @@ public final class DataRecordGroupEngine {
         return result;
     }
     
+    private void mergeInsert(final DataRecord dataRecord, final Map<DataRecord.Key, DataRecord> dataRecords) {
+        DataRecord beforeDataRecord = dataRecords.get(dataRecord.getKey());
+        ShardingSpherePreconditions.checkState(null == beforeDataRecord || PipelineSQLOperationType.DELETE == beforeDataRecord.getType(),
+                () -> new PipelineUnexpectedDataRecordOrderException(beforeDataRecord, dataRecord));
+        dataRecords.put(dataRecord.getKey(), dataRecord);
+    }
+    
     /**
      * Group by table and type.
      *
@@ -94,13 +101,6 @@ public final class DataRecordGroupEngine {
                     typeGroup.getOrDefault(PipelineSQLOperationType.UPDATE, Collections.emptyList()), typeGroup.getOrDefault(PipelineSQLOperationType.DELETE, Collections.emptyList())));
         }
         return result;
-    }
-    
-    private void mergeInsert(final DataRecord dataRecord, final Map<DataRecord.Key, DataRecord> dataRecords) {
-        DataRecord beforeDataRecord = dataRecords.get(dataRecord.getKey());
-        ShardingSpherePreconditions.checkState(null == beforeDataRecord || PipelineSQLOperationType.DELETE == beforeDataRecord.getType(),
-                () -> new PipelineUnexpectedDataRecordOrderException(beforeDataRecord, dataRecord));
-        dataRecords.put(dataRecord.getKey(), dataRecord);
     }
     
     private void mergeUpdate(final DataRecord dataRecord, final Map<DataRecord.Key, DataRecord> dataRecords) {

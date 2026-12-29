@@ -207,6 +207,13 @@ public final class SubqueryExtractor {
         }
     }
     
+    private static void extractSubquerySegmentsFromSubqueryTableSegment(final List<SubquerySegment> subqueries, final SubqueryTableSegment subqueryTableSegment, final boolean needRecursive) {
+        SubquerySegment subquery = subqueryTableSegment.getSubquery();
+        subquery.setSelect(subquery.getSelect().withSubqueryType(SubqueryType.TABLE));
+        subqueries.add(subquery);
+        extractRecursive(needRecursive, subqueries, subquery, SubqueryType.TABLE);
+    }
+    
     private static void extractSubquerySegmentsFromJoinTableSegment(final List<SubquerySegment> subqueries, final TableSegment tableSegment, final boolean needRecursive) {
         if (tableSegment instanceof SubqueryTableSegment) {
             SubquerySegment subquery = ((SubqueryTableSegment) tableSegment).getSubquery();
@@ -217,13 +224,6 @@ public final class SubqueryExtractor {
             extractSubquerySegmentsFromJoinTableSegment(subqueries, ((JoinTableSegment) tableSegment).getLeft(), needRecursive);
             extractSubquerySegmentsFromJoinTableSegment(subqueries, ((JoinTableSegment) tableSegment).getRight(), needRecursive);
         }
-    }
-    
-    private static void extractSubquerySegmentsFromSubqueryTableSegment(final List<SubquerySegment> subqueries, final SubqueryTableSegment subqueryTableSegment, final boolean needRecursive) {
-        SubquerySegment subquery = subqueryTableSegment.getSubquery();
-        subquery.setSelect(subquery.getSelect().withSubqueryType(SubqueryType.TABLE));
-        subqueries.add(subquery);
-        extractRecursive(needRecursive, subqueries, subquery, SubqueryType.TABLE);
     }
     
     private static void extractSubquerySegmentsFromWhere(final List<SubquerySegment> subqueries, final ExpressionSegment expressionSegment, final boolean needRecursive) {

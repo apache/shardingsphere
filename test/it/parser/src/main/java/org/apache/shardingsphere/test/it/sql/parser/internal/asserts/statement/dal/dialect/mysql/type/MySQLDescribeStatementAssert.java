@@ -49,17 +49,17 @@ public final class MySQLDescribeStatementAssert {
         }
     }
     
+    private static void assertShowAll(final SQLCaseAssertContext assertContext, final MySQLDescribeStatement actual, final MySQLDescribeStatementTestCase expected) {
+        if (expected.isShowAll()) {
+            assertTrue(actual.isShowAll(), assertContext.getText("Actual show all flag should be true"));
+        }
+    }
+    
     private static void assertDescribeColumnWild(final SQLCaseAssertContext assertContext, final MySQLDescribeStatement actual, final MySQLDescribeStatementTestCase expected) {
         if (actual.getColumnWildcard().isPresent()) {
             ColumnAssert.assertIs(assertContext, actual.getColumnWildcard().get(), expected.getColumn());
         } else {
             assertNull(expected.getColumn(), assertContext.getText("Actual column wild should not exist."));
-        }
-    }
-    
-    private static void assertShowAll(final SQLCaseAssertContext assertContext, final MySQLDescribeStatement actual, final MySQLDescribeStatementTestCase expected) {
-        if (expected.isShowAll()) {
-            assertTrue(actual.isShowAll(), assertContext.getText("Actual show all flag should be true"));
         }
     }
 }

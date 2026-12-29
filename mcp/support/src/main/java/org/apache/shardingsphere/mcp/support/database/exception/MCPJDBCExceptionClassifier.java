@@ -101,7 +101,7 @@ public final class MCPJDBCExceptionClassifier {
     }
     
     private static Optional<MCPJDBCErrorCategory> classifySQLException(final Function<SQLException, Optional<MCPJDBCErrorCategory>> dialectClassifier, final SQLException cause) {
-        Optional<MCPJDBCErrorCategory> standardCategory = classifyJDBCInvariant(cause);
+        Optional<MCPJDBCErrorCategory> standardCategory = classifyJdbcInvariant(cause);
         if (standardCategory.isPresent()) {
             return standardCategory;
         }
@@ -109,7 +109,7 @@ public final class MCPJDBCExceptionClassifier {
         return dialectCategory.isPresent() ? dialectCategory : classifyPortable(cause);
     }
     
-    private static Optional<MCPJDBCErrorCategory> classifyJDBCInvariant(final SQLException cause) {
+    private static Optional<MCPJDBCErrorCategory> classifyJdbcInvariant(final SQLException cause) {
         String sqlState = cause.getSQLState();
         if (cause instanceof SQLTimeoutException || "HYT00".equals(sqlState) || "HYT01".equals(sqlState)) {
             return Optional.of(MCPJDBCErrorCategory.TIMEOUT);

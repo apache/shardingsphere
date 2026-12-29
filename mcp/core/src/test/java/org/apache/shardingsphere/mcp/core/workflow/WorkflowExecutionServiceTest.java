@@ -324,6 +324,17 @@ class WorkflowExecutionServiceTest {
         verify(executionFacade, never()).execute(any());
     }
     
+    private WorkflowContextSnapshot createSecretReferenceSnapshot() {
+        WorkflowContextSnapshot result = createSnapshot();
+        result.setStatus("previewed");
+        result.setWorkflowKind(WorkflowKind.valueOf("encrypt.rule"));
+        result.getPropertyRequirements().add(new AlgorithmPropertyRequirement("primary", "aes-key-value", true, true, "AES key.", ""));
+        result.getRuleArtifacts().add(new RuleArtifact("create", "CREATE ENCRYPT RULE orders (PROPERTIES('aes-key-value'='secret_reference:primary.aes-key-value'))"));
+        result.getRequest().getPrimaryAlgorithmProperties().put("aes-key-value", "secret_reference:primary.aes-key-value");
+        result.getRequest().getPrimaryAlgorithmSecretReferences().put("aes-key-value", SecretReferenceValue.create());
+        return result;
+    }
+    
     @Test
     void assertApplyFailsWhenSynchronizationDoesNotConverge() {
         WorkflowContextSnapshot snapshot = createSnapshot();
@@ -404,17 +415,6 @@ class WorkflowExecutionServiceTest {
         request.setExecutionMode("review-then-execute");
         request.getPrimaryAlgorithmProperties().put("aes-key-value", "123456");
         result.setRequest(request);
-        return result;
-    }
-    
-    private WorkflowContextSnapshot createSecretReferenceSnapshot() {
-        WorkflowContextSnapshot result = createSnapshot();
-        result.setStatus("previewed");
-        result.setWorkflowKind(WorkflowKind.valueOf("encrypt.rule"));
-        result.getPropertyRequirements().add(new AlgorithmPropertyRequirement("primary", "aes-key-value", true, true, "AES key.", ""));
-        result.getRuleArtifacts().add(new RuleArtifact("create", "CREATE ENCRYPT RULE orders (PROPERTIES('aes-key-value'='secret_reference:primary.aes-key-value'))"));
-        result.getRequest().getPrimaryAlgorithmProperties().put("aes-key-value", "secret_reference:primary.aes-key-value");
-        result.getRequest().getPrimaryAlgorithmSecretReferences().put("aes-key-value", SecretReferenceValue.create());
         return result;
     }
 }

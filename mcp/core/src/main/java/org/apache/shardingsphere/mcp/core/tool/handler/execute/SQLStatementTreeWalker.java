@@ -125,29 +125,6 @@ final class SQLStatementTreeWalker {
         }
     }
     
-    private void walkDDL(final SQLStatement sqlStatement) {
-        if (sqlStatement instanceof CreateTableStatement createTableStatement) {
-            createTableStatement.getSelectStatement().ifPresent(this::walk);
-        } else if (sqlStatement instanceof CreateViewStatement createViewStatement) {
-            walk(createViewStatement.getSelect());
-        } else if (sqlStatement instanceof AlterViewStatement alterViewStatement) {
-            alterViewStatement.getSelect().ifPresent(this::walk);
-        } else if (sqlStatement instanceof CreateMaterializedViewStatement createMaterializedViewStatement) {
-            walk(createMaterializedViewStatement.getSelect());
-        } else if (sqlStatement instanceof CreateFunctionStatement createFunctionStatement) {
-            walkRoutine(createFunctionStatement.getSqlStatements(), createFunctionStatement.getDynamicSqlStatementExpressions());
-        } else if (sqlStatement instanceof CreateProcedureStatement createProcedureStatement) {
-            walkRoutine(createProcedureStatement.getSqlStatements(), createProcedureStatement.getDynamicSqlStatementExpressions());
-        } else if (sqlStatement instanceof CreateTriggerStatement createTriggerStatement) {
-            walkRoutine(createTriggerStatement.getSqlStatements(), createTriggerStatement.getDynamicSqlStatementExpressions());
-        }
-    }
-    
-    private void walkRoutine(final Iterable<SQLStatementSegment> sqlStatements, final Iterable<ExpressionSegment> expressions) {
-        sqlStatements.forEach(each -> walk(each.getSqlStatement()));
-        expressions.forEach(this::walkExpression);
-    }
-    
     private void walkSelect(final SelectStatement sqlStatement) {
         walkProjections(sqlStatement.getProjections());
         sqlStatement.getWhere().ifPresent(optional -> walkExpression(optional.getExpr()));
@@ -180,14 +157,6 @@ final class SQLStatementTreeWalker {
         sqlStatement.getWith().ifPresent(this::walkWith);
         sqlStatement.getReturning().ifPresent(optional -> walkProjections(optional.getProjections()));
         sqlStatement.getOutput().ifPresent(this::walkOutput);
-    }
-    
-    private void walkMultiTableConditionalInto(final MultiTableConditionalIntoSegment segment) {
-        for (MultiTableConditionalIntoWhenThenSegment each : segment.getWhenThenSegments()) {
-            walkExpression(each.getWhenSegment());
-            each.getThenSegment().getInsertStatements().forEach(this::walk);
-        }
-        segment.getElseSegment().ifPresent(optional -> optional.getInsertStatements().forEach(this::walk));
     }
     
     private void walkUpdate(final UpdateStatement sqlStatement) {
@@ -232,6 +201,37 @@ final class SQLStatementTreeWalker {
         }
         sqlStatement.getWith().ifPresent(this::walkWith);
         sqlStatement.getOutput().ifPresent(this::walkOutput);
+    }
+    
+    private void walkDDL(final SQLStatement sqlStatement) {
+        if (sqlStatement instanceof CreateTableStatement createTableStatement) {
+            createTableStatement.getSelectStatement().ifPresent(this::walk);
+        } else if (sqlStatement instanceof CreateViewStatement createViewStatement) {
+            walk(createViewStatement.getSelect());
+        } else if (sqlStatement instanceof AlterViewStatement alterViewStatement) {
+            alterViewStatement.getSelect().ifPresent(this::walk);
+        } else if (sqlStatement instanceof CreateMaterializedViewStatement createMaterializedViewStatement) {
+            walk(createMaterializedViewStatement.getSelect());
+        } else if (sqlStatement instanceof CreateFunctionStatement createFunctionStatement) {
+            walkRoutine(createFunctionStatement.getSqlStatements(), createFunctionStatement.getDynamicSqlStatementExpressions());
+        } else if (sqlStatement instanceof CreateProcedureStatement createProcedureStatement) {
+            walkRoutine(createProcedureStatement.getSqlStatements(), createProcedureStatement.getDynamicSqlStatementExpressions());
+        } else if (sqlStatement instanceof CreateTriggerStatement createTriggerStatement) {
+            walkRoutine(createTriggerStatement.getSqlStatements(), createTriggerStatement.getDynamicSqlStatementExpressions());
+        }
+    }
+    
+    private void walkRoutine(final Iterable<SQLStatementSegment> sqlStatements, final Iterable<ExpressionSegment> expressions) {
+        sqlStatements.forEach(each -> walk(each.getSqlStatement()));
+        expressions.forEach(this::walkExpression);
+    }
+    
+    private void walkMultiTableConditionalInto(final MultiTableConditionalIntoSegment segment) {
+        for (MultiTableConditionalIntoWhenThenSegment each : segment.getWhenThenSegments()) {
+            walkExpression(each.getWhenSegment());
+            each.getThenSegment().getInsertStatements().forEach(this::walk);
+        }
+        segment.getElseSegment().ifPresent(optional -> optional.getInsertStatements().forEach(this::walk));
     }
     
     private void walkWith(final WithSegment with) {

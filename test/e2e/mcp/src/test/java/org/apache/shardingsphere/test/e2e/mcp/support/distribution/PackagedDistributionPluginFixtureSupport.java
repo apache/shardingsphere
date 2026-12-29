@@ -123,6 +123,11 @@ public final class PackagedDistributionPluginFixtureSupport {
         return result;
     }
     
+    private static void writeDirectoryEntry(final JarOutputStream output, final String entryName) throws IOException {
+        output.putNextEntry(new JarEntry(entryName));
+        output.closeEntry();
+    }
+    
     /**
      * Remove official feature jars from packaged distribution libraries.
      *
@@ -158,11 +163,6 @@ public final class PackagedDistributionPluginFixtureSupport {
     private static void writeEntry(final JarOutputStream output, final String entryName, final byte[] content) throws IOException {
         output.putNextEntry(new JarEntry(entryName));
         output.write(content);
-        output.closeEntry();
-    }
-    
-    private static void writeDirectoryEntry(final JarOutputStream output, final String entryName) throws IOException {
-        output.putNextEntry(new JarEntry(entryName));
         output.closeEntry();
     }
 }

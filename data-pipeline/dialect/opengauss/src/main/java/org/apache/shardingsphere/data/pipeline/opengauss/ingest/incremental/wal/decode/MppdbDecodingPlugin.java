@@ -74,21 +74,6 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         return decodeParallelly ? decodeParallelly(dataText) : decodeSerially(dataText);
     }
     
-    private AbstractWALEvent decodeSerially(final String dataText) {
-        AbstractWALEvent result = new PlaceholderEvent();
-        if (dataText.startsWith("BEGIN")) {
-            int beginIndex = dataText.indexOf("BEGIN") + "BEGIN".length() + 1;
-            result = new BeginTXEvent(Long.parseLong(dataText.substring(beginIndex)), null);
-        } else if (dataText.startsWith("COMMIT")) {
-            int commitBeginIndex = dataText.indexOf("COMMIT") + "COMMIT".length() + 1;
-            int csnBeginIndex = dataText.indexOf("CSN") + "CSN".length() + 1;
-            result = new CommitTXEvent(Long.parseLong(dataText.substring(commitBeginIndex, dataText.indexOf(' ', commitBeginIndex))), Long.parseLong(dataText.substring(csnBeginIndex)));
-        } else if (dataText.startsWith("{")) {
-            result = readTableEvent(dataText);
-        }
-        return result;
-    }
-    
     private AbstractWALEvent decodeParallelly(final String dataText) {
         AbstractWALEvent result = new PlaceholderEvent();
         if (dataText.startsWith("BEGIN")) {
@@ -99,6 +84,21 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         } else if (dataText.startsWith("commit") || dataText.startsWith("COMMIT")) {
             int beginIndex = dataText.indexOf("xid:") + "xid:".length() + 1;
             result = new CommitTXEvent(Long.parseLong(dataText.substring(beginIndex)), null);
+        } else if (dataText.startsWith("{")) {
+            result = readTableEvent(dataText);
+        }
+        return result;
+    }
+    
+    private AbstractWALEvent decodeSerially(final String dataText) {
+        AbstractWALEvent result = new PlaceholderEvent();
+        if (dataText.startsWith("BEGIN")) {
+            int beginIndex = dataText.indexOf("BEGIN") + "BEGIN".length() + 1;
+            result = new BeginTXEvent(Long.parseLong(dataText.substring(beginIndex)), null);
+        } else if (dataText.startsWith("COMMIT")) {
+            int commitBeginIndex = dataText.indexOf("COMMIT") + "COMMIT".length() + 1;
+            int csnBeginIndex = dataText.indexOf("CSN") + "CSN".length() + 1;
+            result = new CommitTXEvent(Long.parseLong(dataText.substring(commitBeginIndex, dataText.indexOf(' ', commitBeginIndex))), Long.parseLong(dataText.substring(csnBeginIndex)));
         } else if (dataText.startsWith("{")) {
             result = readTableEvent(dataText);
         }
@@ -116,7 +116,7 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         PipelineSQLOperationType type;
         try {
             type = PipelineSQLOperationType.valueOf(rowEventType);
-        } catch (final IllegalArgumentException ex) {
+        } catch (final IllegalArgumentException ignored) {
             throw new IngestException(new StringBuilder("Unknown rowEventType: ").append(rowEventType).toString());
         }
         AbstractRowEvent result;
@@ -244,20 +244,6 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         return decodeHex(decodeString(data).substring(2));
     }
     
-    private String decodeMoney(final String data) {
-        String result = decodeString(data);
-        return '$' == result.charAt(0) ? result.substring(1) : result;
-    }
-    
-    private String decodeString(final String data) {
-        if (data.length() > 1) {
-            int begin = '\'' == data.charAt(0) ? 1 : 0;
-            int end = data.length() + ('\'' == data.charAt(data.length() - 1) ? -1 : 0);
-            return data.substring(begin, end);
-        }
-        return data;
-    }
-    
     private byte[] decodeHex(final String hexString) {
         int dataLength = hexString.length();
         Preconditions.checkArgument(0 == (dataLength & 1), "Illegal hex data `%s`", hexString);
@@ -276,5 +262,19 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         int secondHexChar = Character.digit(hexString.charAt(index + 1), 16);
         Preconditions.checkArgument(-1 != firstHexChar && -1 != secondHexChar, "Illegal hex byte `%s` in index `%d`", hexString, index);
         return (byte) ((firstHexChar << 4) + secondHexChar);
+    }
+    
+    private String decodeMoney(final String data) {
+        String result = decodeString(data);
+        return '$' == result.charAt(0) ? result.substring(1) : result;
+    }
+    
+    private String decodeString(final String data) {
+        if (data.length() > 1) {
+            int begin = '\'' == data.charAt(0) ? 1 : 0;
+            int end = data.length() + ('\'' == data.charAt(data.length() - 1) ? -1 : 0);
+            return data.substring(begin, end);
+        }
+        return data;
     }
 }

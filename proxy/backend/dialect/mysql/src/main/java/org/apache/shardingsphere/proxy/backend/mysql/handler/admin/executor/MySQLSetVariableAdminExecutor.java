@@ -134,6 +134,11 @@ public final class MySQLSetVariableAdminExecutor implements DatabaseAdminUpdateE
         return variableAssigns.subList(1, 4).stream().allMatch(each -> first.getStartIndex() == each.getStartIndex() && first.getStopIndex() == each.getStopIndex());
     }
     
+    private boolean isCharsetVariable(final String variableName) {
+        return CHARACTER_SET_CLIENT.equalsIgnoreCase(variableName) || CHARACTER_SET_RESULTS.equalsIgnoreCase(variableName)
+                || CHARACTER_SET_CONNECTION.equalsIgnoreCase(variableName) || COLLATION_CONNECTION.equalsIgnoreCase(variableName);
+    }
+    
     private MySQLSessionCharsetContext updateCharsetContext(final MySQLSessionCharsetContext context, final VariableAssignSegment variableAssign, final boolean setNamesWithCollationAssignment) {
         String variableName = variableAssign.getVariable().getVariable().toLowerCase(Locale.ROOT);
         switch (variableName) {
@@ -208,11 +213,6 @@ public final class MySQLSetVariableAdminExecutor implements DatabaseAdminUpdateE
         return QuoteCharacter.SINGLE_QUOTE.isWrapped(value) || QuoteCharacter.QUOTE.isWrapped(value) ? value.substring(1, value.length() - 1) : value.trim();
     }
     
-    private boolean isCharsetVariable(final String variableName) {
-        return CHARACTER_SET_CLIENT.equalsIgnoreCase(variableName) || CHARACTER_SET_RESULTS.equalsIgnoreCase(variableName)
-                || CHARACTER_SET_CONNECTION.equalsIgnoreCase(variableName) || COLLATION_CONNECTION.equalsIgnoreCase(variableName);
-    }
-    
     private void executeSetGlobalVariablesIfPresent(final ConnectionSession connectionSession, final ShardingSphereMetaData metaData) throws SQLException {
         if (null == connectionSession.getUsedDatabaseName()) {
             return;
@@ -238,6 +238,6 @@ public final class MySQLSetVariableAdminExecutor implements DatabaseAdminUpdateE
     
     private Map<String, String> extractGlobalVariables() {
         return sqlStatement.getVariableAssigns().stream().filter(each -> "global".equalsIgnoreCase(each.getVariable().getScope().orElse("")))
-                .collect(Collectors.toMap(each -> each.getVariable().getVariable(), VariableAssignSegment::getAssignValue, (oldValue, newValue) -> newValue, LinkedHashMap::new));
+                .collect(Collectors.toMap(each -> each.getVariable().getVariable(), VariableAssignSegment::getAssignValue, (oldValue, currentValue) -> currentValue, LinkedHashMap::new));
     }
 }

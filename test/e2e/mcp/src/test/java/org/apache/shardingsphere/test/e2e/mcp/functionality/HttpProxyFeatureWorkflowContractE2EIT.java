@@ -128,6 +128,16 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
         }
     }
     
+    private void assertStorageUnitsExposeWorkflowTopology(final MCPInteractionClient interactionClient) throws IOException, InterruptedException {
+        List<Map<String, Object>> actualStorageUnits = getPayloadItems(interactionClient.readResource(
+                String.format("shardingsphere://databases/%s/storage-units", getLogicalDatabaseName())));
+        assertThat(actualStorageUnits.stream().map(each -> String.valueOf(each.get("name"))).toList(), hasItems("ds_0", "ds_1", "ds_shadow"));
+        List<Map<String, Object>> actualStorageUnitDetail = getPayloadItems(interactionClient.readResource(
+                String.format("shardingsphere://databases/%s/storage-units/ds_0", getLogicalDatabaseName())));
+        assertThat(actualStorageUnitDetail.size(), is(1));
+        assertThat(String.valueOf(actualStorageUnitDetail.getFirst().get("name")), is("ds_0"));
+    }
+    
     @Test
     void assertReadwriteSplittingLifecycleInClusterMode() throws IOException, InterruptedException {
         useClusterRuntimeFixture();
@@ -149,6 +159,11 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
             assertFalse(getPayloadItems(interactionClient.readResource(String.format(READWRITE_SPLITTING_RULES_RESOURCE_URI, getLogicalDatabaseName())))
                     .stream().anyMatch(each -> "readwrite_ds".equalsIgnoreCase(String.valueOf(each.get("name")))));
         }
+    }
+    
+    private Map<String, Object> createReadwriteSplittingRuleArguments(final String operationType, final String loadBalancerType) {
+        return Map.of("database", getLogicalDatabaseName(), "operation_type", operationType, "rule", "readwrite_ds", "write_storage_unit", "ds_0",
+                "read_storage_units", "ds_1", "transactional_read_query_strategy", "DYNAMIC", "load_balancer_type", loadBalancerType);
     }
     
     @Test
@@ -299,11 +314,6 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
                 "algorithm_properties", Map.of("algorithm-expression", tableName));
     }
     
-    private Map<String, Object> createReadwriteSplittingRuleArguments(final String operationType, final String loadBalancerType) {
-        return Map.of("database", getLogicalDatabaseName(), "operation_type", operationType, "rule", "readwrite_ds", "write_storage_unit", "ds_0",
-                "read_storage_units", "ds_1", "transactional_read_query_strategy", "DYNAMIC", "load_balancer_type", loadBalancerType);
-    }
-    
     private Map<String, Object> createReadwriteSplittingStatusArguments(final String targetStatus) {
         return Map.of("database", getLogicalDatabaseName(), "rule", "readwrite_ds", "storage_unit", "ds_1", "target_status", targetStatus);
     }
@@ -314,23 +324,13 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
         assertThat(String.valueOf(actual.get("status")).toUpperCase(Locale.ENGLISH), is(expectedStatus));
     }
     
-    private void assertStorageUnitsExposeWorkflowTopology(final MCPInteractionClient interactionClient) throws IOException, InterruptedException {
-        List<Map<String, Object>> actualStorageUnits = getPayloadItems(interactionClient.readResource(
-                String.format("shardingsphere://databases/%s/storage-units", getLogicalDatabaseName())));
-        assertThat(actualStorageUnits.stream().map(each -> String.valueOf(each.get("name"))).toList(), hasItems("ds_0", "ds_1", "ds_shadow"));
-        List<Map<String, Object>> actualStorageUnitDetail = getPayloadItems(interactionClient.readResource(
-                String.format("shardingsphere://databases/%s/storage-units/ds_0", getLogicalDatabaseName())));
-        assertThat(actualStorageUnitDetail.size(), is(1));
-        assertThat(String.valueOf(actualStorageUnitDetail.getFirst().get("name")), is("ds_0"));
+    private void planApplyAndValidateWorkflow(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> args) throws IOException, InterruptedException {
+        applyAndValidateWorkflow(interactionClient, toolName, args);
+        assertDuplicateCreateFails(interactionClient, toolName, args);
     }
     
-    private void planApplyAndValidateWorkflow(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> arguments) throws IOException, InterruptedException {
-        applyAndValidateWorkflow(interactionClient, toolName, arguments);
-        assertDuplicateCreateFails(interactionClient, toolName, arguments);
-    }
-    
-    private void applyAndValidateWorkflow(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> arguments) throws IOException, InterruptedException {
-        Map<String, Object> actualPlanResponse = planWorkflow(interactionClient, toolName, arguments);
+    private void applyAndValidateWorkflow(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> args) throws IOException, InterruptedException {
+        Map<String, Object> actualPlanResponse = planWorkflow(interactionClient, toolName, args);
         String planId = String.valueOf(actualPlanResponse.get("plan_id"));
         Map<String, Object> actualApplyResponse = applyReviewedWorkflow(interactionClient, planId);
         assertApplyCompleted(actualApplyResponse);
@@ -338,8 +338,8 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
         assertValidationPassed(interactionClient.call(VALIDATE_TOOL_NAME, Map.of("plan_id", planId)));
     }
     
-    private Map<String, Object> planWorkflow(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> arguments) throws IOException, InterruptedException {
-        Map<String, Object> result = interactionClient.call(toolName, arguments);
+    private Map<String, Object> planWorkflow(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> args) throws IOException, InterruptedException {
+        Map<String, Object> result = interactionClient.call(toolName, args);
         assertThat(String.valueOf(result.get("status")), is("planned"));
         assertNoForbiddenArtifacts(result);
         assertModelFacingPayloadContract(result);
@@ -351,8 +351,8 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
         FORBIDDEN_ARTIFACT_TOKENS.forEach(each -> assertFalse(actualPayload.contains(each)));
     }
     
-    private void assertDuplicateCreateFails(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> arguments) throws IOException, InterruptedException {
-        Map<String, Object> actual = interactionClient.call(toolName, arguments);
+    private void assertDuplicateCreateFails(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> args) throws IOException, InterruptedException {
+        Map<String, Object> actual = interactionClient.call(toolName, args);
         assertThat(String.valueOf(actual.get("status")), is("failed"));
         assertFalse(getObjectListOrEmpty(actual.get("issues")).isEmpty());
         assertModelFacingPayloadContract(actual);

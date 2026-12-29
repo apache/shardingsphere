@@ -139,6 +139,21 @@ class ShowUnloadedSingleTablesExecutorTest {
         assertRows(expectedRows);
     }
     
+    private void mockRowsDependencies(final Map<String, Collection<DataNode>> actualDataNodes, final Map<String, Collection<DataNode>> loadedDataNodes) {
+        when(database.getName()).thenReturn("foo_db");
+        when(database.getProtocolType()).thenReturn(databaseType);
+        when(database.getResourceMetaData()).thenReturn(resourceMetaData);
+        when(database.getRuleMetaData()).thenReturn(ruleMetaData);
+        when(ruleMetaData.getRules()).thenReturn(Collections.emptyList());
+        when(rule.getSingleTableDataNodes()).thenReturn(loadedDataNodes);
+        when(resourceMetaData.getStorageUnits()).thenReturn(Collections.singletonMap("ds_0", storageUnit));
+        when(storageUnit.getDataSource()).thenReturn(dataSource);
+        when(PhysicalDataSourceAggregator.getAggregatedDataSources(any(), any())).thenReturn(Collections.singletonMap("ds_0", dataSource));
+        when(SingleTableLoadUtils.getExcludedTables(Collections.emptyList())).thenReturn(Collections.emptySet());
+        when(DatabaseTypeEngine.getStorageType(dataSource)).thenReturn(databaseType);
+        when(SingleTableDataNodeLoader.load(eq("foo_db"), any(), anyCollection(), anyCollection(), anyMap())).thenReturn(actualDataNodes);
+    }
+    
     @Test
     void assertGetRowsWithDifferentProtocolAndStorageTypes() throws SQLException {
         Map<String, DataSource> actualDataSourceMap = Collections.singletonMap("foo_ds",
@@ -199,21 +214,6 @@ class ShowUnloadedSingleTablesExecutorTest {
         when(result.next()).thenReturn(true, false);
         when(result.getString("TABLE_SCHEM")).thenReturn(schemaName);
         return result;
-    }
-    
-    private void mockRowsDependencies(final Map<String, Collection<DataNode>> actualDataNodes, final Map<String, Collection<DataNode>> loadedDataNodes) {
-        when(database.getName()).thenReturn("foo_db");
-        when(database.getProtocolType()).thenReturn(databaseType);
-        when(database.getResourceMetaData()).thenReturn(resourceMetaData);
-        when(database.getRuleMetaData()).thenReturn(ruleMetaData);
-        when(ruleMetaData.getRules()).thenReturn(Collections.emptyList());
-        when(rule.getSingleTableDataNodes()).thenReturn(loadedDataNodes);
-        when(resourceMetaData.getStorageUnits()).thenReturn(Collections.singletonMap("ds_0", storageUnit));
-        when(storageUnit.getDataSource()).thenReturn(dataSource);
-        when(PhysicalDataSourceAggregator.getAggregatedDataSources(any(), any())).thenReturn(Collections.singletonMap("ds_0", dataSource));
-        when(SingleTableLoadUtils.getExcludedTables(Collections.emptyList())).thenReturn(Collections.emptySet());
-        when(DatabaseTypeEngine.getStorageType(dataSource)).thenReturn(databaseType);
-        when(SingleTableDataNodeLoader.load(eq("foo_db"), any(), anyCollection(), anyCollection(), anyMap())).thenReturn(actualDataNodes);
     }
     
     private void assertRows(final List<List<String>> expectedRows) {

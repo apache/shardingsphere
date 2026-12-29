@@ -62,6 +62,12 @@ class BatchDMLE2EIT extends BaseDMLE2EIT {
         executeInitSQLs(testParam);
     }
     
+    private void executeInitSQLs(final CaseTestParameter testParam) throws SQLException {
+        for (SQLE2ETestCaseAssertion each : testParam.getTestCaseContext().getTestCase().getAssertions()) {
+            executeInitSQLs(each);
+        }
+    }
+    
     private DataSource getTargetDataSource(final CaseTestParameter testParam) {
         SQLE2ETestCaseAssertion assertion = testParam.getTestCaseContext().getTestCase().getAssertions().iterator().next();
         return getEnvironmentEngine().getTargetDataSource(assertion.getTargetDataSourceName());
@@ -70,12 +76,6 @@ class BatchDMLE2EIT extends BaseDMLE2EIT {
     void tearDown(final CaseTestParameter testParam) throws SQLException {
         tearDown();
         executeDestroySQLs(testParam);
-    }
-    
-    private void executeInitSQLs(final CaseTestParameter testParam) throws SQLException {
-        for (SQLE2ETestCaseAssertion each : testParam.getTestCaseContext().getTestCase().getAssertions()) {
-            executeInitSQLs(each);
-        }
     }
     
     private void executeDestroySQLs(final CaseTestParameter testParam) throws SQLException {

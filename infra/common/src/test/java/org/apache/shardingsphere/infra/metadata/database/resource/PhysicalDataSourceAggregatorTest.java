@@ -20,6 +20,7 @@ package org.apache.shardingsphere.infra.metadata.database.resource;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.rule.attribute.RuleAttributes;
 import org.apache.shardingsphere.infra.rule.attribute.datasource.DataSourceMapperRuleAttribute;
+import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDataSource;
 import org.junit.jupiter.api.Test;
 
 import javax.sql.DataSource;
@@ -38,7 +39,7 @@ class PhysicalDataSourceAggregatorTest {
     
     @Test
     void assertGetAggregatedDataSources() {
-        DataSource dataSource = mock(DataSource.class);
+        DataSource dataSource = new MockedDataSource();
         Map<String, DataSource> dataSourceMap = Collections.singletonMap("foo_ds", dataSource);
         DataSourceMapperRuleAttribute ruleAttribute = mock(DataSourceMapperRuleAttribute.class);
         when(ruleAttribute.getDataSourceMapper()).thenReturn(Collections.singletonMap("ds", Arrays.asList("foo_ds", "bar_ds")));

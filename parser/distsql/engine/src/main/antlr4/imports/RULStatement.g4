@@ -28,5 +28,5 @@ parseSQL
     ;
 
 sql
-    : SQLString
+    : SQL_STRING
     ;

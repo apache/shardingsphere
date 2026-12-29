@@ -229,16 +229,16 @@ class SQLRewriteContextTest {
         assertThat(actual.getParameterBuilder().getParameters(), is(expectedParams));
     }
     
+    private WhereSegment createConflictWhere(final int startIndex, final ParameterMarkerExpressionSegment marker) {
+        return new WhereSegment(startIndex, marker.getStopIndex(), new BinaryOperationExpression(startIndex + 6, marker.getStopIndex(),
+                new ColumnSegment(startIndex + 6, startIndex + 8, new IdentifierValue("foo")), marker, ">", "foo > ?"));
+    }
+    
     private static Stream<Arguments> getConflictParameterCases() {
         return Stream.of(Arguments.of("target predicate and do nothing", true, " DO NOTHING", Arrays.<Object>asList(1, 2)),
                 Arguments.of("target predicate and conditional update", true, " DO UPDATE SET foo = ? WHERE foo > ?", Arrays.<Object>asList(1, 2, 3, 4)),
                 Arguments.of("conditional update", false, " DO UPDATE SET foo = ? WHERE foo > ?", Arrays.<Object>asList(1, 3, 4)),
                 Arguments.of("target predicate and conditional select", true, " DO SELECT WHERE foo > ? RETURNING foo", Arrays.<Object>asList(1, 2, 3)));
-    }
-    
-    private WhereSegment createConflictWhere(final int startIndex, final ParameterMarkerExpressionSegment marker) {
-        return new WhereSegment(startIndex, marker.getStopIndex(), new BinaryOperationExpression(startIndex + 6, marker.getStopIndex(),
-                new ColumnSegment(startIndex + 6, startIndex + 8, new IdentifierValue("foo")), marker, ">", "foo > ?"));
     }
     
     @Test

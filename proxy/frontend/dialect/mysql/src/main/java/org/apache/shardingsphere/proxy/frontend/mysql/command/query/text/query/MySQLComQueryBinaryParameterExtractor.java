@@ -166,19 +166,6 @@ final class MySQLComQueryBinaryParameterExtractor {
         return containsOnlyTrivia(previousLiteral.endIndex + 1, findLiteralTokenStart(currentLiteral.startIndex));
     }
     
-    private int findLiteralTokenStart(final int quoteIndex) {
-        int prefixEnd = quoteIndex;
-        while (prefixEnd > 0 && isWhitespace(sql[prefixEnd - 1])) {
-            prefixEnd--;
-        }
-        int prefixStart = prefixEnd;
-        while (prefixStart > 0 && isIdentifierCharacter(prefixStart - 1)) {
-            prefixStart--;
-        }
-        boolean hasCharacterSetIntroducer = prefixStart < prefixEnd && ('_' == sql[prefixStart] || 1 == prefixEnd - prefixStart && 'n' == toLowerCase(sql[prefixStart]));
-        return hasCharacterSetIntroducer ? prefixStart : quoteIndex;
-    }
-    
     private boolean containsOnlyTrivia(final int startIndex, final int endIndex) {
         int i = startIndex;
         while (i < endIndex) {
@@ -195,6 +182,19 @@ final class MySQLComQueryBinaryParameterExtractor {
             }
         }
         return true;
+    }
+    
+    private int findLiteralTokenStart(final int quoteIndex) {
+        int prefixEnd = quoteIndex;
+        while (prefixEnd > 0 && isWhitespace(sql[prefixEnd - 1])) {
+            prefixEnd--;
+        }
+        int prefixStart = prefixEnd;
+        while (prefixStart > 0 && isIdentifierCharacter(prefixStart - 1)) {
+            prefixStart--;
+        }
+        boolean hasCharacterSetIntroducer = prefixStart < prefixEnd && ('_' == sql[prefixStart] || 1 == prefixEnd - prefixStart && 'n' == toLowerCase(sql[prefixStart]));
+        return hasCharacterSetIntroducer ? prefixStart : quoteIndex;
     }
     
     private int findBinaryIntroducerStart(final int quoteIndex) {
