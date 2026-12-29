@@ -44,7 +44,6 @@ import java.sql.Savepoint;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -71,7 +70,7 @@ public final class DriverDatabaseConnectionManager implements DatabaseConnection
     
     private final MethodInvocationRecorder<Connection> postConnectionCreationMethodInvocationRecorder = new MethodInvocationRecorder<>();
     
-    private final Collection<String> savepointNames = new LinkedHashSet<>();
+    private final List<String> savepointNames = new ArrayList<>();
     
     private final ForceExecuteTemplate<Connection> forceExecuteTemplate = new ForceExecuteTemplate<>();
     
@@ -108,6 +107,7 @@ public final class DriverDatabaseConnectionManager implements DatabaseConnection
         postConnectionCreationMethodInvocationRecorder.record("setAutoCommit", connection -> connection.setAutoCommit(autoCommit));
         forceExecuteTemplate.execute(getCachedConnections(), connection -> connection.setAutoCommit(autoCommit));
         if (autoCommit) {
+            savepointNames.clear();
             clearCachedConnections();
         }
     }
@@ -132,10 +132,15 @@ public final class DriverDatabaseConnectionManager implements DatabaseConnection
      */
     public void clearCachedConnections() throws SQLException {
         try {
-            forceExecuteTemplate.execute(cachedConnections.values(), Connection::close);
+            forceExecuteTemplate.execute(cachedConnections.values(), this::discardConnection);
         } finally {
             cachedConnections.clear();
         }
+    }
+    
+    private void discardConnection(final Connection connection) throws SQLException {
+        ConnectionSavepointManager.getInstance().transactionFinished(connection);
+        connection.close();
     }
     
     /**
@@ -214,6 +219,10 @@ public final class DriverDatabaseConnectionManager implements DatabaseConnection
         for (Connection each : getCachedConnections()) {
             ConnectionSavepointManager.getInstance().rollbackToSavepoint(each, savepoint.getSavepointName());
         }
+        int index = savepointNames.indexOf(savepoint.getSavepointName());
+        if (-1 != index) {
+            savepointNames.subList(index + 1, savepointNames.size()).clear();
+        }
         connectionContext.getTransactionContext().setExceptionOccur(false);
     }
     
@@ -268,9 +277,12 @@ public final class DriverDatabaseConnectionManager implements DatabaseConnection
      * @throws SQLException SQL exception
      */
     public void releaseSavepoint(final Savepoint savepoint) throws SQLException {
-        savepointNames.remove(savepoint.getSavepointName());
         for (Connection each : getCachedConnections()) {
             ConnectionSavepointManager.getInstance().releaseSavepoint(each, savepoint.getSavepointName());
+        }
+        int index = savepointNames.indexOf(savepoint.getSavepointName());
+        if (-1 != index) {
+            savepointNames.subList(index, savepointNames.size()).clear();
         }
     }
     
@@ -396,7 +408,7 @@ public final class DriverDatabaseConnectionManager implements DatabaseConnection
         ShardingSpherePreconditions.checkNotNull(storageUnit, () -> new NullPointerException(String.format("Missing the data source name: '%s'", dataSourceName)));
         DataSource result = storageUnit.getDataSource();
         if (result != dataSourceMap.get(cacheKey)) {
-            forceExecuteTemplate.execute(cachedConnections.removeAll(cacheKey), Connection::close);
+            forceExecuteTemplate.execute(cachedConnections.removeAll(cacheKey), this::discardConnection);
             dataSourceMap.put(cacheKey, result);
         }
         return result;
@@ -406,14 +418,7 @@ public final class DriverDatabaseConnectionManager implements DatabaseConnection
     private List<Connection> createConnections(final String databaseName, final String dataSourceName, final DataSource dataSource, final int connectionSize,
                                                final ConnectionMode connectionMode) throws SQLException {
         if (1 == connectionSize) {
-            Connection connection = createConnection(databaseName, dataSourceName, dataSource, connectionContext.getTransactionContext());
-            try {
-                replayPostConnectionCreationInvocations(connection);
-            } catch (final SQLException ex) {
-                connection.close();
-                throw ex;
-            }
-            return Collections.singletonList(connection);
+            return Collections.singletonList(createReplayedConnection(databaseName, dataSourceName, dataSource, connectionContext.getTransactionContext()));
         }
         if (ConnectionMode.CONNECTION_STRICTLY == connectionMode) {
             return createConnections(databaseName, dataSourceName, dataSource, connectionSize, connectionContext.getTransactionContext());
@@ -428,28 +433,25 @@ public final class DriverDatabaseConnectionManager implements DatabaseConnection
         List<Connection> result = new ArrayList<>(connectionSize);
         for (int i = 0; i < connectionSize; i++) {
             try {
-                Connection connection = createConnection(databaseName, dataSourceName, dataSource, transactionConnectionContext);
-                replayPostConnectionCreationInvocations(connection);
-                result.add(connection);
+                result.add(createReplayedConnection(databaseName, dataSourceName, dataSource, transactionConnectionContext));
             } catch (final SQLException ex) {
-                closeCreatedConnections(result);
+                discardConnections(result, ex);
                 throw new OverallConnectionNotEnoughException(connectionSize, result.size(), ex).toSQLException();
             }
         }
         return result;
     }
     
-    private void replayPostConnectionCreationInvocations(final Connection connection) throws SQLException {
-        postConnectionCreationMethodInvocationRecorder.replay(connection);
-        for (String each : savepointNames) {
-            ConnectionSavepointManager.getInstance().setSavepoint(connection, each);
+    private Connection createReplayedConnection(final String databaseName, final String dataSourceName, final DataSource dataSource,
+                                                final TransactionConnectionContext transactionConnectionContext) throws SQLException {
+        Connection result = createConnection(databaseName, dataSourceName, dataSource, transactionConnectionContext);
+        try {
+            replayPostConnectionCreationInvocations(result);
+        } catch (final SQLException ex) {
+            discardConnections(Collections.singleton(result), ex);
+            throw ex;
         }
-    }
-    
-    private void closeCreatedConnections(final Collection<Connection> connections) throws SQLException {
-        for (Connection each : connections) {
-            each.close();
-        }
+        return result;
     }
     
     private Connection createConnection(final String databaseName, final String dataSourceName, final DataSource dataSource,
@@ -467,6 +469,21 @@ public final class DriverDatabaseConnectionManager implements DatabaseConnection
             throw ex;
         }
         return result;
+    }
+    
+    private void replayPostConnectionCreationInvocations(final Connection connection) throws SQLException {
+        postConnectionCreationMethodInvocationRecorder.replay(connection);
+        for (String each : savepointNames) {
+            ConnectionSavepointManager.getInstance().setSavepoint(connection, each);
+        }
+    }
+    
+    private void discardConnections(final Collection<Connection> connections, final SQLException cause) {
+        try {
+            forceExecuteTemplate.execute(connections, this::discardConnection);
+        } catch (final SQLException ex) {
+            cause.addSuppressed(ex);
+        }
     }
     
     @Override
