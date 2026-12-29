@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement.prepare;
 
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdInt128Column;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.info.type.sql.FirebirdSQLInfoPacketType;
@@ -101,11 +102,33 @@ class FirebirdReturnColumnPacketTest {
         }
     }
     
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("assertWriteInt128ColumnArguments")
+    void assertWriteInt128Column(final String name, final int subtype, final int scale, final FirebirdSQLInfoPacketType requestedItem, final int expectedValue) {
+        createPacket(Collections.singletonList(requestedItem), Types.NUMERIC, null, false, null, FirebirdInt128Column.of(subtype, scale)).write(payload);
+        verify(payload).writeInt4LE(expectedValue);
+    }
+    
     private FirebirdReturnColumnPacket createPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int dataType, final Integer columnLength,
                                                     final boolean blobColumn, final Integer blobSubType) {
+        return createPacket(requestedItems, dataType, columnLength, blobColumn, blobSubType, null);
+    }
+    
+    private FirebirdReturnColumnPacket createPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int dataType, final Integer columnLength,
+                                                    final boolean blobColumn, final Integer blobSubType, final FirebirdInt128Column int128Column) {
         ShardingSphereColumn column = new ShardingSphereColumn("col", dataType, false, false, false, true, false, true);
         ShardingSphereTable table = new ShardingSphereTable("tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
-        return new FirebirdReturnColumnPacket(requestedItems, 1, table, column, "t", "c", "o", columnLength, blobColumn, blobSubType);
+        return new FirebirdReturnColumnPacket(requestedItems, 1, table, column, "t", "c", "o", columnLength, int128Column, blobColumn, blobSubType);
+    }
+    
+    private static Stream<Arguments> assertWriteInt128ColumnArguments() {
+        return Stream.of(
+                Arguments.of("int128_type", 0, 0, FirebirdSQLInfoPacketType.TYPE, FirebirdBinaryColumnType.INT128.getValue() + 1),
+                Arguments.of("int128_length", 0, 0, FirebirdSQLInfoPacketType.LENGTH, FirebirdBinaryColumnType.INT128.getLength()),
+                Arguments.of("numeric38_subtype", 1, 4, FirebirdSQLInfoPacketType.SUB_TYPE, 1),
+                Arguments.of("numeric38_scale", 1, 4, FirebirdSQLInfoPacketType.SCALE, -4),
+                Arguments.of("decimal38_subtype", 2, 2, FirebirdSQLInfoPacketType.SUB_TYPE, 2),
+                Arguments.of("decimal38_scale", 2, 2, FirebirdSQLInfoPacketType.SCALE, -2));
     }
     
     private static Stream<Arguments> assertWriteLengthArguments() {

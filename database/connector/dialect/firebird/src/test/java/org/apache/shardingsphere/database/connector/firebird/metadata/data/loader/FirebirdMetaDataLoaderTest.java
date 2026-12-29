@@ -25,6 +25,8 @@ import org.apache.shardingsphere.database.connector.core.metadata.data.model.Tab
 import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdInt128Column;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdInt128ColumnRegistry;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.junit.jupiter.api.Test;
@@ -62,14 +64,19 @@ class FirebirdMetaDataLoaderTest {
         Map<String, Map<String, Integer>> allSizes = Collections.singletonMap("TEST_TABLE", tableSizes);
         Map<String, Integer> tableBlobColumns = Collections.singletonMap("BLOB_COL", 1);
         Map<String, Map<String, Integer>> allBlobColumns = Collections.singletonMap("TEST_TABLE", tableBlobColumns);
+        Map<String, FirebirdInt128Column> tableInt128Columns = Collections.singletonMap("VALUE128", FirebirdInt128Column.of(0, 0));
+        Map<String, Map<String, FirebirdInt128Column>> allInt128Columns = Collections.singletonMap("TEST_TABLE", tableInt128Columns);
         try (
                 MockedStatic<TableMetaDataLoader> tableLoaderMocked = mockStatic(TableMetaDataLoader.class);
                 MockedStatic<FirebirdNonFixedLengthColumnSizeRegistry> sizeRegistryMocked = mockStatic(FirebirdNonFixedLengthColumnSizeRegistry.class);
                 MockedStatic<FirebirdBlobInfoRegistry> blobRegistryMocked = mockStatic(FirebirdBlobInfoRegistry.class);
+                MockedStatic<FirebirdInt128ColumnRegistry> int128RegistryMocked = mockStatic(FirebirdInt128ColumnRegistry.class);
                 MockedConstruction<FirebirdNonFixedLengthColumnSizeLoader> columnSizeLoaderMocked =
                         mockConstruction(FirebirdNonFixedLengthColumnSizeLoader.class, (mock, context) -> when(mock.load()).thenReturn(allSizes));
                 MockedConstruction<FirebirdBlobColumnLoader> blobColumnLoaderMocked =
-                        mockConstruction(FirebirdBlobColumnLoader.class, (mock, context) -> when(mock.load()).thenReturn(allBlobColumns))) {
+                        mockConstruction(FirebirdBlobColumnLoader.class, (mock, context) -> when(mock.load()).thenReturn(allBlobColumns));
+                MockedConstruction<FirebirdInt128ColumnLoader> int128ColumnLoaderMocked =
+                        mockConstruction(FirebirdInt128ColumnLoader.class, (mock, context) -> when(mock.load()).thenReturn(allInt128Columns))) {
             tableLoaderMocked.when(() -> TableMetaDataLoader.loadNormalized(dataSource, "TEST_TABLE", databaseType)).thenReturn(Optional.of(tableMetaData));
             Collection<SchemaMetaData> actual = dialectMetaDataLoader.load(material);
             assertThat(actual.size(), is(1));
@@ -78,8 +85,10 @@ class FirebirdMetaDataLoaderTest {
             assertThat(schema.getTables(), contains(tableMetaData));
             sizeRegistryMocked.verify(() -> FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("schema", "TEST_TABLE", tableSizes));
             blobRegistryMocked.verify(() -> FirebirdBlobInfoRegistry.refreshTable("schema", "TEST_TABLE", tableBlobColumns));
+            int128RegistryMocked.verify(() -> FirebirdInt128ColumnRegistry.refreshTable("schema", "TEST_TABLE", tableInt128Columns));
             verify(columnSizeLoaderMocked.constructed().get(0)).load();
             verify(blobColumnLoaderMocked.constructed().get(0)).load();
+            verify(int128ColumnLoaderMocked.constructed().get(0)).load();
         }
     }
 }
