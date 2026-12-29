@@ -42,8 +42,8 @@ import static org.mockito.Mockito.when;
 class ReadwriteSplittingLoadBalancerChangedProcessorTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleItemConfigurationChangedProcessor<ReadwriteSplittingRuleConfiguration, AlgorithmConfiguration> processor = TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("readwrite_splitting", "load_balancers"));
+    private final RuleItemConfigurationChangedProcessor<ReadwriteSplittingRuleConfiguration, AlgorithmConfiguration> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("readwrite_splitting", "load_balancers"));
     
     @SuppressWarnings("CollectionWithoutInitialCapacity")
     @Test

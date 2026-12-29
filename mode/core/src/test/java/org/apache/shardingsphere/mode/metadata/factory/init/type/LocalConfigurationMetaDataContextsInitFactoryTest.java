@@ -75,8 +75,8 @@ class LocalConfigurationMetaDataContextsInitFactoryTest {
     void assertCreateWithPersistSchemasEnabled() throws SQLException {
         Map<String, DatabaseConfiguration> databaseConfigs = Collections.singletonMap("foo_db", mock(DatabaseConfiguration.class));
         Map<String, StorageUnit> storageUnits = Collections.singletonMap("foo_ds", mock(StorageUnit.class, RETURNS_DEEP_STUBS));
-        ShardingSphereDatabase database = createDatabase("foo_db",
-                Collections.singleton(new ShardingSphereSchema("empty_schema", mock(DatabaseType.class))), storageUnits, Collections.singletonList(mock(ShardingSphereRule.class)));
+        ShardingSphereDatabase database = createDatabase("foo_db", Collections.singleton(new ShardingSphereSchema("empty_schema", mock(DatabaseType.class))), storageUnits,
+                Collections.singletonList(mock(ShardingSphereRule.class)));
         ShardingSphereStatistics statistics = createStatistics("foo_db", "empty_schema");
         ComputeNodeInstanceContext instanceContext = mock(ComputeNodeInstanceContext.class, RETURNS_DEEP_STUBS);
         when(ShardingSphereDatabasesFactory.create(eq(databaseConfigs), any(ConfigurationProperties.class), eq(instanceContext), any(DatabaseType.class)))
@@ -98,8 +98,8 @@ class LocalConfigurationMetaDataContextsInitFactoryTest {
         }
     }
     
-    private ShardingSphereDatabase createDatabase(final String databaseName, final Collection<ShardingSphereSchema> schemas,
-                                                  final Map<String, StorageUnit> storageUnits, final Collection<ShardingSphereRule> rules) {
+    private ShardingSphereDatabase createDatabase(final String databaseName, final Collection<ShardingSphereSchema> schemas, final Map<String, StorageUnit> storageUnits,
+                                                  final Collection<ShardingSphereRule> rules) {
         return new ShardingSphereDatabase(databaseName, mock(DatabaseType.class), new ResourceMetaData(Collections.emptyMap(), storageUnits), new RuleMetaData(rules), schemas,
                 new ConfigurationProperties(new Properties()));
     }

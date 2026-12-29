@@ -82,8 +82,8 @@ class MySQLDateBinaryProtocolValueTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("writeArguments")
-    void assertWrite(final String name, final Object value, final int expectedLength, final int year, final int month,
-                     final int dayOfMonth, final int hour, final int minute, final int second, final Integer expectedMicroseconds) {
+    void assertWrite(final String name, final Object value, final int expectedLength, final int year, final int month, final int dayOfMonth, final int hour, final int minute, final int second,
+                     final Integer expectedMicroseconds) {
         ByteBuf buffer = Unpooled.buffer();
         try {
             new MySQLDateBinaryProtocolValue().write(new MySQLPacketPayload(buffer, StandardCharsets.UTF_8), value);

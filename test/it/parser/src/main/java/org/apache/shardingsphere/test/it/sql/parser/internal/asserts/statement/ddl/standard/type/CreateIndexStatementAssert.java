@@ -86,8 +86,8 @@ public final class CreateIndexStatementAssert {
             assertFalse(actual.getLockTable().isPresent(), assertContext.getText("Actual lock table segments should not exist."));
         } else {
             assertTrue(actual.getLockTable().isPresent(), assertContext.getText("Actual lock table segments should exist."));
-            assertThat(assertContext.getText(String.format("`%s`'s lock table assertion error: ", actual.getClass().getSimpleName())),
-                    actual.getLockTable().get().getLockTableOption().name(), is(expected.getLockOption().getType()));
+            assertThat(assertContext.getText(String.format("`%s`'s lock table assertion error: ", actual.getClass().getSimpleName())), actual.getLockTable().get().getLockTableOption().name(),
+                    is(expected.getLockOption().getType()));
         }
     }
     
@@ -96,8 +96,8 @@ public final class CreateIndexStatementAssert {
             assertFalse(actual.getAlgorithmType().isPresent(), assertContext.getText("Actual algorithm segments should not exist."));
         } else {
             assertTrue(actual.getAlgorithmType().isPresent(), assertContext.getText("Actual algorithm segments should exist."));
-            assertThat(assertContext.getText(String.format("`%s`'s algorithm assertion error: ", actual.getClass().getSimpleName())),
-                    actual.getAlgorithmType().get().getAlgorithmOption().name(), is(expected.getAlgorithmOption().getType()));
+            assertThat(assertContext.getText(String.format("`%s`'s algorithm assertion error: ", actual.getClass().getSimpleName())), actual.getAlgorithmType().get().getAlgorithmOption().name(),
+                    is(expected.getAlgorithmOption().getType()));
         }
     }
     

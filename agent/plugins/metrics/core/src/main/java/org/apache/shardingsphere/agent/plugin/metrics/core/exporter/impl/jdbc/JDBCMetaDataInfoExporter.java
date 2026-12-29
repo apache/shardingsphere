@@ -34,8 +34,7 @@ import java.util.Optional;
  */
 public final class JDBCMetaDataInfoExporter implements MetricsExporter {
     
-    private final MetricConfiguration config = new MetricConfiguration("jdbc_meta_data_info", MetricCollectorType.GAUGE_METRIC_FAMILY,
-            "Meta data information of ShardingSphere-JDBC",
+    private final MetricConfiguration config = new MetricConfiguration("jdbc_meta_data_info", MetricCollectorType.GAUGE_METRIC_FAMILY, "Meta data information of ShardingSphere-JDBC",
             Arrays.asList("driver_instance", "database", "type"));
     
     @Override

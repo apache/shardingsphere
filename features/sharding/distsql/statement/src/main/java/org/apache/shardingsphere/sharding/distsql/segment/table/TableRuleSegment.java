@@ -36,8 +36,8 @@ public final class TableRuleSegment extends AbstractTableRuleSegment {
     
     private ShardingStrategySegment databaseStrategySegment;
     
-    public TableRuleSegment(final String logicTable, final Collection<String> dataSourcesNodes,
-                            final KeyGenerateStrategySegment keyGenerateStrategySegment, final AuditStrategySegment auditStrategySegment) {
+    public TableRuleSegment(final String logicTable, final Collection<String> dataSourcesNodes, final KeyGenerateStrategySegment keyGenerateStrategySegment,
+                            final AuditStrategySegment auditStrategySegment) {
         super(logicTable, dataSourcesNodes, keyGenerateStrategySegment, auditStrategySegment);
     }
 }

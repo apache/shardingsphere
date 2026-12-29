@@ -63,8 +63,8 @@ class DatabaseTypeEngineTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getProtocolTypeWithDatabaseConfigurationsArguments")
-    void assertGetProtocolTypeWithDatabaseConfigurations(final String name,
-                                                         final Map<String, DatabaseConfiguration> databaseConfigs, final ConfigurationProperties props, final DatabaseType expectedDatabaseType) {
+    void assertGetProtocolTypeWithDatabaseConfigurations(final String name, final Map<String, DatabaseConfiguration> databaseConfigs, final ConfigurationProperties props,
+                                                         final DatabaseType expectedDatabaseType) {
         assertThat(DatabaseTypeEngine.getProtocolType(databaseConfigs, props), is(expectedDatabaseType));
     }
     

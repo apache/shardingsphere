@@ -38,8 +38,8 @@ public final class SQLToolMismatchException extends MCPUnsupportedException {
     
     private final Map<String, Object> suggestedArguments;
     
-    public SQLToolMismatchException(final String message, final String sourceTool, final String targetTool,
-                                    final ClassificationResult classificationResult, final Map<String, Object> suggestedArguments) {
+    public SQLToolMismatchException(final String message, final String sourceTool, final String targetTool, final ClassificationResult classificationResult,
+                                    final Map<String, Object> suggestedArguments) {
         super(message);
         this.sourceTool = sourceTool;
         this.targetTool = targetTool;

@@ -69,8 +69,8 @@ public final class DatabaseRulesBuilder {
         Map<RuleConfiguration, DatabaseRuleBuilder> ruleBuilderMap = getRuleBuilderMap(databaseConfig);
         Collection<ShardingSphereRule> result = new LinkedList<>();
         for (Entry<RuleConfiguration, DatabaseRuleBuilder> entry : ruleBuilderMap.entrySet()) {
-            DatabaseRuleConfigurationChecker configChecker = OrderedSPILoader.getServicesByClass(
-                    DatabaseRuleConfigurationChecker.class, Collections.singleton(entry.getKey().getClass())).get(entry.getKey().getClass());
+            DatabaseRuleConfigurationChecker configChecker = OrderedSPILoader.getServicesByClass(DatabaseRuleConfigurationChecker.class,
+                    Collections.singleton(entry.getKey().getClass())).get(entry.getKey().getClass());
             if (null != configChecker) {
                 DatabaseRuleConfigurationCheckEngine.checkTableNamesNotDuplicated(entry.getKey(), databaseName, configChecker);
                 configChecker.check(databaseName, entry.getKey(), resourceMetaData.getDataSourceMap(), result);

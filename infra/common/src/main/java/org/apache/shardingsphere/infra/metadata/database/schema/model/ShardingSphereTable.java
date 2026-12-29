@@ -79,8 +79,8 @@ public final class ShardingSphereTable {
      * @param indexes indexes
      * @param constraints constraints
      */
-    public ShardingSphereTable(final String name, final Collection<ShardingSphereColumn> columns,
-                               final Collection<ShardingSphereIndex> indexes, final Collection<ShardingSphereConstraint> constraints) {
+    public ShardingSphereTable(final String name, final Collection<ShardingSphereColumn> columns, final Collection<ShardingSphereIndex> indexes,
+                               final Collection<ShardingSphereConstraint> constraints) {
         this(name, columns, indexes, constraints, TableType.TABLE);
     }
     
@@ -95,8 +95,8 @@ public final class ShardingSphereTable {
      * @param constraints constraints
      * @param type table type
      */
-    public ShardingSphereTable(final String name, final Collection<ShardingSphereColumn> columns,
-                               final Collection<ShardingSphereIndex> indexes, final Collection<ShardingSphereConstraint> constraints, final TableType type) {
+    public ShardingSphereTable(final String name, final Collection<ShardingSphereColumn> columns, final Collection<ShardingSphereIndex> indexes, final Collection<ShardingSphereConstraint> constraints,
+                               final TableType type) {
         this.name = name;
         DatabaseIdentifierContext identifierContext = DatabaseIdentifierContextFactory.createDefault();
         columnIndex = new IdentifierIndex<>(identifierContext, IdentifierScope.COLUMN);

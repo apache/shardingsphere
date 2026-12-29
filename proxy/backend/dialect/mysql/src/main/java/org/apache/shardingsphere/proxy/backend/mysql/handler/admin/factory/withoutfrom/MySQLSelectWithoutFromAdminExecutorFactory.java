@@ -62,8 +62,8 @@ public final class MySQLSelectWithoutFromAdminExecutorFactory {
         return result.isPresent() ? result : getSelectFunctionOrVariableExecutor(selectStatement, sql, databaseName, metaData);
     }
     
-    private static Optional<DatabaseAdminExecutor> getSelectFunctionOrVariableExecutor(final SelectStatement selectStatement, final String sql,
-                                                                                       final String databaseName, final ShardingSphereMetaData metaData) {
+    private static Optional<DatabaseAdminExecutor> getSelectFunctionOrVariableExecutor(final SelectStatement selectStatement, final String sql, final String databaseName,
+                                                                                       final ShardingSphereMetaData metaData) {
         if (isShowSpecialFunction(selectStatement, ShowConnectionIdExecutor.FUNCTION_NAME)) {
             return Optional.of(new ShowConnectionIdExecutor(selectStatement));
         }

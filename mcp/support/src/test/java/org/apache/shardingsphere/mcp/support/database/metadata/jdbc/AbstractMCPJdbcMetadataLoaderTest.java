@@ -134,8 +134,7 @@ abstract class AbstractMCPJdbcMetadataLoaderTest {
         return loadMetadataDetail(runtimeDatabaseConfig, schemaSemantics, (loader, profile) -> loader.loadIndexes("logic_db", runtimeDatabaseConfig, profile, schemaName, tableName));
     }
     
-    private <T> T loadMetadataDetail(final RuntimeDatabaseConfiguration runtimeDatabaseConfig,
-                                     final Map<String, DialectSchemaSemantics> schemaSemantics,
+    private <T> T loadMetadataDetail(final RuntimeDatabaseConfiguration runtimeDatabaseConfig, final Map<String, DialectSchemaSemantics> schemaSemantics,
                                      final BiFunction<MCPJdbcMetadataLoader, RuntimeDatabaseProfile, T> operation) {
         try (
                 MockedStatic<DatabaseTypeFactory> ignored = SupportDatabaseTypeFactoryMocker.mockByConnectionMetadata();
@@ -149,16 +148,16 @@ abstract class AbstractMCPJdbcMetadataLoaderTest {
     }
     
     private void mockDatabaseTypedSPI(final Collection<RuntimeDatabaseProfile> databaseProfiles, final Collection<String> sequenceSupportedDatabaseTypes,
-                                      final Map<String, Collection<String>> systemSchemas, final Map<String, DialectSchemaSemantics> schemaSemantics,
-                                      final MockedStatic<TypedSPILoader> typedSPILoader, final MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader) {
+                                      final Map<String, Collection<String>> systemSchemas, final Map<String, DialectSchemaSemantics> schemaSemantics, final MockedStatic<TypedSPILoader> typedSPILoader,
+                                      final MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader) {
         for (RuntimeDatabaseProfile each : databaseProfiles) {
             mockDatabaseTypedSPI(each.getDatabaseType(), sequenceSupportedDatabaseTypes, systemSchemas, schemaSemantics, typedSPILoader, databaseTypedSPILoader);
         }
     }
     
-    private void mockDatabaseTypedSPI(final String databaseType, final Collection<String> sequenceSupportedDatabaseTypes,
-                                      final Map<String, Collection<String>> systemSchemas, final Map<String, DialectSchemaSemantics> schemaSemantics,
-                                      final MockedStatic<TypedSPILoader> typedSPILoader, final MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader) {
+    private void mockDatabaseTypedSPI(final String databaseType, final Collection<String> sequenceSupportedDatabaseTypes, final Map<String, Collection<String>> systemSchemas,
+                                      final Map<String, DialectSchemaSemantics> schemaSemantics, final MockedStatic<TypedSPILoader> typedSPILoader,
+                                      final MockedStatic<DatabaseTypedSPILoader> databaseTypedSPILoader) {
         DatabaseType databaseTypeFromSPI = mock(DatabaseType.class);
         when(databaseTypeFromSPI.getType()).thenReturn(databaseType);
         when(databaseTypeFromSPI.getTrunkDatabaseType()).thenReturn(Optional.empty());

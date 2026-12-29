@@ -45,20 +45,20 @@ class ConsistencyCheckJobItemContextTest {
     @Test
     void assertConstructWithEmptyValues() {
         ConsistencyCheckJobItemProgress jobItemProgress = new ConsistencyCheckJobItemProgress(TABLE, null, 0L, 10L, null, null, "H2");
-        ConsistencyCheckJobItemContext actual = new ConsistencyCheckJobItemContext(new ConsistencyCheckJobConfiguration("", "", "DATA_MATCH", null, databaseType),
-                0, JobStatus.RUNNING, jobItemProgress);
+        ConsistencyCheckJobItemContext actual = new ConsistencyCheckJobItemContext(new ConsistencyCheckJobConfiguration("", "", "DATA_MATCH", null, databaseType), 0, JobStatus.RUNNING,
+                jobItemProgress);
         assertTrue(actual.getProgressContext().getTableCheckRangePositions().isEmpty());
     }
     
     @Test
     void assertConstructWithNonEmptyValues() {
         ConsistencyCheckJobItemProgress jobItemProgress = new ConsistencyCheckJobItemProgress(TABLE, null, 0L, 10L, null, null, "H2");
-        jobItemProgress.getTableCheckRangePositions().add(new TableCheckRangePosition(0, DATA_NODE, TABLE, createIntegerPosition(1L, 100L),
-                createIntegerPosition(1L, 101L), null, 11, 11, false, null));
-        jobItemProgress.getTableCheckRangePositions().add(new TableCheckRangePosition(1, DATA_NODE, TABLE, createIntegerPosition(101L, 200L),
-                createIntegerPosition(101L, 203L), null, 132, 132, false, null));
-        ConsistencyCheckJobItemContext actual = new ConsistencyCheckJobItemContext(new ConsistencyCheckJobConfiguration("", "", "DATA_MATCH", null, databaseType),
-                0, JobStatus.RUNNING, jobItemProgress);
+        jobItemProgress.getTableCheckRangePositions().add(new TableCheckRangePosition(0, DATA_NODE, TABLE, createIntegerPosition(1L, 100L), createIntegerPosition(1L, 101L), null, 11, 11, false,
+                null));
+        jobItemProgress.getTableCheckRangePositions().add(new TableCheckRangePosition(1, DATA_NODE, TABLE, createIntegerPosition(101L, 200L), createIntegerPosition(101L, 203L), null, 132, 132, false,
+                null));
+        ConsistencyCheckJobItemContext actual = new ConsistencyCheckJobItemContext(new ConsistencyCheckJobConfiguration("", "", "DATA_MATCH", null, databaseType), 0, JobStatus.RUNNING,
+                jobItemProgress);
         assertThat(actual.getProgressContext().getTableCheckRangePositions().size(), is(2));
         assertTableCheckRangePosition(actual.getProgressContext().getTableCheckRangePositions().get(0),
                 new TableCheckRangePosition(0, DATA_NODE, TABLE, createIntegerPosition(1L, 100L), createIntegerPosition(1L, 101L), null, 11, 11, false, null));

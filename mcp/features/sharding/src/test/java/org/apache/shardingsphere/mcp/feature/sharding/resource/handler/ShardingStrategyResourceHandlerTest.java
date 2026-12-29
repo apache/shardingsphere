@@ -44,8 +44,8 @@ class ShardingStrategyResourceHandlerTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertHandleArguments")
-    void assertHandle(final String name, final Supplier<ShardingStrategyResourceHandler> handlerSupplier, final MCPResourceURIVariables uriVariables,
-                      final List<Map<String, Object>> rows, final String expectedSelfUri) {
+    void assertHandle(final String name, final Supplier<ShardingStrategyResourceHandler> handlerSupplier, final MCPResourceURIVariables uriVariables, final List<Map<String, Object>> rows,
+                      final String expectedSelfUri) {
         try (MockedConstruction<ShardingInspectionService> ignored = mockConstruction(ShardingInspectionService.class, (mock, context) -> stubInspectionService(mock, rows))) {
             MCPFeatureRequestContext requestContext = mock(MCPFeatureRequestContext.class);
             when(requestContext.getQueryFacade()).thenReturn(mock(MCPFeatureQueryFacade.class));
@@ -87,8 +87,8 @@ class ShardingStrategyResourceHandlerTest {
                         "shardingsphere://features/sharding/databases/logic_db/key-generators/snowflake_generator/table-rules"));
     }
     
-    private static Arguments createArguments(final String name, final Supplier<ShardingStrategyResourceHandler> handlerSupplier,
-                                             final Map<String, String> uriVariables, final List<Map<String, Object>> rows, final String expectedSelfUri) {
+    private static Arguments createArguments(final String name, final Supplier<ShardingStrategyResourceHandler> handlerSupplier, final Map<String, String> uriVariables,
+                                             final List<Map<String, Object>> rows, final String expectedSelfUri) {
         return Arguments.of(name, handlerSupplier, new MCPResourceURIVariables(uriVariables), rows, expectedSelfUri);
     }
 }

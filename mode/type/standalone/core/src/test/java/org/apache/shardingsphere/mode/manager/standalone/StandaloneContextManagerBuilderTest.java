@@ -51,8 +51,8 @@ class StandaloneContextManagerBuilderTest {
     private void assertBuild(final ContextManagerBuilder builder) throws SQLException {
         ModeConfiguration modeConfig = new ModeConfiguration("STANDALONE", new StandalonePersistRepositoryConfiguration("FIXTURE", new Properties()));
         InstanceMetaData instanceMetaData = new JDBCInstanceMetaData("foo", "foo_db");
-        ContextManager actual = builder.build(new ContextManagerBuilderParameter(
-                modeConfig, Collections.emptyMap(), Collections.emptyMap(), Collections.emptyList(), new Properties(), instanceMetaData), mock());
+        ContextManager actual = builder.build(new ContextManagerBuilderParameter(modeConfig, Collections.emptyMap(), Collections.emptyMap(), Collections.emptyList(), new Properties(),
+                instanceMetaData), mock());
         assertThat(actual.getComputeNodeInstanceContext().getInstance().getMetaData(), is(instanceMetaData));
     }
 }

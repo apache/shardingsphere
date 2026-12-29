@@ -190,8 +190,8 @@ public final class YamlRuleNodeTupleSwapperEngine {
     
     @SneakyThrows(IllegalAccessException.class)
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private void setNamedItemFieldValue(final String databaseName, final YamlRuleConfiguration yamlRuleConfig,
-                                        final String ruleType, final RuleNodeTuple tuple, final String itemType, final Field field) {
+    private void setNamedItemFieldValue(final String databaseName, final YamlRuleConfiguration yamlRuleConfig, final String ruleType, final RuleNodeTuple tuple, final String itemType,
+                                        final Field field) {
         DatabaseRuleNodePath databaseRuleNodePath = new DatabaseRuleNodePath(databaseName, ruleType, new DatabaseRuleItem(itemType, NodePathPattern.QUALIFIED_IDENTIFIER));
         Optional<String> itemValue = NodePathSearcher.find(tuple.getPath(), new NodePathSearchCriteria(databaseRuleNodePath, true, 1));
         if (!itemValue.isPresent()) {
@@ -215,8 +215,8 @@ public final class YamlRuleNodeTupleSwapperEngine {
     }
     
     @SneakyThrows(IllegalAccessException.class)
-    private void setUniqueItemFieldValue(final String databaseName, final YamlRuleConfiguration yamlRuleConfig,
-                                         final String ruleType, final RuleNodeTuple tuple, final String itemType, final Field field) {
+    private void setUniqueItemFieldValue(final String databaseName, final YamlRuleConfiguration yamlRuleConfig, final String ruleType, final RuleNodeTuple tuple, final String itemType,
+                                         final Field field) {
         DatabaseRuleNodePath databaseRuleNodePath = new DatabaseRuleNodePath(databaseName, ruleType, new DatabaseRuleItem(itemType));
         if (!NodePathSearcher.isMatchedPath(tuple.getPath(), new NodePathSearchCriteria(databaseRuleNodePath, true, 1))) {
             return;

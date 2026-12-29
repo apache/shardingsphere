@@ -181,8 +181,7 @@ class RALE2EIT implements SQLE2EIT {
         int index = 1;
         for (DataSetColumn each : expected) {
             if ("jdbc".equals(testParam.getAdapter()) && "show_tables.xml".equals(context.getAssertion().getExpectedDataFile())) {
-                Collection<String> columnLabels = getDataSourceConfigurations(testParam).values().stream()
-                        .map(dataSource -> URI.create(dataSource.get("url").toString().substring("jdbc:".length())))
+                Collection<String> columnLabels = getDataSourceConfigurations(testParam).values().stream().map(dataSource -> URI.create(dataSource.get("url").toString().substring("jdbc:".length())))
                         .map(uri -> "tables_in_" + uri.getPath().substring(1).toLowerCase()).collect(Collectors.toList());
                 assertThat(columnLabels, hasItem(actual.getColumnLabel(index++).toLowerCase()));
             } else {

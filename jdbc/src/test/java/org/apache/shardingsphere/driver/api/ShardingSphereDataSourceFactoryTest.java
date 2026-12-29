@@ -48,26 +48,26 @@ class ShardingSphereDataSourceFactoryTest {
     
     @Test
     void assertCreateDataSourceWithAllParametersForMultipleDataSourcesWithDefaultDatabaseName() throws SQLException {
-        assertDataSource(ShardingSphereDataSourceFactory.createDataSource(
-                new ModeConfiguration("Standalone", null), Collections.emptyMap(), new LinkedList<>(), new Properties()), DefaultDatabase.LOGIC_NAME);
+        assertDataSource(ShardingSphereDataSourceFactory.createDataSource(new ModeConfiguration("Standalone", null), Collections.emptyMap(), new LinkedList<>(), new Properties()),
+                DefaultDatabase.LOGIC_NAME);
     }
     
     @Test
     void assertCreateDataSourceWithAllParametersForMultipleDataSources() throws SQLException {
-        assertDataSource(ShardingSphereDataSourceFactory.createDataSource(
-                "test_db", new ModeConfiguration("Standalone", null), Collections.emptyMap(), new LinkedList<>(), new Properties()), "test_db");
+        assertDataSource(ShardingSphereDataSourceFactory.createDataSource("test_db", new ModeConfiguration("Standalone", null), Collections.emptyMap(), new LinkedList<>(), new Properties()),
+                "test_db");
     }
     
     @Test
     void assertCreateDataSourceWithAllParametersForSingleDataSourceWithDefaultDatabaseName() throws SQLException {
-        assertDataSource(ShardingSphereDataSourceFactory.createDataSource(
-                new ModeConfiguration("Standalone", null), new MockedDataSource(), new LinkedList<>(), new Properties()), DefaultDatabase.LOGIC_NAME);
+        assertDataSource(ShardingSphereDataSourceFactory.createDataSource(new ModeConfiguration("Standalone", null), new MockedDataSource(), new LinkedList<>(), new Properties()),
+                DefaultDatabase.LOGIC_NAME);
     }
     
     @Test
     void assertCreateDataSourceWithAllParametersForSingleDataSource() throws SQLException {
-        assertDataSource(ShardingSphereDataSourceFactory.createDataSource("test_db",
-                new ModeConfiguration("Standalone", null), new MockedDataSource(), new LinkedList<>(), new Properties()), "test_db");
+        assertDataSource(ShardingSphereDataSourceFactory.createDataSource("test_db", new ModeConfiguration("Standalone", null), new MockedDataSource(), new LinkedList<>(), new Properties()),
+                "test_db");
     }
     
     @Test

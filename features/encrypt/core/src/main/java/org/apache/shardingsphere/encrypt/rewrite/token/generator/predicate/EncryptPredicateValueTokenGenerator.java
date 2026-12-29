@@ -83,8 +83,8 @@ public final class EncryptPredicateValueTokenGenerator implements CollectionSQLT
     private Optional<SQLToken> generateSQLToken(final String schemaName, final EncryptTable encryptTable, final EncryptCondition encryptCondition) {
         int startIndex = encryptCondition.getStartIndex();
         int stopIndex = encryptCondition.getStopIndex();
-        Map<Integer, Object> indexValues = getPositionValues(
-                encryptCondition.getPositionValueMap().keySet(), getEncryptedValues(schemaName, encryptTable, encryptCondition, new EncryptConditionValues(encryptCondition).get(parameters)));
+        Map<Integer, Object> indexValues = getPositionValues(encryptCondition.getPositionValueMap().keySet(),
+                getEncryptedValues(schemaName, encryptTable, encryptCondition, new EncryptConditionValues(encryptCondition).get(parameters)));
         Collection<Integer> parameterMarkerIndexes = encryptCondition.getPositionIndexMap().keySet();
         if (encryptCondition instanceof EncryptBinaryCondition) {
             return Optional.of(generateBinarySQLTokens((EncryptBinaryCondition) encryptCondition, startIndex, stopIndex, indexValues, parameterMarkerIndexes));
@@ -115,8 +115,8 @@ public final class EncryptPredicateValueTokenGenerator implements CollectionSQLT
                 .orElseGet(() -> encryptColumn.getCipher().encrypt(database.getName(), schemaName, tableName, encryptCondition.getColumnSegment().getIdentifier().getValue(), originalValues));
     }
     
-    private List<Object> getLikeQueryEncryptedValues(final String schemaName, final EncryptCondition encryptCondition,
-                                                     final List<Object> originalValues, final EncryptColumn encryptColumn, final String tableName, final String columnName) {
+    private List<Object> getLikeQueryEncryptedValues(final String schemaName, final EncryptCondition encryptCondition, final List<Object> originalValues, final EncryptColumn encryptColumn,
+                                                     final String tableName, final String columnName) {
         ShardingSpherePreconditions.checkState(encryptColumn.getLikeQuery().isPresent() || encryptColumn.getCipher().getEncryptor().getMetaData().isSupportLike(),
                 () -> new MissingMatchedEncryptQueryAlgorithmException(tableName, columnName, "LIKE"));
         if (encryptColumn.getLikeQuery().isPresent()) {
@@ -125,8 +125,8 @@ public final class EncryptPredicateValueTokenGenerator implements CollectionSQLT
         return encryptColumn.getCipher().encrypt(database.getName(), schemaName, tableName, columnName, originalValues);
     }
     
-    private SQLToken generateBinarySQLTokens(final EncryptBinaryCondition encryptCondition, final int startIndex, final int stopIndex,
-                                             final Map<Integer, Object> indexValues, final Collection<Integer> parameterMarkerIndexes) {
+    private SQLToken generateBinarySQLTokens(final EncryptBinaryCondition encryptCondition, final int startIndex, final int stopIndex, final Map<Integer, Object> indexValues,
+                                             final Collection<Integer> parameterMarkerIndexes) {
         if (encryptCondition.getExpressionSegment() instanceof FunctionSegment) {
             FunctionSegment functionSegment = (FunctionSegment) encryptCondition.getExpressionSegment();
             return new EncryptPredicateFunctionRightValueToken(startIndex, stopIndex, functionSegment.getFunctionName(), functionSegment.getParameters(), indexValues, parameterMarkerIndexes);

@@ -155,8 +155,8 @@ public final class WorkflowSecretReferenceUtils {
      * @param algorithmRole algorithm role
      * @return whether property maps match
      */
-    public static boolean matchesManualPlaceholderProperties(final Map<String, String> expectedProperties, final Map<String, String> actualProperties,
-                                                             final WorkflowRequest request, final String algorithmRole) {
+    public static boolean matchesManualPlaceholderProperties(final Map<String, String> expectedProperties, final Map<String, String> actualProperties, final WorkflowRequest request,
+                                                             final String algorithmRole) {
         if (null == request) {
             return expectedProperties.equals(actualProperties);
         }

@@ -159,8 +159,8 @@ class DataSourcePoolCreatorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("createWithCacheSettings")
-    void assertCreateWithCacheSettings(final String name, final boolean cacheEnabled, final boolean preloaded,
-                                       final boolean expectedCached, final boolean expectedReturnedDataSourceCached, final int expectedSize) {
+    void assertCreateWithCacheSettings(final String name, final boolean cacheEnabled, final boolean preloaded, final boolean expectedCached, final boolean expectedReturnedDataSourceCached,
+                                       final int expectedSize) {
         Map<String, DataSource> cachedDataSources = GlobalDataSourceRegistry.getInstance().getCachedDataSources();
         if (preloaded) {
             cachedDataSources.put("foo_ds", new MockedDataSource());
@@ -175,8 +175,8 @@ class DataSourcePoolCreatorTest {
     @Test
     void assertCreateWithStorageNodes() {
         MockedDataSource storageNode = mock(MockedDataSource.class);
-        MockedDataSource actual = (MockedDataSource) DataSourcePoolCreator.create(
-                "foo_ds", new DataSourcePoolProperties(MockedDataSource.class.getName(), createMockedDataSourceProperties()), false, Collections.singleton(storageNode));
+        MockedDataSource actual = (MockedDataSource) DataSourcePoolCreator.create("foo_ds", new DataSourcePoolProperties(MockedDataSource.class.getName(), createMockedDataSourceProperties()), false,
+                Collections.singleton(storageNode));
         assertMockedDataSource(actual);
         assertThrows(WantedButNotInvoked.class, () -> verify(storageNode).close());
     }

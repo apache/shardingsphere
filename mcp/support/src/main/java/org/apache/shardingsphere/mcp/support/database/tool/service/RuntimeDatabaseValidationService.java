@@ -123,8 +123,8 @@ public final class RuntimeDatabaseValidationService {
         checks.add(RuntimeDatabaseValidationCheckResult.skipped(name, String.format("Skipped because %s.", reason)));
     }
     
-    private void validateDatabaseVisibility(final String database, final RuntimeDatabaseConfiguration runtimeDatabaseConfig, final Collection<ShardingSphereSchema> schemas,
-                                            final String databaseType, final DatabaseIdentifierContext identifierContext) {
+    private void validateDatabaseVisibility(final String database, final RuntimeDatabaseConfiguration runtimeDatabaseConfig, final Collection<ShardingSphereSchema> schemas, final String databaseType,
+                                            final DatabaseIdentifierContext identifierContext) {
         if (containsVisibleSchema(schemas, database, identifierContext)) {
             return;
         }

@@ -42,7 +42,7 @@ public final class YamlDataSourceConfigurationSwapper {
     }
     
     private PoolConfiguration swapPoolConfiguration(final YamlDataSourceConfiguration yamlConfig) {
-        return new PoolConfiguration(yamlConfig.getConnectionTimeoutMilliseconds(), yamlConfig.getIdleTimeoutMilliseconds(),
-                yamlConfig.getMaxLifetimeMilliseconds(), yamlConfig.getMaxPoolSize(), yamlConfig.getMinPoolSize(), yamlConfig.getReadOnly(), yamlConfig.getCustomPoolProps());
+        return new PoolConfiguration(yamlConfig.getConnectionTimeoutMilliseconds(), yamlConfig.getIdleTimeoutMilliseconds(), yamlConfig.getMaxLifetimeMilliseconds(), yamlConfig.getMaxPoolSize(),
+                yamlConfig.getMinPoolSize(), yamlConfig.getReadOnly(), yamlConfig.getCustomPoolProps());
     }
 }

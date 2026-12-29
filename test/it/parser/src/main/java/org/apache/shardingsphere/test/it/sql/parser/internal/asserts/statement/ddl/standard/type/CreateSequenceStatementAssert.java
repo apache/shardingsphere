@@ -50,8 +50,8 @@ public final class CreateSequenceStatementAssert {
             assertNull(actual.getSequenceName(), assertContext.getText("Actual create sequence segment should not exist."));
         } else {
             assertNotNull(actual.getSequenceName(), assertContext.getText("Actual create sequence segment should exist."));
-            assertThat(assertContext.getText(String.format("`%s`'s create sequence assertion error: ", actual.getClass().getSimpleName())),
-                    actual.getSequenceName(), is(expected.getSequenceName().getName()));
+            assertThat(assertContext.getText(String.format("`%s`'s create sequence assertion error: ", actual.getClass().getSimpleName())), actual.getSequenceName(),
+                    is(expected.getSequenceName().getName()));
         }
     }
 }

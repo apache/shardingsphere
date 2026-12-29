@@ -253,7 +253,8 @@ class TableExtractorTest {
         SimpleTableSegment target = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_target")));
         SimpleTableSegment source = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("foo_source")));
         SelectStatement select = SelectStatement.builder().projections(new ProjectionsSegment(0, 0)).from(source).build();
-        return Stream.of(Arguments.of("insert", InsertStatement.builder().table(target).build(), 1),
+        return Stream.of(
+                Arguments.of("insert", InsertStatement.builder().table(target).build(), 1),
                 Arguments.of("insert select", InsertStatement.builder().table(target).insertSelect(new SubquerySegment(0, 0, select, "")).build(), 2),
                 Arguments.of("update", UpdateStatement.builder().table(target).setAssignment(new SetAssignmentSegment(0, 0, Collections.emptyList())).build(), 1),
                 Arguments.of("update from", UpdateStatement.builder().table(target).from(source).setAssignment(new SetAssignmentSegment(0, 0, Collections.emptyList())).build(), 2),
@@ -370,8 +371,18 @@ class TableExtractorTest {
                 Arguments.of("Source USING alias", usingAliasMerge, Arrays.asList(target, left, right)),
                 Arguments.of("Without ON expression", MergeStatement.builder().target(target).source(source).build(), Arrays.asList(target, source)),
                 Arguments.of("WHEN actions and traversal order", allClauses,
-                        Arrays.asList(target, source, nested, updateConditionTable, firstUpdateTable, secondUpdateTable, insertConditionTable, firstInsertTable, secondInsertTable,
-                                returningTable, commonTableSource)),
+                        Arrays.asList(
+                                target,
+                                source,
+                                nested,
+                                updateConditionTable,
+                                firstUpdateTable,
+                                secondUpdateTable,
+                                insertConditionTable,
+                                firstInsertTable,
+                                secondInsertTable,
+                                returningTable,
+                                commonTableSource)),
                 Arguments.of("DELETE and DO NOTHING", MergeStatement.builder().target(target).source(source).expression(onExpression).whenAndThens(Arrays.asList(delete, doNothing)).build(),
                         Arrays.asList(target, source, nested)),
                 Arguments.of("INSERT DEFAULT VALUES", MergeStatement.builder().target(target).source(source).expression(onExpression).whenAndThens(Collections.singletonList(defaultInsert)).build(),
@@ -556,8 +567,8 @@ class TableExtractorTest {
         joinTableSegment.setLeft(new SimpleTableSegment(new TableNameSegment(16, 22, new IdentifierValue("t_order"))));
         joinTableSegment.setRight(new SimpleTableSegment(new TableNameSegment(37, 48, new IdentifierValue("t_order_item"))));
         joinTableSegment.setJoinType("INNER");
-        joinTableSegment.setCondition(new BinaryOperationExpression(56, 79, new ColumnSegment(56, 65, new IdentifierValue("order_id")),
-                new ColumnSegment(69, 79, new IdentifierValue("order_id")), "=", "oi.order_id = o.order_id"));
+        joinTableSegment.setCondition(new BinaryOperationExpression(56, 79, new ColumnSegment(56, 65, new IdentifierValue("order_id")), new ColumnSegment(69, 79, new IdentifierValue("order_id")), "=",
+                "oi.order_id = o.order_id"));
         SelectStatement selectStatement = mock(SelectStatement.class);
         when(selectStatement.getFrom()).thenReturn(Optional.of(joinTableSegment));
         tableExtractor.extractTablesFromSelect(selectStatement);

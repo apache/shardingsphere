@@ -355,7 +355,7 @@ class CDCBackendHandlerTest {
     
     private CDCJobConfiguration createJobConfiguration() {
         return new CDCJobConfiguration("foo_job", "foo_db", new ArrayList<>(Collections.singletonList("foo_schema.foo_tbl")), false, mock(DatabaseType.class),
-                mock(ShardingSpherePipelineDataSourceConfiguration.class), new JobDataNodeLine(Collections.emptyList()), Collections.singletonList(new JobDataNodeLine(Collections.emptyList())),
-                false, new CDCJobConfiguration.SinkConfiguration(CDCSinkType.SOCKET, new Properties()), 1, 0);
+                mock(ShardingSpherePipelineDataSourceConfiguration.class), new JobDataNodeLine(Collections.emptyList()), Collections.singletonList(new JobDataNodeLine(Collections.emptyList())), false,
+                new CDCJobConfiguration.SinkConfiguration(CDCSinkType.SOCKET, new Properties()), 1, 0);
     }
 }

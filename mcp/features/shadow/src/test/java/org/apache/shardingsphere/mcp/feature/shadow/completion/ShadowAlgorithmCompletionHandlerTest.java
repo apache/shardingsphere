@@ -88,8 +88,7 @@ class ShadowAlgorithmCompletionHandlerTest {
     
     private MCPCompletionRequest createRequestContext(final String reference) {
         String referenceType = reference.startsWith("shardingsphere://") ? "resource" : "prompt";
-        return new MCPCompletionRequest(
-                new MCPCompletionTargetDescriptor(referenceType, reference, List.of(ShadowFeatureDefinition.ALGORITHM_TYPE_FIELD), 50, Map.of()),
+        return new MCPCompletionRequest(new MCPCompletionTargetDescriptor(referenceType, reference, List.of(ShadowFeatureDefinition.ALGORITHM_TYPE_FIELD), 50, Map.of()),
                 ShadowFeatureDefinition.ALGORITHM_TYPE_FIELD, Map.of("database", "logic_db"));
     }
 }

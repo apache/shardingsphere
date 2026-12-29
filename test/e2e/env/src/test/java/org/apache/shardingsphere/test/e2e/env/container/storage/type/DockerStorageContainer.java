@@ -143,8 +143,7 @@ public final class DockerStorageContainer extends DockerE2EContainer implements 
         }
         try (
                 Connection connection = createConnection(option.getConnectOption(), option.getConnectOption().getURL("localhost", getMappedPort()),
-                        option.getCreateOption().getDefaultUserWhenUnsupportedDockerEntrypoint().orElse(""),
-                        option.getCreateOption().getDefaultPasswordWhenUnsupportedDockerEntrypoint().orElse(""))) {
+                        option.getCreateOption().getDefaultUserWhenUnsupportedDockerEntrypoint().orElse(""), option.getCreateOption().getDefaultPasswordWhenUnsupportedDockerEntrypoint().orElse(""))) {
             for (String each : new MountSQLResourceGenerator(option.getType(), option.getCreateOption()).generate(majorVersion, scenario).keySet()) {
                 SQLScriptUtils.execute(connection, each);
             }

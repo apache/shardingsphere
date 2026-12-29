@@ -90,8 +90,8 @@ class RecordTableInventoryCheckCalculatedResultTest {
         Map<String, Object> recordMap = buildFixedFullTypeRecord();
         RecordTableInventoryCheckCalculatedResult result1 = new RecordTableInventoryCheckCalculatedResult(1000, Collections.singletonList(recordMap));
         recordMap.forEach((key, value) -> {
-            RecordTableInventoryCheckCalculatedResult result2 = new RecordTableInventoryCheckCalculatedResult(
-                    1000, Collections.singletonList(ConsistencyCheckDataBuilder.modifyColumnValueRandomly(buildFixedFullTypeRecord(), key)));
+            RecordTableInventoryCheckCalculatedResult result2 = new RecordTableInventoryCheckCalculatedResult(1000,
+                    Collections.singletonList(ConsistencyCheckDataBuilder.modifyColumnValueRandomly(buildFixedFullTypeRecord(), key)));
             assertThat(result1, not(result2));
         });
     }

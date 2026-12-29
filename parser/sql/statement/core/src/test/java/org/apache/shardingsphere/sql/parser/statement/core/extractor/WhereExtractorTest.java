@@ -99,8 +99,8 @@ class WhereExtractorTest {
         result.setLeft(new SimpleTableSegment(new TableNameSegment(37, 39, new IdentifierValue("t_order"))));
         result.setRight(new SimpleTableSegment(new TableNameSegment(54, 56, new IdentifierValue("t_order_item"))));
         result.setJoinType("INNER");
-        result.setCondition(new BinaryOperationExpression(63, 83, new ColumnSegment(63, 71, new IdentifierValue("order_id")),
-                new ColumnSegment(75, 83, new IdentifierValue("order_id")), "=", "oi.order_id = o.order_id"));
+        result.setCondition(new BinaryOperationExpression(63, 83, new ColumnSegment(63, 71, new IdentifierValue("order_id")), new ColumnSegment(75, 83, new IdentifierValue("order_id")), "=",
+                "oi.order_id = o.order_id"));
         return result;
     }
     
@@ -120,8 +120,8 @@ class WhereExtractorTest {
         assertThat(iterator.next().getExpr(), is(connectBy));
     }
     
-    private BinaryOperationExpression createBinaryOperationExpression(final String leftColumnName, final int leftStartIndex, final int leftStopIndex,
-                                                                      final String rightColumnName, final int rightStartIndex, final int rightStopIndex) {
+    private BinaryOperationExpression createBinaryOperationExpression(final String leftColumnName, final int leftStartIndex, final int leftStopIndex, final String rightColumnName,
+                                                                      final int rightStartIndex, final int rightStopIndex) {
         return new BinaryOperationExpression(leftStartIndex, rightStopIndex, new ColumnSegment(leftStartIndex, leftStopIndex, new IdentifierValue(leftColumnName)),
                 new ColumnSegment(rightStartIndex, rightStopIndex, new IdentifierValue(rightColumnName)), "=", leftColumnName + " = " + rightColumnName);
     }

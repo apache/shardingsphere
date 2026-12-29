@@ -169,8 +169,8 @@ public final class SQLFederationProcessor {
         Map<String, Object> params = createParameters(selectStatementContext, federationContext.getQueryContext().getParameters());
         Enumerator<Object> enumerator = executablePlan.bind(new ExecutorBindContext(converter, params)).enumerator();
         List<Projection> expandProjections = selectStatementContext.getProjectionsContext().getExpandProjections();
-        SQLFederationResultSet result = new SQLFederationResultSet(enumerator, schemaPlus, expandProjections,
-                selectStatementContext.getSqlStatement().getDatabaseType(), executionPlan.getResultColumnType(), federationContext.getProcessId());
+        SQLFederationResultSet result = new SQLFederationResultSet(enumerator, schemaPlus, expandProjections, selectStatementContext.getSqlStatement().getDatabaseType(),
+                executionPlan.getResultColumnType(), federationContext.getProcessId());
         if (federationContext.isPreview()) {
             federationContext.getPreviewExecutionUnits().addAll(executorContext.getPreviewExecutionUnits());
         }

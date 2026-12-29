@@ -37,8 +37,8 @@ class DefaultSQLTranslatorRuleConfigurationBuilderTest {
     @SuppressWarnings("rawtypes")
     @Test
     void assertBuild() {
-        Map<GlobalRuleBuilder, DefaultGlobalRuleConfigurationBuilder> builders = OrderedSPILoader.getServices(
-                DefaultGlobalRuleConfigurationBuilder.class, Collections.singleton(new SQLTranslatorRuleBuilder()));
+        Map<GlobalRuleBuilder, DefaultGlobalRuleConfigurationBuilder> builders = OrderedSPILoader.getServices(DefaultGlobalRuleConfigurationBuilder.class,
+                Collections.singleton(new SQLTranslatorRuleBuilder()));
         SQLTranslatorRuleConfiguration actual = (SQLTranslatorRuleConfiguration) builders.values().iterator().next().build();
         assertNull(actual.getType());
         assertThat(actual.getProps(), is(new Properties()));

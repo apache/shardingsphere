@@ -117,8 +117,8 @@ class SchemaTableMetaDataAggregatorTest {
     @Test
     void assertAggregateWithSameStructureAndIdentityComparedCollection() {
         SchemaTableMetaDataAggregator aggregator = new SchemaTableMetaDataAggregator(true);
-        TableMetaData firstTableMetaData = createTableMetaData("foo_tbl",
-                Collections.unmodifiableCollection(Arrays.asList(createIndexMetaData("foo_idx_a"), createIndexMetaData("foo_idx_b"))), Collections.emptyList());
+        TableMetaData firstTableMetaData = createTableMetaData("foo_tbl", Collections.unmodifiableCollection(Arrays.asList(createIndexMetaData("foo_idx_a"), createIndexMetaData("foo_idx_b"))),
+                Collections.emptyList());
         TableMetaData secondTableMetaData = createTableMetaData("foo_tbl", Arrays.asList(createIndexMetaData("foo_idx_a"), createIndexMetaData("foo_idx_b")), Collections.emptyList());
         Collection<TableMetaData> actual = aggregator.aggregate(Collections.singletonMap("foo_tbl", Arrays.asList(firstTableMetaData, secondTableMetaData)));
         assertThat(actual.size(), is(1));

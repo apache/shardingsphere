@@ -255,8 +255,8 @@ public final class AlterTableStatementAssert {
                 assertNull(each.getConstraintName(), "Actual modify constraint name should not exist.");
             } else {
                 assertNotNull(each.getConstraintName(), "Actual modify constraint name should exist.");
-                assertThat(assertContext.getText("Actual modify constraint name assertion error."),
-                        each.getConstraintName().getIdentifier().getValue(), is(expectedConstraintDefinition.getConstraintName()));
+                assertThat(assertContext.getText("Actual modify constraint name assertion error."), each.getConstraintName().getIdentifier().getValue(),
+                        is(expectedConstraintDefinition.getConstraintName()));
             }
             count++;
         }

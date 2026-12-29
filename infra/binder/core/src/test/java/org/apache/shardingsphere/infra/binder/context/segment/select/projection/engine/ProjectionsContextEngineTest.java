@@ -56,8 +56,8 @@ class ProjectionsContextEngineTest {
     void assertProjectionsContextCreatedProperly() {
         ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
         ProjectionsContextEngine projectionsContextEngine = new ProjectionsContextEngine(databaseType);
-        ProjectionsContext actual = projectionsContextEngine.createProjectionsContext(
-                projectionsSegment, new GroupByContext(Collections.emptyList()), new OrderByContext(Collections.emptyList(), false));
+        ProjectionsContext actual = projectionsContextEngine.createProjectionsContext(projectionsSegment, new GroupByContext(Collections.emptyList()),
+                new OrderByContext(Collections.emptyList(), false));
         assertNotNull(actual);
     }
     

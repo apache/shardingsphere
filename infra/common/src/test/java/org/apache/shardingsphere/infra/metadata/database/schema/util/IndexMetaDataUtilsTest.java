@@ -178,8 +178,8 @@ class IndexMetaDataUtilsTest {
     }
     
     private ShardingSphereSchema buildSchema(final String schemaName) {
-        ShardingSphereTable table = new ShardingSphereTable(
-                "foo_tbl", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex("foo_idx", Collections.emptyList(), false)), Collections.emptyList());
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex("foo_idx", Collections.emptyList(), false)),
+                Collections.emptyList());
         return new ShardingSphereSchema(schemaName, mock(DatabaseType.class), Collections.singleton(table), Collections.emptyList());
     }
 }

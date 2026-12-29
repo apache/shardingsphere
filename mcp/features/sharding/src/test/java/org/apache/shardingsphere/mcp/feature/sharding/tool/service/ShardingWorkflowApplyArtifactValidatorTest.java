@@ -66,8 +66,8 @@ class ShardingWorkflowApplyArtifactValidatorTest {
         try (MockedStatic<TypedSPILoader> mockedStatic = mockStatic(TypedSPILoader.class)) {
             mockedStatic.when(() -> TypedSPILoader.checkService(KeyGenerateAlgorithm.class, "SNOWFLAKE",
                     WorkflowAlgorithmUtils.createProperties(request.getKeyGeneratorProperties()))).thenThrow(new IllegalArgumentException("unavailable"));
-            List<Map<String, Object>> actual = new ShardingWorkflowApplyArtifactValidator().validate(
-                    snapshot, List.of(createArtifact("CREATE SHARDING KEY GENERATOR `snowflake_generator`(TYPE(NAME='snowflake'))")));
+            List<Map<String, Object>> actual = new ShardingWorkflowApplyArtifactValidator().validate(snapshot,
+                    List.of(createArtifact("CREATE SHARDING KEY GENERATOR `snowflake_generator`(TYPE(NAME='snowflake'))")));
             assertThat(actual.size(), is(1));
             assertThat(actual.getFirst().get("code"), is(WorkflowIssueCode.SQL_EXECUTABILITY_FAILED));
         }
@@ -110,8 +110,8 @@ class ShardingWorkflowApplyArtifactValidatorTest {
         try (MockedStatic<TypedSPILoader> mockedStatic = mockStatic(TypedSPILoader.class)) {
             mockedStatic.when(() -> TypedSPILoader.checkService(KeyGenerateAlgorithm.class, "SNOWFLAKE",
                     WorkflowAlgorithmUtils.createProperties(request.getKeyGeneratorProperties()))).thenThrow(new IllegalArgumentException("unavailable"));
-            List<Map<String, Object>> actual = new ShardingWorkflowApplyArtifactValidator().validate(
-                    snapshot, List.of(createArtifact("CREATE SHARDING KEY GENERATE STRATEGY `order_id_strategy`(...)")));
+            List<Map<String, Object>> actual = new ShardingWorkflowApplyArtifactValidator().validate(snapshot,
+                    List.of(createArtifact("CREATE SHARDING KEY GENERATE STRATEGY `order_id_strategy`(...)")));
             assertThat(actual.size(), is(1));
             assertThat(actual.getFirst().get("code"), is(WorkflowIssueCode.SQL_EXECUTABILITY_FAILED));
         }

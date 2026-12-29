@@ -177,8 +177,7 @@ public final class PipelineJobManager {
      */
     public List<PipelineJobInfo> getJobInfos(final PipelineContextKey contextKey) {
         try {
-            return PipelineAPIFactory.getJobStatisticsAPI(contextKey).getAllJobsBriefInfo().stream().filter(this::isValidJob)
-                    .map(this::createJobInfo).filter(Optional::isPresent).map(Optional::get)
+            return PipelineAPIFactory.getJobStatisticsAPI(contextKey).getAllJobsBriefInfo().stream().filter(this::isValidJob).map(this::createJobInfo).filter(Optional::isPresent).map(Optional::get)
                     .collect(Collectors.toList());
         } catch (final UnsupportedOperationException ignored) {
             return Collections.emptyList();

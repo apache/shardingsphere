@@ -556,8 +556,8 @@ class ShardingDQLResultMergerTest {
         projectionsSegment.getProjections().add(new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT(*)"));
         selectStatement = withProjections(selectStatement, projectionsSegment);
         selectStatement = withLimit(selectStatement, new LimitSegment(0, 0, new NumberLiteralLimitValueSegment(0, 0, 1L), null));
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS)), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS)), "foo_db",
+                Collections.emptyList());
         ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(mysqlDatabaseType);
         MergedResult actual = resultMerger.merge(createQueryResults(), selectStatementContext, createDatabase(), mock(ConnectionContext.class));
         assertThat(actual, isA(LimitDecoratorMergedResult.class));
@@ -600,8 +600,8 @@ class ShardingDQLResultMergerTest {
         projectionsSegment.getProjections().add(new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT(*)"));
         selectStatement = withProjections(selectStatement, projectionsSegment);
         selectStatement = withLimit(selectStatement, new LimitSegment(0, 0, new NumberLiteralRowNumberValueSegment(0, 0, 1L, true), null));
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS)), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS)), "foo_db",
+                Collections.emptyList());
         ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(sqlserverDatabaseType);
         MergedResult actual = resultMerger.merge(createQueryResults(), selectStatementContext, createSQLServerDatabase(), mock(ConnectionContext.class));
         assertThat(actual, isA(TopAndRowNumberDecoratorMergedResult.class));
@@ -614,8 +614,8 @@ class ShardingDQLResultMergerTest {
         ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
         projectionsSegment.getProjections().add(new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT(1)"));
         selectStatement = withProjections(selectStatement, projectionsSegment);
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS)), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS)), "foo_db",
+                Collections.emptyList());
         List<QueryResult> queryResults = createQueryResults();
         when(queryResults.get(0).getMetaData().getColumnLabel(1)).thenReturn("");
         when(queryResults.get(0).getMetaData().getColumnName(1)).thenReturn("");
@@ -747,8 +747,7 @@ class ShardingDQLResultMergerTest {
     
     private ShardingSphereDatabase createSQLServerDatabase() {
         ShardingSphereSchema schema = new ShardingSphereSchema("dbo", sqlserverDatabaseType, Collections.singleton(createTable()), Collections.emptyList());
-        return new ShardingSphereDatabase(
-                "foo_db", TypedSPILoader.getService(DatabaseType.class, "SQLServer"), mock(ResourceMetaData.class), mock(RuleMetaData.class), Collections.singleton(schema),
+        return new ShardingSphereDatabase("foo_db", TypedSPILoader.getService(DatabaseType.class, "SQLServer"), mock(ResourceMetaData.class), mock(RuleMetaData.class), Collections.singleton(schema),
                 new ConfigurationProperties(new Properties()));
     }
     
@@ -768,23 +767,23 @@ class ShardingDQLResultMergerTest {
     }
     
     private SelectStatement withProjections(final SelectStatement selectStatement, final ProjectionsSegment projections) {
-        return copySelectStatement(selectStatement, projections, selectStatement.getFrom().orElse(null), selectStatement.getWhere().orElse(null),
-                selectStatement.getGroupBy().orElse(null), selectStatement.getOrderBy().orElse(null), selectStatement.getLimit().orElse(null));
+        return copySelectStatement(selectStatement, projections, selectStatement.getFrom().orElse(null), selectStatement.getWhere().orElse(null), selectStatement.getGroupBy().orElse(null),
+                selectStatement.getOrderBy().orElse(null), selectStatement.getLimit().orElse(null));
     }
     
     private SelectStatement withFrom(final SelectStatement selectStatement, final TableSegment from) {
-        return copySelectStatement(selectStatement, selectStatement.getProjections(), from, selectStatement.getWhere().orElse(null),
-                selectStatement.getGroupBy().orElse(null), selectStatement.getOrderBy().orElse(null), selectStatement.getLimit().orElse(null));
+        return copySelectStatement(selectStatement, selectStatement.getProjections(), from, selectStatement.getWhere().orElse(null), selectStatement.getGroupBy().orElse(null),
+                selectStatement.getOrderBy().orElse(null), selectStatement.getLimit().orElse(null));
     }
     
     private SelectStatement withWhere(final SelectStatement selectStatement, final WhereSegment where) {
-        return copySelectStatement(selectStatement, selectStatement.getProjections(), selectStatement.getFrom().orElse(null), where,
-                selectStatement.getGroupBy().orElse(null), selectStatement.getOrderBy().orElse(null), selectStatement.getLimit().orElse(null));
+        return copySelectStatement(selectStatement, selectStatement.getProjections(), selectStatement.getFrom().orElse(null), where, selectStatement.getGroupBy().orElse(null),
+                selectStatement.getOrderBy().orElse(null), selectStatement.getLimit().orElse(null));
     }
     
     private SelectStatement withGroupBy(final SelectStatement selectStatement, final GroupBySegment groupBy) {
-        return copySelectStatement(selectStatement, selectStatement.getProjections(), selectStatement.getFrom().orElse(null), selectStatement.getWhere().orElse(null),
-                groupBy, selectStatement.getOrderBy().orElse(null), selectStatement.getLimit().orElse(null));
+        return copySelectStatement(selectStatement, selectStatement.getProjections(), selectStatement.getFrom().orElse(null), selectStatement.getWhere().orElse(null), groupBy,
+                selectStatement.getOrderBy().orElse(null), selectStatement.getLimit().orElse(null));
     }
     
     private SelectStatement withOrderBy(final SelectStatement selectStatement, final OrderBySegment orderBy) {

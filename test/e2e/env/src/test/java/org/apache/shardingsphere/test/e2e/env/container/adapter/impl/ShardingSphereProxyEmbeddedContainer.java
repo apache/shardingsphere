@@ -257,8 +257,8 @@ public final class ShardingSphereProxyEmbeddedContainer implements EmbeddedE2ECo
     
     private DataSource createTargetDataSource(final String dataSourceName) {
         StorageContainerConnectOption storageContainerConnectOption = DatabaseTypedSPILoader.getService(StorageContainerOption.class, databaseType).getConnectOption();
-        return StorageContainerUtils.generateDataSource(storageContainerConnectOption.getURL(
-                "127.0.0.1", getProxyPort(), dataSourceName), ProxyContainerConstants.USER, ProxyContainerConstants.PASSWORD, 2);
+        return StorageContainerUtils.generateDataSource(storageContainerConnectOption.getURL("127.0.0.1", getProxyPort(), dataSourceName), ProxyContainerConstants.USER,
+                ProxyContainerConstants.PASSWORD, 2);
     }
     
     @Override

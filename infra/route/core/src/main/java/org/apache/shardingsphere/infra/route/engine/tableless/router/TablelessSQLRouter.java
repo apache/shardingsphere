@@ -45,8 +45,8 @@ public final class TablelessSQLRouter {
      * @param routeContext route context
      * @return route context
      */
-    public RouteContext route(final QueryContext queryContext, final RuleMetaData globalRuleMetaData, final ShardingSphereDatabase database,
-                              final Collection<String> tableNames, final RouteContext routeContext) {
+    public RouteContext route(final QueryContext queryContext, final RuleMetaData globalRuleMetaData, final ShardingSphereDatabase database, final Collection<String> tableNames,
+                              final RouteContext routeContext) {
         if (tableNames.isEmpty() && routeContext.getRouteUnits().isEmpty()) {
             Collection<String> aggregatedDataSources = getAggregatedDataSources(database);
             if (1 == aggregatedDataSources.size()) {

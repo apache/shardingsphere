@@ -37,16 +37,16 @@ public final class AggregationDistinctProjection extends AggregationProjection {
     
     private final String distinctInnerExpression;
     
-    public AggregationDistinctProjection(final int startIndex, final int stopIndex, final AggregationType type, final AggregationProjectionSegment aggregationSegment,
-                                         final IdentifierValue alias, final String distinctInnerExpression, final DatabaseType databaseType) {
+    public AggregationDistinctProjection(final int startIndex, final int stopIndex, final AggregationType type, final AggregationProjectionSegment aggregationSegment, final IdentifierValue alias,
+                                         final String distinctInnerExpression, final DatabaseType databaseType) {
         super(type, aggregationSegment, alias, databaseType);
         this.startIndex = startIndex;
         this.stopIndex = stopIndex;
         this.distinctInnerExpression = distinctInnerExpression;
     }
     
-    public AggregationDistinctProjection(final int startIndex, final int stopIndex, final AggregationType type, final AggregationProjectionSegment aggregationSegment,
-                                         final IdentifierValue alias, final String distinctInnerExpression, final DatabaseType databaseType, final String separator) {
+    public AggregationDistinctProjection(final int startIndex, final int stopIndex, final AggregationType type, final AggregationProjectionSegment aggregationSegment, final IdentifierValue alias,
+                                         final String distinctInnerExpression, final DatabaseType databaseType, final String separator) {
         super(type, aggregationSegment, alias, databaseType, separator);
         this.startIndex = startIndex;
         this.stopIndex = stopIndex;

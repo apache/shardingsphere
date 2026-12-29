@@ -57,8 +57,7 @@ public final class CreateTableStatementBinder implements SQLStatementBinder<Crea
     
     private SelectStatement bindSelectStatement(final CreateTableStatement sqlStatement, final SQLStatementBinderContext binderContext) {
         return sqlStatement.getSelectStatement().map(optional -> new SelectStatementBinder().bind(optional,
-                new SQLStatementBinderContext(binderContext.getMetaData(), binderContext.getCurrentDatabaseName(), binderContext.getHintValueContext(), optional,
-                        binderContext.getCurrentSchema())))
+                new SQLStatementBinderContext(binderContext.getMetaData(), binderContext.getCurrentDatabaseName(), binderContext.getHintValueContext(), optional, binderContext.getCurrentSchema())))
                 .orElse(null);
     }
     
@@ -132,8 +131,8 @@ public final class CreateTableStatementBinder implements SQLStatementBinder<Crea
         return false;
     }
     
-    private CreateTableStatement copy(final CreateTableStatement sqlStatement,
-                                      final SimpleTableSegment boundTable, final SelectStatement boundSelectStatement, final Collection<ColumnDefinitionSegment> boundColumnDefinitions) {
+    private CreateTableStatement copy(final CreateTableStatement sqlStatement, final SimpleTableSegment boundTable, final SelectStatement boundSelectStatement,
+                                      final Collection<ColumnDefinitionSegment> boundColumnDefinitions) {
         CreateTableStatement result = CreateTableStatement.builder()
                 .databaseType(sqlStatement.getDatabaseType())
                 .table(boundTable)

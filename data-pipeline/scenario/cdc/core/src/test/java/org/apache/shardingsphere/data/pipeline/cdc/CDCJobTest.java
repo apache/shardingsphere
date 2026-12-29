@@ -494,8 +494,8 @@ class CDCJobTest {
     }
     
     private MockedConstruction<PipelineProcessConfigurationPersistService> mockPersistService(final PipelineProcessConfiguration processConfig) {
-        MockedConstruction<PipelineProcessConfigurationPersistService> result = mockConstruction(
-                PipelineProcessConfigurationPersistService.class, (mock, context) -> when(mock.load(CONTEXT_KEY, "STREAMING")).thenReturn(processConfig));
+        MockedConstruction<PipelineProcessConfigurationPersistService> result = mockConstruction(PipelineProcessConfigurationPersistService.class,
+                (mock, context) -> when(mock.load(CONTEXT_KEY, "STREAMING")).thenReturn(processConfig));
         when(PipelineProcessConfigurationUtils.fillInDefaultValue(processConfig)).thenReturn(processConfig);
         return result;
     }

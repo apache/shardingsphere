@@ -89,8 +89,8 @@ public final class AlterDefaultShardingStrategyExecutor implements DatabaseRuleA
             setStrategyConfiguration(result, sqlStatement.getDefaultType(), new NoneShardingStrategyConfiguration());
         } else {
             String shardingAlgorithmName = getShardingAlgorithmName(sqlStatement, result);
-            ShardingStrategyConfiguration strategyConfig = ShardingTableRuleStatementConverter.createStrategyConfiguration(
-                    sqlStatement.getStrategyType(), sqlStatement.getShardingColumn(), shardingAlgorithmName);
+            ShardingStrategyConfiguration strategyConfig = ShardingTableRuleStatementConverter.createStrategyConfiguration(sqlStatement.getStrategyType(), sqlStatement.getShardingColumn(),
+                    shardingAlgorithmName);
             setStrategyConfiguration(result, sqlStatement.getDefaultType(), strategyConfig);
         }
         return result;

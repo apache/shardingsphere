@@ -132,8 +132,8 @@ public final class RouteSQLRewriteEngine {
         return result;
     }
     
-    private void createAggregatedRewriteUnits(final SQLRewriteContext sqlRewriteContext, final RouteContext routeContext,
-                                              final List<RouteUnit> routeUnits, final int maxUnionSizePerDataSource, final Map<RouteUnit, SQLRewriteUnit> sqlRewriteUnits) {
+    private void createAggregatedRewriteUnits(final SQLRewriteContext sqlRewriteContext, final RouteContext routeContext, final List<RouteUnit> routeUnits, final int maxUnionSizePerDataSource,
+                                              final Map<RouteUnit, SQLRewriteUnit> sqlRewriteUnits) {
         if (routeUnits.size() <= maxUnionSizePerDataSource) {
             sqlRewriteUnits.put(routeUnits.get(ThreadLocalRandom.current().nextInt(routeUnits.size())), createSQLRewriteUnit(sqlRewriteContext, routeContext, routeUnits));
         } else {

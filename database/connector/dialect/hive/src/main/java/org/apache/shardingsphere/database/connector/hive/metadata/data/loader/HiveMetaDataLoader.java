@@ -61,8 +61,8 @@ public final class HiveMetaDataLoader implements DialectMetaDataLoader {
                 Map<String, Collection<ColumnMetaData>> columnMetaDataMap = loadColumnMetaDataMap(connection, schemaName, material.getActualTableNames());
                 Collection<String> viewNames = columnMetaDataMap.isEmpty() ? Collections.emptySet() : loadViewNames(connection, schemaName, columnMetaDataMap.keySet());
                 for (Entry<String, Collection<ColumnMetaData>> entry : columnMetaDataMap.entrySet()) {
-                    tableMetaData.add(new TableMetaData(
-                            entry.getKey(), entry.getValue(), Collections.emptyList(), Collections.emptyList(), viewNames.contains(entry.getKey()) ? TableType.VIEW : TableType.TABLE));
+                    tableMetaData.add(new TableMetaData(entry.getKey(), entry.getValue(), Collections.emptyList(), Collections.emptyList(),
+                            viewNames.contains(entry.getKey()) ? TableType.VIEW : TableType.TABLE));
                 }
             }
             return Collections.singleton(new SchemaMetaData(material.getDefaultSchemaName(), tableMetaData));
@@ -114,8 +114,8 @@ public final class HiveMetaDataLoader implements DialectMetaDataLoader {
         String columnName = resultSet.getString("COLUMN_NAME");
         String dataType = resultSet.getString("DATA_TYPE");
         boolean isNullable = "YES".equals(resultSet.getString("IS_NULLABLE"));
-        return new ColumnMetaData(columnName, DataTypeRegistry.getDataType(getDatabaseType(), dataType).orElse(Types.OTHER), Boolean.FALSE, Boolean.FALSE,
-                isStringDataType(dataType), Boolean.TRUE, false, isNullable);
+        return new ColumnMetaData(columnName, DataTypeRegistry.getDataType(getDatabaseType(), dataType).orElse(Types.OTHER), Boolean.FALSE, Boolean.FALSE, isStringDataType(dataType), Boolean.TRUE,
+                false, isNullable);
     }
     
     private boolean isStringDataType(final String dataType) {

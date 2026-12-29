@@ -47,8 +47,8 @@ final class SQLStatementObjectName {
     
     static SQLStatementObjectName fromNormalizedName(final String objectName) {
         int qualifierSeparatorIndex = objectName.indexOf('.');
-        return new SQLStatementObjectName(objectName, -1 == qualifierSeparatorIndex ? objectName : objectName.substring(0, qualifierSeparatorIndex),
-                QuoteCharacter.NONE, -1 != qualifierSeparatorIndex, false);
+        return new SQLStatementObjectName(objectName, -1 == qualifierSeparatorIndex ? objectName : objectName.substring(0, qualifierSeparatorIndex), QuoteCharacter.NONE, -1 != qualifierSeparatorIndex,
+                false);
     }
     
     static SQLStatementObjectName fromNormalizedNamespaceName(final String objectName) {

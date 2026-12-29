@@ -74,8 +74,8 @@ class SystemSchemaManagerTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("isSystemTableWithDatabaseTypeArguments")
-    void assertIsSystemTableWithDatabaseType(final String name, final String databaseType, final String schema,
-                                             final String tableName, final boolean commonSchemaManagerAvailable, final boolean expectedResult) {
+    void assertIsSystemTableWithDatabaseType(final String name, final String databaseType, final String schema, final String tableName, final boolean commonSchemaManagerAvailable,
+                                             final boolean expectedResult) {
         if (!commonSchemaManagerAvailable) {
             getSystemSchemaManagerMap().remove("common");
         }
@@ -84,8 +84,8 @@ class SystemSchemaManagerTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("isSystemTableWithTableNamesArguments")
-    void assertIsSystemTableWithTableNames(final String name, final String databaseType, final String schema,
-                                           final Collection<String> tableNames, final boolean commonSchemaManagerAvailable, final boolean expectedResult) {
+    void assertIsSystemTableWithTableNames(final String name, final String databaseType, final String schema, final Collection<String> tableNames, final boolean commonSchemaManagerAvailable,
+                                           final boolean expectedResult) {
         if (!commonSchemaManagerAvailable) {
             getSystemSchemaManagerMap().remove("common");
         }

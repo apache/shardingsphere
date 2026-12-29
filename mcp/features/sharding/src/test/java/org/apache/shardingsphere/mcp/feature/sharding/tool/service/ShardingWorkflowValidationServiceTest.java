@@ -393,16 +393,16 @@ class ShardingWorkflowValidationServiceTest {
     void assertValidateTableReferenceRuleRejectsDifferentName() {
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableReferenceRule(any(), any(), any())).thenReturn(List.of(Map.of("name", "other_ref", "sharding_table_reference", "t_order,t_order_item")));
-        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_REFERENCE_WORKFLOW_KIND,
-                createReferenceRuleRequest(), inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_REFERENCE_WORKFLOW_KIND, createReferenceRuleRequest(), inspectionService, createQueryFacade()).get("overall_status"),
+                is("failed"));
     }
     
     @Test
     void assertValidateTableReferenceRuleRejectsMissingTable() {
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryTableReferenceRule(any(), any(), any())).thenReturn(List.of(Map.of("name", "ref_rule", "sharding_table_reference", "t_order")));
-        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_REFERENCE_WORKFLOW_KIND,
-                createReferenceRuleRequest(), inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.TABLE_REFERENCE_WORKFLOW_KIND, createReferenceRuleRequest(), inspectionService, createQueryFacade()).get("overall_status"),
+                is("failed"));
     }
     
     @Test
@@ -542,8 +542,8 @@ class ShardingWorkflowValidationServiceTest {
     void assertValidateKeyGeneratorRejectsMissingState() {
         ShardingInspectionService inspectionService = mock(ShardingInspectionService.class);
         when(inspectionService.queryKeyGenerator(any(), any(), any())).thenReturn(List.of());
-        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATOR_WORKFLOW_KIND,
-                createKeyGeneratorRequest(), inspectionService, createQueryFacade()).get("overall_status"), is("failed"));
+        assertThat(validateState("create", ShardingFeatureDefinition.KEY_GENERATOR_WORKFLOW_KIND, createKeyGeneratorRequest(), inspectionService, createQueryFacade()).get("overall_status"),
+                is("failed"));
     }
     
     @Test
@@ -697,14 +697,14 @@ class ShardingWorkflowValidationServiceTest {
     
     private ShardingWorkflowValidationService createService(final ShardingInspectionService inspectionService) {
         try (
-                MockedConstruction<ShardingInspectionService> ignored = mockConstruction(
-                        ShardingInspectionService.class, withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(inspectionService)))) {
+                MockedConstruction<ShardingInspectionService> ignored = mockConstruction(ShardingInspectionService.class,
+                        withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(inspectionService)))) {
             return new ShardingWorkflowValidationService();
         }
     }
     
-    private Map<String, Object> validateState(final String operationType, final WorkflowKind workflowKind, final ShardingWorkflowRequest request,
-                                              final ShardingInspectionService inspectionService, final MCPFeatureQueryFacade queryFacade) {
+    private Map<String, Object> validateState(final String operationType, final WorkflowKind workflowKind, final ShardingWorkflowRequest request, final ShardingInspectionService inspectionService,
+                                              final MCPFeatureQueryFacade queryFacade) {
         WorkflowContextSnapshot snapshot = createSnapshot("plan-1", "session-1", "executed", operationType, workflowKind, request);
         return validate(createService(inspectionService), snapshot, queryFacade);
     }
@@ -728,8 +728,8 @@ class ShardingWorkflowValidationServiceTest {
         return result;
     }
     
-    private WorkflowContextSnapshot createSnapshot(final String planId, final String sessionId, final String status, final String operationType,
-                                                   final WorkflowKind workflowKind, final ShardingWorkflowRequest request) {
+    private WorkflowContextSnapshot createSnapshot(final String planId, final String sessionId, final String status, final String operationType, final WorkflowKind workflowKind,
+                                                   final ShardingWorkflowRequest request) {
         WorkflowContextSnapshot result = new WorkflowContextSnapshot();
         result.setPlanId(planId);
         result.setSessionId(sessionId);

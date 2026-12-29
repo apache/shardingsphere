@@ -84,10 +84,7 @@ class SingleSQLRouterTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
-    private final SingleSQLRouter singleSQLRouter = OrderedSPILoader.getServices(SQLRouter.class).stream()
-            .filter(SingleSQLRouter.class::isInstance)
-            .map(SingleSQLRouter.class::cast)
-            .findFirst()
+    private final SingleSQLRouter singleSQLRouter = OrderedSPILoader.getServices(SQLRouter.class).stream().filter(SingleSQLRouter.class::isInstance).map(SingleSQLRouter.class::cast).findFirst()
             .orElseThrow(() -> new IllegalStateException("SingleSQLRouter SPI service is unavailable."));
     
     @Test
@@ -187,8 +184,8 @@ class SingleSQLRouterTest {
         routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper("readwrite_ds", "readwrite_ds"), Collections.emptyList()));
         routeContext.getRouteUnits().add(new RouteUnit(new RouteMapper("write_ds", "write_ds"), Collections.singletonList(new RouteMapper("foo_tbl", "foo_tbl"))));
         SingleRule rule = new SingleRule(new SingleRuleConfiguration(), "foo_db", databaseType, Collections.singletonMap("readwrite_ds", new MockedDataSource()), Collections.emptyList());
-        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db",
-                databaseType, mock(ResourceMetaData.class, RETURNS_DEEP_STUBS), new RuleMetaData(Collections.singleton(rule)), Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("foo_db", databaseType, mock(ResourceMetaData.class, RETURNS_DEEP_STUBS), new RuleMetaData(Collections.singleton(rule)),
+                Collections.emptyList(), new ConfigurationProperties(new Properties()));
         singleSQLRouter.decorateRouteContext(routeContext, createQueryContext(), database, rule, Collections.singletonList("foo_tbl"), new ConfigurationProperties(new Properties()));
         assertThat(routeContext.getActualDataSourceNames().size(), is(1));
         assertTrue(Arrays.asList("write_ds", "readwrite_ds").contains(routeContext.getActualDataSourceNames().iterator().next()));
@@ -300,8 +297,8 @@ class SingleSQLRouterTest {
         ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class);
         when(metaData.containsDatabase("foo_db")).thenReturn(true);
         when(metaData.getDatabase("foo_db")).thenReturn(mock(ShardingSphereDatabase.class));
-        return new QueryContext(new CommonSQLStatementContext(CreateTableStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(tableNameSegment)).build()),
-                "CREATE TABLE", Collections.emptyList(), new HintValueContext(), connectionContext, metaData);
+        return new QueryContext(new CommonSQLStatementContext(CreateTableStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(tableNameSegment)).build()), "CREATE TABLE",
+                Collections.emptyList(), new HintValueContext(), connectionContext, metaData);
     }
     
     @Test
@@ -313,8 +310,8 @@ class SingleSQLRouterTest {
         ShardingSphereDatabase database = mockDatabaseWithMultipleResources();
         when(database.getRuleMetaData().getAttributes(TableMapperRuleAttribute.class)).thenReturn(Collections.emptyList());
         when(database.getRuleMetaData().getAttributes(DataNodeRuleAttribute.class)).thenReturn(Collections.singletonList(new SingleDataNodeRuleAttribute(new LinkedHashMap<>())));
-        RouteContext actual = new SingleSQLRouter().createRouteContext(
-                createQueryContext(), mock(RuleMetaData.class), database, rule, Collections.singletonList("t_order"), new ConfigurationProperties(new Properties()));
+        RouteContext actual = new SingleSQLRouter().createRouteContext(createQueryContext(), mock(RuleMetaData.class), database, rule, Collections.singletonList("t_order"),
+                new ConfigurationProperties(new Properties()));
         assertThat(actual.getRouteUnits().size(), is(1));
         RouteUnit routeUnit = actual.getRouteUnits().iterator().next();
         assertThat(routeUnit.getDataSourceMapper().getLogicName(), is("logical_ds"));
@@ -331,8 +328,8 @@ class SingleSQLRouterTest {
         when(database.getRuleMetaData().getAttributes(TableMapperRuleAttribute.class)).thenReturn(Collections.emptyList());
         when(database.getRuleMetaData().getAttributes(DataNodeRuleAttribute.class))
                 .thenReturn(Arrays.asList(new SingleDataNodeRuleAttribute(new LinkedHashMap<>()), mock(DataNodeRuleAttribute.class)));
-        RouteContext actual = new SingleSQLRouter().createRouteContext(
-                createQueryContext(), mock(RuleMetaData.class), database, rule, Collections.singletonList("t_order"), new ConfigurationProperties(new Properties()));
+        RouteContext actual = new SingleSQLRouter().createRouteContext(createQueryContext(), mock(RuleMetaData.class), database, rule, Collections.singletonList("t_order"),
+                new ConfigurationProperties(new Properties()));
         assertTrue(actual.getRouteUnits().isEmpty());
     }
 }

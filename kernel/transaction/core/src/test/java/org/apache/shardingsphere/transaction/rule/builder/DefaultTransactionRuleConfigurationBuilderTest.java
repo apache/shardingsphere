@@ -37,8 +37,8 @@ class DefaultTransactionRuleConfigurationBuilderTest {
     @SuppressWarnings("rawtypes")
     @Test
     void assertBuild() {
-        Map<GlobalRuleBuilder, DefaultGlobalRuleConfigurationBuilder> builders = OrderedSPILoader.getServices(
-                DefaultGlobalRuleConfigurationBuilder.class, Collections.singleton(new TransactionRuleBuilder()));
+        Map<GlobalRuleBuilder, DefaultGlobalRuleConfigurationBuilder> builders = OrderedSPILoader.getServices(DefaultGlobalRuleConfigurationBuilder.class,
+                Collections.singleton(new TransactionRuleBuilder()));
         TransactionRuleConfiguration actual = (TransactionRuleConfiguration) builders.values().iterator().next().build();
         assertThat(actual.getDefaultType(), is(TransactionType.LOCAL.name()));
         assertNull(actual.getProviderType());

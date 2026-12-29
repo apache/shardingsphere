@@ -87,8 +87,7 @@ final class StreamableHttpMCPServlet extends HttpServlet implements McpStreamabl
     
     StreamableHttpMCPServlet(final MCPSessionManager sessionManager, final McpJsonMapper jsonMapper, final HttpTransportConfiguration config) {
         sessionAttributionResolver = new SessionAttributionResolver(config.getSessionAttributionSource());
-        securityValidator = new ShardingSphereServerTransportSecurityValidator(sessionManager,
-                new OriginHeaderConstraint(HttpTransportHostUtils.isLoopbackHost(config.getBindHost())),
+        securityValidator = new ShardingSphereServerTransportSecurityValidator(sessionManager, new OriginHeaderConstraint(HttpTransportHostUtils.isLoopbackHost(config.getBindHost())),
                 new ProtocolVersionHeaderConstraint(), sessionAttributionResolver);
         delegate = createDelegate(jsonMapper, config.getEndpointPath());
         this.sessionManager = sessionManager;

@@ -63,8 +63,8 @@ public final class FederationMetaDataRefreshEngine {
         if (!refresher.isPresent()) {
             return;
         }
-        refresher.get().refresh(metaDataManagerPersistService, sqlStatementContext.getSqlStatement().getDatabaseType(),
-                database, SchemaRefreshUtils.getActualSchemaName(database, sqlStatementContext), sqlStatementContext.getSqlStatement());
+        refresher.get().refresh(metaDataManagerPersistService, sqlStatementContext.getSqlStatement().getDatabaseType(), database, SchemaRefreshUtils.getActualSchemaName(database, sqlStatementContext),
+                sqlStatementContext.getSqlStatement());
     }
     
     @SuppressWarnings("rawtypes")

@@ -52,8 +52,8 @@ import java.util.List;
 public final class ShardingSQLRouter implements EntranceSQLRouter<ShardingRule> {
     
     @Override
-    public RouteContext createRouteContext(final QueryContext queryContext, final RuleMetaData globalRuleMetaData, final ShardingSphereDatabase database,
-                                           final ShardingRule rule, final Collection<String> tableNames, final ConfigurationProperties props) {
+    public RouteContext createRouteContext(final QueryContext queryContext, final RuleMetaData globalRuleMetaData, final ShardingSphereDatabase database, final ShardingRule rule,
+                                           final Collection<String> tableNames, final ConfigurationProperties props) {
         Collection<String> logicTableNames = rule.getShardingLogicTableNames(tableNames);
         if (logicTableNames.isEmpty()) {
             return new RouteContext();

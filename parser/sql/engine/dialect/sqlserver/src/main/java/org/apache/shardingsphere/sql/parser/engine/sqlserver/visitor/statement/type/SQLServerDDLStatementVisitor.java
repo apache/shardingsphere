@@ -300,9 +300,8 @@ public final class SQLServerDDLStatementVisitor extends SQLServerStatementVisito
         if (null != ctx.alterColumnAddOptions()) {
             for (AlterColumnAddOptionContext each : ctx.alterColumnAddOptions().alterColumnAddOption()) {
                 if (null != each.columnDefinition()) {
-                    AddColumnDefinitionSegment addColumnDefinition = new AddColumnDefinitionSegment(
-                            each.columnDefinition().getStart().getStartIndex(), each.columnDefinition().getStop().getStopIndex(),
-                            Collections.singletonList((ColumnDefinitionSegment) visit(each.columnDefinition())));
+                    AddColumnDefinitionSegment addColumnDefinition = new AddColumnDefinitionSegment(each.columnDefinition().getStart().getStartIndex(),
+                            each.columnDefinition().getStop().getStopIndex(), Collections.singletonList((ColumnDefinitionSegment) visit(each.columnDefinition())));
                     result.getValue().add(addColumnDefinition);
                 }
             }
@@ -530,8 +529,8 @@ public final class SQLServerDDLStatementVisitor extends SQLServerStatementVisito
     public ASTNode visitVariableTableColumnDefinition(final VariableTableColumnDefinitionContext ctx) {
         ColumnSegment column = (ColumnSegment) visit(ctx.columnName());
         DataTypeSegment dataType = null == ctx.dataType() ? null : (DataTypeSegment) visit(ctx.dataType());
-        return new ColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), column, dataType,
-                isVariableTableColumnPrimaryKey(ctx), isVariableTableColumnNotNull(ctx), getText(ctx));
+        return new ColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), column, dataType, isVariableTableColumnPrimaryKey(ctx), isVariableTableColumnNotNull(ctx),
+                getText(ctx));
     }
     
     private boolean isVariableTableColumnPrimaryKey(final VariableTableColumnDefinitionContext ctx) {

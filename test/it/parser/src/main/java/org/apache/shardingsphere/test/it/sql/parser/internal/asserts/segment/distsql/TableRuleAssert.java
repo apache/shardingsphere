@@ -50,8 +50,8 @@ public final class TableRuleAssert {
         } else {
             assertNotNull(actual, assertContext.getText("Actual table rule should exist."));
             assertThat(assertContext.getText(String.format("`%s`'s table rule segment assertion error: ", actual.getClass().getSimpleName())), actual.getLogicTable(), is(expected.getName()));
-            assertThat(assertContext.getText(String.format("`%s`'s table rule segment assertion error: ", actual.getClass().getSimpleName())),
-                    actual.getDataSourceNodes(), is(expected.getDataNodes()));
+            assertThat(assertContext.getText(String.format("`%s`'s table rule segment assertion error: ", actual.getClass().getSimpleName())), actual.getDataSourceNodes(),
+                    is(expected.getDataNodes()));
             assertShardingStrategy(assertContext, actual.getTableStrategySegment(), expected.getTableStrategy());
             assertShardingStrategy(assertContext, actual.getDatabaseStrategySegment(), expected.getDataStrategy());
             if (null != expected.getKeyGeneratorName()) {

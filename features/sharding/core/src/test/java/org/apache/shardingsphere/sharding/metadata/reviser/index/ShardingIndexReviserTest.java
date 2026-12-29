@@ -52,8 +52,8 @@ class ShardingIndexReviserTest {
     
     @Test
     void assertReviseWithHashedActualIndexName() {
-        Optional<IndexMetaData> actual = revise("tbl_0", new IndexMetaData(IndexMetaDataUtils.getActualIndexName(
-                "named_index_boundary_case_abcdefghijklmnopqrstuvwxyz", "tbl_0", databaseType), Collections.singletonList("foo_col")));
+        Optional<IndexMetaData> actual = revise("tbl_0", new IndexMetaData(IndexMetaDataUtils.getActualIndexName("named_index_boundary_case_abcdefghijklmnopqrstuvwxyz", "tbl_0", databaseType),
+                Collections.singletonList("foo_col")));
         assertTrue(actual.isPresent());
         assertThat(actual.get().getName(), is("named_index_boundary_case_abcdefghijklmnopqrstuvwxyz"));
         assertThat(actual.get().getColumns().size(), is(1));

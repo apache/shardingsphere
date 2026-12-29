@@ -255,9 +255,8 @@ public final class TableRefreshUtils {
         return database.getIdentifierContext().normalizeStorage(scope, identifierValue);
     }
     
-    private static String getActualObjectName(final ShardingSphereDatabase database, final String schemaName,
-                                              final IdentifierValue objectIdentifierValue,
-                                              final IdentifierScope scope, final Function<ShardingSphereSchema, Stream<String>> actualNameStream) {
+    private static String getActualObjectName(final ShardingSphereDatabase database, final String schemaName, final IdentifierValue objectIdentifierValue, final IdentifierScope scope,
+                                              final Function<ShardingSphereSchema, Stream<String>> actualNameStream) {
         String actualSchemaName = SchemaRefreshUtils.getActualSchemaName(database, new IdentifierValue(schemaName));
         ShardingSphereSchema schema = database.getSchema(actualSchemaName);
         if (null != schema) {
@@ -269,9 +268,8 @@ public final class TableRefreshUtils {
         return database.getIdentifierContext().normalizeStorage(scope, objectIdentifierValue);
     }
     
-    private static <T> String getActualObjectName(final ShardingSphereDatabase database, final String schemaName, final String tableName,
-                                                  final IdentifierValue objectIdentifierValue, final IdentifierScope scope,
-                                                  final Function<ShardingSphereTable, Collection<T>> actualObjects, final Function<T, String> actualNameMapper) {
+    private static <T> String getActualObjectName(final ShardingSphereDatabase database, final String schemaName, final String tableName, final IdentifierValue objectIdentifierValue,
+                                                  final IdentifierScope scope, final Function<ShardingSphereTable, Collection<T>> actualObjects, final Function<T, String> actualNameMapper) {
         String actualSchemaName = SchemaRefreshUtils.getActualSchemaName(database, new IdentifierValue(schemaName));
         ShardingSphereSchema schema = database.getSchema(actualSchemaName);
         if (null != schema) {
@@ -285,9 +283,9 @@ public final class TableRefreshUtils {
         return database.getIdentifierContext().normalizeStorage(scope, objectIdentifierValue);
     }
     
-    private static <T> Optional<String> getMatchedObjectName(final ShardingSphereTable table, final IdentifierValue objectIdentifierValue,
-                                                             final DatabaseIdentifierContext identifierContext, final IdentifierScope scope,
-                                                             final Function<ShardingSphereTable, Collection<T>> actualObjects, final Function<T, String> actualNameMapper) {
+    private static <T> Optional<String> getMatchedObjectName(final ShardingSphereTable table, final IdentifierValue objectIdentifierValue, final DatabaseIdentifierContext identifierContext,
+                                                             final IdentifierScope scope, final Function<ShardingSphereTable, Collection<T>> actualObjects,
+                                                             final Function<T, String> actualNameMapper) {
         if (null == table) {
             return Optional.empty();
         }

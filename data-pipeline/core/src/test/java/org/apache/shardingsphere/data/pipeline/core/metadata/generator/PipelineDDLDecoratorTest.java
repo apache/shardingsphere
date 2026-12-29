@@ -80,8 +80,7 @@ class PipelineDDLDecoratorTest {
         assertTrue(actualIndexName.matches(".*_t[0-9a-z]{8}$"));
         String actualSQL = String.format("CREATE INDEX %s ON t_order_0 (order_id)", actualIndexName);
         String expected = String.format("CREATE INDEX %s ON t_order (order_id)", logicIndexName);
-        assertThat(
-                new PipelineDDLDecorator(mockMetaData(logicIndexName)).decorate(databaseType, "foo_db", "schema_b", "t_order", createParserEngine(actualSQL, actualIndexName), actualSQL).orElse(""),
+        assertThat(new PipelineDDLDecorator(mockMetaData(logicIndexName)).decorate(databaseType, "foo_db", "schema_b", "t_order", createParserEngine(actualSQL, actualIndexName), actualSQL).orElse(""),
                 is(expected));
     }
     
@@ -93,8 +92,7 @@ class PipelineDDLDecoratorTest {
                         Collections.singleton(new ShardingSphereIndex("another_very_long_named_index_for_schema_a_validation", Collections.emptyList(), false)), Collections.emptyList())),
                 Collections.emptyList());
         ShardingSphereSchema schemaB = new ShardingSphereSchema("schema_b", databaseType, Collections.singleton(
-                new ShardingSphereTable("t_order", Collections.emptyList(),
-                        Collections.singleton(new ShardingSphereIndex(logicIndexName, Collections.emptyList(), false)), Collections.emptyList())),
+                new ShardingSphereTable("t_order", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex(logicIndexName, Collections.emptyList(), false)), Collections.emptyList())),
                 Collections.emptyList());
         when(result.getDatabase("foo_db")).thenReturn(database);
         when(database.containsSchema("schema_b")).thenReturn(true);
@@ -420,8 +418,8 @@ class PipelineDDLDecoratorTest {
             when(constraint.getReferencedTable()).thenReturn(Optional.of(referencedTable));
             when(constraint.getColumnReferences()).thenReturn(Collections.singleton(
                     new ColumnSegment(localColumnStartIndex, localColumnStartIndex + "\"ORDER_ID\"".length() - 1, new IdentifierValue("\"ORDER_ID\""))));
-            when(constraint.getReferencedColumns()).thenReturn(Collections.singleton(new ColumnSegment(referencedColumnStartIndex,
-                    referencedColumnStartIndex + referencedColumnName.length() + 1, new IdentifierValue('"' + referencedColumnName + '"'))));
+            when(constraint.getReferencedColumns()).thenReturn(Collections.singleton(new ColumnSegment(referencedColumnStartIndex, referencedColumnStartIndex + referencedColumnName.length() + 1,
+                    new IdentifierValue('"' + referencedColumnName + '"'))));
             ColumnDefinitionSegment columnDefinition = mock(ColumnDefinitionSegment.class);
             int columnStartIndex = actualSQL.indexOf("\"ORDER_ID\"");
             when(columnDefinition.getColumnName()).thenReturn(new ColumnSegment(columnStartIndex, columnStartIndex + "\"ORDER_ID\"".length() - 1, new IdentifierValue("\"ORDER_ID\"")));

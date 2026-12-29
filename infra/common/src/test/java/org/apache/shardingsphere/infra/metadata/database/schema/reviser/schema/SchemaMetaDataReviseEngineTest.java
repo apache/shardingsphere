@@ -67,8 +67,8 @@ class SchemaMetaDataReviseEngineTest {
     @Test
     void assertReviseWithMetaDataReviseEntry() {
         SchemaMetaData schemaMetaData = new SchemaMetaData("foo_schema", Collections.singletonList(createTableMetaData()));
-        SchemaMetaData actual = new SchemaMetaDataReviseEngine(
-                Collections.singleton(new FixtureGlobalRule()), new ConfigurationProperties(new Properties()), Collections.emptyList()).revise(schemaMetaData);
+        SchemaMetaData actual = new SchemaMetaDataReviseEngine(Collections.singleton(new FixtureGlobalRule()), new ConfigurationProperties(new Properties()),
+                Collections.emptyList()).revise(schemaMetaData);
         assertThat(actual.getName(), is(schemaMetaData.getName()));
         assertThat(actual.getTables().size(), is(schemaMetaData.getTables().size()));
         Iterator<TableMetaData> expectedTableIterator = schemaMetaData.getTables().iterator();
@@ -96,8 +96,8 @@ class SchemaMetaDataReviseEngineTest {
     void assertRevisePassesSameSchemaRevisionCandidateTableMetaDataToIndexReviser() {
         TableMetaData actualTableMetaData = new TableMetaData("actual_tbl", Collections.emptyList(), Collections.singleton(new IndexMetaData("actual_idx")), Collections.emptyList());
         SchemaMetaData schemaMetaData = new SchemaMetaData("foo_schema", Collections.singleton(actualTableMetaData));
-        ShardingSphereTable candidateTable = new ShardingSphereTable(
-                "logic_tbl", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex("logic_idx", Collections.singleton("foo_col"), true)), Collections.emptyList());
+        ShardingSphereTable candidateTable = new ShardingSphereTable("logic_tbl", Collections.emptyList(),
+                Collections.singleton(new ShardingSphereIndex("logic_idx", Collections.singleton("foo_col"), true)), Collections.emptyList());
         ShardingSphereSchema candidateSchema = new ShardingSphereSchema("foo_schema", mock(), Collections.singleton(candidateTable), Collections.emptyList());
         ShardingSphereSchema ignoredCandidateSchema = new ShardingSphereSchema("bar_schema", mock(), Collections.singleton(candidateTable), Collections.emptyList());
         FixtureGlobalRule rule = new FixtureGlobalRule();
@@ -113,8 +113,8 @@ class SchemaMetaDataReviseEngineTest {
         Map<ShardingSphereRule, MetaDataReviseEntry<?>> entries = Collections.singletonMap(rule, reviseEntry);
         try (MockedStatic<OrderedSPILoader> mocked = mockStatic(OrderedSPILoader.class)) {
             mocked.when(() -> OrderedSPILoader.getServices(MetaDataReviseEntry.class, Collections.singleton(rule))).thenReturn(entries);
-            SchemaMetaData actual = new SchemaMetaDataReviseEngine(
-                    Collections.singleton(rule), new ConfigurationProperties(new Properties()), Arrays.asList(candidateSchema, ignoredCandidateSchema)).revise(schemaMetaData);
+            SchemaMetaData actual = new SchemaMetaDataReviseEngine(Collections.singleton(rule), new ConfigurationProperties(new Properties()),
+                    Arrays.asList(candidateSchema, ignoredCandidateSchema)).revise(schemaMetaData);
             assertThat(actual.getTables().iterator().next().getIndexes().iterator().next().getName(), is("revised_idx"));
         }
     }

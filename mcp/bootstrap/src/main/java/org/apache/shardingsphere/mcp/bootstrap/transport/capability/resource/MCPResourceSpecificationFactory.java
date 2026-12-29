@@ -58,8 +58,7 @@ public final class MCPResourceSpecificationFactory {
      * @return resource specifications
      */
     public List<SyncResourceSpecification> createResourceSpecifications() {
-        return descriptors.stream()
-                .filter(each -> !each.isTemplated())
+        return descriptors.stream().filter(each -> !each.isTemplated())
                 .map(each -> new SyncResourceSpecification(createResource(each), (exchange, request) -> readResource(exchange.sessionId(), request))).toList();
     }
     
@@ -85,8 +84,7 @@ public final class MCPResourceSpecificationFactory {
      * @return resource template specifications
      */
     public List<SyncResourceTemplateSpecification> createResourceTemplateSpecifications() {
-        return descriptors.stream()
-                .filter(MCPResourceDescriptor::isTemplated)
+        return descriptors.stream().filter(MCPResourceDescriptor::isTemplated)
                 .map(each -> new SyncResourceTemplateSpecification(createResourceTemplate(each), (exchange, request) -> readResource(exchange.sessionId(), request))).toList();
     }
     

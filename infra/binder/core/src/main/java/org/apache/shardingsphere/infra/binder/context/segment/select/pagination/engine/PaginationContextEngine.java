@@ -49,8 +49,8 @@ public final class PaginationContextEngine {
      * @param whereSegments where segments
      * @return pagination context
      */
-    public PaginationContext createPaginationContext(final SelectStatement selectStatement, final ProjectionsContext projectionsContext,
-                                                     final List<Object> params, final Collection<WhereSegment> whereSegments) {
+    public PaginationContext createPaginationContext(final SelectStatement selectStatement, final ProjectionsContext projectionsContext, final List<Object> params,
+                                                     final Collection<WhereSegment> whereSegments) {
         Optional<LimitSegment> limitSegment = selectStatement.getLimit();
         if (limitSegment.isPresent()) {
             return new LimitPaginationContextEngine().createPaginationContext(limitSegment.get(), params);

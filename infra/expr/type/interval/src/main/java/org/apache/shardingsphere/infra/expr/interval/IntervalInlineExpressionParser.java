@@ -119,10 +119,7 @@ public final class IntervalInlineExpressionParser implements InlineExpressionPar
     private Chronology getChronology(final Map<String, String> props) {
         if (props.containsKey(CHRONOLOGY_KEY)) {
             String chronology = props.get(CHRONOLOGY_KEY);
-            return Chronology.getAvailableChronologies()
-                    .stream()
-                    .filter(chronologyInstance -> chronologyInstance.getId().equals(chronology))
-                    .findFirst()
+            return Chronology.getAvailableChronologies().stream().filter(chronologyInstance -> chronologyInstance.getId().equals(chronology)).findFirst()
                     .orElseThrow(() -> new RuntimeException(String.format("Cannot find chronology for specified %s property: `%s`", CHRONOLOGY_KEY, chronology)));
         }
         return IsoChronology.INSTANCE;
@@ -150,9 +147,7 @@ public final class IntervalInlineExpressionParser implements InlineExpressionPar
     private ChronoUnit getStepUnit(final Map<String, String> props) {
         ShardingSpherePreconditions.checkContainsKey(props, INTERVAL_UNIT_KEY, () -> new RuntimeException(String.format("%s can not be null.", INTERVAL_UNIT_KEY)));
         String stepUnit = props.get(INTERVAL_UNIT_KEY);
-        return Arrays.stream(ChronoUnit.values())
-                .filter(chronoUnit -> chronoUnit.toString().equals(stepUnit))
-                .findFirst()
+        return Arrays.stream(ChronoUnit.values()).filter(chronoUnit -> chronoUnit.toString().equals(stepUnit)).findFirst()
                 .orElseThrow(() -> new RuntimeException(String.format("Cannot find step unit for specified %s property: `%s`", INTERVAL_UNIT_KEY, stepUnit)));
     }
     
