@@ -46,6 +46,7 @@ public final class FirebirdBinaryProtocolValueFactory {
         setFloatBinaryProtocolValue();
         setDateBinaryProtocolValue();
         setTimeBinaryProtocolValue();
+        setTimeTZBinaryProtocolValue();
         setTimestampBinaryProtocolValue();
         setTimestampTZBinaryProtocolValue();
         setNullBinaryProtocolValue();
@@ -109,6 +110,11 @@ public final class FirebirdBinaryProtocolValueFactory {
     private static void setTimeBinaryProtocolValue() {
         FirebirdTimeBinaryProtocolValue binaryProtocolValue = new FirebirdTimeBinaryProtocolValue();
         BINARY_PROTOCOL_VALUES.put(FirebirdBinaryColumnType.TIME, binaryProtocolValue);
+    }
+    
+    private static void setTimeTZBinaryProtocolValue() {
+        FirebirdTimeTZBinaryProtocolValue binaryProtocolValue = new FirebirdTimeTZBinaryProtocolValue();
+        BINARY_PROTOCOL_VALUES.put(FirebirdBinaryColumnType.TIME_TZ, binaryProtocolValue);
     }
     
     private static void setTimestampBinaryProtocolValue() {

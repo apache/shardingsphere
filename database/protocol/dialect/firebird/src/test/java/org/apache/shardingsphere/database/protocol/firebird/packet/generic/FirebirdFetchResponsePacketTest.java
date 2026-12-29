@@ -36,6 +36,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
+import java.time.OffsetTime;
 import java.util.Collections;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -126,6 +127,25 @@ class FirebirdFetchResponsePacketTest {
             assertThat(actual.readInt(), is(60310));
             assertThat(actual.readInt(), is(801301234));
             assertThat(actual.readInt(), is(1559));
+        } finally {
+            actual.release();
+        }
+    }
+    
+    @Test
+    void assertWriteWithTimeWithTimeZoneCellData() {
+        ByteBuf actual = Unpooled.buffer();
+        try {
+            FirebirdPacketPayload packetPayload = new FirebirdPacketPayload(actual, StandardCharsets.UTF_8);
+            BinaryRow row = new BinaryRow(Collections.singleton(new BinaryCell(FirebirdBinaryColumnType.TIME_TZ, OffsetTime.parse("10:11:12.345600+03:00"))));
+            FirebirdFetchResponsePacket.getFetchRowPacket(row).write(packetPayload);
+            assertThat(actual.readableBytes(), is(24));
+            assertThat(actual.readInt(), is(66));
+            assertThat(actual.readInt(), is(0));
+            assertThat(actual.readInt(), is(1));
+            assertThat(actual.readInt(), is(0));
+            assertThat(actual.readInt(), is(258723456));
+            assertThat(actual.readInt(), is(1619));
         } finally {
             actual.release();
         }
