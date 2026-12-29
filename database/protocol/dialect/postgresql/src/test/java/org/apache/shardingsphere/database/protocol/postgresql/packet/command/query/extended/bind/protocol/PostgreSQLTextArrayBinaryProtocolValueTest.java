@@ -267,12 +267,11 @@ class PostgreSQLTextArrayBinaryProtocolValueTest {
         return result;
     }
     
-    @ParameterizedTest(name = "{0} {1}")
+    @ParameterizedTest(name = "{0}")
     @MethodSource("nonTextArrays")
-    void assertRejectNonTextJdbcArray(final String type, final Object[] elements) throws SQLException {
+    void assertRejectNonTextJdbcArray(final String type) throws SQLException {
         Array value = mock(Array.class);
         when(value.getBaseTypeName()).thenReturn(type);
-        when(value.getArray()).thenReturn(elements);
         PostgreSQLTextArrayBinaryProtocolValue codec = new PostgreSQLTextArrayBinaryProtocolValue();
         ByteBuf buffer = ByteBufTestUtils.createByteBuf(32);
         try {
@@ -287,9 +286,8 @@ class PostgreSQLTextArrayBinaryProtocolValueTest {
         }
     }
     
-    private static Stream<Arguments> nonTextArrays() {
-        return Stream.of(Arguments.of("varchar", new String[]{"a"}), Arguments.of("jsonb", new String[]{"1"}),
-                Arguments.of("int4", new Integer[0]), Arguments.of("int4", new Integer[]{null}));
+    private static Stream<String> nonTextArrays() {
+        return Stream.of("varchar", "jsonb", "int4");
     }
     
     @ParameterizedTest(name = "unsupported_{index}")

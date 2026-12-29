@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.database.protocol.postgresql.packet.command.query.extended.bind.protocol;
 
 import org.apache.shardingsphere.database.protocol.postgresql.payload.PostgreSQLPacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 /**
  * Binary protocol value for PostgreSQL.
@@ -48,6 +49,7 @@ public interface PostgreSQLBinaryProtocolValue {
      * @param payload payload operation for PostgreSQL packet
      * @param value value to be written
      */
+    @HighFrequencyInvocation
     default void writeWithLength(final PostgreSQLPacketPayload payload, final Object value) {
         payload.writeInt4(getColumnLength(payload, value));
         write(payload, value);

@@ -64,6 +64,18 @@ public final class PostgreSQLTextArrayBinaryProtocolValue implements PostgreSQLB
         return result;
     }
     
+    private byte[][] encodeElements(final Object[] elements, final Charset charset) {
+        byte[][] result = new byte[elements.length][];
+        for (int i = 0; i < elements.length; i++) {
+            Object element = elements[i];
+            ShardingSpherePreconditions.checkState(null == element || element instanceof String, () -> new UnsupportedSQLOperationException("Only text array elements are supported"));
+            if (null != element) {
+                result[i] = ((String) element).getBytes(charset);
+            }
+        }
+        return result;
+    }
+    
     private Object[] getElements(final Object value) {
         try {
             Object result = value;
@@ -78,18 +90,6 @@ public final class PostgreSQLTextArrayBinaryProtocolValue implements PostgreSQLB
         } catch (final SQLException ex) {
             throw new SQLWrapperException(ex);
         }
-    }
-    
-    private byte[][] encodeElements(final Object[] elements, final Charset charset) {
-        byte[][] result = new byte[elements.length][];
-        for (int i = 0; i < elements.length; i++) {
-            Object element = elements[i];
-            ShardingSpherePreconditions.checkState(null == element || element instanceof String, () -> new UnsupportedSQLOperationException("Only text array elements are supported"));
-            if (null != element) {
-                result[i] = ((String) element).getBytes(charset);
-            }
-        }
-        return result;
     }
     
     @Override
