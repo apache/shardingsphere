@@ -6531,4 +6531,21 @@
             </assignment>
         </on-duplicate-key-columns>
     </insert>
+    <insert sql-case-id="insert_datetime_literal_firebird">
+        <table name="t_order" start-index="12" stop-index="18" />
+        <columns start-index="20" stop-index="41">
+            <column name="order_id" start-index="21" stop-index="28" />
+            <column name="created_at" start-index="31" stop-index="40" />
+        </columns>
+        <values>
+            <value>
+                <assignment-value>
+                    <literal-expression value="6802" start-index="51" stop-index="54" />
+                </assignment-value>
+                <assignment-value>
+                    <literal-expression value="2026-10-15 10:11:12.3456" start-index="57" stop-index="92" />
+                </assignment-value>
+            </value>
+        </values>
+    </insert>
 </sql-parser-test-cases>
