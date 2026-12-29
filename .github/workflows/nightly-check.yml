@@ -59,7 +59,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - run: sudo npm install -g markdown-link-check@3.10.0
-      - name: Check dead link
+      - name: Check Dead Links
         run: |
           IGNORED_PATH_LIST=("./docs/document/themes" "./docs/community/content/powered-by" "./docs/blog/content/material" "./docs/blog/themes" "./docs/community/themes")
           ignore_current_file=false
@@ -209,12 +209,12 @@ jobs:
       - uses: ./.github/actions/setup-build-environment
       - name: Install Project
         run: ./mvnw clean install -DskipTests -T1C
-      - name: Build with maven and execute jacoco aggregation script
+      - name: Build with Maven, Then Run JaCoCo Aggregation Script
         run: |
           ./mvnw -V verify -Djacoco.skip=false -Dmaven.test.failure.ignore=true -DfailIfNoTests=false -Dsurefire.failIfNoSpecifiedTests=false &&
           chmod +x ./.github/workflows/resources/scripts/unit-test-coverage-merge/code-coverage-merge.sh &&
           ./.github/workflows/resources/scripts/unit-test-coverage-merge/code-coverage-merge.sh ${{ github.workspace }}
-      - name: Upload coverage reports to codecov
+      - name: Upload Coverage Reports to Codecov
         uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
