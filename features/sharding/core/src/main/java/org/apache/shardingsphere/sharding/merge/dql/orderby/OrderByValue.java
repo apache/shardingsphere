@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Order by value.
@@ -66,7 +67,8 @@ public final class OrderByValue implements Comparable<OrderByValue> {
     private List<Boolean> getOrderValuesCaseSensitive(final ShardingSphereSchema schema) throws SQLException {
         List<Boolean> result = new ArrayList<>(orderByItems.size());
         for (OrderByItem each : orderByItems) {
-            result.add(getOrderValuesCaseSensitiveFromTables(schema, each));
+            Optional<Boolean> caseSensitive = OrderByItemUtils.findCaseSensitive(each.getSegment(), selectStatementContext.getProjectionsContext(), schema);
+            result.add(caseSensitive.isPresent() ? caseSensitive.get() : getOrderValuesCaseSensitiveFromTables(schema, each));
         }
         return result;
     }

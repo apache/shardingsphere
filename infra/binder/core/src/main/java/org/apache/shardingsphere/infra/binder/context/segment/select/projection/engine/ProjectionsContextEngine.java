@@ -61,10 +61,9 @@ public final class ProjectionsContextEngine {
      */
     public ProjectionsContext createProjectionsContext(final ProjectionsSegment projectionsSegment, final GroupByContext groupByContext, final OrderByContext orderByContext) {
         Collection<Projection> projections = getProjections(projectionsSegment);
-        ProjectionsContext result = new ProjectionsContext(projectionsSegment.getStartIndex(), projectionsSegment.getStopIndex(), projectionsSegment.isDistinctRow(), projections);
-        result.getProjections().addAll(getDerivedGroupByColumns(groupByContext, projections));
-        result.getProjections().addAll(getDerivedOrderByColumns(orderByContext, projections));
-        return result;
+        projections.addAll(getDerivedGroupByColumns(groupByContext, projections));
+        projections.addAll(getDerivedOrderByColumns(orderByContext, projections));
+        return new ProjectionsContext(projectionsSegment.getStartIndex(), projectionsSegment.getStopIndex(), projectionsSegment.isDistinctRow(), projections);
     }
     
     private Collection<Projection> getProjections(final ProjectionsSegment projectionsSegment) {

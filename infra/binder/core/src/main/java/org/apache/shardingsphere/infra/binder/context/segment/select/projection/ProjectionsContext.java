@@ -61,6 +61,10 @@ public final class ProjectionsContext {
     
     private final Map<String, Integer> columnLabelAndIndexMap;
     
+    private final Collection<DerivedProjection> derivedProjections;
+    
+    private final int firstDerivedProjectionIndex;
+    
     public ProjectionsContext(final int startIndex, final int stopIndex, final boolean distinctRow, final Collection<Projection> projections) {
         this.startIndex = startIndex;
         this.stopIndex = stopIndex;
@@ -70,6 +74,8 @@ public final class ProjectionsContext {
         expandProjections = createExpandProjections();
         containsLastInsertIdProjection = isContainsLastInsertIdProjection(projections);
         columnLabelAndIndexMap = createColumnLabelAndIndexMap(expandProjections);
+        derivedProjections = createDerivedProjections();
+        firstDerivedProjectionIndex = createFirstDerivedProjectionIndex();
     }
     
     private Collection<AggregationDistinctProjection> createAggregationDistinctProjections() {
@@ -189,25 +195,19 @@ public final class ProjectionsContext {
     /**
      * Find derived projection index.
      *
-     * <p>Derived projections are appended after all visible projections, so a label index inside the visible projections belongs to a user-defined alias.</p>
-     *
      * @param expression derived projection expression
      * @param columnLabelIndexMap map for column label and index
      * @return derived projection index
      */
     @HighFrequencyInvocation
     public Optional<Integer> findDerivedProjectionIndex(final String expression, final Map<String, Integer> columnLabelIndexMap) {
-        int result = expandProjections.size();
-        for (Projection each : projections) {
-            if (each instanceof AggregationProjection) {
-                result += ((AggregationProjection) each).getDerivedAggregationProjections().size();
-            } else if (each instanceof DerivedProjection) {
-                result++;
-                if (each.getExpression().equalsIgnoreCase(expression)) {
-                    Integer columnLabelIndex = columnLabelIndexMap.get(each.getColumnLabel());
-                    return null == columnLabelIndex || columnLabelIndex > expandProjections.size() ? Optional.ofNullable(columnLabelIndex) : Optional.of(result);
-                }
+        int result = firstDerivedProjectionIndex;
+        for (DerivedProjection each : derivedProjections) {
+            if (each.getExpression().equalsIgnoreCase(expression)) {
+                Integer columnLabelIndex = columnLabelIndexMap.get(each.getColumnLabel());
+                return null == columnLabelIndex || columnLabelIndex > expandProjections.size() ? Optional.ofNullable(columnLabelIndex) : Optional.of(result);
             }
+            result++;
         }
         return Optional.empty();
     }
@@ -231,7 +231,7 @@ public final class ProjectionsContext {
     
     private boolean isContainsLastInsertIdProjection(final Collection<Projection> projections) {
         for (Projection each : projections) {
-            if (LAST_INSERT_ID_FUNCTION_EXPRESSION.equalsIgnoreCase(SQLUtils.getExactlyExpression(each.getExpression()))) {
+            if (!(each instanceof DerivedProjection) && LAST_INSERT_ID_FUNCTION_EXPRESSION.equalsIgnoreCase(SQLUtils.getExactlyExpression(each.getExpression()))) {
                 return true;
             }
         }
@@ -244,6 +244,26 @@ public final class ProjectionsContext {
             Projection projection = expandProjections.get(columnIndex - 1);
             boolean isInternalDerivedLabel = projection instanceof AggregationDistinctProjection && DerivedColumn.isDerivedColumnName(projection.getColumnLabel());
             result.put(isInternalDerivedLabel ? projection.getExpression() : projection.getColumnLabel(), columnIndex);
+        }
+        return result;
+    }
+    
+    private Collection<DerivedProjection> createDerivedProjections() {
+        Collection<DerivedProjection> result = new LinkedList<>();
+        for (Projection each : projections) {
+            if (each instanceof DerivedProjection) {
+                result.add((DerivedProjection) each);
+            }
+        }
+        return result;
+    }
+    
+    private int createFirstDerivedProjectionIndex() {
+        int result = expandProjections.size() + 1;
+        for (Projection each : projections) {
+            if (each instanceof AggregationProjection) {
+                result += ((AggregationProjection) each).getDerivedAggregationProjections().size();
+            }
         }
         return result;
     }

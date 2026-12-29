@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.sharding.merge.dql.groupby;
 
 import org.apache.shardingsphere.database.exception.core.exception.syntax.table.NoSuchTableException;
+import org.apache.shardingsphere.infra.binder.context.segment.select.orderby.OrderByItem;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.Projection;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.impl.AggregationDistinctProjection;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.impl.AggregationProjection;
@@ -31,6 +32,7 @@ import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSp
 import org.apache.shardingsphere.infra.metadata.database.schema.model.ShardingSphereTable;
 import org.apache.shardingsphere.sharding.merge.dql.groupby.aggregation.AggregationUnit;
 import org.apache.shardingsphere.sharding.merge.dql.groupby.aggregation.AggregationUnitFactory;
+import org.apache.shardingsphere.sharding.merge.dql.orderby.OrderByItemUtils;
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.AggregationType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
@@ -131,6 +133,7 @@ public final class GroupByMemoryMergedResult extends MemoryMergedResult<Sharding
         for (int columnIndex = 1; columnIndex <= columnCount; columnIndex++) {
             result.add(getValueCaseSensitiveFromTables(queryResult, selectStatementContext, schema, columnIndex));
         }
+        setOrderByItemsCaseSensitive(selectStatementContext, schema, result);
         return result;
     }
     
@@ -146,6 +149,15 @@ public final class GroupByMemoryMergedResult extends MemoryMergedResult<Sharding
             }
         }
         return false;
+    }
+    
+    private void setOrderByItemsCaseSensitive(final SelectStatementContext selectStatementContext, final ShardingSphereSchema schema, final List<Boolean> valueCaseSensitive) {
+        Collection<OrderByItem> orderByItems = selectStatementContext.getOrderByContext().getItems().isEmpty()
+                ? selectStatementContext.getGroupByContext().getItems()
+                : selectStatementContext.getOrderByContext().getItems();
+        for (OrderByItem each : orderByItems) {
+            OrderByItemUtils.findCaseSensitive(each.getSegment(), selectStatementContext.getProjectionsContext(), schema).ifPresent(optional -> valueCaseSensitive.set(each.getIndex(), optional));
+        }
     }
     
     private List<MemoryQueryResultRow> getMemoryResultSetRows(final SelectStatementContext selectStatementContext, final Map<GroupByValue, MemoryQueryResultRow> dataMap,

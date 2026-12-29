@@ -42,6 +42,7 @@ import org.apache.shardingsphere.sharding.merge.dql.pagination.LimitDecoratorMer
 import org.apache.shardingsphere.sharding.merge.dql.pagination.TopAndRowNumberDecoratorMergedResult;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.AggregationType;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.OrderDirection;
+import org.apache.shardingsphere.sql.parser.statement.core.enums.TableSourceType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.LiteralExpressionSegment;
@@ -62,6 +63,8 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.paginatio
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.predicate.WhereSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.AliasSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.bound.ColumnSegmentBoundInfo;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.JoinTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SubqueryTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableNameSegment;
@@ -76,6 +79,7 @@ import org.mockito.MockedConstruction;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -346,8 +350,12 @@ class ShardingDQLResultMergerTest {
     }
     
     private List<Object> getMergedFirstColumnValues(final SelectStatement selectStatement, final List<QueryResult> queryResults) throws SQLException {
+        return getMergedFirstColumnValues(selectStatement, queryResults, mock(ShardingSphereSchema.class, RETURNS_DEEP_STUBS));
+    }
+    
+    private List<Object> getMergedFirstColumnValues(final SelectStatement selectStatement, final List<QueryResult> queryResults, final ShardingSphereSchema schema) throws SQLException {
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        when(database.findDefaultSchema()).thenReturn(Optional.of(mock(ShardingSphereSchema.class, RETURNS_DEEP_STUBS)));
+        when(database.findDefaultSchema()).thenReturn(Optional.of(schema));
         SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         MergedResult mergedResult = new ShardingDQLResultMerger(mysqlDatabaseType).merge(queryResults, selectStatementContext, database, mock(ConnectionContext.class));
         List<Object> result = new LinkedList<>();
@@ -378,10 +386,58 @@ class ShardingDQLResultMergerTest {
         projectionsSegment.getProjections().add(projection);
         ColumnOrderByItemSegment groupByItem = new ColumnOrderByItemSegment(createColumnSegment("t_account", "amount"), OrderDirection.ASC, NullsOrderType.FIRST);
         SelectStatement selectStatement = withGroupBy(withProjections(buildSelectStatement(mysqlDatabaseType), projectionsSegment), new GroupBySegment(0, 0, Collections.singleton(groupByItem)));
-        List<QueryResult> queryResults = Arrays.asList(createAccountQueryResult(1, 100, 100), createAccountQueryResult(1, 200, 200));
-        mockColumnLabels(queryResults.get(0), "group_by_derived_0", "GROUP_BY_DERIVED_0", "ORDER_BY_DERIVED_0");
-        when(queryResults.get(1).getMetaData().getColumnCount()).thenReturn(3);
+        List<QueryResult> queryResults = Arrays.asList(createAccountQueryResult(1, 100), createAccountQueryResult(1, 200));
+        mockColumnLabels(queryResults.get(0), "group_by_derived_0", "GROUP_BY_DERIVED_0");
+        when(queryResults.get(1).getMetaData().getColumnCount()).thenReturn(2);
         assertThat(getMergedFirstColumnValues(selectStatement, queryResults), is(Arrays.asList(new BigDecimal(1), new BigDecimal(1))));
+    }
+    
+    @Test
+    void assertMergeOrderByDerivedProjectionWithSameColumnNameInJoinedTables() throws SQLException {
+        SelectStatement selectStatement = createJoinSelectStatementOrderByDetailCode();
+        List<QueryResult> queryResults = Arrays.asList(createAccountQueryResult(1, "a"), createAccountQueryResult(2, "Z"));
+        mockColumnLabels(queryResults.get(0), "account_id", "ORDER_BY_DERIVED_0");
+        assertThat(getMergedFirstColumnValues(selectStatement, queryResults, createSchemaWithSameColumnNameTables()), is(Arrays.asList(2, 1)));
+    }
+    
+    private SelectStatement createJoinSelectStatementOrderByDetailCode() {
+        JoinTableSegment joinTable = new JoinTableSegment();
+        joinTable.setLeft(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_account"))));
+        joinTable.setRight(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_account_detail"))));
+        ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
+        projectionsSegment.getProjections().add(new ColumnProjectionSegment(createBoundColumnSegment("t_account", "account_id")));
+        ColumnOrderByItemSegment orderByItem = new ColumnOrderByItemSegment(createBoundColumnSegment("t_account_detail", "code"), OrderDirection.ASC, NullsOrderType.FIRST);
+        return withOrderBy(withProjections(withFrom(buildSelectStatement(mysqlDatabaseType), joinTable), projectionsSegment), new OrderBySegment(0, 0, Collections.singleton(orderByItem)));
+    }
+    
+    private ColumnSegment createBoundColumnSegment(final String tableName, final String columnName) {
+        ColumnSegment result = createColumnSegment(tableName, columnName);
+        result.setColumnBoundInfo(new ColumnSegmentBoundInfo(null, new IdentifierValue(tableName), new IdentifierValue(columnName), TableSourceType.PHYSICAL_TABLE));
+        return result;
+    }
+    
+    private ShardingSphereSchema createSchemaWithSameColumnNameTables() {
+        ShardingSphereTable accountTable = createTableWithCodeColumn("t_account", false);
+        ShardingSphereTable accountDetailTable = createTableWithCodeColumn("t_account_detail", true);
+        return new ShardingSphereSchema("foo_db", mysqlDatabaseType, Arrays.asList(accountTable, accountDetailTable), Collections.emptyList());
+    }
+    
+    private ShardingSphereTable createTableWithCodeColumn(final String tableName, final boolean caseSensitive) {
+        ShardingSphereColumn accountIdColumn = new ShardingSphereColumn("account_id", Types.INTEGER, true, false, false, true, false, false);
+        ShardingSphereColumn codeColumn = new ShardingSphereColumn("code", Types.VARCHAR, false, false, caseSensitive, true, false, true);
+        return new ShardingSphereTable(tableName, Arrays.asList(accountIdColumn, codeColumn), Collections.emptyList(), Collections.emptyList());
+    }
+    
+    @Test
+    void assertMergeGroupByMemoryWithSameColumnNameInJoinedTables() throws SQLException {
+        ColumnOrderByItemSegment groupByItem = new ColumnOrderByItemSegment(createBoundColumnSegment("t_account", "account_id"), OrderDirection.ASC, NullsOrderType.FIRST);
+        SelectStatement selectStatement = withGroupBy(createJoinSelectStatementOrderByDetailCode(), new GroupBySegment(0, 0, Collections.singleton(groupByItem)));
+        List<QueryResult> queryResults = Arrays.asList(createAccountQueryResult(1, "a"), createAccountQueryResult(2, "Z"));
+        mockColumnLabels(queryResults.get(0), "account_id", "ORDER_BY_DERIVED_0");
+        when(queryResults.get(0).getMetaData().getColumnName(1)).thenReturn("account_id");
+        when(queryResults.get(0).getMetaData().getColumnName(2)).thenReturn("code");
+        when(queryResults.get(1).getMetaData().getColumnCount()).thenReturn(2);
+        assertThat(getMergedFirstColumnValues(selectStatement, queryResults, createSchemaWithSameColumnNameTables()), is(Arrays.asList(2, 1)));
     }
     
     @Test

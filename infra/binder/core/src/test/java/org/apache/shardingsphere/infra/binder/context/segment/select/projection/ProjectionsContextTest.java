@@ -216,6 +216,12 @@ class ProjectionsContextTest {
     }
     
     @Test
+    void assertIsContainsLastInsertIdProjectionWithDerivedProjection() {
+        DerivedProjection derivedProjection = new DerivedProjection("LAST_INSERT_ID()", new IdentifierValue("ORDER_BY_DERIVED_0"), mock(ColumnOrderByItemSegment.class));
+        assertFalse(new ProjectionsContext(0, 0, false, Collections.singleton(derivedProjection)).isContainsLastInsertIdProjection());
+    }
+    
+    @Test
     void assertNotFindColumnProjectionWithOutOfIndex() {
         ProjectionsContext projectionsContext = new ProjectionsContext(0, 0, true, Collections.emptySet());
         assertFalse(projectionsContext.findColumnProjection(1).isPresent());
