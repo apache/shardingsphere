@@ -155,7 +155,8 @@ public final class OpenGaussMetaDataLoader implements DialectMetaDataLoader {
     
     private String getColumnMetaDataSQL(final Collection<String> schemaNames, final Collection<String> tables) {
         String schemaNameParam = schemaNames.stream().map(each -> String.format("'%s'", each)).collect(Collectors.joining(","));
-        return tables.isEmpty() ? String.format(TABLE_META_DATA_SQL_WITHOUT_TABLES, schemaNameParam)
+        return tables.isEmpty()
+                ? String.format(TABLE_META_DATA_SQL_WITHOUT_TABLES, schemaNameParam)
                 : String.format(TABLE_META_DATA_SQL_WITH_TABLES, schemaNameParam, tables.stream().map(each -> String.format("'%s'", each)).collect(Collectors.joining(",")));
     }
     
@@ -204,7 +205,8 @@ public final class OpenGaussMetaDataLoader implements DialectMetaDataLoader {
     
     private String getViewMetaDataSQL(final Collection<String> schemaNames, final Collection<String> tables) {
         String schemaNameParam = schemaNames.stream().map(each -> String.format("'%s'", each)).collect(Collectors.joining(","));
-        return tables.isEmpty() ? String.format(VIEW_META_DATA_SQL_WITHOUT_TABLES, schemaNameParam)
+        return tables.isEmpty()
+                ? String.format(VIEW_META_DATA_SQL_WITHOUT_TABLES, schemaNameParam)
                 : String.format(VIEW_META_DATA_SQL_WITH_TABLES, schemaNameParam, tables.stream().map(each -> String.format("'%s'", each)).collect(Collectors.joining(",")));
     }
     

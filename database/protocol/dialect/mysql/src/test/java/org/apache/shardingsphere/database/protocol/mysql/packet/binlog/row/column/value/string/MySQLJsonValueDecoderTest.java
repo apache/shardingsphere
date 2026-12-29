@@ -302,6 +302,49 @@ class MySQLJsonValueDecoderTest {
                 Arguments.of("decode uint16 top-level", mockTopLevelUInt16ByteBuf(), "65535"));
     }
     
+    private static ByteBuf mockTopLevelLiteralByteBuf(final byte value) {
+        ByteBuf result = Unpooled.buffer();
+        result.writeByte(JsonValueTypes.LITERAL);
+        result.writeByte(value);
+        return result;
+    }
+    
+    private static ByteBuf mockTopLevelStringByteBuf(final String value) {
+        ByteBuf result = Unpooled.buffer();
+        result.writeByte(JsonValueTypes.STRING);
+        result.writeByte(value.length());
+        result.writeBytes(value.getBytes());
+        return result;
+    }
+    
+    private static ByteBuf mockTopLevelInt32ByteBuf(final int value) {
+        ByteBuf result = Unpooled.buffer();
+        result.writeByte(JsonValueTypes.INT32);
+        result.writeIntLE(value);
+        return result;
+    }
+    
+    private static ByteBuf mockTopLevelDoubleByteBuf(final double value) {
+        ByteBuf result = Unpooled.buffer();
+        result.writeByte(JsonValueTypes.DOUBLE);
+        result.writeDoubleLE(value);
+        return result;
+    }
+    
+    private static ByteBuf mockTopLevelInt16ByteBuf() {
+        ByteBuf result = Unpooled.buffer();
+        result.writeByte(JsonValueTypes.INT16);
+        result.writeShortLE(32768);
+        return result;
+    }
+    
+    private static ByteBuf mockTopLevelUInt16ByteBuf() {
+        ByteBuf result = Unpooled.buffer();
+        result.writeByte(JsonValueTypes.UINT16);
+        result.writeShortLE(65535);
+        return result;
+    }
+    
     private static Stream<Arguments> decodeUnsupportedArguments() {
         MySQLJsonValueDecoderTest test = new MySQLJsonValueDecoderTest();
         return Stream.of(
@@ -310,6 +353,12 @@ class MySQLJsonValueDecoderTest {
                         test.mockJsonObjectByteBuf(Collections.singletonList(new Object[]{JsonValueTypes.CUSTOM_DATA, "key1", 1}), true)),
                 Arguments.of("throw unsupported exception for literal inline value",
                         test.mockJsonObjectByteBuf(Collections.singletonList(new Object[]{JsonValueTypes.LITERAL, "key1", (byte) 3}), true)));
+    }
+    
+    private static ByteBuf mockUnsupportedTopLevelTypeByteBuf() {
+        ByteBuf result = Unpooled.buffer();
+        result.writeByte(JsonValueTypes.CUSTOM_DATA);
+        return result;
     }
     
     private static Stream<Arguments> decodeObjectWithInlineNumberArguments() {
@@ -353,54 +402,5 @@ class MySQLJsonValueDecoderTest {
                 Arguments.of("decode small object with sub json", true, JsonValueTypes.SMALL_JSON_OBJECT, "key1", "{\"subJson\":{\"key1\":111}}"),
                 Arguments.of("decode large object with sub json", false, JsonValueTypes.SMALL_JSON_OBJECT, "key1", "{\"subJson\":{\"key1\":111}}"),
                 Arguments.of("decode small object with sub array", true, JsonValueTypes.SMALL_JSON_ARRAY, null, "{\"subJson\":[111]}"));
-    }
-    
-    private static ByteBuf mockTopLevelInt16ByteBuf() {
-        ByteBuf result = Unpooled.buffer();
-        result.writeByte(JsonValueTypes.INT16);
-        result.writeShortLE(32768);
-        return result;
-    }
-    
-    private static ByteBuf mockTopLevelLiteralByteBuf(final byte value) {
-        ByteBuf result = Unpooled.buffer();
-        result.writeByte(JsonValueTypes.LITERAL);
-        result.writeByte(value);
-        return result;
-    }
-    
-    private static ByteBuf mockTopLevelInt32ByteBuf(final int value) {
-        ByteBuf result = Unpooled.buffer();
-        result.writeByte(JsonValueTypes.INT32);
-        result.writeIntLE(value);
-        return result;
-    }
-    
-    private static ByteBuf mockTopLevelUInt16ByteBuf() {
-        ByteBuf result = Unpooled.buffer();
-        result.writeByte(JsonValueTypes.UINT16);
-        result.writeShortLE(65535);
-        return result;
-    }
-    
-    private static ByteBuf mockTopLevelDoubleByteBuf(final double value) {
-        ByteBuf result = Unpooled.buffer();
-        result.writeByte(JsonValueTypes.DOUBLE);
-        result.writeDoubleLE(value);
-        return result;
-    }
-    
-    private static ByteBuf mockTopLevelStringByteBuf(final String value) {
-        ByteBuf result = Unpooled.buffer();
-        result.writeByte(JsonValueTypes.STRING);
-        result.writeByte(value.length());
-        result.writeBytes(value.getBytes());
-        return result;
-    }
-    
-    private static ByteBuf mockUnsupportedTopLevelTypeByteBuf() {
-        ByteBuf result = Unpooled.buffer();
-        result.writeByte(JsonValueTypes.CUSTOM_DATA);
-        return result;
     }
 }

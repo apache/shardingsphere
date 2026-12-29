@@ -178,12 +178,12 @@ final class MCPToolArgumentContract {
                 new MCPInvalidRequestException(String.format("%s is out of range.", path)));
     }
     
-    private BigInteger toBigInteger(final Object value) {
-        return value instanceof BigInteger bigInteger ? bigInteger : BigInteger.valueOf(((Number) value).longValue());
-    }
-    
     private int getIntegerSchemaValue(final Map<?, ?> schema, final String key) {
         return ((Number) schema.get(key)).intValue();
+    }
+    
+    private BigInteger toBigInteger(final Object value) {
+        return value instanceof BigInteger bigInteger ? bigInteger : BigInteger.valueOf(((Number) value).longValue());
     }
     
     private int getSuggestedIntegerValue(final Object value, final Map<?, ?> schema, final int minimumValue, final int maximumValue) {
@@ -209,6 +209,16 @@ final class MCPToolArgumentContract {
         }
     }
     
+    private RuntimeException createInvalidEnumException(final Map<String, Object> args, final String argumentName, final List<String> allowedValues) {
+        if (MCPPayloadFieldNames.EXECUTION_MODE.equals(argumentName)) {
+            return new MCPInvalidExecutionModeException(toolName, allowedValues, createExecutionModeSuggestedArguments(args, allowedValues));
+        }
+        if (argumentName.startsWith(WorkflowFieldNames.APPROVED_STEPS + "[")) {
+            return new MCPInvalidApprovedStepsException(allowedValues, createApprovedStepsSuggestedArguments(args));
+        }
+        return createContractViolationException(args, argumentName, "invalid_enum_value", "", allowedValues);
+    }
+    
     private void validateArrayArgument(final Collection<?> values, final Map<?, ?> schema, final String path, final Map<String, Object> rootArgs) {
         if (!(schema.get(ITEMS) instanceof Map<?, ?>)) {
             return;
@@ -226,16 +236,6 @@ final class MCPToolArgumentContract {
         }
         List<String> allowedValues = getEnumValues(findProperty(inputSchema, MCPPayloadFieldNames.EXECUTION_MODE));
         return new MCPExecutionModeRequiredException(toolName, allowedValues, createExecutionModeSuggestedArguments(args, allowedValues));
-    }
-    
-    private RuntimeException createInvalidEnumException(final Map<String, Object> args, final String argumentName, final List<String> allowedValues) {
-        if (MCPPayloadFieldNames.EXECUTION_MODE.equals(argumentName)) {
-            return new MCPInvalidExecutionModeException(toolName, allowedValues, createExecutionModeSuggestedArguments(args, allowedValues));
-        }
-        if (argumentName.startsWith(WorkflowFieldNames.APPROVED_STEPS + "[")) {
-            return new MCPInvalidApprovedStepsException(allowedValues, createApprovedStepsSuggestedArguments(args));
-        }
-        return createContractViolationException(args, argumentName, "invalid_enum_value", "", allowedValues);
     }
     
     private RuntimeException createContractViolationException(final Map<String, Object> args, final String argumentName, final String category, final String expectedType,

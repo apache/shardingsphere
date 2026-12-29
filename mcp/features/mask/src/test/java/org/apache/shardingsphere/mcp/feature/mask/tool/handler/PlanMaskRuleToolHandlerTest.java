@@ -95,6 +95,22 @@ class PlanMaskRuleToolHandlerTest {
         }
     }
     
+    private WorkflowContextSnapshot createDetailedSnapshot() {
+        WorkflowRequest request = new WorkflowRequest();
+        request.setDatabase("logic_db");
+        request.setSchema("public");
+        request.setTable("orders");
+        request.getPrimaryAlgorithmProperties().put("first-n", "3");
+        request.getPrimaryAlgorithmProperties().put("last-m", "2");
+        request.getPrimaryAlgorithmProperties().put("replace-char", "*");
+        WorkflowContextSnapshot result = createSnapshot("plan-1", "planned");
+        result.setRequest(request);
+        result.getPropertyRequirements().add(new AlgorithmPropertyRequirement("primary", "first-n", true, false, "from", ""));
+        result.getRuleArtifacts().add(new RuleArtifact("create", "CREATE MASK RULE `orders` (TYPE(NAME='keep_first_n_last_m'))"));
+        result.setInteractionPlan(createInteractionPlan());
+        return result;
+    }
+    
     @Test
     void assertHandlePlanMaskRuleWithSecretReference() {
         try (MockedConstruction<MaskWorkflowPlanningService> mockedConstruction = mockConstruction(MaskWorkflowPlanningService.class)) {
@@ -127,22 +143,6 @@ class PlanMaskRuleToolHandlerTest {
         result.setStatus(status);
         result.setRequest(new WorkflowRequest());
         result.setClarifiedIntent(new ClarifiedIntent());
-        result.setInteractionPlan(createInteractionPlan());
-        return result;
-    }
-    
-    private WorkflowContextSnapshot createDetailedSnapshot() {
-        WorkflowRequest request = new WorkflowRequest();
-        request.setDatabase("logic_db");
-        request.setSchema("public");
-        request.setTable("orders");
-        request.getPrimaryAlgorithmProperties().put("first-n", "3");
-        request.getPrimaryAlgorithmProperties().put("last-m", "2");
-        request.getPrimaryAlgorithmProperties().put("replace-char", "*");
-        WorkflowContextSnapshot result = createSnapshot("plan-1", "planned");
-        result.setRequest(request);
-        result.getPropertyRequirements().add(new AlgorithmPropertyRequirement("primary", "first-n", true, false, "from", ""));
-        result.getRuleArtifacts().add(new RuleArtifact("create", "CREATE MASK RULE `orders` (TYPE(NAME='keep_first_n_last_m'))"));
         result.setInteractionPlan(createInteractionPlan());
         return result;
     }

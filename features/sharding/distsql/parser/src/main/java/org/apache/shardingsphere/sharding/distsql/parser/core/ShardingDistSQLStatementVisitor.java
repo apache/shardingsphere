@@ -361,6 +361,16 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
         return ctx.storageUnit().stream().map(IdentifierValueUtils::getValue).collect(Collectors.toList());
     }
     
+    private String buildShardingColumn(final AutoShardingColumnDefinitionContext ctx) {
+        return null == ctx.shardingColumn() ? null : IdentifierValueUtils.getValue(ctx.shardingColumn().columnName());
+    }
+    
+    private String buildShardingColumn(final ShardingColumnDefinitionContext ctx) {
+        String result = Optional.ofNullable(ctx.shardingColumn()).map(optional -> IdentifierValueUtils.getValue(optional.columnName()))
+                .orElseGet(() -> ctx.shardingColumns().columnName().stream().map(IdentifierValueUtils::getValue).collect(Collectors.joining(",")));
+        return result.isEmpty() ? null : result;
+    }
+    
     private Collection<String> getDataNodes(final DataNodesContext ctx) {
         return ctx.dataNode().stream().map(this::getIdentifierValueForDataNodes).collect(Collectors.toList());
     }
@@ -445,16 +455,6 @@ public final class ShardingDistSQLStatementVisitor extends ShardingDistSQLStatem
     public ASTNode visitShowUnusedShardingAlgorithms(final ShowUnusedShardingAlgorithmsContext ctx) {
         return new ShowUnusedShardingAlgorithmsStatement(
                 null == ctx.databaseName() ? null : new FromDatabaseSegment(ctx.FROM().getSymbol().getStartIndex(), (DatabaseSegment) visit(ctx.databaseName())));
-    }
-    
-    private String buildShardingColumn(final AutoShardingColumnDefinitionContext ctx) {
-        return null == ctx.shardingColumn() ? null : IdentifierValueUtils.getValue(ctx.shardingColumn().columnName());
-    }
-    
-    private String buildShardingColumn(final ShardingColumnDefinitionContext ctx) {
-        String result = Optional.ofNullable(ctx.shardingColumn()).map(optional -> IdentifierValueUtils.getValue(optional.columnName()))
-                .orElseGet(() -> ctx.shardingColumns().columnName().stream().map(IdentifierValueUtils::getValue).collect(Collectors.joining(",")));
-        return result.isEmpty() ? null : result;
     }
     
     @Override

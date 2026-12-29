@@ -46,17 +46,6 @@ final class LLMMCPToolDefinitionFactory {
         return result;
     }
     
-    private Map<String, Object> createRemoteToolDefinition(final Map<String, Object> advertisedTool, final String toolName) {
-        Object inputSchema = advertisedTool.get("inputSchema");
-        if (toolName.isEmpty() || !(inputSchema instanceof Map)) {
-            throw new IllegalStateException("MCP runtime advertised tool without a name or inputSchema.");
-        }
-        return Map.of("type", "function", "function", Map.of(
-                "name", toolName,
-                "description", Objects.toString(advertisedTool.get("description"), ""),
-                "parameters", LLMMCPJsonValues.castToMap(inputSchema)));
-    }
-    
     private Map<String, Object> createReadResourceToolDefinition() {
         return Map.of("type", "function", "function", Map.of(
                 "name", LLMConversationRunner.READ_RESOURCE_TOOL_NAME,
@@ -66,5 +55,16 @@ final class LLMMCPToolDefinitionFactory {
                         "properties", Map.of("uri", Map.of("type", "string", "description", "Resource URI to read.")),
                         "required", List.of("uri"),
                         "additionalProperties", false)));
+    }
+    
+    private Map<String, Object> createRemoteToolDefinition(final Map<String, Object> advertisedTool, final String toolName) {
+        Object inputSchema = advertisedTool.get("inputSchema");
+        if (toolName.isEmpty() || !(inputSchema instanceof Map)) {
+            throw new IllegalStateException("MCP runtime advertised tool without a name or inputSchema.");
+        }
+        return Map.of("type", "function", "function", Map.of(
+                "name", toolName,
+                "description", Objects.toString(advertisedTool.get("description"), ""),
+                "parameters", LLMMCPJsonValues.castToMap(inputSchema)));
     }
 }

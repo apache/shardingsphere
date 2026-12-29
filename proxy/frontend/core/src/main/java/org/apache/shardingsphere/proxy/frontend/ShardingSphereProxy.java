@@ -104,6 +104,15 @@ public final class ShardingSphereProxy {
         });
     }
     
+    private void accept(final List<ChannelFuture> futures) throws InterruptedException {
+        log.info("ShardingSphere-Proxy {} mode started successfully", ProxyContext.getInstance().getContextManager().getComputeNodeInstanceContext().getModeConfiguration().getType());
+        ProxyInstanceMetaData instanceMetaData = (ProxyInstanceMetaData) ProxyContext.getInstance().getContextManager().getComputeNodeInstanceContext().getInstance().getMetaData();
+        log.info("Instance id: {}, IP: {}, port: {}", instanceMetaData.getId(), instanceMetaData.getIp(), instanceMetaData.getPort());
+        for (ChannelFuture each : futures) {
+            each.channel().closeFuture().sync();
+        }
+    }
+    
     private ChannelFuture startDomainSocket(final String socketPath) {
         ServerBootstrap bootstrap = new ServerBootstrap();
         initServerBootstrap(bootstrap, new DomainSocketAddress(socketPath));
@@ -126,15 +135,6 @@ public final class ShardingSphereProxy {
             result.add(bootstrap.bind(each, port).sync());
         }
         return result;
-    }
-    
-    private void accept(final List<ChannelFuture> futures) throws InterruptedException {
-        log.info("ShardingSphere-Proxy {} mode started successfully", ProxyContext.getInstance().getContextManager().getComputeNodeInstanceContext().getModeConfiguration().getType());
-        ProxyInstanceMetaData instanceMetaData = (ProxyInstanceMetaData) ProxyContext.getInstance().getContextManager().getComputeNodeInstanceContext().getInstance().getMetaData();
-        log.info("Instance id: {}, IP: {}, port: {}", instanceMetaData.getId(), instanceMetaData.getIp(), instanceMetaData.getPort());
-        for (ChannelFuture each : futures) {
-            each.channel().closeFuture().sync();
-        }
     }
     
     private void initServerBootstrap(final ServerBootstrap bootstrap) {

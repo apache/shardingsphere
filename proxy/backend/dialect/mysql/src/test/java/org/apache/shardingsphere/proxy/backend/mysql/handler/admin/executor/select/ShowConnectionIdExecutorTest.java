@@ -51,6 +51,15 @@ class ShowConnectionIdExecutorTest {
         }
     }
     
+    private SelectStatement mockSelectStatement() {
+        List<ProjectionSegment> projections = new LinkedList<>();
+        ProjectionsSegment segment = mock(ProjectionsSegment.class);
+        when(segment.getProjections()).thenReturn(projections);
+        SelectStatement result = mock(SelectStatement.class);
+        when(result.getProjections()).thenReturn(segment);
+        return result;
+    }
+    
     @Test
     void assertExecuteWithAlias() throws SQLException {
         ShowConnectionIdExecutor executor = new ShowConnectionIdExecutor(mockSelectStatementWithAlias());
@@ -64,21 +73,6 @@ class ShowConnectionIdExecutorTest {
         }
     }
     
-    private ConnectionSession mockConnectionSession() {
-        ConnectionSession result = mock(ConnectionSession.class);
-        when(result.getConnectionId()).thenReturn(109);
-        return result;
-    }
-    
-    private SelectStatement mockSelectStatement() {
-        List<ProjectionSegment> projections = new LinkedList<>();
-        ProjectionsSegment segment = mock(ProjectionsSegment.class);
-        when(segment.getProjections()).thenReturn(projections);
-        SelectStatement result = mock(SelectStatement.class);
-        when(result.getProjections()).thenReturn(segment);
-        return result;
-    }
-    
     private SelectStatement mockSelectStatementWithAlias() {
         List<ProjectionSegment> projections = new LinkedList<>();
         ExpressionProjectionSegment projectionSegment = new ExpressionProjectionSegment(0, 0, "connection_id()");
@@ -88,6 +82,12 @@ class ShowConnectionIdExecutorTest {
         when(segment.getProjections()).thenReturn(projections);
         SelectStatement result = mock(SelectStatement.class);
         when(result.getProjections()).thenReturn(segment);
+        return result;
+    }
+    
+    private ConnectionSession mockConnectionSession() {
+        ConnectionSession result = mock(ConnectionSession.class);
+        when(result.getConnectionId()).thenReturn(109);
         return result;
     }
 }

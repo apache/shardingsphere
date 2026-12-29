@@ -59,6 +59,44 @@ public final class WorkflowValidationSupport {
         return Map.of();
     }
     
+    private Map<String, Object> createRejectedResponse(final WorkflowContextSnapshot snapshot, final String issueCode, final String message, final String userAction) {
+        Map<String, Object> result = new LinkedHashMap<>(10, 1F);
+        result.put("response_mode", "terminal");
+        result.put(MCPPayloadFieldNames.SUMMARY, String.format("Workflow validation cannot run for plan `%s`.", snapshot.getPlanId()));
+        result.put(WorkflowFieldNames.PLAN_ID, snapshot.getPlanId());
+        result.put("status", WorkflowLifecycle.STATUS_FAILED);
+        result.put("issues", List.of(new WorkflowIssue(issueCode, "error", WorkflowLifecycle.STEP_VALIDATING, message, userAction, false, Map.of()).toMap()));
+        result.put("overall_status", WorkflowLifecycle.STATUS_FAILED);
+        result.put("mismatches", List.of());
+        result.put("recovery_guidance", userAction);
+        result.put(MCPPayloadFieldNames.NEXT_ACTIONS, createRejectedNextActions(issueCode, userAction));
+        return result;
+    }
+    
+    private List<Map<String, Object>> createRejectedNextActions(final String issueCode, final String userAction) {
+        return MCPNextActionUtils.ordered(MCPNextActionUtils.askUser(userAction, List.of(resolveRejectedRequiredInput(issueCode))));
+    }
+    
+    private String resolveRejectedRequiredInput(final String issueCode) {
+        return WorkflowIssueCode.SESSION_OWNERSHIP_MISMATCH.equals(issueCode) ? "same_mcp_session" : "validatable_workflow_state";
+    }
+    
+    private boolean isValidatableStatus(final WorkflowContextSnapshot snapshot) {
+        String actualStatus = null == snapshot.getStatus() ? "" : snapshot.getStatus();
+        if (WorkflowLifecycle.STATUS_VALIDATED.equalsIgnoreCase(actualStatus)
+                || WorkflowLifecycle.STATUS_EXECUTED.equalsIgnoreCase(actualStatus)
+                || WorkflowLifecycle.STATUS_AWAITING_MANUAL_EXECUTION.equalsIgnoreCase(actualStatus)) {
+            return true;
+        }
+        if (!WorkflowLifecycle.STATUS_FAILED.equalsIgnoreCase(actualStatus)) {
+            return false;
+        }
+        String currentStep = WorkflowLifecycleUtils.resolveCurrentStep(snapshot);
+        return WorkflowLifecycle.STEP_VALIDATED.equalsIgnoreCase(currentStep)
+                || WorkflowLifecycle.STEP_FAILED.equalsIgnoreCase(currentStep)
+                || WorkflowLifecycle.STEP_EXECUTED.equalsIgnoreCase(currentStep);
+    }
+    
     /**
      * Validate workflow snapshot and persist validation response.
      *
@@ -116,6 +154,25 @@ public final class WorkflowValidationSupport {
         return result;
     }
     
+    private String resolveValidationStatus(final ValidationReport validationReport) {
+        return WorkflowLifecycle.STATUS_FAILED.equals(validationReport.getOverallStatus()) ? WorkflowLifecycle.STATUS_FAILED : WorkflowLifecycle.STATUS_VALIDATED;
+    }
+    
+    private String createValidationSummary(final WorkflowContextSnapshot snapshot, final ValidationReport validationReport) {
+        if (WorkflowLifecycle.STATUS_FAILED.equals(validationReport.getOverallStatus())) {
+            return String.format("Workflow validation failed for plan `%s` with %d mismatch(es).", snapshot.getPlanId(), validationReport.getMismatches().size());
+        }
+        return String.format("Workflow validation passed for plan `%s`.", snapshot.getPlanId());
+    }
+    
+    private List<Map<String, Object>> createValidationIssues(final ValidationReport validationReport) {
+        if (!WorkflowLifecycle.STATUS_FAILED.equals(validationReport.getOverallStatus())) {
+            return List.of();
+        }
+        return List.of(new WorkflowIssue(resolveValidationIssueCode(validationReport), "error", WorkflowLifecycle.STEP_VALIDATING,
+                "Validation detected mismatches between the plan and the current state.", "Inspect mismatches and re-run the workflow after fixes.", true, Map.of()).toMap());
+    }
+    
     /**
      * Create one validation mismatch entry.
      *
@@ -148,63 +205,6 @@ public final class WorkflowValidationSupport {
     public Map<String, Object> createSQLExecutabilityIssue(final String message, final String sql) {
         return new WorkflowIssue(WorkflowIssueCode.SQL_EXECUTABILITY_FAILED, "error", WorkflowLifecycle.STEP_REVIEW,
                 message, "Regenerate the workflow artifact through the feature planner before approval.", true, Map.of("sql", sql)).toMap();
-    }
-    
-    private List<Map<String, Object>> createValidationIssues(final ValidationReport validationReport) {
-        if (!WorkflowLifecycle.STATUS_FAILED.equals(validationReport.getOverallStatus())) {
-            return List.of();
-        }
-        return List.of(new WorkflowIssue(resolveValidationIssueCode(validationReport), "error", WorkflowLifecycle.STEP_VALIDATING,
-                "Validation detected mismatches between the plan and the current state.", "Inspect mismatches and re-run the workflow after fixes.", true, Map.of()).toMap());
-    }
-    
-    private String resolveValidationStatus(final ValidationReport validationReport) {
-        return WorkflowLifecycle.STATUS_FAILED.equals(validationReport.getOverallStatus()) ? WorkflowLifecycle.STATUS_FAILED : WorkflowLifecycle.STATUS_VALIDATED;
-    }
-    
-    private String createValidationSummary(final WorkflowContextSnapshot snapshot, final ValidationReport validationReport) {
-        if (WorkflowLifecycle.STATUS_FAILED.equals(validationReport.getOverallStatus())) {
-            return String.format("Workflow validation failed for plan `%s` with %d mismatch(es).", snapshot.getPlanId(), validationReport.getMismatches().size());
-        }
-        return String.format("Workflow validation passed for plan `%s`.", snapshot.getPlanId());
-    }
-    
-    private boolean isValidatableStatus(final WorkflowContextSnapshot snapshot) {
-        String actualStatus = null == snapshot.getStatus() ? "" : snapshot.getStatus();
-        if (WorkflowLifecycle.STATUS_VALIDATED.equalsIgnoreCase(actualStatus)
-                || WorkflowLifecycle.STATUS_EXECUTED.equalsIgnoreCase(actualStatus)
-                || WorkflowLifecycle.STATUS_AWAITING_MANUAL_EXECUTION.equalsIgnoreCase(actualStatus)) {
-            return true;
-        }
-        if (!WorkflowLifecycle.STATUS_FAILED.equalsIgnoreCase(actualStatus)) {
-            return false;
-        }
-        String currentStep = WorkflowLifecycleUtils.resolveCurrentStep(snapshot);
-        return WorkflowLifecycle.STEP_VALIDATED.equalsIgnoreCase(currentStep)
-                || WorkflowLifecycle.STEP_FAILED.equalsIgnoreCase(currentStep)
-                || WorkflowLifecycle.STEP_EXECUTED.equalsIgnoreCase(currentStep);
-    }
-    
-    private Map<String, Object> createRejectedResponse(final WorkflowContextSnapshot snapshot, final String issueCode, final String message, final String userAction) {
-        Map<String, Object> result = new LinkedHashMap<>(10, 1F);
-        result.put("response_mode", "terminal");
-        result.put(MCPPayloadFieldNames.SUMMARY, String.format("Workflow validation cannot run for plan `%s`.", snapshot.getPlanId()));
-        result.put(WorkflowFieldNames.PLAN_ID, snapshot.getPlanId());
-        result.put("status", WorkflowLifecycle.STATUS_FAILED);
-        result.put("issues", List.of(new WorkflowIssue(issueCode, "error", WorkflowLifecycle.STEP_VALIDATING, message, userAction, false, Map.of()).toMap()));
-        result.put("overall_status", WorkflowLifecycle.STATUS_FAILED);
-        result.put("mismatches", List.of());
-        result.put("recovery_guidance", userAction);
-        result.put(MCPPayloadFieldNames.NEXT_ACTIONS, createRejectedNextActions(issueCode, userAction));
-        return result;
-    }
-    
-    private List<Map<String, Object>> createRejectedNextActions(final String issueCode, final String userAction) {
-        return MCPNextActionUtils.ordered(MCPNextActionUtils.askUser(userAction, List.of(resolveRejectedRequiredInput(issueCode))));
-    }
-    
-    private String resolveRejectedRequiredInput(final String issueCode) {
-        return WorkflowIssueCode.SESSION_OWNERSHIP_MISMATCH.equals(issueCode) ? "same_mcp_session" : "validatable_workflow_state";
     }
     
     /**

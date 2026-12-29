@@ -410,6 +410,95 @@ public final class ExpressionAssert {
         assertExpression(assertContext, actual.getElseExpr(), expected.getElseExpr());
     }
     
+    /**
+     * Assert expression by actual expression segment class type.
+     *
+     * @param assertContext assert context
+     * @param actual actual expression segment
+     * @param expected expected expression
+     * @throws UnsupportedOperationException When expression segment class type is not supported.
+     */
+    public static void assertExpression(final SQLCaseAssertContext assertContext, final ExpressionSegment actual, final ExpectedExpression expected) {
+        if (null == expected) {
+            assertNull(actual, assertContext.getText("Actual expression should not exist."));
+            return;
+        }
+        assertNotNull(actual, assertContext.getText("Actual expression should exist."));
+        if (actual instanceof BinaryOperationExpression) {
+            assertBinaryOperationExpression(assertContext, (BinaryOperationExpression) actual, expected.getBinaryOperationExpression());
+        } else if (actual instanceof SubqueryExpressionSegment) {
+            assertSubqueryExpression(assertContext, (SubqueryExpressionSegment) actual, expected.getSubquery());
+        } else if (actual instanceof ColumnSegment) {
+            ColumnAssert.assertIs(assertContext, (ColumnSegment) actual, expected.getColumn());
+        } else if (actual instanceof DataTypeSegment) {
+            DataTypeAssert.assertIs(assertContext, (DataTypeSegment) actual, expected.getDataType());
+        } else if (actual instanceof LiteralExpressionSegment) {
+            assertLiteralExpression(assertContext, (LiteralExpressionSegment) actual, expected.getLiteralExpression());
+        } else if (actual instanceof ParameterMarkerExpressionSegment) {
+            assertParameterMarkerExpression(assertContext, (ParameterMarkerExpressionSegment) actual, expected.getParameterMarkerExpression());
+        } else if (actual instanceof ExistsSubqueryExpression) {
+            assertExistsSubqueryExpression(assertContext, (ExistsSubqueryExpression) actual, expected.getExistsSubquery());
+        } else if (actual instanceof CommonExpressionSegment) {
+            assertCommonExpression(assertContext, (ComplexExpressionSegment) actual, expected.getCommonExpression());
+        } else if (actual instanceof InExpression) {
+            assertInExpression(assertContext, (InExpression) actual, expected.getInExpression());
+        } else if (actual instanceof NotExpression) {
+            assertNotExpression(assertContext, (NotExpression) actual, expected.getNotExpression());
+        } else if (actual instanceof ListExpression) {
+            assertListExpression(assertContext, (ListExpression) actual, expected.getListExpression());
+        } else if (actual instanceof BetweenExpression) {
+            assertBetweenExpression(assertContext, (BetweenExpression) actual, expected.getBetweenExpression());
+        } else if (actual instanceof ExpressionProjectionSegment) {
+            ProjectionAssert.assertProjection(assertContext, (ExpressionProjectionSegment) actual, expected.getExpressionProjection());
+        } else if (actual instanceof AggregationProjectionSegment) {
+            ProjectionAssert.assertProjection(assertContext, (AggregationProjectionSegment) actual, expected.getAggregationProjection());
+        } else if (actual instanceof FunctionSegment) {
+            assertFunction(assertContext, (FunctionSegment) actual, expected.getFunction());
+        } else if (actual instanceof CollateExpression) {
+            assertCollateExpression(assertContext, (CollateExpression) actual, expected.getCollateExpression());
+        } else if (actual instanceof CaseWhenExpression) {
+            assertCaseWhenExpression(assertContext, (CaseWhenExpression) actual, expected.getCaseWhenExpression());
+        } else if (actual instanceof TypeCastExpression) {
+            assertTypeCastExpression(assertContext, (TypeCastExpression) actual, expected.getTypeCastExpression());
+        } else if (actual instanceof VariableSegment) {
+            assertVariableSegment(assertContext, (VariableSegment) actual, expected.getVariableSegment());
+        } else if (actual instanceof ValuesExpression) {
+            assertValuesExpression(assertContext, (ValuesExpression) actual, expected.getValuesExpression());
+        } else if (actual instanceof ExtractArgExpression) {
+            assertExtractArgExpression(assertContext, (ExtractArgExpression) actual, expected.getExtractArgExpression());
+        } else if (actual instanceof MatchAgainstExpression) {
+            assertMatchSegment(assertContext, (MatchAgainstExpression) actual, expected.getMatchExpression());
+        } else if (actual instanceof OuterJoinExpression) {
+            OuterJoinExpressionAssert.assertIs(assertContext, (OuterJoinExpression) actual, expected.getOuterJoinExpression());
+        } else if (actual instanceof IntervalExpressionProjection) {
+            assertIntervalExpression(assertContext, (IntervalExpressionProjection) actual, expected.getIntervalExpressionProjection());
+        } else if (actual instanceof MultisetExpression) {
+            assertMultisetExpression(assertContext, (MultisetExpression) actual, expected.getMultisetExpression());
+        } else if (actual instanceof RowExpression) {
+            assertRowExpression(assertContext, (RowExpression) actual, expected.getRowExpression());
+        } else if (actual instanceof UnaryOperationExpression) {
+            assertUnaryOperationExpression(assertContext, (UnaryOperationExpression) actual, expected.getUnaryOperationExpression());
+        } else if (actual instanceof XmlElementFunctionSegment) {
+            assertXmlElementFunctionSegment(assertContext, (XmlElementFunctionSegment) actual, expected.getXmlElementFunctionSegment());
+        } else if (actual instanceof XmlSerializeFunctionSegment) {
+            assertXmlSerializeFunctionSegment(assertContext, (XmlSerializeFunctionSegment) actual, expected.getXmlSerializeFunctionSegment());
+        } else if (actual instanceof XmlQueryAndExistsFunctionSegment) {
+            assertXmlQueryAndExistsFunctionSegment(assertContext, (XmlQueryAndExistsFunctionSegment) actual, expected.getExpectedXmlQueryAndExistsFunctionSegment());
+        } else if (actual instanceof KeyValueSegment) {
+            assertKeyValueSegment(assertContext, (KeyValueSegment) actual, expected.getKeyValueSegment());
+        } else if (actual instanceof JsonNullClauseSegment) {
+            assertJsonNullClauseSegment(assertContext, (JsonNullClauseSegment) actual, expected.getJsonNullClauseSegment());
+        } else if (actual instanceof IntervalExpression) {
+            assertIntervalExpression(assertContext, (IntervalExpression) actual, expected.getIntervalExpression());
+        } else if (actual instanceof IntervalUnitExpression) {
+            assertIntervalUnitExpression(assertContext, (IntervalUnitExpression) actual, expected.getIntervalUnitExpression());
+        } else if (actual instanceof QuantifySubqueryExpression) {
+            assertQuantifySubqueryExpression(assertContext, (QuantifySubqueryExpression) actual, expected.getQuantifySubqueryExpression());
+        } else {
+            throw new UnsupportedOperationException(String.format("Unsupported expression: %s", actual.getClass().getName()));
+        }
+    }
+    
     private static void assertTypeCastExpression(final SQLCaseAssertContext assertContext, final TypeCastExpression actual, final ExpectedTypeCastExpression expected) {
         if (null == expected) {
             assertNull(actual, assertContext.getText("Type cast expression should not exist."));
@@ -498,25 +587,6 @@ public final class ExpressionAssert {
             } else {
                 assertIntervalYearToMonthExpression(assertContext, actual.getYearToMonthExpression(), expected.getYearToMonthExpression());
             }
-        }
-    }
-    
-    private static void assertIntervalUnitExpression(final SQLCaseAssertContext assertContext, final IntervalUnitExpression actual, final ExpectedIntervalUnitExpression expected) {
-        if (null == expected) {
-            assertNull(actual, assertContext.getText("Actual interval unit expression should not exist."));
-        } else {
-            assertNotNull(actual, assertContext.getText("Actual interval unit expression should exist"));
-            assertThat(assertContext.getText("Actual interval unit is different with expected interval unit."), actual.getIntervalUnit(), is(expected.getIntervalUnit()));
-        }
-    }
-    
-    private static void assertQuantifySubqueryExpression(final SQLCaseAssertContext assertContext, final QuantifySubqueryExpression actual, final ExpectedQuantifySubqueryExpression expected) {
-        if (null == expected) {
-            assertNull(actual, assertContext.getText("Actual quantify subquery expression should not exist."));
-        } else {
-            assertNotNull(actual, assertContext.getText("Actual quantify subquery expression should exist."));
-            assertThat(assertContext.getText("Quantify operator assertion error: "), actual.getQuantifyOperator(), is(expected.getOperator()));
-            assertSubquery(assertContext, actual.getSubquery(), expected.getSubquery());
         }
     }
     
@@ -619,25 +689,6 @@ public final class ExpressionAssert {
         }
     }
     
-    /**
-     * Assert xml query and exists function segment.
-     *
-     * @param assertContext assert context
-     * @param actual actual xml query and exists function segment
-     * @param expected expected xml query and exists function segment
-     */
-    private static void assertXmlQueryAndExistsFunctionSegment(final SQLCaseAssertContext assertContext, final XmlQueryAndExistsFunctionSegment actual,
-                                                               final ExpectedXmlQueryAndExistsFunctionSegment expected) {
-        assertThat(assertContext.getText("function name assertion error"), actual.getFunctionName(), is(expected.getFunctionName()));
-        assertThat(assertContext.getText("xquery string assertion error"), actual.getXQueryString(), is(expected.getXQueryString()));
-        assertThat(assertContext.getText("parameter size assertion error: "), actual.getParameters().size(), is(expected.getParameters().size()));
-        Iterator<ExpectedExpression> expectedIterator = expected.getParameters().iterator();
-        Iterator<ExpressionSegment> actualIterator = actual.getParameters().iterator();
-        while (expectedIterator.hasNext()) {
-            assertExpression(assertContext, actualIterator.next(), expectedIterator.next());
-        }
-    }
-    
     private static void assertXmlElementFunctionSegment(final SQLCaseAssertContext assertContext, final XmlElementFunctionSegment actual, final ExpectedXmlElementFunctionSegment expected) {
         assertNotNull(expected, assertContext.getText("Expected XML element function should exist."));
         SQLSegmentAssert.assertIs(assertContext, actual, expected);
@@ -666,6 +717,25 @@ public final class ExpressionAssert {
         assertThat(assertContext.getText("XML serialize version assertion error: "), actual.getVersion(), is(expected.getVersion()));
         assertThat(assertContext.getText("XML serialize indent size assertion error: "), actual.getIdentSize(), is(expected.getIndentSize()));
         assertExpression(assertContext, actual.getParameter(), expected.getParameter());
+    }
+    
+    /**
+     * Assert xml query and exists function segment.
+     *
+     * @param assertContext assert context
+     * @param actual actual xml query and exists function segment
+     * @param expected expected xml query and exists function segment
+     */
+    private static void assertXmlQueryAndExistsFunctionSegment(final SQLCaseAssertContext assertContext, final XmlQueryAndExistsFunctionSegment actual,
+                                                               final ExpectedXmlQueryAndExistsFunctionSegment expected) {
+        assertThat(assertContext.getText("function name assertion error"), actual.getFunctionName(), is(expected.getFunctionName()));
+        assertThat(assertContext.getText("xquery string assertion error"), actual.getXQueryString(), is(expected.getXQueryString()));
+        assertThat(assertContext.getText("parameter size assertion error: "), actual.getParameters().size(), is(expected.getParameters().size()));
+        Iterator<ExpectedExpression> expectedIterator = expected.getParameters().iterator();
+        Iterator<ExpressionSegment> actualIterator = actual.getParameters().iterator();
+        while (expectedIterator.hasNext()) {
+            assertExpression(assertContext, actualIterator.next(), expectedIterator.next());
+        }
     }
     
     /**
@@ -701,92 +771,22 @@ public final class ExpressionAssert {
         }
     }
     
-    /**
-     * Assert expression by actual expression segment class type.
-     *
-     * @param assertContext assert context
-     * @param actual actual expression segment
-     * @param expected expected expression
-     * @throws UnsupportedOperationException When expression segment class type is not supported.
-     */
-    public static void assertExpression(final SQLCaseAssertContext assertContext, final ExpressionSegment actual, final ExpectedExpression expected) {
+    private static void assertIntervalUnitExpression(final SQLCaseAssertContext assertContext, final IntervalUnitExpression actual, final ExpectedIntervalUnitExpression expected) {
         if (null == expected) {
-            assertNull(actual, assertContext.getText("Actual expression should not exist."));
-            return;
-        }
-        assertNotNull(actual, assertContext.getText("Actual expression should exist."));
-        if (actual instanceof BinaryOperationExpression) {
-            assertBinaryOperationExpression(assertContext, (BinaryOperationExpression) actual, expected.getBinaryOperationExpression());
-        } else if (actual instanceof SubqueryExpressionSegment) {
-            assertSubqueryExpression(assertContext, (SubqueryExpressionSegment) actual, expected.getSubquery());
-        } else if (actual instanceof ColumnSegment) {
-            ColumnAssert.assertIs(assertContext, (ColumnSegment) actual, expected.getColumn());
-        } else if (actual instanceof DataTypeSegment) {
-            DataTypeAssert.assertIs(assertContext, (DataTypeSegment) actual, expected.getDataType());
-        } else if (actual instanceof LiteralExpressionSegment) {
-            assertLiteralExpression(assertContext, (LiteralExpressionSegment) actual, expected.getLiteralExpression());
-        } else if (actual instanceof ParameterMarkerExpressionSegment) {
-            assertParameterMarkerExpression(assertContext, (ParameterMarkerExpressionSegment) actual, expected.getParameterMarkerExpression());
-        } else if (actual instanceof ExistsSubqueryExpression) {
-            assertExistsSubqueryExpression(assertContext, (ExistsSubqueryExpression) actual, expected.getExistsSubquery());
-        } else if (actual instanceof CommonExpressionSegment) {
-            assertCommonExpression(assertContext, (ComplexExpressionSegment) actual, expected.getCommonExpression());
-        } else if (actual instanceof InExpression) {
-            assertInExpression(assertContext, (InExpression) actual, expected.getInExpression());
-        } else if (actual instanceof NotExpression) {
-            assertNotExpression(assertContext, (NotExpression) actual, expected.getNotExpression());
-        } else if (actual instanceof ListExpression) {
-            assertListExpression(assertContext, (ListExpression) actual, expected.getListExpression());
-        } else if (actual instanceof BetweenExpression) {
-            assertBetweenExpression(assertContext, (BetweenExpression) actual, expected.getBetweenExpression());
-        } else if (actual instanceof ExpressionProjectionSegment) {
-            ProjectionAssert.assertProjection(assertContext, (ExpressionProjectionSegment) actual, expected.getExpressionProjection());
-        } else if (actual instanceof AggregationProjectionSegment) {
-            ProjectionAssert.assertProjection(assertContext, (AggregationProjectionSegment) actual, expected.getAggregationProjection());
-        } else if (actual instanceof FunctionSegment) {
-            assertFunction(assertContext, (FunctionSegment) actual, expected.getFunction());
-        } else if (actual instanceof CollateExpression) {
-            assertCollateExpression(assertContext, (CollateExpression) actual, expected.getCollateExpression());
-        } else if (actual instanceof CaseWhenExpression) {
-            assertCaseWhenExpression(assertContext, (CaseWhenExpression) actual, expected.getCaseWhenExpression());
-        } else if (actual instanceof TypeCastExpression) {
-            assertTypeCastExpression(assertContext, (TypeCastExpression) actual, expected.getTypeCastExpression());
-        } else if (actual instanceof VariableSegment) {
-            assertVariableSegment(assertContext, (VariableSegment) actual, expected.getVariableSegment());
-        } else if (actual instanceof ValuesExpression) {
-            assertValuesExpression(assertContext, (ValuesExpression) actual, expected.getValuesExpression());
-        } else if (actual instanceof ExtractArgExpression) {
-            assertExtractArgExpression(assertContext, (ExtractArgExpression) actual, expected.getExtractArgExpression());
-        } else if (actual instanceof MatchAgainstExpression) {
-            assertMatchSegment(assertContext, (MatchAgainstExpression) actual, expected.getMatchExpression());
-        } else if (actual instanceof OuterJoinExpression) {
-            OuterJoinExpressionAssert.assertIs(assertContext, (OuterJoinExpression) actual, expected.getOuterJoinExpression());
-        } else if (actual instanceof IntervalExpressionProjection) {
-            assertIntervalExpression(assertContext, (IntervalExpressionProjection) actual, expected.getIntervalExpressionProjection());
-        } else if (actual instanceof MultisetExpression) {
-            assertMultisetExpression(assertContext, (MultisetExpression) actual, expected.getMultisetExpression());
-        } else if (actual instanceof RowExpression) {
-            assertRowExpression(assertContext, (RowExpression) actual, expected.getRowExpression());
-        } else if (actual instanceof UnaryOperationExpression) {
-            assertUnaryOperationExpression(assertContext, (UnaryOperationExpression) actual, expected.getUnaryOperationExpression());
-        } else if (actual instanceof XmlElementFunctionSegment) {
-            assertXmlElementFunctionSegment(assertContext, (XmlElementFunctionSegment) actual, expected.getXmlElementFunctionSegment());
-        } else if (actual instanceof XmlSerializeFunctionSegment) {
-            assertXmlSerializeFunctionSegment(assertContext, (XmlSerializeFunctionSegment) actual, expected.getXmlSerializeFunctionSegment());
-        } else if (actual instanceof XmlQueryAndExistsFunctionSegment) {
-            assertXmlQueryAndExistsFunctionSegment(assertContext, (XmlQueryAndExistsFunctionSegment) actual, expected.getExpectedXmlQueryAndExistsFunctionSegment());
-        } else if (actual instanceof KeyValueSegment) {
-            assertKeyValueSegment(assertContext, (KeyValueSegment) actual, expected.getKeyValueSegment());
-        } else if (actual instanceof JsonNullClauseSegment) {
-            assertJsonNullClauseSegment(assertContext, (JsonNullClauseSegment) actual, expected.getJsonNullClauseSegment());
-        } else if (actual instanceof IntervalExpression) {
-            assertIntervalExpression(assertContext, (IntervalExpression) actual, expected.getIntervalExpression());
-        } else if (actual instanceof IntervalUnitExpression) {
-            assertIntervalUnitExpression(assertContext, (IntervalUnitExpression) actual, expected.getIntervalUnitExpression());
-        } else if (actual instanceof QuantifySubqueryExpression) {
-            assertQuantifySubqueryExpression(assertContext, (QuantifySubqueryExpression) actual, expected.getQuantifySubqueryExpression());
+            assertNull(actual, assertContext.getText("Actual interval unit expression should not exist."));
         } else {
-            throw new UnsupportedOperationException(String.format("Unsupported expression: %s", actual.getClass().getName()));
+            assertNotNull(actual, assertContext.getText("Actual interval unit expression should exist"));
+            assertThat(assertContext.getText("Actual interval unit is different with expected interval unit."), actual.getIntervalUnit(), is(expected.getIntervalUnit()));
+        }
+    }
+    
+    private static void assertQuantifySubqueryExpression(final SQLCaseAssertContext assertContext, final QuantifySubqueryExpression actual, final ExpectedQuantifySubqueryExpression expected) {
+        if (null == expected) {
+            assertNull(actual, assertContext.getText("Actual quantify subquery expression should not exist."));
+        } else {
+            assertNotNull(actual, assertContext.getText("Actual quantify subquery expression should exist."));
+            assertThat(assertContext.getText("Quantify operator assertion error: "), actual.getQuantifyOperator(), is(expected.getOperator()));
+            assertSubquery(assertContext, actual.getSubquery(), expected.getSubquery());
         }
     }
 }

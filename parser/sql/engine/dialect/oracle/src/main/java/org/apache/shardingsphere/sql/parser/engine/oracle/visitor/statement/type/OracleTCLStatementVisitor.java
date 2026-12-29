@@ -58,7 +58,8 @@ public final class OracleTCLStatementVisitor extends OracleStatementVisitor impl
     
     @Override
     public ASTNode visitRollback(final RollbackContext ctx) {
-        return null == ctx.savepointClause().savepointName() ? new RollbackStatement(getDatabaseType())
+        return null == ctx.savepointClause().savepointName()
+                ? new RollbackStatement(getDatabaseType())
                 : new RollbackStatement(getDatabaseType(), ((IdentifierValue) visit(ctx.savepointClause().savepointName())).getValue());
     }
     

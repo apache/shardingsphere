@@ -139,10 +139,6 @@ public final class ShardingSphereProxyEmbeddedContainer implements EmbeddedE2ECo
         log.info("ShardingSphere-Proxy {} mode started successfully", ProxyContext.getInstance().getContextManager().getComputeNodeInstanceContext().getModeConfiguration().getType());
     }
     
-    private int getBoundPort(final List<ChannelFuture> channelFutures) {
-        return ((InetSocketAddress) channelFutures.iterator().next().channel().localAddress()).getPort();
-    }
-    
     private Path getTempConfigurationDirectory() throws IOException {
         Map<String, String> networkAliasAndHostLinkMap = getNetworkAliasAndHostLinkMap();
         Map<String, String> storageConnectionInfoMap = getStorageConnectionInfoMap();
@@ -184,6 +180,10 @@ public final class ShardingSphereProxyEmbeddedContainer implements EmbeddedE2ECo
         for (Integer each : genericContainer.getExposedPorts()) {
             hostLinks.put(networkAlias + ":" + each, "127.0.0.1:" + genericContainer.getMappedPort(each));
         }
+    }
+    
+    private int getBoundPort(final List<ChannelFuture> channelFutures) {
+        return ((InetSocketAddress) channelFutures.iterator().next().channel().localAddress()).getPort();
     }
     
     private Map<String, String> getStorageConnectionInfoMap() {

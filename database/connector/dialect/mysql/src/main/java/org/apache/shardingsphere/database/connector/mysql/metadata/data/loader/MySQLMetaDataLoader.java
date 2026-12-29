@@ -88,57 +88,6 @@ public final class MySQLMetaDataLoader implements DialectMetaDataLoader {
         return Collections.singletonList(new SchemaMetaData(material.getDefaultSchemaName(), tableMetaDataList));
     }
     
-    private Collection<ColumnMetaData> revisePrimaryKeyColumnMetaData(final Collection<ColumnMetaData> columnMetaDataList, final Collection<IndexMetaData> indexMetaDataList) {
-        Collection<String> primaryKeyColumns = indexMetaDataList.stream()
-                .filter(each -> PRIMARY_KEY_INDEX_NAME.equalsIgnoreCase(each.getName())).findFirst().map(IndexMetaData::getColumns).orElse(Collections.emptyList());
-        Collection<ColumnMetaData> result = new LinkedList<>();
-        for (ColumnMetaData each : columnMetaDataList) {
-            result.add(new ColumnMetaData(each.getName(),
-                    each.getDataType(), primaryKeyColumns.contains(each.getName()), each.isGenerated(), each.isCaseSensitive(), each.isVisible(), each.isUnsigned(), each.isNullable()));
-        }
-        return result;
-    }
-    
-    private Collection<String> loadViewNames(final DataSource dataSource, final Collection<String> tableNames) throws SQLException {
-        Collection<String> result = new LinkedList<>();
-        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(getViewMetaDataSQL(tableNames))) {
-            preparedStatement.setString(1, getDatabaseName(connection, tableNames));
-            try (ResultSet resultSet = preparedStatement.executeQuery()) {
-                while (resultSet.next()) {
-                    result.add(resultSet.getString(1));
-                }
-            }
-        }
-        return result;
-    }
-    
-    private String getViewMetaDataSQL(final Collection<String> tableNames) {
-        return String.format(VIEW_META_DATA_SQL, tableNames.stream().map(each -> String.format("'%s'", each)).collect(Collectors.joining(",")));
-    }
-    
-    private Map<String, Collection<ConstraintMetaData>> loadConstraintMetaDataMap(final DataSource dataSource, final Collection<String> tables) throws SQLException {
-        Map<String, Collection<ConstraintMetaData>> result = new LinkedHashMap<>(tables.size(), 1F);
-        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(getConstraintMetaDataSQL(tables))) {
-            preparedStatement.setString(1, getDatabaseName(connection, tables));
-            try (ResultSet resultSet = preparedStatement.executeQuery()) {
-                while (resultSet.next()) {
-                    String constraintName = resultSet.getString("CONSTRAINT_NAME");
-                    String tableName = resultSet.getString("TABLE_NAME");
-                    String referencedTableName = resultSet.getString("REFERENCED_TABLE_NAME");
-                    if (!result.containsKey(tableName)) {
-                        result.put(tableName, new LinkedList<>());
-                    }
-                    result.get(tableName).add(new ConstraintMetaData(constraintName, referencedTableName));
-                }
-            }
-        }
-        return result;
-    }
-    
-    private String getConstraintMetaDataSQL(final Collection<String> tableNames) {
-        return String.format(CONSTRAINT_META_DATA_SQL, tableNames.stream().map(each -> String.format("'%s'", each)).collect(Collectors.joining(",")));
-    }
-    
     private Map<String, Collection<ColumnMetaData>> loadColumnMetaDataMap(final DataSource dataSource, final Collection<String> tables) throws SQLException {
         Map<String, Collection<ColumnMetaData>> result = new HashMap<>(tables.size(), 1F);
         try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(getTableMetaDataSQL(tables))) {
@@ -157,6 +106,10 @@ public final class MySQLMetaDataLoader implements DialectMetaDataLoader {
         return result;
     }
     
+    private String getTableMetaDataSQL(final Collection<String> tables) {
+        return tables.isEmpty() ? TABLE_META_DATA_SQL : String.format(TABLE_META_DATA_SQL_IN_TABLES, tables.stream().map(each -> String.format("'%s'", each)).collect(Collectors.joining(",")));
+    }
+    
     private ColumnMetaData loadColumnMetaData(final ResultSet resultSet) throws SQLException {
         String columnName = resultSet.getString("COLUMN_NAME");
         String dataType = resultSet.getString("DATA_TYPE");
@@ -171,8 +124,21 @@ public final class MySQLMetaDataLoader implements DialectMetaDataLoader {
         return new ColumnMetaData(columnName, DataTypeRegistry.getDataType(getDatabaseType(), dataType).orElse(Types.OTHER), primaryKey, generated, caseSensitive, visible, unsigned, nullable);
     }
     
-    private String getTableMetaDataSQL(final Collection<String> tables) {
-        return tables.isEmpty() ? TABLE_META_DATA_SQL : String.format(TABLE_META_DATA_SQL_IN_TABLES, tables.stream().map(each -> String.format("'%s'", each)).collect(Collectors.joining(",")));
+    private Collection<String> loadViewNames(final DataSource dataSource, final Collection<String> tableNames) throws SQLException {
+        Collection<String> result = new LinkedList<>();
+        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(getViewMetaDataSQL(tableNames))) {
+            preparedStatement.setString(1, getDatabaseName(connection, tableNames));
+            try (ResultSet resultSet = preparedStatement.executeQuery()) {
+                while (resultSet.next()) {
+                    result.add(resultSet.getString(1));
+                }
+            }
+        }
+        return result;
+    }
+    
+    private String getViewMetaDataSQL(final Collection<String> tableNames) {
+        return String.format(VIEW_META_DATA_SQL, tableNames.stream().map(each -> String.format("'%s'", each)).collect(Collectors.joining(",")));
     }
     
     private Map<String, Collection<IndexMetaData>> loadIndexMetaData(final DataSource dataSource, final Collection<String> tableNames) throws SQLException {
@@ -210,6 +176,40 @@ public final class MySQLMetaDataLoader implements DialectMetaDataLoader {
     
     private String getIndexMetaDataSQL(final Collection<String> tableNames) {
         return String.format(INDEX_META_DATA_SQL, tableNames.stream().map(each -> String.format("'%s'", each)).collect(Collectors.joining(",")));
+    }
+    
+    private Map<String, Collection<ConstraintMetaData>> loadConstraintMetaDataMap(final DataSource dataSource, final Collection<String> tables) throws SQLException {
+        Map<String, Collection<ConstraintMetaData>> result = new LinkedHashMap<>(tables.size(), 1F);
+        try (Connection connection = dataSource.getConnection(); PreparedStatement preparedStatement = connection.prepareStatement(getConstraintMetaDataSQL(tables))) {
+            preparedStatement.setString(1, getDatabaseName(connection, tables));
+            try (ResultSet resultSet = preparedStatement.executeQuery()) {
+                while (resultSet.next()) {
+                    String constraintName = resultSet.getString("CONSTRAINT_NAME");
+                    String tableName = resultSet.getString("TABLE_NAME");
+                    String referencedTableName = resultSet.getString("REFERENCED_TABLE_NAME");
+                    if (!result.containsKey(tableName)) {
+                        result.put(tableName, new LinkedList<>());
+                    }
+                    result.get(tableName).add(new ConstraintMetaData(constraintName, referencedTableName));
+                }
+            }
+        }
+        return result;
+    }
+    
+    private String getConstraintMetaDataSQL(final Collection<String> tableNames) {
+        return String.format(CONSTRAINT_META_DATA_SQL, tableNames.stream().map(each -> String.format("'%s'", each)).collect(Collectors.joining(",")));
+    }
+    
+    private Collection<ColumnMetaData> revisePrimaryKeyColumnMetaData(final Collection<ColumnMetaData> columnMetaDataList, final Collection<IndexMetaData> indexMetaDataList) {
+        Collection<String> primaryKeyColumns = indexMetaDataList.stream()
+                .filter(each -> PRIMARY_KEY_INDEX_NAME.equalsIgnoreCase(each.getName())).findFirst().map(IndexMetaData::getColumns).orElse(Collections.emptyList());
+        Collection<ColumnMetaData> result = new LinkedList<>();
+        for (ColumnMetaData each : columnMetaDataList) {
+            result.add(new ColumnMetaData(each.getName(),
+                    each.getDataType(), primaryKeyColumns.contains(each.getName()), each.isGenerated(), each.isCaseSensitive(), each.isVisible(), each.isUnsigned(), each.isNullable()));
+        }
+        return result;
     }
     
     private String getDatabaseName(final Connection connection, final Collection<String> tableNames) throws SQLException {

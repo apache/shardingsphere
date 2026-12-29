@@ -45,10 +45,8 @@ class AuthorityRuleConfigurationTest {
         AlgorithmConfiguration privilegeProvider = createAlgorithmConfiguration("FIXTURE");
         UserConfiguration userConfig = new UserConfiguration("foo_user", null, "%", null, false);
         return Stream.of(
-                Arguments.of("Empty users and authenticators", new AuthorityRuleConfiguration(
-                        Collections.emptyList(), privilegeProvider, Collections.emptyMap(), null)),
-                Arguments.of("User with nullable optional values", new AuthorityRuleConfiguration(
-                        Collections.singleton(userConfig), privilegeProvider, Collections.emptyMap(), null)),
+                Arguments.of("Empty users and authenticators", new AuthorityRuleConfiguration(Collections.emptyList(), privilegeProvider, Collections.emptyMap(), null)),
+                Arguments.of("User with nullable optional values", new AuthorityRuleConfiguration(Collections.singleton(userConfig), privilegeProvider, Collections.emptyMap(), null)),
                 Arguments.of("User with null hostname", createRuleConfiguration(new UserConfiguration("foo_user", null, null, null, false))),
                 Arguments.of("User with empty hostname", createRuleConfiguration(new UserConfiguration("foo_user", null, "", null, false))),
                 Arguments.of("Whitespace authenticator type remains nonempty", new AuthorityRuleConfiguration(Collections.emptyList(), privilegeProvider,
@@ -100,17 +98,12 @@ class AuthorityRuleConfigurationTest {
                 Arguments.of("Empty username", createRuleConfiguration(new UserConfiguration("", null, "%", null, false))),
                 Arguments.of("Blank username", createRuleConfiguration(new UserConfiguration(" ", null, "%", null, false))),
                 Arguments.of("Null privilege provider", new AuthorityRuleConfiguration(Collections.emptyList(), null, Collections.emptyMap(), null)),
-                Arguments.of("Missing privilege provider", new AuthorityRuleConfiguration(
-                        Collections.emptyList(), createAlgorithmConfiguration("MISSING"), Collections.emptyMap(), null)),
+                Arguments.of("Missing privilege provider", new AuthorityRuleConfiguration(Collections.emptyList(), createAlgorithmConfiguration("MISSING"), Collections.emptyMap(), null)),
                 Arguments.of("Null authenticators", new AuthorityRuleConfiguration(Collections.emptyList(), privilegeProvider, null, null)),
-                Arguments.of("Null authenticator name", new AuthorityRuleConfiguration(
-                        Collections.emptyList(), privilegeProvider, Collections.singletonMap(null, authenticator), null)),
-                Arguments.of("Empty authenticator name", new AuthorityRuleConfiguration(
-                        Collections.emptyList(), privilegeProvider, Collections.singletonMap("", authenticator), null)),
-                Arguments.of("Blank authenticator name", new AuthorityRuleConfiguration(
-                        Collections.emptyList(), privilegeProvider, Collections.singletonMap(" ", authenticator), null)),
-                Arguments.of("Null authenticator", new AuthorityRuleConfiguration(
-                        Collections.emptyList(), privilegeProvider, Collections.singletonMap("foo_authenticator", null), null)));
+                Arguments.of("Null authenticator name", new AuthorityRuleConfiguration(Collections.emptyList(), privilegeProvider, Collections.singletonMap(null, authenticator), null)),
+                Arguments.of("Empty authenticator name", new AuthorityRuleConfiguration(Collections.emptyList(), privilegeProvider, Collections.singletonMap("", authenticator), null)),
+                Arguments.of("Blank authenticator name", new AuthorityRuleConfiguration(Collections.emptyList(), privilegeProvider, Collections.singletonMap(" ", authenticator), null)),
+                Arguments.of("Null authenticator", new AuthorityRuleConfiguration(Collections.emptyList(), privilegeProvider, Collections.singletonMap("foo_authenticator", null), null)));
     }
     
     private static AuthorityRuleConfiguration createRuleConfiguration(final UserConfiguration userConfig) {

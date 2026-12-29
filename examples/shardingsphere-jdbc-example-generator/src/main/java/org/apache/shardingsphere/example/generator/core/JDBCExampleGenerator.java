@@ -95,14 +95,12 @@ public final class JDBCExampleGenerator {
             if (props.containsKey("modes")) {
                 result.setModes(getSysEnvByKey(props, "modes"));
             }
-            
             if (props.containsKey("transactions")) {
                 result.setTransactions(getSysEnvByKey(props, "transactions"));
             }
             if (props.containsKey("features")) {
                 result.setFeatures(getSysEnvByKey(props, "features"));
             }
-            
             if (props.containsKey("frameworks")) {
                 result.setFrameworks(getSysEnvByKey(props, "frameworks"));
             }
@@ -110,15 +108,15 @@ public final class JDBCExampleGenerator {
         return result;
     }
     
-    private List<String> getSysEnvByKey(final Properties props, final String key) {
-        return Lists.newArrayList(props.getProperty(key).split(","));
-    }
-    
     @SneakyThrows({URISyntaxException.class, IOException.class})
     private YamlExampleConfiguration swapConfigToObject() {
         URL url = JDBCExampleGenerator.class.getResource(CONFIG_FILE);
         File file = null == url ? new File(CONFIG_FILE) : new File(url.toURI().getPath());
         return YamlEngine.unmarshal(file, YamlExampleConfiguration.class);
+    }
+    
+    private List<String> getSysEnvByKey(final Properties props, final String key) {
+        return Lists.newArrayList(props.getProperty(key).split(","));
     }
     
     /**

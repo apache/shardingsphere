@@ -105,7 +105,8 @@ public final class CommonTableExpressionDataModificationBinder {
             if (each instanceof ShorthandProjectionSegment) {
                 collectOutputColumns(((ShorthandProjectionSegment) each).getActualProjectionSegments(), outputColumns);
             } else {
-                IdentifierValue name = each instanceof AliasAvailable ? ((AliasAvailable) each).getAlias().orElseGet(() -> new IdentifierValue(each.getColumnLabel()))
+                IdentifierValue name = each instanceof AliasAvailable
+                        ? ((AliasAvailable) each).getAlias().orElseGet(() -> new IdentifierValue(each.getColumnLabel()))
                         : new IdentifierValue(each.getColumnLabel());
                 outputColumns.add(createOutputColumn(each.getStartIndex(), each.getStopIndex(), name));
             }

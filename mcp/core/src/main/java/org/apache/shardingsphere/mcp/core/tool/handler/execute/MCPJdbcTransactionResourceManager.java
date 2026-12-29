@@ -203,6 +203,15 @@ public final class MCPJdbcTransactionResourceManager {
         throwIfNecessary(failure);
     }
     
+    private SQLException rollback(final Connection connection) {
+        try {
+            connection.rollback();
+            return null;
+        } catch (final SQLException ex) {
+            return ex;
+        }
+    }
+    
     private void closeSessionTransaction(final String sessionId, final TransactionResourceContext transactionResource) {
         try {
             rollbackAndClose(transactionResource.getConnection());
@@ -225,15 +234,6 @@ public final class MCPJdbcTransactionResourceManager {
     
     private void resetAutoCommitAndClose(final Connection connection) throws SQLException {
         throwIfNecessary(close(connection, resetAutoCommit(connection)));
-    }
-    
-    private SQLException rollback(final Connection connection) {
-        try {
-            connection.rollback();
-            return null;
-        } catch (final SQLException ex) {
-            return ex;
-        }
     }
     
     private SQLException resetAutoCommit(final Connection connection) {

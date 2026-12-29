@@ -151,6 +151,11 @@ public final class WorkflowExecutionService {
         return Map.of();
     }
     
+    private Map<String, Object> createRejectedResponse(final WorkflowContextSnapshot snapshot, final String executionMode, final String issueCode, final String message, final String userAction) {
+        return new WorkflowApplyResponseBuilder().buildFailureResponse(snapshot, executionMode,
+                List.of(new WorkflowIssue(issueCode, "error", WorkflowLifecycle.STEP_REVIEW, message, userAction, false, Map.of()).toMap()));
+    }
+    
     private boolean isApplicableStatus(final WorkflowContextSnapshot snapshot) {
         String actualStatus = null == snapshot.getStatus() ? "" : snapshot.getStatus();
         if (WorkflowLifecycle.STATUS_PLANNED.equalsIgnoreCase(actualStatus)
@@ -163,15 +168,6 @@ public final class WorkflowExecutionService {
         }
         String currentStep = WorkflowLifecycleUtils.resolveCurrentStep(snapshot);
         return WorkflowLifecycle.STEP_FAILED.equalsIgnoreCase(currentStep) || WorkflowLifecycle.STEP_VALIDATED.equalsIgnoreCase(currentStep);
-    }
-    
-    private Map<String, Object> createRejectedResponse(final WorkflowContextSnapshot snapshot, final String executionMode, final String issueCode, final String message, final String userAction) {
-        return new WorkflowApplyResponseBuilder().buildFailureResponse(snapshot, executionMode,
-                List.of(new WorkflowIssue(issueCode, "error", WorkflowLifecycle.STEP_REVIEW, message, userAction, false, Map.of()).toMap()));
-    }
-    
-    private boolean isManualOnly(final String executionMode) {
-        return WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY.equalsIgnoreCase(executionMode);
     }
     
     private Map<String, Object> validateApplyArtifacts(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot,
@@ -194,6 +190,10 @@ public final class WorkflowExecutionService {
     private Map<String, Object> previewApply(final WorkflowSessionContext workflowSessionContext, final WorkflowContextSnapshot snapshot) {
         persistSnapshot(workflowSessionContext, snapshot, WorkflowLifecycle.STEP_REVIEW, WorkflowLifecycle.STATUS_PREVIEWED);
         return new WorkflowApplyResponseBuilder().buildPreviewResponse(snapshot, createExecutableArtifacts(snapshot), resolveApplyExecutionMode(snapshot));
+    }
+    
+    private boolean isManualOnly(final String executionMode) {
+        return WorkflowLifecycle.EXECUTION_MODE_MANUAL_ONLY.equalsIgnoreCase(executionMode);
     }
     
     private Map<String, Object> createPreviewSuggestedArguments(final WorkflowContextSnapshot snapshot) {

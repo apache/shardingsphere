@@ -305,7 +305,7 @@ public final class MySQLDDLStatementVisitor extends MySQLStatementVisitor implem
             if (null != each.engineRef()) {
                 result.setEngine((EngineSegment) visit(each.engineRef()));
             } else if (null != each.COMMENT()) {
-                result.setCommentSegment(new CommentSegment(each.string_().getText(), each.string_().getStart().getStartIndex(), each.string_().getStop().getStopIndex()));
+                result.setCommentSegment(new CommentSegment(each.string().getText(), each.string().getStart().getStartIndex(), each.string().getStop().getStopIndex()));
             } else if (null != each.defaultCharset()) {
                 Optional.ofNullable(each.defaultCharset().charsetName()).map(CharsetNameContext::textOrIdentifier).map(TextOrIdentifierContext::identifier)
                         .ifPresent(optional -> result.setCharsetName(optional.getText()));
@@ -379,10 +379,6 @@ public final class MySQLDDLStatementVisitor extends MySQLStatementVisitor implem
         } else if (alterDefinitionSegment instanceof DropPrimaryKeyDefinitionSegment) {
             alterTableStatement.dropPrimaryKeyDefinition((DropPrimaryKeyDefinitionSegment) alterDefinitionSegment);
         }
-    }
-    
-    private String getText(final ParserRuleContext ctx) {
-        return ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
     }
     
     @Override
@@ -577,6 +573,10 @@ public final class MySQLDDLStatementVisitor extends MySQLStatementVisitor implem
         ColumnDefinitionSegment result = new ColumnDefinitionSegment(column.getStartIndex(), ctx.getStop().getStopIndex(), column, dataTypeSegment, isPrimaryKey, isNotNull, getText(ctx));
         result.setAutoIncrement(isAutoIncrement);
         return result;
+    }
+    
+    private String getText(final ParserRuleContext ctx) {
+        return ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
     }
     
     @Override
@@ -913,7 +913,8 @@ public final class MySQLDDLStatementVisitor extends MySQLStatementVisitor implem
     
     @Override
     public ASTNode visitExplain(final ExplainContext ctx) {
-        return null == ctx.tableName() ? new ExplainStatement(getDatabaseType(), getExplainableSQLStatement(ctx).orElse(null))
+        return null == ctx.tableName()
+                ? new ExplainStatement(getDatabaseType(), getExplainableSQLStatement(ctx).orElse(null))
                 : new MySQLDescribeStatement(getDatabaseType(), (SimpleTableSegment) visit(ctx.tableName()), getColumnWildcard(ctx));
     }
     

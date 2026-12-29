@@ -65,10 +65,6 @@ public final class IndexToken extends SQLToken implements Substitutable, RouteUn
         return isGeneratedIndex() ? " " + quotedIndexName + " " : quotedIndexName;
     }
     
-    private boolean isGeneratedIndex() {
-        return sqlStatementContext.getSqlStatement() instanceof CreateIndexStatement && null == ((CreateIndexStatement) sqlStatementContext.getSqlStatement()).getIndex();
-    }
-    
     private String getIndexValue(final RouteUnit routeUnit) {
         Optional<String> logicTableName = findLogicTableNameFromMetaData(identifier.getValue());
         if (logicTableName.isPresent() && !rule.isShardingTable(logicTableName.get())) {
@@ -86,5 +82,9 @@ public final class IndexToken extends SQLToken implements Substitutable, RouteUn
             }
         }
         return Optional.empty();
+    }
+    
+    private boolean isGeneratedIndex() {
+        return sqlStatementContext.getSqlStatement() instanceof CreateIndexStatement && null == ((CreateIndexStatement) sqlStatementContext.getSqlStatement()).getIndex();
     }
 }

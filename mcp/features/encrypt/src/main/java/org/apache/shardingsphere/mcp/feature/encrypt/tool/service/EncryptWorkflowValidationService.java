@@ -124,18 +124,6 @@ public final class EncryptWorkflowValidationService implements MCPWorkflowRuntim
         return new ValidationSection(WorkflowLifecycle.STATUS_PASSED, createMaskedRules(snapshot, actualRules), createPassedRuleStateMessage(snapshot));
     }
     
-    private String createPassedRuleMessage(final WorkflowContextSnapshot snapshot) {
-        return WorkflowSecretReferenceUtils.hasSecretReferences(snapshot.getRequest())
-                ? "Encrypt rule matches the planned non-sensitive columns and algorithms; sensitive properties are present and masked."
-                : "Encrypt rule matches the planned columns and algorithms.";
-    }
-    
-    private String createPassedRuleStateMessage(final WorkflowContextSnapshot snapshot) {
-        return WorkflowSecretReferenceUtils.hasSecretReferences(snapshot.getRequest())
-                ? "Encrypt table rule state matches the planned non-sensitive state; sensitive properties are present and masked."
-                : "Encrypt table rule state matches the planned state.";
-    }
-    
     private List<Map<String, Object>> createExpectedRuleMismatches(final WorkflowContextSnapshot snapshot, final List<Map<String, Object>> expectedRules,
                                                                    final List<Map<String, Object>> actualRules, final MCPFeatureQueryFacade queryFacade) {
         List<Map<String, Object>> result = new LinkedList<>();
@@ -162,6 +150,18 @@ public final class EncryptWorkflowValidationService implements MCPWorkflowRuntim
     
     private Optional<Map<String, Object>> findRuleByColumn(final List<Map<String, Object>> rules, final MCPFeatureQueryFacade queryFacade, final String databaseName, final String column) {
         return rules.stream().filter(each -> queryFacade.isSameIdentifier(databaseName, IdentifierScope.COLUMN, column, WorkflowRuleValueUtils.getRuleValue(each, "logic_column"))).findFirst();
+    }
+    
+    private String createPassedRuleMessage(final WorkflowContextSnapshot snapshot) {
+        return WorkflowSecretReferenceUtils.hasSecretReferences(snapshot.getRequest())
+                ? "Encrypt rule matches the planned non-sensitive columns and algorithms; sensitive properties are present and masked."
+                : "Encrypt rule matches the planned columns and algorithms.";
+    }
+    
+    private String createPassedRuleStateMessage(final WorkflowContextSnapshot snapshot) {
+        return WorkflowSecretReferenceUtils.hasSecretReferences(snapshot.getRequest())
+                ? "Encrypt table rule state matches the planned non-sensitive state; sensitive properties are present and masked."
+                : "Encrypt table rule state matches the planned state.";
     }
     
     private void addExpectedRuleValueMismatches(final List<Map<String, Object>> mismatches, final WorkflowContextSnapshot snapshot, final Map<String, Object> expectedRule,
@@ -208,6 +208,16 @@ public final class EncryptWorkflowValidationService implements MCPWorkflowRuntim
                 "Re-apply the intended encrypt rule."));
     }
     
+    private String getAlgorithmRole(final String fieldName) {
+        if ("assisted_query_props".equals(fieldName)) {
+            return EncryptFeatureDefinition.ALGORITHM_ROLE_ASSISTED_QUERY;
+        }
+        if ("like_query_props".equals(fieldName)) {
+            return EncryptFeatureDefinition.ALGORITHM_ROLE_LIKE_QUERY;
+        }
+        return EncryptFeatureDefinition.ALGORITHM_ROLE_PRIMARY;
+    }
+    
     private List<Map<String, Object>> createMaskedRules(final WorkflowContextSnapshot snapshot, final List<Map<String, Object>> rules) {
         List<Map<String, Object>> result = new LinkedList<>();
         for (Map<String, Object> each : rules) {
@@ -241,16 +251,6 @@ public final class EncryptWorkflowValidationService implements MCPWorkflowRuntim
     
     private boolean matchesValue(final String expected, final String actual) {
         return expected.equalsIgnoreCase(actual);
-    }
-    
-    private String getAlgorithmRole(final String fieldName) {
-        if ("assisted_query_props".equals(fieldName)) {
-            return EncryptFeatureDefinition.ALGORITHM_ROLE_ASSISTED_QUERY;
-        }
-        if ("like_query_props".equals(fieldName)) {
-            return EncryptFeatureDefinition.ALGORITHM_ROLE_LIKE_QUERY;
-        }
-        return EncryptFeatureDefinition.ALGORITHM_ROLE_PRIMARY;
     }
     
     private String formatFieldValue(final String fieldName, final Object value) {

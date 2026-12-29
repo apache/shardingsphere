@@ -879,7 +879,8 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
             return visit(ctx.functionCall());
         }
         if (null != ctx.columnName()) {
-            return null == ctx.joinOperator() ? visit(ctx.columnName())
+            return null == ctx.joinOperator()
+                    ? visit(ctx.columnName())
                     : new OuterJoinExpression(startIndex, stopIndex, (ColumnSegment) visitColumnName(ctx.columnName()), ctx.joinOperator().getText(), getOriginalText(ctx));
         }
         if (null != ctx.privateExprOfDb()) {
@@ -896,6 +897,34 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
             return result;
         }
         return visitRemainSimpleExpr(ctx, startIndex, stopIndex);
+    }
+    
+    private ASTNode visitRemainSimpleExpr(final SimpleExprContext ctx, final int startIndex, final int stopIndex) {
+        if (null != ctx.OR_()) {
+            ExpressionSegment left = (ExpressionSegment) visit(ctx.simpleExpr(0));
+            ExpressionSegment right = (ExpressionSegment) visit(ctx.simpleExpr(1));
+            String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
+            return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, ctx.OR_().getText(), text);
+        }
+        if (null != ctx.caseExpression()) {
+            return visit(ctx.caseExpression());
+        }
+        if (null != ctx.TILDE_()) {
+            return new UnaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.simpleExpr(0)), "~", ctx.getText());
+        }
+        if (null != ctx.PLUS_()) {
+            return new UnaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.simpleExpr(0)), "+", ctx.getText());
+        }
+        if (null != ctx.MINUS_()) {
+            return new UnaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.simpleExpr(0)), "-", ctx.getText());
+        }
+        if (null != ctx.BINARY()) {
+            return visit(ctx.simpleExpr(0));
+        }
+        for (SimpleExprContext each : ctx.simpleExpr()) {
+            visit(each);
+        }
+        return new CommonExpressionSegment(startIndex, stopIndex, ctx.getText(), Collections.emptyList());
     }
     
     @Override
@@ -934,34 +963,6 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
         globalParameterMarkerSegments.add(result);
         statementParameterMarkerSegments.add(result);
         return result;
-    }
-    
-    private ASTNode visitRemainSimpleExpr(final SimpleExprContext ctx, final int startIndex, final int stopIndex) {
-        if (null != ctx.OR_()) {
-            ExpressionSegment left = (ExpressionSegment) visit(ctx.simpleExpr(0));
-            ExpressionSegment right = (ExpressionSegment) visit(ctx.simpleExpr(1));
-            String text = ctx.start.getInputStream().getText(new Interval(ctx.start.getStartIndex(), ctx.stop.getStopIndex()));
-            return new BinaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), left, right, ctx.OR_().getText(), text);
-        }
-        if (null != ctx.caseExpression()) {
-            return visit(ctx.caseExpression());
-        }
-        if (null != ctx.TILDE_()) {
-            return new UnaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.simpleExpr(0)), "~", ctx.getText());
-        }
-        if (null != ctx.PLUS_()) {
-            return new UnaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.simpleExpr(0)), "+", ctx.getText());
-        }
-        if (null != ctx.MINUS_()) {
-            return new UnaryOperationExpression(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), (ExpressionSegment) visit(ctx.simpleExpr(0)), "-", ctx.getText());
-        }
-        if (null != ctx.BINARY()) {
-            return visit(ctx.simpleExpr(0));
-        }
-        for (SimpleExprContext each : ctx.simpleExpr()) {
-            visit(each);
-        }
-        return new CommonExpressionSegment(startIndex, stopIndex, ctx.getText(), Collections.emptyList());
     }
     
     @Override
@@ -1088,6 +1089,14 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
         result.getParameters().addAll(getExpressions(ctx.expr()));
         createWindowItemSegment(ctx).ifPresent(result::setWindow);
         return result;
+    }
+    
+    private String getDistinctExpression(final AggregationFunctionContext ctx) {
+        StringBuilder result = new StringBuilder();
+        for (int i = 3; i < ctx.getChildCount() - 1; i++) {
+            result.append(ctx.getChild(i).getText());
+        }
+        return result.toString();
     }
     
     private FunctionSegment createAggregationFunctionSegment(final AggregationFunctionContext ctx, final String aggregationType) {
@@ -1339,7 +1348,8 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
     public ASTNode visitXmlNamespacesClause(final XmlNamespacesClauseContext ctx) {
         // TODO : throw exception if more than one defaultString exists in a xml name space clause
         String defaultString = getDefaultXmlNamespaceString(ctx);
-        Collection<XmlNamespaceStringAsIdentifierSegment> xmlNamespaceStringAsIdentifierSegments = null == ctx.xmlNamespaceStringAsIdentifier() ? Collections.emptyList()
+        Collection<XmlNamespaceStringAsIdentifierSegment> xmlNamespaceStringAsIdentifierSegments = null == ctx.xmlNamespaceStringAsIdentifier()
+                ? Collections.emptyList()
                 : ctx.xmlNamespaceStringAsIdentifier().stream().map(each -> (XmlNamespaceStringAsIdentifierSegment) visit(each)).collect(Collectors.toList());
         XmlNamespacesClauseSegment result = new XmlNamespacesClauseSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), defaultString, getOriginalText(ctx));
         result.getStringAsIdentifier().addAll(xmlNamespaceStringAsIdentifierSegments);
@@ -1366,7 +1376,8 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
         Collection<ExpressionSegment> expressionSegments = null == ctx.xmlPassingClause()
                 ? Collections.emptyList()
                 : ctx.xmlPassingClause().expr().stream().map(each -> (ExpressionSegment) visit(each)).collect(Collectors.toList());
-        Collection<XmlTableColumnSegment> xmlTableColumnSegments = null == ctx.xmlTableColumn() ? Collections.emptyList()
+        Collection<XmlTableColumnSegment> xmlTableColumnSegments = null == ctx.xmlTableColumn()
+                ? Collections.emptyList()
                 : ctx.xmlTableColumn().stream().map(each -> (XmlTableColumnSegment) visit(each)).collect(Collectors.toList());
         result.getParameters().addAll(expressionSegments);
         result.getXmlTableColumnSegments().addAll(xmlTableColumnSegments);
@@ -1408,14 +1419,6 @@ public abstract class OracleStatementVisitor extends OracleStatementBaseVisitor<
             result.add((ExpressionSegment) visit(each));
         }
         return result;
-    }
-    
-    private String getDistinctExpression(final AggregationFunctionContext ctx) {
-        StringBuilder result = new StringBuilder();
-        for (int i = 3; i < ctx.getChildCount() - 1; i++) {
-            result.append(ctx.getChild(i).getText());
-        }
-        return result.toString();
     }
     
     @Override

@@ -281,18 +281,6 @@ public final class StandaloneMetaDataManagerPersistService implements MetaDataMa
         }
     }
     
-    private void alterSchemaTables(final ShardingSphereDatabase database, final Map<String, Collection<ShardingSphereTable>> schemaAndTablesMap) {
-        for (Entry<String, Collection<ShardingSphereTable>> entry : schemaAndTablesMap.entrySet()) {
-            updateSchemaTables(database, entry.getKey(), entry.getValue());
-        }
-    }
-    
-    private void updateSchemaTables(final ShardingSphereDatabase database, final String schemaName, final Collection<ShardingSphereTable> tables) {
-        for (ShardingSphereTable each : tables) {
-            metaDataContextManager.getDatabaseMetaDataManager().alterTable(database.getName(), schemaName, each);
-        }
-    }
-    
     @Override
     public void removeRuleConfiguration(final ShardingSphereDatabase database, final RuleConfiguration toBeRemovedRuleConfig, final String ruleType) {
         if (toBeRemovedRuleConfig instanceof SingleRuleConfiguration) {
@@ -343,6 +331,26 @@ public final class StandaloneMetaDataManagerPersistService implements MetaDataMa
         alterSchemaTables(database, schemaAndTablesMap);
     }
     
+    private MetaDataContexts createMetaDataContextsWithRebuiltDatabase(final String databaseName, final MetaDataContexts metaDataContexts) {
+        ShardingSphereMetaData metaData = metaDataContexts.getMetaData();
+        ShardingSphereMetaData clonedMetaData = new ShardingSphereMetaData(
+                metaData.getAllDatabases(), metaData.getGlobalResourceMetaData(), metaData.getGlobalRuleMetaData(), metaData.getProps(), metaData.getProtocolType());
+        clonedMetaData.putDatabase(rebuildDatabaseSchemaIndex(databaseName, metaDataContexts));
+        return new MetaDataContexts(clonedMetaData, metaDataContexts.getStatistics());
+    }
+    
+    private void alterSchemaTables(final ShardingSphereDatabase database, final Map<String, Collection<ShardingSphereTable>> schemaAndTablesMap) {
+        for (Entry<String, Collection<ShardingSphereTable>> entry : schemaAndTablesMap.entrySet()) {
+            updateSchemaTables(database, entry.getKey(), entry.getValue());
+        }
+    }
+    
+    private void updateSchemaTables(final ShardingSphereDatabase database, final String schemaName, final Collection<ShardingSphereTable> tables) {
+        for (ShardingSphereTable each : tables) {
+            metaDataContextManager.getDatabaseMetaDataManager().alterTable(database.getName(), schemaName, each);
+        }
+    }
+    
     @SneakyThrows(SQLException.class)
     private ShardingSphereDatabase rebuildDatabaseSchemaIndex(final String databaseName, final MetaDataContexts metaDataContexts) {
         ShardingSphereDatabase database = metaDataContexts.getMetaData().getDatabase(databaseName);
@@ -351,13 +359,5 @@ public final class StandaloneMetaDataManagerPersistService implements MetaDataMa
         Collection<ShardingSphereSchema> schemas = new LinkedList<>(GenericSchemaBuilder.build(database.getProtocolType(), material).values());
         return new ShardingSphereDatabase(database.getName(),
                 database.getProtocolType(), database.getResourceMetaData(), database.getRuleMetaData(), schemas, metaDataContexts.getMetaData().getProps());
-    }
-    
-    private MetaDataContexts createMetaDataContextsWithRebuiltDatabase(final String databaseName, final MetaDataContexts metaDataContexts) {
-        ShardingSphereMetaData metaData = metaDataContexts.getMetaData();
-        ShardingSphereMetaData clonedMetaData = new ShardingSphereMetaData(
-                metaData.getAllDatabases(), metaData.getGlobalResourceMetaData(), metaData.getGlobalRuleMetaData(), metaData.getProps(), metaData.getProtocolType());
-        clonedMetaData.putDatabase(rebuildDatabaseSchemaIndex(databaseName, metaDataContexts));
-        return new MetaDataContexts(clonedMetaData, metaDataContexts.getStatistics());
     }
 }

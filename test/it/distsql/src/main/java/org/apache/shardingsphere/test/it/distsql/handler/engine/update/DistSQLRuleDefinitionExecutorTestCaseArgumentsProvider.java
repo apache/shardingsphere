@@ -60,14 +60,14 @@ public final class DistSQLRuleDefinitionExecutorTestCaseArgumentsProvider implem
                 getDistSQLStatement(each), getExpectedRuleConfiguration(each), getExpectedException(each))).collect(Collectors.toList()).stream();
     }
     
-    private DistSQLStatement getDistSQLStatement(final DistSQLRuleDefinitionExecutorTestCase testCase) {
-        return (DistSQLStatement) new DistSQLParserEngine().parse(testCase.getDistSQL());
-    }
-    
     private GlobalRuleConfiguration getCurrentRuleConfiguration(final DistSQLRuleDefinitionExecutorTestCase testCase) {
         RuleConfiguration result = swapRuleConfiguration(testCase.getCurrentRuleConfigurationYAMLFile());
         Preconditions.checkState(result instanceof GlobalRuleConfiguration, "Current rule configuration is not a global rule configuration.");
         return (GlobalRuleConfiguration) result;
+    }
+    
+    private DistSQLStatement getDistSQLStatement(final DistSQLRuleDefinitionExecutorTestCase testCase) {
+        return (DistSQLStatement) new DistSQLParserEngine().parse(testCase.getDistSQL());
     }
     
     private RuleConfiguration getExpectedRuleConfiguration(final DistSQLRuleDefinitionExecutorTestCase testCase) {

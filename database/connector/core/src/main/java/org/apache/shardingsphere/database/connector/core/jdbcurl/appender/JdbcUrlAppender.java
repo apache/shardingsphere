@@ -50,6 +50,10 @@ public final class JdbcUrlAppender {
         return toBeAppendedQueryProps.keySet().stream().anyMatch(currentQueryProps::containsKey);
     }
     
+    private String concat(final Properties queryProps) {
+        return queryProps.entrySet().stream().map(entry -> String.join("=", entry.getKey().toString(), entry.getValue().toString())).collect(Collectors.joining("&"));
+    }
+    
     private Properties getMergedProperties(final Properties currentQueryProps, final Properties toBeAppendedQueryProps) {
         Properties result = new Properties();
         result.putAll(currentQueryProps);
@@ -59,9 +63,5 @@ public final class JdbcUrlAppender {
     
     private String getURLDelimiter(final Properties currentQueryProps) {
         return currentQueryProps.isEmpty() ? "?" : "&";
-    }
-    
-    private String concat(final Properties queryProps) {
-        return queryProps.entrySet().stream().map(entry -> String.join("=", entry.getKey().toString(), entry.getValue().toString())).collect(Collectors.joining("&"));
     }
 }

@@ -130,16 +130,12 @@ class MCPSyncServerFactoryTest {
         }
     }
     
-    private McpSchema.CallToolResult createFixtureToolResult() {
-        return McpSchema.CallToolResult.builder().addTextContent("ok").build();
-    }
-    
-    private McpSchema.ReadResourceResult createFixtureReadResourceResult(final String uri) {
-        return new McpSchema.ReadResourceResult(List.of(new McpSchema.TextResourceContents(uri, "application/json", "ok")));
-    }
-    
     private McpSchema.Tool createToolDescriptor() {
         return McpSchema.Tool.builder().name("fixture_tool").description("Fixture tool").inputSchema(new McpSchema.JsonSchema("object", Map.of(), List.of(), false, Map.of(), Map.of())).build();
+    }
+    
+    private McpSchema.CallToolResult createFixtureToolResult() {
+        return McpSchema.CallToolResult.builder().addTextContent("ok").build();
     }
     
     private McpSchema.Resource createResourceDescriptor() {
@@ -149,6 +145,10 @@ class MCPSyncServerFactoryTest {
                 .description("Fixture resource")
                 .mimeType("application/json")
                 .build();
+    }
+    
+    private McpSchema.ReadResourceResult createFixtureReadResourceResult(final String uri) {
+        return new McpSchema.ReadResourceResult(List.of(new McpSchema.TextResourceContents(uri, "application/json", "ok")));
     }
     
     private McpSchema.ResourceTemplate createResourceTemplateDescriptor() {

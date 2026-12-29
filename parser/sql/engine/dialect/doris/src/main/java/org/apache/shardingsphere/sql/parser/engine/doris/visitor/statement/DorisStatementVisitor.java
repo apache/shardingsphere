@@ -130,8 +130,8 @@ import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.Shortha
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.SimpleExprContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.SingleTableClauseContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.SpecialFunctionContext;
+import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.StringContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.StringLiteralsContext;
-import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.String_Context;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.SubqueryContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.SubstringFunctionContext;
 import org.apache.shardingsphere.sql.parser.autogen.DorisStatementParser.SystemVariableContext;
@@ -314,7 +314,7 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
     }
     
     @Override
-    public ASTNode visitString_(final String_Context ctx) {
+    public ASTNode visitString(final StringContext ctx) {
         return new StringLiteralValue(ctx.getText());
     }
     
@@ -438,7 +438,7 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
     @Override
     public final ASTNode visitViewColumnDefinition(final ViewColumnDefinitionContext ctx) {
         ColumnSegment column = (ColumnSegment) visit(ctx.columnName());
-        String comment = null == ctx.COMMENT() ? null : SQLUtils.getExactlyValue(ctx.string_().getText());
+        String comment = null == ctx.COMMENT() ? null : SQLUtils.getExactlyValue(ctx.string().getText());
         return new ViewColumnSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), column, comment);
     }
     
@@ -839,7 +839,7 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
     @Override
     public ASTNode visitSelectIntoExpression(final SelectIntoExpressionContext ctx) {
         if (null != ctx.OUTFILE()) {
-            String filePath = ctx.string_().getText();
+            String filePath = ctx.string().getText();
             filePath = SQLUtils.getExactlyValue(filePath);
             String characterSet = null;
             if (null != ctx.charsetName()) {
@@ -861,8 +861,8 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
             if (null != ctx.outfileProperties()) {
                 props = new LinkedHashMap<>();
                 for (OutfilePropertyContext each : ctx.outfileProperties().outfileProperty()) {
-                    String key = SQLUtils.getExactlyValue(each.string_(0).getText());
-                    String value = SQLUtils.getExactlyValue(each.string_(1).getText());
+                    String key = SQLUtils.getExactlyValue(each.string(0).getText());
+                    String value = SQLUtils.getExactlyValue(each.string(1).getText());
                     props.put(key, value);
                 }
             }
@@ -880,14 +880,14 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
         boolean hasEnclosureModifier = false;
         for (SelectFieldsIntoContext each : ctx.selectFieldsInto()) {
             if (null != each.TERMINATED()) {
-                terminatedBy = SQLUtils.getExactlyValue(each.string_().getText());
+                terminatedBy = SQLUtils.getExactlyValue(each.string().getText());
             }
             if (null != each.ENCLOSED()) {
-                enclosedBy = SQLUtils.getExactlyValue(each.string_().getText());
+                enclosedBy = SQLUtils.getExactlyValue(each.string().getText());
                 hasEnclosureModifier = null != each.OPTIONALLY();
             }
             if (null != each.ESCAPED()) {
-                escapedBy = SQLUtils.getExactlyValue(each.string_().getText());
+                escapedBy = SQLUtils.getExactlyValue(each.string().getText());
             }
         }
         return new OutfileColumnsSegment(startIndex, stopIndex, terminatedBy, enclosedBy, escapedBy, hasEnclosureModifier);
@@ -900,10 +900,10 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
         String terminatedBy = null;
         for (SelectLinesIntoContext each : ctx.selectLinesInto()) {
             if (null != each.STARTING()) {
-                startingBy = SQLUtils.getExactlyValue(each.string_().getText());
+                startingBy = SQLUtils.getExactlyValue(each.string().getText());
             }
             if (null != each.TERMINATED()) {
-                terminatedBy = SQLUtils.getExactlyValue(each.string_().getText());
+                terminatedBy = SQLUtils.getExactlyValue(each.string().getText());
             }
         }
         return new OutfileLinesSegment(startIndex, stopIndex, startingBy, terminatedBy);
@@ -1095,7 +1095,7 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
         AggregationType type = AggregationType.valueOf(aggregationType.toUpperCase());
         String separator = null;
         if (null != ctx.separatorName()) {
-            separator = new StringLiteralValue(ctx.separatorName().string_().getText()).getValue();
+            separator = new StringLiteralValue(ctx.separatorName().string().getText()).getValue();
         }
         AggregationProjectionSegment result = null == ctx.distinct()
                 ? new AggregationProjectionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), type, getOriginalText(ctx), separator)
@@ -1134,9 +1134,9 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
                 result.getParameters().add((ExpressionSegment) visit(each));
             }
         } else {
-            TerminalNode separator = ctx.JSON_SEPARATOR();
+            TerminalNode separator = ctx.JSON_SEPARATOR_();
             if (null == separator) {
-                separator = ctx.JSON_UNQUOTED_SEPARATOR();
+                separator = ctx.JSON_UNQUOTED_SEPARATOR_();
             }
             result = null == separator ? (FunctionSegment) visitJsonTableFunction(ctx.jsonTableFunction()) : createJsonSeparatorFunction(separator.getText(), ctx);
         }
@@ -1645,14 +1645,6 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
                 .build();
     }
     
-    private Collection<InsertValuesSegment> createInsertValuesSegments(final Collection<AssignmentValuesContext> assignmentValuesContexts) {
-        Collection<InsertValuesSegment> result = new LinkedList<>();
-        for (AssignmentValuesContext each : assignmentValuesContexts) {
-            result.add((InsertValuesSegment) visit(each));
-        }
-        return result;
-    }
-    
     @Override
     public ASTNode visitOnDuplicateKeyClause(final OnDuplicateKeyClauseContext ctx) {
         Collection<ColumnAssignmentSegment> columns = new LinkedList<>();
@@ -1731,6 +1723,14 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
         return result;
     }
     
+    private Collection<InsertValuesSegment> createInsertValuesSegments(final Collection<AssignmentValuesContext> assignmentValuesContexts) {
+        Collection<InsertValuesSegment> result = new LinkedList<>();
+        for (AssignmentValuesContext each : assignmentValuesContexts) {
+            result.add((InsertValuesSegment) visit(each));
+        }
+        return result;
+    }
+    
     @Override
     public ASTNode visitUpdate(final UpdateContext ctx) {
         TableSegment tableSegment = (TableSegment) visit(ctx.tableReferences());
@@ -1791,7 +1791,7 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
     
     @Override
     public ASTNode visitBlobValue(final BlobValueContext ctx) {
-        return new StringLiteralValue(ctx.string_().getText());
+        return new StringLiteralValue(ctx.string().getText());
     }
     
     @Override
@@ -2053,38 +2053,6 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
         return result;
     }
     
-    @Override
-    public ASTNode visitTableFactor(final TableFactorContext ctx) {
-        if (null != ctx.subquery()) {
-            SelectStatement subquery = (SelectStatement) visit(ctx.subquery());
-            SubquerySegment subquerySegment = new SubquerySegment(ctx.subquery().start.getStartIndex(), ctx.subquery().stop.getStopIndex(), subquery, getOriginalText(ctx.subquery()));
-            SubqueryTableSegment result = new SubqueryTableSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), subquerySegment);
-            if (null != ctx.alias()) {
-                result.setAlias((AliasSegment) visit(ctx.alias()));
-            }
-            return result;
-        }
-        if (null != ctx.tableName()) {
-            SimpleTableSegment result = (SimpleTableSegment) visit(ctx.tableName());
-            if (null != ctx.alias()) {
-                result.setAlias((AliasSegment) visit(ctx.alias()));
-            }
-            if (null != ctx.indexHintList()) {
-                ctx.indexHintList().indexHint().forEach(each -> result.getIndexHintSegments().add((IndexHintSegment) visit(each)));
-            }
-            return result;
-        }
-        if (null != ctx.expr()) {
-            ExpressionSegment exprSegment = (ExpressionSegment) visit(ctx.expr());
-            FunctionTableSegment result = new FunctionTableSegment(exprSegment.getStartIndex(), exprSegment.getStopIndex(), exprSegment);
-            if (null != ctx.alias()) {
-                result.setAlias((AliasSegment) visit(ctx.alias()));
-            }
-            return result;
-        }
-        return visit(ctx.tableReferences());
-    }
-    
     private JoinTableSegment visitJoinedTable(final JoinedTableContext ctx, final TableSegment tableSegment) {
         JoinTableSegment result = new JoinTableSegment();
         result.setLeft(tableSegment);
@@ -2129,6 +2097,38 @@ public abstract class DorisStatementVisitor extends DorisStatementBaseVisitor<AS
             joinTable.setUsing(ctx.columnNames().columnName().stream().map(each -> (ColumnSegment) visit(each)).collect(Collectors.toList()));
         }
         return joinTable;
+    }
+    
+    @Override
+    public ASTNode visitTableFactor(final TableFactorContext ctx) {
+        if (null != ctx.subquery()) {
+            SelectStatement subquery = (SelectStatement) visit(ctx.subquery());
+            SubquerySegment subquerySegment = new SubquerySegment(ctx.subquery().start.getStartIndex(), ctx.subquery().stop.getStopIndex(), subquery, getOriginalText(ctx.subquery()));
+            SubqueryTableSegment result = new SubqueryTableSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), subquerySegment);
+            if (null != ctx.alias()) {
+                result.setAlias((AliasSegment) visit(ctx.alias()));
+            }
+            return result;
+        }
+        if (null != ctx.tableName()) {
+            SimpleTableSegment result = (SimpleTableSegment) visit(ctx.tableName());
+            if (null != ctx.alias()) {
+                result.setAlias((AliasSegment) visit(ctx.alias()));
+            }
+            if (null != ctx.indexHintList()) {
+                ctx.indexHintList().indexHint().forEach(each -> result.getIndexHintSegments().add((IndexHintSegment) visit(each)));
+            }
+            return result;
+        }
+        if (null != ctx.expr()) {
+            ExpressionSegment exprSegment = (ExpressionSegment) visit(ctx.expr());
+            FunctionTableSegment result = new FunctionTableSegment(exprSegment.getStartIndex(), exprSegment.getStopIndex(), exprSegment);
+            if (null != ctx.alias()) {
+                result.setAlias((AliasSegment) visit(ctx.alias()));
+            }
+            return result;
+        }
+        return visit(ctx.tableReferences());
     }
     
     @Override

@@ -169,11 +169,6 @@ public final class EtcdRepository implements ClusterPersistRepository {
         client.getWatchClient().watch(prefix, WatchOption.newBuilder().withRange(OptionsUtil.prefixEndOf(prefix)).build(), listener);
     }
     
-    @Override
-    public void removeDataListener(final String key) {
-        // TODO
-    }
-    
     private Type getEventChangedType(final WatchEvent event) {
         switch (event.getEventType()) {
             case PUT:
@@ -183,6 +178,11 @@ public final class EtcdRepository implements ClusterPersistRepository {
             default:
                 return Type.IGNORED;
         }
+    }
+    
+    @Override
+    public void removeDataListener(final String key) {
+        // TODO
     }
     
     private void dispatchEvent(final DataChangedEventListener dataChangedEventListener, final WatchEvent event, final Type type) {

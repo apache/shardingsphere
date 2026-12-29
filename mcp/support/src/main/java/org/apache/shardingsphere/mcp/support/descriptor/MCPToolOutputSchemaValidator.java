@@ -146,6 +146,16 @@ public final class MCPToolOutputSchemaValidator {
         }
     }
     
+    private static void validateModelCriticalOutputHint(final MCPToolDescriptor descriptor, final String fieldName, final Object property) {
+        ShardingSpherePreconditions.checkState(property instanceof Map,
+                () -> new IllegalStateException(String.format("Tool `%s` model-critical output field `%s` must be an object.", descriptor.getName(), fieldName)));
+        Object description = ((Map<?, ?>) property).get("description");
+        checkDescription(null == description ? "" : description.toString(), String.format("Tool model-critical output field `%s.%s` description", descriptor.getName(), fieldName));
+        if (MCPPayloadFieldNames.NEXT_ACTIONS.equals(fieldName)) {
+            validateNextActionsSchema(descriptor, (Map<?, ?>) property);
+        }
+    }
+    
     private static void validateNestedModelCriticalOutputHints(final MCPToolDescriptor descriptor, final Object value) {
         if (!(value instanceof Map)) {
             return;
@@ -157,16 +167,6 @@ public final class MCPToolOutputSchemaValidator {
         Object items = ((Map<?, ?>) value).get("items");
         if (items instanceof Map) {
             validateNestedModelCriticalOutputHints(descriptor, items);
-        }
-    }
-    
-    private static void validateModelCriticalOutputHint(final MCPToolDescriptor descriptor, final String fieldName, final Object property) {
-        ShardingSpherePreconditions.checkState(property instanceof Map,
-                () -> new IllegalStateException(String.format("Tool `%s` model-critical output field `%s` must be an object.", descriptor.getName(), fieldName)));
-        Object description = ((Map<?, ?>) property).get("description");
-        checkDescription(null == description ? "" : description.toString(), String.format("Tool model-critical output field `%s.%s` description", descriptor.getName(), fieldName));
-        if (MCPPayloadFieldNames.NEXT_ACTIONS.equals(fieldName)) {
-            validateNextActionsSchema(descriptor, (Map<?, ?>) property);
         }
     }
     
@@ -200,11 +200,11 @@ public final class MCPToolOutputSchemaValidator {
                 () -> new IllegalStateException(String.format("%s must not be a placeholder description.", label)));
     }
     
-    private static String createPlaceholderPrefix(final String suffix) {
-        return "ShardingSphere MCP " + suffix;
-    }
-    
     private static void checkNotBlank(final String value, final String label) {
         ShardingSpherePreconditions.checkState(null != value && !value.isBlank(), () -> new IllegalStateException(String.format("%s is required.", label)));
+    }
+    
+    private static String createPlaceholderPrefix(final String suffix) {
+        return "ShardingSphere MCP " + suffix;
     }
 }

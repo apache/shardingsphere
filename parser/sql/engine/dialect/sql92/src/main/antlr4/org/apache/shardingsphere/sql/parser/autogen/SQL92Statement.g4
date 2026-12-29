@@ -17,24 +17,24 @@
 
 grammar SQL92Statement;
 
-import Comments, DDLStatement, TCLStatement, DCLStatement;
+import Comments, SQL92DDLStatement, SQL92TCLStatement, SQL92DCLStatement;
 
 execute
     : (select
-    | insert
-    | update
-    | delete
-    | createDatabase
-    | dropDatabase
-    | createTable
-    | alterTable
-    | dropTable
-    | createView
-    | dropView
-    | setTransaction
-    | commit
-    | rollback
-    | grant
-    | revoke
-    ) SEMI_? EOF
+      | insert
+      | update
+      | delete
+      | createDatabase
+      | dropDatabase
+      | createTable
+      | alterTable
+      | dropTable
+      | createView
+      | dropView
+      | setTransaction
+      | commit
+      | rollback
+      | grant
+      | revoke
+      ) SEMI_? EOF
     ;

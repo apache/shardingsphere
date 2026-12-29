@@ -96,19 +96,19 @@ final class MetadataSearchResourceUriFactory {
         return derived(createResourceUri(database, "schemas", schema, "tables", table, "indexes", index), createResourceUri(database, "schemas", schema, "tables", table, "indexes"), List.of());
     }
     
-    private MetadataResourceUris createSequenceResourceUris(final String database, final String schema, final String sequence) {
-        if (!canUseInUri(database, schema, sequence)) {
-            return notSafe("Metadata hit does not include database, schema, and sequence names safe for resource URI derivation.");
-        }
-        return derived(createResourceUri(database, "schemas", schema, "sequences", sequence), createResourceUri(database, "schemas", schema, "sequences"), List.of());
-    }
-    
     private MetadataResourceUris createStorageUnitResourceUris(final String database, final String storageUnit) {
         if (!canUseInUri(database, storageUnit)) {
             return notSafe("Metadata hit does not include database and storage unit names safe for resource URI derivation.");
         }
         String storageUnitUri = createResourceUri(database, "storage-units", storageUnit);
         return derived(storageUnitUri, createResourceUri(database, "storage-units"), List.of(createResourceUri(database, "storage-units", storageUnit, "used-by-rules")));
+    }
+    
+    private MetadataResourceUris createSequenceResourceUris(final String database, final String schema, final String sequence) {
+        if (!canUseInUri(database, schema, sequence)) {
+            return notSafe("Metadata hit does not include database, schema, and sequence names safe for resource URI derivation.");
+        }
+        return derived(createResourceUri(database, "schemas", schema, "sequences", sequence), createResourceUri(database, "schemas", schema, "sequences"), List.of());
     }
     
     private MetadataResourceUris derived(final String resourceUri, final String parentResourceUri, final List<String> nextResourceUris) {
@@ -119,10 +119,6 @@ final class MetadataSearchResourceUriFactory {
                 nextResourceUris.stream().map(each -> MCPResourceHintUtils.create(each, resolveResourceKind(each), "inspect_detail", "Read a child metadata resource.",
                         MCPPayloadFieldNames.NEXT_RESOURCES)).toList(),
                 "derived", "");
-    }
-    
-    private MetadataResourceUris notSafe(final String reason) {
-        return new MetadataResourceUris(Map.of(), Map.of(), List.of(), "not_safe_to_derive", reason);
     }
     
     private String resolveResourceKind(final String uri) {
@@ -145,6 +141,10 @@ final class MetadataSearchResourceUriFactory {
             return "sequence";
         }
         return uri.contains("/schemas") ? "schema" : "database";
+    }
+    
+    private MetadataResourceUris notSafe(final String reason) {
+        return new MetadataResourceUris(Map.of(), Map.of(), List.of(), "not_safe_to_derive", reason);
     }
     
     private boolean canUseInUri(final String... values) {

@@ -334,6 +334,11 @@ public final class ShardingWorkflowPlanningService {
         };
     }
     
+    private boolean containsNamedRow(final Collection<Map<String, Object>> rows, final MCPFeatureQueryFacade queryFacade, final String databaseName, final String fieldName, final String expected) {
+        queryFacade.checkDatabaseCapability(databaseName);
+        return rows.stream().anyMatch(each -> queryFacade.isSameIdentifier(databaseName, IdentifierScope.TABLE, expected, WorkflowRuleValueUtils.getRuleValue(each, fieldName)));
+    }
+    
     private List<Map<String, Object>> queryUsedBy(final MCPFeatureQueryFacade queryFacade, final ShardingWorkflowRequest request) {
         switch (inputValidator.normalizeComponentType(request.getComponentType())) {
             case "algorithm":
@@ -345,11 +350,6 @@ public final class ShardingWorkflowPlanningService {
             default:
                 return List.of(Map.of("unsupported_component_type", request.getComponentType()));
         }
-    }
-    
-    private boolean containsNamedRow(final Collection<Map<String, Object>> rows, final MCPFeatureQueryFacade queryFacade, final String databaseName, final String fieldName, final String expected) {
-        queryFacade.checkDatabaseCapability(databaseName);
-        return rows.stream().anyMatch(each -> queryFacade.isSameIdentifier(databaseName, IdentifierScope.TABLE, expected, WorkflowRuleValueUtils.getRuleValue(each, fieldName)));
     }
     
     private record ShardingWorkflowLifecycleSpec(WorkflowKind workflowKind, String defaultOperationType, String summary,

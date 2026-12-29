@@ -65,6 +65,15 @@ public final class RowNumberPaginationContextEngine {
         return rowNumberExpressions.isEmpty() ? new PaginationContext(null, null, params) : createPaginationWithRowNumber(rowNumberExpressions, params);
     }
     
+    private Optional<String> findRowNumberAlias(final ProjectionsContext projectionsContext) {
+        String rowNumberColumnName = option.getRowNumberColumnName();
+        if (Strings.isNullOrEmpty(rowNumberColumnName)) {
+            return Optional.empty();
+        }
+        Optional<String> result = projectionsContext.findAlias(rowNumberColumnName);
+        return result.isPresent() ? result : Optional.of(rowNumberColumnName);
+    }
+    
     private Collection<BinaryOperationExpression> getRowNumberExpressions(final Collection<ExpressionSegment> allExpressions, final String rowNumberAlias) {
         List<BinaryOperationExpression> result = new LinkedList<>();
         for (ExpressionSegment each : allExpressions) {
@@ -73,15 +82,6 @@ public final class RowNumberPaginationContextEngine {
             }
         }
         return result;
-    }
-    
-    private Optional<String> findRowNumberAlias(final ProjectionsContext projectionsContext) {
-        String rowNumberColumnName = option.getRowNumberColumnName();
-        if (Strings.isNullOrEmpty(rowNumberColumnName)) {
-            return Optional.empty();
-        }
-        Optional<String> result = projectionsContext.findAlias(rowNumberColumnName);
-        return result.isPresent() ? result : Optional.of(rowNumberColumnName);
     }
     
     private boolean isRowNumberColumn(final ExpressionSegment predicate, final String rowNumberAlias) {

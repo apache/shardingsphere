@@ -50,6 +50,11 @@ class ServerCapabilitiesHandlerTest {
         assertFalse(actual.containsKey("fingerprints"));
     }
     
+    private Map<String, Object> createCapabilitiesPayload() {
+        MCPFeatureRuntimeRequestContext requestContext = new MCPFeatureRuntimeRequestContext(ResourceTestDataFactory.createRuntimeContext(), new MCPSessionIdentity("session-1", "", "", Map.of()));
+        return new ServerCapabilitiesHandler().handle(requestContext, new MCPResourceURIVariables(Map.of())).toPayload();
+    }
+    
     @Test
     void assertHandleReturnsGuidanceContract() {
         Map<String, Object> actual = createGuidancePayload();
@@ -59,11 +64,6 @@ class ServerCapabilitiesHandlerTest {
         assertNextActionContract(actual);
         assertCommonFlows(actual);
         assertSecurityHints(actual);
-    }
-    
-    private Map<String, Object> createCapabilitiesPayload() {
-        MCPFeatureRuntimeRequestContext requestContext = new MCPFeatureRuntimeRequestContext(ResourceTestDataFactory.createRuntimeContext(), new MCPSessionIdentity("session-1", "", "", Map.of()));
-        return new ServerCapabilitiesHandler().handle(requestContext, new MCPResourceURIVariables(Map.of())).toPayload();
     }
     
     private Map<String, Object> createGuidancePayload() {

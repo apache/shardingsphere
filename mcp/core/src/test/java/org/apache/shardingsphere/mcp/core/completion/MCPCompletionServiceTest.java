@@ -127,6 +127,14 @@ class MCPCompletionServiceTest {
         assertThat(((Map<?, ?>) ((List<?>) actual.getMeta().get(MCPShardingSphereMetadataKeys.VALUE_DETAILS)).getFirst()).get("rankingReason"), is("recent-plan-first-for-plan_id"));
     }
     
+    private WorkflowContextSnapshot createSnapshot(final String planId, final String status, final Instant updateTime) {
+        WorkflowContextSnapshot result = new WorkflowContextSnapshot();
+        result.setPlanId(planId);
+        result.setStatus(status);
+        result.setUpdateTime(updateTime);
+        return result;
+    }
+    
     @Test
     void assertCompleteCapsMaxValues() {
         MCPCompletionResult actual = complete(mock(WorkflowSessionContext.class), createDescriptor("foo_prompt", "value", 101), "value", "value-", new LinkedHashMap<>(),
@@ -235,14 +243,6 @@ class MCPCompletionServiceTest {
         when(result.getDatabaseCapabilityProvider()).thenReturn(databaseCapabilityProvider);
         when(result.getWorkflowSessionContext("session-1")).thenReturn(workflowSessionContext);
         when(result.getSessionManager()).thenReturn(sessionManager);
-        return result;
-    }
-    
-    private WorkflowContextSnapshot createSnapshot(final String planId, final String status, final Instant updateTime) {
-        WorkflowContextSnapshot result = new WorkflowContextSnapshot();
-        result.setPlanId(planId);
-        result.setStatus(status);
-        result.setUpdateTime(updateTime);
         return result;
     }
     

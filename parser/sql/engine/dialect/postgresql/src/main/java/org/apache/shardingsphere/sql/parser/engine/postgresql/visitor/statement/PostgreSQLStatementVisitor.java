@@ -1018,7 +1018,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             return createNumberLiteralValue(ctx.numberConst().getText());
         }
         if (null != ctx.STRING_()) {
-            return createStringLiteralValue(ctx.STRING_().getText(), null != ctx.UNICODE_ESCAPE(), ctx.uescape());
+            return createStringLiteralValue(ctx.STRING_().getText(), null != ctx.UNICODE_ESCAPE_(), ctx.uescape());
         }
         if (null != ctx.FALSE()) {
             return new BooleanLiteralValue(ctx.FALSE().getText());
@@ -1457,17 +1457,6 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
         return result;
     }
     
-    private Collection<ColumnAssignmentSegment> generateAssignmentSegments(final SetClauseListContext ctx) {
-        Collection<ColumnAssignmentSegment> result = new LinkedList<>();
-        if (null != ctx.setClauseList()) {
-            Collection<ColumnAssignmentSegment> tmpResult = generateAssignmentSegments(ctx.setClauseList());
-            result.addAll(tmpResult);
-        }
-        ColumnAssignmentSegment assignmentSegment = (ColumnAssignmentSegment) visit(ctx.setClause());
-        result.add(assignmentSegment);
-        return result;
-    }
-    
     @Override
     public ASTNode visitSetClause(final SetClauseContext ctx) {
         List<ColumnSegment> columnSegments = new LinkedList<>();
@@ -1563,6 +1552,17 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     public ASTNode visitSetClauseList(final SetClauseListContext ctx) {
         Collection<ColumnAssignmentSegment> assignments = generateAssignmentSegments(ctx);
         return new SetAssignmentSegment(ctx.start.getStartIndex() - 4, ctx.stop.getStopIndex(), assignments);
+    }
+    
+    private Collection<ColumnAssignmentSegment> generateAssignmentSegments(final SetClauseListContext ctx) {
+        Collection<ColumnAssignmentSegment> result = new LinkedList<>();
+        if (null != ctx.setClauseList()) {
+            Collection<ColumnAssignmentSegment> tmpResult = generateAssignmentSegments(ctx.setClauseList());
+            result.addAll(tmpResult);
+        }
+        ColumnAssignmentSegment assignmentSegment = (ColumnAssignmentSegment) visit(ctx.setClause());
+        result.add(assignmentSegment);
+        return result;
     }
     
     @Override
@@ -2291,7 +2291,7 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
             String text = ctx.getText();
             return new LiteralExpressionSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), text.substring(delimiter.length(), text.length() - delimiter.length()));
         }
-        StringLiteralValue value = createStringLiteralValue(ctx.STRING_().getText(), null != ctx.UNICODE_ESCAPE(), ctx.uescape());
+        StringLiteralValue value = createStringLiteralValue(ctx.STRING_().getText(), null != ctx.UNICODE_ESCAPE_(), ctx.uescape());
         return SQLUtils.createLiteralExpression(value, ctx.start.getStartIndex(), ctx.stop.getStopIndex(), ctx.getText());
     }
     
@@ -2332,7 +2332,8 @@ public abstract class PostgreSQLStatementVisitor extends PostgreSQLStatementPars
     private XmlTableColumnSegment createXmlTableColumn(final XmlTableColumnElContext ctx, final Collection<ExpressionSegment> params) {
         ExpressionSegment defaultExpr = null;
         String path = null;
-        Collection<XmlTableColumnOptionElContext> options = null == ctx.xmlTableColumnOptionList() ? Collections.emptyList()
+        Collection<XmlTableColumnOptionElContext> options = null == ctx.xmlTableColumnOptionList()
+                ? Collections.emptyList()
                 : getTargetRuleContextFromParseTree(ctx.xmlTableColumnOptionList(), XmlTableColumnOptionElContext.class);
         for (XmlTableColumnOptionElContext each : options) {
             if (null == each.bExpr()) {

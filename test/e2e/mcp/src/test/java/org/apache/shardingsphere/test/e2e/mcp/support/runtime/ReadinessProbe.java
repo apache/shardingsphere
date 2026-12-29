@@ -85,6 +85,10 @@ public final class ReadinessProbe {
         throw failureFactory.create(lastFailure, attemptCount, getElapsedMillis(startTimeMillis));
     }
     
+    private long getElapsedMillis(final long startTimeMillis) {
+        return System.currentTimeMillis() - startTimeMillis;
+    }
+    
     private long sleepBeforeRetry(final long deadlineMillis, final long intervalMillis) throws InterruptedException {
         long remainingMillis = deadlineMillis - System.currentTimeMillis();
         if (remainingMillis <= 0L) {
@@ -97,10 +101,6 @@ public final class ReadinessProbe {
             Thread.currentThread().interrupt();
             throw ex;
         }
-    }
-    
-    private long getElapsedMillis(final long startTimeMillis) {
-        return System.currentTimeMillis() - startTimeMillis;
     }
     
     /**

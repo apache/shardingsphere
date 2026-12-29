@@ -85,16 +85,16 @@ public final class FunctionConverter {
         return result;
     }
     
-    private static boolean isSystemDateTimeFunctionWithoutParentheses(final FunctionSegment segment) {
-        String functionName = segment.getFunctionName();
-        return null == segment.getOwner() && segment.getParameters().isEmpty() && segment.getText().equalsIgnoreCase(functionName)
-                && ("SYSDATE".equalsIgnoreCase(functionName) || "SYSTIMESTAMP".equalsIgnoreCase(functionName));
-    }
-    
     private static List<String> getQualifiedFunctionNames(final FunctionSegment segment) {
         List<String> result = null == segment.getOwner() ? new LinkedList<>() : OwnerConverter.convert(segment.getOwner());
         result.add(segment.getFunctionName());
         return result;
+    }
+    
+    private static boolean isSystemDateTimeFunctionWithoutParentheses(final FunctionSegment segment) {
+        String functionName = segment.getFunctionName();
+        return null == segment.getOwner() && segment.getParameters().isEmpty() && segment.getText().equalsIgnoreCase(functionName)
+                && ("SYSDATE".equalsIgnoreCase(functionName) || "SYSTIMESTAMP".equalsIgnoreCase(functionName));
     }
     
     private static List<SqlNode> getFunctionParameters(final Collection<ExpressionSegment> sqlSegments) {

@@ -318,7 +318,6 @@ class ProxySQLExecutorTest {
         } else {
             verify(transactionHook, never()).beforeExecuteSQL(any(), any(), anyCollection(), any(), any());
         }
-        
     }
     
     private Stream<Arguments> executeScenarios() {

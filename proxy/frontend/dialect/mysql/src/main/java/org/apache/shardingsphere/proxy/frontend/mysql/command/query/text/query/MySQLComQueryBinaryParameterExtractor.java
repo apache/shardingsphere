@@ -166,19 +166,6 @@ final class MySQLComQueryBinaryParameterExtractor {
         return containsOnlyTrivia(previousLiteral.endIndex + 1, findLiteralTokenStart(currentLiteral.startIndex));
     }
     
-    private int findLiteralTokenStart(final int quoteIndex) {
-        int prefixEnd = quoteIndex;
-        while (prefixEnd > 0 && isWhitespace(sql[prefixEnd - 1])) {
-            prefixEnd--;
-        }
-        int prefixStart = prefixEnd;
-        while (prefixStart > 0 && isIdentifierCharacter(prefixStart - 1)) {
-            prefixStart--;
-        }
-        boolean hasCharacterSetIntroducer = prefixStart < prefixEnd && ('_' == sql[prefixStart] || 1 == prefixEnd - prefixStart && 'n' == toLowerCase(sql[prefixStart]));
-        return hasCharacterSetIntroducer ? prefixStart : quoteIndex;
-    }
-    
     private boolean containsOnlyTrivia(final int startIndex, final int endIndex) {
         int i = startIndex;
         while (i < endIndex) {
@@ -197,26 +184,17 @@ final class MySQLComQueryBinaryParameterExtractor {
         return true;
     }
     
-    private int readCharacterLength(final int index) {
-        if (sql[index] >= 0) {
-            return 1;
+    private int findLiteralTokenStart(final int quoteIndex) {
+        int prefixEnd = quoteIndex;
+        while (prefixEnd > 0 && isWhitespace(sql[prefixEnd - 1])) {
+            prefixEnd--;
         }
-        decoder.reset();
-        input.limit(sql.length);
-        input.position(index);
-        output.clear();
-        for (int limit = index + 1; limit <= sql.length; limit++) {
-            input.limit(limit);
-            CoderResult decodeResult = decoder.decode(input, output, false);
-            if (decodeResult.isError()) {
-                return -1;
-            }
-            if (output.position() > 0) {
-                return input.position() - index;
-            }
+        int prefixStart = prefixEnd;
+        while (prefixStart > 0 && isIdentifierCharacter(prefixStart - 1)) {
+            prefixStart--;
         }
-        CoderResult decodeResult = decoder.decode(input, output, true);
-        return decodeResult.isError() || 0 == output.position() ? -1 : input.position() - index;
+        boolean hasCharacterSetIntroducer = prefixStart < prefixEnd && ('_' == sql[prefixStart] || 1 == prefixEnd - prefixStart && 'n' == toLowerCase(sql[prefixStart]));
+        return hasCharacterSetIntroducer ? prefixStart : quoteIndex;
     }
     
     private int findBinaryIntroducerStart(final int quoteIndex) {
@@ -316,6 +294,28 @@ final class MySQLComQueryBinaryParameterExtractor {
             }
         }
         return result.toByteArray();
+    }
+    
+    private int readCharacterLength(final int index) {
+        if (sql[index] >= 0) {
+            return 1;
+        }
+        decoder.reset();
+        input.limit(sql.length);
+        input.position(index);
+        output.clear();
+        for (int limit = index + 1; limit <= sql.length; limit++) {
+            input.limit(limit);
+            CoderResult decodeResult = decoder.decode(input, output, false);
+            if (decodeResult.isError()) {
+                return -1;
+            }
+            if (output.position() > 0) {
+                return input.position() - index;
+            }
+        }
+        CoderResult decodeResult = decoder.decode(input, output, true);
+        return decodeResult.isError() || 0 == output.position() ? -1 : input.position() - index;
     }
     
     private static void writeEscapedByte(final ByteArrayOutputStream output, final byte value) {

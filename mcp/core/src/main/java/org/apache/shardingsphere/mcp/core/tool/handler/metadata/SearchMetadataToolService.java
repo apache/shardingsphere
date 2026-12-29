@@ -84,6 +84,30 @@ public final class SearchMetadataToolService {
                 request.getOffset() + returnedItems.size() < filteredItems.size(), LARGE_RESULT_THRESHOLD);
     }
     
+    private int compareSearchHits(final MetadataSearchHit left, final MetadataSearchHit right) {
+        int result = left.getDatabase().compareTo(right.getDatabase());
+        if (0 != result) {
+            return result;
+        }
+        result = left.getSchema().compareTo(right.getSchema());
+        if (0 != result) {
+            return result;
+        }
+        result = Integer.compare(getObjectTypeOrder(left.getObjectType()), getObjectTypeOrder(right.getObjectType()));
+        if (0 != result) {
+            return result;
+        }
+        result = left.getTable().compareTo(right.getTable());
+        if (0 != result) {
+            return result;
+        }
+        result = left.getView().compareTo(right.getView());
+        if (0 != result) {
+            return result;
+        }
+        return left.getName().compareTo(right.getName());
+    }
+    
     private List<MetadataSearchHit> pageSearchResult(final List<MetadataSearchHit> items, final MetadataSearchRequest request) {
         int fromIndex = Math.min(request.getOffset(), items.size());
         int toIndex = (int) Math.min((long) fromIndex + request.getLimit(), items.size());
@@ -113,30 +137,6 @@ public final class SearchMetadataToolService {
     
     private int compareObjectTypeNames(final String left, final String right) {
         return Integer.compare(getObjectTypeOrder(left), getObjectTypeOrder(right));
-    }
-    
-    private int compareSearchHits(final MetadataSearchHit left, final MetadataSearchHit right) {
-        int result = left.getDatabase().compareTo(right.getDatabase());
-        if (0 != result) {
-            return result;
-        }
-        result = left.getSchema().compareTo(right.getSchema());
-        if (0 != result) {
-            return result;
-        }
-        result = Integer.compare(getObjectTypeOrder(left.getObjectType()), getObjectTypeOrder(right.getObjectType()));
-        if (0 != result) {
-            return result;
-        }
-        result = left.getTable().compareTo(right.getTable());
-        if (0 != result) {
-            return result;
-        }
-        result = left.getView().compareTo(right.getView());
-        if (0 != result) {
-            return result;
-        }
-        return left.getName().compareTo(right.getName());
     }
     
     private int getObjectTypeOrder(final String objectType) {

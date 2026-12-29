@@ -85,32 +85,9 @@ public final class MCPJdbcStatementExecutor {
         }
     }
     
-    private RuntimeException createExecutionException(final SQLExecutionRequest executionRequest, final ClassificationResult classificationResult,
-                                                      final MCPDatabaseCapability databaseCapability, final SQLException cause) {
-        MCPJDBCErrorCategory category = MCPJDBCExceptionClassifier.classify(databaseCapability.getDatabaseType(), cause);
-        switch (category) {
-            case TIMEOUT:
-                return new MCPTimeoutException(cause.getMessage(), cause);
-            case FEATURE_NOT_SUPPORTED:
-                return new MCPUnsupportedException(cause.getMessage(), cause);
-            case SYNTAX:
-                return classificationResult.isRuleDistSQL() ? new RuleDistSQLExecutionException(executionRequest.getDatabase(), classificationResult, cause) : new MCPDatabaseSQLSyntaxException(cause);
-            default:
-                return new MCPDatabaseQueryFailedException(category, cause);
-        }
-    }
-    
     private Optional<Connection> findTransactionConnection(final SQLExecutionRequest executionRequest) {
         try {
             return transactionResourceManager.findTransactionConnection(executionRequest.getSessionId(), executionRequest.getDatabase());
-        } catch (final IllegalStateException ex) {
-            throw new MCPTransactionStateException(ex.getMessage(), ex);
-        }
-    }
-    
-    private Connection openOwnedConnection(final String databaseName) throws SQLException {
-        try {
-            return openConnection(databaseName);
         } catch (final IllegalStateException ex) {
             throw new MCPTransactionStateException(ex.getMessage(), ex);
         }
@@ -131,6 +108,35 @@ public final class MCPJdbcStatementExecutor {
                     : executeWithStatement(connection, executionRequest, classificationResult);
         } finally {
             closeOwnedConnection(connection);
+        }
+    }
+    
+    private Connection openOwnedConnection(final String databaseName) throws SQLException {
+        try {
+            return openConnection(databaseName);
+        } catch (final IllegalStateException ex) {
+            throw new MCPTransactionStateException(ex.getMessage(), ex);
+        }
+    }
+    
+    private Connection openConnection(final String databaseName) throws SQLException {
+        RuntimeDatabaseConfiguration runtimeDatabaseConfig = Optional.ofNullable(runtimeDatabases.get(databaseName))
+                .orElseThrow(() -> new MCPUnavailableException(String.format("Database `%s` is not configured.", databaseName)));
+        return runtimeDatabaseConfig.openConnection(databaseName);
+    }
+    
+    private RuntimeException createExecutionException(final SQLExecutionRequest executionRequest, final ClassificationResult classificationResult,
+                                                      final MCPDatabaseCapability databaseCapability, final SQLException cause) {
+        MCPJDBCErrorCategory category = MCPJDBCExceptionClassifier.classify(databaseCapability.getDatabaseType(), cause);
+        switch (category) {
+            case TIMEOUT:
+                return new MCPTimeoutException(cause.getMessage(), cause);
+            case FEATURE_NOT_SUPPORTED:
+                return new MCPUnsupportedException(cause.getMessage(), cause);
+            case SYNTAX:
+                return classificationResult.isRuleDistSQL() ? new RuleDistSQLExecutionException(executionRequest.getDatabase(), classificationResult, cause) : new MCPDatabaseSQLSyntaxException(cause);
+            default:
+                return new MCPDatabaseQueryFailedException(category, cause);
         }
     }
     
@@ -281,12 +287,6 @@ public final class MCPJdbcStatementExecutor {
             result.add(resultSet.getObject(index));
         }
         return result;
-    }
-    
-    private Connection openConnection(final String databaseName) throws SQLException {
-        RuntimeDatabaseConfiguration runtimeDatabaseConfig = Optional.ofNullable(runtimeDatabases.get(databaseName))
-                .orElseThrow(() -> new MCPUnavailableException(String.format("Database `%s` is not configured.", databaseName)));
-        return runtimeDatabaseConfig.openConnection(databaseName);
     }
     
     private void applySchema(final Connection connection, final String schemaName, final SchemaExecutionSemantics schemaExecutionSemantics) throws SQLException {

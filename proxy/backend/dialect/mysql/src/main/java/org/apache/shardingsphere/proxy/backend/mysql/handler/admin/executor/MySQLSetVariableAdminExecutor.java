@@ -134,6 +134,11 @@ public final class MySQLSetVariableAdminExecutor implements DatabaseAdminUpdateE
         return variableAssigns.subList(1, 4).stream().allMatch(each -> first.getStartIndex() == each.getStartIndex() && first.getStopIndex() == each.getStopIndex());
     }
     
+    private boolean isCharsetVariable(final String variableName) {
+        return CHARACTER_SET_CLIENT.equalsIgnoreCase(variableName) || CHARACTER_SET_RESULTS.equalsIgnoreCase(variableName)
+                || CHARACTER_SET_CONNECTION.equalsIgnoreCase(variableName) || COLLATION_CONNECTION.equalsIgnoreCase(variableName);
+    }
+    
     private MySQLSessionCharsetContext updateCharsetContext(final MySQLSessionCharsetContext context, final VariableAssignSegment variableAssign, final boolean setNamesWithCollationAssignment) {
         String variableName = variableAssign.getVariable().getVariable().toLowerCase(Locale.ROOT);
         switch (variableName) {
@@ -206,11 +211,6 @@ public final class MySQLSetVariableAdminExecutor implements DatabaseAdminUpdateE
     
     private String formatVariableValue(final String value) {
         return QuoteCharacter.SINGLE_QUOTE.isWrapped(value) || QuoteCharacter.QUOTE.isWrapped(value) ? value.substring(1, value.length() - 1) : value.trim();
-    }
-    
-    private boolean isCharsetVariable(final String variableName) {
-        return CHARACTER_SET_CLIENT.equalsIgnoreCase(variableName) || CHARACTER_SET_RESULTS.equalsIgnoreCase(variableName)
-                || CHARACTER_SET_CONNECTION.equalsIgnoreCase(variableName) || COLLATION_CONNECTION.equalsIgnoreCase(variableName);
     }
     
     private void executeSetGlobalVariablesIfPresent(final ConnectionSession connectionSession, final ShardingSphereMetaData metaData) throws SQLException {

@@ -92,20 +92,6 @@ public final class FirebirdParseBatchBlr {
         return result;
     }
     
-    private static void validateTermination(final ByteBuf buffer, final int startReaderIndex, final int blrLength) {
-        if (remainingWithinBlr(buffer, startReaderIndex, blrLength) < 1 || BlrConstants.blr_end != buffer.readUnsignedByte()) {
-            throw new IllegalArgumentException("Expected blr_end");
-        }
-        if (remainingWithinBlr(buffer, startReaderIndex, blrLength) < 1 || BlrConstants.blr_eoc != buffer.readUnsignedByte()) {
-            throw new IllegalArgumentException("Expected blr_eoc");
-        }
-        ShardingSpherePreconditions.checkState(0 == remainingWithinBlr(buffer, startReaderIndex, blrLength), () -> new IllegalArgumentException("Unexpected trailing bytes in BLR"));
-    }
-    
-    private static int remainingWithinBlr(final ByteBuf buffer, final int startReaderIndex, final int blrLength) {
-        return blrLength - (buffer.readerIndex() - startReaderIndex);
-    }
-    
     private static FirebirdParseBatchBlr parseFormat(final ByteBuf buffer) {
         int count = buffer.readUnsignedByte();
         count += buffer.readUnsignedByte() << 8;
@@ -123,6 +109,20 @@ public final class FirebirdParseBatchBlr {
             fields.add(descriptor);
         }
         return new FirebirdParseBatchBlr(fields, offset, netLength);
+    }
+    
+    private static void validateTermination(final ByteBuf buffer, final int startReaderIndex, final int blrLength) {
+        if (remainingWithinBlr(buffer, startReaderIndex, blrLength) < 1 || BlrConstants.blr_end != buffer.readUnsignedByte()) {
+            throw new IllegalArgumentException("Expected blr_end");
+        }
+        if (remainingWithinBlr(buffer, startReaderIndex, blrLength) < 1 || BlrConstants.blr_eoc != buffer.readUnsignedByte()) {
+            throw new IllegalArgumentException("Expected blr_eoc");
+        }
+        ShardingSpherePreconditions.checkState(0 == remainingWithinBlr(buffer, startReaderIndex, blrLength), () -> new IllegalArgumentException("Unexpected trailing bytes in BLR"));
+    }
+    
+    private static int remainingWithinBlr(final ByteBuf buffer, final int startReaderIndex, final int blrLength) {
+        return blrLength - (buffer.readerIndex() - startReaderIndex);
     }
     
     private static int alignmentOf(final int blrType) {

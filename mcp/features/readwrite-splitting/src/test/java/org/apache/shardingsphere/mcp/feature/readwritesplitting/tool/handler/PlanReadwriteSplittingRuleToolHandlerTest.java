@@ -76,6 +76,18 @@ class PlanReadwriteSplittingRuleToolHandlerTest {
         assertThat(actual.getLoadBalancerProperties(), is(Map.of("read_ds_0", "2")));
     }
     
+    private ReadwriteSplittingRuleWorkflowRequest handle(final Map<String, Object> arguments) {
+        try (
+                MockedConstruction<ReadwriteSplittingRuleWorkflowPlanningService> mocked = mockConstruction(
+                        ReadwriteSplittingRuleWorkflowPlanningService.class, (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot()))) {
+            WorkflowContextFixture fixture = createWorkflowContextFixture();
+            new PlanReadwriteSplittingRuleToolHandler().handle(fixture.requestContext, arguments);
+            ArgumentCaptor<ReadwriteSplittingRuleWorkflowRequest> requestCaptor = ArgumentCaptor.forClass(ReadwriteSplittingRuleWorkflowRequest.class);
+            verify(mocked.constructed().getFirst()).plan(eq(fixture.workflowSessionContext), eq(fixture.queryFacade), requestCaptor.capture());
+            return requestCaptor.getValue();
+        }
+    }
+    
     @Test
     void assertHandleWithArtifacts() {
         try (
@@ -89,18 +101,6 @@ class PlanReadwriteSplittingRuleToolHandlerTest {
             assertThat(findResourceKind(actualResourcesToRead, "shardingsphere://features/readwrite-splitting/databases/logic_db/rules"), is("rule"));
             assertThat(findResourceKind(actualResourcesToRead, "shardingsphere://features/readwrite-splitting/load-balance-algorithm-plugins"), is("algorithm"));
             assertThat(((Map<?, ?>) actualPayload.get("proxy_topology_hint")).get("expected_runtime_view"), is("proxy_rule_distsql"));
-        }
-    }
-    
-    private ReadwriteSplittingRuleWorkflowRequest handle(final Map<String, Object> arguments) {
-        try (
-                MockedConstruction<ReadwriteSplittingRuleWorkflowPlanningService> mocked = mockConstruction(
-                        ReadwriteSplittingRuleWorkflowPlanningService.class, (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot()))) {
-            WorkflowContextFixture fixture = createWorkflowContextFixture();
-            new PlanReadwriteSplittingRuleToolHandler().handle(fixture.requestContext, arguments);
-            ArgumentCaptor<ReadwriteSplittingRuleWorkflowRequest> requestCaptor = ArgumentCaptor.forClass(ReadwriteSplittingRuleWorkflowRequest.class);
-            verify(mocked.constructed().getFirst()).plan(eq(fixture.workflowSessionContext), eq(fixture.queryFacade), requestCaptor.capture());
-            return requestCaptor.getValue();
         }
     }
     

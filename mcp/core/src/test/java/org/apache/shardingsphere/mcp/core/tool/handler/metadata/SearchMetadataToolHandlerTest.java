@@ -383,13 +383,13 @@ class SearchMetadataToolHandlerTest {
         return List.of(createDatabaseMetadata("bar_db", "orders"), createDatabaseMetadata("baz_db", "orders"), createDatabaseMetadata("foo_db", "orders_archive"));
     }
     
-    private List<DatabaseMetadataFixture> createLargeDatabaseMetadata() {
-        List<TableMetadataFixture> tables = IntStream.range(0, 101).mapToObj(index -> ResourceTestDataFactory.createTable("table_" + index, List.of(), List.of())).toList();
-        return List.of(ResourceTestDataFactory.createDatabase("large_db", "MySQL", "", List.of(ResourceTestDataFactory.createSchema("public", tables, List.of(), List.of()))));
-    }
-    
     private DatabaseMetadataFixture createDatabaseMetadata(final String databaseName, final String tableName) {
         return ResourceTestDataFactory.createDatabase(databaseName, "MySQL", "",
                 List.of(ResourceTestDataFactory.createSchema("public", List.of(ResourceTestDataFactory.createTable(tableName, List.of(), List.of())), List.of(), List.of())));
+    }
+    
+    private List<DatabaseMetadataFixture> createLargeDatabaseMetadata() {
+        List<TableMetadataFixture> tables = IntStream.range(0, 101).mapToObj(index -> ResourceTestDataFactory.createTable("table_" + index, List.of(), List.of())).toList();
+        return List.of(ResourceTestDataFactory.createDatabase("large_db", "MySQL", "", List.of(ResourceTestDataFactory.createSchema("public", tables, List.of(), List.of()))));
     }
 }

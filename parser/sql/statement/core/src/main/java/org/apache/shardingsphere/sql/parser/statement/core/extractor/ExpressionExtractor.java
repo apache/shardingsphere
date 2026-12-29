@@ -106,6 +106,12 @@ public final class ExpressionExtractor {
         }
     }
     
+    private static AndPredicate createAndPredicate(final ExpressionSegment expression) {
+        AndPredicate result = new AndPredicate();
+        result.getPredicates().add(expression);
+        return result;
+    }
+    
     private static void extractCombinedAndPredicates(final Collection<AndPredicate> andPredicates, final AndPredicate current, final Collection<AndPredicate> predicates) {
         for (AndPredicate each : predicates) {
             AndPredicate predicate = new AndPredicate();
@@ -113,12 +119,6 @@ public final class ExpressionExtractor {
             predicate.getPredicates().addAll(each.getPredicates());
             andPredicates.add(predicate);
         }
-    }
-    
-    private static AndPredicate createAndPredicate(final ExpressionSegment expression) {
-        AndPredicate result = new AndPredicate();
-        result.getPredicates().add(expression);
-        return result;
     }
     
     /**
@@ -519,16 +519,16 @@ public final class ExpressionExtractor {
         }
     }
     
+    private static boolean containsSubquery(final BinaryOperationExpression binaryExpression) {
+        return isSubqueryExpression(binaryExpression.getLeft()) || isSubqueryExpression(binaryExpression.getRight());
+    }
+    
     private static boolean containsSubqueryInBetween(final BetweenExpression betweenExpression) {
         return isSubqueryExpression(betweenExpression.getLeft()) || isSubqueryExpression(betweenExpression.getBetweenExpr()) || isSubqueryExpression(betweenExpression.getAndExpr());
     }
     
     private static boolean containsSubqueryInIn(final InExpression inExpression) {
         return isSubqueryExpression(inExpression.getLeft()) || isSubqueryExpression(inExpression.getRight());
-    }
-    
-    private static boolean containsSubquery(final BinaryOperationExpression binaryExpression) {
-        return isSubqueryExpression(binaryExpression.getLeft()) || isSubqueryExpression(binaryExpression.getRight());
     }
     
     private static boolean isSubqueryExpression(final ExpressionSegment expressionSegment) {

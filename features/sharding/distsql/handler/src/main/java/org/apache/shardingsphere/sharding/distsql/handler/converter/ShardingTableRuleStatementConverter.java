@@ -103,6 +103,10 @@ public final class ShardingTableRuleStatementConverter {
         return result;
     }
     
+    private static String getKeyGenerateStrategyName(final String tableName, final String keyGenerateColumn) {
+        return String.format("%s_%s", tableName, keyGenerateColumn).toLowerCase();
+    }
+    
     private static Map<String, AlgorithmConfiguration> createAuditorConfiguration(final AbstractTableRuleSegment ruleSegment) {
         Map<String, AlgorithmConfiguration> result = new HashMap<>();
         Optional.ofNullable(ruleSegment.getAuditStrategySegment()).ifPresent(optional -> {
@@ -211,10 +215,6 @@ public final class ShardingTableRuleStatementConverter {
     
     private static String getKeyGeneratorName(final String tableName, final KeyGenerateStrategySegment strategySegment) {
         return strategySegment.getKeyGeneratorName().orElseGet(() -> getKeyGeneratorName(tableName, strategySegment.getKeyGenerateAlgorithmSegment().getName()));
-    }
-    
-    private static String getKeyGenerateStrategyName(final String tableName, final String keyGenerateColumn) {
-        return String.format("%s_%s", tableName, keyGenerateColumn).toLowerCase();
     }
     
     /**

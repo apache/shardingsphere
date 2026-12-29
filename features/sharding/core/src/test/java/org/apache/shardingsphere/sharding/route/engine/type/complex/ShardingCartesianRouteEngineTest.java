@@ -62,6 +62,12 @@ class ShardingCartesianRouteEngineTest {
                 Arguments.of("Empty route contexts", Collections.emptyList(), Collections.emptySet()));
     }
     
+    private static RouteContext createRouteContext(final String dataSourceName, final String logicTableName, final String actualTableName) {
+        RouteContext result = new RouteContext();
+        result.getRouteUnits().add(new RouteUnit(new RouteMapper(dataSourceName, dataSourceName), Collections.singletonList(new RouteMapper(logicTableName, actualTableName))));
+        return result;
+    }
+    
     @Test
     void assertRouteWithMissingTableMapper() {
         RouteContext routeContext = mock(RouteContext.class);
@@ -71,11 +77,5 @@ class ShardingCartesianRouteEngineTest {
         when(routeContext.findTableMapper("foo_ds", "foo_table_0")).thenReturn(Optional.empty());
         ShardingCartesianRouteEngine routeEngine = new ShardingCartesianRouteEngine(Collections.singleton(routeContext));
         assertThrows(NoShardingTableRouteFactorException.class, () -> routeEngine.route(mock(ShardingRule.class)));
-    }
-    
-    private static RouteContext createRouteContext(final String dataSourceName, final String logicTableName, final String actualTableName) {
-        RouteContext result = new RouteContext();
-        result.getRouteUnits().add(new RouteUnit(new RouteMapper(dataSourceName, dataSourceName), Collections.singletonList(new RouteMapper(logicTableName, actualTableName))));
-        return result;
     }
 }

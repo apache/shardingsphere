@@ -148,11 +148,6 @@ class PipelineSQLSegmentBuilderTest {
             assertThat(builder.getEscapedActualIdentifier(identifier), is(expected));
         }
         
-        private Stream<Arguments> getActualIdentifiers() {
-            return Stream.of(Arguments.of(QuoteCharacter.QUOTE, "foo\"bar", "\"foo\"\"bar\""), Arguments.of(QuoteCharacter.BACK_QUOTE, "foo`bar", "`foo``bar`"),
-                    Arguments.of(QuoteCharacter.BRACKETS, "foo]bar", "[foo]]bar]"));
-        }
-        
         @ParameterizedTest(name = "{0}: {1}")
         @MethodSource("getActualIdentifiers")
         void assertGetEscapedIdentifierWithDelimiters(final QuoteCharacter quoteCharacter, final String name, final String expected) {
@@ -177,6 +172,11 @@ class PipelineSQLSegmentBuilderTest {
         
         private Stream<Arguments> getParsedIdentifiers() {
             return Stream.concat(getActualIdentifiers(), Stream.of(Arguments.of(QuoteCharacter.QUOTE, "*", "\"*\"")));
+        }
+        
+        private Stream<Arguments> getActualIdentifiers() {
+            return Stream.of(Arguments.of(QuoteCharacter.QUOTE, "foo\"bar", "\"foo\"\"bar\""), Arguments.of(QuoteCharacter.BACK_QUOTE, "foo`bar", "`foo``bar`"),
+                    Arguments.of(QuoteCharacter.BRACKETS, "foo]bar", "[foo]]bar]"));
         }
     }
 }

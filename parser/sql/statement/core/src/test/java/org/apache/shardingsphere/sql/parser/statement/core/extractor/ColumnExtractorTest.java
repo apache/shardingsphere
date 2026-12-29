@@ -181,6 +181,35 @@ class ColumnExtractorTest {
                 Arguments.of("NoOptionalSegments", createSelectStatementWithoutOptionalSegments(), true, Collections.emptyList()));
     }
     
+    private static SelectStatement createSelectStatementForExtraction() {
+        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
+        projections.getProjections().add(new ColumnProjectionSegment(createColumnSegment("foo_projection_column")));
+        AggregationProjectionSegment aggregationProjectionSegment = new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT(foo_projection_agg_param)");
+        aggregationProjectionSegment.getParameters().add(createColumnSegment("foo_projection_agg_param"));
+        projections.getProjections().add(aggregationProjectionSegment);
+        projections.getProjections().add(new DatetimeProjectionSegment(0, 0, createColumnSegment("foo_datetime_left"), createColumnSegment("foo_datetime_right"), "date_add"));
+        projections.getProjections().add(new ExpressionProjectionSegment(0, 0, "foo_expression_projection", createColumnSegment("foo_expression_projection")));
+        projections.getProjections().add(createXmlSerializeFunctionSegment("foo_xml_projection_param", "bar_xml_projection_attr"));
+        projections.getProjections().add(new IntervalExpressionProjection(0, 0, createColumnSegment("foo_interval_left"),
+                createColumnSegment("foo_interval_minus"), createColumnSegment("foo_interval_right"), "interval expr"));
+        projections.getProjections().add(new SubqueryProjectionSegment(new SubquerySegment(0, 0, createSelectStatementWithProjection("foo_subquery_projection_column"), ""), "subquery"));
+        return SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(projections).from(createJoinTableForExtraction())
+                .where(new WhereSegment(0, 0, createBinaryOperation("foo_where_left", "bar_where_right"))).hierarchicalQuery(createHierarchicalQuerySegment())
+                .groupBy(createGroupBySegment()).having(new HavingSegment(0, 0, createBinaryOperation("foo_having_left", "bar_having_right")))
+                .orderBy(createOrderBySegment()).combine(createCombineSegment()).build();
+    }
+    
+    private static SelectStatement createSelectStatementSkippingSubquery() {
+        ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
+        projectionsSegment.getProjections().add(new SubqueryProjectionSegment(new SubquerySegment(0, 0, createSelectStatementWithProjection("foo_skip_projection"), ""), "sub"));
+        return SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(projectionsSegment)
+                .from(new SubqueryTableSegment(0, 0, new SubquerySegment(0, 0, createSelectStatementWithProjection("bar_skip_from"), ""))).build();
+    }
+    
+    private static SelectStatement createSelectStatementWithoutOptionalSegments() {
+        return SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(new ProjectionsSegment(0, 0)).build();
+    }
+    
     private static Stream<Arguments> provideExpressions() {
         return Stream.of(
                 Arguments.of("BinaryOperationColumns", createBinaryOperation("foo_left_col", "bar_right_col"), Arrays.asList("foo_left_col", "bar_right_col")),
@@ -231,40 +260,11 @@ class ColumnExtractorTest {
         return Collections.singleton(new WhereSegment(0, 0, new BinaryOperationExpression(0, 0, leftExpression, rightExpression, "AND", "foo_name = 'LiLei' AND bar_pwd = '123456'")));
     }
     
-    private static SelectStatement createSelectStatementForExtraction() {
-        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
-        projections.getProjections().add(new ColumnProjectionSegment(createColumnSegment("foo_projection_column")));
-        AggregationProjectionSegment aggregationProjectionSegment = new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT(foo_projection_agg_param)");
-        aggregationProjectionSegment.getParameters().add(createColumnSegment("foo_projection_agg_param"));
-        projections.getProjections().add(aggregationProjectionSegment);
-        projections.getProjections().add(new DatetimeProjectionSegment(0, 0, createColumnSegment("foo_datetime_left"), createColumnSegment("foo_datetime_right"), "date_add"));
-        projections.getProjections().add(new ExpressionProjectionSegment(0, 0, "foo_expression_projection", createColumnSegment("foo_expression_projection")));
-        projections.getProjections().add(createXmlSerializeFunctionSegment("foo_xml_projection_param", "bar_xml_projection_attr"));
-        projections.getProjections().add(new IntervalExpressionProjection(0, 0, createColumnSegment("foo_interval_left"),
-                createColumnSegment("foo_interval_minus"), createColumnSegment("foo_interval_right"), "interval expr"));
-        projections.getProjections().add(new SubqueryProjectionSegment(new SubquerySegment(0, 0, createSelectStatementWithProjection("foo_subquery_projection_column"), ""), "subquery"));
-        return SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(projections).from(createJoinTableForExtraction())
-                .where(new WhereSegment(0, 0, createBinaryOperation("foo_where_left", "bar_where_right"))).hierarchicalQuery(createHierarchicalQuerySegment())
-                .groupBy(createGroupBySegment()).having(new HavingSegment(0, 0, createBinaryOperation("foo_having_left", "bar_having_right")))
-                .orderBy(createOrderBySegment()).combine(createCombineSegment()).build();
-    }
-    
     private static HierarchicalQuerySegment createHierarchicalQuerySegment() {
         HierarchicalQuerySegment result = new HierarchicalQuerySegment(0, 0);
         result.setStartWith(createBinaryOperation("foo_start_with_left", "bar_start_with_right"));
         result.setConnectBy(createBinaryOperation("foo_connect_by_left", "bar_connect_by_right"));
         return result;
-    }
-    
-    private static SelectStatement createSelectStatementWithoutOptionalSegments() {
-        return SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(new ProjectionsSegment(0, 0)).build();
-    }
-    
-    private static SelectStatement createSelectStatementSkippingSubquery() {
-        ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
-        projectionsSegment.getProjections().add(new SubqueryProjectionSegment(new SubquerySegment(0, 0, createSelectStatementWithProjection("foo_skip_projection"), ""), "sub"));
-        return SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(projectionsSegment)
-                .from(new SubqueryTableSegment(0, 0, new SubquerySegment(0, 0, createSelectStatementWithProjection("bar_skip_from"), ""))).build();
     }
     
     private static GroupBySegment createGroupBySegment() {

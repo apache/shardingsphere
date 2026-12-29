@@ -112,6 +112,18 @@ class PostgreSQLMigrationGeneralE2EIT extends AbstractMigrationE2EIT {
         }
     }
     
+    private int getReplicationSlotsCount(final PipelineContainerComposer containerComposer) throws SQLException {
+        try (
+                Connection connection = containerComposer.getSourceDataSource().getConnection();
+                Statement statement = connection.createStatement();
+                ResultSet resultSet = statement.executeQuery("SELECT COUNT(1) FROM pg_replication_slots")) {
+            if (!resultSet.next()) {
+                return 0;
+            }
+            return resultSet.getInt(1);
+        }
+    }
+    
     private void assertRecordAbsent(final DataSource dataSource, final String tableName, final long orderId) throws SQLException {
         try (
                 Connection connection = dataSource.getConnection();
@@ -132,18 +144,6 @@ class PostgreSQLMigrationGeneralE2EIT extends AbstractMigrationE2EIT {
         String jobId = distSQLFacade.getJobIdByTableName("ds_0.test.t_order_item");
         distSQLFacade.waitJobIncrementalStageStarted(jobId);
         distSQLFacade.startCheckAndVerify(jobId, "DATA_MATCH");
-    }
-    
-    private int getReplicationSlotsCount(final PipelineContainerComposer containerComposer) throws SQLException {
-        try (
-                Connection connection = containerComposer.getSourceDataSource().getConnection();
-                Statement statement = connection.createStatement();
-                ResultSet resultSet = statement.executeQuery("SELECT COUNT(1) FROM pg_replication_slots")) {
-            if (!resultSet.next()) {
-                return 0;
-            }
-            return resultSet.getInt(1);
-        }
     }
     
     private static boolean isEnabled(final ExtensionContext context) {
