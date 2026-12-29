@@ -29,6 +29,7 @@ import org.apache.shardingsphere.data.pipeline.postgresql.ingest.incremental.wal
 import org.apache.shardingsphere.data.pipeline.postgresql.ingest.incremental.wal.event.PlaceholderEvent;
 import org.apache.shardingsphere.data.pipeline.postgresql.ingest.incremental.wal.event.UpdateRowEvent;
 import org.apache.shardingsphere.data.pipeline.postgresql.ingest.incremental.wal.event.WriteRowEvent;
+import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 
 import java.math.BigDecimal;
@@ -36,8 +37,10 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.sql.Date;
 import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Test decoding plugin.
@@ -120,11 +123,35 @@ public final class TestDecodingPlugin implements DecodingPlugin {
     
     private AbstractRowEvent readUpdateRowEvent(final ByteBuffer data) {
         UpdateRowEvent result = new UpdateRowEvent();
+        if (consumeMarker(data, "old-key: ")) {
+            result.setOldKeys(readOldKeys(data));
+        }
         List<Object> afterColumns = new LinkedList<>();
         while (data.hasRemaining()) {
             afterColumns.add(readColumn(data));
         }
         result.setAfterRow(afterColumns);
+        return result;
+    }
+    
+    private boolean consumeMarker(final ByteBuffer data, final String marker) {
+        for (int i = 0; i < marker.length(); i++) {
+            if (data.get(data.position() + i) != marker.charAt(i)) {
+                return false;
+            }
+        }
+        data.position(data.position() + marker.length());
+        return true;
+    }
+    
+    private Map<String, Object> readOldKeys(final ByteBuffer data) {
+        Map<String, Object> result = new HashMap<>();
+        while (!consumeMarker(data, "new-tuple: ")) {
+            int startPosition = data.position();
+            skipColumnName(data);
+            String name = readStringSegment(data, startPosition, data.position() - startPosition - 1);
+            result.put(QuoteCharacter.QUOTE.unwrap(name).replace("\"\"", "\""), readColumnValue(data));
+        }
         return result;
     }
     
@@ -140,9 +167,7 @@ public final class TestDecodingPlugin implements DecodingPlugin {
     
     private Object readColumn(final ByteBuffer data) {
         skipColumnName(data);
-        String columnType = readColumnType(data);
-        data.get();
-        return readColumnData(data, columnType);
+        return readColumnValue(data);
     }
     
     private void skipColumnName(final ByteBuffer data) {
@@ -152,6 +177,12 @@ public final class TestDecodingPlugin implements DecodingPlugin {
                 return;
             }
         }
+    }
+    
+    private Object readColumnValue(final ByteBuffer data) {
+        String columnType = readColumnType(data);
+        data.get();
+        return readColumnData(data, columnType);
     }
     
     private String readColumnType(final ByteBuffer data) {

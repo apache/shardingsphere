@@ -21,7 +21,9 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Update row event.
@@ -30,6 +32,8 @@ import java.util.List;
 @Setter
 @ToString(callSuper = true)
 public final class UpdateRowEvent extends AbstractRowEvent {
+    
+    private Map<String, Object> oldKeys = Collections.emptyMap();
     
     private List<Object> afterRow;
 }

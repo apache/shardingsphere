@@ -41,6 +41,8 @@ import java.sql.SQLException;
 import java.sql.Time;
 import java.sql.Timestamp;
 import java.util.Calendar;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -98,6 +100,14 @@ class TestDecodingPluginTest {
         assertThat(actual.getAfterRow().get(0), is(" 1 2 3' 😊中 "));
         assertThat(actual.getAfterRow().get(1), is("{}"));
         assertThat(actual.getAfterRow().get(2), is("{\"test\":\"中中{中中}' 中\"}"));
+    }
+    
+    @Test
+    void assertDecodeUpdateWithOldKeys() {
+        String message = "table public.test: UPDATE: old-key: tenant[integer]:7 \"Id\"[text]:'new-tuple: a' new-tuple: data[integer]:3 tenant[integer]:7 \"Id\"[text]:'b'";
+        UpdateRowEvent actual = (UpdateRowEvent) new TestDecodingPlugin(null).decode(ByteBuffer.wrap(message.getBytes(StandardCharsets.UTF_8)), logSequenceNumber);
+        assertThat(actual.getOldKeys(), is(Map.of("tenant", 7, "Id", "new-tuple: a")));
+        assertThat(actual.getAfterRow(), is(List.of(3, 7, "b")));
     }
     
     @Test

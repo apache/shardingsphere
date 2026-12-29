@@ -37,9 +37,11 @@ import org.apache.shardingsphere.database.connector.core.metadata.identifier.Ide
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierNormalizeEngine;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.LookupMode;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.generic.UnsupportedSQLOperationException;
 import org.apache.shardingsphere.infra.metadata.identifier.ShardingSphereIdentifier;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -92,6 +94,7 @@ public final class WALEventConverter {
      * @return record
      * @throws UnsupportedSQLOperationException unsupported SQL operation exception
      */
+    @HighFrequencyInvocation
     public Record convert(final AbstractWALEvent event) {
         if (!(event instanceof AbstractRowEvent)) {
             return createPlaceholderRecord(event);
@@ -151,13 +154,13 @@ public final class WALEventConverter {
     
     private DataRecord handleWriteRowEvent(final WriteRowEvent writeRowEvent, final PipelineTableMetaData tableMetaData, final ShardingSphereIdentifier logicTableName) {
         DataRecord result = createDataRecord(PipelineSQLOperationType.INSERT, writeRowEvent, logicTableName, writeRowEvent.getAfterRow().size());
-        putColumnsIntoDataRecord(result, tableMetaData, writeRowEvent.getAfterRow());
+        putColumnsIntoDataRecord(result, tableMetaData, writeRowEvent.getAfterRow(), Collections.emptyMap());
         return result;
     }
     
     private DataRecord handleUpdateRowEvent(final UpdateRowEvent updateRowEvent, final PipelineTableMetaData tableMetaData, final ShardingSphereIdentifier logicTableName) {
         DataRecord result = createDataRecord(PipelineSQLOperationType.UPDATE, updateRowEvent, logicTableName, updateRowEvent.getAfterRow().size());
-        putColumnsIntoDataRecord(result, tableMetaData, updateRowEvent.getAfterRow());
+        putColumnsIntoDataRecord(result, tableMetaData, updateRowEvent.getAfterRow(), updateRowEvent.getOldKeys());
         return result;
     }
     
@@ -179,12 +182,13 @@ public final class WALEventConverter {
         return result;
     }
     
-    private void putColumnsIntoDataRecord(final DataRecord dataRecord, final PipelineTableMetaData tableMetaData, final List<Object> values) {
-        for (int i = 0, count = values.size(); i < count; i++) {
-            PipelineColumnMetaData columnMetaData = tableMetaData.getColumnMetaData(i + 1);
+    private void putColumnsIntoDataRecord(final DataRecord dataRecord, final PipelineTableMetaData tableMetaData, final List<Object> values, final Map<String, Object> oldKeys) {
+        int columnIndex = 1;
+        for (Object each : values) {
+            PipelineColumnMetaData columnMetaData = tableMetaData.getColumnMetaData(columnIndex++);
             boolean isUniqueKey = columnMetaData.isUniqueKey();
-            Object uniqueKeyOldValue = isUniqueKey && PipelineSQLOperationType.UPDATE == dataRecord.getType() ? values.get(i) : null;
-            Column column = new NormalColumn(columnMetaData.getName(), uniqueKeyOldValue, values.get(i), true, isUniqueKey);
+            Object uniqueKeyOldValue = isUniqueKey && PipelineSQLOperationType.UPDATE == dataRecord.getType() ? oldKeys.getOrDefault(columnMetaData.getName(), each) : null;
+            Column column = new NormalColumn(columnMetaData.getName(), uniqueKeyOldValue, each, true, isUniqueKey);
             dataRecord.addColumn(column);
         }
     }
