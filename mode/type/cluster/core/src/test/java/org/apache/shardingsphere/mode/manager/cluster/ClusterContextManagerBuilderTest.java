@@ -60,7 +60,7 @@ class ClusterContextManagerBuilderTest {
     }
     
     @Test
-    void assertBuildForJDBC() throws SQLException {
+    void assertBuildForJdbc() throws SQLException {
         assertBuild(new JDBCInstanceMetaData("foo", "foo_db"));
     }
     
@@ -71,8 +71,8 @@ class ClusterContextManagerBuilderTest {
     
     private void assertBuild(final InstanceMetaData instanceMetaData) throws SQLException {
         ModeConfiguration modeConfig = new ModeConfiguration("CLUSTER", new ClusterPersistRepositoryConfiguration("FIXTURE", "", "", new Properties()));
-        ContextManager actual = builder.build(new ContextManagerBuilderParameter(modeConfig,
-                Collections.emptyMap(), Collections.emptyMap(), Collections.emptyList(), new Properties(), instanceMetaData), mock(EventBusContext.class));
+        ContextManager actual = builder.build(new ContextManagerBuilderParameter(modeConfig, Collections.emptyMap(), Collections.emptyMap(), Collections.emptyList(), new Properties(),
+                instanceMetaData), mock(EventBusContext.class));
         assertThat(actual.getComputeNodeInstanceContext().getInstance().getMetaData(), is(instanceMetaData));
     }
 }

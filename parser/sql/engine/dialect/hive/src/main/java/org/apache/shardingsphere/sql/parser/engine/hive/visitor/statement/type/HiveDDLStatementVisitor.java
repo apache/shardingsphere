@@ -20,6 +20,7 @@ package org.apache.shardingsphere.sql.parser.engine.hive.visitor.statement.type;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.misc.Interval;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.sql.parser.api.ASTNode;
 import org.apache.shardingsphere.sql.parser.api.visitor.statement.type.DDLStatementVisitor;
 import org.apache.shardingsphere.sql.parser.autogen.HiveStatementParser.AddColumnsContext;
@@ -146,9 +147,7 @@ public final class HiveDDLStatementVisitor extends HiveStatementVisitor implemen
         }
         if (null != ctx.COMPACT()) {
             String compactionType = ctx.string().getText().replace("'", "");
-            if (!isValidCompactionType(compactionType)) {
-                throw new IllegalArgumentException("Invalid compaction type. Must be 'MAJOR', 'MINOR' or 'REBALANCE'");
-            }
+            ShardingSpherePreconditions.checkState(isValidCompactionType(compactionType), () -> new IllegalArgumentException("Invalid compaction type. Must be 'MAJOR', 'MINOR' or 'REBALANCE'"));
             if ((null != ctx.clusteredIntoClause() || null != ctx.orderByClause()) && !"REBALANCE".equalsIgnoreCase(compactionType)) {
                 throw new IllegalArgumentException("[CLUSTERED INTO n BUCKETS] and [ORDER BY col_list] clauses can only be used with REBALANCE compaction");
             }
@@ -253,8 +252,8 @@ public final class HiveDDLStatementVisitor extends HiveStatementVisitor implemen
         ColumnSegment oldColumn = new ColumnSegment(ctx.columnName(0).getStart().getStartIndex(), ctx.columnName(0).getStop().getStopIndex(), new IdentifierValue(ctx.columnName(0).getText()));
         ColumnSegment newColumn = new ColumnSegment(ctx.columnName(1).getStart().getStartIndex(), ctx.columnName(1).getStop().getStopIndex(), new IdentifierValue(ctx.columnName(1).getText()));
         DataTypeSegment dataType = (DataTypeSegment) visit(ctx.dataTypeClause());
-        ColumnDefinitionSegment columnDefinition = new ColumnDefinitionSegment(ctx.columnName(1).getStart().getStartIndex(),
-                ctx.dataTypeClause().getStop().getStopIndex(), newColumn, dataType, false, false, getText(ctx));
+        ColumnDefinitionSegment columnDefinition = new ColumnDefinitionSegment(ctx.columnName(1).getStart().getStartIndex(), ctx.dataTypeClause().getStop().getStopIndex(), newColumn, dataType, false,
+                false, getText(ctx));
         ChangeColumnDefinitionSegment result = new ChangeColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), columnDefinition);
         result.setPreviousColumn(oldColumn);
         if (null != ctx.FIRST()) {
@@ -404,8 +403,7 @@ public final class HiveDDLStatementVisitor extends HiveStatementVisitor implemen
         return CreateIndexStatement.builder()
                 .databaseType(getDatabaseType())
                 .index(new IndexSegment(ctx.indexName().getStart().getStartIndex(), ctx.indexName().getStop().getStopIndex(),
-                        new IndexNameSegment(ctx.indexName().getStart().getStartIndex(), ctx.indexName().getStop().getStopIndex(),
-                                new IdentifierValue(ctx.indexName().getText()))))
+                        new IndexNameSegment(ctx.indexName().getStart().getStartIndex(), ctx.indexName().getStop().getStopIndex(), new IdentifierValue(ctx.indexName().getText()))))
                 .table((SimpleTableSegment) visit(ctx.tableNameWithDb()))
                 .columns(columns)
                 .build();
@@ -425,8 +423,8 @@ public final class HiveDDLStatementVisitor extends HiveStatementVisitor implemen
     @Override
     public ASTNode visitAlterIndex(final AlterIndexContext ctx) {
         IndexNameSegment indexName = new IndexNameSegment(ctx.indexName().getStart().getStartIndex(), ctx.indexName().getStop().getStopIndex(), new IdentifierValue(ctx.indexName().getText()));
-        return new AlterIndexStatement(getDatabaseType(),
-                new IndexSegment(ctx.indexName().getStart().getStartIndex(), ctx.indexName().getStop().getStopIndex(), indexName), null, (SimpleTableSegment) visit(ctx.tableNameWithDb()));
+        return new AlterIndexStatement(getDatabaseType(), new IndexSegment(ctx.indexName().getStart().getStartIndex(), ctx.indexName().getStop().getStopIndex(), indexName), null,
+                (SimpleTableSegment) visit(ctx.tableNameWithDb()));
     }
     
     @Override

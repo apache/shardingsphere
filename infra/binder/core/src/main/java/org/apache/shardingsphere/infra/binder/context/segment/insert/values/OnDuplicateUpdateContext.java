@@ -69,8 +69,7 @@ public final class OnDuplicateUpdateContext {
         return result;
     }
     
-    private List<ParameterMarkerExpressionSegment> getParameterMarkerExpressions(final Collection<ExpressionSegment> expressionSegments,
-                                                                                 final Collection<ColumnAssignmentSegment> assignments,
+    private List<ParameterMarkerExpressionSegment> getParameterMarkerExpressions(final Collection<ExpressionSegment> expressionSegments, final Collection<ColumnAssignmentSegment> assignments,
                                                                                  final Collection<ParameterMarkerSegment> parameterMarkers) {
         List<ParameterMarkerExpressionSegment> result = ExpressionExtractor.getParameterMarkerExpressions(expressionSegments);
         for (ParameterMarkerSegment each : parameterMarkers) {
@@ -118,14 +117,14 @@ public final class OnDuplicateUpdateContext {
      * @return value
      */
     public Object getValue(final int index) {
-        ExpressionSegment valueExpression = valueExpressions.get(index);
-        if (valueExpression instanceof ParameterMarkerExpressionSegment) {
-            return parameters.get(getParameterIndex((ParameterMarkerExpressionSegment) valueExpression));
+        ExpressionSegment result = valueExpressions.get(index);
+        if (result instanceof ParameterMarkerExpressionSegment) {
+            return parameters.get(getParameterIndex((ParameterMarkerExpressionSegment) result));
         }
-        if (valueExpression instanceof FunctionSegment) {
-            return valueExpression;
+        if (result instanceof FunctionSegment) {
+            return result;
         }
-        return ((LiteralExpressionSegment) valueExpression).getLiterals();
+        return ((LiteralExpressionSegment) result).getLiterals();
     }
     
     private int getParameterIndex(final ParameterMarkerExpressionSegment paramMarkerExpression) {

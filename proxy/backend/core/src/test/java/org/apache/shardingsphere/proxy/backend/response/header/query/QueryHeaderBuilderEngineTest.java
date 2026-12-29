@@ -90,7 +90,7 @@ class QueryHeaderBuilderEngineTest {
     }
     
     @Test
-    void assertBuildWithJDBCResultSet() throws SQLException {
+    void assertBuildWithJdbcResultSet() throws SQLException {
         SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class);
         ShardingSphereResultSetMetaData resultSetMetaData = mock(ShardingSphereResultSetMetaData.class);
         when(resultSetMetaData.getColumnName(1)).thenReturn("col_name");

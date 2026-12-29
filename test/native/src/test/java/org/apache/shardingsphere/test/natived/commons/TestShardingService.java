@@ -136,7 +136,7 @@ public final class TestShardingService {
     }
     
     private void assertQueryInTOrder() throws SQLException {
-        List<Order> orders = orderRepository.selectAll();
+        Collection<Order> orders = orderRepository.selectAll();
         assertFalse(orders.isEmpty());
         assertThat(orders.stream().map(Order::getOrderType).collect(Collectors.toList()), containsInAnyOrder(0, 1, 0, 1, 0, 1, 0, 1, 0, 1));
         assertThat(orders.stream().map(Order::getUserId).collect(Collectors.toList()), containsInAnyOrder(1, 2, 3, 4, 5, 6, 7, 8, 9, 10));

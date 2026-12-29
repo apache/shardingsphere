@@ -25,6 +25,7 @@ import org.apache.shardingsphere.data.pipeline.core.metadata.model.PipelineIndex
 import org.apache.shardingsphere.data.pipeline.core.metadata.model.PipelineTableMetaData;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 
+import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -50,7 +51,7 @@ public final class PipelineTableMetaDataUtils {
     }
     
     private static List<PipelineColumnMetaData> getUniqueKeyColumns(final PipelineTableMetaData tableMetaData) {
-        List<String> primaryKeys = tableMetaData.getPrimaryKeyColumns();
+        Collection<String> primaryKeys = tableMetaData.getPrimaryKeyColumns();
         if (!primaryKeys.isEmpty()) {
             return primaryKeys.stream().map(tableMetaData::getColumnMetaData).collect(Collectors.toList());
         }

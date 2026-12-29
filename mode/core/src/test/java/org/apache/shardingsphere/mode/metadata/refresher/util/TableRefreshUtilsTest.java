@@ -69,14 +69,14 @@ class TableRefreshUtilsTest {
     }
     
     @Test
-    void assertGetActualTableNamesUsesExistingTableNames() {
+    void assertGetActualTableNames() {
         ShardingSphereDatabase database = createDatabase();
         assertThat(TableRefreshUtils.getActualTableNames(database, "foo_schema", Arrays.asList(new IdentifierValue("foo_tbl"), new IdentifierValue("bar_tbl"))),
                 is(Arrays.asList("Foo_Tbl", "Bar_Tbl")));
     }
     
     @Test
-    void assertGetActualViewNamesUsesExistingViewNames() {
+    void assertGetActualViewNames() {
         ShardingSphereDatabase database = createDatabase();
         assertThat(TableRefreshUtils.getActualViewNames(database, "foo_schema", Arrays.asList(new IdentifierValue("foo_view"), new IdentifierValue("bar_view"))),
                 is(Arrays.asList("Foo_View", "Bar_View")));
@@ -93,14 +93,13 @@ class TableRefreshUtilsTest {
     }
     
     @Test
-    void assertGetActualColumnNamesUsesExistingColumnNames() {
-        assertThat(TableRefreshUtils.getActualColumnNames(createDatabase(), "foo_schema", "foo_tbl",
-                Arrays.asList(new IdentifierValue("order_id"), new IdentifierValue("user_id"))),
+    void assertGetActualColumnNames() {
+        assertThat(TableRefreshUtils.getActualColumnNames(createDatabase(), "foo_schema", "foo_tbl", Arrays.asList(new IdentifierValue("order_id"), new IdentifierValue("user_id"))),
                 is(Arrays.asList("Order_ID", "User_ID")));
     }
     
     @Test
-    void assertFindActualTableNameByIndexUsesExistingIndexName() {
+    void assertFindActualTableNameByIndex() {
         assertThat(TableRefreshUtils.findActualTableNameByIndex(createDatabase(), "foo_schema", new IdentifierValue("idx_foo")).get(), is("Foo_Tbl"));
     }
     
@@ -110,7 +109,7 @@ class TableRefreshUtilsTest {
     }
     
     @Test
-    void assertGetViewLoadCandidateNameUsesNormalizedRule() {
+    void assertGetViewLoadCandidateName() {
         assertThat(TableRefreshUtils.getViewLoadCandidateName(createDatabase(), new IdentifierValue("Foo_View")), is("foo_view"));
     }
     
@@ -246,21 +245,22 @@ class TableRefreshUtilsTest {
     
     private ShardingSphereDatabase createDatabase() {
         ShardingSphereSchema schema = new ShardingSphereSchema("Foo_Schema", fixtureDatabaseType,
-                Arrays.asList(new ShardingSphereTable("Foo_Tbl",
-                        Arrays.asList(new ShardingSphereColumn("Order_ID", 0, false, false, false, true, false, true),
-                                new ShardingSphereColumn("User_ID", 0, false, false, false, true, false, true)),
-                        Collections.singletonList(new ShardingSphereIndex("Idx_Foo", Collections.singletonList("Order_ID"), false)),
-                        Collections.emptyList()),
+                Arrays.asList(
+                        new ShardingSphereTable("Foo_Tbl",
+                                Arrays.asList(
+                                        new ShardingSphereColumn("Order_ID", 0, false, false, false, true, false, true),
+                                        new ShardingSphereColumn("User_ID", 0, false, false, false, true, false, true)),
+                                Collections.singletonList(new ShardingSphereIndex("Idx_Foo", Collections.singletonList("Order_ID"), false)), Collections.emptyList()),
                         new ShardingSphereTable("Bar_Tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList())),
                 Arrays.asList(new ShardingSphereView("Foo_View", "SELECT 1"), new ShardingSphereView("Bar_View", "SELECT 1")));
-        return new ShardingSphereDatabase("foo_db", fixtureDatabaseType, new ResourceMetaData(Collections.emptyMap()),
-                new RuleMetaData(Collections.emptyList()), Collections.singletonList(schema), new ConfigurationProperties(new Properties()));
+        return new ShardingSphereDatabase("foo_db", fixtureDatabaseType, new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), Collections.singletonList(schema),
+                new ConfigurationProperties(new Properties()));
     }
     
     private ShardingSphereDatabase createDatabaseWithDistinctPolicies() {
         ShardingSphereDatabase result = mock(ShardingSphereDatabase.class);
-        when(result.getIdentifierContext()).thenReturn(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newSensitivePolicySet(),
-                IdentifierCasePolicyFactory.newUpperCasePolicySet(), IdentifierCasePolicyFactory.newInsensitivePolicySet(), false));
+        when(result.getIdentifierContext()).thenReturn(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newSensitivePolicySet(), IdentifierCasePolicyFactory.newUpperCasePolicySet(),
+                IdentifierCasePolicyFactory.newInsensitivePolicySet(), false));
         when(result.getAllSchemas()).thenReturn(Collections.emptyList());
         return result;
     }

@@ -20,6 +20,7 @@ package org.apache.shardingsphere.test.e2e.sql.cases.value;
 import lombok.Getter;
 import org.apache.shardingsphere.infra.util.datetime.DateTimeFormatterFactory;
 
+import javax.annotation.Nullable;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.sql.Date;
@@ -47,6 +48,7 @@ public final class SQLValue {
         this.index = index;
     }
     
+    @Nullable
     private Object getValue(final String value, final String type) {
         if (type.startsWith("enum#") || type.startsWith("set#") || type.startsWith("cast#")) {
             return value;

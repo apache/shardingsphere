@@ -75,8 +75,8 @@ final class MCPToolArgumentContract {
     
     private final Map<String, Object> inputSchema;
     
-    void validate(final Map<String, Object> arguments) {
-        validateObject(arguments, inputSchema, "", arguments);
+    void validate(final Map<String, Object> args) {
+        validateObject(args, inputSchema, "", args);
     }
     
     private void validateObject(final Map<?, ?> args, final Map<?, ?> schema, final String path, final Map<String, Object> rootArgs) {

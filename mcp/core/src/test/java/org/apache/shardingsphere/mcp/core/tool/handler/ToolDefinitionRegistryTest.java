@@ -245,7 +245,7 @@ class ToolDefinitionRegistryTest {
     
     @Test
     void assertGetSupportedToolDescriptorsWithRuntimeProtectionLimits() {
-        List<MCPToolDescriptor> descriptors = ToolDefinitionRegistry.getSupportedToolDescriptors();
+        Collection<MCPToolDescriptor> descriptors = ToolDefinitionRegistry.getSupportedToolDescriptors();
         for (String each : List.of("database_gateway_execute_query", "database_gateway_execute_explain_query", "database_gateway_execute_update")) {
             MCPToolDescriptor descriptor = descriptors.stream().filter(tool -> each.equals(tool.getName())).findFirst().orElseThrow();
             Map<?, ?> actualMaxRows = findField(descriptor, "max_rows");

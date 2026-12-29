@@ -326,13 +326,13 @@ class JDBCStreamQueryResultTest {
     }
     
     @Test
-    void assertGetJDBCResultSetWhenContained() throws SQLException {
+    void assertGetJdbcResultSetWhenContained() throws SQLException {
         ResultSet resultSet = mock(ResultSet.class);
         assertThat(new JDBCStreamQueryResult(resultSet, true).getJDBCResultSet().orElseThrow(IllegalStateException::new), is(resultSet));
     }
     
     @Test
-    void assertGetJDBCResultSetWhenNotContained() throws SQLException {
+    void assertGetJdbcResultSetWhenNotContained() throws SQLException {
         assertFalse(new JDBCStreamQueryResult(mock(ResultSet.class)).getJDBCResultSet().isPresent());
     }
     
@@ -416,7 +416,7 @@ class JDBCStreamQueryResultTest {
     }
     
     @Test
-    void assertGetJDBCResultSetWithStorageType() throws SQLException {
+    void assertGetJdbcResultSetWithStorageType() throws SQLException {
         ResultSet resultSet = mock(ResultSet.class);
         when(DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType)).thenReturn(Optional.empty());
         assertThat(new JDBCStreamQueryResult(resultSet, databaseType, true).getJDBCResultSet().get(), sameInstance(resultSet));

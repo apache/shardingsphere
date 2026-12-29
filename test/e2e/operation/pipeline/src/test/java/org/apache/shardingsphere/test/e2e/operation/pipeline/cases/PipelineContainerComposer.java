@@ -70,6 +70,7 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -132,8 +133,8 @@ public final class PipelineContainerComposer implements AutoCloseable {
         }
         containerComposer.start();
         sourceDataSource = StorageContainerUtils.generateDataSource(getActualJdbcUrlTemplate(DS_0, false), username, password, 2);
-        proxyDataSource = StorageContainerUtils.generateDataSource(
-                appendExtraParameter(containerComposer.getProxyJdbcUrl(PROXY_DATABASE)), ProxyContainerConstants.USER, ProxyContainerConstants.PASSWORD, 2);
+        proxyDataSource = StorageContainerUtils.generateDataSource(appendExtraParameter(containerComposer.getProxyJdbcUrl(PROXY_DATABASE)), ProxyContainerConstants.USER,
+                ProxyContainerConstants.PASSWORD, 2);
         init();
     }
     
@@ -408,7 +409,7 @@ public final class PipelineContainerComposer implements AutoCloseable {
      * @throws SQLException SQL exception
      */
     public void proxyExecute(final String sql, final int sleepSeconds) throws SQLException {
-        List<String> sqlList = Splitter.on(";").trimResults().omitEmptyStrings().splitToList(sql);
+        Collection<String> sqlList = Splitter.on(";").trimResults().omitEmptyStrings().splitToList(sql);
         try (Connection connection = proxyDataSource.getConnection()) {
             for (String each : sqlList) {
                 try (Statement statement = connection.createStatement()) {

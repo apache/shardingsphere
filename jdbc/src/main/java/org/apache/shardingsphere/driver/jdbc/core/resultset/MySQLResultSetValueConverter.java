@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.driver.jdbc.core.resultset;
 
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.exception.kernel.data.UnsupportedDataTypeConversionException;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.util.ResultSetUtils;
 
@@ -97,9 +98,7 @@ public final class MySQLResultSetValueConverter implements DialectResultSetValue
     
     private byte convertByteValue(final String value, final Class<?> convertType) {
         byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
-        if (1 != bytes.length) {
-            throw new UnsupportedDataTypeConversionException(convertType, value);
-        }
+        ShardingSpherePreconditions.checkState(1 == bytes.length, () -> new UnsupportedDataTypeConversionException(convertType, value));
         return bytes[0];
     }
     

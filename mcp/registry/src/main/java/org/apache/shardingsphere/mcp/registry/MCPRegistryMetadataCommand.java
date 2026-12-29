@@ -28,6 +28,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -157,7 +158,7 @@ public final class MCPRegistryMetadataCommand {
         validateString(server, "description", 100);
         validateString(server, "version", 255);
         validateVersion("server version", String.valueOf(server.get("version")), allowSnapshot);
-        List<Map<String, Object>> packages = getPackages(server);
+        Collection<Map<String, Object>> packages = getPackages(server);
         ShardingSpherePreconditions.checkState(SUPPORTED_TRANSPORTS.size() == packages.size(), () -> new IllegalArgumentException(PACKAGE_SHAPE_ERROR_MESSAGE));
         Set<String> transportTypes = new LinkedHashSet<>(packages.size(), 1F);
         for (Map<String, Object> each : packages) {
@@ -187,15 +188,26 @@ public final class MCPRegistryMetadataCommand {
                     () -> new IllegalArgumentException("MCP Registry package version must match the server version."));
         }
         Map<String, Object> transport = asMap(packageMetadata.get("transport"), "MCP Registry package transport must be an object.");
-        String transportType = String.valueOf(transport.get("type"));
-        ShardingSpherePreconditions.checkContains(SUPPORTED_TRANSPORTS, transportType, () -> new IllegalArgumentException("MCP Registry package transport type must be stdio or streamable-http."));
-        if ("streamable-http".equals(transportType)) {
+        String result = String.valueOf(transport.get("type"));
+        ShardingSpherePreconditions.checkContains(SUPPORTED_TRANSPORTS, result, () -> new IllegalArgumentException("MCP Registry package transport type must be stdio or streamable-http."));
+        if ("streamable-http".equals(result)) {
             validateHttpUrl(transport.get("url"));
             validateStreamableHttpRuntime(packageMetadata);
         }
         validateEnvironmentVariable(packageMetadata, "SHARDINGSPHERE_MCP_TRANSPORT");
         validateEnvironmentVariable(packageMetadata, "SHARDINGSPHERE_MCP_CONFIG");
-        return transportType;
+        return result;
+    }
+    
+    private static void validateHttpUrl(final Object value) {
+        ShardingSpherePreconditions.checkState(value instanceof String string && !string.isBlank(), () -> new IllegalArgumentException("streamable-http transport must define a URL."));
+        try {
+            URI uri = new URI((String) value);
+            ShardingSpherePreconditions.checkState(("http".equals(uri.getScheme()) || "https".equals(uri.getScheme())) && null != uri.getHost(),
+                    () -> new IllegalArgumentException("streamable-http transport URL must be an HTTP URL."));
+        } catch (final URISyntaxException ex) {
+            throw new IllegalArgumentException("streamable-http transport URL must be an HTTP URL.", ex);
+        }
     }
     
     private static void validateStreamableHttpRuntime(final Map<String, Object> packageMetadata) {
@@ -207,6 +219,22 @@ public final class MCPRegistryMetadataCommand {
         Map<String, Object> portArgument = asMap(((List<?>) runtimeArgs).get(0), "streamable-http OCI package runtime argument must be an object.");
         ShardingSpherePreconditions.checkState("named".equals(portArgument.get("type")) && "-p".equals(portArgument.get("name")) && STREAMABLE_HTTP_PORT_ARGUMENT.equals(portArgument.get("value")),
                 () -> new IllegalArgumentException("streamable-http OCI package must expose Docker port 18088 on 127.0.0.1."));
+    }
+    
+    private static void validateEnvironmentVariable(final Map<String, Object> packageMetadata, final String name) {
+        Object envVars = packageMetadata.get("environmentVariables");
+        ShardingSpherePreconditions.checkState(envVars instanceof List<?>, () -> new IllegalArgumentException("MCP Registry package must define " + name + "."));
+        Map<?, ?> envVar = findEnvironmentVariable((List<?>) envVars, name);
+        ShardingSpherePreconditions.checkState(Boolean.FALSE.equals(envVar.get("isRequired")),
+                () -> new IllegalArgumentException(String.format("MCP Registry metadata for %s must declare isRequired as false.", name)));
+        ShardingSpherePreconditions.checkState(Boolean.FALSE.equals(envVar.get("isSecret")),
+                () -> new IllegalArgumentException(String.format("MCP Registry metadata for %s must declare isSecret as false.", name)));
+        ShardingSpherePreconditions.checkState("string".equals(envVar.get("format")), () -> new IllegalArgumentException(String.format("MCP Registry metadata for %s format must be string.", name)));
+    }
+    
+    private static Map<?, ?> findEnvironmentVariable(final List<?> envVars, final String name) {
+        return envVars.stream().filter(each -> each instanceof Map<?, ?>).map(each -> (Map<?, ?>) each).filter(each -> name.equals(each.get("name"))).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("MCP Registry package must define " + name + "."));
     }
     
     private static List<Map<String, Object>> getPackages(final Map<String, Object> server) {
@@ -228,33 +256,6 @@ public final class MCPRegistryMetadataCommand {
         if (!allowSnapshot) {
             ShardingSpherePreconditions.checkState(!value.contains("SNAPSHOT"), () -> new IllegalArgumentException(label + " must not contain SNAPSHOT for publication."));
         }
-    }
-    
-    private static void validateHttpUrl(final Object value) {
-        ShardingSpherePreconditions.checkState(value instanceof String string && !string.isBlank(), () -> new IllegalArgumentException("streamable-http transport must define a URL."));
-        try {
-            URI uri = new URI((String) value);
-            ShardingSpherePreconditions.checkState(("http".equals(uri.getScheme()) || "https".equals(uri.getScheme())) && null != uri.getHost(),
-                    () -> new IllegalArgumentException("streamable-http transport URL must be an HTTP URL."));
-        } catch (final URISyntaxException ex) {
-            throw new IllegalArgumentException("streamable-http transport URL must be an HTTP URL.", ex);
-        }
-    }
-    
-    private static void validateEnvironmentVariable(final Map<String, Object> packageMetadata, final String name) {
-        Object envVars = packageMetadata.get("environmentVariables");
-        ShardingSpherePreconditions.checkState(envVars instanceof List<?>, () -> new IllegalArgumentException("MCP Registry package must define " + name + "."));
-        Map<?, ?> envVar = findEnvironmentVariable((List<?>) envVars, name);
-        ShardingSpherePreconditions.checkState(Boolean.FALSE.equals(envVar.get("isRequired")),
-                () -> new IllegalArgumentException(String.format("MCP Registry metadata for %s must declare isRequired as false.", name)));
-        ShardingSpherePreconditions.checkState(Boolean.FALSE.equals(envVar.get("isSecret")),
-                () -> new IllegalArgumentException(String.format("MCP Registry metadata for %s must declare isSecret as false.", name)));
-        ShardingSpherePreconditions.checkState("string".equals(envVar.get("format")), () -> new IllegalArgumentException(String.format("MCP Registry metadata for %s format must be string.", name)));
-    }
-    
-    private static Map<?, ?> findEnvironmentVariable(final List<?> envVars, final String name) {
-        return envVars.stream().filter(each -> each instanceof Map<?, ?>).map(each -> (Map<?, ?>) each).filter(each -> name.equals(each.get("name"))).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("MCP Registry package must define " + name + "."));
     }
     
     private record CommandOptions(Path path, String version, String identifier, String dockerfilePath, boolean validateOnly, boolean allowSnapshot) {

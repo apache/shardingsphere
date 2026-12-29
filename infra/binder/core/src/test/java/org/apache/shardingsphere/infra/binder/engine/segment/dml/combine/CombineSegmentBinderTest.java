@@ -90,8 +90,8 @@ class CombineSegmentBinderTest {
     }
     
     private static SQLStatementBinderContext getSqlStatementBinderContext(final InvocationOnMock invocation, final String commonTableExpressionsSegmentsUniqueAlias) {
-        SQLStatementBinderContext subqueryContext = invocation.getArgument(1);
-        subqueryContext.getCommonTableExpressionsSegmentsUniqueAliases().add(commonTableExpressionsSegmentsUniqueAlias);
-        return subqueryContext;
+        SQLStatementBinderContext result = invocation.getArgument(1);
+        result.getCommonTableExpressionsSegmentsUniqueAliases().add(commonTableExpressionsSegmentsUniqueAlias);
+        return result;
     }
 }

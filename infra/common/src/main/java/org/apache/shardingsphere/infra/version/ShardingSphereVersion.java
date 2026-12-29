@@ -144,9 +144,9 @@ public final class ShardingSphereVersion {
     private static Properties loadGitProperties() {
         try (InputStream inputStream = ShardingSphereVersion.class.getResourceAsStream("/current-git-commit.properties")) {
             if (null != inputStream) {
-                Properties props = new Properties();
-                props.load(inputStream);
-                return props;
+                Properties result = new Properties();
+                result.load(inputStream);
+                return result;
             }
         } catch (final IOException ignored) {
         }

@@ -364,8 +364,8 @@ class ShardingSQLRouterIT {
     }
     
     private static ShardingSphereDatabase createDatabase(final DatabaseType databaseType, final ShardingRule shardingRule, final ConfigurationProperties props) {
-        return new ShardingSphereDatabase(DATABASE_NAME, databaseType, mock(ResourceMetaData.class, RETURNS_DEEP_STUBS),
-                new RuleMetaData(Collections.singleton(shardingRule)), buildSchemas(databaseType), props);
+        return new ShardingSphereDatabase(DATABASE_NAME, databaseType, mock(ResourceMetaData.class, RETURNS_DEEP_STUBS), new RuleMetaData(Collections.singleton(shardingRule)),
+                buildSchemas(databaseType), props);
     }
     
     private static Collection<ShardingSphereSchema> buildSchemas(final DatabaseType databaseType) {
@@ -394,7 +394,7 @@ class ShardingSQLRouterIT {
         config.getShardingAlgorithms().put("ds_hint_inline", createAlgorithm("HINT_INLINE", "ds_${value % 2}"));
         config.getShardingAlgorithms().put("t_hint_test_hint_inline", createAlgorithm("HINT_INLINE", "t_hint_test_${value % 2}"));
         config.getShardingAlgorithms().put("t_hint_test_inline", createAlgorithm("INLINE", "t_hint_test_${user_id % 2}"));
-        Map<String, DataSource> dataSources = new LinkedHashMap<>();
+        Map<String, DataSource> dataSources = new LinkedHashMap<>(3);
         dataSources.put("ds_0", new MockedDataSource());
         dataSources.put("ds_1", new MockedDataSource());
         return new ShardingRule(config, dataSources, mock(ComputeNodeInstanceContext.class), Collections.emptyList());

@@ -39,9 +39,9 @@ public final class ComparableByteArray implements Comparable<ComparableByteArray
     public int compareTo(final ComparableByteArray other) {
         int minLength = Math.min(value.length, other.value.length);
         for (int index = 0; index < minLength; index++) {
-            int diff = (value[index] & 0xFF) - (other.value[index] & 0xFF);
-            if (0 != diff) {
-                return diff;
+            int result = (value[index] & 0xFF) - (other.value[index] & 0xFF);
+            if (0 != result) {
+                return result;
             }
         }
         return value.length - other.value.length;

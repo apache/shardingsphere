@@ -44,10 +44,10 @@ public final class VersionPersistService {
      * @return version of persisted content
      */
     public int persist(final VersionNodePath versionNodePath, final String content) {
-        int nextVersion = getNextVersion(versionNodePath.getVersionsPath());
-        repository.persist(versionNodePath.getVersionPath(nextVersion), content);
-        switchActiveVersion(versionNodePath, nextVersion);
-        return nextVersion;
+        int result = getNextVersion(versionNodePath.getVersionsPath());
+        repository.persist(versionNodePath.getVersionPath(result), content);
+        switchActiveVersion(versionNodePath, result);
+        return result;
     }
     
     private void switchActiveVersion(final VersionNodePath versionNodePath, final int currentVersion) {

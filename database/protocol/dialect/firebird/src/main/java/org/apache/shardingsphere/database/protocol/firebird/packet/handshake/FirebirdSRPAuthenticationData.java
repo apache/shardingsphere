@@ -133,9 +133,9 @@ public final class FirebirdSRPAuthenticationData {
     }
     
     private static byte[] generateSalt() {
-        byte[] saltBytes = new byte[SRP_SALT_SIZE];
-        RANDOM.nextBytes(saltBytes);
-        return saltBytes;
+        byte[] result = new byte[SRP_SALT_SIZE];
+        RANDOM.nextBytes(result);
+        return result;
     }
     
     private BigInteger computePublicKey() {

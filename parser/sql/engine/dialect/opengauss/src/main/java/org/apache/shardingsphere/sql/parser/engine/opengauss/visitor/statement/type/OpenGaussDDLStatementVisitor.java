@@ -254,6 +254,7 @@ import org.apache.shardingsphere.sql.parser.statement.postgresql.ddl.rule.Postgr
 import org.apache.shardingsphere.sql.parser.statement.postgresql.ddl.textsearch.PostgreSQLAlterTextSearchStatement;
 import org.apache.shardingsphere.sql.parser.statement.postgresql.ddl.textsearch.PostgreSQLCreateTextSearchStatement;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -456,8 +457,8 @@ public final class OpenGaussDDLStatementVisitor extends OpenGaussStatementVisito
         CollectionValue<AddColumnDefinitionSegment> result = new CollectionValue<>();
         ColumnDefinitionContext columnDefinition = ctx.columnDefinition();
         if (null != columnDefinition) {
-            AddColumnDefinitionSegment addColumnDefinition = new AddColumnDefinitionSegment(
-                    ctx.columnDefinition().getStart().getStartIndex(), columnDefinition.getStop().getStopIndex(), Collections.singleton((ColumnDefinitionSegment) visit(columnDefinition)));
+            AddColumnDefinitionSegment addColumnDefinition = new AddColumnDefinitionSegment(ctx.columnDefinition().getStart().getStartIndex(), columnDefinition.getStop().getStopIndex(),
+                    Collections.singleton((ColumnDefinitionSegment) visit(columnDefinition)));
             addColumnDefinition.setIfNotExists(null != ctx.ifNotExists());
             result.getValue().add(addColumnDefinition);
         }
@@ -1025,6 +1026,7 @@ public final class OpenGaussDDLStatementVisitor extends OpenGaussStatementVisito
         return result.table(createTableSegment(nameSegmentIterator)).build();
     }
     
+    @Nullable
     private SimpleTableSegment createTableSegment(final Iterator<NameSegment> nameSegmentIterator) {
         if (!nameSegmentIterator.hasNext()) {
             return null;

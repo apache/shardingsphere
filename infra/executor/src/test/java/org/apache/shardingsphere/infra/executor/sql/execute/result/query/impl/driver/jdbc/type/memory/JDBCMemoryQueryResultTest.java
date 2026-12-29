@@ -330,13 +330,13 @@ class JDBCMemoryQueryResultTest {
     }
     
     private ResultSet getMockedResultSet(final int columnTypes) throws SQLException {
-        ResultSet resultSet = mock(ResultSet.class);
-        when(resultSet.next()).thenReturn(true, false);
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, false);
         ResultSetMetaData resultSetMetaData = mock(ResultSetMetaData.class);
         when(resultSetMetaData.getColumnCount()).thenReturn(1);
         when(resultSetMetaData.getColumnType(1)).thenReturn(columnTypes);
-        when(resultSet.getMetaData()).thenReturn(resultSetMetaData);
-        return resultSet;
+        when(result.getMetaData()).thenReturn(resultSetMetaData);
+        return result;
     }
     
     @Test

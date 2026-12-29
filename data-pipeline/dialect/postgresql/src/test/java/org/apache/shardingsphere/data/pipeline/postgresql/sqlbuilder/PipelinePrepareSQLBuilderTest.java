@@ -55,7 +55,7 @@ class PipelinePrepareSQLBuilderTest {
     }
     
     @Test
-    void assertBuildSplitByUniqueKeyRangedSQLWithActualIdentifiers() {
+    void assertBuildSplitByUniqueKeyRangedSQL() {
         assertThat(sqlBuilder.buildSplitByUniqueKeyRangedSQL("TEST", "T_ORDER", "ID", true),
                 is("SELECT MAX(\"ID\"), COUNT(1), MIN(\"ID\") FROM (SELECT \"ID\" FROM \"TEST\".\"T_ORDER\" WHERE \"ID\">? ORDER BY \"ID\" LIMIT ?) t"));
     }

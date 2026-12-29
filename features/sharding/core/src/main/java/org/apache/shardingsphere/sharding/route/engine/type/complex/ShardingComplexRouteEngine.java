@@ -21,6 +21,7 @@ import com.cedarsoftware.util.CaseInsensitiveSet;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.infra.route.context.RouteContext;
 import org.apache.shardingsphere.sharding.exception.metadata.ShardingTableRuleNotFoundException;
@@ -63,9 +64,7 @@ public final class ShardingComplexRouteEngine implements ShardingRouteEngine {
                 shardingRule.findBindingTableRule(each).ifPresent(optional -> bindingTableNames.addAll(optional.getShardingTables().keySet()));
             }
         }
-        if (routeContexts.isEmpty()) {
-            throw new ShardingTableRuleNotFoundException(logicTables);
-        }
+        ShardingSpherePreconditions.checkNotEmpty(routeContexts, () -> new ShardingTableRuleNotFoundException(logicTables));
         RouteContext result = new RouteContext();
         if (1 == routeContexts.size()) {
             RouteContext newRouteContext = routeContexts.iterator().next();

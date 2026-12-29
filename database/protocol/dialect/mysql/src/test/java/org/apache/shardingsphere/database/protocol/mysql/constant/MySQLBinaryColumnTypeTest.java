@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class MySQLBinaryColumnTypeTest {
     
     @Test
-    void assertValueOfJDBC() {
+    void assertValueOfJdbc() {
         assertThat(MySQLBinaryColumnType.valueOfJDBCType(Types.BIT), is(MySQLBinaryColumnType.BIT));
         assertThat(MySQLBinaryColumnType.valueOfJDBCType(Types.TINYINT), is(MySQLBinaryColumnType.TINY));
         assertThat(MySQLBinaryColumnType.valueOfJDBCType(Types.SMALLINT), is(MySQLBinaryColumnType.SHORT));
@@ -55,7 +55,7 @@ class MySQLBinaryColumnTypeTest {
     }
     
     @Test
-    void assertValueOfJDBCIllegalArgument() {
+    void assertValueOfJdbcIllegalArgument() {
         assertThrows(IllegalArgumentException.class, () -> MySQLBinaryColumnType.valueOfJDBCType(9999));
     }
     

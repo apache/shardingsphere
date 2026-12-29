@@ -27,6 +27,7 @@ import org.apache.shardingsphere.mcp.support.workflow.service.WorkflowArtifactBu
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -54,7 +55,7 @@ class EncryptWorkflowApplyArtifactValidatorTest {
     void assertValidateAllowsNamePrefixColumn() {
         String sql = "CREATE ENCRYPT RULE t_user (COLUMNS((NAME=name_cipher, CIPHER=name_cipher_value, "
                 + "ENCRYPT_ALGORITHM(TYPE(NAME='aes', PROPERTIES('aes-key-value'='123456', 'digest-algorithm-name'='SHA-1'))))))";
-        List<Map<String, Object>> actual = new EncryptWorkflowApplyArtifactValidator().validate(new WorkflowContextSnapshot(), List.of(createArtifact(sql, sql.replace("123456", "******"))));
+        Collection<Map<String, Object>> actual = new EncryptWorkflowApplyArtifactValidator().validate(new WorkflowContextSnapshot(), List.of(createArtifact(sql, sql.replace("123456", "******"))));
         assertTrue(actual.isEmpty());
     }
     
@@ -69,8 +70,7 @@ class EncryptWorkflowApplyArtifactValidatorTest {
         String sql = "CREATE ENCRYPT RULE `t_user` (COLUMNS((NAME=`phone`, CIPHER=`phone_cipher`, "
                 + "ENCRYPT_ALGORITHM(TYPE(NAME='aes', PROPERTIES('aes-key-value'='******', 'digest-algorithm-name'='SHA-1'))))))";
         try (MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class, CALLS_REAL_METHODS)) {
-            typedSPILoader.when(() -> TypedSPILoader.checkService(
-                    EncryptAlgorithm.class, "AES", WorkflowAlgorithmUtils.createProperties(request.getPrimaryAlgorithmProperties())))
+            typedSPILoader.when(() -> TypedSPILoader.checkService(EncryptAlgorithm.class, "AES", WorkflowAlgorithmUtils.createProperties(request.getPrimaryAlgorithmProperties())))
                     .thenThrow(new IllegalArgumentException("raw-secret"));
             List<Map<String, Object>> actual = new EncryptWorkflowApplyArtifactValidator().validate(snapshot, List.of(createArtifact(sql, sql)));
             assertThat(actual.size(), is(1));
@@ -82,7 +82,7 @@ class EncryptWorkflowApplyArtifactValidatorTest {
     @Test
     void assertValidateIgnoresNonEncryptRuleArtifacts() {
         String sql = "CREATE MASK RULE orders (COLUMNS((NAME=name, " + "MASK_ALGORITHM(TYPE(NAME=AES, PROPERTIES('description'='CREATE ENCRYPT RULE', 'aes-key-value'='123456'))))))";
-        List<Map<String, Object>> actual = new EncryptWorkflowApplyArtifactValidator().validate(new WorkflowContextSnapshot(), List.of(createArtifact(sql, sql)));
+        Collection<Map<String, Object>> actual = new EncryptWorkflowApplyArtifactValidator().validate(new WorkflowContextSnapshot(), List.of(createArtifact(sql, sql)));
         assertTrue(actual.isEmpty());
     }
     

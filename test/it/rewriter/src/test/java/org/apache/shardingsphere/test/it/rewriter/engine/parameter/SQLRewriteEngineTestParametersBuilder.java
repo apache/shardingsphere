@@ -30,6 +30,7 @@ import org.apache.shardingsphere.test.it.rewriter.entity.RewriteAssertionsRootEn
 import org.apache.shardingsphere.test.it.rewriter.entity.RewriteOutputEntity;
 import org.apache.shardingsphere.test.it.rewriter.loader.RewriteAssertionsRootEntityLoader;
 
+import javax.annotation.Nullable;
 import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -206,7 +207,7 @@ public final class SQLRewriteEngineTestParametersBuilder {
     }
     
     private static String getLiteralSQL(final String sql, final String literalParams) {
-        List<String> params =
+        Collection<String> params =
                 Splitter.on(COMMA_WITH_SPACE_SEPARATOR).omitEmptyStrings().trimResults().splitToList(literalParams).stream().map(SQLRewriteEngineTestParametersBuilder::createLiteralParameter)
                         .collect(Collectors.toList());
         return params.isEmpty() ? sql : String.format(sql.replace("%", "ÿ").replace("?", "%s"), params.toArray()).replace("ÿ", "%").replace("%%", "%").replace("'%'", "'%%'");
@@ -246,6 +247,7 @@ public final class SQLRewriteEngineTestParametersBuilder {
         return result;
     }
     
+    @Nullable
     private static Object createInputParameter(final String inputParam, final String ifNullColumnName) {
         String actualInputParam = replaceEscapedChars(inputParam);
         if ("NULL".equalsIgnoreCase(actualInputParam)) {

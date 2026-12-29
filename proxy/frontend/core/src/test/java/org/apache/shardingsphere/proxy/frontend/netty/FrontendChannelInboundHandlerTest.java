@@ -285,7 +285,6 @@ class FrontendChannelInboundHandlerTest {
         assertThat(connectionSession.getDatabaseConnectionManager(), is(databaseConnectionManager));
         Channel channelMock = mock(Channel.class);
         ChannelHandlerContext context = mock(ChannelHandlerContext.class);
-        when(channelMock.isWritable()).thenReturn(false);
         when(context.channel()).thenReturn(channelMock);
         frontendChannelInboundHandler.channelWritabilityChanged(context);
         verify(databaseConnectionManager, never()).getConnectionResourceLock();

@@ -305,8 +305,8 @@ class WorkflowPlanningSupportTest {
         WorkflowRequest previousRequest = new WorkflowRequest();
         previousRequest.setDatabase("logic_db");
         snapshot.setRequest(previousRequest);
-        MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class, () -> planningSupport.prepareSnapshot(snapshot,
-                WorkflowKind.valueOf("mask.rule"), new WorkflowRequest(), null, new ClarifiedIntent(), "summary", List.of("step-1"), List.of("rules")));
+        MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class, () -> planningSupport.prepareSnapshot(snapshot, WorkflowKind.valueOf("mask.rule"), new WorkflowRequest(),
+                null, new ClarifiedIntent(), "summary", List.of("step-1"), List.of("rules")));
         assertThat(actual.getMessage(), is("plan_id `plan-1` belongs to workflow kind `encrypt.rule`; call the matching planning tool or omit plan_id to start `mask.rule`."));
         assertThat(snapshot.getWorkflowKind(), is(WorkflowKind.valueOf("encrypt.rule")));
         assertThat(snapshot.getRequest(), is(previousRequest));
@@ -327,7 +327,7 @@ class WorkflowPlanningSupportTest {
     }
     
     @Test
-    void assertEnsureOptionalSupportedIdentifiersAllowsEmptyIdentifier() {
+    void assertEnsureOptionalSupportedIdentifiers() {
         WorkflowContextSnapshot snapshot = new WorkflowContextSnapshot();
         boolean actual = planningSupport.ensureOptionalSupportedIdentifiers("rule", List.of(""), snapshot, "intaking");
         assertTrue(actual);
@@ -335,7 +335,7 @@ class WorkflowPlanningSupportTest {
     }
     
     @Test
-    void assertEnsureSupportedIdentifiersRejectsUnsupportedIdentifier() {
+    void assertEnsureSupportedIdentifiers() {
         WorkflowContextSnapshot snapshot = new WorkflowContextSnapshot();
         boolean actual = planningSupport.ensureSupportedIdentifiers("", List.of("orders\ndrop"), snapshot, "intaking");
         assertFalse(actual);

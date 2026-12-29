@@ -31,7 +31,7 @@ class WorkflowRequestBinderTest {
     
     @Test
     void assertBindPlanningRequestBindsCommonFieldsAndFeatureCallbacks() {
-        Map<String, Object> args = new LinkedHashMap<>();
+        Map<String, Object> args = new LinkedHashMap<>(14);
         args.put("plan_id", "plan-1");
         args.put("database", "logic_db");
         args.put("schema", "public");
