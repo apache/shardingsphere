@@ -95,6 +95,7 @@ import java.util.stream.Stream;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
+import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -217,11 +218,11 @@ class ProxyBackendHandlerFactoryTest {
         String sql = "UNLOCK INSTANCE";
         SQLStatement sqlStatement = ProxySQLComQueryParser.parse(sql, databaseType, connectionSession);
         DatabaseProxyBackendHandler expected = mock(DatabaseProxyBackendHandler.class);
-        // AutoMockExtension cannot mock DatabaseProxyBackendHandlerFactory only for tests that stub it while other tests call the real factory.
+        // TODO AutoMockExtension cannot scope the DatabaseProxyBackendHandlerFactory static mock to this test, use direct mockStatic instead
         try (MockedStatic<DatabaseProxyBackendHandlerFactory> databaseFactory = mockStatic(DatabaseProxyBackendHandlerFactory.class)) {
             databaseFactory.when(() -> DatabaseProxyBackendHandlerFactory.newInstance(any(), any(), anyBoolean())).thenReturn(expected);
             ProxyBackendHandler actual = ProxyBackendHandlerFactory.newInstance(databaseType, sql, sqlStatement, connectionSession, new HintValueContext());
-            assertThat(actual, is(expected));
+            assertThat(actual, sameInstance(expected));
         }
     }
     
@@ -230,11 +231,11 @@ class ProxyBackendHandlerFactoryTest {
         String sql = "LOCK INSTANCE FOR BACKUP";
         SQLStatement sqlStatement = ProxySQLComQueryParser.parse(sql, databaseType, connectionSession);
         DatabaseProxyBackendHandler expected = mock(DatabaseProxyBackendHandler.class);
-        // AutoMockExtension cannot mock DatabaseProxyBackendHandlerFactory only for tests that stub it while other tests call the real factory.
+        // TODO AutoMockExtension cannot scope the DatabaseProxyBackendHandlerFactory static mock to this test, use direct mockStatic instead
         try (MockedStatic<DatabaseProxyBackendHandlerFactory> databaseFactory = mockStatic(DatabaseProxyBackendHandlerFactory.class)) {
             databaseFactory.when(() -> DatabaseProxyBackendHandlerFactory.newInstance(any(), any(), anyBoolean())).thenReturn(expected);
             ProxyBackendHandler actual = ProxyBackendHandlerFactory.newInstance(databaseType, sql, sqlStatement, connectionSession, new HintValueContext());
-            assertThat(actual, is(expected));
+            assertThat(actual, sameInstance(expected));
         }
     }
     

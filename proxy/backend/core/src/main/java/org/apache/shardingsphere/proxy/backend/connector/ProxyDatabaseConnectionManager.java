@@ -212,7 +212,11 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
         try {
             setSessionVariablesIfNecessary(replayConnections);
         } catch (final SQLException ex) {
-            releaseDroppedConnections(removeCachedConnections(replayConnections));
+            if (connectionSession.getTransactionStatus().isInTransaction() && connectionSession.getTransactionStatus().isTableLocked()) {
+                discardConnectionsAndTableLocks();
+            } else {
+                releaseDroppedConnections(removeCachedConnections(replayConnections));
+            }
             throw ex;
         } finally {
             pendingReplayConnections.removeAll(replayConnections);
@@ -371,6 +375,22 @@ public final class ProxyDatabaseConnectionManager implements DatabaseConnectionM
             discardConnections(failedConnections);
         }
         ShardingSpherePreconditions.checkMustEmpty(exceptions, () -> exceptions.iterator().next());
+    }
+    
+    /**
+     * Discard all cached connections without releasing table locks and clear the table lock state of the session.
+     */
+    public void discardConnectionsAndTableLocks() {
+        Collection<ConnectionCacheEntry> discardedConnections = new LinkedList<>();
+        synchronized (cachedConnections) {
+            for (Entry<String, Connection> entry : cachedConnections.entries()) {
+                discardedConnections.add(new ConnectionCacheEntry(entry.getKey(), entry.getValue()));
+            }
+            discardConnections(discardedConnections);
+            pendingReplayConnections.clear();
+        }
+        connectionSession.getTransactionStatus().setTableLockedDataSourceNames(Collections.emptySet());
+        connectionSession.getTransactionStatus().setTableLocked(false);
     }
     
     private void discardConnections(final Collection<ConnectionCacheEntry> connections) {

@@ -52,6 +52,26 @@ public final class HintValueContext {
     
     private boolean shadow;
     
+    public HintValueContext() {
+    }
+    
+    /**
+     * Copy constructor.
+     *
+     * @param hintValueContext hint value context to be copied
+     */
+    public HintValueContext(final HintValueContext hintValueContext) {
+        shardingDatabaseValues.putAll(hintValueContext.shardingDatabaseValues);
+        shardingTableValues.putAll(hintValueContext.shardingTableValues);
+        disableAuditNames.addAll(hintValueContext.disableAuditNames);
+        dataSourceName = hintValueContext.dataSourceName;
+        databaseShardingOnly = hintValueContext.databaseShardingOnly;
+        writeRouteOnly = hintValueContext.writeRouteOnly;
+        skipSQLRewrite = hintValueContext.skipSQLRewrite;
+        skipMetadataValidate = hintValueContext.skipMetadataValidate;
+        shadow = hintValueContext.shadow;
+    }
+    
     /**
      * Find hint data source name.
      *

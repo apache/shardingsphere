@@ -195,12 +195,21 @@ public final class ProxyBackendTransactionManager {
                 } else {
                     distributedTransactionManager.rollback();
                 }
+            } catch (final SQLException ex) {
+                discardTableLockedConnectionsIfNecessary();
+                throw ex;
             } finally {
                 for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
                     entry.getValue().afterRollback(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
                 }
                 clear();
             }
+        }
+    }
+    
+    private void discardTableLockedConnectionsIfNecessary() {
+        if (connection.getConnectionSession().getTransactionStatus().isTableLocked()) {
+            connection.discardConnectionsAndTableLocks();
         }
     }
     

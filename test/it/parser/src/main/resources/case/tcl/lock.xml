@@ -57,6 +57,12 @@
         <table name="t1" start-index="12" stop-index="13" />
         <table name="t1" alias="TableAlias" start-index="21" stop-index="36" />
     </lock>
+    <lock sql-case-id="lock_table_with_low_priority_write" lock-types="LOW_PRIORITY WRITE">
+        <table name="t1" start-index="12" stop-index="13" />
+    </lock>
+    <lock sql-case-id="lock_table_with_alias_same_as_modifier" lock-types="READ">
+        <table name="t1" alias="low_priority" start-index="12" stop-index="29" />
+    </lock>
     <lock sql-case-id="lock_table_with_only">
         <table name="lock_tbl1" start-index="16" stop-index="24" />
     </lock>

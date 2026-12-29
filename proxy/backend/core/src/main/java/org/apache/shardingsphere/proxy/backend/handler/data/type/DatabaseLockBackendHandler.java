@@ -36,6 +36,7 @@ import org.apache.shardingsphere.infra.route.context.RouteUnit;
 import org.apache.shardingsphere.infra.route.engine.SQLRouteEngine;
 import org.apache.shardingsphere.infra.rule.attribute.datanode.DataNodeRuleAttribute;
 import org.apache.shardingsphere.infra.rule.attribute.datasource.DataSourceMapperRuleAttribute;
+import org.apache.shardingsphere.infra.session.connection.transaction.TransactionConnectionContext;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.proxy.backend.connector.ProxyDatabaseConnectionManager;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyBackendTransactionManager;
@@ -67,8 +68,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 
 /**
- * Database lock backend handler whose routing locks every physical table of one data source with a single statement,
- * because MySQL releases the table locks a session already holds whenever that session issues a new LOCK TABLES statement.
+ * Database lock backend handler.
  */
 @RequiredArgsConstructor
 public final class DatabaseLockBackendHandler implements DatabaseProxyBackendHandler {
@@ -239,21 +239,34 @@ public final class DatabaseLockBackendHandler implements DatabaseProxyBackendHan
     private void appendLockExpressions(final Map<String, Collection<String>> lockExpressions, final LockTable lockTable, final Map<String, Collection<String>> dataSourceActualTables,
                                        final boolean skipRewrite) {
         for (Entry<String, Collection<String>> entry : dataSourceActualTables.entrySet()) {
-            Collection<String> expressions = lockExpressions.computeIfAbsent(entry.getKey(), key -> new LinkedHashSet<>());
-            for (String each : entry.getValue()) {
-                expressions.add(createLockTableExpression(lockTable, skipRewrite ? lockTable.getLogicName() : each, skipRewrite ? 1 : entry.getValue().size()));
-            }
+            appendLockExpressions(lockExpressions.computeIfAbsent(entry.getKey(), key -> new LinkedHashSet<>()), lockTable, entry.getValue(), skipRewrite);
+        }
+    }
+    
+    private void appendLockExpressions(final Collection<String> lockExpressions, final LockTable lockTable, final Collection<String> actualTables, final boolean skipRewrite) {
+        for (String each : actualTables) {
+            lockExpressions.add(createLockTableExpression(lockTable, skipRewrite ? lockTable.getLogicName() : each, skipRewrite ? 1 : actualTables.size()));
         }
     }
     
     private Map<String, Collection<String>> resolveActualTables(final String logicName, final Map<String, Map<String, Collection<String>>> routedActualTables,
                                                                 final Map<String, String> dataSourceMappings) {
+        if (queryContext.getHintValueContext().isShadow()) {
+            return resolveShadowActualTables(logicName, routedActualTables);
+        }
         Collection<DataNode> dataNodes = findDataNodes(logicName);
         if (!dataNodes.isEmpty()) {
             return resolveDataNodes(dataNodes, dataSourceMappings);
         }
         Map<String, Collection<String>> routed = routedActualTables.get(logicName.toLowerCase(Locale.ROOT));
         return null == routed ? resolveLogicalTablesOnAllStorageUnits(logicName, dataSourceMappings) : routed;
+    }
+    
+    private Map<String, Collection<String>> resolveShadowActualTables(final String logicName, final Map<String, Map<String, Collection<String>>> routedActualTables) {
+        Map<String, Collection<String>> result = routedActualTables.get(logicName.toLowerCase(Locale.ROOT));
+        ShardingSpherePreconditions.checkState(null != result && !result.isEmpty(),
+                () -> new UnsupportedSQLOperationException(String.format("LOCK TABLES can not route table `%s` to shadow data sources", logicName)));
+        return result;
     }
     
     private Collection<DataNode> findDataNodes(final String logicName) {
@@ -275,6 +288,8 @@ public final class DatabaseLockBackendHandler implements DatabaseProxyBackendHan
     }
     
     private String getPhysicalDataSourceName(final String dataSourceName, final Map<String, String> dataSourceMappings) {
+        ShardingSpherePreconditions.checkState(!queryContext.getHintValueContext().isShadow() || dataSourceMappings.containsKey(dataSourceName),
+                () -> new UnsupportedSQLOperationException(String.format("LOCK TABLES can not resolve shadow data source `%s`", dataSourceName)));
         String result = findPrimaryDataSourceName(dataSourceMappings.getOrDefault(dataSourceName, dataSourceName));
         ShardingSpherePreconditions.checkContainsKey(queryContext.getUsedDatabase().getResourceMetaData().getStorageUnits(), result,
                 () -> new UnsupportedSQLOperationException(String.format("LOCK TABLES can not resolve data source `%s`", dataSourceName)));
@@ -318,11 +333,13 @@ public final class DatabaseLockBackendHandler implements DatabaseProxyBackendHan
     }
     
     private void checkTransactionTypeSupported() {
-        if (connectionSession.isAutoCommit() && !connectionSession.getTransactionStatus().isInTransaction()) {
+        TransactionConnectionContext transactionContext = connectionSession.getConnectionContext().getTransactionContext();
+        if (connectionSession.isAutoCommit() && !connectionSession.getTransactionStatus().isInTransaction() && !transactionContext.getTransactionManager().isPresent()) {
             return;
         }
-        TransactionRule transactionRule = queryContext.getMetaData().getGlobalRuleMetaData().getSingleRule(TransactionRule.class);
-        ShardingSpherePreconditions.checkState(TransactionType.LOCAL == transactionRule.getDefaultType(),
+        TransactionType transactionType = transactionContext.getTransactionType().map(TransactionType::valueOf)
+                .orElse(queryContext.getMetaData().getGlobalRuleMetaData().getSingleRule(TransactionRule.class).getDefaultType());
+        ShardingSpherePreconditions.checkState(TransactionType.LOCAL == transactionType,
                 () -> new UnsupportedSQLOperationException("LOCK TABLES is not supported with XA or BASE transactions"));
     }
     
@@ -334,7 +351,7 @@ public final class DatabaseLockBackendHandler implements DatabaseProxyBackendHan
     
     private void closeIdleConnections() throws SQLException {
         Collection<SQLException> exceptions = connectionSession.getDatabaseConnectionManager().closeConnections(false);
-        ShardingSpherePreconditions.checkState(exceptions.isEmpty(), () -> exceptions.iterator().next());
+        ShardingSpherePreconditions.checkMustEmpty(exceptions, () -> exceptions.iterator().next());
     }
     
     private void beginTransactionIfNecessary() throws SQLException {
@@ -346,19 +363,22 @@ public final class DatabaseLockBackendHandler implements DatabaseProxyBackendHan
     
     private void lockTables(final Map<String, String> lockSQLs) throws SQLException {
         ProxyDatabaseConnectionManager connectionManager = connectionSession.getDatabaseConnectionManager();
-        synchronized (connectionManager.getCachedConnections()) {
-            ShardingSpherePreconditions.checkState(!connectionManager.isClosed(), () -> new SQLException("Connection is closed"));
-            connectionSession.getTransactionStatus().setTableLockedDataSourceNames(new LinkedHashSet<>(lockSQLs.keySet()));
-            try {
-                for (Entry<String, String> entry : lockSQLs.entrySet()) {
-                    executeLock(entry.getKey(), entry.getValue());
-                }
-            } catch (final SQLException ex) {
-                connectionManager.releaseTableLocks();
-                throw ex;
-            }
-            connectionSession.getTransactionStatus().setTableLocked(true);
+        ShardingSpherePreconditions.checkState(!connectionManager.isClosed(), () -> new SQLException("Connection is closed"));
+        connectionSession.getTransactionStatus().setTableLockedDataSourceNames(new LinkedHashSet<>(lockSQLs.keySet()));
+        try {
+            acquireLocks(connectionManager, lockSQLs);
+        } catch (final SQLException ex) {
+            connectionManager.releaseTableLocks();
+            throw ex;
         }
+        connectionSession.getTransactionStatus().setTableLocked(true);
+    }
+    
+    private void acquireLocks(final ProxyDatabaseConnectionManager connectionManager, final Map<String, String> lockSQLs) throws SQLException {
+        for (Entry<String, String> entry : lockSQLs.entrySet()) {
+            executeLock(entry.getKey(), entry.getValue());
+        }
+        ShardingSpherePreconditions.checkState(!connectionManager.isClosed(), () -> new SQLException("Connection is closed"));
     }
     
     private void executeLock(final String dataSourceName, final String lockTableSQL) throws SQLException {

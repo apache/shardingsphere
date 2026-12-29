@@ -88,6 +88,7 @@ class SetAutoCommitProxyBackendHandlerTest {
         when(connectionSession.getDatabaseConnectionManager()).thenReturn(connectionManager);
         SetAutoCommitStatement sqlStatement = mock(SetAutoCommitStatement.class);
         when(sqlStatement.isAutoCommit()).thenReturn(true);
+        // TODO AutoMockExtension cannot scope the DatabaseTypedSPILoader static mock and ProxyBackendTransactionManager construction mock to this test, use direct mocking instead
         try (
                 MockedStatic<DatabaseTypedSPILoader> mockedStatic = mockStatic(DatabaseTypedSPILoader.class);
                 MockedConstruction<ProxyBackendTransactionManager> ignored = mockConstruction(ProxyBackendTransactionManager.class)) {
@@ -111,6 +112,7 @@ class SetAutoCommitProxyBackendHandlerTest {
         when(sqlStatement.isAutoCommit()).thenReturn(true);
         SQLException expected = new SQLException("");
         doThrow(expected).when(connectionManager).restoreAutoCommitState();
+        // TODO AutoMockExtension cannot scope the DatabaseTypedSPILoader static mock and ProxyBackendTransactionManager construction mock to this test, use direct mocking instead
         try (
                 MockedStatic<DatabaseTypedSPILoader> mockedStatic = mockStatic(DatabaseTypedSPILoader.class);
                 MockedConstruction<ProxyBackendTransactionManager> ignored = mockConstruction(ProxyBackendTransactionManager.class)) {
@@ -133,6 +135,7 @@ class SetAutoCommitProxyBackendHandlerTest {
         when(connectionSession.getDatabaseConnectionManager()).thenReturn(connectionManager);
         SetAutoCommitStatement sqlStatement = mock(SetAutoCommitStatement.class);
         when(sqlStatement.isAutoCommit()).thenReturn(true);
+        // TODO AutoMockExtension cannot scope the DatabaseTypedSPILoader static mock and ProxyBackendTransactionManager construction mock to this test, use direct mocking instead
         try (
                 MockedStatic<DatabaseTypedSPILoader> mockedStatic = mockStatic(DatabaseTypedSPILoader.class);
                 MockedConstruction<ProxyBackendTransactionManager> ignored = mockConstruction(ProxyBackendTransactionManager.class)) {

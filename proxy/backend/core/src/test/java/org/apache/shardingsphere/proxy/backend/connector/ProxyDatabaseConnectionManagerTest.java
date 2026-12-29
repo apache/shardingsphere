@@ -18,8 +18,8 @@
 package org.apache.shardingsphere.proxy.backend.connector;
 
 import com.google.common.collect.Multimap;
-import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+import com.zaxxer.hikari.pool.ProxyConnection;
 import lombok.SneakyThrows;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.config.mode.ModeConfiguration;
@@ -96,7 +96,6 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -414,7 +413,7 @@ class ProxyDatabaseConnectionManagerTest {
         when(connection.createStatement().execute("SET key=value")).thenThrow(expectedException);
         databaseConnectionManager.getCachedConnections().put("foo_db.ds1", connection);
         databaseConnectionManager.markSessionVariablesDirty();
-        assertThat(assertThrows(SQLException.class, () -> databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.CONNECTION_STRICTLY)), is(expectedException));
+        assertThat(assertThrows(SQLException.class, () -> databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.CONNECTION_STRICTLY)), sameInstance(expectedException));
         verify(connection).close();
         assertThat(databaseConnectionManager.getConnectionSize(), is(0));
     }
@@ -434,16 +433,18 @@ class ProxyDatabaseConnectionManagerTest {
         when(connection.createStatement().execute("SET key=value")).thenThrow(expectedException);
         databaseConnectionManager.getCachedConnections().put("foo_db.ds1", connection);
         databaseConnectionManager.markSessionVariablesDirty();
-        assertThat(assertThrows(SQLException.class, () -> databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.CONNECTION_STRICTLY)), is(expectedException));
-        InOrder inOrder = inOrder(connection, connection.createStatement());
-        inOrder.verify(connection).rollback();
-        inOrder.verify(connection.createStatement()).execute("UNLOCK TABLES");
-        inOrder.verify(connection).close();
+        assertThat(assertThrows(SQLException.class, () -> databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.CONNECTION_STRICTLY)), sameInstance(expectedException));
+        verify(connection, never()).rollback();
+        verify(connection.createStatement(), never()).execute("UNLOCK TABLES");
+        verify(connection, never()).close();
+        verify(connection).abort(any());
         assertThat(databaseConnectionManager.getConnectionSize(), is(0));
+        assertFalse(transactionStatus.isTableLocked());
+        assertTrue(transactionStatus.getTableLockedDataSourceNames().isEmpty());
     }
     
     @Test
-    void assertGetCachedConnectionsAndFailedToRollbackDroppedConnection() throws SQLException {
+    void assertGetCachedConnectionsAndFailedToReplayDirtySessionVariablesWithoutRollback() throws SQLException {
         connectionSession.getRequiredSessionVariableRecorder().setVariable("key", "value");
         when(connectionSession.getProtocolType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
         TransactionStatus transactionStatus = new TransactionStatus();
@@ -459,10 +460,12 @@ class ProxyDatabaseConnectionManagerTest {
         databaseConnectionManager.getCachedConnections().put("foo_db.ds1", connection);
         databaseConnectionManager.markSessionVariablesDirty();
         assertThrows(SQLException.class, () -> databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.CONNECTION_STRICTLY));
+        verify(connection, never()).rollback();
         verify(statement, never()).execute("UNLOCK TABLES");
         verify(connection, never()).close();
         verify(connection).abort(any());
         assertThat(databaseConnectionManager.getConnectionSize(), is(0));
+        assertFalse(transactionStatus.isTableLocked());
     }
     
     @Test
@@ -869,54 +872,40 @@ class ProxyDatabaseConnectionManagerTest {
     
     @Test
     void assertCloseConnectionsEvictsHikariConnectionWhenUnlockFails() throws SQLException {
-        HikariConfig hikariConfig = new HikariConfig();
-        hikariConfig.setJdbcUrl("jdbc:h2:mem:proxy_connection_manager_test;DB_CLOSE_DELAY=-1");
-        hikariConfig.setMaximumPoolSize(1);
-        hikariConfig.setConnectionTimeout(1000L);
-        HikariDataSource dataSource = new HikariDataSource(hikariConfig);
-        try {
-            when(storageUnit.getDataSource()).thenReturn(dataSource);
-            when(backendDataSource.getConnections(anyString(), anyString(), eq(1), any(), any()))
-                    .thenAnswer(invocation -> Collections.singletonList(dataSource.getConnection()));
-            List<Connection> actualConnections = databaseConnectionManager.getConnections("foo_db", "foo_ds", 0, 1, ConnectionMode.CONNECTION_STRICTLY);
-            assertThat(actualConnections.size(), is(1));
-            connectionSession.getTransactionStatus().setTableLocked(true);
-            connectionSession.getTransactionStatus().setTableLockedDataSourceNames(Collections.singleton("foo_ds"));
-            Collection<SQLException> actualExceptions = databaseConnectionManager.closeConnections(false);
-            assertThat(actualExceptions.size(), is(1));
-            assertThat(dataSource.getHikariPoolMXBean().getActiveConnections(), is(0));
-            Connection nextConnection = dataSource.getConnection();
-            assertNotNull(nextConnection);
-            nextConnection.close();
-        } finally {
-            dataSource.close();
-        }
+        HikariDataSource dataSource = mock(HikariDataSource.class);
+        when(storageUnit.getDataSource()).thenReturn(dataSource);
+        Connection connection = mockHikariPooledConnectionWithFailedUnlock();
+        databaseConnectionManager.getCachedConnections().put("foo_db.foo_ds", connection);
+        connectionSession.getTransactionStatus().setTableLocked(true);
+        connectionSession.getTransactionStatus().setTableLockedDataSourceNames(Collections.singleton("foo_ds"));
+        Collection<SQLException> actualExceptions = databaseConnectionManager.closeConnections(false);
+        assertThat(actualExceptions.size(), is(1));
+        verify(dataSource).evictConnection(connection);
+        verify(connection, never()).close();
+        assertFalse(connectionSession.getTransactionStatus().isTableLocked());
     }
     
     @Test
     void assertCloseConnectionsEvictsHikariConnectionFromCatalogSwitchableDataSource() throws SQLException {
-        HikariConfig hikariConfig = new HikariConfig();
-        hikariConfig.setJdbcUrl("jdbc:h2:mem:proxy_connection_manager_catalog_test;DB_CLOSE_DELAY=-1");
-        hikariConfig.setMaximumPoolSize(1);
-        hikariConfig.setConnectionTimeout(1000L);
-        HikariDataSource hikariDataSource = new HikariDataSource(hikariConfig);
-        try {
-            when(storageUnit.getDataSource()).thenReturn(new CatalogSwitchableDataSource(hikariDataSource, null, hikariConfig.getJdbcUrl()));
-            when(backendDataSource.getConnections(anyString(), anyString(), eq(1), any(), any()))
-                    .thenAnswer(invocation -> Collections.singletonList(hikariDataSource.getConnection()));
-            List<Connection> actualConnections = databaseConnectionManager.getConnections("foo_db", "foo_ds", 0, 1, ConnectionMode.CONNECTION_STRICTLY);
-            assertThat(actualConnections.size(), is(1));
-            connectionSession.getTransactionStatus().setTableLocked(true);
-            connectionSession.getTransactionStatus().setTableLockedDataSourceNames(Collections.singleton("foo_ds"));
-            Collection<SQLException> actualExceptions = databaseConnectionManager.closeConnections(false);
-            assertThat(actualExceptions.size(), is(1));
-            assertThat(hikariDataSource.getHikariPoolMXBean().getActiveConnections(), is(0));
-            Connection nextConnection = hikariDataSource.getConnection();
-            assertNotNull(nextConnection);
-            nextConnection.close();
-        } finally {
-            hikariDataSource.close();
-        }
+        HikariDataSource hikariDataSource = mock(HikariDataSource.class);
+        when(storageUnit.getDataSource()).thenReturn(new CatalogSwitchableDataSource(hikariDataSource, null, "mock:jdbc:url"));
+        Connection connection = mockHikariPooledConnectionWithFailedUnlock();
+        databaseConnectionManager.getCachedConnections().put("foo_db.foo_ds", connection);
+        connectionSession.getTransactionStatus().setTableLocked(true);
+        connectionSession.getTransactionStatus().setTableLockedDataSourceNames(Collections.singleton("foo_ds"));
+        Collection<SQLException> actualExceptions = databaseConnectionManager.closeConnections(false);
+        assertThat(actualExceptions.size(), is(1));
+        verify(hikariDataSource).evictConnection(connection);
+        verify(connection, never()).close();
+        assertFalse(connectionSession.getTransactionStatus().isTableLocked());
+    }
+    
+    private Connection mockHikariPooledConnectionWithFailedUnlock() throws SQLException {
+        Connection result = mock(ProxyConnection.class);
+        Statement statement = mock(Statement.class);
+        when(result.createStatement()).thenReturn(statement);
+        doThrow(new SQLException("")).when(statement).execute("UNLOCK TABLES");
+        return result;
     }
     
     @Test

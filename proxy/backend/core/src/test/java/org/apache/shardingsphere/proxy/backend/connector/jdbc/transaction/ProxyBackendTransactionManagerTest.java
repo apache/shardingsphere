@@ -65,6 +65,7 @@ import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -280,6 +281,23 @@ class ProxyBackendTransactionManagerTest {
         transactionManager.rollback();
         verify(localTransactionManager, never()).rollback();
         verify(transactionStatus, never()).setInTransaction(false);
+    }
+    
+    @Test
+    void assertRollbackFailureDiscardsTableLockedConnections() throws SQLException {
+        when(transactionStatus.isInTransaction()).thenReturn(true, true);
+        when(transactionStatus.isTableLocked()).thenReturn(true);
+        ConnectionSavepointManager savepointManager = mock(ConnectionSavepointManager.class);
+        when(ConnectionSavepointManager.getInstance()).thenReturn(savepointManager);
+        SQLException expectedException = new SQLException("");
+        doThrow(expectedException).when(localTransactionManager).rollback();
+        mockProxyContext(TransactionType.LOCAL, null, Collections.emptyMap());
+        ProxyBackendTransactionManager transactionManager = new ProxyBackendTransactionManager(databaseConnectionManager);
+        setLocalTransactionManager(transactionManager);
+        SQLException actualException = assertThrows(SQLException.class, transactionManager::rollback);
+        assertThat(actualException, sameInstance(expectedException));
+        verify(databaseConnectionManager).discardConnectionsAndTableLocks();
+        verify(transactionStatus).setInTransaction(false);
     }
     
     @ParameterizedTest(name = "{0}")

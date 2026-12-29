@@ -27,6 +27,7 @@ import org.apache.shardingsphere.infra.exception.kernel.metadata.PreparedStateme
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionContextBuilder;
 import org.apache.shardingsphere.infra.executor.sql.context.ExecutionUnit;
 import org.apache.shardingsphere.infra.executor.sql.execute.engine.ConnectionMode;
+import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.rewrite.SQLRewriteEntry;
@@ -80,8 +81,12 @@ public final class MySQLPreparedStatementMetadataFactory {
     @Nullable
     static PreparedStatement load(final ConnectionSession connectionSession, final MySQLServerPreparedStatement preparedStatement, final boolean mysqlOnly) throws SQLException {
         ShardingSphereMetaData metaData = ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData();
+        HintValueContext hintValueContext = new HintValueContext(preparedStatement.getHintValueContext());
+        if (connectionSession.getTransactionStatus().isTableLocked()) {
+            hintValueContext.setWriteRouteOnly(true);
+        }
         QueryContext queryContext = new QueryContext(preparedStatement.getSqlStatementContext(), preparedStatement.getSql(),
-                Collections.emptyList(), preparedStatement.getHintValueContext(), connectionSession.getConnectionContext(), metaData);
+                Collections.emptyList(), hintValueContext, connectionSession.getConnectionContext(), metaData);
         Collection<ExecutionUnit> executionUnits = mysqlOnly
                 ? createMetadataExecutionUnits(queryContext, metaData)
                 : new KernelProcessor().generateExecutionContext(queryContext, metaData.getGlobalRuleMetaData(), metaData.getProps()).getExecutionUnits();
