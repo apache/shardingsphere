@@ -71,7 +71,7 @@ public final class ShardingSphereStatisticsFactory {
         for (ShardingSphereDatabase each : metaData.getAllDatabases()) {
             DatabaseStatistics defaultDatabaseStatistics = new ShardingSphereDefaultStatisticsBuilder().build(each);
             Collection<String> defaultSchemaNames = new CaseInsensitiveSet<>(defaultDatabaseStatistics.getSchemaStatisticsMap().keySet());
-            if (each.getAllSchemas().stream().noneMatch(optional -> defaultSchemaNames.contains(optional.getName()))) {
+            if (each.getAllSchemas().stream().noneMatch(schema -> defaultSchemaNames.contains(schema.getName()))) {
                 continue;
             }
             if (!statistics.containsDatabaseStatistics(each.getName())) {

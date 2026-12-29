@@ -144,7 +144,6 @@ class MySQLBinlogEventPacketDecoderTest {
     @Test
     void assertDecodeTableMapEvent() {
         ByteBuf byteBuf = ByteBufAllocator.DEFAULT.buffer();
-        // the hex data is from binlog data, The first event used in Row Based Replication
         byteBuf.writeBytes(StringUtil.decodeHexDump("00cb38a962130100000041000000be7d000000007b000000000001000464735f310009745f6f726465725f31000408030ff604c8000a020c0101000201e0ff0a9b3a"));
         binlogContext.getTableMap().put(123L, tableMapEventPacket);
         List<Object> decodedEvents = new LinkedList<>();
@@ -156,7 +155,6 @@ class MySQLBinlogEventPacketDecoderTest {
     @Test
     void assertDecodeWriteRowEvent() {
         ByteBuf byteBuf = ByteBufAllocator.DEFAULT.buffer();
-        // the hex data is from INSERT INTO t_order(order_id, user_id, status, t_numeric) VALUES (1, 1, 'SUCCESS',null);
         byteBuf.writeBytes(StringUtil.decodeHexDump("007a36a9621e0100000038000000bb7c000000007b00000000000100020004ff08010000000000000001000000075355434345535365eff9ff"));
         byteBuf.writeBytes(StringUtil.decodeHexDump("006acb656410010000001f000000fa29000000001643000000000000b13f8340"));
         binlogContext.getTableMap().put(123L, tableMapEventPacket);
@@ -173,7 +171,6 @@ class MySQLBinlogEventPacketDecoderTest {
     @Test
     void assertDecodeUpdateRowEvent() {
         ByteBuf byteBuf = ByteBufAllocator.DEFAULT.buffer();
-        // the hex data is from update t_order set status = 'updated' where order_id = 1;
         byteBuf.writeBytes(StringUtil.decodeHexDump("00cb38a9621f010000004e0000000c7e000000007b00000000000100020004ffff08010000000000000001000000075355434345535308010000000000000001000000077570"
                 + "6461746564e78cee6c"));
         byteBuf.writeBytes(StringUtil.decodeHexDump("006acb656410010000001f000000fa29000000001643000000000000b13f8340"));

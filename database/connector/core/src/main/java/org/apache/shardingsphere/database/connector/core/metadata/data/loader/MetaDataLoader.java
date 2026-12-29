@@ -69,7 +69,7 @@ public final class MetaDataLoader {
             for (Future<Collection<SchemaMetaData>> each : futures) {
                 merge(result, each.get());
             }
-        } catch (final InterruptedException ex) {
+        } catch (final InterruptedException ignored) {
             Thread.currentThread().interrupt();
         } catch (final ExecutionException ex) {
             if (ex.getCause() instanceof SQLException) {

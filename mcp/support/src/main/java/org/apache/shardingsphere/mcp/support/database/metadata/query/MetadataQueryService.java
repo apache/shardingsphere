@@ -196,7 +196,7 @@ public final class MetadataQueryService implements MCPMetadataQueryFacade {
     }
     
     private Optional<ShardingSphereSchema> findSchema(final String databaseName, final String schemaName) {
-        return metadataContext.loadSchemas(databaseName).flatMap(optional -> optional.stream().filter(each -> schemaName.equals(each.getName())).findFirst());
+        return metadataContext.loadSchemas(databaseName).flatMap(schemas -> schemas.stream().filter(each -> schemaName.equals(each.getName())).findFirst());
     }
     
     private Optional<ShardingSphereTable> findTable(final Collection<ShardingSphereTable> tables, final String tableName) {

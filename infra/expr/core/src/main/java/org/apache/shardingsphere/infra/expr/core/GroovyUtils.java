@@ -74,15 +74,15 @@ public final class GroovyUtils {
     }
     
     private static int handleDollarSign(final String inlineExpression, final int i, final int bracketsDepth, final StringBuilder segment, final char character) {
-        int bracketsDepthResult = bracketsDepth;
+        int result = bracketsDepth;
         if (inlineExpression.startsWith("{", i + 1)) {
-            bracketsDepthResult = bracketsDepthResult + 1;
+            result = result + 1;
         }
         if (inlineExpression.startsWith("->{", i + 1)) {
-            bracketsDepthResult = bracketsDepthResult + 1;
+            result = result + 1;
         }
         segment.append(character);
-        return bracketsDepthResult;
+        return result;
     }
     
     private static int handleClosingBracket(final int bracketsDepth, final StringBuilder segment, final char character) {

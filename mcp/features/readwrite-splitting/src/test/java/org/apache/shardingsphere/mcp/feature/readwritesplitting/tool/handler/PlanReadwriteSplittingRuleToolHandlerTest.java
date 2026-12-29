@@ -76,12 +76,12 @@ class PlanReadwriteSplittingRuleToolHandlerTest {
         assertThat(actual.getLoadBalancerProperties(), is(Map.of("read_ds_0", "2")));
     }
     
-    private ReadwriteSplittingRuleWorkflowRequest handle(final Map<String, Object> arguments) {
+    private ReadwriteSplittingRuleWorkflowRequest handle(final Map<String, Object> args) {
         try (
                 MockedConstruction<ReadwriteSplittingRuleWorkflowPlanningService> mocked = mockConstruction(
                         ReadwriteSplittingRuleWorkflowPlanningService.class, (mock, context) -> when(mock.plan(any(), any(), any())).thenReturn(createSnapshot()))) {
             WorkflowContextFixture fixture = createWorkflowContextFixture();
-            new PlanReadwriteSplittingRuleToolHandler().handle(fixture.requestContext, arguments);
+            new PlanReadwriteSplittingRuleToolHandler().handle(fixture.requestContext, args);
             ArgumentCaptor<ReadwriteSplittingRuleWorkflowRequest> requestCaptor = ArgumentCaptor.forClass(ReadwriteSplittingRuleWorkflowRequest.class);
             verify(mocked.constructed().getFirst()).plan(eq(fixture.workflowSessionContext), eq(fixture.queryFacade), requestCaptor.capture());
             return requestCaptor.getValue();

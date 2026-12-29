@@ -426,24 +426,24 @@ class MCPDescriptorCatalogValidatorTest {
         return createInputSchema(Map.of("query", Map.of("type", "string", "description", "Query.")));
     }
     
-    private Map<String, Object> createInputSchema(final Map<String, Object> properties) {
-        return createInputSchema(properties, List.of("query"));
+    private Map<String, Object> createInputSchema(final Map<String, Object> props) {
+        return createInputSchema(props, List.of("query"));
     }
     
-    private Map<String, Object> createInputSchema(final Map<String, Object> properties, final List<String> requiredFields) {
-        return Map.of("type", "object", "properties", properties, "required", requiredFields, "additionalProperties", false);
+    private Map<String, Object> createInputSchema(final Map<String, Object> props, final List<String> requiredFields) {
+        return Map.of("type", "object", "properties", props, "required", requiredFields, "additionalProperties", false);
     }
     
     private Map<String, Object> createOutputSchema() {
         return createOutputSchema(Map.of("status", Map.of("type", "string", "description", "Status.")));
     }
     
-    private Map<String, Object> createOutputSchema(final Map<String, Object> properties) {
-        return Map.of("type", "object", "properties", properties, "examples", List.of(Map.of("status", "ok")));
+    private Map<String, Object> createOutputSchema(final Map<String, Object> props) {
+        return Map.of("type", "object", "properties", props, "examples", List.of(Map.of("status", "ok")));
     }
     
-    private Map<String, Object> createOutputSchema(final Map<String, Object> properties, final List<Map<String, Object>> examples) {
-        return Map.of("type", "object", "properties", properties, "examples", examples);
+    private Map<String, Object> createOutputSchema(final Map<String, Object> props, final List<Map<String, Object>> examples) {
+        return Map.of("type", "object", "properties", props, "examples", examples);
     }
     
     private Map<String, Object> createWorkflowPlanOutputSchema() {

@@ -136,7 +136,7 @@ public final class FirebirdAuthenticationEngine implements AuthenticationEngine 
         }
         try {
             return FirebirdCharacterSets.findCharacterSet(encoding);
-        } catch (final IllegalArgumentException ex) {
+        } catch (final IllegalArgumentException ignored) {
             throw new InvalidParameterValueException("lc_ctype", encoding);
         }
     }

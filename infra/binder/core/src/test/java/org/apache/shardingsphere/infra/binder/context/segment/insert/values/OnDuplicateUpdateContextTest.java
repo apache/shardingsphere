@@ -26,9 +26,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simp
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.simple.SimpleExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.junit.jupiter.api.Test;
-import org.mockito.internal.configuration.plugins.Plugins;
 
-import java.lang.reflect.InvocationTargetException;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -40,12 +38,10 @@ import static org.hamcrest.Matchers.is;
 class OnDuplicateUpdateContextTest {
     
     @Test
-    void assertInstanceConstructedOk() throws NoSuchMethodException, InvocationTargetException, IllegalAccessException {
-        OnDuplicateUpdateContext onDuplicateUpdateContext = new OnDuplicateUpdateContext(Collections.emptyList(), Collections.emptyList(), 0, Collections.emptyList());
-        assertThat(onDuplicateUpdateContext.getValueExpressions(), is(Plugins.getMemberAccessor()
-                .invoke(OnDuplicateUpdateContext.class.getDeclaredMethod("getValueExpressions", Collection.class), onDuplicateUpdateContext, Collections.emptyList())));
-        assertThat(onDuplicateUpdateContext.getParameters(), is(Plugins.getMemberAccessor()
-                .invoke(OnDuplicateUpdateContext.class.getDeclaredMethod("getParameters", List.class, int.class), onDuplicateUpdateContext, Collections.emptyList(), 0)));
+    void assertInstanceConstructedOk() {
+        OnDuplicateUpdateContext actual = new OnDuplicateUpdateContext(Collections.emptyList(), Collections.emptyList(), 0, Collections.emptyList());
+        assertThat(actual.getValueExpressions(), is(Collections.emptyList()));
+        assertThat(actual.getParameters(), is(Collections.emptyList()));
     }
     
     @Test

@@ -73,8 +73,8 @@ public final class ShardingIndexReviser implements IndexReviser<ShardingRule> {
     private Collection<String> findCandidateLogicIndexNames(final TableMetaData tableMetaData) {
         Collection<String> result = new LinkedHashSet<>();
         for (IndexMetaData each : tableMetaData.getIndexes()) {
-            IndexMetaDataUtils.findGeneratedLogicIndexName(each.getName(), tableMetaData.getName(), Collections.emptyList())
-                    .filter(optional -> !optional.equals(each.getName())).ifPresent(result::add);
+            IndexMetaDataUtils.findGeneratedLogicIndexName(each.getName(), tableMetaData.getName(), Collections.emptyList()).filter(indexName -> !indexName.equals(each.getName()))
+                    .ifPresent(result::add);
             result.add(getGeneratedAnonymousIndexName(each));
         }
         return result;

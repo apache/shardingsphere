@@ -64,7 +64,6 @@ public enum FirebirdArchType {
         for (FirebirdArchType each : values()) {
             FIREBIRD_ARCH_TYPE_CACHE.put(each.code, each);
         }
-        // setup user architecture
         if (SystemUtils.IS_OS_SUN_OS) {
             switch (SystemUtils.OS_ARCH.toLowerCase()) {
                 case "sparc":

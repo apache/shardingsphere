@@ -493,10 +493,10 @@ class MetadataQueryServiceTest {
         return escaped ? result.append('\\').toString() : result.toString();
     }
     
-    private static void appendColumnRows(final List<Map<String, Object>> result, final List<TableFixture> relations, final String relationName) {
+    private static void appendColumnRows(final Collection<Map<String, Object>> rows, final List<TableFixture> relations, final String relationName) {
         for (TableFixture each : relations) {
             if (relationName.isEmpty() || each.name().equals(relationName)) {
-                appendColumnRows(result, each);
+                appendColumnRows(rows, each);
             }
         }
     }

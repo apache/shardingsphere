@@ -22,6 +22,7 @@ import org.apache.shardingsphere.infra.datasource.pool.props.domain.DataSourcePo
 import org.apache.shardingsphere.infra.metadata.database.resource.ResourceMetaData;
 import org.apache.shardingsphere.infra.metadata.database.resource.node.StorageNode;
 import org.apache.shardingsphere.infra.metadata.database.resource.unit.StorageUnit;
+import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDataSource;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -63,7 +64,7 @@ class ResourceSwitchManagerTest {
         Map<String, DataSourcePoolProperties> toBeRegistered = new LinkedHashMap<>(2, 1F);
         toBeRegistered.put("ds_existing", createDataSourcePoolProperties());
         toBeRegistered.put("ds_new", createDataSourcePoolProperties());
-        DataSource newDataSource = mock(DataSource.class);
+        DataSource newDataSource = new MockedDataSource();
         try (MockedStatic<DataSourcePoolCreator> mocked = mockStatic(DataSourcePoolCreator.class)) {
             mocked.when(() -> DataSourcePoolCreator.create(any(DataSourcePoolProperties.class))).thenReturn(newDataSource);
             SwitchingResource actual = resourceSwitchManager.switchByRegisterStorageUnit(resourceMetaData, toBeRegistered, false);
@@ -78,7 +79,7 @@ class ResourceSwitchManagerTest {
         StorageNode existingNode = new StorageNode("ds_altered");
         ResourceMetaData resourceMetaData = createResourceMetaData(existingNode, "unused_ds");
         Map<String, DataSourcePoolProperties> toBeAltered = Collections.singletonMap("ds_altered", createDataSourcePoolProperties());
-        DataSource newDataSource = mock(DataSource.class);
+        DataSource newDataSource = new MockedDataSource();
         try (MockedStatic<DataSourcePoolCreator> mocked = mockStatic(DataSourcePoolCreator.class)) {
             mocked.when(() -> DataSourcePoolCreator.create(any(DataSourcePoolProperties.class))).thenReturn(newDataSource);
             SwitchingResource actual = resourceSwitchManager.switchByAlterStorageUnit(resourceMetaData, toBeAltered, false);
@@ -91,12 +92,12 @@ class ResourceSwitchManagerTest {
     }
     
     private ResourceMetaData createResourceMetaData(final StorageNode existingNode, final String anotherName) {
-        DataSource existingDataSource = mock(DataSource.class);
-        DataSource anotherDataSource = mock(DataSource.class);
+        DataSource existingDataSource = new MockedDataSource();
+        DataSource anotherDataSource = new MockedDataSource();
         Map<StorageNode, DataSource> dataSources = new LinkedHashMap<>(3, 1F);
         dataSources.put(existingNode, existingDataSource);
         dataSources.put(new StorageNode(anotherName), anotherDataSource);
-        dataSources.put(new StorageNode("extra_only"), mock(DataSource.class));
+        dataSources.put(new StorageNode("extra_only"), new MockedDataSource());
         Map<String, StorageUnit> storageUnits = new LinkedHashMap<>(2, 1F);
         storageUnits.put(existingNode.getName(), new StorageUnit(existingNode, createDataSourcePoolProperties(), existingDataSource));
         storageUnits.put(anotherName, new StorageUnit(new StorageNode(anotherName), createDataSourcePoolProperties(), anotherDataSource));
@@ -108,8 +109,8 @@ class ResourceSwitchManagerTest {
         StorageNode sharedNode = new StorageNode("shared");
         StorageNode orphanNode = new StorageNode("orphan");
         Map<StorageNode, DataSource> dataSources = new LinkedHashMap<>(2, 1F);
-        dataSources.put(sharedNode, mock(DataSource.class));
-        dataSources.put(orphanNode, mock(DataSource.class));
+        dataSources.put(sharedNode, new MockedDataSource());
+        dataSources.put(orphanNode, new MockedDataSource());
         Map<String, StorageUnit> storageUnits = new LinkedHashMap<>(3, 1F);
         storageUnits.put("in_use", new StorageUnit(sharedNode, createDataSourcePoolProperties(), dataSources.get(sharedNode)));
         storageUnits.put("shared_copy", new StorageUnit(sharedNode, createDataSourcePoolProperties(), dataSources.get(sharedNode)));
@@ -129,8 +130,8 @@ class ResourceSwitchManagerTest {
         StorageNode sharedNode = new StorageNode("shared");
         StorageNode orphanNode = new StorageNode("orphan");
         Map<StorageNode, DataSource> dataSources = new LinkedHashMap<>(2, 1F);
-        dataSources.put(sharedNode, mock(DataSource.class));
-        dataSources.put(orphanNode, mock(DataSource.class));
+        dataSources.put(sharedNode, new MockedDataSource());
+        dataSources.put(orphanNode, new MockedDataSource());
         Map<String, StorageUnit> storageUnits = new LinkedHashMap<>(2, 1F);
         storageUnits.put("keep", new StorageUnit(sharedNode, createDataSourcePoolProperties(), dataSources.get(sharedNode)));
         storageUnits.put("drop", new StorageUnit(orphanNode, createDataSourcePoolProperties(), dataSources.get(orphanNode)));
@@ -147,7 +148,7 @@ class ResourceSwitchManagerTest {
     void assertSwitchByRegisterStorageUnitWithVariousScenarios(final int existingUnitsCount, final int newUnitsCount) {
         ResourceMetaData resourceMetaData = createResourceMetaDataWithMultipleUnits(existingUnitsCount);
         Map<String, DataSourcePoolProperties> toBeRegistered = createDataSourcePoolPropertiesMap(newUnitsCount, "new_");
-        DataSource newDataSource = mock(DataSource.class);
+        DataSource newDataSource = new MockedDataSource();
         try (MockedStatic<DataSourcePoolCreator> mocked = mockStatic(DataSourcePoolCreator.class)) {
             mocked.when(() -> DataSourcePoolCreator.create(any(DataSourcePoolProperties.class))).thenReturn(newDataSource);
             SwitchingResource actual = resourceSwitchManager.switchByRegisterStorageUnit(resourceMetaData, toBeRegistered, false);
@@ -164,7 +165,7 @@ class ResourceSwitchManagerTest {
     void assertSwitchByAlterStorageUnitWithVariousScenarios(final int totalUnits, final int alterUnitsCount) {
         ResourceMetaData resourceMetaData = createResourceMetaDataWithMultipleUnits(totalUnits);
         Map<String, DataSourcePoolProperties> toBeAltered = createDataSourcePoolPropertiesMap(alterUnitsCount, "");
-        DataSource newDataSource = mock(DataSource.class);
+        DataSource newDataSource = new MockedDataSource();
         try (MockedStatic<DataSourcePoolCreator> mocked = mockStatic(DataSourcePoolCreator.class)) {
             mocked.when(() -> DataSourcePoolCreator.create(any(DataSourcePoolProperties.class))).thenReturn(newDataSource);
             SwitchingResource actual = resourceSwitchManager.switchByAlterStorageUnit(resourceMetaData, toBeAltered, false);
@@ -203,7 +204,7 @@ class ResourceSwitchManagerTest {
     void assertSwitchByAlterStorageUnitWithEmptyInput() {
         ResourceMetaData resourceMetaData = createResourceMetaDataWithSingleUnit("ds_existing");
         Map<String, DataSourcePoolProperties> toBeAltered = Collections.emptyMap();
-        DataSource newDataSource = mock(DataSource.class);
+        DataSource newDataSource = new MockedDataSource();
         try (MockedStatic<DataSourcePoolCreator> mocked = mockStatic(DataSourcePoolCreator.class)) {
             mocked.when(() -> DataSourcePoolCreator.create(any(DataSourcePoolProperties.class))).thenReturn(newDataSource);
             SwitchingResource actual = resourceSwitchManager.switchByAlterStorageUnit(resourceMetaData, toBeAltered, false);
@@ -238,7 +239,7 @@ class ResourceSwitchManagerTest {
         Map<String, DataSourcePoolProperties> toBeRegistered = new LinkedHashMap<>(2, 1F);
         toBeRegistered.put("0", createDataSourcePoolProperties());
         toBeRegistered.put("new_0", createDataSourcePoolProperties());
-        DataSource newDataSource = mock(DataSource.class);
+        DataSource newDataSource = new MockedDataSource();
         try (MockedStatic<DataSourcePoolCreator> mocked = mockStatic(DataSourcePoolCreator.class)) {
             mocked.when(() -> DataSourcePoolCreator.create(any(DataSourcePoolProperties.class))).thenReturn(newDataSource);
             SwitchingResource actual = resourceSwitchManager.switchByRegisterStorageUnit(resourceMetaData, toBeRegistered, false);
@@ -253,7 +254,7 @@ class ResourceSwitchManagerTest {
         Map<String, DataSourcePoolProperties> toBeAltered = new LinkedHashMap<>(2, 1F);
         toBeAltered.put("1", createDataSourcePoolProperties());
         toBeAltered.put("3", createDataSourcePoolProperties());
-        DataSource newDataSource = mock(DataSource.class);
+        DataSource newDataSource = new MockedDataSource();
         try (MockedStatic<DataSourcePoolCreator> mocked = mockStatic(DataSourcePoolCreator.class)) {
             mocked.when(() -> DataSourcePoolCreator.create(any(DataSourcePoolProperties.class))).thenReturn(newDataSource);
             SwitchingResource actual = resourceSwitchManager.switchByAlterStorageUnit(resourceMetaData, toBeAltered, false);
@@ -281,7 +282,7 @@ class ResourceSwitchManagerTest {
         for (int i = 0; i < count; i++) {
             String name = String.valueOf(i);
             StorageNode storageNode = new StorageNode(name);
-            DataSource dataSource = mock(DataSource.class);
+            DataSource dataSource = new MockedDataSource();
             dataSources.put(storageNode, dataSource);
             storageUnits.put(name, new StorageUnit(storageNode, createDataSourcePoolProperties(), dataSource));
         }

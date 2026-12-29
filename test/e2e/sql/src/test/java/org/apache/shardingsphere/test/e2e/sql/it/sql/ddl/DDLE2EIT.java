@@ -318,9 +318,9 @@ class DDLE2EIT implements SQLE2EIT {
         return InlineExpressionParserFactory.newInstance(metaData.getDataNodes()).splitAndEvaluate().stream().map(DataNode::new).collect(Collectors.toList());
     }
     
-    private void assertNotContainsTable(final SQLE2EEnvironmentEngine environmentEngine, final Collection<DataNode> dataNodes, final DatabaseType databaseType) throws SQLException {
+    private void assertNotContainsTable(final SQLE2EEnvironmentEngine envEngine, final Collection<DataNode> dataNodes, final DatabaseType databaseType) throws SQLException {
         for (DataNode each : dataNodes) {
-            DataSource dataSource = environmentEngine.getActualDataSourceMap().get(each.getDataSourceName());
+            DataSource dataSource = envEngine.getActualDataSourceMap().get(each.getDataSourceName());
             IdentifierCasePolicy tableIdentifierPolicy = getTableIdentifierPolicy(databaseType, dataSource);
             try (Connection connection = dataSource.getConnection()) {
                 assertNotContainsTable(connection, each.getTableName(), tableIdentifierPolicy);

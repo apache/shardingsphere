@@ -61,7 +61,7 @@ public final class FlushStatementBinder implements SQLStatementBinder<FlushState
                     .newInstance(sqlStatement.getDatabaseType(), tables, sqlStatement.isFlushTable());
             SQLStatementCopyUtils.copyAttributes(sqlStatement, result);
             return result;
-        } catch (final ReflectiveOperationException ex) {
+        } catch (final ReflectiveOperationException ignored) {
             return sqlStatement;
         }
     }

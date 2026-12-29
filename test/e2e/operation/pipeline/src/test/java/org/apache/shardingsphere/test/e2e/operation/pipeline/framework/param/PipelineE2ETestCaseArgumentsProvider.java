@@ -38,7 +38,7 @@ import java.util.stream.Stream;
 public final class PipelineE2ETestCaseArgumentsProvider implements ArgumentsProvider {
     
     @Override
-    public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+    public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
         Collection<Arguments> result = new LinkedList<>();
         PipelineE2ESettings settings = context.getRequiredTestClass().getAnnotation(PipelineE2ESettings.class);
         Preconditions.checkNotNull(settings, "Annotation PipelineE2ESettings is required.");

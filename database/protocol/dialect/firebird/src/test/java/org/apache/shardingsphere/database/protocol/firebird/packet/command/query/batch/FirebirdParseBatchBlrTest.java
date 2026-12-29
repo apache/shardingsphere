@@ -158,7 +158,8 @@ class FirebirdParseBatchBlrTest {
     private static Stream<Arguments> blobFieldArguments() {
         return Stream.of(
                 Arguments.of("blob2", new byte[]{(byte) BlrConstants.blr_blob2, 0, 0, 0, 0, (byte) BlrConstants.blr_short, 0}, 0),
-                Arguments.of("quad", new byte[]{(byte) BlrConstants.blr_quad, -3, (byte) BlrConstants.blr_short, 0}, -3));
+                Arguments.of("quad", new byte[]{(byte) BlrConstants.blr_quad, -3, (byte) BlrConstants.blr_short, 0}, -3),
+                Arguments.of("unscaled quad", new byte[]{(byte) BlrConstants.blr_quad, 0, (byte) BlrConstants.blr_short, 0}, 0));
     }
     
     private static Stream<Arguments> invalidTerminatorArguments() {

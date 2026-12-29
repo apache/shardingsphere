@@ -169,7 +169,7 @@ public final class WhereClauseShardingConditionEngine {
             } else if (each instanceof RangeShardingConditionValue) {
                 try {
                     rangeValue = mergeRangeShardingValues(((RangeShardingConditionValue) each).getValueRange(), rangeValue);
-                } catch (final IllegalArgumentException ex) {
+                } catch (final IllegalArgumentException ignored) {
                     return new AlwaysFalseShardingConditionValue();
                 }
             }
@@ -211,10 +211,10 @@ public final class WhereClauseShardingConditionEngine {
             value1.retainAll(convertedValue2);
             return value1;
         }
-        Collection<Comparable<?>> caseInSensitiveValue1 = new CaseInsensitiveSet<>(value1);
+        Collection<Comparable<?>> result = new CaseInsensitiveSet<>(value1);
         Collection<Comparable<?>> caseInSensitiveValue2 = new CaseInsensitiveSet<>(convertedValue2);
-        caseInSensitiveValue1.retainAll(caseInSensitiveValue2);
-        return caseInSensitiveValue1;
+        result.retainAll(caseInSensitiveValue2);
+        return result;
     }
     
     private boolean areAllNumbers(final Collection<Comparable<?>> values) {

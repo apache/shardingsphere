@@ -34,7 +34,6 @@ public final class MySQLStringBinlogProtocolValue implements MySQLBinlogProtocol
     public Serializable read(final MySQLBinlogColumnDef columnDef, final MySQLPacketPayload payload) {
         int type = columnDef.getColumnMeta() >> 8;
         int length = columnDef.getColumnMeta() & 0xff;
-        // unpack type & length, see https://bugs.mysql.com/bug.php?id=37426.
         if (0x30 != (type & 0x30)) {
             length += ((type & 0x30) ^ 0x30) << 4;
             type |= 0x30;

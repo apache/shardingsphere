@@ -77,7 +77,7 @@ public final class StorageNodeAggregator {
             ConnectionProperties connectionProps = DatabaseTypedSPILoader.getService(ConnectionPropertiesParser.class, databaseType).parse(url, username, null);
             boolean isInstanceConnectionAvailable = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getConnectionOption().isInstanceConnectionAvailable();
             return isInstanceConnectionEnabled && isInstanceConnectionAvailable ? new StorageNode(connectionProps.getHostname(), connectionProps.getPort(), username) : new StorageNode(dataSourceName);
-        } catch (final UnrecognizedDatabaseURLException ex) {
+        } catch (final UnrecognizedDatabaseURLException ignored) {
             return new StorageNode(dataSourceName);
         }
     }

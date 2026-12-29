@@ -264,10 +264,10 @@ public final class ResourceTestDataFactory {
         return escaped ? result.append('\\').toString() : result.toString();
     }
     
-    private static void appendColumnRows(final List<Map<String, Object>> result, final List<TableMetadataFixture> objects, final String relationName) {
+    private static void appendColumnRows(final Collection<Map<String, Object>> rows, final List<TableMetadataFixture> objects, final String relationName) {
         for (TableMetadataFixture each : objects) {
             if (relationName.isEmpty() || each.name.equals(relationName)) {
-                appendTableColumnRows(result, each);
+                appendTableColumnRows(rows, each);
             }
         }
     }

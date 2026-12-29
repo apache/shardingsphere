@@ -52,13 +52,13 @@ public final class OracleXAConnectionWrapper implements XAConnectionWrapper {
     }
     
     private void loadReflection() {
-        jdbcConnectionClass = getJDBCConnectionClass();
+        jdbcConnectionClass = getJdbcConnectionClass();
         xaConnectionConstructor = getXAConnectionConstructor();
     }
     
     @SuppressWarnings("unchecked")
-    @SneakyThrows(ReflectiveOperationException.class)
-    private Class<Connection> getJDBCConnectionClass() {
+    @SneakyThrows(ClassNotFoundException.class)
+    private Class<Connection> getJdbcConnectionClass() {
         return (Class<Connection>) Class.forName("oracle.jdbc.internal.OracleConnection");
     }
     

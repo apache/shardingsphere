@@ -101,7 +101,10 @@ class DataConsistencyCheckUtilsTest {
     }
     
     private static Stream<Arguments> matchedPreEpochTimestampCases() {
-        return Stream.of(Arguments.of("same second before epoch", -1000L, -999L), Arguments.of("sub second tolerance before epoch", -1999L, -1001L));
+        return Stream.of(
+                Arguments.of("same second before epoch", -1000L, -999L),
+                Arguments.of("sub second tolerance before epoch", -1999L, -1001L),
+                Arguments.of("last millisecond of the same second", -2000L, -1001L));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -111,7 +114,10 @@ class DataConsistencyCheckUtilsTest {
     }
     
     private static Stream<Arguments> notMatchedPreEpochTimestampCases() {
-        return Stream.of(Arguments.of("different seconds before epoch", -1500L, -1000L), Arguments.of("different seconds across epoch", -500L, 400L));
+        return Stream.of(
+                Arguments.of("different seconds before epoch", -1500L, -1000L),
+                Arguments.of("different seconds across epoch", -500L, 400L),
+                Arguments.of("adjacent milliseconds across a second boundary", -1001L, -1000L));
     }
     
     @Test

@@ -32,7 +32,6 @@ import java.util.Map;
 @Getter
 public enum FirebirdCommandPacketType implements CommandPacketType {
     
-    /* Operation (packet) types */
     VOID(0),
     CONNECT(1),
     EXIT(2),
@@ -44,7 +43,6 @@ public enum FirebirdCommandPacketType implements CommandPacketType {
     CONTINUATION(8),
     RESPONSE(9),
     
-    /* Page server operations */
     OPEN_FILE(10),
     CREATE_FILE(11),
     CLOSE_FILE(12),
@@ -55,12 +53,10 @@ public enum FirebirdCommandPacketType implements CommandPacketType {
     RELEASE_LOCK(17),
     BLOCKING(18),
     
-    /* Full context server operations */
     ATTACH(19),
     CREATE(20),
     DETACH(21),
     
-    /* Request based operations */
     COMPILE(22),
     START(23),
     START_AND_SEND(24),
@@ -69,14 +65,12 @@ public enum FirebirdCommandPacketType implements CommandPacketType {
     UNWIND(27),
     RELEASE(28),
     
-    /* Transaction operations */
     TRANSACTION(29),
     COMMIT(30),
     ROLLBACK(31),
     PREPARE(32),
     RECONNECT(33),
     
-    /* Blob operations */
     CREATE_BLOB(34),
     OPEN_BLOB(35),
     GET_SEGMENT(36),
@@ -84,7 +78,6 @@ public enum FirebirdCommandPacketType implements CommandPacketType {
     CANCEL_BLOB(38),
     CLOSE_BLOB(39),
     
-    /* Information services */
     INFO_DATABASE(40),
     INFO_REQUEST(41),
     INFO_TRANSACTION(42),
@@ -109,7 +102,6 @@ public enum FirebirdCommandPacketType implements CommandPacketType {
     SLICE(60),
     SEEK_BLOB(61),
     
-    /* DSQL operations */
     ALLOCATE_STATEMENT(62),
     EXECUTE(63),
     EXEC_IMMEDIATE(64),
@@ -140,9 +132,6 @@ public enum FirebirdCommandPacketType implements CommandPacketType {
     
     ROLLBACK_RETAINING(86),
     
-    /*
-     * Two following opcode are used in vulcan. No plans to implement them completely for a while, but to support protocol 11, where they are used, have them here.
-     */
     UPDATE_ACCOUNT_INFO(87),
     AUTHENTICATE_USER(88),
     

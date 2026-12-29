@@ -17,11 +17,13 @@
 
 package org.apache.shardingsphere.proxy.backend.mysql.connector.sane;
 
+import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.ExecuteResult;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.raw.type.RawMemoryQueryResult;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.update.UpdateResult;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.proxy.backend.connector.sane.DialectSaneQueryResultEngine;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dal.VariableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ExpressionProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionsSegment;
@@ -49,22 +51,24 @@ class MySQLDialectSaneQueryResultEngineTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
     
+    private final DialectSaneQueryResultEngine engine = DatabaseTypedSPILoader.getService(DialectSaneQueryResultEngine.class, databaseType);
+    
     @Test
     void assertGetSaneQueryResultForSyntaxError() {
         SQLException ex = new SQLException("", "", 1064, null);
-        assertThat(new MySQLDialectSaneQueryResultEngine().getSaneQueryResult(null, ex), is(Optional.empty()));
+        assertThat(engine.getSaneQueryResult(null, ex), is(Optional.empty()));
     }
     
     @Test
     void assertGetSaneQueryResultForSelectStatementWithFrom() {
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t")))).build();
-        assertThat(new MySQLDialectSaneQueryResultEngine().getSaneQueryResult(selectStatement, new SQLException("")), is(Optional.empty()));
+        assertThat(engine.getSaneQueryResult(selectStatement, new SQLException("")), is(Optional.empty()));
     }
     
     @Test
     void assertGetSaneQueryResultWithExpressionProjections() {
         SelectStatement selectStatement = createSelectWithExpressionProjections();
-        Optional<ExecuteResult> actual = new MySQLDialectSaneQueryResultEngine().getSaneQueryResult(selectStatement, new SQLException(""));
+        Optional<ExecuteResult> actual = engine.getSaneQueryResult(selectStatement, new SQLException(""));
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(RawMemoryQueryResult.class));
         RawMemoryQueryResult actualResult = (RawMemoryQueryResult) actual.get();
@@ -86,25 +90,25 @@ class MySQLDialectSaneQueryResultEngineTest {
     void assertGetSaneQueryResultWithUnsupportedProjection() {
         SelectStatement selectStatement = createSelectWithExpressionProjections();
         selectStatement.getProjections().getProjections().add(new ShorthandProjectionSegment(0, 0));
-        assertThat(new MySQLDialectSaneQueryResultEngine().getSaneQueryResult(selectStatement, new SQLException("")), is(Optional.empty()));
+        assertThat(engine.getSaneQueryResult(selectStatement, new SQLException("")), is(Optional.empty()));
     }
     
     @Test
     void assertGetSaneQueryResultForSelectNoProjectionsStatementWithoutFrom() {
         SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).build();
-        assertThat(new MySQLDialectSaneQueryResultEngine().getSaneQueryResult(selectStatement, new SQLException("")), is(Optional.empty()));
+        assertThat(engine.getSaneQueryResult(selectStatement, new SQLException("")), is(Optional.empty()));
     }
     
     @Test
     void assertGetSaneQueryResultForSetStatement() {
-        Optional<ExecuteResult> actual = new MySQLDialectSaneQueryResultEngine().getSaneQueryResult(new SetStatement(databaseType, Collections.emptyList()), new SQLException(""));
+        Optional<ExecuteResult> actual = engine.getSaneQueryResult(new SetStatement(databaseType, Collections.emptyList()), new SQLException(""));
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(UpdateResult.class));
     }
     
     @Test
     void assertGetSaneQueryResultForShowOtherStatement() {
-        Optional<ExecuteResult> actual = new MySQLDialectSaneQueryResultEngine().getSaneQueryResult(new MySQLShowOtherStatement(databaseType), new SQLException(""));
+        Optional<ExecuteResult> actual = engine.getSaneQueryResult(new MySQLShowOtherStatement(databaseType), new SQLException(""));
         assertTrue(actual.isPresent());
         assertThat(actual.get(), isA(RawMemoryQueryResult.class));
         RawMemoryQueryResult actualResult = (RawMemoryQueryResult) actual.get();
@@ -116,11 +120,11 @@ class MySQLDialectSaneQueryResultEngineTest {
     
     @Test
     void assertGetSaneQueryResultForOtherStatements() {
-        assertThat(new MySQLDialectSaneQueryResultEngine().getSaneQueryResult(InsertStatement.builder().databaseType(databaseType).build(), new SQLException("")), is(Optional.empty()));
+        assertThat(engine.getSaneQueryResult(InsertStatement.builder().databaseType(databaseType).build(), new SQLException("")), is(Optional.empty()));
     }
     
     @Test
     void assertGetType() {
-        assertThat(new MySQLDialectSaneQueryResultEngine().getType().getType(), is("MySQL"));
+        assertThat(engine.getType().getType(), is("MySQL"));
     }
 }

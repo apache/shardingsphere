@@ -82,7 +82,7 @@ public final class DataMatchTableDataConsistencyChecker implements TableDataCons
         }
         try {
             return StreamingRangeType.valueOf(streamingRangeTypeText.toUpperCase());
-        } catch (final IllegalArgumentException ex) {
+        } catch (final IllegalArgumentException ignored) {
             throw new PipelineInvalidParameterException("Invalid 'streaming-range-type' value: `" + streamingRangeTypeText + "`, expected values are " + Arrays.toString(StreamingRangeType.values()));
         }
     }

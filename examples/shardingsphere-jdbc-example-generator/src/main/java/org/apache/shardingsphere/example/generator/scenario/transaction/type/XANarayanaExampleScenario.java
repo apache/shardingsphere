@@ -27,7 +27,7 @@ import java.util.Map;
 /**
  * XA transaction example scenario using Narayana.
  */
-public class XANarayanaExampleScenario implements TransactionExampleScenario {
+public final class XANarayanaExampleScenario implements TransactionExampleScenario {
     
     @Override
     public Map<String, String> getJavaClassTemplateMap() {

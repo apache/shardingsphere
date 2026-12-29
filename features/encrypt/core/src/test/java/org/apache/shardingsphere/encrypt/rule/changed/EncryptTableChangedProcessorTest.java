@@ -52,12 +52,12 @@ class EncryptTableChangedProcessorTest {
     
     @Test
     void assertSwapRuleItemConfiguration() {
-        EncryptTableRuleConfiguration actual = processor.swapRuleItemConfiguration(null, createYAMLContent());
+        EncryptTableRuleConfiguration actual = processor.swapRuleItemConfiguration(null, createYamlContent());
         assertThat(actual, deepEqual(new EncryptTableRuleConfiguration("foo_tbl",
                 Collections.singletonList(new EncryptColumnRuleConfiguration("foo_col", new EncryptColumnItemRuleConfiguration("foo_col_cipher", "foo_algo"))))));
     }
     
-    private String createYAMLContent() {
+    private String createYamlContent() {
         YamlEncryptTableRuleConfiguration yamlConfig = new YamlEncryptTableRuleConfiguration();
         yamlConfig.setName("foo_tbl");
         YamlEncryptColumnRuleConfiguration yamlColumnRuleConfig = new YamlEncryptColumnRuleConfiguration();

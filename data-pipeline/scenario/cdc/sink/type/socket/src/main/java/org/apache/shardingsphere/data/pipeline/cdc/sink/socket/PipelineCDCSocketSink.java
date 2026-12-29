@@ -87,7 +87,7 @@ public final class PipelineCDCSocketSink implements CDCSink {
             do {
                 awaitResult = condition.await(DEFAULT_TIMEOUT_MILLISECONDS - (endMillis - startMillis), TimeUnit.MILLISECONDS);
                 endMillis = System.currentTimeMillis();
-            } while (!awaitResult && DEFAULT_TIMEOUT_MILLISECONDS > endMillis - startMillis);
+            } while (!awaitResult && endMillis - startMillis < DEFAULT_TIMEOUT_MILLISECONDS);
         } finally {
             lock.unlock();
         }

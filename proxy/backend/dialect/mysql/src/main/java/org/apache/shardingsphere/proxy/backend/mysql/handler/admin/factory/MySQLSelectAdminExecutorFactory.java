@@ -54,7 +54,7 @@ public final class MySQLSelectAdminExecutorFactory {
         if (!selectStatementContext.getSqlStatement().getFrom().isPresent()) {
             return MySQLSelectWithoutFromAdminExecutorFactory.newInstance(selectStatementContext, sql, databaseName, metaData);
         }
-        return getSchemaName(databaseName, metaData).flatMap(optional -> MySQLSystemSchemaQueryExecutorFactory.newInstance(selectStatementContext, sql, parameters, optional));
+        return getSchemaName(databaseName, metaData).flatMap(schemaName -> MySQLSystemSchemaQueryExecutorFactory.newInstance(selectStatementContext, sql, parameters, schemaName));
     }
     
     private static Optional<String> getSchemaName(final String databaseName, final ShardingSphereMetaData metaData) {

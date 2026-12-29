@@ -324,13 +324,13 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
         assertThat(String.valueOf(actual.get("status")).toUpperCase(Locale.ENGLISH), is(expectedStatus));
     }
     
-    private void planApplyAndValidateWorkflow(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> arguments) throws IOException, InterruptedException {
-        applyAndValidateWorkflow(interactionClient, toolName, arguments);
-        assertDuplicateCreateFails(interactionClient, toolName, arguments);
+    private void planApplyAndValidateWorkflow(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> args) throws IOException, InterruptedException {
+        applyAndValidateWorkflow(interactionClient, toolName, args);
+        assertDuplicateCreateFails(interactionClient, toolName, args);
     }
     
-    private void applyAndValidateWorkflow(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> arguments) throws IOException, InterruptedException {
-        Map<String, Object> actualPlanResponse = planWorkflow(interactionClient, toolName, arguments);
+    private void applyAndValidateWorkflow(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> args) throws IOException, InterruptedException {
+        Map<String, Object> actualPlanResponse = planWorkflow(interactionClient, toolName, args);
         String planId = String.valueOf(actualPlanResponse.get("plan_id"));
         Map<String, Object> actualApplyResponse = applyReviewedWorkflow(interactionClient, planId);
         assertApplyCompleted(actualApplyResponse);
@@ -338,8 +338,8 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
         assertValidationPassed(interactionClient.call(VALIDATE_TOOL_NAME, Map.of("plan_id", planId)));
     }
     
-    private Map<String, Object> planWorkflow(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> arguments) throws IOException, InterruptedException {
-        Map<String, Object> result = interactionClient.call(toolName, arguments);
+    private Map<String, Object> planWorkflow(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> args) throws IOException, InterruptedException {
+        Map<String, Object> result = interactionClient.call(toolName, args);
         assertThat(String.valueOf(result.get("status")), is("planned"));
         assertNoForbiddenArtifacts(result);
         assertModelFacingPayloadContract(result);
@@ -351,8 +351,8 @@ class HttpProxyFeatureWorkflowContractE2EIT extends AbstractHttpProxyWorkflowE2E
         FORBIDDEN_ARTIFACT_TOKENS.forEach(each -> assertFalse(actualPayload.contains(each)));
     }
     
-    private void assertDuplicateCreateFails(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> arguments) throws IOException, InterruptedException {
-        Map<String, Object> actual = interactionClient.call(toolName, arguments);
+    private void assertDuplicateCreateFails(final MCPInteractionClient interactionClient, final String toolName, final Map<String, Object> args) throws IOException, InterruptedException {
+        Map<String, Object> actual = interactionClient.call(toolName, args);
         assertThat(String.valueOf(actual.get("status")), is("failed"));
         assertFalse(getObjectListOrEmpty(actual.get("issues")).isEmpty());
         assertModelFacingPayloadContract(actual);

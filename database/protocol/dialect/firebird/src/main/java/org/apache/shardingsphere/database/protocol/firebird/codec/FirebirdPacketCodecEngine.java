@@ -170,7 +170,7 @@ public final class FirebirdPacketCodecEngine implements DatabasePacketCodecEngin
                 return readableBytes;
             }
             return readableBytes >= expectedLength ? expectedLength : -1;
-        } catch (final IndexOutOfBoundsException ex) {
+        } catch (final IndexOutOfBoundsException ignored) {
             return -1;
         } finally {
             slice.release();

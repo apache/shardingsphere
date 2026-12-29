@@ -94,7 +94,7 @@ public final class LLMConversationRunner {
             return runTurns(scenario, artifacts, toolDefinitions);
         } catch (final IOException | IllegalStateException ex) {
             return artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("mcp_runtime_unavailable", ex.getMessage()));
-        } catch (final InterruptedException ex) {
+        } catch (final InterruptedException ignored) {
             Thread.currentThread().interrupt();
             return artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("conversation_interrupted", "Conversation was interrupted."));
         } finally {
@@ -157,7 +157,7 @@ public final class LLMConversationRunner {
             Map<String, Object> args;
             try {
                 args = LLMMCPJsonValues.parseToolArguments(each.getArgumentsJson());
-            } catch (final IllegalArgumentException ex) {
+            } catch (final IllegalArgumentException ignored) {
                 artifacts.addTrace(MCPInteractionTraceRecord.createInvalidAction(artifacts.nextSequence(), modelTurn, TOOL_CALL_KIND, each.getName(),
                         Map.of("rawArgumentsJson", each.getArgumentsJson()), "invalid_tool_arguments"));
                 return Optional.of(artifacts.createResult(scenario, modelName, LLME2EAssertionReport.failure("invalid_tool_arguments", "Model returned invalid tool arguments JSON.")));
@@ -199,24 +199,24 @@ public final class LLMConversationRunner {
         }
     }
     
-    private Map<String, Object> executeAction(final String actionName, final Map<String, Object> arguments) throws InterruptedException {
+    private Map<String, Object> executeAction(final String actionName, final Map<String, Object> args) throws InterruptedException {
         try {
-            return READ_RESOURCE_TOOL_NAME.equals(actionName) ? mcpInteractionClient.readResource(getRequiredResourceUri(arguments)) : mcpInteractionClient.call(actionName, arguments);
+            return READ_RESOURCE_TOOL_NAME.equals(actionName) ? mcpInteractionClient.readResource(getRequiredResourceUri(args)) : mcpInteractionClient.call(actionName, args);
         } catch (final IOException | IllegalStateException ex) {
             throw new IllegalStateException(String.format("MCP action `%s` failed: %s", actionName, ex.getMessage()), ex);
         }
     }
     
-    private String getRequiredResourceUri(final Map<String, Object> arguments) {
-        Object value = arguments.get("uri");
+    private String getRequiredResourceUri(final Map<String, Object> args) {
+        Object value = args.get("uri");
         if (!(value instanceof String) || ((String) value).trim().isEmpty()) {
             throw new IllegalArgumentException("Resource URI is required.");
         }
         return ((String) value).trim();
     }
     
-    private Map<String, Object> getTraceArguments(final String toolName, final Map<String, Object> arguments) {
-        return READ_RESOURCE_TOOL_NAME.equals(toolName) ? Map.of("uri", Objects.toString(arguments.get("uri"), "").trim()) : arguments;
+    private Map<String, Object> getTraceArguments(final String toolName, final Map<String, Object> args) {
+        return READ_RESOURCE_TOOL_NAME.equals(toolName) ? Map.of("uri", Objects.toString(args.get("uri"), "").trim()) : args;
     }
     
     /**

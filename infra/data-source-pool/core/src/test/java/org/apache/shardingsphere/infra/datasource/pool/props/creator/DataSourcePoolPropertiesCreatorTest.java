@@ -53,10 +53,10 @@ class DataSourcePoolPropertiesCreatorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("createWithDataSourceConfigurationArguments")
-    void assertCreateWithDataSourceConfiguration(final String name, final DataSourceConfiguration config, final Map<String, Object> expectedProperties) {
+    void assertCreateWithDataSourceConfiguration(final String name, final DataSourceConfiguration config, final Map<String, Object> expectedProps) {
         DataSourcePoolProperties actual = DataSourcePoolPropertiesCreator.create(config);
         assertThat(actual.getPoolClassName(), is(MockedDataSource.class.getName()));
-        assertThat(actual.getAllLocalProperties(), is(expectedProperties));
+        assertThat(actual.getAllLocalProperties(), is(expectedProps));
     }
     
     @Test
@@ -141,13 +141,13 @@ class DataSourcePoolPropertiesCreatorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("createConfigurationArguments")
-    void assertCreateConfiguration(final String name, final DataSourcePoolProperties props,
-                                   final Long expectedConnectionTimeoutMilliseconds, final Long expectedIdleTimeoutMilliseconds, final Long expectedMaxLifetimeMilliseconds,
-                                   final Integer expectedMaxPoolSize, final Integer expectedMinPoolSize, final Boolean expectedReadOnly, final Properties expectedCustomProperties) {
+    void assertCreateConfiguration(final String name, final DataSourcePoolProperties props, final Long expectedConnectionTimeoutMilliseconds, final Long expectedIdleTimeoutMilliseconds,
+                                   final Long expectedMaxLifetimeMilliseconds, final Integer expectedMaxPoolSize, final Integer expectedMinPoolSize, final Boolean expectedReadOnly,
+                                   final Properties expectedCustomProps) {
         DataSourceConfiguration actual = DataSourcePoolPropertiesCreator.createConfiguration(props);
         assertConnectionConfiguration(actual.getConnection());
-        assertPoolConfiguration(actual.getPool(), expectedConnectionTimeoutMilliseconds, expectedIdleTimeoutMilliseconds, expectedMaxLifetimeMilliseconds,
-                expectedMaxPoolSize, expectedMinPoolSize, expectedReadOnly, expectedCustomProperties);
+        assertPoolConfiguration(actual.getPool(), expectedConnectionTimeoutMilliseconds, expectedIdleTimeoutMilliseconds, expectedMaxLifetimeMilliseconds, expectedMaxPoolSize, expectedMinPoolSize,
+                expectedReadOnly, expectedCustomProps);
     }
     
     private void assertConnectionConfiguration(final ConnectionConfiguration actual) {
@@ -158,17 +158,16 @@ class DataSourcePoolPropertiesCreatorTest {
         assertThat(actual.getPassword(), is("root"));
     }
     
-    private void assertPoolConfiguration(final PoolConfiguration actual, final Long expectedConnectionTimeoutMilliseconds,
-                                         final Long expectedIdleTimeoutMilliseconds, final Long expectedMaxLifetimeMilliseconds,
-                                         final Integer expectedMaxPoolSize, final Integer expectedMinPoolSize,
-                                         final Boolean expectedReadOnly, final Properties expectedCustomProperties) {
+    private void assertPoolConfiguration(final PoolConfiguration actual, final Long expectedConnectionTimeoutMilliseconds, final Long expectedIdleTimeoutMilliseconds,
+                                         final Long expectedMaxLifetimeMilliseconds, final Integer expectedMaxPoolSize, final Integer expectedMinPoolSize, final Boolean expectedReadOnly,
+                                         final Properties expectedCustomProps) {
         assertThat(actual.getConnectionTimeoutMilliseconds(), is(expectedConnectionTimeoutMilliseconds));
         assertThat(actual.getIdleTimeoutMilliseconds(), is(expectedIdleTimeoutMilliseconds));
         assertThat(actual.getMaxLifetimeMilliseconds(), is(expectedMaxLifetimeMilliseconds));
         assertThat(actual.getMaxPoolSize(), is(expectedMaxPoolSize));
         assertThat(actual.getMinPoolSize(), is(expectedMinPoolSize));
         assertThat(actual.getReadOnly(), is(expectedReadOnly));
-        assertThat(actual.getCustomProperties(), is(expectedCustomProperties));
+        assertThat(actual.getCustomProperties(), is(expectedCustomProps));
         assertNull(actual.getCustomProperties().getProperty("username"));
     }
     
@@ -185,14 +184,14 @@ class DataSourcePoolPropertiesCreatorTest {
                         createExpectedPropertiesWithDataSourceConfiguration("jdbc:mock://127.0.0.1/override_ds", null)));
     }
     
-    private static DataSourceConfiguration createDataSourceConfiguration(final Properties customProperties) {
+    private static DataSourceConfiguration createDataSourceConfiguration(final Properties customProps) {
         ConnectionConfiguration connectionConfig = new ConnectionConfiguration(MockedDataSource.class.getName(), MockedDataSource.class.getName(),
                 "jdbc:mock://127.0.0.1/foo_ds", "root", "root");
-        PoolConfiguration poolConfig = new PoolConfiguration(1000L, 2000L, 3000L, 8, 2, false, customProperties);
+        PoolConfiguration poolConfig = new PoolConfiguration(1000L, 2000L, 3000L, 8, 2, false, customProps);
         return new DataSourceConfiguration(connectionConfig, poolConfig);
     }
     
-    private static Map<String, Object> createExpectedPropertiesWithDataSourceConfiguration(final String url, final Properties jdbcUrlProperties) {
+    private static Map<String, Object> createExpectedPropertiesWithDataSourceConfiguration(final String url, final Properties jdbcUrlProps) {
         Map<String, Object> result = new LinkedHashMap<>(12, 1F);
         result.put("dataSourceClassName", MockedDataSource.class.getName());
         result.put("driverClassName", MockedDataSource.class.getName());
@@ -205,8 +204,8 @@ class DataSourcePoolPropertiesCreatorTest {
         result.put("maxPoolSize", 8);
         result.put("minPoolSize", 2);
         result.put("readOnly", false);
-        if (null != jdbcUrlProperties) {
-            result.put("jdbcUrlProperties", jdbcUrlProperties);
+        if (null != jdbcUrlProps) {
+            result.put("jdbcUrlProperties", jdbcUrlProps);
         }
         return result;
     }

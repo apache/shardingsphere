@@ -336,7 +336,7 @@ public final class ResultSetUtils {
         if (needScale) {
             try {
                 return value.setScale(scale, RoundingMode.UNNECESSARY);
-            } catch (final ArithmeticException ex) {
+            } catch (final ArithmeticException ignored) {
                 return value.setScale(scale, RoundingMode.HALF_UP);
             }
         }

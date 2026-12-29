@@ -71,7 +71,7 @@ public final class InventoryRecordsCountCalculator {
     private static String getCatalog(final DataSource dataSource) {
         try (Connection connection = dataSource.getConnection()) {
             return connection.getCatalog();
-        } catch (final SQLException ex) {
+        } catch (final SQLException ignored) {
             return null;
         }
     }

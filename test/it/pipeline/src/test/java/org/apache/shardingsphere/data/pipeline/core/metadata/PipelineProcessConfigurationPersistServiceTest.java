@@ -61,7 +61,6 @@ class PipelineProcessConfigurationPersistServiceTest {
     
     private YamlPipelineProcessConfiguration createYamlPipelineProcessConfiguration(final String types) {
         YamlPipelineProcessConfiguration result = new YamlPipelineProcessConfiguration();
-        // Ref AlterTransmissionRuleExecutor
         result.setRead(null);
         result.setWrite(null);
         result.setStreamChannel(null);

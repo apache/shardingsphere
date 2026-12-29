@@ -110,8 +110,8 @@ public final class MaskRule implements DatabaseRule, PartialRuleUpdateSupported<
     }
     
     private void handleUpdatedMaskAlgorithm(final MaskRuleConfiguration toBeUpdatedRuleConfig) {
-        toBeUpdatedRuleConfig.getMaskAlgorithms().forEach((key1, value1) -> maskAlgorithms
-                .computeIfPresent(key1, (key, value) -> TypedSPILoader.getService(MaskAlgorithm.class, value1.getType(), value1.getProps())));
+        toBeUpdatedRuleConfig.getMaskAlgorithms().forEach((algorithmName, algorithmConfig) -> maskAlgorithms
+                .computeIfPresent(algorithmName, (key, value) -> TypedSPILoader.getService(MaskAlgorithm.class, algorithmConfig.getType(), algorithmConfig.getProps())));
     }
     
     @Override

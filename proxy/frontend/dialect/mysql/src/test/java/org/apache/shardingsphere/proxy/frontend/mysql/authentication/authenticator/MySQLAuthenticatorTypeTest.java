@@ -70,7 +70,7 @@ class MySQLAuthenticatorTypeTest {
     private static final class TestCaseArgumentsProvider implements ArgumentsProvider {
         
         @Override
-        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
             return Stream.of(
                     Arguments.of("default", "", "mysql_native_password"),
                     Arguments.of("error", "error", "mysql_native_password"),
