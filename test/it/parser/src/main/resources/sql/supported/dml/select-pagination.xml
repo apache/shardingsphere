@@ -44,6 +44,11 @@
     <sql-case id="select_pagination_with_first_skip_parameters_firebird" value="SELECT FIRST ? SKIP ? user_id FROM t_order" db-types="Firebird" />
     <sql-case id="select_pagination_with_first_parameter_and_projection_parameter_firebird" value="SELECT FIRST ? CAST(? AS INTEGER) FROM t_order" db-types="Firebird" case-types="Placeholder" />
     <sql-case id="select_pagination_with_offset_and_fetch_firebird" value="SELECT * FROM t_order OFFSET 100000 ROWS FETCH FIRST 10 ROWS ONLY" db-types="Firebird" />
+    <sql-case id="select_pagination_with_rows_firebird" value="SELECT * FROM t_order ROWS 100000" db-types="Firebird" />
+    <sql-case id="select_pagination_with_rows_to_firebird" value="SELECT * FROM t_order ROWS 100000 TO 100009" db-types="Firebird" />
+    <sql-case id="select_pagination_with_rows_to_compound_firebird" value="SELECT * FROM t_order ROWS 2 + 1 TO 7" db-types="Firebird" />
+    <sql-case id="select_pagination_with_rows_to_parameters_firebird" value="SELECT * FROM t_order ROWS ? TO ?" db-types="Firebird" case-types="Placeholder" />
+    <sql-case id="select_pagination_with_order_by_rows_firebird" value="SELECT * FROM t_order ORDER BY order_id ROWS 5" db-types="Firebird" />
     <sql-case id="select_pagination_with_order_by_offset_and_fetch_firebird" value="SELECT * FROM t_order ORDER BY order_id OFFSET 100000 ROWS FETCH FIRST 10 ROWS ONLY" db-types="Firebird" />
     <sql-case id="select_pagination_with_where_parameter_offset_and_fetch_firebird" value="SELECT * FROM t_order WHERE user_id = ? ORDER BY order_id OFFSET ? ROWS FETCH FIRST ? ROWS ONLY" db-types="Firebird" />
     <sql-case id="select_pagination_with_where_parameter_fetch_firebird" value="SELECT * FROM t_order WHERE user_id = ? FETCH FIRST ? ROWS ONLY" db-types="Firebird" />
