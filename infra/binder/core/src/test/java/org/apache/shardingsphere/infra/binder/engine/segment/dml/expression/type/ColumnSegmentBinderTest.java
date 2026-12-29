@@ -372,7 +372,7 @@ class ColumnSegmentBinderTest {
         ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue("user_id"));
         columnSegment.setOwner(new OwnerSegment(0, 0, new IdentifierValue("x")));
         ColumnSegment actual = ColumnSegmentBinder.bind(columnSegment, SegmentType.PROJECTION, createBinderContext(), LinkedHashMultimap.create(),
-                new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts));
+                new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts, createBinderContext()));
         assertThat(actual.getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
     }
     

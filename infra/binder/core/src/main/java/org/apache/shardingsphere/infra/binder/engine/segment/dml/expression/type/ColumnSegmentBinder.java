@@ -28,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.database.connector.core.metadata.database.metadata.option.function.DialectFunctionOption;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.engine.segment.SegmentType;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.ScopedTableSegmentBinderContexts;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.TableSegmentBinderContext;
@@ -110,7 +111,7 @@ public final class ColumnSegmentBinder {
             return segment;
         }
         ShardingSpherePreconditions.checkState(inputColumnSegment.isPresent()
-                || isSkipColumnBind(tableSegmentBinderContexts, outerTableBinderContexts.values(), tableBinderContexts.values()),
+                || isSkipColumnBind(columnSegment, tableSegmentBinderContexts, outerTableBinderContexts, tableBinderContexts.values()),
                 () -> new ColumnNotFoundException(segment.getExpression(), SEGMENT_TYPE_MESSAGES.getOrDefault(parentSegmentType, UNKNOWN_SEGMENT_TYPE_MESSAGE)));
         ColumnSegment result = copy(columnSegment);
         inputColumnSegment.ifPresent(optional -> result.setVariable(optional.isVariable()));
@@ -246,7 +247,7 @@ public final class ColumnSegmentBinder {
             result = getInputInfoFromTableBinderContexts(binderContext.getOrderByFromTableBinderContexts().values(), segment, parentSegmentType);
         }
         if (isNotFoundInputColumn(result, segment)) {
-            ColumnSegment inputColumnSegment = findInputColumnSegmentFromOuterTable(segment, outerTableBinderContexts).orElse(null);
+            ColumnSegment inputColumnSegment = findInputColumnSegmentFromOuterTable(segment, parentSegmentType, outerTableBinderContexts).orElse(null);
             result = new ColumnSegmentInfo(inputColumnSegment, null == inputColumnSegment ? TableSourceType.TEMPORARY_TABLE : inputColumnSegment.getColumnBoundInfo().getTableSourceType());
         }
         if (isNotFoundInputColumn(result, segment)) {
@@ -332,16 +333,35 @@ public final class ColumnSegmentBinder {
         return modelColumnNames.isEmpty() || !modelColumnNames.contains(segment.getIdentifier().getValue()) ? Optional.empty() : Optional.of(new ColumnSegment(0, 0, segment.getIdentifier()));
     }
     
-    private static Optional<ColumnSegment> findInputColumnSegmentFromOuterTable(final ColumnSegment segment,
+    @HighFrequencyInvocation
+    private static Optional<ColumnSegment> findInputColumnSegmentFromOuterTable(final ColumnSegment segment, final SegmentType parentSegmentType,
                                                                                 final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
-        TableSegmentBinderContext[] tableBinderContexts = outerTableBinderContexts.values().toArray(new TableSegmentBinderContext[outerTableBinderContexts.size()]);
-        for (int i = tableBinderContexts.length - 1; i >= 0; i--) {
-            Optional<ProjectionSegment> result = tableBinderContexts[i].findProjectionSegmentByColumnLabel(segment.getIdentifier().getValue());
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> scopeTableBinderContexts = outerTableBinderContexts;
+        while (scopeTableBinderContexts instanceof ScopedTableSegmentBinderContexts) {
+            ScopedTableSegmentBinderContexts scope = (ScopedTableSegmentBinderContexts) scopeTableBinderContexts;
+            Optional<ColumnSegment> result =
+                    findInputColumnSegmentFromOuterScope(segment, parentSegmentType, scope.getUnqualifiedColumnTableBinderContexts(segment.getIdentifier().getValue()),
+                            SegmentType.HAVING != parentSegmentType);
             if (result.isPresent()) {
-                return Optional.of(createColumnSegment(result.get()));
+                return result;
+            }
+            scopeTableBinderContexts = scope.getOuterTableBinderContexts();
+        }
+        return findInputColumnSegmentFromOuterScope(segment, parentSegmentType, scopeTableBinderContexts.values(), false);
+    }
+    
+    private static Optional<ColumnSegment> findInputColumnSegmentFromOuterScope(final ColumnSegment segment, final SegmentType parentSegmentType,
+                                                                                final Collection<TableSegmentBinderContext> scopeTableBinderContexts, final boolean checkAmbiguous) {
+        ProjectionSegment result = null;
+        for (TableSegmentBinderContext each : scopeTableBinderContexts) {
+            Optional<ProjectionSegment> projectionSegment = each.findProjectionSegmentByColumnLabel(segment.getIdentifier().getValue());
+            if (projectionSegment.isPresent()) {
+                ShardingSpherePreconditions.checkState(!checkAmbiguous || null == result,
+                        () -> new AmbiguousColumnException(segment.getExpression(), SEGMENT_TYPE_MESSAGES.getOrDefault(parentSegmentType, UNKNOWN_SEGMENT_TYPE_MESSAGE)));
+                result = projectionSegment.get();
             }
         }
-        return Optional.empty();
+        return null == result ? Optional.empty() : Optional.of(createColumnSegment(result));
     }
     
     private static ColumnSegment createColumnSegment(final ProjectionSegment projectionSegment) {
@@ -400,7 +420,8 @@ public final class ColumnSegmentBinder {
         return result;
     }
     
-    private static boolean isSkipColumnBind(final Collection<TableSegmentBinderContext> tableBinderContexts, final Collection<TableSegmentBinderContext> outerBinderContexts,
+    private static boolean isSkipColumnBind(final ColumnSegment segment, final Collection<TableSegmentBinderContext> tableBinderContexts,
+                                            final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts,
                                             final Collection<TableSegmentBinderContext> localBinderContexts) {
         for (TableSegmentBinderContext each : tableBinderContexts) {
             if (each instanceof FunctionTableSegmentBinderContext) {
@@ -411,16 +432,45 @@ public final class ColumnSegmentBinder {
                 return binderContext.isContainsDBLink() || binderContext.isSkipColumnBind() && (!binderContext.getOriginalTableName().isPresent() || localBinderContexts.contains(each));
             }
         }
-        for (TableSegmentBinderContext each : outerBinderContexts) {
-            if (each instanceof FunctionTableSegmentBinderContext) {
+        return isSkipColumnBindByOuterTable(segment, outerTableBinderContexts);
+    }
+    
+    @HighFrequencyInvocation
+    private static boolean isSkipColumnBindByOuterTable(final ColumnSegment segment, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> scopeTableBinderContexts = outerTableBinderContexts;
+        while (scopeTableBinderContexts instanceof ScopedTableSegmentBinderContexts) {
+            ScopedTableSegmentBinderContexts scope = (ScopedTableSegmentBinderContexts) scopeTableBinderContexts;
+            if (isSkipColumnBindByOuterScope(segment, scope.getCurrentScopeTableBinderContexts())) {
                 return true;
             }
-            if (each instanceof SimpleTableSegmentBinderContext) {
-                SimpleTableSegmentBinderContext binderContext = (SimpleTableSegmentBinderContext) each;
-                return binderContext.isContainsDBLink() || binderContext.isSkipColumnBind() && !binderContext.getOriginalTableName().isPresent();
+            scopeTableBinderContexts = scope.getOuterTableBinderContexts();
+        }
+        return isSkipColumnBindByOuterScope(segment, scopeTableBinderContexts.values());
+    }
+    
+    private static boolean isSkipColumnBindByOuterScope(final ColumnSegment segment, final Collection<TableSegmentBinderContext> scopeTableBinderContexts) {
+        for (TableSegmentBinderContext each : scopeTableBinderContexts) {
+            if (each instanceof FunctionTableSegmentBinderContext && isApplicableFunctionTable(segment, each)) {
+                return true;
+            }
+            if (each instanceof SimpleTableSegmentBinderContext && isSkipMetadataValidate((SimpleTableSegmentBinderContext) each)) {
+                return true;
             }
         }
         return false;
+    }
+    
+    private static boolean isApplicableFunctionTable(final ColumnSegment segment, final TableSegmentBinderContext functionTableBinderContext) {
+        if (!segment.getOwner().isPresent()) {
+            return true;
+        }
+        Optional<OwnerSegment> functionOwner = segment.getOwner().get().getOwner();
+        Optional<IdentifierValue> functionAlias = functionTableBinderContext.getAliasOrTableName();
+        return functionOwner.isPresent() && functionAlias.isPresent() && functionAlias.get().getValue().equalsIgnoreCase(functionOwner.get().getIdentifier().getValue());
+    }
+    
+    private static boolean isSkipMetadataValidate(final SimpleTableSegmentBinderContext tableBinderContext) {
+        return tableBinderContext.isContainsDBLink() || tableBinderContext.isSkipColumnBind() && !tableBinderContext.getOriginalTableName().isPresent();
     }
     
     /**

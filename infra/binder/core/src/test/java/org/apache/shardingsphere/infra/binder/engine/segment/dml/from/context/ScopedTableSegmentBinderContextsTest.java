@@ -22,6 +22,7 @@ import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.type.SimpleTableSegmentBinderContext;
+import org.apache.shardingsphere.infra.binder.engine.statement.SQLStatementBinderContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.TableSourceType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
@@ -33,9 +34,12 @@ import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.Iden
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
+import java.util.Optional;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.isA;
+import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -45,6 +49,21 @@ class ScopedTableSegmentBinderContextsTest {
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
     private final DatabaseType postgresqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+    
+    private final SQLStatementBinderContext binderContext = mock(SQLStatementBinderContext.class);
+    
+    @Test
+    void assertCreateWithCurrentTables() {
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts = LinkedHashMultimap.create();
+        currentTableBinderContexts.put(CaseInsensitiveString.of("foo_alias"), mock(TableSegmentBinderContext.class));
+        assertThat(ScopedTableSegmentBinderContexts.create(LinkedHashMultimap.create(), currentTableBinderContexts, binderContext), isA(ScopedTableSegmentBinderContexts.class));
+    }
+    
+    @Test
+    void assertCreateWithoutCurrentTables() {
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts = LinkedHashMultimap.create();
+        assertThat(ScopedTableSegmentBinderContexts.create(outerTableBinderContexts, LinkedHashMultimap.create(), binderContext), sameInstance(outerTableBinderContexts));
+    }
     
     @Test
     void assertGetNearestScopeTableBinderContextsWithShadowingCurrentScope() {
@@ -56,7 +75,7 @@ class ScopedTableSegmentBinderContextsTest {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts = LinkedHashMultimap.create();
         currentTableBinderContexts.put(CaseInsensitiveString.of("foo_alias"), fooTableBinderContext);
         currentTableBinderContexts.put(CaseInsensitiveString.of("foo_alias"), barTableBinderContext);
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(outerTableBinderContexts, currentTableBinderContexts);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(outerTableBinderContexts, currentTableBinderContexts, binderContext);
         assertThat(actual.getNearestScopeTableBinderContexts(new OwnerSegment(0, 0, new IdentifierValue("foo_alias")), databaseType), contains(fooTableBinderContext, barTableBinderContext));
         assertThat(actual.get(CaseInsensitiveString.of("foo_alias")), contains(outerTableBinderContext, fooTableBinderContext, barTableBinderContext));
     }
@@ -68,7 +87,7 @@ class ScopedTableSegmentBinderContextsTest {
         outerTableBinderContexts.put(CaseInsensitiveString.of("foo_alias"), outerTableBinderContext);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts = LinkedHashMultimap.create();
         currentTableBinderContexts.put(CaseInsensitiveString.of("bar_alias"), mock(TableSegmentBinderContext.class));
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(outerTableBinderContexts, currentTableBinderContexts);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(outerTableBinderContexts, currentTableBinderContexts, binderContext);
         assertThat(actual.getNearestScopeTableBinderContexts(new OwnerSegment(0, 0, new IdentifierValue("foo_alias")), databaseType), contains(outerTableBinderContext));
     }
     
@@ -81,8 +100,8 @@ class ScopedTableSegmentBinderContextsTest {
         nearerTableBinderContexts.put(CaseInsensitiveString.of("foo_alias"), nearerTableBinderContext);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts = LinkedHashMultimap.create();
         currentTableBinderContexts.put(CaseInsensitiveString.of("bar_alias"), mock(TableSegmentBinderContext.class));
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts),
-                currentTableBinderContexts);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts, binderContext),
+                currentTableBinderContexts, binderContext);
         assertThat(actual.getNearestScopeTableBinderContexts(new OwnerSegment(0, 0, new IdentifierValue("foo_alias")), databaseType), contains(nearerTableBinderContext));
     }
     
@@ -93,7 +112,7 @@ class ScopedTableSegmentBinderContextsTest {
         fartherTableBinderContexts.put(CaseInsensitiveString.of("t_order"), fooTableBinderContext);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> nearerTableBinderContexts = LinkedHashMultimap.create();
         nearerTableBinderContexts.put(CaseInsensitiveString.of("t_order"), createTableBinderContext("bar_db", "bar_db"));
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts, binderContext);
         assertThat(actual.getNearestScopeTableBinderContexts(createQualifiedOwnerSegment("foo_db", "t_order"), databaseType), contains(fooTableBinderContext));
     }
     
@@ -121,7 +140,7 @@ class ScopedTableSegmentBinderContextsTest {
         TableSegmentBinderContext nearerTableBinderContext = createTableBinderContext("foo_db", "foo_db");
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> nearerTableBinderContexts = LinkedHashMultimap.create();
         nearerTableBinderContexts.put(CaseInsensitiveString.of("t_order"), nearerTableBinderContext);
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts, binderContext);
         assertThat(actual.getNearestScopeTableBinderContexts(createQualifiedOwnerSegment("foo_db", "t_order"), databaseType), contains(nearerTableBinderContext));
     }
     
@@ -132,7 +151,7 @@ class ScopedTableSegmentBinderContextsTest {
         fartherTableBinderContexts.put(CaseInsensitiveString.of("t_order"), publicTableBinderContext);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> nearerTableBinderContexts = LinkedHashMultimap.create();
         nearerTableBinderContexts.put(CaseInsensitiveString.of("t_order"), createTableBinderContext("foo_db", "foo_schema"));
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts, binderContext);
         assertThat(actual.getNearestScopeTableBinderContexts(createQualifiedOwnerSegment("public", "t_order"), postgresqlDatabaseType), contains(publicTableBinderContext));
     }
     
@@ -143,7 +162,7 @@ class ScopedTableSegmentBinderContextsTest {
         fartherTableBinderContexts.put(CaseInsensitiveString.of("t_order"), fooSchemaTableBinderContext);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> nearerTableBinderContexts = LinkedHashMultimap.create();
         nearerTableBinderContexts.put(CaseInsensitiveString.of("t_order"), createTableBinderContext("foo_db", "public"));
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts, binderContext);
         assertThat(actual.getNearestScopeTableBinderContexts(createQualifiedOwnerSegment("foo_db", "t_order"), postgresqlDatabaseType), contains(fooSchemaTableBinderContext));
     }
     
@@ -154,7 +173,7 @@ class ScopedTableSegmentBinderContextsTest {
         fartherTableBinderContexts.put(CaseInsensitiveString.of("t_order"), quotedSchemaTableBinderContext);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> nearerTableBinderContexts = LinkedHashMultimap.create();
         nearerTableBinderContexts.put(CaseInsensitiveString.of("t_order"), createTableBinderContext("foo_db", "foo"));
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts, binderContext);
         assertThat(actual.getNearestScopeTableBinderContexts(createQualifiedOwnerSegment("\"Foo\"", "t_order"), postgresqlDatabaseType), contains(quotedSchemaTableBinderContext));
     }
     
@@ -165,7 +184,7 @@ class ScopedTableSegmentBinderContextsTest {
         fartherTableBinderContexts.put(CaseInsensitiveString.of("t_order"), unquotedSchemaTableBinderContext);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> nearerTableBinderContexts = LinkedHashMultimap.create();
         nearerTableBinderContexts.put(CaseInsensitiveString.of("t_order"), createTableBinderContext("foo_db", "\"Foo\""));
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts, binderContext);
         assertThat(actual.getNearestScopeTableBinderContexts(createQualifiedOwnerSegment("FOO", "t_order"), postgresqlDatabaseType), contains(unquotedSchemaTableBinderContext));
     }
     
@@ -176,15 +195,13 @@ class ScopedTableSegmentBinderContextsTest {
         fartherTableBinderContexts.put(CaseInsensitiveString.of("Foo"), quotedAliasTableBinderContext);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> nearerTableBinderContexts = LinkedHashMultimap.create();
         nearerTableBinderContexts.put(CaseInsensitiveString.of("foo"), mockAliasedTableBinderContext(new IdentifierValue("foo")));
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts, binderContext);
         assertThat(actual.getNearestScopeTableBinderContexts(new OwnerSegment(0, 0, new IdentifierValue("\"Foo\"")), postgresqlDatabaseType), contains(quotedAliasTableBinderContext));
     }
     
     private TableSegmentBinderContext mockAliasedTableBinderContext(final IdentifierValue alias) {
-        ColumnSegment column = new ColumnSegment(0, 0, new IdentifierValue("status"));
-        column.setOwner(new OwnerSegment(0, 0, alias));
         TableSegmentBinderContext result = mock(TableSegmentBinderContext.class);
-        when(result.getProjectionSegments()).thenReturn(Collections.singleton(new ColumnProjectionSegment(column)));
+        when(result.getAliasOrTableName()).thenReturn(Optional.of(alias));
         return result;
     }
     
@@ -195,7 +212,7 @@ class ScopedTableSegmentBinderContextsTest {
         TableSegmentBinderContext unquotedAliasTableBinderContext = mockAliasedTableBinderContext(new IdentifierValue("foo"));
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> nearerTableBinderContexts = LinkedHashMultimap.create();
         nearerTableBinderContexts.put(CaseInsensitiveString.of("foo"), unquotedAliasTableBinderContext);
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts, binderContext);
         assertThat(actual.getNearestScopeTableBinderContexts(new OwnerSegment(0, 0, new IdentifierValue("FOO")), postgresqlDatabaseType), contains(unquotedAliasTableBinderContext));
     }
     
@@ -206,7 +223,7 @@ class ScopedTableSegmentBinderContextsTest {
         fartherTableBinderContexts.put(CaseInsensitiveString.of("t_order"), physicalTableBinderContext);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> nearerTableBinderContexts = LinkedHashMultimap.create();
         nearerTableBinderContexts.put(CaseInsensitiveString.of("t_order"), createTableBinderContext("foo_db", "foo_db", "t_user", TableSourceType.TEMPORARY_TABLE));
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts, binderContext);
         assertThat(actual.getNearestScopeTableBinderContexts(createQualifiedOwnerSegment("foo_db", "t_order"), databaseType), contains(physicalTableBinderContext));
     }
     
@@ -217,7 +234,7 @@ class ScopedTableSegmentBinderContextsTest {
         fartherTableBinderContexts.put(CaseInsensitiveString.of("t_order"), unaliasedTableBinderContext);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> nearerTableBinderContexts = LinkedHashMultimap.create();
         nearerTableBinderContexts.put(CaseInsensitiveString.of("t_order"), createTableBinderContext("foo_db", "public", "t_user", TableSourceType.PHYSICAL_TABLE));
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts, binderContext);
         assertThat(actual.getNearestScopeTableBinderContexts(createQualifiedOwnerSegment("public", "t_order"), postgresqlDatabaseType), contains(unaliasedTableBinderContext));
     }
     
@@ -227,7 +244,7 @@ class ScopedTableSegmentBinderContextsTest {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts = LinkedHashMultimap.create();
         currentTableBinderContexts.put(CaseInsensitiveString.of("foo"), mockAliasedTableBinderContext(new IdentifierValue("foo")));
         currentTableBinderContexts.put(CaseInsensitiveString.of("Foo"), quotedAliasTableBinderContext);
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(LinkedHashMultimap.create(), currentTableBinderContexts);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(LinkedHashMultimap.create(), currentTableBinderContexts, binderContext);
         assertThat(actual.getNearestScopeTableBinderContexts(new OwnerSegment(0, 0, new IdentifierValue("\"Foo\"")), postgresqlDatabaseType), contains(quotedAliasTableBinderContext));
     }
     
@@ -242,8 +259,8 @@ class ScopedTableSegmentBinderContextsTest {
         TableSegmentBinderContext currentTableBinderContext = mock(TableSegmentBinderContext.class);
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts = LinkedHashMultimap.create();
         currentTableBinderContexts.put(CaseInsensitiveString.of("foo_alias"), currentTableBinderContext);
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts),
-                currentTableBinderContexts);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, nearerTableBinderContexts, binderContext),
+                currentTableBinderContexts, binderContext);
         assertThat(actual.values(), contains(fartherTableBinderContext, nearerTableBinderContext, currentTableBinderContext));
     }
     
@@ -251,8 +268,26 @@ class ScopedTableSegmentBinderContextsTest {
     void assertContainsKeyWithScopedOuterScope() {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> fartherTableBinderContexts = LinkedHashMultimap.create();
         fartherTableBinderContexts.put(CaseInsensitiveString.of("foo_alias"), mock(TableSegmentBinderContext.class));
-        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, LinkedHashMultimap.create()),
-                LinkedHashMultimap.create());
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(new ScopedTableSegmentBinderContexts(fartherTableBinderContexts, LinkedHashMultimap.create(), binderContext),
+                LinkedHashMultimap.create(), binderContext);
         assertTrue(actual.containsKey(CaseInsensitiveString.of("FOO_ALIAS")));
+    }
+    
+    @Test
+    void assertGetUnqualifiedColumnTableBinderContexts() {
+        TableSegmentBinderContext currentTableBinderContext = mock(TableSegmentBinderContext.class);
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts = LinkedHashMultimap.create();
+        currentTableBinderContexts.put(CaseInsensitiveString.of("foo_alias"), currentTableBinderContext);
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(LinkedHashMultimap.create(), currentTableBinderContexts, binderContext);
+        assertThat(actual.getUnqualifiedColumnTableBinderContexts("user_id"), contains(currentTableBinderContext));
+    }
+    
+    @Test
+    void assertGetUnqualifiedColumnTableBinderContextsWithUsingColumn() {
+        ColumnProjectionSegment usingProjection = new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id")));
+        when(binderContext.getUsingColumnNames()).thenReturn(Collections.singleton("user_id"));
+        when(binderContext.getJoinTableProjectionSegments()).thenReturn(Collections.singleton(usingProjection));
+        ScopedTableSegmentBinderContexts actual = new ScopedTableSegmentBinderContexts(LinkedHashMultimap.create(), LinkedHashMultimap.create(), binderContext);
+        assertThat(actual.getUnqualifiedColumnTableBinderContexts("user_id").iterator().next().getProjectionSegments(), contains(usingProjection));
     }
 }

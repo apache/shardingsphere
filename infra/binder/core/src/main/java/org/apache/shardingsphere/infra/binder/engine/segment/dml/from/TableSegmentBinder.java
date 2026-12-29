@@ -43,7 +43,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SubqueryTableSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.TableSegment;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedList;
 
 /**
@@ -83,15 +85,15 @@ public final class TableSegmentBinder {
             result.getColumns().addAll(functionTable.getColumns());
             String name = result.getAliasName().orElseGet(() -> result.getTableFunction().getText());
             if (null != name) {
-                OwnerSegment owner = segment.getAliasSegment().map(optional -> new OwnerSegment(optional.getStartIndex(), optional.getStopIndex(), optional.getIdentifier())).orElse(null);
-                tableBinderContexts.put(CaseInsensitiveString.of(name), new FunctionTableSegmentBinderContext(createProjectionSegments(((FunctionTableSegment) segment).getColumns()), owner));
+                tableBinderContexts.put(CaseInsensitiveString.of(name),
+                        new FunctionTableSegmentBinderContext(createProjectionSegments(((FunctionTableSegment) segment).getColumns()), createAliasOwner(segment)));
             }
             return result;
         }
         if (segment instanceof CollectionTableSegment) {
             String name = segment.getAliasName().orElseGet(() -> ((CollectionTableSegment) segment).getExpressionSegment().getText());
             if (null != name) {
-                tableBinderContexts.put(CaseInsensitiveString.of(name), new FunctionTableSegmentBinderContext());
+                tableBinderContexts.put(CaseInsensitiveString.of(name), new FunctionTableSegmentBinderContext(Collections.emptyList(), createAliasOwner(segment)));
             }
             return segment;
         }
@@ -102,5 +104,10 @@ public final class TableSegmentBinder {
         Collection<ProjectionSegment> result = new LinkedList<>();
         columns.forEach(each -> result.add(new ColumnProjectionSegment(each)));
         return result;
+    }
+    
+    @Nullable
+    private static OwnerSegment createAliasOwner(final TableSegment segment) {
+        return segment.getAliasSegment().map(optional -> new OwnerSegment(optional.getStartIndex(), optional.getStopIndex(), optional.getIdentifier())).orElse(null);
     }
 }

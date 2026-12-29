@@ -91,11 +91,12 @@ public final class ExpressionSegmentBinder {
             return BinaryOperationExpressionBinder.bind((BinaryOperationExpression) segment, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts);
         }
         if (segment instanceof ExistsSubqueryExpression) {
-            return ExistsSubqueryExpressionBinder.bind((ExistsSubqueryExpression) segment, binderContext, new ScopedTableSegmentBinderContexts(outerTableBinderContexts, tableBinderContexts));
+            return ExistsSubqueryExpressionBinder.bind((ExistsSubqueryExpression) segment, binderContext,
+                    ScopedTableSegmentBinderContexts.create(outerTableBinderContexts, tableBinderContexts, binderContext));
         }
         if (segment instanceof SubqueryExpressionSegment) {
             return new SubqueryExpressionSegment(SubquerySegmentBinder.bind(((SubqueryExpressionSegment) segment).getSubquery(), binderContext,
-                    new ScopedTableSegmentBinderContexts(outerTableBinderContexts, tableBinderContexts)));
+                    ScopedTableSegmentBinderContexts.create(outerTableBinderContexts, tableBinderContexts, binderContext)));
         }
         if (segment instanceof InExpression) {
             return InExpressionBinder.bind((InExpression) segment, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts);
@@ -134,7 +135,8 @@ public final class ExpressionSegmentBinder {
             return OuterJoinExpressionBinder.bind((OuterJoinExpression) segment, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts);
         }
         if (segment instanceof QuantifySubqueryExpression) {
-            return QuantifySubqueryExpressionBinder.bind((QuantifySubqueryExpression) segment, binderContext, new ScopedTableSegmentBinderContexts(outerTableBinderContexts, tableBinderContexts));
+            return QuantifySubqueryExpressionBinder.bind((QuantifySubqueryExpression) segment, binderContext,
+                    ScopedTableSegmentBinderContexts.create(outerTableBinderContexts, tableBinderContexts, binderContext));
         }
         if (segment instanceof RowExpression) {
             return RowExpressionBinder.bind((RowExpression) segment, parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts);

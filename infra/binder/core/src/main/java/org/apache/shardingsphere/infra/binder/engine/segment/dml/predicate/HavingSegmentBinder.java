@@ -56,7 +56,7 @@ public final class HavingSegmentBinder {
     private static ExpressionSegment bind(final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts,
                                           final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                           final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts, final ExpressionSegment expressionSegment) {
-        Multimap<CaseInsensitiveString, TableSegmentBinderContext> newOuterTableBinderContexts = new ScopedTableSegmentBinderContexts(outerTableBinderContexts, tableBinderContexts);
+        Multimap<CaseInsensitiveString, TableSegmentBinderContext> newOuterTableBinderContexts = ScopedTableSegmentBinderContexts.create(outerTableBinderContexts, tableBinderContexts, binderContext);
         try {
             return ExpressionSegmentBinder.bind(expressionSegment, SegmentType.HAVING, binderContext, currentTableBinderContexts, newOuterTableBinderContexts);
         } catch (final ColumnNotFoundException ignored) {

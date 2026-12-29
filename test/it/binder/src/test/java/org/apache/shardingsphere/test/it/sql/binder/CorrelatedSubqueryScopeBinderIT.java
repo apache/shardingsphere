@@ -21,6 +21,8 @@ import org.apache.shardingsphere.database.connector.core.metadata.identifier.Def
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.binder.engine.SQLBindEngine;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
+import org.apache.shardingsphere.infra.exception.kernel.metadata.ColumnNotFoundException;
+import org.apache.shardingsphere.infra.exception.kernel.syntax.AmbiguousColumnException;
 import org.apache.shardingsphere.infra.hint.HintValueContext;
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
@@ -36,13 +38,19 @@ import org.apache.shardingsphere.sql.parser.engine.api.SQLStatementVisitorEngine
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExistsSubqueryExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.QuantifySubqueryExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubqueryExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ColumnProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ShorthandProjectionSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.ColumnOrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.SelectStatement;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.sql.Types;
 import java.util.Arrays;
@@ -50,12 +58,14 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.Properties;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 
-class QuantifySubqueryShadowedOuterAliasBinderIT {
+class CorrelatedSubqueryScopeBinderIT {
     
     @Test
     void assertBindShorthandProjectionReferencingShadowedOuterAlias() {
@@ -149,5 +159,112 @@ class QuantifySubqueryShadowedOuterAliasBinderIT {
         SelectStatement quantifySelect = ((QuantifySubqueryExpression) ((BinaryOperationExpression) existsSelect.getWhere().get().getExpr()).getRight()).getSubquery().getSelect();
         ColumnSegment actualColumn = (ColumnSegment) ((BinaryOperationExpression) quantifySelect.getWhere().get().getExpr()).getLeft();
         assertThat(actualColumn.getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
+    }
+    
+    @Test
+    void assertBindColumnReferencingQuotedOuterAliasDistinctFromDerivedTableWithScalarSubqueryProjection() {
+        String sql = "SELECT order_id FROM t_order \"Foo\" WHERE EXISTS (SELECT 1 FROM (SELECT (SELECT 1) AS dummy) foo WHERE EXISTS (SELECT \"Foo\".status FROM t_user q))";
+        ColumnProjectionSegment actual = (ColumnProjectionSegment) getInnermostSelect(sql, "PostgreSQL").getProjections().getProjections().iterator().next();
+        assertThat(actual.getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
+    }
+    
+    private SelectStatement getInnermostSelect(final String sql, final String databaseTypeName) {
+        SelectStatement result = (SelectStatement) bindSQL(sql, databaseTypeName);
+        while (result.getWhere().isPresent()) {
+            ExpressionSegment expression = result.getWhere().get().getExpr();
+            if (expression instanceof ExistsSubqueryExpression) {
+                result = ((ExistsSubqueryExpression) expression).getSubquery().getSelect();
+            } else if (expression instanceof SubqueryExpressionSegment) {
+                result = ((SubqueryExpressionSegment) expression).getSubquery().getSelect();
+            } else if (((BinaryOperationExpression) expression).getRight() instanceof QuantifySubqueryExpression) {
+                result = ((QuantifySubqueryExpression) ((BinaryOperationExpression) expression).getRight()).getSubquery().getSelect();
+            } else {
+                break;
+            }
+        }
+        return result;
+    }
+    
+    @Test
+    void assertBindShorthandProjectionReferencingQuotedOuterAliasDistinctFromDerivedTableWithScalarSubqueryProjection() {
+        String sql = "SELECT order_id FROM t_order \"Foo\" WHERE EXISTS (SELECT 1 FROM (SELECT (SELECT 1) AS dummy) foo WHERE EXISTS (SELECT \"Foo\".* FROM t_user q))";
+        ShorthandProjectionSegment actual = (ShorthandProjectionSegment) getInnermostSelect(sql, "PostgreSQL").getProjections().getProjections().iterator().next();
+        assertThat(actual.getActualProjectionSegments().size(), is(3));
+    }
+    
+    @ParameterizedTest(name = "{0}: {1}")
+    @MethodSource("columnNotFoundArguments")
+    void assertBindColumnNotFound(final String databaseTypeName, final String sql) {
+        assertThrows(ColumnNotFoundException.class, () -> bindSQL(sql, databaseTypeName));
+    }
+    
+    private static Stream<Arguments> columnNotFoundArguments() {
+        String shadowedProjectionSQL = "SELECT o.order_id FROM t_order o WHERE EXISTS (SELECT user_id FROM t_user i WHERE i.user_id = ALL (SELECT o.order_id FROM t_user o))";
+        return Stream.of(
+                Arguments.of("MySQL", shadowedProjectionSQL),
+                Arguments.of("PostgreSQL", shadowedProjectionSQL),
+                Arguments.of("PostgreSQL", "SELECT o.order_id FROM t_order o WHERE EXISTS (SELECT DISTINCT ON (o.order_id) user_id FROM t_user o)"),
+                Arguments.of("MySQL", "SELECT o.order_id FROM t_order o WHERE EXISTS (SELECT user_id FROM t_user o GROUP BY ABS(o.order_id))"),
+                Arguments.of("MySQL", "SELECT o.order_id FROM t_order o WHERE EXISTS (SELECT user_id FROM t_user o ORDER BY (SELECT o.order_id))"),
+                Arguments.of("PostgreSQL",
+                        "SELECT 1 FROM generate_series(1, 2) f(i) WHERE EXISTS (SELECT 1 FROM t_user u WHERE u.user_id = ALL (SELECT q.user_id FROM t_user q WHERE missing.id = q.user_id))"));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("ambiguousColumnArguments")
+    void assertBindAmbiguousColumn(final String sql) {
+        assertThrows(AmbiguousColumnException.class, () -> bindSQL(sql, "MySQL"));
+    }
+    
+    private static Stream<Arguments> ambiguousColumnArguments() {
+        return Stream.of(
+                Arguments.of("SELECT o.order_id FROM t_order o, t_user u WHERE EXISTS (SELECT 1 WHERE 1 = ALL (SELECT user_id))"),
+                Arguments.of("SELECT o.order_id FROM t_user u, t_order o WHERE EXISTS (SELECT 1 WHERE 1 = ALL (SELECT user_id))"));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("nearestScopeColumnArguments")
+    void assertBindColumnInNearestScope(final String name, final String databaseTypeName, final String sql, final String expectedTableName) {
+        ColumnProjectionSegment actual = (ColumnProjectionSegment) getInnermostSelect(sql, databaseTypeName).getProjections().getProjections().iterator().next();
+        assertThat(actual.getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is(expectedTableName));
+    }
+    
+    private static Stream<Arguments> nearestScopeColumnArguments() {
+        return Stream.of(
+                Arguments.of("left join using column", "MySQL", "SELECT o.order_id FROM t_order o LEFT JOIN t_user u USING (user_id) WHERE EXISTS (SELECT 1 WHERE 1 = ALL (SELECT user_id))",
+                        "t_order"),
+                Arguments.of("right join using column", "MySQL", "SELECT o.order_id FROM t_order o RIGHT JOIN t_user u USING (user_id) WHERE EXISTS (SELECT 1 WHERE 1 = ALL (SELECT user_id))",
+                        "t_user"),
+                Arguments.of("natural join column", "MySQL", "SELECT o.order_id FROM t_order o NATURAL JOIN t_user u WHERE EXISTS (SELECT 1 WHERE 1 = ALL (SELECT user_id))", "t_order"),
+                Arguments.of("nearer single table", "MySQL", "SELECT 1 FROM t_order o, t_user u WHERE EXISTS (SELECT 1 FROM t_user i WHERE EXISTS (SELECT user_id))", "t_user"),
+                Arguments.of("tableless scopes", "MySQL", "SELECT o.user_id FROM t_order o WHERE EXISTS (SELECT o.user_id WHERE EXISTS (SELECT o.user_id WHERE EXISTS (SELECT o.user_id)))",
+                        "t_order"));
+    }
+    
+    @Test
+    void assertBindGroupByColumnInLocalScope() {
+        String sql = "SELECT o.order_id FROM t_order o WHERE EXISTS (SELECT 1 FROM t_user i WHERE i.user_id = ALL (SELECT COUNT(1) FROM t_user u GROUP BY user_id))";
+        ColumnOrderByItemSegment actual = (ColumnOrderByItemSegment) getInnermostSelect(sql, "MySQL").getGroupBy().get().getGroupByItems().iterator().next();
+        assertThat(actual.getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
+    }
+    
+    @Test
+    void assertBindHavingColumnOfGroupedTable() {
+        String sql = "SELECT COUNT(1) FROM t_order o, t_user u GROUP BY u.user_id HAVING user_id > 1";
+        ColumnSegment actual = (ColumnSegment) ((BinaryOperationExpression) ((SelectStatement) bindSQL(sql, "MySQL")).getHaving().get().getExpr()).getLeft();
+        assertThat(actual.getColumnBoundInfo().getOriginalTable().getValue(), is("t_user"));
+    }
+    
+    @ParameterizedTest(name = "{0}: {1}")
+    @MethodSource("functionTableColumnArguments")
+    void assertBindColumnReferencingOuterFunctionTable(final String databaseTypeName, final String sql) {
+        ColumnProjectionSegment actual = (ColumnProjectionSegment) getInnermostSelect(sql, databaseTypeName).getProjections().getProjections().iterator().next();
+        assertThat(actual.getColumn().getOwner().get().getIdentifier().getValue(), is("x"));
+    }
+    
+    private static Stream<Arguments> functionTableColumnArguments() {
+        return Stream.of(
+                Arguments.of("Oracle", "SELECT 1 FROM \"t_order\" t WHERE EXISTS (SELECT 1 FROM TABLE(sys.odcinumberlist(1, 2)) x WHERE EXISTS (SELECT x.column_value FROM dual))"),
+                Arguments.of("PostgreSQL", "SELECT 1 FROM t_order t WHERE EXISTS (SELECT 1 FROM generate_series(1, 2) x WHERE EXISTS (SELECT x.value FROM t_user u))"));
     }
 }

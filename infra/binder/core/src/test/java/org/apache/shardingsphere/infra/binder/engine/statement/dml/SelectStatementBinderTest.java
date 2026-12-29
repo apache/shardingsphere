@@ -466,6 +466,10 @@ class SelectStatementBinderTest {
         assertThat(actualPredicateColumn.getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
     }
     
+    private ColumnSegment getFirstProjectionColumn(final SelectStatement boundSelectStatement) {
+        return ((ColumnProjectionSegment) boundSelectStatement.getProjections().getProjections().iterator().next()).getColumn();
+    }
+    
     @Test
     void assertBindWithQuantifySubqueryReferencingColumnMissingFromShadowingOuterAlias() {
         ProjectionsSegment quantifyProjections = new ProjectionsSegment(0, 0);
@@ -520,10 +524,6 @@ class SelectStatementBinderTest {
     private SelectStatement getBoundQuantifySelectStatement(final SelectStatement boundSelectStatement) {
         SelectStatement boundExistsSelect = ((ExistsSubqueryExpression) boundSelectStatement.getWhere().get().getExpr()).getSubquery().getSelect();
         return ((QuantifySubqueryExpression) ((BinaryOperationExpression) boundExistsSelect.getWhere().get().getExpr()).getRight()).getSubquery().getSelect();
-    }
-    
-    private ColumnSegment getFirstProjectionColumn(final SelectStatement boundSelectStatement) {
-        return ((ColumnProjectionSegment) boundSelectStatement.getProjections().getProjections().iterator().next()).getColumn();
     }
     
     @Test
@@ -673,17 +673,7 @@ class SelectStatementBinderTest {
         projections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("status"))));
         SelectStatement selectStatement = SelectStatement.builder().databaseType(postgresqlDatabaseType).projections(projections).from(createOwnerSimpleTableSegment("foo_db", "t_order"))
                 .where(new WhereSegment(0, 0, new ExistsSubqueryExpression(0, 0, new SubquerySegment(0, 0, middleSelect, "")))).build();
-        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(mockMetaDataWithPublicSchema(), "foo_db", new HintValueContext(), selectStatement));
-        SelectStatement actualMiddleSelect = ((ExistsSubqueryExpression) actual.getWhere().get().getExpr()).getSubquery().getSelect();
-        SelectStatement actualInnerSelect = ((ExistsSubqueryExpression) actualMiddleSelect.getWhere().get().getExpr()).getSubquery().getSelect();
-        ColumnSegment actualColumn = getFirstProjectionColumn(actualInnerSelect);
-        assertThat(actualColumn.getColumnBoundInfo().getOriginalSchema().getValue(), is("foo_db"));
-        assertThat(actualColumn.getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
-        assertThat(actualColumn.getColumnBoundInfo().getOriginalColumn().getValue(), is("status"));
-    }
-    
-    private ShardingSphereMetaData mockMetaDataWithPublicSchema() {
-        ShardingSphereMetaData result = mockMetaData();
+        ShardingSphereMetaData metaData = mockMetaData();
         ShardingSphereSchema publicSchema = mock(ShardingSphereSchema.class, RETURNS_DEEP_STUBS);
         IdentifierValue fooDatabase = new IdentifierValue("foo_db");
         IdentifierValue publicSchemaName = new IdentifierValue("public");
@@ -695,9 +685,15 @@ class SelectStatementBinderTest {
         when(publicSchema.getTable(tUser).getAllColumns()).thenReturn(Collections.singleton(new ShardingSphereColumn("user_id", Types.INTEGER, true, false, false, true, false, false)));
         when(publicSchema.containsTable(tOrder)).thenReturn(true);
         when(publicSchema.containsTable(tUser)).thenReturn(true);
-        when(result.getDatabase(fooDatabase).getSchema(publicSchemaName)).thenReturn(publicSchema);
-        when(result.getDatabase(fooDatabase).containsSchema(publicSchemaName)).thenReturn(true);
-        return result;
+        when(metaData.getDatabase(fooDatabase).getSchema(publicSchemaName)).thenReturn(publicSchema);
+        when(metaData.getDatabase(fooDatabase).containsSchema(publicSchemaName)).thenReturn(true);
+        SelectStatement actual = new SelectStatementBinder().bind(selectStatement, new SQLStatementBinderContext(metaData, "foo_db", new HintValueContext(), selectStatement));
+        SelectStatement actualMiddleSelect = ((ExistsSubqueryExpression) actual.getWhere().get().getExpr()).getSubquery().getSelect();
+        SelectStatement actualInnerSelect = ((ExistsSubqueryExpression) actualMiddleSelect.getWhere().get().getExpr()).getSubquery().getSelect();
+        ColumnSegment actualColumn = getFirstProjectionColumn(actualInnerSelect);
+        assertThat(actualColumn.getColumnBoundInfo().getOriginalSchema().getValue(), is("foo_db"));
+        assertThat(actualColumn.getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
+        assertThat(actualColumn.getColumnBoundInfo().getOriginalColumn().getValue(), is("status"));
     }
     
     @Test

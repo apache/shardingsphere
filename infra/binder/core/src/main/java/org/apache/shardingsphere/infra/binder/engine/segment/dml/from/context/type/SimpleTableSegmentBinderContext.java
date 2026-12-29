@@ -54,6 +54,8 @@ public final class SimpleTableSegmentBinderContext implements TableSegmentBinder
     
     private OwnerSegment originalOwner;
     
+    private IdentifierValue aliasOrTableName;
+    
     private boolean fromWithSegment;
     
     private boolean containsDBLink;
@@ -99,5 +101,10 @@ public final class SimpleTableSegmentBinderContext implements TableSegmentBinder
     @Override
     public Optional<OwnerSegment> getOriginalOwner() {
         return Optional.ofNullable(originalOwner);
+    }
+    
+    @Override
+    public Optional<IdentifierValue> getAliasOrTableName() {
+        return Optional.ofNullable(aliasOrTableName);
     }
 }

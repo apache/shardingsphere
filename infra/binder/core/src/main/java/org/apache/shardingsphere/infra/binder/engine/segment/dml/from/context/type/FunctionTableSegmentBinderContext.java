@@ -22,9 +22,9 @@ import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.Ta
 import org.apache.shardingsphere.sql.parser.statement.core.enums.TableSourceType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
 
@@ -36,11 +36,6 @@ public final class FunctionTableSegmentBinderContext implements TableSegmentBind
     private final Map<String, ProjectionSegment> columnLabelProjectionSegments;
     
     private final OwnerSegment originalOwner;
-    
-    public FunctionTableSegmentBinderContext() {
-        columnLabelProjectionSegments = Collections.emptyMap();
-        originalOwner = null;
-    }
     
     /**
      * Create a function source context with its declared alias; a null owner represents an unaliased source.
@@ -72,5 +67,10 @@ public final class FunctionTableSegmentBinderContext implements TableSegmentBind
     @Override
     public Optional<OwnerSegment> getOriginalOwner() {
         return Optional.ofNullable(originalOwner);
+    }
+    
+    @Override
+    public Optional<IdentifierValue> getAliasOrTableName() {
+        return null == originalOwner ? Optional.empty() : Optional.of(originalOwner.getIdentifier());
     }
 }

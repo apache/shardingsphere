@@ -21,15 +21,17 @@ import com.cedarsoftware.util.CaseInsensitiveMap.CaseInsensitiveString;
 import com.google.common.collect.ForwardingMultimap;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicy;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
-import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.type.FunctionTableSegmentBinderContext;
+import org.apache.shardingsphere.infra.binder.engine.segment.dml.from.context.type.SimpleTableSegmentBinderContext;
+import org.apache.shardingsphere.infra.binder.engine.statement.SQLStatementBinderContext;
 import org.apache.shardingsphere.infra.metadata.identifier.IdentifierCasePolicyResolver;
 import org.apache.shardingsphere.sql.parser.statement.core.enums.TableSourceType;
-import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ColumnProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.OwnerSegment;
@@ -44,18 +46,30 @@ import java.util.LinkedList;
  * Scoped table segment binder contexts.
  */
 @HighFrequencyInvocation
+@RequiredArgsConstructor
 public final class ScopedTableSegmentBinderContexts extends ForwardingMultimap<CaseInsensitiveString, TableSegmentBinderContext> {
     
+    @Getter
     private final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts;
     
     private final Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts;
     
+    private final SQLStatementBinderContext binderContext;
+    
     private Multimap<CaseInsensitiveString, TableSegmentBinderContext> flattenedTableBinderContexts;
     
-    public ScopedTableSegmentBinderContexts(final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts,
-                                            final Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts) {
-        this.outerTableBinderContexts = outerTableBinderContexts;
-        this.currentTableBinderContexts = currentTableBinderContexts;
+    /**
+     * Create table segment binder contexts of a nested query scope.
+     *
+     * @param outerTableBinderContexts outer table binder contexts
+     * @param currentTableBinderContexts current table binder contexts
+     * @param binderContext SQL statement binder context which declares current table binder contexts
+     * @return outer table binder contexts when current scope declares no table, otherwise scoped table binder contexts
+     */
+    public static Multimap<CaseInsensitiveString, TableSegmentBinderContext> create(final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts,
+                                                                                    final Multimap<CaseInsensitiveString, TableSegmentBinderContext> currentTableBinderContexts,
+                                                                                    final SQLStatementBinderContext binderContext) {
+        return currentTableBinderContexts.isEmpty() ? outerTableBinderContexts : new ScopedTableSegmentBinderContexts(outerTableBinderContexts, currentTableBinderContexts, binderContext);
     }
     
     @Override
@@ -120,17 +134,7 @@ public final class ScopedTableSegmentBinderContexts extends ForwardingMultimap<C
     }
     
     private boolean isAliasedBy(final TableSegmentBinderContext tableBinderContext, final IdentifierValue alias, final DatabaseType databaseType) {
-        if (tableBinderContext instanceof FunctionTableSegmentBinderContext) {
-            return tableBinderContext.getOriginalOwner().map(optional -> isSameIdentifier(optional.getIdentifier(), alias, databaseType)).orElse(false);
-        }
-        for (ProjectionSegment each : tableBinderContext.getProjectionSegments()) {
-            if (each instanceof ColumnProjectionSegment) {
-                ColumnSegment column = ((ColumnProjectionSegment) each).getColumn();
-                return !column.getOwner().isPresent() || !alias.getValue().equalsIgnoreCase(column.getOwner().get().getIdentifier().getValue())
-                        || isSameIdentifier(column.getOwner().get().getIdentifier(), alias, databaseType);
-            }
-        }
-        return true;
+        return tableBinderContext.getAliasOrTableName().map(optional -> isSameIdentifier(optional, alias, databaseType)).orElse(true);
     }
     
     private boolean isSameIdentifier(final IdentifierValue declared, final IdentifierValue alias, final DatabaseType databaseType) {
@@ -160,5 +164,26 @@ public final class ScopedTableSegmentBinderContexts extends ForwardingMultimap<C
             }
         }
         return false;
+    }
+    
+    /**
+     * Get table segment binder contexts which declare unqualified columns in current scope.
+     *
+     * @param columnName column name
+     * @return table segment binder contexts
+     */
+    public Collection<TableSegmentBinderContext> getUnqualifiedColumnTableBinderContexts(final String columnName) {
+        return binderContext.getUsingColumnNames().contains(columnName)
+                ? Collections.singleton(new SimpleTableSegmentBinderContext(binderContext.getJoinTableProjectionSegments(), TableSourceType.MIXED_TABLE))
+                : currentTableBinderContexts.values();
+    }
+    
+    /**
+     * Get current scope table segment binder contexts.
+     *
+     * @return table segment binder contexts
+     */
+    public Collection<TableSegmentBinderContext> getCurrentScopeTableBinderContexts() {
+        return currentTableBinderContexts.values();
     }
 }

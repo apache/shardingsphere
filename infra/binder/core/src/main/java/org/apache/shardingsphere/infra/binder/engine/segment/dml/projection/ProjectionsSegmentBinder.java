@@ -110,7 +110,8 @@ public final class ProjectionsSegmentBinder {
             if (isWholeRowProjection(projectionSegment, binderContext, boundTableSegment, tableBinderContexts)) {
                 return createWholeRowProjection((ColumnProjectionSegment) projectionSegment);
             }
-            return bind(projectionSegment, binderContext, boundTableSegment, createCurrentTableBinderContexts(binderContext, boundProjections), outerTableBinderContexts);
+            return bind(projectionSegment, binderContext, boundTableSegment, createCurrentTableBinderContexts(binderContext, boundProjections),
+                    ScopedTableSegmentBinderContexts.create(outerTableBinderContexts, tableBinderContexts, binderContext));
         }
     }
     
@@ -129,7 +130,7 @@ public final class ProjectionsSegmentBinder {
         }
         if (projectionSegment instanceof SubqueryProjectionSegment) {
             return SubqueryProjectionSegmentBinder.bind((SubqueryProjectionSegment) projectionSegment, binderContext,
-                    new ScopedTableSegmentBinderContexts(outerTableBinderContexts, tableBinderContexts));
+                    ScopedTableSegmentBinderContexts.create(outerTableBinderContexts, tableBinderContexts, binderContext));
         }
         if (projectionSegment instanceof ExpressionProjectionSegment) {
             ExpressionSegment boundExpressionSegment = ExpressionSegmentBinder.bind(
@@ -203,7 +204,8 @@ public final class ProjectionsSegmentBinder {
         try {
             return ExpressionSegmentBinder.bind(segment, SegmentType.ORDER_BY, binderContext, tableBinderContexts, outerTableBinderContexts);
         } catch (final ColumnNotFoundException ignored) {
-            return ExpressionSegmentBinder.bind(segment, SegmentType.ORDER_BY, binderContext, currentTableBinderContexts, outerTableBinderContexts);
+            return ExpressionSegmentBinder.bind(segment, SegmentType.ORDER_BY, binderContext, currentTableBinderContexts,
+                    ScopedTableSegmentBinderContexts.create(outerTableBinderContexts, tableBinderContexts, binderContext));
         }
     }
     
