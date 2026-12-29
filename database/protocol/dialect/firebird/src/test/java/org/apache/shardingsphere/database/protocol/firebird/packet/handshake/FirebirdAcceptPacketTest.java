@@ -108,11 +108,23 @@ class FirebirdAcceptPacketTest {
         order.verify(payload).writeInt4(FirebirdCommandPacketType.ACCEPT_DATA.getValue());
         order.verify(payload).writeInt4(FirebirdProtocolVersion.PROTOCOL_VERSION11.getCode());
         order.verify(payload).writeInt4(FirebirdArchType.ARCH_GENERIC.getCode());
-        order.verify(payload).writeInt4(0x105);
+        order.verify(payload).writeInt4(5);
         order.verify(payload).writeInt4(0);
         order.verify(payload).writeString("Srp");
         order.verify(payload).writeInt4(0);
         order.verify(payload).writeString("");
+        order.verifyNoMoreInteractions();
+    }
+    
+    @Test
+    void assertWriteDoesNotConfirmWireCompression() {
+        FirebirdAcceptPacket packet = new FirebirdAcceptPacket(new LinkedList<>(Collections.singletonList(createProtocol(FirebirdArchType.ARCH_GENERIC, 0x107, 1))));
+        InOrder order = inOrder(payload);
+        packet.write((PacketPayload) payload);
+        order.verify(payload).writeInt4(FirebirdCommandPacketType.ACCEPT.getValue());
+        order.verify(payload).writeInt4(FirebirdProtocolVersion.PROTOCOL_VERSION11.getCode());
+        order.verify(payload).writeInt4(FirebirdArchType.ARCH_GENERIC.getCode());
+        order.verify(payload).writeInt4(5);
         order.verifyNoMoreInteractions();
     }
     

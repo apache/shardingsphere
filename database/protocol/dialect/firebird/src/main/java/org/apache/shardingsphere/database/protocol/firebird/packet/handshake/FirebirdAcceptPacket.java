@@ -33,8 +33,6 @@ import java.util.List;
 @Getter
 public final class FirebirdAcceptPacket extends FirebirdPacket {
     
-    private static final int COMPRESS = 0x100;
-    
     private static final int LAZY_SEND = 5;
     
     private static final int MASK = 0xFF;
@@ -87,8 +85,8 @@ public final class FirebirdAcceptPacket extends FirebirdPacket {
         payload.writeInt4(opCode.getValue());
         payload.writeInt4(protocol.getVersion().getCode());
         payload.writeInt4(protocol.getArch().getCode());
-        int compress = protocol.getMaxType() & COMPRESS;
-        payload.writeInt4(getType() | compress);
+        // Wire compression is not supported, so pflag_compress must not be confirmed to the client
+        payload.writeInt4(getType());
         if (null != acceptDataPacket) {
             acceptDataPacket.write(payload);
         }
