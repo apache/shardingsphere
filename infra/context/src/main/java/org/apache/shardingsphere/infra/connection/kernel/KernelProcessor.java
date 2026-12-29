@@ -87,7 +87,7 @@ public final class KernelProcessor {
     private void checkUnsupportedUpdateOrInsert(final QueryContext queryContext) {
         SQLStatement sqlStatement = queryContext.getSqlStatementContext().getSqlStatement();
         if (sqlStatement instanceof InsertStatement && ((InsertStatement) sqlStatement).isUpdateOrInsert()) {
-            String tableName = ((InsertStatement) sqlStatement).getTable().map(optional -> optional.getTableName().getIdentifier().getValue()).orElse("");
+            String tableName = ((InsertStatement) sqlStatement).getTable().get().getTableName().getIdentifier().getValue();
             for (DataNodeRuleAttribute each : queryContext.getUsedDatabase().getRuleMetaData().getAttributes(DataNodeRuleAttribute.class)) {
                 ShardingSpherePreconditions.checkState(!isDistributedTable(each, tableName), () -> new UnsupportedSQLOperationException("UPDATE OR INSERT on a table distributed across data nodes"));
             }

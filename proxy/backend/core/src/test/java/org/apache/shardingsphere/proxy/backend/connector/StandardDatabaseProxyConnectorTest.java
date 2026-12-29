@@ -946,13 +946,6 @@ class StandardDatabaseProxyConnectorTest {
     }
     
     @Test
-    void assertGetExecutionRecordCountsBeforeExecute() {
-        SQLStatementContext sqlStatementContext = createSQLStatementContext(InsertStatement.builder().databaseType(databaseType).build());
-        DatabaseProxyConnector engine = createDatabaseProxyConnector(JDBCDriverType.STATEMENT, createQueryContext(sqlStatementContext, mockDatabase()));
-        assertFalse(engine.getExecutionRecordCounts().isPresent());
-    }
-    
-    @Test
     void assertGetExecutionRecordCountsWithoutAccumulate() throws SQLException {
         UpdateResult firstResult = new UpdateResult(1, 0L);
         UpdateResult secondResult = new UpdateResult(1, 0L);
@@ -970,6 +963,7 @@ class StandardDatabaseProxyConnectorTest {
         UpdateResult firstResult = new UpdateResult(1, 0L);
         UpdateResult secondResult = new UpdateResult(1, 0L);
         DatabaseProxyConnector engine = createUpdateOrInsertConnector(true);
+        assertFalse(engine.getExecutionRecordCounts().isPresent());
         engine.add(secondResult, new ExecutionRecordCounts(0L, 1L));
         engine.add(firstResult, new ExecutionRecordCounts(1L, 0L));
         executeUpdate(engine, Arrays.asList(firstResult, secondResult));
@@ -1007,7 +1001,6 @@ class StandardDatabaseProxyConnectorTest {
     
     private DatabaseProxyConnector createUpdateOrInsertConnector(final boolean accumulate) {
         SQLStatementContext sqlStatementContext = createSQLStatementContext(InsertStatement.builder().databaseType(databaseType).updateOrInsert(true).build());
-        when(sqlStatementContext.getTablesContext().getTableNames()).thenReturn(Collections.singleton("t_order"));
         DataNodeRuleAttribute dataNodeRuleAttribute = mock(DataNodeRuleAttribute.class);
         when(dataNodeRuleAttribute.isNeedAccumulate(any(Collection.class))).thenReturn(accumulate);
         ShardingSphereDatabase database = mockDatabase();
@@ -1020,8 +1013,6 @@ class StandardDatabaseProxyConnectorTest {
         setField(engine, "proxySQLExecutor", proxySQLExecutor);
         ExecutionContext executionContext = mock(ExecutionContext.class, RETURNS_DEEP_STUBS);
         when(executionContext.getExecutionUnits()).thenReturn(Collections.singletonList(mock(ExecutionUnit.class)));
-        SQLStatementContext sqlStatementContext = createSQLStatementContext(InsertStatement.builder().databaseType(databaseType).updateOrInsert(true).build());
-        when(executionContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
         when(proxySQLExecutor.execute(executionContext)).thenReturn(updateResults);
         try (
                 MockedConstruction<KernelProcessor> ignoredKernelProcessor = mockConstruction(KernelProcessor.class,

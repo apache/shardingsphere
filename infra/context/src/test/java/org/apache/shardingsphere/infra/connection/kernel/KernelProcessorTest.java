@@ -160,10 +160,6 @@ class KernelProcessorTest {
         return result;
     }
     
-    private RuleMetaData createRuleMetaData() {
-        return new RuleMetaData(Arrays.asList(mockSQLTranslatorRule(), mockAggregatedDataSourceRule()));
-    }
-    
     private QueryContext createUpdateOrInsertQueryContext(final DataNodeRuleAttribute dataNodeRuleAttribute, final boolean skipMetadataValidate, final String dataSourceName) {
         HintValueContext hintValueContext = new HintValueContext();
         hintValueContext.setSkipMetadataValidate(skipMetadataValidate);
@@ -182,6 +178,10 @@ class KernelProcessorTest {
         SimpleTableSegment table = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")));
         SQLStatementContext sqlStatementContext = new CommonSQLStatementContext(InsertStatement.builder().databaseType(databaseType).table(table).updateOrInsert(true).build());
         return new QueryContext(sqlStatementContext, "UPDATE OR INSERT INTO t_order VALUES (1)", Collections.emptyList(), hintValueContext, connectionContext, metaData);
+    }
+    
+    private RuleMetaData createRuleMetaData() {
+        return new RuleMetaData(Arrays.asList(mockSQLTranslatorRule(), mockAggregatedDataSourceRule()));
     }
     
     private SQLTranslatorRule mockSQLTranslatorRule() {

@@ -41,6 +41,11 @@
     <sql-case id="unsupported_firebird_update_or_insert_with_subquery_value" value="UPDATE OR INSERT INTO t_octets (id) VALUES ((SELECT COUNT(*) FROM t_order))" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_firebird_update_or_insert_with_default_value" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (1, DEFAULT)" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_firebird_update_or_insert_with_datetime_literal_value" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (1, TIMESTAMP '2026-01-01 00:00:00')" db-types="Firebird" case-types="literal" />
+    <sql-case id="unsupported_firebird_update_or_insert_with_hex_string_value" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (1, X'41')" db-types="Firebird" case-types="literal" />
+    <sql-case id="unsupported_firebird_update_or_insert_with_lower_case_hex_string_value" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (1, x'41')" db-types="Firebird" case-types="literal" />
+    <sql-case id="unsupported_firebird_update_or_insert_with_odd_length_hex_string_value" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (1, X'ABC')" db-types="Firebird" case-types="literal" />
+    <sql-case id="unsupported_firebird_update_or_insert_with_hex_integer_value" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (1, 0x12)" db-types="Firebird" case-types="literal" />
+    <sql-case id="unsupported_firebird_update_or_insert_with_bit_value" value="UPDATE OR INSERT INTO t_order (id, status) VALUES (1, B'101')" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_firebird_blob_subtype_with_negative_exponent" value="CREATE TABLE t_blob (payload BLOB SUB_TYPE -1e+2)" db-types="Firebird" case-types="literal" />
     <sql-case id="unsupported_show_table_metadata_with_single_quoted_table_name" value="SHOW TABLE METADATA 'T_ORDER'" db-types="ShardingSphere" />
     <sql-case id="unsupported_refresh_table_metadata_with_single_quoted_table_name" value="REFRESH TABLE METADATA 'T_ORDER'" db-types="ShardingSphere" />

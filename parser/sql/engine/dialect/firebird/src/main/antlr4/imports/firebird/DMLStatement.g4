@@ -33,7 +33,7 @@ updateOrInsertValuesClause
     ;
 
 updateOrInsertValue
-    : parameterMarker | stringLiterals | numberLiterals | hexadecimalLiterals | bitValueLiterals | booleanLiterals | nullValueLiterals
+    : parameterMarker | stringLiterals | numberLiterals | booleanLiterals | nullValueLiterals
     ;
 
 insertSelectClause
