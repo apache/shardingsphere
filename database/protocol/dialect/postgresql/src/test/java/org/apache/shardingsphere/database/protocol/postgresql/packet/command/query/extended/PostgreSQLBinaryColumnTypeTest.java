@@ -106,6 +106,7 @@ class PostgreSQLBinaryColumnTypeTest {
                 Arguments.of("bit override", Types.BIT, "bit", PostgreSQLBinaryColumnType.BIT),
                 Arguments.of("bool override", Types.BIT, "bool", PostgreSQLBinaryColumnType.BOOL),
                 Arguments.of("uuid override", Types.OTHER, "uuid", PostgreSQLBinaryColumnType.UUID),
+                Arguments.of("int4 array override", Types.ARRAY, "_int4", PostgreSQLBinaryColumnType.INT4_ARRAY),
                 Arguments.of("fallback to jdbc type map", Types.INTEGER, "INT4", PostgreSQLBinaryColumnType.INT4));
     }
     
