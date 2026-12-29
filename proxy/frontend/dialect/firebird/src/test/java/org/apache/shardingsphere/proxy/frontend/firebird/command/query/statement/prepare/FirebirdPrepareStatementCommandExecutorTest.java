@@ -260,6 +260,39 @@ class FirebirdPrepareStatementCommandExecutorTest {
     }
     
     @Test
+    void assertDescribeDbKeyPseudoColumn() throws Exception {
+        when(packet.getSQL()).thenReturn("SELECT RDB$DB_KEY FROM foo_tbl");
+        mockOctetsDescribeRequest(FirebirdSQLInfoPacketType.SELECT);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeSelect().size(), is(1));
+        assertOctetsColumn(actualReturnPacket.getDescribeSelect().get(0), FirebirdBinaryColumnType.TEXT, 8);
+    }
+    
+    @Test
+    void assertDescribeRecordVersionPseudoColumn() throws Exception {
+        FirebirdReturnColumnPacket columnPacket = describeSingleColumn("SELECT RDB$RECORD_VERSION FROM foo_tbl");
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        columnPacket.write(payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.INT64.getValue() + 1);
+    }
+    
+    @Test
+    void assertDescribeDbKeyPseudoColumnInFunction() throws Exception {
+        FirebirdReturnColumnPacket columnPacket = describeSingleColumn("SELECT OCTET_LENGTH(RDB$DB_KEY) FROM foo_tbl");
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        columnPacket.write(payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue() + 1);
+    }
+    
+    @Test
+    void assertDescribeRecordVersionPseudoColumnInPredicate() throws Exception {
+        FirebirdReturnColumnPacket columnPacket = describeSingleColumn("SELECT COUNT(*) FROM foo_tbl WHERE RDB$RECORD_VERSION > 0");
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        columnPacket.write(payload);
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.INT64.getValue() + 1);
+    }
+    
+    @Test
     void assertDescribeBlobColumnRegisteredInBlobInfoRegistryReturnsBlobTypeAndSubtype() throws Exception {
         FirebirdBlobInfoRegistry.refreshTable("foo_db", "foo_tbl", Collections.singletonMap("id", 7));
         FirebirdReturnColumnPacket columnPacket = describeSingleColumn("SELECT id FROM foo_tbl");
