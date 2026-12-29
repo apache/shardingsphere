@@ -1244,4 +1244,27 @@
             </subquery-table>
         </from>
     </select>
+    
+    <select sql-case-id="select_firebird_derived_table_column_list">
+        <projections start-index="7" stop-index="9">
+            <column-projection start-index="7" stop-index="9" name="A">
+                <owner start-index="7" stop-index="7" name="D" />
+            </column-projection>
+        </projections>
+        <from>
+            <subquery-table alias="D" start-index="16" stop-index="44">
+                <column name="A" start-index="47" stop-index="47" />
+                <subquery start-index="16" stop-index="39">
+                    <select>
+                        <projections start-index="24" stop-index="25">
+                            <column-projection start-index="24" stop-index="25" name="ID" />
+                        </projections>
+                        <from>
+                            <simple-table name="T_PLAIN" start-index="32" stop-index="38" />
+                        </from>
+                    </select>
+                </subquery>
+            </subquery-table>
+        </from>
+    </select>
 </sql-parser-test-cases>
