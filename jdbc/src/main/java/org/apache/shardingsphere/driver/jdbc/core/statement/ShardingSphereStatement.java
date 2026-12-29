@@ -138,7 +138,6 @@ public final class ShardingSphereStatement extends AbstractStatementAdapter {
         } catch (final RuntimeException | SQLException ex) {
             // CHECKSTYLE:ON
             handleExceptionInTransaction(connection, metaData);
-            currentResultSet = null;
             throw toSQLException(ex);
         }
     }

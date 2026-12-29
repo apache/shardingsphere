@@ -99,6 +99,16 @@ final class ShardingSphereDistSQLIT {
     }
     
     @Test
+    void assertCloseStatementAfterFailedQuery() throws SQLException {
+        try (Connection connection = DriverManager.getConnection(URL); Statement statement = connection.createStatement()) {
+            ResultSet previous = statement.executeQuery(PARSE_SQL);
+            assertThrows(SQLException.class, () -> statement.executeQuery("foo_invalid_sql"));
+            statement.close();
+            assertTrue(previous.isClosed());
+        }
+    }
+    
+    @Test
     void assertStatementExecuteAndUpdateCounts() throws SQLException {
         try (Connection connection = DriverManager.getConnection(URL); Statement statement = connection.createStatement()) {
             assertTrue(statement.execute(PARSE_SQL));

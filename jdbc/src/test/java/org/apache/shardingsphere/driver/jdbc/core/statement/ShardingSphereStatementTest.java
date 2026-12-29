@@ -34,7 +34,6 @@ import org.apache.shardingsphere.infra.exception.external.sql.ShardingSphereSQLE
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 import org.apache.shardingsphere.infra.metadata.database.rule.RuleMetaData;
-import org.apache.shardingsphere.infra.session.connection.transaction.TransactionConnectionContext;
 import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.parser.rule.SQLParserRule;
@@ -42,7 +41,6 @@ import org.apache.shardingsphere.parser.rule.builder.DefaultSQLParserRuleConfigu
 import org.apache.shardingsphere.sqlfederation.rule.SQLFederationRule;
 import org.apache.shardingsphere.sqlfederation.rule.builder.DefaultSQLFederationRuleConfigurationBuilder;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.ThrowingConsumer;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -70,6 +68,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -407,39 +406,82 @@ class ShardingSphereStatementTest {
     }
     
     @Test
-    void assertExecuteQueryWithParseFailureInTransaction() {
-        ShardingSphereStatement statement = createStatement(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
-        TransactionConnectionContext transactionContext = statement.getConnection().getDatabaseConnectionManager().getConnectionContext().getTransactionContext();
-        when(transactionContext.isInTransaction()).thenReturn(true);
-        try (MockedConstruction<DatabaseTypeRegistry> ignored = mockDatabaseTypeRegistryWithDefaultSchema()) {
+    void assertExecuteQueryWithParseFailureInPostgreSQLTransaction() {
+        ShardingSphereStatement statement = createStatementInTransaction("PostgreSQL");
+        try (MockedConstruction<DatabaseTypeRegistry> ignored = mockFailedTransactionOption()) {
             assertThrows(SQLException.class, () -> statement.executeQuery("foo_invalid_sql"));
-            verify(transactionContext).setExceptionOccur(true);
+            verify(statement.getConnection().getDatabaseConnectionManager().getConnectionContext().getTransactionContext()).setExceptionOccur(true);
         }
     }
     
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("provideExecuteOverloads")
-    void assertExecuteWithParseFailureInTransaction(final String name, final ThrowingConsumer<ShardingSphereStatement> execution) {
-        ShardingSphereStatement statement = createStatement(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
-        TransactionConnectionContext transactionContext = statement.getConnection().getDatabaseConnectionManager().getConnectionContext().getTransactionContext();
-        when(transactionContext.isInTransaction()).thenReturn(true);
-        try (MockedConstruction<DatabaseTypeRegistry> ignored = mockDatabaseTypeRegistryWithDefaultSchema()) {
-            assertThrows(SQLException.class, () -> execution.accept(statement));
-            verify(transactionContext).setExceptionOccur(true);
-        }
+    private ShardingSphereStatement createStatementInTransaction(final String databaseType) {
+        ShardingSphereStatement result = createStatement(TypedSPILoader.getService(DatabaseType.class, databaseType));
+        when(result.getConnection().getDatabaseConnectionManager().getConnectionContext().getTransactionContext().isInTransaction()).thenReturn(true);
+        return result;
     }
     
-    private MockedConstruction<DatabaseTypeRegistry> mockDatabaseTypeRegistryWithDefaultSchema() {
+    private MockedConstruction<DatabaseTypeRegistry> mockFailedTransactionOption() {
         return mockConstruction(DatabaseTypeRegistry.class, withSettings().defaultAnswer(RETURNS_DEEP_STUBS),
-                (mock, context) -> when(mock.getDialectDatabaseMetaData().getSchemaOption().getDefaultSchema()).thenReturn(Optional.of("public")));
+                (mock, context) -> when(mock.getDialectDatabaseMetaData().getTransactionOption().isReturnRollbackStatementWhenCommitFailed()).thenReturn(true));
     }
     
-    private static Stream<Arguments> provideExecuteOverloads() {
-        return Stream.of(
-                Arguments.of("SQL only", (ThrowingConsumer<ShardingSphereStatement>) statement -> statement.execute("foo_invalid_sql")),
-                Arguments.of("auto-generated keys", (ThrowingConsumer<ShardingSphereStatement>) statement -> statement.execute("foo_invalid_sql", Statement.RETURN_GENERATED_KEYS)),
-                Arguments.of("column indexes", (ThrowingConsumer<ShardingSphereStatement>) statement -> statement.execute("foo_invalid_sql", new int[]{1})),
-                Arguments.of("column names", (ThrowingConsumer<ShardingSphereStatement>) statement -> statement.execute("foo_invalid_sql", new String[]{"id"})));
+    @Test
+    void assertExecuteQueryWithParseFailureInSQLServerTransaction() {
+        ShardingSphereStatement statement = createStatementInTransaction("SQLServer");
+        try (MockedConstruction<DatabaseTypeRegistry> ignored = mockDefaultSchemaOption()) {
+            assertThrows(SQLException.class, () -> statement.executeQuery("foo_invalid_sql"));
+            verify(statement.getConnection().getDatabaseConnectionManager().getConnectionContext().getTransactionContext(), never()).setExceptionOccur(anyBoolean());
+        }
+    }
+    
+    private MockedConstruction<DatabaseTypeRegistry> mockDefaultSchemaOption() {
+        return mockConstruction(DatabaseTypeRegistry.class, withSettings().defaultAnswer(RETURNS_DEEP_STUBS),
+                (mock, context) -> when(mock.getDialectDatabaseMetaData().getSchemaOption().getDefaultSchema()).thenReturn(Optional.of("dbo")));
+    }
+    
+    @Test
+    void assertExecuteWithParseFailureInPostgreSQLTransaction() {
+        ShardingSphereStatement statement = createStatementInTransaction("PostgreSQL");
+        try (MockedConstruction<DatabaseTypeRegistry> ignored = mockFailedTransactionOption()) {
+            assertThrows(SQLException.class, () -> statement.execute("foo_invalid_sql"));
+            verify(statement.getConnection().getDatabaseConnectionManager().getConnectionContext().getTransactionContext()).setExceptionOccur(true);
+        }
+    }
+    
+    @Test
+    void assertExecuteWithGeneratedKeysAndParseFailureInPostgreSQLTransaction() {
+        ShardingSphereStatement statement = createStatementInTransaction("PostgreSQL");
+        try (MockedConstruction<DatabaseTypeRegistry> ignored = mockFailedTransactionOption()) {
+            assertThrows(SQLException.class, () -> statement.execute("foo_invalid_sql", Statement.RETURN_GENERATED_KEYS));
+            verify(statement.getConnection().getDatabaseConnectionManager().getConnectionContext().getTransactionContext()).setExceptionOccur(true);
+        }
+    }
+    
+    @Test
+    void assertExecuteWithColumnIndexesAndParseFailureInPostgreSQLTransaction() {
+        ShardingSphereStatement statement = createStatementInTransaction("PostgreSQL");
+        try (MockedConstruction<DatabaseTypeRegistry> ignored = mockFailedTransactionOption()) {
+            assertThrows(SQLException.class, () -> statement.execute("foo_invalid_sql", new int[]{1}));
+            verify(statement.getConnection().getDatabaseConnectionManager().getConnectionContext().getTransactionContext()).setExceptionOccur(true);
+        }
+    }
+    
+    @Test
+    void assertExecuteWithColumnNamesAndParseFailureInPostgreSQLTransaction() {
+        ShardingSphereStatement statement = createStatementInTransaction("PostgreSQL");
+        try (MockedConstruction<DatabaseTypeRegistry> ignored = mockFailedTransactionOption()) {
+            assertThrows(SQLException.class, () -> statement.execute("foo_invalid_sql", new String[]{"id"}));
+            verify(statement.getConnection().getDatabaseConnectionManager().getConnectionContext().getTransactionContext()).setExceptionOccur(true);
+        }
+    }
+    
+    @Test
+    void assertExecuteWithParseFailureInSQLServerTransaction() {
+        ShardingSphereStatement statement = createStatementInTransaction("SQLServer");
+        try (MockedConstruction<DatabaseTypeRegistry> ignored = mockDefaultSchemaOption()) {
+            assertThrows(SQLException.class, () -> statement.execute("foo_invalid_sql"));
+            verify(statement.getConnection().getDatabaseConnectionManager().getConnectionContext().getTransactionContext(), never()).setExceptionOccur(anyBoolean());
+        }
     }
     
     private ShardingSphereStatement createStatement(final DatabaseType databaseType) {
