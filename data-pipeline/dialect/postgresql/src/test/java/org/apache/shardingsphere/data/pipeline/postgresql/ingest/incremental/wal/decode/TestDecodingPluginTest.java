@@ -180,7 +180,7 @@ class TestDecodingPluginTest {
                 return Timestamp.valueOf(input);
             }
         };
-        String wal = "table public.test: INSERT: foo_numeric[numeric]:123.45 foo_bit[bit]:101 foo_smallint[smallint]:1 foo_bigint[bigint]:1234567890123"
+        String wal = "table public.test: INSERT: foo_numeric[numeric]:123.45 foo_bit[bit]:B'101' foo_smallint[smallint]:1 foo_bigint[bigint]:1234567890123"
                 + " foo_real[real]:1.5 foo_double[double precision]:2.5 foo_boolean[boolean]:true foo_date[date]:'2020-01-02'"
                 + " foo_time[time without time zone]:'12:34:56' foo_timestamp[timestamp without time zone]:'2020-01-02 03:04:05'"
                 + " foo_bytea[bytea]:'\\x' foo_json[json]:'{\"a\":{\"b\":1}}' foo_text[character varying]:'abc''def' foo_null[integer]:null";
@@ -199,6 +199,21 @@ class TestDecodingPluginTest {
         assertThat(actual.getAfterRow().get(11), is("{\"a\":{\"b\":1}}"));
         assertThat(actual.getAfterRow().get(12), is("abc'def"));
         assertNull(actual.getAfterRow().get(13));
+    }
+    
+    @Test
+    void assertDecodeBitVaryingValue() {
+        ByteBuffer data = ByteBuffer.wrap("table public.test: INSERT: foo_varbit[bit varying]:B'0110' foo_empty[bit varying]:B''".getBytes(StandardCharsets.UTF_8));
+        WriteRowEvent actual = (WriteRowEvent) new TestDecodingPlugin(null).decode(data, logSequenceNumber);
+        assertThat(actual.getAfterRow().get(0), is("0110"));
+        assertThat(actual.getAfterRow().get(1), is(""));
+    }
+    
+    @Test
+    void assertDecodeBitArrayValueWithoutException() {
+        ByteBuffer data = ByteBuffer.wrap("table public.test: INSERT: data[bit[]]:'{101,011}'".getBytes(StandardCharsets.UTF_8));
+        WriteRowEvent actual = (WriteRowEvent) new TestDecodingPlugin(null).decode(data, logSequenceNumber);
+        assertThat(actual.getAfterRow().size(), is(1));
     }
     
     @Test
