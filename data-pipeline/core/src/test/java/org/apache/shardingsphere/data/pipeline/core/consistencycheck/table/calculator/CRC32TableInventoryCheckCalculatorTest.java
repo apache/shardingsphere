@@ -36,6 +36,9 @@ import org.apache.shardingsphere.test.infra.framework.extension.log.LogCaptureSe
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -44,6 +47,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.SQLFeatureNotSupportedException;
+import java.sql.SQLInvalidAuthorizationSpecException;
+import java.sql.SQLRecoverableException;
 import java.sql.Types;
 import java.util.Arrays;
 import java.util.Collections;
@@ -54,6 +60,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -65,6 +72,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -190,6 +198,119 @@ class CRC32TableInventoryCheckCalculatorTest {
         when(connection.prepareStatement("SELECT CRC32(bar_col) FROM foo_tbl")).thenReturn(preparedStatement1);
         assertThrows(PipelineJobCancelingException.class, () -> calculator.calculate(parameter));
         verify(preparedStatement1, never()).executeQuery();
+    }
+    
+    @Test
+    void assertCalculateWithCancelingBlockedDuringLastColumn() throws SQLException {
+        CRC32TableInventoryCheckCalculator calculator = new CRC32TableInventoryCheckCalculator();
+        PreparedStatement preparedStatement0 = mockPreparedStatement(123L);
+        when(connection.prepareStatement("SELECT CRC32(foo_col) FROM foo_tbl")).thenReturn(preparedStatement0);
+        PreparedStatement preparedStatement1 = mock(PreparedStatement.class);
+        when(connection.prepareStatement("SELECT CRC32(bar_col) FROM foo_tbl")).thenReturn(preparedStatement1);
+        ResultSet resultSet = mock(ResultSet.class);
+        CountDownLatch queryStarted = new CountDownLatch(1);
+        CountDownLatch cancelStarted = new CountDownLatch(1);
+        CountDownLatch cancelReleased = new CountDownLatch(1);
+        when(preparedStatement1.executeQuery()).thenAnswer(invocation -> {
+            queryStarted.countDown();
+            assertTrue(cancelStarted.await(5L, TimeUnit.SECONDS));
+            return resultSet;
+        });
+        doAnswer(invocation -> {
+            cancelStarted.countDown();
+            cancelReleased.await(5L, TimeUnit.SECONDS);
+            return null;
+        }).when(preparedStatement1).cancel();
+        CompletableFuture<Void> cancelFuture = CompletableFuture.runAsync(() -> cancelAfterQueryStarted(calculator, queryStarted));
+        try {
+            assertThrows(PipelineJobCancelingException.class, () -> calculator.calculate(parameter));
+        } finally {
+            cancelReleased.countDown();
+            cancelFuture.join();
+        }
+    }
+    
+    @Test
+    void assertCalculateWithAnotherCancelRetryBlocked() throws SQLException, InterruptedException {
+        PreparedStatement blockedStatement = mock(PreparedStatement.class);
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        when(connection.prepareStatement("SELECT CRC32(foo_col) FROM foo_tbl")).thenReturn(blockedStatement, preparedStatement);
+        CountDownLatch blockedQueryReleased = new CountDownLatch(1);
+        CRC32TableInventoryCheckCalculator blockedCalculator = new CRC32TableInventoryCheckCalculator();
+        mockQueryCanceledWhileExecuting(blockedCalculator, blockedStatement, blockedQueryReleased);
+        CountDownLatch retryBlocked = new CountDownLatch(1);
+        doNothing().doAnswer(invocation -> {
+            retryBlocked.countDown();
+            blockedQueryReleased.await(10L, TimeUnit.SECONDS);
+            return null;
+        }).when(blockedStatement).cancel();
+        CompletableFuture<Void> blockedFuture = CompletableFuture.runAsync(() -> assertCanceledByDriver(blockedCalculator));
+        try {
+            assertTrue(retryBlocked.await(5L, TimeUnit.SECONDS));
+            CountDownLatch queryCanceled = new CountDownLatch(1);
+            CRC32TableInventoryCheckCalculator calculator = new CRC32TableInventoryCheckCalculator();
+            mockQueryCanceledWhileExecuting(calculator, preparedStatement, queryCanceled);
+            doNothing().doAnswer(invocation -> countDown(queryCanceled)).when(preparedStatement).cancel();
+            assertCanceledByDriver(calculator);
+        } finally {
+            blockedQueryReleased.countDown();
+            blockedFuture.join();
+        }
+    }
+    
+    private void mockQueryCanceledWhileExecuting(final CRC32TableInventoryCheckCalculator calculator, final PreparedStatement preparedStatement,
+                                                 final CountDownLatch queryCanceled) throws SQLException {
+        when(preparedStatement.executeQuery()).thenAnswer(invocation -> {
+            calculator.cancel();
+            throw new SQLException(queryCanceled.await(8L, TimeUnit.SECONDS) ? "Query execution was interrupted" : "Query was not canceled");
+        });
+    }
+    
+    private void assertCanceledByDriver(final CRC32TableInventoryCheckCalculator calculator) {
+        Throwable actual = assertThrows(PipelineTableDataConsistencyCheckLoadingFailedException.class, () -> calculator.calculate(parameter)).getCause();
+        assertThat(actual.getMessage(), is("Query execution was interrupted"));
+    }
+    
+    private Object countDown(final CountDownLatch latch) {
+        latch.countDown();
+        return null;
+    }
+    
+    @Test
+    void assertCalculateWithRecoverableCancelFailure() throws SQLException {
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        when(connection.prepareStatement("SELECT CRC32(foo_col) FROM foo_tbl")).thenReturn(preparedStatement);
+        CountDownLatch queryCanceled = new CountDownLatch(1);
+        CRC32TableInventoryCheckCalculator calculator = new CRC32TableInventoryCheckCalculator();
+        mockQueryCanceledWhileExecuting(calculator, preparedStatement, queryCanceled);
+        doThrow(new SQLRecoverableException("Communications link failure")).doAnswer(invocation -> countDown(queryCanceled)).when(preparedStatement).cancel();
+        assertCanceledByDriver(calculator);
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("permanentCancelFailures")
+    void assertCalculateWithPermanentCancelFailure(final String name, final Exception cancelFailure) throws SQLException {
+        PreparedStatement preparedStatement = mock(PreparedStatement.class);
+        when(connection.prepareStatement("SELECT CRC32(foo_col) FROM foo_tbl")).thenReturn(preparedStatement);
+        CountDownLatch cancelAttempts = new CountDownLatch(2);
+        doAnswer(invocation -> {
+            cancelAttempts.countDown();
+            throw cancelFailure;
+        }).when(preparedStatement).cancel();
+        CRC32TableInventoryCheckCalculator calculator = new CRC32TableInventoryCheckCalculator();
+        when(preparedStatement.executeQuery()).thenAnswer(invocation -> {
+            calculator.cancel();
+            assertFalse(cancelAttempts.await(1L, TimeUnit.SECONDS));
+            return mock(ResultSet.class);
+        });
+        assertThrows(PipelineJobCancelingException.class, () -> calculator.calculate(parameter));
+    }
+    
+    private static Stream<Arguments> permanentCancelFailures() {
+        return Stream.of(
+                Arguments.of("authorization failure", new SQLInvalidAuthorizationSpecException("Access denied", "28000")),
+                Arguments.of("unsupported cancellation", new SQLFeatureNotSupportedException("Not supported")),
+                Arguments.of("driver runtime failure", new IllegalStateException("Statement is unusable")));
     }
     
     @Test

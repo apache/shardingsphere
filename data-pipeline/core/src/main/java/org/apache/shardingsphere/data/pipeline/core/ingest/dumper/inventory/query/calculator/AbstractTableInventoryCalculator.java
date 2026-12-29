@@ -27,9 +27,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
+import java.sql.SQLRecoverableException;
+import java.sql.SQLTransientException;
 import java.sql.Statement;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -44,7 +46,9 @@ public abstract class AbstractTableInventoryCalculator<S> implements TableInvent
     
     private static final long CANCEL_RETRY_INTERVAL_MILLIS = 500L;
     
-    private static final ScheduledExecutorService CANCEL_RETRY_EXECUTOR = Executors.newSingleThreadScheduledExecutor(ExecutorThreadFactoryBuilder.build("pipeline-query-cancel-%d"));
+    private static final int MAX_CANCEL_RETRY_COUNT = 10;
+    
+    private static final ExecutorService CANCEL_RETRY_EXECUTOR = Executors.newCachedThreadPool(ExecutorThreadFactoryBuilder.build("pipeline-query-cancel-%d"));
     
     private final AtomicBoolean canceling = new AtomicBoolean(false);
     
@@ -60,11 +64,17 @@ public abstract class AbstractTableInventoryCalculator<S> implements TableInvent
         currentStatement.set(preparedStatement);
         executingStatement.set(preparedStatement);
         try {
-            ShardingSpherePreconditions.checkState(!isCanceling(), () -> new PipelineJobCancelingException("Query canceled, qualified table: %s", table));
-            return preparedStatement.executeQuery();
+            checkNotCanceling(table);
+            ResultSet result = preparedStatement.executeQuery();
+            checkNotCanceling(table);
+            return result;
         } finally {
             executingStatement.set(null);
         }
+    }
+    
+    private void checkNotCanceling(final QualifiedTable table) {
+        ShardingSpherePreconditions.checkState(!isCanceling(), () -> new PipelineJobCancelingException("Query canceled, qualified table: %s", table));
     }
     
     @Override
@@ -75,22 +85,26 @@ public abstract class AbstractTableInventoryCalculator<S> implements TableInvent
             log.info("cancel, statement is null");
             return;
         }
-        cancel(statement);
+        if (cancel(statement) && isExecuting(statement)) {
+            CANCEL_RETRY_EXECUTOR.execute(() -> retryCancel(statement));
+        }
     }
     
-    private void cancel(final Statement statement) {
+    private boolean cancel(final Statement statement) {
         try {
             statement.cancel();
+            return true;
         } catch (final SQLFeatureNotSupportedException ex) {
             log.info("cancel is not supported: {}", ex.getMessage());
-            return;
+            return false;
+        } catch (final SQLTransientException | SQLRecoverableException ex) {
+            log.info("cancel failed, recoverable: {}", ex.getMessage());
+            return true;
             // CHECKSTYLE:OFF
         } catch (final SQLException | RuntimeException ex) {
             // CHECKSTYLE:ON
             log.info("cancel failed: {}", ex.getMessage());
-        }
-        if (isExecuting(statement)) {
-            CANCEL_RETRY_EXECUTOR.schedule(() -> retryCancel(statement), CANCEL_RETRY_INTERVAL_MILLIS, TimeUnit.MILLISECONDS);
+            return false;
         }
     }
     
@@ -99,8 +113,20 @@ public abstract class AbstractTableInventoryCalculator<S> implements TableInvent
     }
     
     private void retryCancel(final Statement statement) {
-        if (isExecuting(statement)) {
-            cancel(statement);
+        for (int i = 0; i < MAX_CANCEL_RETRY_COUNT; i++) {
+            if (!waitForRetryInterval() || !isExecuting(statement) || !cancel(statement)) {
+                return;
+            }
+        }
+    }
+    
+    private boolean waitForRetryInterval() {
+        try {
+            TimeUnit.MILLISECONDS.sleep(CANCEL_RETRY_INTERVAL_MILLIS);
+            return true;
+        } catch (final InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
     
