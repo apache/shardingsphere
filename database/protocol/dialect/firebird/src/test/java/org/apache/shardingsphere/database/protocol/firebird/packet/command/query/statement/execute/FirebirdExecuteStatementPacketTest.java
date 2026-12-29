@@ -153,6 +153,50 @@ class FirebirdExecuteStatementPacketTest {
     }
     
     @Test
+    void assertExecuteStatementPacketWithMalformedVaryingTextParameter() {
+        ByteBuf blr = Unpooled.buffer().writeZero(4).writeByte(2).writeByte(0).writeByte(BlrConstants.blr_varying2).writeShortLE(4).writeShortLE(20).writeZero(2)
+                .writeByte(BlrConstants.blr_end);
+        FirebirdPacketPayload packetPayload = createExecutePayload(blr, 0);
+        packetPayload.writeBuffer(new byte[]{(byte) 0xff, 0x41});
+        packetPayload.writeInt4(123);
+        FirebirdExecuteStatementPacket actual = new FirebirdExecuteStatementPacket(packetPayload, FirebirdProtocolVersion.PROTOCOL_VERSION13);
+        assertThat(actual.getParameterValues(), is(Collections.singletonList(null)));
+        assertNotNull(actual.getMalformedStringException());
+        assertThat(actual.getMalformedStringException().getErrorCode(), is(ISCConstants.isc_malformed_string));
+        assertThat(actual.getMalformedStringException().getSQLState(), is("22000"));
+        assertThat(actual.getMalformedStringException().getMessage(), is("Malformed string"));
+        assertThat(packetPayload.readInt4(), is(123));
+    }
+    
+    @Test
+    void assertExecuteStatementPacketWithMalformedFixedTextParameter() {
+        ByteBuf blr = Unpooled.buffer().writeZero(4).writeByte(2).writeByte(0).writeByte(BlrConstants.blr_text2).writeShortLE(4).writeShortLE(3).writeZero(2)
+                .writeByte(BlrConstants.blr_end);
+        FirebirdPacketPayload packetPayload = createExecutePayload(blr, 0);
+        packetPayload.writeBytes(new byte[]{(byte) 0xff, 0x41, 0x42});
+        packetPayload.writePadding(3);
+        packetPayload.writeInt4(123);
+        FirebirdExecuteStatementPacket actual = new FirebirdExecuteStatementPacket(packetPayload, FirebirdProtocolVersion.PROTOCOL_VERSION13);
+        assertThat(actual.getParameterValues(), is(Collections.singletonList(null)));
+        assertNotNull(actual.getMalformedStringException());
+        assertThat(actual.getMalformedStringException().getErrorCode(), is(ISCConstants.isc_malformed_string));
+        assertThat(packetPayload.readInt4(), is(123));
+    }
+    
+    @Test
+    void assertExecuteStatementPacketWithValidMultibyteTextParameter() {
+        ByteBuf blr = Unpooled.buffer().writeZero(4).writeByte(2).writeByte(0).writeByte(BlrConstants.blr_varying2).writeShortLE(4).writeShortLE(20).writeZero(2)
+                .writeByte(BlrConstants.blr_end);
+        FirebirdPacketPayload packetPayload = createExecutePayload(blr, 0);
+        packetPayload.writeBuffer("Ж".getBytes(StandardCharsets.UTF_8));
+        packetPayload.writeInt4(123);
+        FirebirdExecuteStatementPacket actual = new FirebirdExecuteStatementPacket(packetPayload, FirebirdProtocolVersion.PROTOCOL_VERSION13);
+        assertThat(actual.getParameterValues(), is(Collections.singletonList("Ж")));
+        assertNull(actual.getMalformedStringException());
+        assertThat(packetPayload.readInt4(), is(123));
+    }
+    
+    @Test
     void assertExecuteStatementPacketWithNullParameterValue() {
         when(payload.readInt1()).thenReturn(1);
         when(payload.readInt4()).thenReturn(FirebirdCommandPacketType.EXECUTE.getValue(), 1, 2, 0, 1);

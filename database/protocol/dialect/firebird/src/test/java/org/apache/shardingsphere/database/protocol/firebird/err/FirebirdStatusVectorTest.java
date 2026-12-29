@@ -132,6 +132,22 @@ class FirebirdStatusVectorTest {
     }
     
     @Test
+    void assertWriteMalformedStringWithSQLErrorCode() {
+        FirebirdStatusVector actual = new FirebirdStatusVector(new FirebirdSQLException(FirebirdVendorError.MALFORMED_STRING));
+        assertThat(actual.getGdsCode(), is(ISCConstants.isc_malformed_string));
+        actual.write((PacketPayload) payload);
+        InOrder inOrder = inOrder(payload);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_sqlerr);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_number);
+        inOrder.verify(payload).writeInt4(-303);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_gds);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_malformed_string);
+        inOrder.verify(payload).writeInt4(ISCConstants.isc_arg_end);
+        verifyNoMoreInteractions(payload);
+    }
+    
+    @Test
     void assertWriteOmitsArgumentWhenMessageIsEmpty() {
         FirebirdStatusVector vector = new FirebirdStatusVector(new SQLException("", "28000", ISCConstants.isc_login));
         vector.write(payload);

@@ -60,11 +60,11 @@ public final class FirebirdStatusVector extends FirebirdPacket {
     
     @Override
     protected void write(final FirebirdPacketPayload payload) {
-        if (ISCConstants.isc_dsql_sqlda_err == gdsCode || ISCConstants.isc_batch_type == gdsCode) {
+        if (ISCConstants.isc_dsql_sqlda_err == gdsCode || ISCConstants.isc_batch_type == gdsCode || ISCConstants.isc_malformed_string == gdsCode) {
             payload.writeInt4(ISCConstants.isc_arg_gds);
             payload.writeInt4(ISCConstants.isc_sqlerr);
             payload.writeInt4(ISCConstants.isc_arg_number);
-            payload.writeInt4(ISCConstants.isc_dsql_sqlda_err == gdsCode ? -804 : -901);
+            payload.writeInt4(getSQLErrorCode());
         }
         for (Segment each : segments) {
             payload.writeInt4(ISCConstants.isc_arg_gds);
@@ -76,6 +76,13 @@ public final class FirebirdStatusVector extends FirebirdPacket {
             }
         }
         payload.writeInt4(ISCConstants.isc_arg_end);
+    }
+    
+    private int getSQLErrorCode() {
+        if (ISCConstants.isc_dsql_sqlda_err == gdsCode) {
+            return -804;
+        }
+        return ISCConstants.isc_malformed_string == gdsCode ? -303 : -901;
     }
     
     private void writeArguments(final FirebirdPacketPayload payload, final Segment segment) {

@@ -20,6 +20,8 @@ package org.apache.shardingsphere.database.protocol.firebird.packet.command.quer
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import lombok.Getter;
+import org.apache.shardingsphere.database.exception.firebird.exception.FirebirdSQLException;
+import org.apache.shardingsphere.database.exception.firebird.vendor.FirebirdVendorError;
 import org.apache.shardingsphere.database.protocol.firebird.constant.protocol.FirebirdProtocolVersion;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacket;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.FirebirdCommandPacketType;
@@ -31,6 +33,11 @@ import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.firebirdsql.gds.ISCConstants;
 import org.jspecify.annotations.Nullable;
 
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
+import java.nio.charset.CodingErrorAction;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -63,6 +70,9 @@ public final class FirebirdExecuteStatementPacket extends FirebirdCommandPacket 
     private long cursorFlags;
     
     private long maxBlobSize;
+    
+    @Getter
+    private @Nullable SQLException malformedStringException;
     
     public FirebirdExecuteStatementPacket(final FirebirdPacketPayload payload, final FirebirdProtocolVersion protocolVersion) {
         type = FirebirdCommandPacketType.valueOf(payload.readInt4());
@@ -113,13 +123,41 @@ public final class FirebirdExecuteStatementPacket extends FirebirdCommandPacket 
         if (FirebirdBinaryColumnType.VARYING == type && octets) {
             return ByteBufUtil.getBytes(payload.readBuffer());
         }
+        if (isTextType(type)) {
+            return readVaryingTextValue(payload);
+        }
         return FirebirdBinaryProtocolValueFactory.getBinaryProtocolValue(type).read(payload);
+    }
+    
+    private boolean isTextType(final FirebirdBinaryColumnType type) {
+        return FirebirdBinaryColumnType.VARYING == type || FirebirdBinaryColumnType.LEGACY_VARYING == type || FirebirdBinaryColumnType.LEGACY_TEXT == type;
     }
     
     private Object readFixedLengthTextValue(final FirebirdPacketPayload payload, final int length, final boolean octets) {
         ByteBuf value = payload.readBytes(length);
         payload.skipPadding(length);
-        return octets ? ByteBufUtil.getBytes(value) : value.toString(payload.getCharset());
+        if (octets) {
+            return ByteBufUtil.getBytes(value);
+        }
+        Charset charset = payload.getCharset();
+        return null == charset ? null : decodeTextValue(ByteBufUtil.getBytes(value), charset);
+    }
+    
+    private Object readVaryingTextValue(final FirebirdPacketPayload payload) {
+        Charset charset = payload.getCharset();
+        if (null == charset) {
+            return FirebirdBinaryProtocolValueFactory.getBinaryProtocolValue(FirebirdBinaryColumnType.VARYING).read(payload);
+        }
+        return decodeTextValue(ByteBufUtil.getBytes(payload.readBuffer()), charset);
+    }
+    
+    private String decodeTextValue(final byte[] bytes, final Charset charset) {
+        try {
+            return charset.newDecoder().onMalformedInput(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();
+        } catch (final CharacterCodingException ignored) {
+            malformedStringException = new FirebirdSQLException(FirebirdVendorError.MALFORMED_STRING);
+            return null;
+        }
     }
     
     /**

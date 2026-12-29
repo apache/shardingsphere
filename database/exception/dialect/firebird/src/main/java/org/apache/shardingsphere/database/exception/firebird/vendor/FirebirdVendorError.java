@@ -48,6 +48,8 @@ public enum FirebirdVendorError implements VendorError {
     
     DYNAMIC_SQL_ERROR(XOpenSQLState.SYNTAX_ERROR, ISCConstants.isc_dsql_error, "%s"),
     
+    MALFORMED_STRING(XOpenSQLState.DATA_EXCEPTION, ISCConstants.isc_malformed_string, "Malformed string"),
+    
     TABLE_ALREADY_EXISTS(XOpenSQLState.DUPLICATE, ISCConstants.isc_dyn_dup_table, "%s"),
     
     LOGIN_FAILED(XOpenSQLState.INVALID_AUTHORIZATION_SPECIFICATION, ISCConstants.isc_login, ""),
