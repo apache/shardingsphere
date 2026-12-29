@@ -22,6 +22,7 @@ import org.apache.shardingsphere.database.connector.core.metadata.data.loader.Me
 import org.apache.shardingsphere.database.connector.core.metadata.data.loader.type.TableMetaDataLoader;
 import org.apache.shardingsphere.database.connector.core.metadata.data.model.SchemaMetaData;
 import org.apache.shardingsphere.database.connector.core.metadata.data.model.TableMetaData;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobCharsetRegistry;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
 
@@ -43,6 +44,7 @@ public final class FirebirdMetaDataLoader implements DialectMetaDataLoader {
             TableMetaDataLoader.loadNormalized(material.getDataSource(), each, material.getStorageType()).ifPresent(tableMetaData::add);
         }
         loadBlobColumns(material);
+        loadBlobCharsets(material);
         loadNonFixedLengthColumnSizes(material);
         return Collections.singleton(new SchemaMetaData(material.getDefaultSchemaName(), tableMetaData));
     }
@@ -51,6 +53,13 @@ public final class FirebirdMetaDataLoader implements DialectMetaDataLoader {
         Map<String, Map<String, Integer>> blobColumns = new FirebirdBlobColumnLoader(material).load();
         for (String each : material.getActualTableNames()) {
             FirebirdBlobInfoRegistry.refreshTable(material.getDefaultSchemaName(), each, blobColumns.getOrDefault(each, Collections.emptyMap()));
+        }
+    }
+    
+    private void loadBlobCharsets(final MetaDataLoaderMaterial material) throws SQLException {
+        Map<String, Map<String, Integer>> blobCharsets = new FirebirdBlobCharsetLoader(material).load();
+        for (String each : material.getActualTableNames()) {
+            FirebirdBlobCharsetRegistry.refreshTable(material.getDefaultSchemaName(), each, blobCharsets.getOrDefault(each, Collections.emptyMap()));
         }
     }
     

@@ -20,7 +20,9 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.blob.cac
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
+import org.jspecify.annotations.Nullable;
 
+import java.nio.charset.Charset;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -91,6 +93,32 @@ public final class FirebirdBlobWriteCache {
         FirebirdBlobWrite write = new FirebirdBlobWrite(blobHandle, blobId, transactionId, streamBlob);
         getHandleMap(connectionId).put(blobHandle, write);
         getIdMap(connectionId).put(blobId, write);
+    }
+    
+    /**
+     * Set the character set of the buffered text BLOB bytes.
+     *
+     * @param connectionId connection id
+     * @param blobId blob id
+     * @param sourceCharset character set of the buffered bytes, or null if not specified
+     */
+    public void setSourceCharset(final int connectionId, final long blobId, @Nullable final Charset sourceCharset) {
+        FirebirdBlobWrite write = getIdMap(connectionId).get(blobId);
+        if (null != write && null != sourceCharset) {
+            write.setSourceCharset(sourceCharset);
+        }
+    }
+    
+    /**
+     * Get the character set of the buffered text BLOB bytes.
+     *
+     * @param connectionId connection id
+     * @param blobId blob id
+     * @return optional character set
+     */
+    public Optional<Charset> getSourceCharset(final int connectionId, final long blobId) {
+        FirebirdBlobWrite write = getIdMap(connectionId).get(blobId);
+        return null == write || null == write.getSourceCharset() ? Optional.empty() : Optional.of(write.getSourceCharset());
     }
     
     /**

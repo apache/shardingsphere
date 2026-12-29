@@ -67,7 +67,7 @@ class FirebirdReturnColumnPacketTest {
                 FirebirdSQLInfoPacketType.RELATION,
                 FirebirdSQLInfoPacketType.RELATION_ALIAS,
                 FirebirdSQLInfoPacketType.OWNER,
-                FirebirdSQLInfoPacketType.DESCRIBE_END), Types.VARCHAR, 99, false, null);
+                FirebirdSQLInfoPacketType.DESCRIBE_END), Types.VARCHAR, 99, false, null, null);
         when(payload.getCharset()).thenReturn(StandardCharsets.UTF_8);
         packet.write(payload);
         verify(payload).writeInt1(FirebirdSQLInfoPacketType.SQLDA_SEQ.getCode());
@@ -78,7 +78,7 @@ class FirebirdReturnColumnPacketTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertWriteLengthArguments")
     void assertWriteLength(final String name, final FirebirdBinaryColumnType columnType, final int expectedLength) {
-        FirebirdReturnColumnPacket packet = createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.LENGTH), Types.INTEGER, 99, false, null);
+        FirebirdReturnColumnPacket packet = createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.LENGTH), Types.INTEGER, 99, false, null, null);
         try (MockedStatic<FirebirdBinaryColumnType> mocked = mockStatic(FirebirdBinaryColumnType.class)) {
             mocked.when(() -> FirebirdBinaryColumnType.valueOfJDBCType(Types.INTEGER)).thenReturn(columnType);
             packet.write(payload);
@@ -89,23 +89,30 @@ class FirebirdReturnColumnPacketTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertWriteSubTypeArguments")
     void assertWriteSubType(final String name, final int dataType, final boolean blobColumn, final Integer blobSubType, final int expectedSubType) {
-        createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.SUB_TYPE), dataType, null, blobColumn, blobSubType).write((PacketPayload) payload);
+        createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.SUB_TYPE), dataType, null, blobColumn, blobSubType, null).write((PacketPayload) payload);
         verify(payload).writeInt4LE(expectedSubType);
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("assertWriteScaleArguments")
+    void assertWriteScale(final String name, final boolean blobColumn, final Integer blobSubType, final Integer blobCharsetId, final int expectedScale) {
+        createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.SCALE), Types.INTEGER, null, blobColumn, blobSubType, blobCharsetId).write((PacketPayload) payload);
+        verify(payload).writeInt4LE(expectedScale);
     }
     
     @Test
     void assertWriteWithUnsupportedRequestedItem() {
-        FirebirdReturnColumnPacket packet = createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.SELECT), Types.INTEGER, null, false, null);
+        FirebirdReturnColumnPacket packet = createPacket(Collections.singletonList(FirebirdSQLInfoPacketType.SELECT), Types.INTEGER, null, false, null, null);
         try (MockedConstruction<DatabaseProtocolException> ignored = mockConstruction(DatabaseProtocolException.class)) {
             assertThrows(DatabaseProtocolException.class, () -> packet.write(payload));
         }
     }
     
     private FirebirdReturnColumnPacket createPacket(final Collection<FirebirdSQLInfoPacketType> requestedItems, final int dataType, final Integer columnLength,
-                                                    final boolean blobColumn, final Integer blobSubType) {
+                                                    final boolean blobColumn, final Integer blobSubType, final Integer blobCharsetId) {
         ShardingSphereColumn column = new ShardingSphereColumn("col", dataType, false, false, false, true, false, true);
         ShardingSphereTable table = new ShardingSphereTable("tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
-        return new FirebirdReturnColumnPacket(requestedItems, 1, table, column, "t", "c", "o", columnLength, blobColumn, blobSubType);
+        return new FirebirdReturnColumnPacket(requestedItems, 1, table, column, "t", "c", "o", columnLength, blobColumn, blobSubType, blobCharsetId);
     }
     
     private static Stream<Arguments> assertWriteLengthArguments() {
@@ -125,5 +132,14 @@ class FirebirdReturnColumnPacketTest {
                 Arguments.of("varchar_default_subtype", Types.VARCHAR, false, null, FirebirdBinaryColumnType.VARYING.getSubtype()),
                 Arguments.of("binary_octets_subtype", Types.BINARY, false, null, ISCConstants.CS_BINARY),
                 Arguments.of("varbinary_octets_subtype", Types.VARBINARY, false, null, ISCConstants.CS_BINARY));
+    }
+    
+    private static Stream<Arguments> assertWriteScaleArguments() {
+        return Stream.of(
+                Arguments.of("text_blob_utf8_charset", true, 1, 4, 4),
+                Arguments.of("text_blob_win1251_charset", true, 1, 52, 52),
+                Arguments.of("text_blob_without_charset", true, 1, null, 0),
+                Arguments.of("binary_blob_ignores_charset", true, 0, 4, 0),
+                Arguments.of("non_blob_ignores_charset", false, null, 4, 0));
     }
 }

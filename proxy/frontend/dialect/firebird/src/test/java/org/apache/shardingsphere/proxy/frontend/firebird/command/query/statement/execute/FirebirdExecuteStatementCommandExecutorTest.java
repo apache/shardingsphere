@@ -20,6 +20,7 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.statemen
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrIdException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidStatementHandleException;
@@ -87,6 +88,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -320,6 +322,33 @@ class FirebirdExecuteStatementCommandExecutorTest {
         List<Object> actualParams = executeAndGetParameters();
         assertThat(actualParams.size(), is(1));
         assertThat(actualParams.get(0), is(expectedBytes));
+    }
+    
+    @Test
+    void assertTranscodeTextBlobFromWin1251ToUtf8() throws SQLException {
+        long blobId = createClosedBlob(transactionId, new byte[]{(byte) 0xE0, (byte) 0xE1, (byte) 0xE2, (byte) 0x88});
+        FirebirdBlobWriteCache.getInstance().setSourceCharset(CONNECTION_ID, blobId, Charset.forName("windows-1251"));
+        ((FirebirdServerPreparedStatement) connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(2)).setBlobCharsetIds(Collections.singletonList(4));
+        mockParameter(FirebirdBinaryColumnType.BLOB, blobId);
+        assertThat((byte[]) executeAndGetParameters().get(0), is("абв€".getBytes(StandardCharsets.UTF_8)));
+    }
+    
+    @Test
+    void assertSkipTranscodeWhenCharsetsMatch() throws SQLException {
+        long blobId = createClosedBlob(transactionId, new byte[]{1, 2, 3});
+        FirebirdBlobWriteCache.getInstance().setSourceCharset(CONNECTION_ID, blobId, StandardCharsets.UTF_8);
+        ((FirebirdServerPreparedStatement) connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(2)).setBlobCharsetIds(Collections.singletonList(4));
+        mockParameter(FirebirdBinaryColumnType.BLOB, blobId);
+        assertThat((byte[]) executeAndGetParameters().get(0), is(new byte[]{1, 2, 3}));
+    }
+    
+    @Test
+    void assertRejectMalformedTextBlob() {
+        long blobId = createClosedBlob(transactionId, new byte[]{(byte) 0x98});
+        FirebirdBlobWriteCache.getInstance().setSourceCharset(CONNECTION_ID, blobId, Charset.forName("windows-1251"));
+        ((FirebirdServerPreparedStatement) connectionSession.getServerPreparedStatementRegistry().getPreparedStatement(2)).setBlobCharsetIds(Collections.singletonList(4));
+        mockParameter(FirebirdBinaryColumnType.BLOB, blobId);
+        assertThrows(DatabaseProtocolException.class, this::executeAndGetParameters);
     }
     
     @Test

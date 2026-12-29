@@ -20,6 +20,7 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.statemen
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidSegstrIdException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidStatementHandleException;
 import org.apache.shardingsphere.database.exception.firebird.exception.protocol.InvalidTransactionHandleException;
@@ -49,11 +50,20 @@ import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.FirebirdStatementResourceCleaner;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.statement.fetch.FirebirdFetchStatementCache;
 import org.apache.shardingsphere.proxy.frontend.firebird.command.query.transaction.FirebirdTransactionIdGenerator;
+import org.firebirdsql.encodings.EncodingDefinition;
+import org.firebirdsql.encodings.EncodingFactory;
+import org.jspecify.annotations.Nullable;
 
+import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
+import java.nio.charset.CodingErrorAction;
 import java.sql.SQLException;
 import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Firebird execute statement command executor.
@@ -103,7 +113,7 @@ public final class FirebirdExecuteStatementCommandExecutor implements CommandExe
     }
     
     private ResponseHeader executePreparedStatement(final FirebirdServerPreparedStatement preparedStatement, final List<Object> params) throws SQLException {
-        bindBlobParameters(params);
+        bindBlobParameters(preparedStatement, params);
         SQLStatementContext sqlStatementContext = preparedStatement.getSqlStatementContext();
         if (sqlStatementContext instanceof ParameterAware) {
             ((ParameterAware) sqlStatementContext).bindParameters(params);
@@ -114,7 +124,7 @@ public final class FirebirdExecuteStatementCommandExecutor implements CommandExe
         return proxyBackendHandler.execute();
     }
     
-    private void bindBlobParameters(final List<Object> params) {
+    private void bindBlobParameters(final FirebirdServerPreparedStatement preparedStatement, final List<Object> params) {
         List<FirebirdBinaryColumnType> parameterTypes = packet.getParameterTypes();
         int transactionId = FirebirdTransactionIdGenerator.getInstance().resolveTransactionId(connectionSession.getConnectionId(), packet.getTransactionId());
         int paramCount = Math.min(parameterTypes.size(), params.size());
@@ -140,8 +150,40 @@ public final class FirebirdExecuteStatementCommandExecutor implements CommandExe
             }
             ShardingSpherePreconditions.checkState(FirebirdBlobWriteCache.getInstance().isClosedInTransaction(connectionSession.getConnectionId(), transactionId, blobId),
                     () -> new InvalidSegstrIdException(blobId));
-            params.set(i, FirebirdBlobWriteCache.getInstance().getBlobData(connectionSession.getConnectionId(), blobId).get());
+            byte[] blobData = FirebirdBlobWriteCache.getInstance().getBlobData(connectionSession.getConnectionId(), blobId).get();
+            params.set(i, transcodeTextBlob(blobData, blobId, i, preparedStatement.getBlobCharsetIds()));
         }
+    }
+    
+    private byte[] transcodeTextBlob(final byte[] data, final long blobId, final int parameterIndex, final List<Integer> blobCharsetIds) {
+        Integer targetCharsetId = parameterIndex < blobCharsetIds.size() ? blobCharsetIds.get(parameterIndex) : null;
+        if (null == targetCharsetId) {
+            return data;
+        }
+        Optional<Charset> sourceCharset = FirebirdBlobWriteCache.getInstance().getSourceCharset(connectionSession.getConnectionId(), blobId);
+        if (!sourceCharset.isPresent()) {
+            return data;
+        }
+        Charset targetCharset = resolveCharset(targetCharsetId);
+        if (null == targetCharset || targetCharset.equals(sourceCharset.get())) {
+            return data;
+        }
+        try {
+            CharBuffer decoded = sourceCharset.get().newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(data));
+            ByteBuffer encoded = targetCharset.newEncoder().onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT).encode(decoded);
+            byte[] result = new byte[encoded.remaining()];
+            encoded.get(result);
+            return result;
+        } catch (final CharacterCodingException ex) {
+            throw new DatabaseProtocolException("Malformed Firebird text BLOB for character set %s", sourceCharset.get().name());
+        }
+    }
+    
+    private @Nullable Charset resolveCharset(final int charsetId) {
+        EncodingDefinition definition = EncodingFactory.getPlatformDefault().getEncodingDefinitionByCharacterSetId(charsetId);
+        return null == definition ? null : definition.getJavaCharset();
     }
     
     private FirebirdSQLResponsePacket getSQLResponse() throws SQLException {

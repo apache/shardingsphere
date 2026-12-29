@@ -20,6 +20,7 @@ package org.apache.shardingsphere.proxy.frontend.firebird.command.query.statemen
 import com.google.common.base.Suppliers;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobCharsetRegistry;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdBlobInfoRegistry;
 import org.apache.shardingsphere.database.connector.firebird.metadata.data.FirebirdNonFixedLengthColumnSizeRegistry;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
@@ -115,11 +116,17 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     
     private static final ShardingSphereTable LITERAL_TABLE = new ShardingSphereTable(null, Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
     
+    private static final int BLOB_SUBTYPE_TEXT = 1;
+    
     private final FirebirdPrepareStatementPacket packet;
     
     private final ConnectionSession connectionSession;
     
     private ReturningSegment returningSegment;
+    
+    private final List<Integer> blobCharsetIds = new ArrayList<>();
+    
+    private boolean describeBind;
     
     @Override
     public Collection<DatabasePacket> execute() throws SQLException {
@@ -135,6 +142,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
         FirebirdServerPreparedStatement serverPreparedStatement = new FirebirdServerPreparedStatement(packet.getSQL(), sqlStatementContext, packet.getHintValueContext());
         Collection<DatabasePacket> result = createResponse(sqlStatementContext);
+        serverPreparedStatement.setBlobCharsetIds(blobCharsetIds);
         connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(statementId, serverPreparedStatement);
         return result;
     }
@@ -229,6 +237,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                 if (returnAll) {
                     processReturnValues(sqlStatementContext, database, schema, describeColumns, requestedItems);
                 } else {
+                    describeBind = true;
                     processParameters(sqlStatementContext, database, schema, describeColumns, requestedItems);
                 }
                 return;
@@ -527,7 +536,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         String columnAliasString = null == columnAlias ? column.getName() : columnAlias.getValue();
         String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
         Integer columnLength = value instanceof String ? getStringLiteralLength((String) value) : null;
-        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, columnCount, LITERAL_TABLE, column, null, columnAliasString, owner, columnLength, false, null));
+        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, columnCount, LITERAL_TABLE, column, null, columnAliasString, owner, columnLength, false, null, null));
     }
     
     private int getStringLiteralLength(final String value) {
@@ -549,8 +558,15 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         String owner = connectionSession.getConnectionContext().getGrantee().getUsername();
         boolean blobColumn = isBlobColumn(table, column);
         Integer blobSubtype = blobColumn ? resolveBlobSubtype(table, column) : null;
+        Integer blobCharsetId = blobColumn ? resolveBlobCharset(table, column) : null;
+        if (describeBind && null != blobSubtype && BLOB_SUBTYPE_TEXT == blobSubtype && null != blobCharsetId) {
+            while (blobCharsetIds.size() < idx) {
+                blobCharsetIds.add(null);
+            }
+            blobCharsetIds.set(idx - 1, blobCharsetId);
+        }
         Integer columnLength = blobColumn ? null : resolveColumnLength(table, column);
-        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, idx, table, column, tableAliasString, columnAliasString, owner, columnLength, blobColumn, blobSubtype));
+        describeColumns.add(new FirebirdReturnColumnPacket(requestedItems, idx, table, column, tableAliasString, columnAliasString, owner, columnLength, blobColumn, blobSubtype, blobCharsetId));
     }
     
     private boolean isBlobColumn(final ShardingSphereTable table, final ShardingSphereColumn column) {
@@ -578,6 +594,14 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     private Integer resolveBlobSubtype(final ShardingSphereTable table, final ShardingSphereColumn column) {
         OptionalInt subtype = FirebirdBlobInfoRegistry.findBlobSubtype(connectionSession.getCurrentDatabaseName(), getActualTableName(table.getName()), column.getName());
         return subtype.isPresent() ? subtype.getAsInt() : null;
+    }
+    
+    private Integer resolveBlobCharset(final ShardingSphereTable table, final ShardingSphereColumn column) {
+        if (null == table.getName()) {
+            return null;
+        }
+        OptionalInt charsetId = FirebirdBlobCharsetRegistry.findBlobCharset(connectionSession.getCurrentDatabaseName(), getActualTableName(table.getName()), column.getName());
+        return charsetId.isPresent() ? charsetId.getAsInt() : null;
     }
     
     private Integer resolveColumnLength(final ShardingSphereTable table, final ShardingSphereColumn column) {

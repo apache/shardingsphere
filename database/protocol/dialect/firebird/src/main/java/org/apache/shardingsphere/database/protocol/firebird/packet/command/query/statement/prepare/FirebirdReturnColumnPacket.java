@@ -36,6 +36,8 @@ import java.util.Collection;
 @RequiredArgsConstructor
 public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     
+    private static final int BLOB_SUBTYPE_TEXT = 1;
+    
     private final Collection<FirebirdSQLInfoPacketType> requestedItems;
     
     private final int index;
@@ -56,6 +58,8 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
     
     private final Integer blobSubType;
     
+    private final Integer blobCharsetId;
+    
     @Override
     protected void write(final FirebirdPacketPayload payload) {
         FirebirdBinaryColumnType columnType = blobColumn ? FirebirdBinaryColumnType.BLOB : FirebirdBinaryColumnType.valueOfJDBCType(column.getDataType());
@@ -71,7 +75,7 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
                     FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SUB_TYPE, getSubType(columnType), payload);
                     break;
                 case SCALE:
-                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SCALE, 0, payload);
+                    FirebirdPrepareStatementReturnPacket.writeInt(FirebirdSQLInfoPacketType.SCALE, getScale(columnType), payload);
                     break;
                 case LENGTH:
                     if (FirebirdBinaryColumnType.VARYING == columnType || FirebirdBinaryColumnType.LEGACY_VARYING == columnType || FirebirdBinaryColumnType.TEXT == columnType
@@ -103,6 +107,13 @@ public final class FirebirdReturnColumnPacket extends FirebirdPacket {
                     throw new DatabaseProtocolException("Unknown statement info request type %d", each);
             }
         }
+    }
+    
+    private int getScale(final FirebirdBinaryColumnType columnType) {
+        if (FirebirdBinaryColumnType.BLOB == columnType && BLOB_SUBTYPE_TEXT == getSubType(columnType) && null != blobCharsetId) {
+            return blobCharsetId;
+        }
+        return 0;
     }
     
     private int getSubType(final FirebirdBinaryColumnType columnType) {

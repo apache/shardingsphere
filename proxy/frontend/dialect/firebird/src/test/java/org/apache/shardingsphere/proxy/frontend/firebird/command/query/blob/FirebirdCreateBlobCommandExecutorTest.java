@@ -39,8 +39,10 @@ import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
+import java.util.Optional;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -99,6 +101,15 @@ class FirebirdCreateBlobCommandExecutorTest {
         FirebirdCreateBlobCommandExecutor executor = new FirebirdCreateBlobCommandExecutor(packet, connectionSession);
         FirebirdGenericResponsePacket actual = (FirebirdGenericResponsePacket) executor.execute().iterator().next();
         assertTrue(FirebirdBlobWriteCache.getInstance().isStreamBlob(CONNECTION_ID, actual.getId()));
+    }
+    
+    @Test
+    void assertExecuteRecordsSourceCharset() {
+        Charset sourceCharset = Charset.forName("windows-1251");
+        when(packet.getSourceCharset()).thenReturn(sourceCharset);
+        FirebirdCreateBlobCommandExecutor executor = new FirebirdCreateBlobCommandExecutor(packet, connectionSession);
+        FirebirdGenericResponsePacket actual = (FirebirdGenericResponsePacket) executor.execute().iterator().next();
+        assertThat(FirebirdBlobWriteCache.getInstance().getSourceCharset(CONNECTION_ID, actual.getId()), is(Optional.of(sourceCharset)));
     }
     
     @Test

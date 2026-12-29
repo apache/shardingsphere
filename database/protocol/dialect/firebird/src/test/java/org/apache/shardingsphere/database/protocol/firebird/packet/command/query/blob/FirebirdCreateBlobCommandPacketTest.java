@@ -28,11 +28,13 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.nio.charset.Charset;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -96,6 +98,30 @@ class FirebirdCreateBlobCommandPacketTest {
                 Arguments.of("segmented type of one byte", new byte[]{1, 3, 1, 0}, false),
                 Arguments.of("type after another item of one byte", new byte[]{1, 1, 1, 7, 3, 1, 1}, true),
                 Arguments.of("buffer without type item", new byte[]{1, 1, 1, 7}, false));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("sourceCharsetCases")
+    void assertGetSourceCharset(final String name, final byte[] blobParameterBuffer, final String expectedCharsetName) {
+        when(payload.readBuffer()).thenReturn(Unpooled.wrappedBuffer(blobParameterBuffer));
+        FirebirdCreateBlobCommandPacket packet = new FirebirdCreateBlobCommandPacket(FirebirdCommandPacketType.CREATE_BLOB2, payload);
+        Charset expected = null == expectedCharsetName ? null : Charset.forName(expectedCharsetName);
+        if (null == expected) {
+            assertNull(packet.getSourceCharset());
+        } else {
+            assertThat(packet.getSourceCharset(), is(expected));
+        }
+    }
+    
+    private static Stream<Arguments> sourceCharsetCases() {
+        return Stream.of(
+                Arguments.of("text blob with win1251 connection", new byte[]{1, 1, 1, 1, 2, 1, 1, 4, 1, 52, 5, 1, 52}, "windows-1251"),
+                Arguments.of("text blob with utf8 connection", new byte[]{1, 1, 1, 1, 2, 1, 1, 4, 1, 4, 5, 1, 4}, "UTF-8"),
+                Arguments.of("different source and target charset", new byte[]{1, 1, 1, 1, 2, 1, 1, 4, 1, 52, 5, 1, 4}, null),
+                Arguments.of("binary blob", new byte[]{1, 1, 1, 0, 2, 1, 0, 4, 1, 52, 5, 1, 52}, null),
+                Arguments.of("blob with none charset", new byte[]{1, 1, 1, 1, 2, 1, 1, 4, 1, 0, 5, 1, 0}, null),
+                Arguments.of("blob with dynamic charset", new byte[]{1, 1, 1, 1, 2, 1, 1, 4, 1, 127, 5, 1, 127}, null),
+                Arguments.of("blob without bpb", new byte[0], null));
     }
     
     @Test
