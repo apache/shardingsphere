@@ -51,7 +51,7 @@ public final class DistSQLRuleDefinitionExecutorTestCaseArgumentsProvider implem
     
     @SneakyThrows(JAXBException.class)
     @Override
-    public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+    public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
         DistSQLRuleDefinitionExecutorSettings settings = context.getRequiredTestClass().getAnnotation(DistSQLRuleDefinitionExecutorSettings.class);
         Preconditions.checkNotNull(settings, "Annotation DistSQLRuleDefinitionExecutorSettings is required.");
         DistSQLRuleDefinitionExecutorTestCases testCases = (DistSQLRuleDefinitionExecutorTestCases) JAXBContext.newInstance(DistSQLRuleDefinitionExecutorTestCases.class)
@@ -77,7 +77,7 @@ public final class DistSQLRuleDefinitionExecutorTestCaseArgumentsProvider implem
         return swapRuleConfiguration(testCase.getExpectedRuleConfigurationYAMLFile());
     }
     
-    @SneakyThrows(ReflectiveOperationException.class)
+    @SneakyThrows(ClassNotFoundException.class)
     @SuppressWarnings("unchecked")
     private Class<? extends Exception> getExpectedException(final DistSQLRuleDefinitionExecutorTestCase testCase) {
         if (Strings.isNullOrEmpty(testCase.getExpectedException())) {
@@ -90,12 +90,12 @@ public final class DistSQLRuleDefinitionExecutorTestCaseArgumentsProvider implem
     
     @SneakyThrows(IOException.class)
     private RuleConfiguration swapRuleConfiguration(final String yamlFile) {
-        YamlRootConfiguration yamlRootConfig = YamlEngine.unmarshal(getYAMLFile(yamlFile), YamlRootConfiguration.class);
+        YamlRootConfiguration yamlRootConfig = YamlEngine.unmarshal(getYamlFile(yamlFile), YamlRootConfiguration.class);
         Preconditions.checkState(!yamlRootConfig.getRules().isEmpty(), "Rule configuration YAML file `%s` is empty.", yamlFile);
         return new YamlRuleConfigurationSwapperEngine().swapToRuleConfiguration(yamlRootConfig.getRules().iterator().next());
     }
     
-    private File getYAMLFile(final String yamlFile) {
+    private File getYamlFile(final String yamlFile) {
         URL url = Thread.currentThread().getContextClassLoader().getResource(yamlFile);
         assertNotNull(url);
         return new File(url.getFile());

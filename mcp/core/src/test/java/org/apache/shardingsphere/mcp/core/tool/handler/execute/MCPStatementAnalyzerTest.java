@@ -198,7 +198,10 @@ class MCPStatementAnalyzerTest {
     }
     
     private static Stream<Arguments> dclNamespaceCases() {
-        return Stream.of(Arguments.of("database", "GRANT CONNECT ON DATABASE other_db TO PUBLIC"), Arguments.of("schema", "GRANT USAGE ON SCHEMA other_db TO PUBLIC"));
+        return Stream.of(
+                Arguments.of("database", "GRANT CONNECT ON DATABASE other_db TO PUBLIC"),
+                Arguments.of("schema", "GRANT USAGE ON SCHEMA other_db TO PUBLIC"),
+                Arguments.of("revoke schema privilege", "REVOKE USAGE ON SCHEMA other_db FROM PUBLIC"));
     }
     
     private static Stream<Arguments> referencedObjectCases() {

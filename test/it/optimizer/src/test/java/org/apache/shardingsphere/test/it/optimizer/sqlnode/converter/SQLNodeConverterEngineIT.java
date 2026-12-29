@@ -83,7 +83,7 @@ public abstract class SQLNodeConverterEngineIT {
     private static final class TestCaseArgumentsProvider implements ArgumentsProvider {
         
         @Override
-        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
             SQLNodeConverterEngineITSettings settings = context.getRequiredTestClass().getAnnotation(SQLNodeConverterEngineITSettings.class);
             Preconditions.checkNotNull(settings, "Annotation SQLBinderITSettings is required.");
             return getTestParameters(settings.value()).stream();

@@ -116,7 +116,7 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         PipelineSQLOperationType type;
         try {
             type = PipelineSQLOperationType.valueOf(rowEventType);
-        } catch (final IllegalArgumentException ex) {
+        } catch (final IllegalArgumentException ignored) {
             throw new IngestException(new StringBuilder("Unknown rowEventType: ").append(rowEventType).toString());
         }
         AbstractRowEvent result;

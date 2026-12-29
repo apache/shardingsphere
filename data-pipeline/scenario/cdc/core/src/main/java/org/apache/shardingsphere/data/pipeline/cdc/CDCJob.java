@@ -175,10 +175,25 @@ public final class CDCJob implements PipelineJob {
             // CHECKSTYLE:OFF
         } catch (final RuntimeException ex) {
             // CHECKSTYLE:ON
+            notifySinkFailure(ex);
             for (PipelineJobItemContext each : jobItemContexts) {
                 initTasksFailed(each.getJobId(), each.getShardingItem(), ex, governanceFacade);
             }
             throw ex;
+        }
+    }
+    
+    private void notifySinkFailure(final Throwable cause) {
+        try {
+            if (sink instanceof CDCSink) {
+                ((CDCSink) sink).onFailure(cause);
+            }
+            // CHECKSTYLE:OFF
+        } catch (final RuntimeException ex) {
+            // CHECKSTYLE:ON
+            if (cause != ex) {
+                cause.addSuppressed(ex);
+            }
         }
     }
     
@@ -245,17 +260,7 @@ public final class CDCJob implements PipelineJob {
             log.error("Task {} execute failed.", identifier, throwable);
             String jobId = jobItemContext.getJobId();
             PipelineAPIFactory.getPipelineGovernanceFacade(PipelineJobIdUtils.parseContextKey(jobId)).getJobItemFacade().getErrorMessage().update(jobId, jobItemContext.getShardingItem(), throwable);
-            try {
-                if (jobItemContext.getSink() instanceof CDCSink) {
-                    ((CDCSink) jobItemContext.getSink()).onFailure(throwable);
-                }
-                // CHECKSTYLE:OFF
-            } catch (final RuntimeException ex) {
-                // CHECKSTYLE:ON
-                if (throwable != ex) {
-                    throwable.addSuppressed(ex);
-                }
-            }
+            notifySinkFailure(throwable);
             try {
                 PipelineJobRegistry.stop(jobId);
                 // CHECKSTYLE:OFF

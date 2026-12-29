@@ -71,7 +71,7 @@ public abstract class InternalSQLParserIT {
     private static final class TestCaseArgumentsProvider implements ArgumentsProvider {
         
         @Override
-        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
             InternalSQLParserITSettings settings = context.getRequiredTestClass().getAnnotation(InternalSQLParserITSettings.class);
             Preconditions.checkNotNull(settings, "Annotation InternalSQLParserITSettings is required.");
             return getTestParameters(settings.value()).stream();

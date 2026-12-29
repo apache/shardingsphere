@@ -299,7 +299,7 @@ public final class DataSetResetScopeCalculator {
     private void addMultiTableConditionalIntoTableNames(final Collection<String> tableNames, final Collection<String> virtualTableNames,
                                                         final MultiTableConditionalIntoSegment conditionalIntoSegment) {
         conditionalIntoSegment.getWhenThenSegments()
-                .forEach(each -> each.getThenSegment().getInsertStatements().forEach(optional -> addInsertStatementTableNames(tableNames, virtualTableNames, optional)));
+                .forEach(each -> each.getThenSegment().getInsertStatements().forEach(insertStatement -> addInsertStatementTableNames(tableNames, virtualTableNames, insertStatement)));
         conditionalIntoSegment.getElseSegment().ifPresent(optional -> optional.getInsertStatements().forEach(each -> addInsertStatementTableNames(tableNames, virtualTableNames, each)));
     }
     
@@ -444,7 +444,7 @@ public final class DataSetResetScopeCalculator {
     private void addVirtualTableNames(final Collection<String> virtualTableNames, final TableSegment tableSegment) {
         if (tableSegment instanceof SimpleTableSegment) {
             SimpleTableSegment simpleTableSegment = (SimpleTableSegment) tableSegment;
-            simpleTableSegment.getAliasName().filter(optional -> !optional.equalsIgnoreCase(simpleTableSegment.getTableName().getIdentifier().getValue()))
+            simpleTableSegment.getAliasName().filter(aliasName -> !aliasName.equalsIgnoreCase(simpleTableSegment.getTableName().getIdentifier().getValue()))
                     .ifPresent(optional -> virtualTableNames.add(optional.toLowerCase(Locale.ENGLISH)));
         } else if (tableSegment instanceof JoinTableSegment) {
             JoinTableSegment joinTableSegment = (JoinTableSegment) tableSegment;

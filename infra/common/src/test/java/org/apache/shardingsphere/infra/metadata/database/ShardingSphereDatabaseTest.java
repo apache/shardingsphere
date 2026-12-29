@@ -112,21 +112,22 @@ class ShardingSphereDatabaseTest {
         ShardingSphereDatabase database = new ShardingSphereDatabase(
                 "foo_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()), Collections.singleton(new ShardingSphereSchema("foo_schema", databaseType)),
                 new ConfigurationProperties(new Properties()));
-        assertThat(database.containsSchema(schemaName), is(expectedContainsSchema));
+        assertTrue(database.containsSchema(schemaName) == expectedContainsSchema);
     }
     
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("getSchemaArguments")
-    void assertGetSchema(final String name, final String schemaName, final String expectedSchemaName) {
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "foo_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()), Collections.singleton(new ShardingSphereSchema("foo_schema", databaseType)),
-                new ConfigurationProperties(new Properties()));
-        ShardingSphereSchema actualSchema = database.getSchema(schemaName);
-        if (null == expectedSchemaName) {
-            assertNull(actualSchema);
-        } else {
-            assertThat(actualSchema.getName(), is(expectedSchemaName));
-        }
+    @Test
+    void assertGetSchemaWithExactName() {
+        assertThat(createDatabase(databaseType, "foo_schema").getSchema("foo_schema").getName(), is("foo_schema"));
+    }
+    
+    @Test
+    void assertGetSchemaWithMissingName() {
+        assertNull(createDatabase(databaseType, "foo_schema").getSchema("missing_schema"));
+    }
+    
+    @Test
+    void assertGetSchemaWithMixedCaseName() {
+        assertThat(createDatabase(databaseType, "foo_schema").getSchema("Foo_Schema").getName(), is("foo_schema"));
     }
     
     @Test
@@ -146,7 +147,7 @@ class ShardingSphereDatabaseTest {
                 "foo_db", databaseType, mock(ResourceMetaData.class), new RuleMetaData(Collections.emptyList()), Collections.singleton(new ShardingSphereSchema("foo_schema", databaseType)),
                 new ConfigurationProperties(new Properties()));
         database.dropSchema(schemaName);
-        assertThat(database.containsSchema("foo_schema"), is(expectedSchemaRetained));
+        assertTrue(database.containsSchema("foo_schema") == expectedSchemaRetained);
     }
     
     @ParameterizedTest(name = "{0}")
@@ -362,15 +363,17 @@ class ShardingSphereDatabaseTest {
     }
     
     private static Stream<Arguments> containsSchemaArguments() {
-        return Stream.of(Arguments.of("existing schema returns true", "foo_schema", true), Arguments.of("missing schema returns false", "missing_schema", false));
-    }
-    
-    private static Stream<Arguments> getSchemaArguments() {
-        return Stream.of(Arguments.of("existing schema returns schema", "foo_schema", "foo_schema"), Arguments.of("missing schema returns null", "missing_schema", null));
+        return Stream.of(
+                Arguments.of("existing schema returns true", "foo_schema", true),
+                Arguments.of("missing schema returns false", "missing_schema", false),
+                Arguments.of("mixed case resolves existing schema", "Foo_Schema", true));
     }
     
     private static Stream<Arguments> dropSchemaArguments() {
-        return Stream.of(Arguments.of("missing schema keeps schema", "missing_schema", true), Arguments.of("existing schema removes schema", "foo_schema", false));
+        return Stream.of(
+                Arguments.of("missing schema keeps schema", "missing_schema", true),
+                Arguments.of("existing schema removes schema", "foo_schema", false),
+                Arguments.of("mixed case removes existing schema", "Foo_Schema", false));
     }
     
     private static Stream<Arguments> isCompleteArguments() {

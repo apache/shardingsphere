@@ -1161,7 +1161,8 @@ class MCPSQLExecutionFacadeTest {
     private static Stream<Arguments> assertExecuteWithNonMatchingCurrentDatabaseIdentifierCases() {
         return Stream.of(
                 Arguments.of("case-sensitive unquoted identifier", "SELECT * FROM Logic_DB.orders", IdentifierCasePolicyFactory.newSensitivePolicySet()),
-                Arguments.of("quoted identifier exact match", "SELECT * FROM \"Logic_DB\".orders", IdentifierCasePolicyFactory.newInsensitivePolicySet()));
+                Arguments.of("quoted identifier exact match", "SELECT * FROM \"Logic_DB\".orders", IdentifierCasePolicyFactory.newInsensitivePolicySet()),
+                Arguments.of("case-sensitive quoted identifier", "SELECT * FROM \"Logic_DB\".orders", IdentifierCasePolicyFactory.newSensitivePolicySet()));
     }
     
     private static Stream<Arguments> assertExecuteWithQualifiedCurrentDatabaseCases() {

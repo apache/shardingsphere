@@ -107,7 +107,7 @@ final class MCPToolArgumentContract {
     
     private void checkRequiredTextArgument(final Map<?, ?> args, final Map<String, Object> rootArgs, final String path, final String argumentName) {
         String actualValue = Objects.toString(args.get(argumentName), "").trim();
-        ShardingSpherePreconditions.checkState(!actualValue.isEmpty(), () -> createMissingArgumentException(rootArgs, path));
+        ShardingSpherePreconditions.checkNotEmpty(actualValue, () -> createMissingArgumentException(rootArgs, path));
     }
     
     private void validatePropertyArgument(final Object value, final Map<?, ?> schema, final String argumentPath, final Map<String, Object> rootArgs, final String argumentName) {

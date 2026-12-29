@@ -108,7 +108,7 @@ public final class JDBCRepositorySQLLoader {
             }
             if (XMLStreamConstants.START_ELEMENT == event) {
                 validateRootElement(reader);
-                JDBCRepositorySQL result = createJDBCRepositorySQL(reader);
+                JDBCRepositorySQL result = createJdbcRepositorySQL(reader);
                 parseSQLElements(reader, result);
                 return result;
             }
@@ -128,7 +128,7 @@ public final class JDBCRepositorySQLLoader {
         }
     }
     
-    private static JDBCRepositorySQL createJDBCRepositorySQL(final XMLStreamReader reader) {
+    private static JDBCRepositorySQL createJdbcRepositorySQL(final XMLStreamReader reader) {
         JDBCRepositorySQL result = new JDBCRepositorySQL();
         result.setType(reader.getAttributeValue(null, "type"));
         result.setDriverClassName(reader.getAttributeValue(null, "driver-class-name"));

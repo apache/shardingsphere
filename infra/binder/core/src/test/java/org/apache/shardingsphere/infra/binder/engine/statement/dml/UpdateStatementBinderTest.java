@@ -158,7 +158,7 @@ class UpdateStatementBinderTest {
         UpdateStatement actual = new UpdateStatementBinder().bind(updateStatement, new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(), updateStatement));
         ColumnSegment actualColumn = actual.getAssignment().get().getAssignments().iterator().next().getColumns().iterator().next();
         assertThat(((SimpleTableSegment) actual.getTable()).getTableName().getIdentifier().getValue(), is("t_order"));
-        assertThat(((SimpleTableSegment) actual.getTable()).getAliasName().get(), is("o"));
+        assertThat(actual.getTable().getAliasName().get(), is("o"));
         assertThat(actualColumn.getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
         assertTrue(actual.isTargetTableIsFromAlias());
     }
@@ -200,7 +200,7 @@ class UpdateStatementBinderTest {
                 .build();
         UpdateStatement actual = new UpdateStatementBinder().bind(updateStatement, new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(), updateStatement));
         assertThat(((SimpleTableSegment) actual.getTable()).getTableName().getIdentifier().getValue(), is("t_order"));
-        assertThat(((SimpleTableSegment) actual.getTable()).getAliasName().get(), is("o"));
+        assertThat(actual.getTable().getAliasName().get(), is("o"));
         assertTrue(((SimpleTableSegment) actual.getTable()).getOwner().isPresent());
         assertThat(((SimpleTableSegment) actual.getTable()).getOwner().get().getIdentifier().getValue(), is("foo_db"));
         assertTrue(actual.isTargetTableIsFromAlias());

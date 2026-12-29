@@ -197,7 +197,7 @@ abstract class AbstractProcessMCPStdioInteractionClient extends AbstractMCPInter
         Future<String> responseLine = executor.submit(reader::readLine);
         try {
             return responseLine.get(remainingNanos, TimeUnit.NANOSECONDS);
-        } catch (final TimeoutException ex) {
+        } catch (final TimeoutException ignored) {
             responseLine.cancel(true);
             throw createResponseTimeoutException(requestId);
         } catch (final ExecutionException ex) {

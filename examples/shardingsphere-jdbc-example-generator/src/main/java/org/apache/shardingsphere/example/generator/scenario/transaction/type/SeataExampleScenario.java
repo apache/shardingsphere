@@ -27,7 +27,7 @@ import java.util.Map;
 /**
  * Seata transaction example scenario.
  */
-public class SeataExampleScenario implements TransactionExampleScenario {
+public final class SeataExampleScenario implements TransactionExampleScenario {
     
     @Override
     public Map<String, String> getJavaClassTemplateMap() {

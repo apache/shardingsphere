@@ -75,7 +75,7 @@ public final class EncryptPredicateValueTokenGenerator implements CollectionSQLT
         String schemaName = sqlStatementContext.getTablesContext().getSchemaName().orElseGet(database::getDefaultSchemaName);
         for (EncryptCondition each : encryptConditions) {
             Optional<EncryptTable> encryptTable = rule.findEncryptTable(each.getTableName());
-            encryptTable.flatMap(optional -> generateSQLToken(schemaName, optional, each)).ifPresent(result::add);
+            encryptTable.flatMap(table -> generateSQLToken(schemaName, table, each)).ifPresent(result::add);
         }
         return result;
     }

@@ -53,6 +53,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public final class StandardPipelineTableMetaDataLoader implements PipelineTableMetaDataLoader {
     
+    private static final boolean ALLOW_APPROXIMATE_INDEX_STATISTICS = true;
+    
     private final PipelineDataSource dataSource;
     
     private volatile IdentifierCasePolicy tableIdentifierCasePolicy;
@@ -153,8 +155,7 @@ public final class StandardPipelineTableMetaDataLoader implements PipelineTableM
     
     private Map<ShardingSphereIdentifier, Collection<ShardingSphereIdentifier>> loadUniqueKeys(final Connection connection, final String schemaName, final String tableName) throws SQLException {
         Map<String, SortedMap<Short, ShardingSphereIdentifier>> orderedColumnsOfIndexes = new LinkedHashMap<>();
-        // Set approximate=true to avoid Oracle driver 19 run `analyze table`
-        try (ResultSet resultSet = connection.getMetaData().getIndexInfo(connection.getCatalog(), schemaName, tableName, true, true)) {
+        try (ResultSet resultSet = connection.getMetaData().getIndexInfo(connection.getCatalog(), schemaName, tableName, true, ALLOW_APPROXIMATE_INDEX_STATISTICS)) {
             while (resultSet.next()) {
                 String indexName = resultSet.getString("INDEX_NAME");
                 if (null == indexName) {

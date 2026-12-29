@@ -589,9 +589,9 @@ class SelectStatementContextTest {
     
     private ProjectionSegment getColumnProjectionSegmentWithoutOwner(final boolean hasAlias) {
         ColumnSegment columnSegment = new ColumnSegment(0, 0, new IdentifierValue(hasAlias ? "name" : "id"));
-        ColumnProjectionSegment columnProjectionSegment = new ColumnProjectionSegment(columnSegment);
-        columnProjectionSegment.setAlias(new AliasSegment(0, 0, new IdentifierValue(hasAlias ? "n" : null)));
-        return columnProjectionSegment;
+        ColumnProjectionSegment result = new ColumnProjectionSegment(columnSegment);
+        result.setAlias(new AliasSegment(0, 0, new IdentifierValue(hasAlias ? "n" : null)));
+        return result;
     }
     
     @Test

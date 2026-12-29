@@ -37,7 +37,7 @@ public abstract class AgentE2ETestCaseArgumentsProvider implements ArgumentsProv
     private final Class<? extends AgentE2ETestCases<?>> agentE2ETestCasesClass;
     
     @Override
-    public final Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+    public final Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
         return new AgentE2ETestCasesLoader(agentE2ETestCasesClass).loadTestCases(AgentE2ETestConfiguration.getInstance().getAdapter()).stream().map(Arguments::of);
     }
 }

@@ -793,14 +793,14 @@ class ShardingWorkflowValidationServiceTest {
         return result;
     }
     
-    private Map<String, Object> createTableRuleRow(final String dataNodes, final Map<String, String> algorithmProperties, final String keyGenerateColumn) {
+    private Map<String, Object> createTableRuleRow(final String dataNodes, final Map<String, String> algorithmProps, final String keyGenerateColumn) {
         return Map.of(
                 "table", "t_order",
                 "actual_data_nodes", dataNodes,
                 "table_strategy_type", "STANDARD",
                 "table_sharding_column", "order_id",
                 "table_sharding_algorithm_type", "INLINE",
-                "table_sharding_algorithm_props", algorithmProperties,
+                "table_sharding_algorithm_props", algorithmProps,
                 "key_generate_column", keyGenerateColumn);
     }
     

@@ -18,6 +18,8 @@
 package org.apache.shardingsphere.infra.algorithm.keygen.uuid;
 
 import org.apache.shardingsphere.infra.algorithm.core.context.AlgorithmSQLContext;
+import org.apache.shardingsphere.infra.algorithm.keygen.spi.KeyGenerateAlgorithm;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.junit.jupiter.api.Test;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -26,7 +28,7 @@ import static org.mockito.Mockito.mock;
 
 class UUIDKeyGenerateAlgorithmTest {
     
-    private final UUIDKeyGenerateAlgorithm algorithm = new UUIDKeyGenerateAlgorithm();
+    private final UUIDKeyGenerateAlgorithm algorithm = (UUIDKeyGenerateAlgorithm) TypedSPILoader.getService(KeyGenerateAlgorithm.class, "UUID");
     
     @Test
     void assertGenerateKeys() {

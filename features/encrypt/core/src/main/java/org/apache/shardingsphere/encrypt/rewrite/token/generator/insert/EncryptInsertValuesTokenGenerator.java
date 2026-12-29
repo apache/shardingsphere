@@ -268,7 +268,7 @@ public final class EncryptInsertValuesTokenGenerator implements OptionalSQLToken
         if (getTemporalLiteralValue(valueExpression.getText()).isPresent()) {
             return Optional.of(valueExpression.getText());
         }
-        return getOriginalSQLExpressionText(valueExpression).filter(optional -> getTemporalLiteralValue(optional).isPresent());
+        return getOriginalSQLExpressionText(valueExpression).filter(expressionText -> getTemporalLiteralValue(expressionText).isPresent());
     }
     
     private int getParameterIndexCount(final Collection<ExpressionSegment> expressionSegments) {

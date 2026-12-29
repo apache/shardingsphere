@@ -17,9 +17,11 @@
 
 package org.apache.shardingsphere.sharding.distsql.handler.update;
 
+import org.apache.shardingsphere.distsql.handler.executor.spi.update.rule.database.DatabaseRuleDefinitionExecutor;
 import org.apache.shardingsphere.infra.algorithm.core.config.AlgorithmConfiguration;
 import org.apache.shardingsphere.infra.exception.kernel.metadata.rule.MissingRequiredRuleException;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sharding.api.config.ShardingRuleConfiguration;
 import org.apache.shardingsphere.sharding.api.config.strategy.sharding.StandardShardingStrategyConfiguration;
 import org.apache.shardingsphere.sharding.distsql.statement.DropDefaultShardingStrategyStatement;
@@ -43,7 +45,8 @@ import static org.mockito.Mockito.when;
 
 class DropDefaultShardingStrategyExecutorTest {
     
-    private final DropDefaultShardingStrategyExecutor executor = new DropDefaultShardingStrategyExecutor();
+    private final DropDefaultShardingStrategyExecutor executor =
+            (DropDefaultShardingStrategyExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class, DropDefaultShardingStrategyStatement.class);
     
     @BeforeEach
     void setUp() {

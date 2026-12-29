@@ -19,6 +19,7 @@ package org.apache.shardingsphere.proxy.backend.handler.distsql.ral.queryable.ex
 
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.distsql.handler.executor.metadata.ShowTableMetaDataExecutor;
+import org.apache.shardingsphere.distsql.handler.executor.spi.query.DistSQLQueryExecutor;
 import org.apache.shardingsphere.distsql.statement.type.ral.queryable.show.ShowTableMetaDataStatement;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.merge.result.impl.local.LocalDataQueryResultRow;
@@ -58,7 +59,7 @@ class ShowTableMetaDataExecutorTest {
     @Test
     void assertExecute() {
         ShardingSphereDatabase database = mockDatabase();
-        ShowTableMetaDataExecutor executor = new ShowTableMetaDataExecutor();
+        ShowTableMetaDataExecutor executor = (ShowTableMetaDataExecutor) TypedSPILoader.getService(DistSQLQueryExecutor.class, ShowTableMetaDataStatement.class);
         executor.setDatabase(database);
         Collection<LocalDataQueryResultRow> actual = executor.getRows(createSqlStatement(), mock(ContextManager.class));
         assertThat(actual.size(), is(2));
@@ -100,7 +101,7 @@ class ShowTableMetaDataExecutorTest {
     
     @Test
     void assertExecuteWithPostgreSQLQuotedUpperCaseTable() {
-        ShowTableMetaDataExecutor executor = new ShowTableMetaDataExecutor();
+        ShowTableMetaDataExecutor executor = (ShowTableMetaDataExecutor) TypedSPILoader.getService(DistSQLQueryExecutor.class, ShowTableMetaDataStatement.class);
         executor.setDatabase(createDatabase("foo_db", "PostgreSQL", "public", "T_USER_UPPER"));
         Collection<LocalDataQueryResultRow> actual = executor.getRows(new ShowTableMetaDataStatement(Collections.singleton(new IdentifierValue("\"T_USER_UPPER\"")), null), mock(ContextManager.class));
         assertThat(actual.size(), is(2));
@@ -109,14 +110,14 @@ class ShowTableMetaDataExecutorTest {
     
     @Test
     void assertExecuteWithPostgreSQLUnquotedUpperCaseTable() {
-        ShowTableMetaDataExecutor executor = new ShowTableMetaDataExecutor();
+        ShowTableMetaDataExecutor executor = (ShowTableMetaDataExecutor) TypedSPILoader.getService(DistSQLQueryExecutor.class, ShowTableMetaDataStatement.class);
         executor.setDatabase(createDatabase("foo_db", "PostgreSQL", "public", "T_USER_UPPER"));
         assertTrue(executor.getRows(new ShowTableMetaDataStatement(Collections.singleton(new IdentifierValue("T_USER_UPPER")), null), mock(ContextManager.class)).isEmpty());
     }
     
     @Test
     void assertExecuteWithMySQLUpperCaseTable() {
-        ShowTableMetaDataExecutor executor = new ShowTableMetaDataExecutor();
+        ShowTableMetaDataExecutor executor = (ShowTableMetaDataExecutor) TypedSPILoader.getService(DistSQLQueryExecutor.class, ShowTableMetaDataStatement.class);
         executor.setDatabase(createDatabase("foo_db", "MySQL", "foo_db", "T_USER_UPPER"));
         Collection<LocalDataQueryResultRow> actual = executor.getRows(new ShowTableMetaDataStatement(Collections.singleton(new IdentifierValue("t_user_upper")), null), mock(ContextManager.class));
         assertThat(actual.size(), is(2));
@@ -127,7 +128,7 @@ class ShowTableMetaDataExecutorTest {
     void assertExecuteWithMissingDefaultSchema() {
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
         when(database.findDefaultSchema()).thenReturn(Optional.empty());
-        ShowTableMetaDataExecutor executor = new ShowTableMetaDataExecutor();
+        ShowTableMetaDataExecutor executor = (ShowTableMetaDataExecutor) TypedSPILoader.getService(DistSQLQueryExecutor.class, ShowTableMetaDataStatement.class);
         executor.setDatabase(database);
         assertTrue(executor.getRows(createSqlStatement(), mock(ContextManager.class)).isEmpty());
     }

@@ -79,7 +79,7 @@ public final class SQLUtils {
     public static Number getExactlyNumber(final String value, final int radix) {
         try {
             return getExactlyNumber(new BigInteger(value, radix));
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             return new BigDecimal(value);
         }
     }

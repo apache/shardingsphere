@@ -49,7 +49,6 @@ public final class JobDataNodeLineConvertUtils {
         for (Entry<String, Map<String, List<DataNode>>> entry : groupDataSourceDataNodesMapByDataSourceName(tableAndDataNodesMap).entrySet()) {
             result.add(Pair.of(entry.getKey(), new JobDataNodeLine(getJobDataNodeEntries(entry.getValue()))));
         }
-        // Sort by dataSourceName, make sure data node lines have the same ordering
         result.sort(Entry.comparingByKey());
         return result.stream().map(Pair::getValue).collect(Collectors.toList());
     }

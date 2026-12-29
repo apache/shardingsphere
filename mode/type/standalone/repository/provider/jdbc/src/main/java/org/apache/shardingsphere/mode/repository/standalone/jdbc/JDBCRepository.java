@@ -152,7 +152,6 @@ public final class JDBCRepository implements StandalonePersistRepository {
             String tempPrefix = "";
             String parent = SEPARATOR;
             String[] paths = Arrays.stream(key.split(SEPARATOR)).filter(each -> !Strings.isNullOrEmpty(each)).toArray(String[]::new);
-            // Create key level directory recursively.
             for (int i = 0; i < paths.length - 1; i++) {
                 String tempKey = tempPrefix + SEPARATOR + paths[i];
                 if (!isExisted(tempKey)) {

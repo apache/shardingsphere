@@ -67,13 +67,13 @@ final class SQLStatementScanner {
         this.lexerClass = lexerClass;
         this.parserClass = parserClass;
         String trimmedSQL = sql.trim();
-        ShardingSpherePreconditions.checkState(!trimmedSQL.isEmpty(), () -> new MCPInvalidRequestException("sql cannot be empty."));
+        ShardingSpherePreconditions.checkNotEmpty(trimmedSQL, () -> new MCPInvalidRequestException("sql cannot be empty."));
         List<Token> allTokens = getTokens(trimmedSQL);
         boolean lineCommentsHandledByLexer = areLineCommentsHandledByLexer(allTokens);
         List<Token> allVisibleTokens = getVisibleTokens(trimmedSQL, allTokens, lineCommentsHandledByLexer);
         int statementEndIndex = findStatementEndIndex(allVisibleTokens, trimmedSQL.length());
         this.sql = trimmedSQL.substring(0, statementEndIndex).trim();
-        ShardingSpherePreconditions.checkState(!this.sql.isEmpty(), () -> new MCPInvalidRequestException("sql cannot be empty."));
+        ShardingSpherePreconditions.checkNotEmpty(this.sql, () -> new MCPInvalidRequestException("sql cannot be empty."));
         visibleTokens = getTokensBefore(allVisibleTokens, this.sql.length());
         executableComment = containsExecutableComment(this.sql, getTokensBefore(allTokens, this.sql.length()), lineCommentsHandledByLexer);
     }

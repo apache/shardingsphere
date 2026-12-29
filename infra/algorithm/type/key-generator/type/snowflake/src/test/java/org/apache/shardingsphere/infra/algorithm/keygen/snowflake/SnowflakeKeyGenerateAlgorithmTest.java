@@ -65,8 +65,6 @@ class SnowflakeKeyGenerateAlgorithmTest {
     
     @Test
     void assertEpochShouldBeTimezoneIndependent() {
-        // The EPOCH is supposed to represent 2016-11-01 00:00:00 UTC.
-        // It MUST equal the UTC-based value regardless of system timezone.
         long expectedUtcEpoch = LocalDateTime.of(2016, 11, 1, 0, 0, 0).toInstant(ZoneOffset.UTC).toEpochMilli();
         assertThat(SnowflakeKeyGenerateAlgorithm.EPOCH, is(expectedUtcEpoch));
     }

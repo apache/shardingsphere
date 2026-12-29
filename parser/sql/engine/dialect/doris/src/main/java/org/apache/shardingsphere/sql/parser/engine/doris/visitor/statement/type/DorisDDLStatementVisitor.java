@@ -422,7 +422,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         }
         try {
             return Math.multiplyExact(Long.parseLong(text.substring(0, unitIndex)), unitBytes);
-        } catch (final ArithmeticException | NumberFormatException ex) {
+        } catch (final ArithmeticException | NumberFormatException ignored) {
             throw new SQLParsingException(String.format("Data quota value out of range: %s", text), text, token.getSymbol().getLine());
         }
     }
@@ -459,7 +459,7 @@ public final class DorisDDLStatementVisitor extends DorisStatementVisitor implem
         }
         try {
             return Long.parseLong(text);
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             throw new SQLParsingException(String.format("Quota value out of range: %s", text), text, token.getSymbol().getLine());
         }
     }

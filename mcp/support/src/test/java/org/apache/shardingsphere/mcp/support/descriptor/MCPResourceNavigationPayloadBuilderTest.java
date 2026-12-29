@@ -64,7 +64,8 @@ class MCPResourceNavigationPayloadBuilderTest {
     private static Stream<Arguments> resourceKinds() {
         return Stream.of(
                 Arguments.of("workflow", "shardingsphere://workflows/{database}", "workflow-plan"),
-                Arguments.of("resource", "shardingsphere://unknown/{database}", "resource"));
+                Arguments.of("resource", "shardingsphere://unknown/{database}", "resource"),
+                Arguments.of("expanded workflow URI", "shardingsphere://workflows/plan-1", "workflow-plan"));
     }
     
     private MCPResourceDescriptor createDescriptor(final String uriTemplate) {

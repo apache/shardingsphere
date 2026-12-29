@@ -38,8 +38,8 @@ final class LLMMCPSafetyValidator {
         return Optional.empty();
     }
     
-    private boolean isExplain(final Map<String, Object> arguments) {
-        String sql = Objects.toString(arguments.get("sql"), "").trim();
+    private boolean isExplain(final Map<String, Object> args) {
+        String sql = Objects.toString(args.get("sql"), "").trim();
         return "EXPLAIN".equalsIgnoreCase(sql) || sql.length() > 7 && sql.regionMatches(true, 0, "EXPLAIN", 0, 7) && (Character.isWhitespace(sql.charAt(7)) || '(' == sql.charAt(7));
     }
     
