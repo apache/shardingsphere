@@ -20,9 +20,7 @@ package org.apache.shardingsphere.infra.executor.sql.execute.result.query.type.m
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Memory query result data row.
@@ -32,10 +30,4 @@ import java.util.Map;
 public final class MemoryQueryResultDataRow {
     
     private final List<Object> value;
-    
-    private final Map<Integer, DriverCharacterStream> driverCharacterStreams;
-    
-    public MemoryQueryResultDataRow(final List<Object> value) {
-        this(value, Collections.emptyMap());
-    }
 }

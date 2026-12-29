@@ -17,8 +17,6 @@
 
 package org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.type.memory;
 
-import org.apache.shardingsphere.database.connector.core.resultset.DialectResultSetMapper;
-import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoader;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.impl.driver.jdbc.metadata.JDBCQueryResultMetaData;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.type.memory.AbstractMemoryQueryResult;
@@ -39,13 +37,7 @@ public final class JDBCMemoryQueryResult extends AbstractMemoryQueryResult {
     }
     
     public JDBCMemoryQueryResult(final ResultSet resultSet, final DatabaseType databaseType, final boolean containsJDBCResultSet) throws SQLException {
-        this(resultSet, databaseType, containsJDBCResultSet, DatabaseTypedSPILoader.findService(DialectResultSetMapper.class, databaseType).orElse(null));
-    }
-    
-    private JDBCMemoryQueryResult(final ResultSet resultSet, final DatabaseType databaseType, final boolean containsJDBCResultSet,
-                                  final DialectResultSetMapper dialectResultSetMapper) throws SQLException {
-        super(new JDBCQueryResultMetaData(resultSet.getMetaData()),
-                new QueryResultDataRowLoader(databaseType, containsJDBCResultSet ? dialectResultSetMapper : null).load(resultSet.getMetaData().getColumnCount(), resultSet), dialectResultSetMapper);
+        super(new JDBCQueryResultMetaData(resultSet.getMetaData()), new QueryResultDataRowLoader(databaseType).load(resultSet.getMetaData().getColumnCount(), resultSet));
         jdbcResultSet = containsJDBCResultSet ? resultSet : null;
     }
     

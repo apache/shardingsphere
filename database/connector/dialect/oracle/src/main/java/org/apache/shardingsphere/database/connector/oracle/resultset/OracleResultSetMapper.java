@@ -17,15 +17,11 @@
 
 package org.apache.shardingsphere.database.connector.oracle.resultset;
 
-import com.google.common.io.BaseEncoding;
 import org.apache.shardingsphere.database.connector.core.resultset.DialectResultSetMapper;
 
-import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
-import java.util.Optional;
 
 /**
  * Result set mapper of Oracle.
@@ -60,21 +56,6 @@ public final class OracleResultSetMapper implements DialectResultSetMapper {
     
     private boolean isOracleTimestampWithTimeZone(final int columnType) {
         return ORACLE_TIMESTAMP_WITH_TIME_ZONE == columnType || ORACLE_TIMESTAMP_WITH_LOCAL_TIME_ZONE == columnType;
-    }
-    
-    @Override
-    public boolean isDriverCharacterStreamRequired(final int columnType) {
-        return Types.CHAR == columnType || Types.VARCHAR == columnType || Types.NCHAR == columnType || Types.NVARCHAR == columnType;
-    }
-    
-    @Override
-    public Optional<String> getBinaryCharacterStreamText(final byte[] value) {
-        return Optional.of(BaseEncoding.base16().encode(value));
-    }
-    
-    @Override
-    public Charset getAsciiStreamCharset() {
-        return StandardCharsets.ISO_8859_1;
     }
     
     @Override

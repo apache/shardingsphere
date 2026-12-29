@@ -23,9 +23,6 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -34,8 +31,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.sql.Types;
-import java.util.Optional;
-import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -80,25 +75,5 @@ class OracleResultSetMapperTest {
         Object expected = new Object();
         when(resultSet.getObject(1)).thenReturn(expected);
         assertThat(dialectResultSetMapper.getDefaultValue(resultSet, 1, Types.OTHER), is(expected));
-    }
-    
-    @Test
-    void assertGetBinaryCharacterStreamText() {
-        assertThat(dialectResultSetMapper.getBinaryCharacterStreamText(new byte[]{(byte) 0xCA, (byte) 0xFE}), is(Optional.of("CAFE")));
-    }
-    
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("isDriverCharacterStreamRequiredArguments")
-    void assertIsDriverCharacterStreamRequired(final String name, final int columnType, final boolean expected) {
-        assertThat(dialectResultSetMapper.isDriverCharacterStreamRequired(columnType), is(expected));
-    }
-    
-    private static Stream<Arguments> isDriverCharacterStreamRequiredArguments() {
-        return Stream.of(
-                Arguments.of("char", Types.CHAR, true),
-                Arguments.of("varchar2", Types.VARCHAR, true),
-                Arguments.of("nchar", Types.NCHAR, true),
-                Arguments.of("nvarchar2", Types.NVARCHAR, true),
-                Arguments.of("long", Types.LONGVARCHAR, false));
     }
 }
