@@ -52,9 +52,11 @@ import org.apache.shardingsphere.mode.manager.ContextManager;
 import org.apache.shardingsphere.proxy.backend.connector.ProxyDatabaseConnectionManager;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
+import org.apache.shardingsphere.proxy.backend.session.transaction.TransactionStatus;
 import org.apache.shardingsphere.proxy.frontend.mysql.command.query.binary.MySQLServerPreparedStatement;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.AutoMockExtension;
 import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockSettings;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -101,6 +103,11 @@ class MySQLPreparedStatementMetadataFactoryTest {
     
     @Mock
     private ConnectionSession connectionSession;
+    
+    @BeforeEach
+    void setUp() {
+        when(connectionSession.getTransactionStatus()).thenReturn(new TransactionStatus());
+    }
     
     @Test
     void assertLoad() throws SQLException {
@@ -189,8 +196,8 @@ class MySQLPreparedStatementMetadataFactoryTest {
         try (
                 MockedConstruction<?> ignoredRouter = routing.mockMetadataRouter();
                 MockedConstruction<?> ignoredRewriter = routing.mockMetadataRewriter(routing.createMetadataExecutionUnits(multipleUnits))) {
-            assertThat(packets.getColumnDefinitionType(MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement,
-                    backend.statementContext, 45, true, packets.localPackets).iterator().next()), is(expectedType));
+            assertThat(packets.getColumnDefinitionType(MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, backend.statementContext, 45, true,
+                    packets.localPackets).iterator().next()), is(expectedType));
             assertThat(routing.router.constructed().size(), is(1));
             assertThat(routing.rewriter.constructed().size(), is(1));
             verify(routing.router.constructed().get(0)).route(argThat(queryContext -> queryContext.getParameters().isEmpty()), any(), any());
@@ -227,8 +234,8 @@ class MySQLPreparedStatementMetadataFactoryTest {
         MetadataRouting routing = new MetadataRouting();
         MetadataPackets packets = new MetadataPackets();
         try (MockedConstruction<?> ignoredRouter = routing.mockMetadataRouter(); MockedConstruction<?> ignoredRewriter = routing.mockMetadataRewriter(routing.createMetadataExecutionUnits(false))) {
-            Throwable actual = assertThrows(expected.getClass(), () -> MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement,
-                    backend.statementContext, 45, true, packets.localPackets));
+            Throwable actual = assertThrows(expected.getClass(), () -> MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, backend.statementContext,
+                    45, true, packets.localPackets));
             assertThat(actual, sameInstance(expected));
             verify(connection, never()).prepareStatement("SELECT year_value FROM foo_table");
         }
@@ -251,8 +258,8 @@ class MySQLPreparedStatementMetadataFactoryTest {
         MetadataRouting routing = new MetadataRouting();
         MetadataPackets packets = new MetadataPackets();
         try (MockedConstruction<?> ignoredRouter = routing.mockMetadataRouter(); MockedConstruction<?> ignoredRewriter = routing.mockMetadataRewriter(routing.createMetadataExecutionUnits(false))) {
-            SQLException actual = assertThrows(SQLException.class, () -> MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement,
-                    backend.statementContext, 45, true, packets.localPackets));
+            SQLException actual = assertThrows(SQLException.class, () -> MySQLProjectionMetadataResolver.resolveProjectionPackets(connectionSession, serverPreparedStatement, backend.statementContext,
+                    45, true, packets.localPackets));
             assertThat(actual, sameInstance(expected));
             verify(connection, never()).prepareStatement("SELECT year_value FROM foo_table");
         }
