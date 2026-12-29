@@ -51,6 +51,8 @@ class ModShardingAlgorithmTest {
     
     private static final DataNodeInfo DATA_NODE_INFO = new DataNodeInfo("t_order_", 1, '0');
     
+    private static final Collection<String> OFFSET_TARGET_NAMES = Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3");
+    
     private ModShardingAlgorithm defaultAlgorithm;
     
     private ModShardingAlgorithm zeroPaddingAlgorithm;
@@ -108,15 +110,21 @@ class ModShardingAlgorithmTest {
                 Arguments.of("range without lower bound covers all targets", defaultAlgorithm, Arrays.asList(
                         "t_order_8", "t_order_9", "t_order_10", "t_order_11", "t_order_12", "t_order_13", "t_order_14", "t_order_15",
                         "t_order_0", "t_order_1", "t_order_2", "t_order_3", "t_order_4", "t_order_5", "t_order_6", "t_order_7"), Range.atMost(16L), 16),
-                Arguments.of("closed range with bound shorter than stop offset covers all targets", TypedSPILoader.getService(ShardingAlgorithm.class, "MOD",
-                        PropertiesBuilder.build(new Property("sharding-count", "4"), new Property("stop-offset", "1"))),
-                        Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3"), Range.closed(9L, 11L), 4),
-                Arguments.of("closed negative range with sign left after stop offset covers all targets", TypedSPILoader.getService(ShardingAlgorithm.class, "MOD",
-                        PropertiesBuilder.build(new Property("sharding-count", "4"), new Property("stop-offset", "1"))),
-                        Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3"), Range.closed(-5L, -4L), 4),
+                Arguments.of("closed range with bound shorter than stop offset covers all targets", createOffsetAlgorithm("stop-offset", "1"), OFFSET_TARGET_NAMES, Range.closed(9L, 11L), 4),
+                Arguments.of("closed negative range with sign left after stop offset covers all targets", createOffsetAlgorithm("stop-offset", "1"), OFFSET_TARGET_NAMES, Range.closed(-5L, -4L), 4),
+                Arguments.of("closed range sharing one prefix before stop offset covers all targets", createOffsetAlgorithm("stop-offset", "1"), OFFSET_TARGET_NAMES, Range.closed(122, 123), 4),
+                Arguments.of("closed range across prefixes before stop offset covers all targets", createOffsetAlgorithm("stop-offset", "1"), OFFSET_TARGET_NAMES, Range.closed(119, 121), 4),
+                Arguments.of("closed range with stop offset and decimal stored keys covers all targets", createOffsetAlgorithm("stop-offset", "2"), OFFSET_TARGET_NAMES, Range.closed(1234, 1234), 4),
+                Arguments.of("closed range with start offset covers all targets", createOffsetAlgorithm("start-offset", "1"), OFFSET_TARGET_NAMES, Range.closed(13, 14), 4),
+                Arguments.of("closed range with start offset and leading zero keys covers all targets", createOffsetAlgorithm("start-offset", "1"), OFFSET_TARGET_NAMES, Range.closed(12, 12), 4),
+                Arguments.of("closed string range with start offset covers all targets", createOffsetAlgorithm("start-offset", "1"), OFFSET_TARGET_NAMES, Range.closed("0012", "0012"), 4),
                 Arguments.of("closed string range with offsets covers all targets", zeroPaddingAlgorithm, Arrays.asList(
                         "t_order_08", "t_order_09", "t_order_10", "t_order_11", "t_order_12", "t_order_13", "t_order_14", "t_order_15",
                         "t_order_00", "t_order_01", "t_order_02", "t_order_03", "t_order_04", "t_order_05", "t_order_06", "t_order_07"), Range.closed("0012", "0013"), 16));
+    }
+    
+    private ModShardingAlgorithm createOffsetAlgorithm(final String offsetKey, final String offsetValue) {
+        return (ModShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "MOD", PropertiesBuilder.build(new Property("sharding-count", "4"), new Property(offsetKey, offsetValue)));
     }
     
     @SuppressWarnings("unchecked")
@@ -129,54 +137,6 @@ class ModShardingAlgorithmTest {
         assertThat(actual.size(), is(2));
         assertTrue(actual.contains("t_order_1"));
         assertTrue(actual.contains("t_order_2"));
-    }
-    
-    @SuppressWarnings("unchecked")
-    @Test
-    void assertRangeDoShardingWithStopOffsetInSamePrefix() {
-        ModShardingAlgorithm algorithm = (ModShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "MOD",
-                PropertiesBuilder.build(new Property("sharding-count", "4"), new Property("stop-offset", "1")));
-        Collection<String> availableTargetNames = Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3");
-        Collection<String> actual = algorithm.doSharding(availableTargetNames,
-                new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, (Range<Comparable<?>>) (Range<?>) Range.closed(122, 123)));
-        assertThat(actual.size(), is(1));
-        assertTrue(actual.contains("t_order_0"));
-    }
-    
-    @SuppressWarnings("unchecked")
-    @Test
-    void assertRangeDoShardingWithStopOffsetAcrossPrefixes() {
-        ModShardingAlgorithm algorithm = (ModShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "MOD",
-                PropertiesBuilder.build(new Property("sharding-count", "4"), new Property("stop-offset", "1")));
-        Collection<String> availableTargetNames = Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3");
-        Collection<String> actual = algorithm.doSharding(availableTargetNames,
-                new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, (Range<Comparable<?>>) (Range<?>) Range.closed(119, 121)));
-        assertThat(actual.size(), is(2));
-        assertTrue(actual.containsAll(Arrays.asList("t_order_3", "t_order_0")));
-    }
-    
-    @SuppressWarnings("unchecked")
-    @Test
-    void assertRangeDoShardingWithStartOffset() {
-        ModShardingAlgorithm algorithm = (ModShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "MOD",
-                PropertiesBuilder.build(new Property("sharding-count", "4"), new Property("start-offset", "1")));
-        Collection<String> availableTargetNames = Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3");
-        Collection<String> actual = algorithm.doSharding(availableTargetNames,
-                new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, (Range<Comparable<?>>) (Range<?>) Range.closed(13, 14)));
-        assertThat(actual.size(), is(2));
-        assertTrue(actual.containsAll(Arrays.asList("t_order_3", "t_order_0")));
-    }
-    
-    @SuppressWarnings("unchecked")
-    @Test
-    void assertRangeDoShardingWithStartOffsetAndLeadingZeroStringValue() {
-        ModShardingAlgorithm algorithm = (ModShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "MOD",
-                PropertiesBuilder.build(new Property("sharding-count", "4"), new Property("start-offset", "1")));
-        Collection<String> availableTargetNames = Arrays.asList("t_order_0", "t_order_1", "t_order_2", "t_order_3");
-        Collection<String> actual = algorithm.doSharding(availableTargetNames,
-                new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, (Range<Comparable<?>>) (Range<?>) Range.closed("0012", "0012")));
-        assertThat(actual.size(), is(1));
-        assertTrue(actual.contains("t_order_0"));
     }
     
     @ParameterizedTest(name = "{0}")
