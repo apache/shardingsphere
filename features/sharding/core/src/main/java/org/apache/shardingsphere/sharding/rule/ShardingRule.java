@@ -25,6 +25,7 @@ import lombok.Getter;
 import org.apache.shardingsphere.infra.algorithm.core.context.AlgorithmSQLContext;
 import org.apache.shardingsphere.infra.algorithm.core.exception.AlgorithmInitializationException;
 import org.apache.shardingsphere.infra.algorithm.keygen.spi.KeyGenerateAlgorithm;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.config.keygen.KeyGenerateStrategiesConfiguration;
@@ -565,6 +566,37 @@ public final class ShardingRule implements DatabaseRule {
             }
         }
         return Optional.empty();
+    }
+    
+    /**
+     * Judge whether sharding columns of two sharding tables are used by the same sharding strategies.
+     *
+     * @param tableName1 first logic table name
+     * @param columnName1 first sharding column name
+     * @param tableName2 second logic table name
+     * @param columnName2 second sharding column name
+     * @return sharding columns are used by the same sharding strategies or not
+     */
+    @HighFrequencyInvocation
+    public boolean isSameStrategyShardingColumn(final String tableName1, final String columnName1, final String tableName2, final String columnName2) {
+        ShardingTable shardingTable1 = getShardingTable(tableName1);
+        ShardingTable shardingTable2 = getShardingTable(tableName2);
+        return isSameStrategyShardingColumn(getDatabaseShardingStrategyConfiguration(shardingTable1), columnName1, getDatabaseShardingStrategyConfiguration(shardingTable2), columnName2)
+                && isSameStrategyShardingColumn(getTableShardingStrategyConfiguration(shardingTable1), columnName1, getTableShardingStrategyConfiguration(shardingTable2), columnName2);
+    }
+    
+    private boolean isSameStrategyShardingColumn(final ShardingStrategyConfiguration strategyConfig1, final String columnName1,
+                                                 final ShardingStrategyConfiguration strategyConfig2, final String columnName2) {
+        if (strategyConfig1 instanceof ComplexShardingStrategyConfiguration && strategyConfig2 instanceof ComplexShardingStrategyConfiguration) {
+            String shardingColumns1 = ((ComplexShardingStrategyConfiguration) strategyConfig1).getShardingColumns();
+            String shardingColumns2 = ((ComplexShardingStrategyConfiguration) strategyConfig2).getShardingColumns();
+            return columnName1.equalsIgnoreCase(columnName2) && shardingColumns1.equalsIgnoreCase(shardingColumns2);
+        }
+        boolean isShardingColumn = findShardingColumn(strategyConfig1, columnName1).isPresent();
+        if (isShardingColumn != findShardingColumn(strategyConfig2, columnName2).isPresent()) {
+            return false;
+        }
+        return !isShardingColumn || strategyConfig1 instanceof StandardShardingStrategyConfiguration && strategyConfig2 instanceof StandardShardingStrategyConfiguration;
     }
     
     /**

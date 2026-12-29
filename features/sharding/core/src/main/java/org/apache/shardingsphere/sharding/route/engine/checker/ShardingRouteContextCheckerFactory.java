@@ -107,7 +107,7 @@ public final class ShardingRouteContextCheckerFactory {
             return Optional.of(new ShardingDeleteRouteContextChecker());
         }
         if (sqlStatement instanceof SelectStatement) {
-            return Optional.of(new ShardingSelectRouteContextChecker());
+            return Optional.of(new ShardingSelectRouteContextChecker(shardingConditions));
         }
         return Optional.empty();
     }

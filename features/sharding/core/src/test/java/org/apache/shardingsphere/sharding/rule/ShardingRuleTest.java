@@ -66,6 +66,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.statement.type.dml.Se
 import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.IdentifierValue;
 import org.apache.shardingsphere.test.infra.fixture.jdbc.MockedDataSource;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import javax.sql.DataSource;
 import java.util.Arrays;
@@ -76,6 +79,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -675,6 +679,34 @@ class ShardingRuleTest {
         result.setDatabaseShardingStrategy(new ComplexShardingStrategyConfiguration("COLUMN1,COLUMN2", "CORE.COMPLEX.FIXTURE"));
         result.setTableShardingStrategy(new NoneShardingStrategyConfiguration());
         return result;
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("sameStrategyShardingColumnArguments")
+    void assertIsSameStrategyShardingColumn(final String name, final String tableName1, final String columnName1, final String tableName2, final String columnName2, final boolean expected) {
+        ShardingRuleConfiguration shardingRuleConfig = new ShardingRuleConfiguration();
+        shardingRuleConfig.getTables().add(createTableRuleConfiguration("STANDARD_TABLE", "ds_${0..1}.standard_table_${0..2}"));
+        ShardingTableRuleConfiguration subTableRuleConfig = new ShardingTableRuleConfiguration("SUB_STANDARD_TABLE", "ds_${0..1}.sub_table_${0..2}");
+        subTableRuleConfig.setDatabaseShardingStrategy(new StandardShardingStrategyConfiguration("sub_user_id", "database_inline"));
+        subTableRuleConfig.setTableShardingStrategy(new StandardShardingStrategyConfiguration("sub_order_id", "table_inline"));
+        shardingRuleConfig.getTables().add(subTableRuleConfig);
+        shardingRuleConfig.getTables().add(createTableRuleConfigWithComplexStrategies());
+        ShardingTableRuleConfiguration otherComplexTableRuleConfig = new ShardingTableRuleConfiguration("OTHER_COMPLEX_TABLE", "ds_${0..1}.other_table_${0..2}");
+        otherComplexTableRuleConfig.setDatabaseShardingStrategy(new ComplexShardingStrategyConfiguration("COLUMN1,COLUMN3", "CORE.COMPLEX.FIXTURE"));
+        otherComplexTableRuleConfig.setTableShardingStrategy(new NoneShardingStrategyConfiguration());
+        shardingRuleConfig.getTables().add(otherComplexTableRuleConfig);
+        ShardingRule shardingRule = new ShardingRule(shardingRuleConfig, createDataSources(), mock(ComputeNodeInstanceContext.class), Collections.emptyList());
+        assertThat(shardingRule.isSameStrategyShardingColumn(tableName1, columnName1, tableName2, columnName2), is(expected));
+    }
+    
+    private static Stream<Arguments> sameStrategyShardingColumnArguments() {
+        return Stream.of(
+                Arguments.of("standard database sharding columns", "STANDARD_TABLE", "user_id", "SUB_STANDARD_TABLE", "sub_user_id", true),
+                Arguments.of("standard database and table sharding columns", "STANDARD_TABLE", "user_id", "SUB_STANDARD_TABLE", "sub_order_id", false),
+                Arguments.of("same complex sharding columns", "LOGIC_TABLE", "column1", "LOGIC_TABLE", "COLUMN1", true),
+                Arguments.of("different complex sharding columns", "LOGIC_TABLE", "column1", "LOGIC_TABLE", "column2", false),
+                Arguments.of("different complex sharding strategies", "LOGIC_TABLE", "column1", "OTHER_COMPLEX_TABLE", "column1", false),
+                Arguments.of("standard and complex sharding columns", "STANDARD_TABLE", "user_id", "LOGIC_TABLE", "column1", false));
     }
     
     @Test
