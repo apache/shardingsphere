@@ -75,19 +75,6 @@ public final class MySQLResultSetValueConverter implements DialectResultSetValue
         }
     }
     
-    @Override
-    public String getType() {
-        return "MySQL";
-    }
-    
-    private byte convertByteValue(final String value, final Class<?> convertType) {
-        byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
-        if (1 != bytes.length) {
-            throw new UnsupportedDataTypeConversionException(convertType, value);
-        }
-        return bytes[0];
-    }
-    
     private Boolean convertBooleanValue(final String value, final Class<?> convertType) {
         if ("Y".equalsIgnoreCase(value) || "yes".equalsIgnoreCase(value) || "T".equalsIgnoreCase(value) || "true".equalsIgnoreCase(value)) {
             return true;
@@ -102,6 +89,23 @@ public final class MySQLResultSetValueConverter implements DialectResultSetValue
             return isSignedLong(value) ? longToBoolean(Long.parseLong(value)) : convertBigIntegerToBoolean(new BigInteger(value));
         }
         throw new UnsupportedDataTypeConversionException(convertType, value);
+    }
+    
+    private boolean convertDoubleToBoolean(final double value) {
+        return value > 0.0D || -1.0D == value;
+    }
+    
+    private byte convertByteValue(final String value, final Class<?> convertType) {
+        byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
+        if (1 != bytes.length) {
+            throw new UnsupportedDataTypeConversionException(convertType, value);
+        }
+        return bytes[0];
+    }
+    
+    @Override
+    public String getType() {
+        return "MySQL";
     }
     
     private BigDecimal convertIntegralValue(final String value, final Class<?> convertType) {
@@ -134,10 +138,6 @@ public final class MySQLResultSetValueConverter implements DialectResultSetValue
     
     private boolean longToBoolean(final long value) {
         return -1L == value || value > 0L;
-    }
-    
-    private boolean convertDoubleToBoolean(final double value) {
-        return value > 0.0D || -1.0D == value;
     }
     
     private boolean convertBigIntegerToBoolean(final BigInteger value) {

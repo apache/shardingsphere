@@ -42,7 +42,9 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -55,6 +57,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -70,11 +73,6 @@ class RecordTableInventoryCheckCalculatorTest {
         String databaseName = "check_calc_" + RandomStringGenerator.builder().withinRange('a', 'z').build().generate(9);
         dataSource = new PipelineDataSource(DataSourceTestUtils.createHikariDataSource(databaseName), TypedSPILoader.getService(DatabaseType.class, "H2"));
         createTableAndInitData(dataSource);
-    }
-    
-    @AfterAll
-    static void tearDown() {
-        dataSource.close();
     }
     
     private static void createTableAndInitData(final PipelineDataSource dataSource) throws SQLException {
@@ -102,22 +100,24 @@ class RecordTableInventoryCheckCalculatorTest {
         preparedStatement.executeUpdate();
     }
     
-    @ParameterizedTest
-    @CsvSource({"SMALL", "LARGE"})
-    void assertCalculateOfRangeQueryFromBeginWithOrderIdUniqueKey(final String streamingRangeType) {
-        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(4, StreamingRangeType.valueOf(streamingRangeType));
-        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "t_order"),
-                Collections.emptyList(), buildOrderIdUniqueKey(), QueryType.RANGE_QUERY, null);
-        assertRangeQueryCalculatedResult(calculator, param, Range.openClosed(0, null), 4, 4);
+    @AfterAll
+    static void tearDown() {
+        dataSource.close();
     }
     
-    @ParameterizedTest
-    @CsvSource({"SMALL", "LARGE"})
-    void assertCalculateOfRangeQueryFromMiddleWithOrderIdUniqueKey(final String streamingRangeType) {
-        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(4, StreamingRangeType.valueOf(streamingRangeType));
-        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "t_order"),
-                Collections.emptyList(), buildOrderIdUniqueKey(), QueryType.RANGE_QUERY, null);
-        assertRangeQueryCalculatedResult(calculator, param, Range.openClosed(4, null), 4, 8);
+    @ParameterizedTest(name = "{0} after order {1}")
+    @CsvSource({"SMALL,0,4", "LARGE,0,4", "SMALL,4,8", "LARGE,4,8"})
+    void assertCalculateOfRangeQueryWithOrderIdUniqueKey(final StreamingRangeType streamingRangeType, final int lowerBound, final int expectedMaxOrderId) {
+        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(4, streamingRangeType);
+        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "t_order"), Collections.emptyList(), buildOrderIdUniqueKey(),
+                QueryType.RANGE_QUERY, null);
+        param.setRange(Range.openClosed(lowerBound, null));
+        Optional<TableInventoryCheckCalculatedResult> actual = calculator.calculateChunk(param);
+        QuietlyCloser.close(param.getCalculationContext());
+        assertTrue(actual.isPresent());
+        assertThat(actual.get().getRecordsCount(), is(4));
+        assertTrue(actual.get().getMaxUniqueKeyValue().isPresent());
+        assertThat(actual.get().getMaxUniqueKeyValue().get(), is(expectedMaxOrderId));
     }
     
     @Test
@@ -125,90 +125,101 @@ class RecordTableInventoryCheckCalculatorTest {
         RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(10, 1, StreamingRangeType.SMALL);
         TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "t_order"), Collections.emptyList(), buildUserIdUniqueKey(),
                 QueryType.RANGE_QUERY, null);
-        assertRangeQueryCalculatedResult(calculator, param, Range.openClosed(null, 3), 7, 3);
-    }
-    
-    @ParameterizedTest
-    @CsvSource({"SMALL", "LARGE"})
-    void assertCalculateOfRangeQueryWithMultiColumnUniqueKeys(final String streamingRangeType) {
-        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(1000, StreamingRangeType.valueOf(streamingRangeType));
-        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "t_order"),
-                Collections.emptyList(), buildMultiColumnUniqueKeys(), QueryType.RANGE_QUERY, null);
-        assertRangeQueryCalculatedResult(calculator, param, Range.closed(3, 6), 8, 6);
-        assertRangeQueryCalculatedResult(calculator, param, Range.openClosed(3, 6), 3, 6);
-    }
-    
-    private void assertRangeQueryCalculatedResult(final RecordTableInventoryCheckCalculator calculator, final TableInventoryCalculateParameter param, final Range<Integer> range,
-                                                  final int expectedRecordsCount, final int expectedMaxUniqueKeyValue) {
-        param.setRange(range);
-        Optional<TableInventoryCheckCalculatedResult> calculatedResult = calculator.calculateChunk(param);
+        param.setRange(Range.openClosed(null, 3));
+        Optional<TableInventoryCheckCalculatedResult> actual = calculator.calculateChunk(param);
         QuietlyCloser.close(param.getCalculationContext());
-        assertTrue(calculatedResult.isPresent());
-        TableInventoryCheckCalculatedResult actual = calculatedResult.get();
-        assertThat(actual.getRecordsCount(), is(expectedRecordsCount));
-        assertTrue(actual.getMaxUniqueKeyValue().isPresent());
-        assertThat(actual.getMaxUniqueKeyValue().get(), is(expectedMaxUniqueKeyValue));
+        assertTrue(actual.isPresent());
+        assertThat(actual.get().getRecordsCount(), is(7));
+        assertTrue(actual.get().getMaxUniqueKeyValue().isPresent());
+        assertThat(actual.get().getMaxUniqueKeyValue().get(), is(3));
     }
     
-    @ParameterizedTest
-    @CsvSource({"SMALL", "LARGE"})
-    void assertCalculateOfRangeQueryWithMultiColumnUniqueKeys2(final String streamingRangeType) throws SQLException {
+    @ParameterizedTest(name = "{0} inclusive lower bound={1}")
+    @CsvSource({"SMALL,true,8", "LARGE,true,8", "SMALL,false,3", "LARGE,false,3"})
+    void assertCalculateOfRangeQueryWithMultiColumnUniqueKeys(final StreamingRangeType streamingRangeType, final boolean lowerInclusive, final int expectedRecordsCount) {
+        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(1000, streamingRangeType);
+        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "t_order"), Collections.emptyList(), buildMultiColumnUniqueKeys(),
+                QueryType.RANGE_QUERY, null);
+        param.setRange(lowerInclusive ? Range.closed(3, 6) : Range.openClosed(3, 6));
+        Optional<TableInventoryCheckCalculatedResult> actual = calculator.calculateChunk(param);
+        QuietlyCloser.close(param.getCalculationContext());
+        assertTrue(actual.isPresent());
+        assertThat(actual.get().getRecordsCount(), is(expectedRecordsCount));
+        assertTrue(actual.get().getMaxUniqueKeyValue().isPresent());
+        assertThat(actual.get().getMaxUniqueKeyValue().get(), is(6));
+    }
+    
+    @ParameterizedTest(name = "{0} [{1}, {2}]")
+    @CsvSource({"SMALL,3,4,4", "LARGE,3,4,4", "SMALL,5,6,4", "LARGE,5,6,4", "SMALL,5,7,5", "LARGE,5,7,5"})
+    void assertCalculateClosedRangeWithMultiColumnKeys(final StreamingRangeType streamingRangeType, final int lowerBound, final int upperBound, final int expectedRecordsCount) throws SQLException {
         try (Connection connection = dataSource.getConnection()) {
             connection.createStatement().execute("DROP TABLE IF EXISTS test3");
             connection.createStatement().execute("CREATE TABLE test3 (user_id INT NOT NULL, order_id INT, status VARCHAR(12))");
             connection.createStatement().execute(
                     "INSERT INTO test3 (user_id,order_id,status) VALUES (3,1,'ok'),(3,2,'ok'),(4,3,'ok'),(4,4,'ok'),(5,5,'ok'),(5,6,'ok'),(6,7,'ok'),(6,8,'ok'),(7,9,'ok')");
         }
-        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(1000, StreamingRangeType.valueOf(streamingRangeType));
-        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "test3"),
-                Collections.emptyList(), buildMultiColumnUniqueKeys(), QueryType.RANGE_QUERY, null);
-        assertRangeQueryCalculatedResult(calculator, param, Range.closed(3, 4), 4, 4);
-        assertRangeQueryCalculatedResult(calculator, param, Range.closed(5, 6), 4, 6);
-        assertRangeQueryCalculatedResult(calculator, param, Range.closed(5, 7), 5, 7);
-    }
-    
-    @ParameterizedTest
-    @CsvSource({"SMALL", "LARGE"})
-    void assertCalculateOfReservedRangeQueryWithMultiColumnUniqueKeys(final String streamingRangeType) {
-        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(1000, StreamingRangeType.valueOf(streamingRangeType));
-        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "t_order"),
-                Collections.emptyList(), buildMultiColumnUniqueKeys(), QueryType.RANGE_QUERY, null);
-        param.setRange(Range.closed(3, 2));
-        Optional<TableInventoryCheckCalculatedResult> calculatedResult = calculator.calculateChunk(param);
+        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(1000, streamingRangeType);
+        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "test3"), Collections.emptyList(), buildMultiColumnUniqueKeys(),
+                QueryType.RANGE_QUERY, null);
+        param.setRange(Range.closed(lowerBound, upperBound));
+        Optional<TableInventoryCheckCalculatedResult> actual = calculator.calculateChunk(param);
         QuietlyCloser.close(param.getCalculationContext());
-        assertFalse(calculatedResult.isPresent());
+        assertTrue(actual.isPresent());
+        assertThat(actual.get().getRecordsCount(), is(expectedRecordsCount));
+        assertTrue(actual.get().getMaxUniqueKeyValue().isPresent());
+        assertThat(actual.get().getMaxUniqueKeyValue().get(), is(upperBound));
     }
     
-    @ParameterizedTest
-    @CsvSource({"SMALL", "LARGE"})
-    void assertCalculateOfRangeQueryOnEmptyTableWithSingleColumnUniqueKey(final String streamingRangeType) throws SQLException {
+    @ParameterizedTest(name = "{0} [{1}, {2}]")
+    @CsvSource({"SMALL,3,2", "LARGE,3,2", "SMALL,7,8"})
+    void assertCalculateOfEmptyRangeWithMultiColumnUniqueKeys(final StreamingRangeType streamingRangeType, final int lowerBound, final int upperBound) {
+        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(1000, streamingRangeType);
+        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "t_order"), Collections.emptyList(), buildMultiColumnUniqueKeys(),
+                QueryType.RANGE_QUERY, null);
+        param.setRange(Range.closed(lowerBound, upperBound));
+        Optional<TableInventoryCheckCalculatedResult> actual = calculator.calculateChunk(param);
+        QuietlyCloser.close(param.getCalculationContext());
+        assertFalse(actual.isPresent());
+    }
+    
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("emptyTableRanges")
+    void assertCalculateOfRangeQueryOnEmptyTableWithSingleColumnUniqueKey(final StreamingRangeType streamingRangeType, final Range<Integer> range) throws SQLException {
         try (Connection connection = dataSource.getConnection()) {
             connection.createStatement().execute("DROP TABLE IF EXISTS test1");
             connection.createStatement().execute("CREATE TABLE test1 (user_id INT NOT NULL, order_id INT, status VARCHAR(12), PRIMARY KEY (user_id))");
         }
-        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "test1"),
-                Collections.emptyList(), buildUserIdUniqueKey(), QueryType.RANGE_QUERY, null);
-        param.setRange(Range.openClosed(0, null));
-        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(5, StreamingRangeType.valueOf(streamingRangeType));
-        Optional<TableInventoryCheckCalculatedResult> calculateResult = calculator.calculateChunk(param);
+        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "test1"), Collections.emptyList(), buildUserIdUniqueKey(),
+                QueryType.RANGE_QUERY, null);
+        param.setRange(range);
+        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(5, streamingRangeType);
+        Optional<TableInventoryCheckCalculatedResult> actual = calculator.calculateChunk(param);
         QuietlyCloser.close(param.getCalculationContext());
-        assertFalse(calculateResult.isPresent());
+        assertFalse(actual.isPresent());
     }
     
-    @ParameterizedTest
-    @CsvSource({"SMALL", "LARGE"})
-    void assertCalculateOfRangeQueryOnEmptyTableWithMultiColumnUniqueKeys(final String streamingRangeType) throws SQLException {
+    private static Stream<Arguments> emptyTableRanges() {
+        return Stream.of(
+                Arguments.of(StreamingRangeType.SMALL, Range.openClosed(0, null)),
+                Arguments.of(StreamingRangeType.LARGE, Range.openClosed(0, null)),
+                Arguments.of(StreamingRangeType.SMALL, Range.openClosed(null, null)),
+                Arguments.of(StreamingRangeType.LARGE, Range.openClosed(null, null)));
+    }
+    
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("emptyTableRanges")
+    void assertCalculateOfRangeQueryOnEmptyTableWithMultiColumnUniqueKeys(final StreamingRangeType streamingRangeType, final Range<Integer> range) throws SQLException {
         try (Connection connection = dataSource.getConnection()) {
             connection.createStatement().execute("DROP TABLE IF EXISTS test2");
             connection.createStatement().execute("CREATE TABLE test2 (user_id INT NOT NULL, order_id INT, status VARCHAR(12), PRIMARY KEY (user_id, order_id))");
         }
-        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "test2"),
-                Collections.emptyList(), buildMultiColumnUniqueKeys(), QueryType.RANGE_QUERY, null);
-        param.setRange(Range.openClosed(null, null));
-        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(5, StreamingRangeType.valueOf(streamingRangeType));
-        Optional<TableInventoryCheckCalculatedResult> calculateResult = calculator.calculateChunk(param);
+        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "test2"), Collections.emptyList(), buildMultiColumnUniqueKeys(),
+                QueryType.RANGE_QUERY, null);
+        param.setRange(range);
+        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(5, streamingRangeType);
+        Optional<TableInventoryCheckCalculatedResult> actual = calculator.calculateChunk(param);
         QuietlyCloser.close(param.getCalculationContext());
-        assertFalse(calculateResult.isPresent());
+        assertFalse(actual.isPresent());
     }
     
     @ParameterizedTest
@@ -249,12 +260,12 @@ class RecordTableInventoryCheckCalculatorTest {
         QuietlyCloser.close(param.getCalculationContext());
     }
     
-    @ParameterizedTest
-    @CsvSource({"SMALL", "LARGE"})
-    void assertCalculateOfRangeQueryAllWithMultiColumnUniqueKeysWith50x100(final String streamingRangeType) {
-        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(50, 100, StreamingRangeType.valueOf(streamingRangeType));
-        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "t_order"),
-                Collections.emptyList(), buildMultiColumnUniqueKeys(), QueryType.RANGE_QUERY, null);
+    @ParameterizedTest(name = "{0} chunk size={1}")
+    @CsvSource({"SMALL,50", "LARGE,50", "SMALL,10"})
+    void assertCalculateOfRangeQueryAllWithMultiColumnUniqueKeysInOneChunk(final StreamingRangeType streamingRangeType, final int chunkSize) {
+        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(chunkSize, 100, streamingRangeType);
+        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "t_order"), Collections.emptyList(), buildMultiColumnUniqueKeys(),
+                QueryType.RANGE_QUERY, null);
         param.setRange(Range.openClosed(null, null));
         Iterator<TableInventoryCheckCalculatedResult> resultIterator = calculator.calculate(param).iterator();
         RecordTableInventoryCheckCalculatedResult actual = (RecordTableInventoryCheckCalculatedResult) resultIterator.next();
@@ -384,20 +395,19 @@ class RecordTableInventoryCheckCalculatorTest {
         assertThat(recordMap.get("order_id"), is(orderId));
     }
     
-    @ParameterizedTest
-    @CsvSource({"SMALL", "LARGE"})
-    void assertCalculateOfPointQuery(final String streamingRangeType) {
-        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(3, StreamingRangeType.valueOf(streamingRangeType));
-        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "t_order"),
-                Collections.emptyList(), buildMultiColumnUniqueKeys(), QueryType.POINT_QUERY, null);
-        param.setUniqueKeysValues(Arrays.asList(3, 3));
-        Optional<TableInventoryCheckCalculatedResult> calculatedResult = calculator.calculateChunk(param);
+    @ParameterizedTest(name = "{0} user {1} order {2}")
+    @CsvSource({"SMALL,3,3", "LARGE,3,3", "SMALL,6,10"})
+    void assertCalculateOfPointQuery(final StreamingRangeType streamingRangeType, final int userId, final int orderId) {
+        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(3, streamingRangeType);
+        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "t_order"), Collections.emptyList(), buildMultiColumnUniqueKeys(),
+                QueryType.POINT_QUERY, null);
+        param.setUniqueKeysValues(Arrays.asList(userId, orderId));
+        Optional<TableInventoryCheckCalculatedResult> actual = calculator.calculateChunk(param);
         QuietlyCloser.close(param.getCalculationContext());
-        assertTrue(calculatedResult.isPresent());
-        TableInventoryCheckCalculatedResult actual = calculatedResult.get();
-        assertThat(actual.getRecordsCount(), is(1));
-        assertTrue(actual.getMaxUniqueKeyValue().isPresent());
-        assertThat(actual.getMaxUniqueKeyValue().get(), is(3));
+        assertTrue(actual.isPresent());
+        assertThat(actual.get().getRecordsCount(), is(1));
+        assertTrue(actual.get().getMaxUniqueKeyValue().isPresent());
+        assertThat(actual.get().getMaxUniqueKeyValue().get(), is(userId));
     }
     
     @Test
@@ -416,20 +426,19 @@ class RecordTableInventoryCheckCalculatorTest {
         assertRecord(actual.getRecords().get(0), 3, 5);
     }
     
-    @ParameterizedTest
-    @CsvSource({"SMALL", "LARGE"})
-    void assertCalculateOfPointRangeQuery(final String streamingRangeType) {
-        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(3, StreamingRangeType.valueOf(streamingRangeType));
-        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "t_order"),
-                Collections.emptyList(), buildUserIdUniqueKey(), QueryType.POINT_QUERY, null);
-        param.setUniqueKeysValues(Collections.singleton(3));
-        Optional<TableInventoryCheckCalculatedResult> calculatedResult = calculator.calculateChunk(param);
+    @ParameterizedTest(name = "{0} user {1}")
+    @CsvSource({"SMALL,3,5", "LARGE,3,5", "SMALL,6,1"})
+    void assertCalculateOfPointRangeQuery(final StreamingRangeType streamingRangeType, final int userId, final int expectedRecordsCount) {
+        RecordTableInventoryCheckCalculator calculator = new RecordTableInventoryCheckCalculator(3, streamingRangeType);
+        TableInventoryCalculateParameter param = new TableInventoryCalculateParameter(dataSource, new QualifiedTable(null, "t_order"), Collections.emptyList(), buildUserIdUniqueKey(),
+                QueryType.POINT_QUERY, null);
+        param.setUniqueKeysValues(Collections.singleton(userId));
+        Optional<TableInventoryCheckCalculatedResult> actual = calculator.calculateChunk(param);
         QuietlyCloser.close(param.getCalculationContext());
-        assertTrue(calculatedResult.isPresent());
-        TableInventoryCheckCalculatedResult actual = calculatedResult.get();
-        assertThat(actual.getRecordsCount(), is(5));
-        assertTrue(actual.getMaxUniqueKeyValue().isPresent());
-        assertThat(actual.getMaxUniqueKeyValue().get(), is(3));
+        assertTrue(actual.isPresent());
+        assertThat(actual.get().getRecordsCount(), is(expectedRecordsCount));
+        assertTrue(actual.get().getMaxUniqueKeyValue().isPresent());
+        assertThat(actual.get().getMaxUniqueKeyValue().get(), is(userId));
     }
     
     private List<PipelineColumnMetaData> buildUserIdUniqueKey() {

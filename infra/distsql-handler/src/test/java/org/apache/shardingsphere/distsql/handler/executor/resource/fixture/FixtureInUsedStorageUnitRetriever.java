@@ -24,6 +24,9 @@ import org.apache.shardingsphere.distsql.statement.type.rql.rule.database.ShowRu
 import java.util.Collection;
 import java.util.Collections;
 
+/**
+ * Fixture for retrieving storage units in use.
+ */
 public final class FixtureInUsedStorageUnitRetriever implements InUsedStorageUnitRetriever<DistSQLHandlerFixtureRule> {
     
     @Override

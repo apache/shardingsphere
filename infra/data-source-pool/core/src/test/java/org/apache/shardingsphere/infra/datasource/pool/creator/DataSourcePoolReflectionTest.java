@@ -59,17 +59,17 @@ class DataSourcePoolReflectionTest {
     @Test
     void assertConvertToProperties() {
         DataSourcePoolReflectionFixture dataSource = new DataSourcePoolReflectionFixture();
-        Properties jdbcUrlProperties = PropertiesBuilder.build(new Property("socketTimeout", "30"));
+        Properties jdbcUrlProps = PropertiesBuilder.build(new Property("socketTimeout", "30"));
         dataSource.setStringValue("foo_value");
         dataSource.setEnabled(true);
         dataSource.setListValue(Collections.singletonList("init_sql"));
-        dataSource.setJdbcUrlProperties(jdbcUrlProperties);
+        dataSource.setJdbcUrlProperties(jdbcUrlProps);
         Map<String, Object> actual = new DataSourcePoolReflection(dataSource).convertToProperties();
         assertThat(actual.size(), is(4));
         assertThat(actual.get("stringValue"), is("foo_value"));
         assertTrue((Boolean) actual.get("enabled"));
         assertThat(actual.get("listValue"), is(Collections.singletonList("init_sql")));
-        assertThat(actual.get("jdbcUrlProperties"), is(jdbcUrlProperties));
+        assertThat(actual.get("jdbcUrlProperties"), is(jdbcUrlProps));
         assertFalse(actual.containsKey("loginTimeout"));
         assertFalse(actual.containsKey("nullValue"));
         assertFalse(actual.containsKey("objectValue"));
@@ -111,11 +111,11 @@ class DataSourcePoolReflectionTest {
                     .thenReturn(hasSpiMetaData ? Optional.of(metaData) : Optional.empty());
             new DataSourcePoolReflection(dataSource).addDefaultDataSourcePoolProperties(metaData);
         }
-        Properties actualJdbcUrlProperties = dataSource.getJdbcUrlProperties();
+        Properties actualJdbcUrlProps = dataSource.getJdbcUrlProperties();
         if (null == expectedJdbcUrlProperties) {
-            assertNull(actualJdbcUrlProperties);
+            assertNull(actualJdbcUrlProps);
         } else {
-            assertThat(actualJdbcUrlProperties, is(expectedJdbcUrlProperties));
+            assertThat(actualJdbcUrlProps, is(expectedJdbcUrlProperties));
         }
     }
     
@@ -124,12 +124,12 @@ class DataSourcePoolReflectionTest {
     void assertAddDefaultDataSourcePoolPropertiesWithDefaultQueryProperties(final String name, final Properties jdbcUrlProperties,
                                                                             final Properties queryProperties, final Properties defaultQueryProps, final Properties expectedJdbcUrlProps) {
         DataSourcePoolReflectionFixture dataSource = new DataSourcePoolReflectionFixture();
-        ConnectionProperties connectionProperties = mock(ConnectionProperties.class);
+        ConnectionProperties connectionProps = mock(ConnectionProperties.class);
         dataSource.setUrl("jdbc:mock://127.0.0.1/foo_ds");
         dataSource.setJdbcUrlProperties(jdbcUrlProperties);
-        when(connectionProperties.getQueryProperties()).thenReturn(queryProperties);
-        ConnectionPropertiesParser connectionPropertiesParser = mock(ConnectionPropertiesParser.class);
-        when(connectionPropertiesParser.parse("jdbc:mock://127.0.0.1/foo_ds", null, null)).thenReturn(connectionProperties);
+        when(connectionProps.getQueryProperties()).thenReturn(queryProperties);
+        ConnectionPropertiesParser connectionPropsParser = mock(ConnectionPropertiesParser.class);
+        when(connectionPropsParser.parse("jdbc:mock://127.0.0.1/foo_ds", null, null)).thenReturn(connectionProps);
         DialectDefaultQueryPropertiesProvider defaultQueryPropsProvider = mock(DialectDefaultQueryPropertiesProvider.class);
         DataSourcePoolMetaData metaData = mockDataSourcePoolMetaData();
         DatabaseType databaseType = mock(DatabaseType.class);
@@ -139,7 +139,7 @@ class DataSourcePoolReflectionTest {
                 MockedStatic<DatabaseTypeFactory> databaseTypeFactory = mockStatic(DatabaseTypeFactory.class)) {
             typedSPILoader.when(() -> TypedSPILoader.findService(DataSourcePoolMetaData.class, DataSourcePoolReflectionFixture.class.getName())).thenReturn(Optional.of(metaData));
             databaseTypeFactory.when(() -> DatabaseTypeFactory.get("jdbc:mock://127.0.0.1/foo_ds")).thenReturn(databaseType);
-            databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.getService(ConnectionPropertiesParser.class, databaseType)).thenReturn(connectionPropertiesParser);
+            databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.getService(ConnectionPropertiesParser.class, databaseType)).thenReturn(connectionPropsParser);
             databaseTypedSPILoader.when(() -> DatabaseTypedSPILoader.findService(DialectDefaultQueryPropertiesProvider.class, databaseType))
                     .thenReturn(null == defaultQueryProps ? Optional.empty() : Optional.of(defaultQueryPropsProvider));
             if (null != defaultQueryProps) {

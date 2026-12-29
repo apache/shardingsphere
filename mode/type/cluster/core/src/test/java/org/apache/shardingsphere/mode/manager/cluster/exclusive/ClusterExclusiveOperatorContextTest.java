@@ -18,7 +18,7 @@
 package org.apache.shardingsphere.mode.manager.cluster.exclusive;
 
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.infra.instance.ComputeNodeInstanceContext;
 import org.apache.shardingsphere.mode.exclusive.ExclusiveLockHandle;
 import org.apache.shardingsphere.mode.repository.cluster.ClusterPersistRepository;
@@ -296,7 +296,7 @@ class ClusterExclusiveOperatorContextTest {
         }
     }
     
-    @AllArgsConstructor(access = AccessLevel.PRIVATE)
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     private static final class FreshDistributedLock implements DistributedLock {
         
         private final SharedState sharedState;

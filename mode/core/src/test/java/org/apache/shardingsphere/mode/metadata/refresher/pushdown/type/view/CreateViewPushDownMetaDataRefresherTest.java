@@ -76,8 +76,7 @@ class CreateViewPushDownMetaDataRefresherTest {
         ShardingSphereDatabase database = createDatabase(dataSource, new RuleMetaData(Collections.emptyList()));
         CreateViewStatement sqlStatement = new CreateViewStatement(databaseType);
         sqlStatement.setView(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_View\""))));
-        new CreateViewPushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME,
-                databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        new CreateViewPushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertThat(persistService.getAlteredTableSchemaName(), is(SCHEMA_NAME));
         assertThat(persistService.getAlteredTables().iterator().next().getName(), is("Foo_View"));
         assertThat(persistService.getAlteredViewSchemaName(), is(SCHEMA_NAME));
@@ -94,8 +93,7 @@ class CreateViewPushDownMetaDataRefresherTest {
         RecordingMetaDataManagerPersistService persistService = new RecordingMetaDataManagerPersistService();
         CreateViewStatement sqlStatement = new CreateViewStatement(databaseType);
         sqlStatement.setView(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_View\""))));
-        new CreateViewPushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME,
-                databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        new CreateViewPushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertTrue(persistService.isAlterSingleRuleConfigurationCalled());
         assertThat(persistService.getAlterSingleRuleConfigurationDatabase(), is(database));
         assertThat(persistService.getAlterSingleRuleConfigurationRuleMetaData(), is(ruleMetaData));
@@ -109,8 +107,7 @@ class CreateViewPushDownMetaDataRefresherTest {
         RecordingMetaDataManagerPersistService persistService = new RecordingMetaDataManagerPersistService();
         CreateViewStatement sqlStatement = new CreateViewStatement(databaseType);
         sqlStatement.setView(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_View\""))));
-        new CreateViewPushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME,
-                databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        new CreateViewPushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertFalse(persistService.isAlterSingleRuleConfigurationCalled());
     }
     
@@ -128,9 +125,7 @@ class CreateViewPushDownMetaDataRefresherTest {
     }
     
     private void executeUpdate(final JdbcDataSource dataSource, final String... sqls) throws SQLException {
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             for (String each : sqls) {
                 statement.execute(each);
             }

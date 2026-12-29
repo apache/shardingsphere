@@ -53,8 +53,7 @@ public final class VersionPersistService {
     private void switchActiveVersion(final VersionNodePath versionNodePath, final int currentVersion) {
         repository.persist(versionNodePath.getActiveVersionPath(), String.valueOf(currentVersion));
         if (MetaDataVersion.INIT_VERSION != currentVersion) {
-            getVersions(versionNodePath.getVersionsPath()).stream().filter(version -> version < currentVersion)
-                    .forEach(version -> repository.delete(versionNodePath.getVersionPath(version)));
+            getVersions(versionNodePath.getVersionsPath()).stream().filter(version -> version < currentVersion).forEach(version -> repository.delete(versionNodePath.getVersionPath(version)));
         }
     }
     

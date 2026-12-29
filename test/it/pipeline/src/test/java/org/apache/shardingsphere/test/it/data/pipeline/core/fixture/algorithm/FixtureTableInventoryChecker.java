@@ -20,6 +20,9 @@ package org.apache.shardingsphere.test.it.data.pipeline.core.fixture.algorithm;
 import org.apache.shardingsphere.data.pipeline.core.consistencycheck.result.TableDataConsistencyCheckResult;
 import org.apache.shardingsphere.data.pipeline.core.consistencycheck.table.TableInventoryChecker;
 
+/**
+ * Table inventory checker fixture.
+ */
 public final class FixtureTableInventoryChecker implements TableInventoryChecker {
     
     @Override

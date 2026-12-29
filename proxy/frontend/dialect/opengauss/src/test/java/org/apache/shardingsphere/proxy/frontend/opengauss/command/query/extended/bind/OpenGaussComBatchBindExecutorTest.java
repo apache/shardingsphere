@@ -143,6 +143,12 @@ class OpenGaussComBatchBindExecutorTest {
         return result;
     }
     
+    private ConnectionContext mockConnectionContext() {
+        ConnectionContext result = mock(ConnectionContext.class);
+        when(result.getTransactionContext()).thenReturn(mock(TransactionConnectionContext.class));
+        return result;
+    }
+    
     private ConnectionSession mockConnectionSessionWithParameterMetaData() throws SQLException {
         ConnectionSession result = mockConnectionSession();
         Connection connection = result.getDatabaseConnectionManager().getConnections("foo_db", null, 0, 1, ConnectionMode.CONNECTION_STRICTLY).iterator().next();
@@ -152,12 +158,6 @@ class OpenGaussComBatchBindExecutorTest {
         when(parameterMetaData.getParameterTypeName(1)).thenReturn("int4");
         when(preparedStatement.getParameterMetaData()).thenReturn(parameterMetaData);
         when(connection.prepareStatement(anyString())).thenReturn(preparedStatement);
-        return result;
-    }
-    
-    private ConnectionContext mockConnectionContext() {
-        ConnectionContext result = mock(ConnectionContext.class);
-        when(result.getTransactionContext()).thenReturn(mock(TransactionConnectionContext.class));
         return result;
     }
     
@@ -184,13 +184,6 @@ class OpenGaussComBatchBindExecutorTest {
         return result;
     }
     
-    private SQLStatementContext mockSQLStatementContext(final String sql) {
-        SQLStatement sqlStatement = parserEngine.parse(sql, false);
-        SQLStatementContext result = mock(InsertStatementContext.class);
-        when(result.getSqlStatement()).thenReturn(sqlStatement);
-        return result;
-    }
-    
     private ShardingSphereDatabase mockDatabase() {
         ShardingSphereDatabase result = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
         ShardingSphereSchema schema = mock(ShardingSphereSchema.class, RETURNS_DEEP_STUBS);
@@ -208,6 +201,13 @@ class OpenGaussComBatchBindExecutorTest {
         when(schema.containsTable(new IdentifierValue("bmsql"))).thenReturn(true);
         when(schema.getTable("bmsql").getAllColumns()).thenReturn(Collections.singleton(new ShardingSphereColumn("id", Types.VARCHAR, false, false, false, true, false, false)));
         when(schema.getTable(new IdentifierValue("bmsql")).getAllColumns()).thenReturn(Collections.singleton(new ShardingSphereColumn("id", Types.VARCHAR, false, false, false, true, false, false)));
+        return result;
+    }
+    
+    private SQLStatementContext mockSQLStatementContext(final String sql) {
+        SQLStatement sqlStatement = parserEngine.parse(sql, false);
+        SQLStatementContext result = mock(InsertStatementContext.class);
+        when(result.getSqlStatement()).thenReturn(sqlStatement);
         return result;
     }
 }

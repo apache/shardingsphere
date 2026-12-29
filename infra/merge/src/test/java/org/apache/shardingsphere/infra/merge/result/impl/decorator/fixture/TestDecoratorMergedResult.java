@@ -20,6 +20,9 @@ package org.apache.shardingsphere.infra.merge.result.impl.decorator.fixture;
 import org.apache.shardingsphere.infra.merge.result.MergedResult;
 import org.apache.shardingsphere.infra.merge.result.impl.decorator.DecoratorMergedResult;
 
+/**
+ * Test decorator merged result.
+ */
 public final class TestDecoratorMergedResult extends DecoratorMergedResult {
     
     public TestDecoratorMergedResult(final MergedResult mergedResult) {

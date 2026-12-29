@@ -97,22 +97,6 @@ public final class MySQLTextResultSetRowPacket extends MySQLPacket {
         }
     }
     
-    private byte[] readBlob(final Blob value) {
-        try (InputStream inputStream = value.getBinaryStream()) {
-            return ByteStreams.toByteArray(inputStream);
-        } catch (final IOException | SQLException ex) {
-            throw new UnknownSQLException(ex);
-        }
-    }
-    
-    private String readClob(final Clob value) {
-        try (Reader reader = value.getCharacterStream()) {
-            return CharStreams.toString(reader);
-        } catch (final IOException | SQLException ex) {
-            throw new UnknownSQLException(ex);
-        }
-    }
-    
     @HighFrequencyInvocation
     private String formatLocalDateTime(final LocalDateTime value) {
         int year = value.getYear();
@@ -194,5 +178,21 @@ public final class MySQLTextResultSetRowPacket extends MySQLPacket {
             endIndex--;
         }
         return result.append(millisecondsText, 0, endIndex).toString();
+    }
+    
+    private byte[] readBlob(final Blob value) {
+        try (InputStream inputStream = value.getBinaryStream()) {
+            return ByteStreams.toByteArray(inputStream);
+        } catch (final IOException | SQLException ex) {
+            throw new UnknownSQLException(ex);
+        }
+    }
+    
+    private String readClob(final Clob value) {
+        try (Reader reader = value.getCharacterStream()) {
+            return CharStreams.toString(reader);
+        } catch (final IOException | SQLException ex) {
+            throw new UnknownSQLException(ex);
+        }
     }
 }

@@ -84,7 +84,6 @@ public final class StatisticsPersistService {
         for (String each : repository.getChildrenKeys(NodePathGenerator.toPath(new StatisticsTableNodePath(databaseName, schema.getName(), null))).stream()
                 .filter(schema::containsTable).collect(Collectors.toList())) {
             result.putTableStatistics(each, tableRowDataPersistService.load(databaseName, schema.getName(), schema.getTable(each)));
-            
         }
         return result;
     }
@@ -112,7 +111,8 @@ public final class StatisticsPersistService {
             Collection<ShardingSphereColumn> columns = database.getSchema(schemaName)
                     .containsTable(each.getName()) ? database.getSchema(schemaName).getTable(each.getName()).getAllColumns() : Collections.emptyList();
             YamlRowStatisticsSwapper swapper = new YamlRowStatisticsSwapper(new ArrayList<>(columns));
-            persistTableData(database.getName(), schemaName, each.getName(), columns.isEmpty() ? Collections.emptyList()
+            persistTableData(database.getName(), schemaName, each.getName(), columns.isEmpty()
+                    ? Collections.emptyList()
                     : each.getRows().stream().map(swapper::swapToYamlConfiguration).collect(Collectors.toList()));
         });
     }

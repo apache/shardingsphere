@@ -56,6 +56,7 @@ import org.apache.shardingsphere.infra.session.query.QueryContext;
 import org.apache.shardingsphere.parser.rule.SQLParserRule;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.SQLStatement;
 
+import javax.annotation.Nullable;
 import java.sql.ParameterMetaData;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -175,8 +176,7 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
     }
     
     private boolean isStatementsCacheable() {
-        return usedDatabase.getRuleMetaData().getAttributes(StorageConnectorReusableRuleAttribute.class).size() == usedDatabase.getRuleMetaData().getRules().size()
-                && !HintManager.isInstantiated();
+        return usedDatabase.getRuleMetaData().getAttributes(StorageConnectorReusableRuleAttribute.class).size() == usedDatabase.getRuleMetaData().getRules().size() && !HintManager.isInstantiated();
     }
     
     @Override
@@ -371,9 +371,7 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
         String generatedKeysColumnName = getGeneratedKeysColumnName(columnName);
         for (PreparedStatement each : statements) {
             ResultSet resultSet = each.getGeneratedKeys();
-            while (resultSet.next()) {
-                generatedValues.add(GeneratedValueUtils.getGeneratedValue(resultSet, generatedKeysColumnName, columnName));
-            }
+            collectGeneratedValues(resultSet, generatedKeysColumnName, columnName);
         }
         return new GeneratedKeysResultSet(generatedKeysColumnName, generatedValues.iterator(), this);
     }
@@ -381,6 +379,12 @@ public final class ShardingSpherePreparedStatement extends AbstractPreparedState
     private String getGeneratedKeysColumnName(final String columnName) {
         Optional<DialectGeneratedKeyOption> generatedKeyOption = new DatabaseTypeRegistry(usedDatabase.getProtocolType()).getDialectDatabaseMetaData().getGeneratedKeyOption();
         return generatedKeyOption.isPresent() ? generatedKeyOption.get().getColumnName() : columnName;
+    }
+    
+    private void collectGeneratedValues(final ResultSet resultSet, @Nullable final String generatedKeysColumnName, @Nullable final String columnName) throws SQLException {
+        while (resultSet.next()) {
+            generatedValues.add(GeneratedValueUtils.getGeneratedValue(resultSet, generatedKeysColumnName, columnName));
+        }
     }
     
     @Override

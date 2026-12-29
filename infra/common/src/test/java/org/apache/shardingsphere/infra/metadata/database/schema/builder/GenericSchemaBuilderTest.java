@@ -157,8 +157,7 @@ class GenericSchemaBuilderTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("schemaAvailableDatabaseTypes")
-    void assertBuildKeepsPhysicalSchemasWithDifferentSchemaAvailableDatabaseTypes(final String name, final DatabaseType protocolType,
-                                                                                  final DatabaseType storageType) throws SQLException {
+    void assertBuildKeepsPhysicalSchemasWithDifferentSchemaAvailableDatabaseTypes(final String name, final DatabaseType protocolType, final DatabaseType storageType) throws SQLException {
         Map<String, SchemaMetaData> schemaMetaDataMap = new LinkedHashMap<>(2, 1F);
         schemaMetaDataMap.put("public", createSchemaMetaData("public", "foo_tbl"));
         schemaMetaDataMap.put("foo_schema", createSchemaMetaData("foo_schema", "bar_tbl"));
@@ -172,8 +171,7 @@ class GenericSchemaBuilderTest {
     @Test
     void assertBuildTranslatesSchemaWhenProtocolSchemaUnavailable() throws SQLException {
         when(MetaDataLoader.load(any())).thenReturn(Collections.singletonMap("public", createSchemaMetaData("public", "foo_tbl")));
-        Map<String, ShardingSphereSchema> actual =
-                GenericSchemaBuilder.build(Collections.singleton("foo_tbl"), MYSQL_DATABASE_TYPE, createMaterial(POSTGRESQL_DATABASE_TYPE, "FOO_DB"));
+        Map<String, ShardingSphereSchema> actual = GenericSchemaBuilder.build(Collections.singleton("foo_tbl"), MYSQL_DATABASE_TYPE, createMaterial(POSTGRESQL_DATABASE_TYPE, "FOO_DB"));
         assertThat(actual.size(), is(1));
         assertSchemaTable(actual, "FOO_DB", "foo_tbl");
     }
@@ -181,8 +179,7 @@ class GenericSchemaBuilderTest {
     @Test
     void assertBuildTranslatesSchemaWhenStorageSchemaUnavailable() throws SQLException {
         mockLoadedSchemaWithMaterialDefault("foo_tbl");
-        Map<String, ShardingSphereSchema> actual =
-                GenericSchemaBuilder.build(Collections.singleton("foo_tbl"), POSTGRESQL_DATABASE_TYPE, createMaterial(ORACLE_DATABASE_TYPE, "public"));
+        Map<String, ShardingSphereSchema> actual = GenericSchemaBuilder.build(Collections.singleton("foo_tbl"), POSTGRESQL_DATABASE_TYPE, createMaterial(ORACLE_DATABASE_TYPE, "public"));
         assertThat(actual.size(), is(1));
         assertSchemaTable(actual, "public", "foo_tbl");
     }
@@ -199,8 +196,7 @@ class GenericSchemaBuilderTest {
     @Test
     void assertBuildTranslatesSchemaWithHiddenStorageSchema() throws SQLException {
         mockLoadedSchemaWithMaterialDefault("foo_tbl");
-        Map<String, ShardingSphereSchema> actual = GenericSchemaBuilder.build(
-                Collections.singleton("foo_tbl"), POSTGRESQL_DATABASE_TYPE, createMaterial(H2_DATABASE_TYPE, "public"));
+        Map<String, ShardingSphereSchema> actual = GenericSchemaBuilder.build(Collections.singleton("foo_tbl"), POSTGRESQL_DATABASE_TYPE, createMaterial(H2_DATABASE_TYPE, "public"));
         assertThat(actual.size(), is(1));
         assertSchemaTable(actual, "public", "foo_tbl");
     }

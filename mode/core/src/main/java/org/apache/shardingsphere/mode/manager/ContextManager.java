@@ -127,7 +127,7 @@ public final class ContextManager implements AutoCloseable {
         ShardingSpherePreconditions.checkNotEmpty(name, NoDatabaseSelectedException::new);
         ShardingSphereMetaData metaData = metaDataContexts.getMetaData();
         ShardingSphereDatabase result = metaData.getDatabase(name);
-        ShardingSpherePreconditions.checkState(null != result, () -> new UnknownDatabaseException(name));
+        ShardingSpherePreconditions.checkNotNull(result, () -> new UnknownDatabaseException(name));
         return result;
     }
     
@@ -150,8 +150,8 @@ public final class ContextManager implements AutoCloseable {
     public void reloadDatabase(final ShardingSphereDatabase database) {
         Map<String, DataSourcePoolProperties> dataSourcePoolProps = persistServiceFacade.getMetaDataFacade().getDataSourceUnitService().load(database.getName());
         boolean isInstanceConnectionEnabled = metaDataContexts.getMetaData().getTemporaryProps().<Boolean>getValue(TemporaryConfigurationPropertyKey.INSTANCE_CONNECTION_ENABLED);
-        SwitchingResource switchingResource = metaDataContextManager.getResourceSwitchManager()
-                .switchByAlterStorageUnit(database.getResourceMetaData(), dataSourcePoolProps, isInstanceConnectionEnabled);
+        SwitchingResource switchingResource =
+                metaDataContextManager.getResourceSwitchManager().switchByAlterStorageUnit(database.getResourceMetaData(), dataSourcePoolProps, isInstanceConnectionEnabled);
         MetaDataContexts reloadedMetaDataContexts;
         boolean loaded = false;
         try {

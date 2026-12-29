@@ -23,6 +23,9 @@ import org.apache.shardingsphere.data.pipeline.core.ingest.record.DataRecord;
 
 import java.util.Collection;
 
+/**
+ * Data records grouped by operation for a single table.
+ */
 @RequiredArgsConstructor
 @Getter
 public final class GroupedDataRecord {

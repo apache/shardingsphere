@@ -26,6 +26,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.Iden
 
 import java.util.Optional;
 
+/**
+ * Collection table segment.
+ */
 @RequiredArgsConstructor
 @Getter
 public final class CollectionTableSegment implements TableSegment {

@@ -17,13 +17,13 @@
 
 package org.apache.shardingsphere.mcp.bootstrap.config;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * HTTP transport configuration.
  */
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Getter
 public final class HttpTransportConfiguration {
     

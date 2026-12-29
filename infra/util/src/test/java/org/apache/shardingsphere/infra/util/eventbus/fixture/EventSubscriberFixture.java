@@ -24,6 +24,9 @@ import org.apache.shardingsphere.infra.util.eventbus.EventSubscriber;
 import java.util.LinkedList;
 import java.util.List;
 
+/**
+ * Event subscriber fixture.
+ */
 @Getter
 public final class EventSubscriberFixture implements EventSubscriber {
     

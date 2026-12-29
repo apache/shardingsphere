@@ -35,9 +35,6 @@ class PostgreSQLTextBoolUtilsTest {
     }
     
     private static Stream<Arguments> assertGetTextValueArguments() {
-        return Stream.of(
-                Arguments.of("null-input", null, null),
-                Arguments.of("true-input", true, "t"),
-                Arguments.of("false-input", false, "f"));
+        return Stream.of(Arguments.of("null-input", null, null), Arguments.of("true-input", true, "t"), Arguments.of("false-input", false, "f"));
     }
 }

@@ -18,7 +18,6 @@
 package org.apache.shardingsphere.infra.metadata.identifier;
 
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -334,7 +333,7 @@ public final class IdentifierIndex<T> {
         return snapshot.getExactValues().toString();
     }
     
-    @AllArgsConstructor(access = AccessLevel.PRIVATE)
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     @Getter(AccessLevel.PRIVATE)
     private static final class Snapshot<T> {
         
@@ -352,7 +351,7 @@ public final class IdentifierIndex<T> {
         }
     }
     
-    @AllArgsConstructor(access = AccessLevel.PRIVATE)
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     private static final class NormalizedBucket<T> {
         
         @Getter(AccessLevel.PRIVATE)

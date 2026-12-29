@@ -21,11 +21,11 @@ import Symbol, RDLStatement, RQLStatement;
 
 execute
     : (setDefaultSingleTableStorageUnit
-    | showDefaultSingleTableStorageUnit
-    | showSingleTables
-    | countSingleTable
-    | loadSingleTable
-    | unloadSingleTable
-    | showUnloadedSingleTables
-    ) SEMI_? EOF
+      | showDefaultSingleTableStorageUnit
+      | showSingleTables
+      | countSingleTable
+      | loadSingleTable
+      | unloadSingleTable
+      | showUnloadedSingleTables
+      ) SEMI_? EOF
     ;

@@ -87,7 +87,7 @@ public final class InsertStatementAssert {
         assertMultiTableInsertIntoClause(assertContext, actual, expected);
         assertMultiTableConditionalIntoClause(assertContext, actual, expected);
         assertReturningClause(assertContext, actual, expected);
-        ErrorLoggingClauseAssert.assertIs(assertContext, actual.getErrorLogging(), expected.getErrorLoggingClause());
+        ErrorLoggingClauseAssert.assertIs(assertContext, actual.getErrorLogging().orElse(null), expected.getErrorLoggingClause());
         assertInsertExecClause(assertContext, actual, expected);
         assertWithTableHintClause(assertContext, actual, expected);
         assertRowSetFunctionClause(assertContext, actual, expected);

@@ -18,7 +18,7 @@
 package org.apache.shardingsphere.infra.metadata.identifier;
 
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.QuoteCharacter;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierCasePolicy;
 import org.apache.shardingsphere.database.connector.core.metadata.identifier.IdentifierScope;
@@ -143,8 +143,7 @@ class DatabaseIdentifierContextFactoryTest {
     @Test
     void assertRefreshWithInsensitivePropsOnlyAffectsMetaDataPolicy() {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
-        DatabaseIdentifierContextFactory.refresh(actual, ORACLE_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA,
-                createConfigurationProperties(MetadataIdentifierCaseSensitivity.INSENSITIVE));
+        DatabaseIdentifierContextFactory.refresh(actual, ORACLE_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, createConfigurationProperties(MetadataIdentifierCaseSensitivity.INSENSITIVE));
         assertThat(actual.normalizeProtocol(IdentifierScope.TABLE, new IdentifierValue("Foo")), is("FOO"));
         assertThat(actual.normalizeStorage(IdentifierScope.TABLE, new IdentifierValue("Foo")), is("foo"));
         assertThat(actual.getMetaDataPolicy(IdentifierScope.TABLE).normalizeForLookup("Foo"), is("foo"));
@@ -184,8 +183,7 @@ class DatabaseIdentifierContextFactoryTest {
     
     @Test
     void assertCreateUsesProtocolRuleForSchemaWhenProtocolSchemaUnavailable() {
-        DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(
-                MYSQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
+        DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(MYSQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
         assertTrue(actual.getMetaDataPolicy(IdentifierScope.SCHEMA).matches("FOO_SCHEMA", "foo_schema", QuoteCharacter.NONE));
     }
     
@@ -198,8 +196,7 @@ class DatabaseIdentifierContextFactoryTest {
     
     @Test
     void assertCreateUsesProtocolRuleForSchemaWhenStorageSchemaUnavailable() {
-        DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(
-                POSTGRESQL_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
+        DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(POSTGRESQL_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
         assertTrue(actual.getMetaDataPolicy(IdentifierScope.SCHEMA).matches("foo_schema", "FOO_SCHEMA", QuoteCharacter.NONE));
     }
     
@@ -304,8 +301,7 @@ class DatabaseIdentifierContextFactoryTest {
     
     @Test
     void assertCreateEnablesHeterogeneousLookupRegardlessOfStorageUnitIterationOrder() {
-        DatabaseIdentifierContext mysqlFirstActual = DatabaseIdentifierContextFactory.create(
-                MYSQL_DATABASE_TYPE, MYSQL_ORACLE_MIXED_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
+        DatabaseIdentifierContext mysqlFirstActual = DatabaseIdentifierContextFactory.create(MYSQL_DATABASE_TYPE, MYSQL_ORACLE_MIXED_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
         DatabaseIdentifierContext oracleFirstActual = DatabaseIdentifierContextFactory.create(
                 MYSQL_DATABASE_TYPE, ORACLE_MYSQL_MIXED_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
         assertTrue(mysqlFirstActual.isHeterogeneousTableLookupEnabled());
@@ -314,8 +310,7 @@ class DatabaseIdentifierContextFactoryTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("physicalScopes")
-    void assertCreateUsesMySQLStorageRuleForPhysicalScope(final String name, final IdentifierScope identifierScope,
-                                                          final LookupMode expectedLookupMode, final boolean expectedMatched) {
+    void assertCreateUsesMySQLStorageRuleForPhysicalScope(final String name, final IdentifierScope identifierScope, final LookupMode expectedLookupMode, final boolean expectedMatched) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(MYSQL_DATABASE_TYPE, MYSQL_SENSITIVE_STORAGE_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
         IdentifierCasePolicy actualRule = actual.getMetaDataPolicy(identifierScope);
         assertThat(actualRule.getLookupMode(QuoteCharacter.NONE), is(expectedLookupMode));
@@ -326,8 +321,7 @@ class DatabaseIdentifierContextFactoryTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("physicalScopes")
-    void assertRefreshUsesMySQLStorageRuleForPhysicalScope(final String name, final IdentifierScope identifierScope,
-                                                           final LookupMode expectedLookupMode, final boolean expectedMatched) {
+    void assertRefreshUsesMySQLStorageRuleForPhysicalScope(final String name, final IdentifierScope identifierScope, final LookupMode expectedLookupMode, final boolean expectedMatched) {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.createDefault();
         DatabaseIdentifierContextFactory.refresh(actual, MYSQL_DATABASE_TYPE, MYSQL_SENSITIVE_STORAGE_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()));
         IdentifierCasePolicy actualRule = actual.getMetaDataPolicy(identifierScope);
@@ -466,37 +460,6 @@ class DatabaseIdentifierContextFactoryTest {
                         new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "T_ORDER", "t_order", true));
     }
     
-    private static Stream<Arguments> createWithSupportedDatabaseSchemaLookupArguments() {
-        return Stream.of(
-                createNormalizedLookupArguments("mysql schema", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_schema", "`"),
-                createLowerCaseLookupArguments("postgresql schema", POSTGRESQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, "foo_schema", "\""),
-                createLowerCaseLookupArguments("postgresql protocol openGauss storage schema", POSTGRESQL_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_schema", "\""),
-                createLowerCaseLookupArguments("openGauss schema", OPEN_GAUSS_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_schema", "\""),
-                createLowerCaseLookupArguments("openGauss protocol postgresql storage schema", OPEN_GAUSS_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, "foo_schema", "\""),
-                createUpperCaseLookupArguments("oracle schema", ORACLE_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, "foo_schema", "\""))
-                .flatMap(each -> each);
-    }
-    
-    private static Stream<Arguments> createWithSupportedDatabaseTableLookupArguments() {
-        return Stream.of(
-                createNormalizedLookupArguments("mysql table lower_case_table_names=1", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_tbl", "`"),
-                createNormalizedLookupArguments("mysql table lower_case_table_names=2", MYSQL_DATABASE_TYPE, MYSQL_QUOTED_INSENSITIVE_RESOURCE_META_DATA, "foo_tbl", "`"),
-                createLowerCaseLookupArguments("postgresql table", POSTGRESQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, "foo_tbl", "\""),
-                createLowerCaseLookupArguments("openGauss table", OPEN_GAUSS_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_tbl", "\""),
-                createUpperCaseLookupArguments("oracle table", ORACLE_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, "foo_tbl", "\""))
-                .flatMap(each -> each);
-    }
-    
-    private static Stream<Arguments> createWithSupportedDatabaseColumnLookupArguments() {
-        return Stream.of(
-                createNormalizedLookupArguments("mysql column lower_case_table_names=1", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_col", "`"),
-                createNormalizedLookupArguments("mysql column lower_case_table_names=2", MYSQL_DATABASE_TYPE, MYSQL_QUOTED_INSENSITIVE_RESOURCE_META_DATA, "foo_col", "`"),
-                createLowerCaseLookupArguments("postgresql column", POSTGRESQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, "foo_col", "\""),
-                createLowerCaseLookupArguments("openGauss column", OPEN_GAUSS_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_col", "\""),
-                createUpperCaseLookupArguments("oracle column", ORACLE_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, "foo_col", "\""))
-                .flatMap(each -> each);
-    }
-    
     private static Stream<Arguments> refreshWithResourceMetaDataAndPropsArguments() {
         return Stream.of(
                 Arguments.of("null resource metadata and empty props refresh to insensitive rules", DATABASE_TYPE, null, new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "Foo",
@@ -510,12 +473,47 @@ class DatabaseIdentifierContextFactoryTest {
         return createWithSupportedDatabaseSchemaLookupArguments();
     }
     
+    private static Stream<Arguments> createWithSupportedDatabaseSchemaLookupArguments() {
+        return Stream.of(
+                createNormalizedLookupArguments("mysql schema", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_schema", "`"),
+                createLowerCaseLookupArguments("postgresql schema", POSTGRESQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, "foo_schema", "\""),
+                createLowerCaseLookupArguments("postgresql protocol openGauss storage schema", POSTGRESQL_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_schema", "\""),
+                createLowerCaseLookupArguments("openGauss schema", OPEN_GAUSS_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_schema", "\""),
+                createLowerCaseLookupArguments("openGauss protocol postgresql storage schema", OPEN_GAUSS_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, "foo_schema", "\""),
+                createUpperCaseLookupArguments("oracle schema", ORACLE_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, "foo_schema", "\""))
+                .flatMap(each -> each);
+    }
+    
     private static Stream<Arguments> refreshWithSupportedDatabaseTableLookupArguments() {
         return createWithSupportedDatabaseTableLookupArguments();
     }
     
+    private static Stream<Arguments> createWithSupportedDatabaseTableLookupArguments() {
+        return Stream.of(
+                createNormalizedLookupArguments("mysql table lower_case_table_names=1", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_tbl", "`"),
+                createNormalizedLookupArguments("mysql table lower_case_table_names=2", MYSQL_DATABASE_TYPE, MYSQL_QUOTED_INSENSITIVE_RESOURCE_META_DATA, "foo_tbl", "`"),
+                createLowerCaseLookupArguments("postgresql table", POSTGRESQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, "foo_tbl", "\""),
+                createLowerCaseLookupArguments("openGauss table", OPEN_GAUSS_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_tbl", "\""),
+                createUpperCaseLookupArguments("oracle table", ORACLE_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, "foo_tbl", "\""))
+                .flatMap(each -> each);
+    }
+    
     private static Stream<Arguments> refreshWithSupportedDatabaseColumnLookupArguments() {
         return createWithSupportedDatabaseColumnLookupArguments();
+    }
+    
+    private static Stream<Arguments> createWithSupportedDatabaseColumnLookupArguments() {
+        return Stream.of(
+                createNormalizedLookupArguments("mysql column lower_case_table_names=1", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_col", "`"),
+                createNormalizedLookupArguments("mysql column lower_case_table_names=2", MYSQL_DATABASE_TYPE, MYSQL_QUOTED_INSENSITIVE_RESOURCE_META_DATA, "foo_col", "`"),
+                createLowerCaseLookupArguments("postgresql column", POSTGRESQL_DATABASE_TYPE, POSTGRESQL_RESOURCE_META_DATA, "foo_col", "\""),
+                createLowerCaseLookupArguments("openGauss column", OPEN_GAUSS_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_col", "\""),
+                createUpperCaseLookupArguments("oracle column", ORACLE_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, "foo_col", "\""))
+                .flatMap(each -> each);
+    }
+    
+    private static Stream<Arguments> refreshWithMixedStoredCaseSchemaLookupArguments() {
+        return createWithMixedStoredCaseSchemaLookupArguments();
     }
     
     private static Stream<Arguments> createWithMixedStoredCaseSchemaLookupArguments() {
@@ -529,6 +527,10 @@ class DatabaseIdentifierContextFactoryTest {
                 .flatMap(each -> each);
     }
     
+    private static Stream<Arguments> refreshWithMixedStoredCaseTableLookupArguments() {
+        return createWithMixedStoredCaseTableLookupArguments();
+    }
+    
     private static Stream<Arguments> createWithMixedStoredCaseTableLookupArguments() {
         return Stream.of(
                 createNormalizedMixedLookupArguments("mysql table lower_case_table_names=1", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_tbl", "`"),
@@ -539,6 +541,10 @@ class DatabaseIdentifierContextFactoryTest {
                 .flatMap(each -> each);
     }
     
+    private static Stream<Arguments> refreshWithMixedStoredCaseColumnLookupArguments() {
+        return createWithMixedStoredCaseColumnLookupArguments();
+    }
+    
     private static Stream<Arguments> createWithMixedStoredCaseColumnLookupArguments() {
         return Stream.of(
                 createNormalizedMixedLookupArguments("mysql column lower_case_table_names=1", MYSQL_DATABASE_TYPE, MYSQL_INSENSITIVE_RESOURCE_META_DATA, "foo_col", "`"),
@@ -547,18 +553,6 @@ class DatabaseIdentifierContextFactoryTest {
                 createLowerCaseMixedLookupArguments("openGauss column", OPEN_GAUSS_DATABASE_TYPE, OPEN_GAUSS_RESOURCE_META_DATA, "foo_col", "\""),
                 createUpperCaseMixedLookupArguments("oracle column", ORACLE_DATABASE_TYPE, ORACLE_RESOURCE_META_DATA, "foo_col", "\""))
                 .flatMap(each -> each);
-    }
-    
-    private static Stream<Arguments> refreshWithMixedStoredCaseSchemaLookupArguments() {
-        return createWithMixedStoredCaseSchemaLookupArguments();
-    }
-    
-    private static Stream<Arguments> refreshWithMixedStoredCaseTableLookupArguments() {
-        return createWithMixedStoredCaseTableLookupArguments();
-    }
-    
-    private static Stream<Arguments> refreshWithMixedStoredCaseColumnLookupArguments() {
-        return createWithMixedStoredCaseColumnLookupArguments();
     }
     
     private static ConfigurationProperties createConfigurationProperties(final MetadataIdentifierCaseSensitivity caseSensitivity) {
@@ -782,7 +776,7 @@ class DatabaseIdentifierContextFactoryTest {
         }
     }
     
-    @AllArgsConstructor(access = AccessLevel.PRIVATE)
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     private static final class LowerCaseTableNamesDataSource implements DataSource {
         
         private final int lowerCaseTableNames;

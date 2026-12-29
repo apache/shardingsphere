@@ -48,7 +48,6 @@ public final class MCPResourceController {
     public MCPSuccessPayload handle(final String sessionId, final String resourceUri) {
         MCPFeatureRuntimeRequestContext requestContext = sessionExecutionCoordinator.executeWithSessionLock(sessionId,
                 () -> new MCPFeatureRuntimeRequestContext(runtimeContext, runtimeContext.getSessionManager().getRequiredSessionIdentity(sessionId)));
-        return ResourceDefinitionRegistry.dispatch(requestContext, resourceUri)
-                .orElseThrow(() -> new UnsupportedResourceUriException(resourceUri));
+        return ResourceDefinitionRegistry.dispatch(requestContext, resourceUri).orElseThrow(() -> new UnsupportedResourceUriException(resourceUri));
     }
 }

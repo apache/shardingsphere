@@ -47,8 +47,7 @@ public final class DropIndexPushDownMetaDataRefresher implements PushDownMetaDat
     public void refresh(final MetaDataManagerPersistService metaDataManagerPersistService, final ShardingSphereDatabase database, final String logicDataSourceName,
                         final String schemaName, final DatabaseType databaseType, final DropIndexStatement sqlStatement, final ConfigurationProperties props) {
         for (IndexSegment each : sqlStatement.getIndexes()) {
-            String actualSchemaName = SchemaRefreshUtils.getActualSchemaName(database,
-                    each.getOwner().map(OwnerSegment::getIdentifier).orElse(new IdentifierValue(schemaName)));
+            String actualSchemaName = SchemaRefreshUtils.getActualSchemaName(database, each.getOwner().map(OwnerSegment::getIdentifier).orElse(new IdentifierValue(schemaName)));
             Optional<String> logicTableName = findActualTableName(database, actualSchemaName, sqlStatement, each);
             if (!logicTableName.isPresent()) {
                 continue;

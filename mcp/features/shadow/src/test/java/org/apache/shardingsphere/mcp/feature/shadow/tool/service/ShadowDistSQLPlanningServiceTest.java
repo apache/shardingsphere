@@ -74,8 +74,7 @@ class ShadowDistSQLPlanningServiceTest {
     void assertPlanAlterDefaultAlgorithm() {
         ShadowDefaultAlgorithmWorkflowRequest request = new ShadowDefaultAlgorithmWorkflowRequest();
         request.setAlgorithmType("SQL_HINT");
-        assertThat(new ShadowDistSQLPlanningService().planAlterDefaultAlgorithm(request).getSql(),
-                is("ALTER DEFAULT SHADOW ALGORITHM TYPE(NAME='SQL_HINT')"));
+        assertThat(new ShadowDistSQLPlanningService().planAlterDefaultAlgorithm(request).getSql(), is("ALTER DEFAULT SHADOW ALGORITHM TYPE(NAME='SQL_HINT')"));
     }
     
     @Test

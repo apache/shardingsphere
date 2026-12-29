@@ -63,6 +63,10 @@ class ProjectionsContextTest {
         assertFalse(projectionsContext.isUnqualifiedShorthandProjection());
     }
     
+    private ShorthandProjection getShorthandProjection() {
+        return new ShorthandProjection(new IdentifierValue("table"), Collections.emptyList());
+    }
+    
     @Test
     void assertIsUnqualifiedShorthandProjection() {
         Projection projection = new ShorthandProjection(null, Collections.emptyList());
@@ -81,6 +85,10 @@ class ProjectionsContextTest {
         Projection projection = getColumnProjectionWithAlias();
         ProjectionsContext projectionsContext = new ProjectionsContext(0, 0, true, Collections.singleton(projection));
         assertTrue(projectionsContext.findAlias(projection.getExpression()).isPresent());
+    }
+    
+    private ColumnProjection getColumnProjectionWithAlias() {
+        return new ColumnProjection("table", "name", "n", mock(DatabaseType.class));
     }
     
     @Test
@@ -108,6 +116,10 @@ class ProjectionsContextTest {
         assertThat(items.size(), is(1));
     }
     
+    private AggregationProjection getAggregationProjection() {
+        return new AggregationProjection(AggregationType.COUNT, new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "(column)"), new IdentifierValue("c"), mock(DatabaseType.class));
+    }
+    
     @Test
     void assertGetAggregationDistinctProjections() {
         Projection projection = getAggregationDistinctProjection();
@@ -116,25 +128,13 @@ class ProjectionsContextTest {
         assertThat(items.size(), is(1));
     }
     
-    private ShorthandProjection getShorthandProjection() {
-        return new ShorthandProjection(new IdentifierValue("table"), Collections.emptyList());
+    private AggregationDistinctProjection getAggregationDistinctProjection() {
+        return new AggregationDistinctProjection(
+                0, 0, AggregationType.COUNT, new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "(DISTINCT column)"), new IdentifierValue("c"), "column", mock(DatabaseType.class));
     }
     
     private ColumnProjection getColumnProjection() {
         return new ColumnProjection("table", "name", null, mock(DatabaseType.class));
-    }
-    
-    private ColumnProjection getColumnProjectionWithAlias() {
-        return new ColumnProjection("table", "name", "n", mock(DatabaseType.class));
-    }
-    
-    private AggregationProjection getAggregationProjection() {
-        return new AggregationProjection(AggregationType.COUNT, new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "(column)"), new IdentifierValue("c"), mock(DatabaseType.class));
-    }
-    
-    private AggregationDistinctProjection getAggregationDistinctProjection() {
-        return new AggregationDistinctProjection(
-                0, 0, AggregationType.COUNT, new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "(DISTINCT column)"), new IdentifierValue("c"), "column", mock(DatabaseType.class));
     }
     
     @Test

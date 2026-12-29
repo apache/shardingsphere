@@ -111,7 +111,7 @@ class EspressoInlineExpressionParserTest {
             expression.append(i / 64);
             expression.append(".t_user_");
             expression.append(i);
-            if (i != 1023) {
+            if (1023 != i) {
                 expression.append(",");
             }
         }

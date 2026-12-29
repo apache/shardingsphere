@@ -88,11 +88,13 @@ class OpenGaussFrontendEngineTest {
         assertThat(connectionContext.getTransactionContext().isExceptionOccur(), is(expectedExceptionOccur));
     }
     
-    @Test
-    void assertRelease() {
-        ConnectionSession connection = mock(ConnectionSession.class);
-        databaseProtocolFrontendEngine.release(connection);
-        verify(mockPostgreSQLFrontendEngine).release(connection);
+    private ConnectionContext mockConnectionContext(final boolean inTransaction, final boolean exceptionOccur) {
+        ConnectionContext result = new ConnectionContext(Collections::emptyList);
+        if (inTransaction) {
+            result.getTransactionContext().beginTransaction("LOCAL", null);
+        }
+        result.getTransactionContext().setExceptionOccur(exceptionOccur);
+        return result;
     }
     
     private ConnectionSession mockConnectionSession(final ConnectionContext connectionContext) {
@@ -106,13 +108,11 @@ class OpenGaussFrontendEngineTest {
         return result;
     }
     
-    private ConnectionContext mockConnectionContext(final boolean inTransaction, final boolean exceptionOccur) {
-        ConnectionContext result = new ConnectionContext(Collections::emptyList);
-        if (inTransaction) {
-            result.getTransactionContext().beginTransaction("LOCAL", null);
-        }
-        result.getTransactionContext().setExceptionOccur(exceptionOccur);
-        return result;
+    @Test
+    void assertRelease() {
+        ConnectionSession connection = mock(ConnectionSession.class);
+        databaseProtocolFrontendEngine.release(connection);
+        verify(mockPostgreSQLFrontendEngine).release(connection);
     }
     
     private static Stream<Arguments> handleExceptionTestCases() {

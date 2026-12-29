@@ -47,6 +47,5 @@ public interface SQLFederationDecider<T extends ShardingSphereRule> extends Orde
      * @param includedDataNodes included data nodes
      * @return use SQL federation or not
      */
-    boolean decide(SQLStatementContext sqlStatementContext, List<Object> parameters,
-                   RuleMetaData globalRuleMetaData, ShardingSphereDatabase database, T rule, Collection<DataNode> includedDataNodes);
+    boolean decide(SQLStatementContext sqlStatementContext, List<Object> parameters, RuleMetaData globalRuleMetaData, ShardingSphereDatabase database, T rule, Collection<DataNode> includedDataNodes);
 }

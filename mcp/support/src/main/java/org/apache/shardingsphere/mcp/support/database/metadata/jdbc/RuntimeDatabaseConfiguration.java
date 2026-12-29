@@ -17,8 +17,8 @@
 
 package org.apache.shardingsphere.mcp.support.database.metadata.jdbc;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.connector.core.exception.UnsupportedStorageTypeException;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeFactory;
 
@@ -31,7 +31,7 @@ import java.util.Properties;
 /**
  * Runtime database configuration for one logical database binding.
  */
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Getter
 public final class RuntimeDatabaseConfiguration {
     
@@ -66,19 +66,19 @@ public final class RuntimeDatabaseConfiguration {
         }
     }
     
-    private RuntimeDatabaseConnectionException createConnectionFailedException(final String databaseName, final SQLException cause) {
-        try {
-            return RuntimeDatabaseConnectionException.connectionFailed(databaseName, DatabaseTypeFactory.get(Objects.toString(jdbcUrl, "")).getType(), cause);
-        } catch (final UnsupportedStorageTypeException ignored) {
-            return RuntimeDatabaseConnectionException.connectionFailed(databaseName, cause);
-        }
-    }
-    
     private void loadDriver(final String databaseName) {
         try {
             Class.forName(Objects.toString(driverClassName, ""));
         } catch (final ClassNotFoundException ex) {
             throw RuntimeDatabaseConnectionException.missingJdbcDriver(databaseName, ex);
+        }
+    }
+    
+    private RuntimeDatabaseConnectionException createConnectionFailedException(final String databaseName, final SQLException cause) {
+        try {
+            return RuntimeDatabaseConnectionException.connectionFailed(databaseName, DatabaseTypeFactory.get(Objects.toString(jdbcUrl, "")).getType(), cause);
+        } catch (final UnsupportedStorageTypeException ignored) {
+            return RuntimeDatabaseConnectionException.connectionFailed(databaseName, cause);
         }
     }
 }

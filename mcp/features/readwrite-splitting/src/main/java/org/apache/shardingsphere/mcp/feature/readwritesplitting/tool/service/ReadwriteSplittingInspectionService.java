@@ -32,8 +32,7 @@ import java.util.Map;
 public final class ReadwriteSplittingInspectionService {
     
     String queryProxyMode(final MCPFeatureQueryFacade queryFacade, final String databaseName) {
-        String result = queryFacade.query(databaseName, "SHOW COMPUTE NODE INFO").stream().findFirst()
-                .map(each -> WorkflowRuleValueUtils.getRuleValue(each, "mode_type")).orElse("");
+        String result = queryFacade.query(databaseName, "SHOW COMPUTE NODE INFO").stream().findFirst().map(optional -> WorkflowRuleValueUtils.getRuleValue(optional, "mode_type")).orElse("");
         return result.isEmpty() ? "unknown" : result;
     }
     

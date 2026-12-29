@@ -55,9 +55,9 @@ public final class WorkflowValidationToolHandler implements MCPToolHandler<MCPFe
     
     @Override
     public MCPSuccessPayload handle(final MCPFeatureRequestContext requestContext, final Map<String, Object> arguments) {
-        MCPToolArguments toolArguments = new MCPToolArguments(arguments);
+        MCPToolArguments toolArgs = new MCPToolArguments(arguments);
         WorkflowSessionContext workflowSessionContext = requestContext.getWorkflowSessionContext();
-        WorkflowContextSnapshot snapshot = workflowSessionContext.getRequired(toolArguments.getStringArgument(WorkflowFieldNames.PLAN_ID));
+        WorkflowContextSnapshot snapshot = workflowSessionContext.getRequired(toolArgs.getStringArgument(WorkflowFieldNames.PLAN_ID));
         MCPWorkflowRuntimeHandler runtimeHandler = workflowRuntimeDefinitionRegistry.getRequired(snapshot).getRuntimeHandler();
         return new MCPMapPayload(validationSupport.validateAndFinalize(workflowSessionContext, requestContext.getSessionIdentity().getSessionId(), snapshot,
                 () -> runtimeHandler.validate(snapshot, requestContext.getQueryFacade())));

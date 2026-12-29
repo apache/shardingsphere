@@ -123,10 +123,22 @@ class UpdateStatementBinderTest {
                 .orderBy(new OrderBySegment(0, 0, Collections.singletonList(new ColumnOrderByItemSegment(
                         new ColumnSegment(0, 0, new IdentifierValue("user_id")), OrderDirection.ASC, null))))
                 .build();
-        UpdateStatement actual = new UpdateStatementBinder().bind(updateStatement, new SQLStatementBinderContext(createMetaData(),
-                "foo_db", new HintValueContext(), updateStatement));
+        UpdateStatement actual = new UpdateStatementBinder().bind(updateStatement, new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(), updateStatement));
         ColumnOrderByItemSegment actualOrderByItem = (ColumnOrderByItemSegment) actual.getOrderBy().get().getOrderByItems().iterator().next();
         assertThat(actualOrderByItem.getColumn().getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
+    }
+    
+    private WithSegment createWithSegment() {
+        return new WithSegment(0, 0, new LinkedList<>(Collections.singletonList(
+                new CommonTableExpressionSegment(0, 0, new AliasSegment(0, 0, new IdentifierValue("combined_users")),
+                        new SubquerySegment(0, 0, createWithSelectStatement(), ""), null))),
+                false);
+    }
+    
+    private SelectStatement createWithSelectStatement() {
+        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
+        projections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id"))));
+        return SelectStatement.builder().databaseType(databaseType).projections(projections).from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))).build();
     }
     
     @Test
@@ -143,12 +155,10 @@ class UpdateStatementBinderTest {
                         new ColumnAssignmentSegment(0, 0, Collections.singletonList(columnSegment), new LiteralExpressionSegment(0, 0, 1)))))
                 .targetTableIsFromAlias(true)
                 .build();
-        UpdateStatement actual = new UpdateStatementBinder().bind(updateStatement,
-                new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(), updateStatement));
-        ColumnSegment actualColumn = actual.getAssignment().get().getAssignments().iterator().next()
-                .getColumns().iterator().next();
+        UpdateStatement actual = new UpdateStatementBinder().bind(updateStatement, new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(), updateStatement));
+        ColumnSegment actualColumn = actual.getAssignment().get().getAssignments().iterator().next().getColumns().iterator().next();
         assertThat(((SimpleTableSegment) actual.getTable()).getTableName().getIdentifier().getValue(), is("t_order"));
-        assertThat(((SimpleTableSegment) actual.getTable()).getAliasName().get(), is("o"));
+        assertThat(actual.getTable().getAliasName().get(), is("o"));
         assertThat(actualColumn.getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
         assertTrue(actual.isTargetTableIsFromAlias());
     }
@@ -167,8 +177,7 @@ class UpdateStatementBinderTest {
                         new ColumnAssignmentSegment(0, 0, Collections.singletonList(columnSegment), new LiteralExpressionSegment(0, 0, 1)))))
                 .targetTableIsFromAlias(true)
                 .build();
-        UpdateStatement actual = new UpdateStatementBinder().bind(updateStatement,
-                new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(), updateStatement));
+        UpdateStatement actual = new UpdateStatementBinder().bind(updateStatement, new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(), updateStatement));
         ColumnSegment actualColumn = actual.getAssignment().get().getAssignments().iterator().next().getColumns().iterator().next();
         assertThat(((SimpleTableSegment) actual.getTable()).getTableName().getIdentifier().getValue(), is("t_order"));
         assertThat(actualColumn.getColumnBoundInfo().getOriginalTable().getValue(), is("t_order"));
@@ -189,27 +198,12 @@ class UpdateStatementBinderTest {
                         new ColumnAssignmentSegment(0, 0, Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("status"))), new LiteralExpressionSegment(0, 0, 1)))))
                 .targetTableIsFromAlias(true)
                 .build();
-        UpdateStatement actual = new UpdateStatementBinder().bind(updateStatement,
-                new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(), updateStatement));
+        UpdateStatement actual = new UpdateStatementBinder().bind(updateStatement, new SQLStatementBinderContext(createMetaData(), "foo_db", new HintValueContext(), updateStatement));
         assertThat(((SimpleTableSegment) actual.getTable()).getTableName().getIdentifier().getValue(), is("t_order"));
-        assertThat(((SimpleTableSegment) actual.getTable()).getAliasName().get(), is("o"));
+        assertThat(actual.getTable().getAliasName().get(), is("o"));
         assertTrue(((SimpleTableSegment) actual.getTable()).getOwner().isPresent());
         assertThat(((SimpleTableSegment) actual.getTable()).getOwner().get().getIdentifier().getValue(), is("foo_db"));
         assertTrue(actual.isTargetTableIsFromAlias());
-    }
-    
-    private WithSegment createWithSegment() {
-        return new WithSegment(0, 0, new LinkedList<>(Collections.singletonList(
-                new CommonTableExpressionSegment(0, 0, new AliasSegment(0, 0, new IdentifierValue("combined_users")),
-                        new SubquerySegment(0, 0, createWithSelectStatement(), ""), null))),
-                false);
-    }
-    
-    private SelectStatement createWithSelectStatement() {
-        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
-        projections.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("user_id"))));
-        return SelectStatement.builder().databaseType(databaseType).projections(projections)
-                .from(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_user")))).build();
     }
     
     @ParameterizedTest(name = "{0}")
@@ -266,14 +260,12 @@ class UpdateStatementBinderTest {
                 new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false),
                 new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false),
                 new ShardingSphereColumn("status", Types.INTEGER, false, false, false, true, false, false)));
-        when(schema.getTable("t_user").getAllColumns()).thenReturn(Collections.singletonList(
-                new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false)));
+        when(schema.getTable("t_user").getAllColumns()).thenReturn(Collections.singletonList(new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false)));
         when(schema.getTable(tOrder).getAllColumns()).thenReturn(Arrays.asList(
                 new ShardingSphereColumn("order_id", Types.INTEGER, true, false, false, true, false, false),
                 new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false),
                 new ShardingSphereColumn("status", Types.INTEGER, false, false, false, true, false, false)));
-        when(schema.getTable(tUser).getAllColumns()).thenReturn(Collections.singletonList(
-                new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false)));
+        when(schema.getTable(tUser).getAllColumns()).thenReturn(Collections.singletonList(new ShardingSphereColumn("user_id", Types.INTEGER, false, false, false, true, false, false)));
         ShardingSphereMetaData result = mock(ShardingSphereMetaData.class, RETURNS_DEEP_STUBS);
         when(result.getDatabase("foo_db").getSchema("foo_db")).thenReturn(schema);
         when(result.getDatabase(fooDatabase).getSchema(fooDatabase)).thenReturn(schema);

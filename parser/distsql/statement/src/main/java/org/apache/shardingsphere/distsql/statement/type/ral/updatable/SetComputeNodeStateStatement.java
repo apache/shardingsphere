@@ -25,7 +25,7 @@ import lombok.RequiredArgsConstructor;
  */
 @RequiredArgsConstructor
 @Getter
-public class SetComputeNodeStateStatement extends UpdatableRALStatement {
+public final class SetComputeNodeStateStatement extends UpdatableRALStatement {
     
     private final String state;
     

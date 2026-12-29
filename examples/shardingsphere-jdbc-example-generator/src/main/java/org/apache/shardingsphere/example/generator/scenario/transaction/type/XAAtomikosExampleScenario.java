@@ -23,6 +23,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
 
+/**
+ * XA transaction example scenario using Atomikos.
+ */
 public class XAAtomikosExampleScenario implements TransactionExampleScenario {
     
     @Override

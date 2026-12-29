@@ -57,13 +57,6 @@ public final class DQLExclusiveExecutionDetector {
         return DML_RETURNING_PATTERN.matcher(normalizedSQL).find() || containsLockingSelect(normalizedSQL);
     }
     
-    private static boolean containsLockingSelect(final String normalizedSQL) {
-        return SELECT_PATTERN.matcher(normalizedSQL).find()
-                && (FOR_UPDATE_PATTERN.matcher(normalizedSQL).find() || FOR_SHARE_PATTERN.matcher(normalizedSQL).find() || LOCK_IN_SHARE_MODE_PATTERN.matcher(normalizedSQL).find()
-                        || SQL_SERVER_LOCK_HINT_PATTERN.matcher(normalizedSQL).find() || KEEP_LOCKS_PATTERN.matcher(normalizedSQL).find()
-                        || WITH_LOCK_PATTERN.matcher(normalizedSQL).find());
-    }
-    
     private static String normalize(final String sql) {
         StringBuilder result = new StringBuilder(sql.length());
         int i = 0;
@@ -107,6 +100,13 @@ public final class DQLExclusiveExecutionDetector {
             i++;
         }
         return sql.length() - 1;
+    }
+    
+    private static boolean containsLockingSelect(final String normalizedSQL) {
+        return SELECT_PATTERN.matcher(normalizedSQL).find()
+                && (FOR_UPDATE_PATTERN.matcher(normalizedSQL).find() || FOR_SHARE_PATTERN.matcher(normalizedSQL).find() || LOCK_IN_SHARE_MODE_PATTERN.matcher(normalizedSQL).find()
+                        || SQL_SERVER_LOCK_HINT_PATTERN.matcher(normalizedSQL).find() || KEEP_LOCKS_PATTERN.matcher(normalizedSQL).find()
+                        || WITH_LOCK_PATTERN.matcher(normalizedSQL).find());
     }
     
     private static int skipSquareQuotedIdentifier(final String sql, final int startIndex) {

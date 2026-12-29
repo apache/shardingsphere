@@ -161,8 +161,7 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
         return result;
     }
     
-    private List<C> rangeQueryWithMultiColumUniqueKeys(final TableInventoryCalculateParameter param,
-                                                       final InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException {
+    private List<C> rangeQueryWithMultiColumUniqueKeys(final TableInventoryCalculateParameter param, final InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException {
         CalculationContext<C> calculationContext = prepareCalculationContext(param);
         Deque<C> bufferedRecords = calculationContext.getRecordDeque();
         if (bufferedRecords.size() > chunkSize || bufferedRecords.size() == chunkSize && !calculationContext.getDatabaseResources().isReady()) {
@@ -210,8 +209,7 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
         }
     }
     
-    private List<C> pointRangeQuery(final TableInventoryCalculateParameter param, final C duplicateRecord,
-                                    final InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException {
+    private List<C> pointRangeQuery(final TableInventoryCalculateParameter param, final C duplicateRecord, final InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException {
         Object duplicateUniqueKeyValue = getFirstUniqueKeyValue(duplicateRecord, param.getFirstUniqueKey().getName());
         TableInventoryCalculateParameter newParam = buildPointRangeQueryCalculateParameter(param, duplicateUniqueKeyValue);
         try {
@@ -219,6 +217,15 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
         } finally {
             QuietlyCloser.close(newParam.getCalculationContext());
         }
+    }
+    
+    private TableInventoryCalculateParameter buildPointRangeQueryCalculateParameter(final TableInventoryCalculateParameter param, final Object uniqueKeyValue) {
+        TableInventoryCalculateParameter result = new TableInventoryCalculateParameter(param.getDataSource(), param.getTable(), param.getColumnNames(),
+                Collections.singletonList(param.getFirstUniqueKey()), QueryType.POINT_QUERY, param.getQueryCondition());
+        result.setUniqueKeysValues(Collections.singletonList(uniqueKeyValue));
+        result.setShardingColumnsNames(param.getShardingColumnsNames());
+        result.setShardingColumnsValues(param.getShardingColumnsValues());
+        return result;
     }
     
     private List<C> queryFromBuffer(final Deque<C> recordDeque) {
@@ -282,7 +289,7 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
                         ? pipelineSQLBuilder.buildPointQuerySQL(param.getTable(), columnNames, param.getUniqueKeysNames(), param.getShardingColumnsNames())
                         : pipelineSQLBuilder.buildPointRangeQuerySQL(param.getTable(), columnNames, orderByUniqueKeys, param.getShardingColumnsNames());
             default:
-                throw new UnsupportedOperationException("Query type: " + param.getQueryType());
+                throw new UnsupportedOperationException(new StringBuilder("Query type: ").append(param.getQueryType()).toString());
         }
     }
     
@@ -322,7 +329,7 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
             }
             return;
         }
-        throw new UnsupportedOperationException("Query type: " + queryType);
+        throw new UnsupportedOperationException(new StringBuilder("Query type: ").append(queryType).toString());
     }
     
     private void setParameter(final PreparedStatement preparedStatement, final int parameterIndex, final Object value) throws SQLException {
@@ -331,15 +338,6 @@ public abstract class AbstractRecordTableInventoryCalculator<S, C> extends Abstr
         } else {
             preparedStatement.setObject(parameterIndex, value);
         }
-    }
-    
-    private TableInventoryCalculateParameter buildPointRangeQueryCalculateParameter(final TableInventoryCalculateParameter param, final Object uniqueKeyValue) {
-        TableInventoryCalculateParameter result = new TableInventoryCalculateParameter(param.getDataSource(), param.getTable(), param.getColumnNames(),
-                Collections.singletonList(param.getFirstUniqueKey()), QueryType.POINT_QUERY, param.getQueryCondition());
-        result.setUniqueKeysValues(Collections.singletonList(uniqueKeyValue));
-        result.setShardingColumnsNames(param.getShardingColumnsNames());
-        result.setShardingColumnsValues(param.getShardingColumnsValues());
-        return result;
     }
     
     protected abstract C readRecord(ResultSet resultSet, ResultSetMetaData resultSetMetaData, InventoryColumnValueReaderEngine columnValueReaderEngine) throws SQLException;

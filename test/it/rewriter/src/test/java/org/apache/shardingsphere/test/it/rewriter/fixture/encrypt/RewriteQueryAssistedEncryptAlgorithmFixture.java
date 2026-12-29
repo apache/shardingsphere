@@ -26,6 +26,9 @@ import org.apache.shardingsphere.infra.algorithm.core.context.AlgorithmSQLContex
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 
+/**
+ * Rewrite query assisted encrypt algorithm fixture.
+ */
 @Getter
 public final class RewriteQueryAssistedEncryptAlgorithmFixture implements EncryptAlgorithm {
     

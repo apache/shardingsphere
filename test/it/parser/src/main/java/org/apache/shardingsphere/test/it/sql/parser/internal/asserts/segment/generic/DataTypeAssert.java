@@ -44,12 +44,9 @@ public final class DataTypeAssert {
      * @param expected expected data type
      */
     public static void assertIs(final SQLCaseAssertContext assertContext, final DataTypeSegment actual, final ExpectedDataType expected) {
-        assertThat(assertContext.getText(String.format("%s name assertion error: ", "dataType")),
-                actual.getDataTypeName(), is(expected.getValue()));
-        assertThat(assertContext.getText(String.format("%s start index assertion error: ", "dataType")),
-                actual.getStartIndex(), is(expected.getStartIndex()));
-        assertThat(assertContext.getText(String.format("%s end index assertion error: ", "dataType")),
-                actual.getStopIndex(), is(expected.getStopIndex()));
+        assertThat(assertContext.getText(String.format("%s name assertion error: ", "dataType")), actual.getDataTypeName(), is(expected.getValue()));
+        assertThat(assertContext.getText(String.format("%s start index assertion error: ", "dataType")), actual.getStartIndex(), is(expected.getStartIndex()));
+        assertThat(assertContext.getText(String.format("%s end index assertion error: ", "dataType")), actual.getStopIndex(), is(expected.getStopIndex()));
         if (Boolean.TRUE.equals(expected.getLengthPresent())) {
             assertNotNull(actual.getDataLength(), assertContext.getText("Data type length should exist."));
         } else if (Boolean.FALSE.equals(expected.getLengthPresent())) {
@@ -62,12 +59,10 @@ public final class DataTypeAssert {
             DataTypeLengthSegment actualDataLength = actual.getDataLength();
             ExpectedDataTypeLength expectedDataLength = expected.getDataLength();
             if (null != expectedDataLength.getType()) {
-                assertThat(assertContext.getText(String.format("%s name assertion error: ", "dataTypeLength")),
-                        actualDataLength.getType().get(), is(expectedDataLength.getType()));
+                assertThat(assertContext.getText(String.format("%s name assertion error: ", "dataTypeLength")), actualDataLength.getType().get(), is(expectedDataLength.getType()));
             }
             if (null != expectedDataLength.getPrecision()) {
-                assertThat(assertContext.getText(String.format("%s name assertion error: ", "dataTypeLength")),
-                        actualDataLength.getPrecision(), is(expectedDataLength.getPrecision()));
+                assertThat(assertContext.getText(String.format("%s name assertion error: ", "dataTypeLength")), actualDataLength.getPrecision(), is(expectedDataLength.getPrecision()));
             }
         }
     }

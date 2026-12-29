@@ -47,6 +47,7 @@ import java.util.stream.Stream;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
@@ -259,11 +260,9 @@ class ShadowWorkflowValidationServiceTest {
         try (MockedStatic<TypedSPILoader> mockedStatic = mockStatic(TypedSPILoader.class)) {
             mockedStatic.when(() -> TypedSPILoader.checkService(ShadowAlgorithm.class, "SQL_HINT",
                     WorkflowAlgorithmUtils.createProperties(request.getAlgorithmProperties()))).thenThrow(new IllegalArgumentException("unavailable"));
-            List<Map<String, Object>> actual = new ShadowWorkflowValidationService().validate(snapshot,
-                    List.of(createRuleDistSQLArtifact("CREATE DEFAULT SHADOW ALGORITHM TYPE(NAME='sql_hint')")));
+            List<Map<String, Object>> actual = new ShadowWorkflowValidationService().validate(snapshot, List.of(createRuleDistSQLArtifact("CREATE DEFAULT SHADOW ALGORITHM TYPE(NAME='sql_hint')")));
             assertThat(actual.size(), is(1));
-            assertThat(actual.getFirst().get("message"), is("Generated shadow DistSQL references algorithm `SQL_HINT`, "
-                    + "but it cannot be loaded or initialized by ShadowAlgorithm SPI."));
+            assertThat(actual.getFirst().get("message"), is("Generated shadow DistSQL references algorithm `SQL_HINT`, " + "but it cannot be loaded or initialized by ShadowAlgorithm SPI."));
         }
     }
     
@@ -273,8 +272,7 @@ class ShadowWorkflowValidationServiceTest {
         request.setAlgorithmType("SQL_HINT");
         WorkflowContextSnapshot snapshot = createSnapshot(request, "create");
         try (MockedStatic<TypedSPILoader> ignored = mockStatic(TypedSPILoader.class)) {
-            assertThat(new ShadowWorkflowValidationService().validate(snapshot,
-                    List.of(createRuleDistSQLArtifact("CREATE DEFAULT SHADOW ALGORITHM TYPE(NAME='sql_hint')"))).size(), is(0));
+            assertTrue(new ShadowWorkflowValidationService().validate(snapshot, List.of(createRuleDistSQLArtifact("CREATE DEFAULT SHADOW ALGORITHM TYPE(NAME='sql_hint')"))).isEmpty());
         }
     }
     
@@ -282,34 +280,28 @@ class ShadowWorkflowValidationServiceTest {
     void assertValidateApplyArtifactsWithoutRuleAlgorithm() {
         WorkflowContextSnapshot snapshot = createRuleSnapshot();
         ((ShadowRuleWorkflowRequest) snapshot.getRequest()).setAlgorithmType("");
-        assertThat(new ShadowWorkflowValidationService().validate(
-                snapshot, List.of(createRuleDistSQLArtifact("ALTER SHADOW RULE `shadow_rule`(...)"))).size(), is(0));
+        assertTrue(new ShadowWorkflowValidationService().validate(snapshot, List.of(createRuleDistSQLArtifact("ALTER SHADOW RULE `shadow_rule`(...)"))).isEmpty());
     }
     
     @Test
     void assertValidateApplyArtifactsWithoutDefaultAlgorithm() {
         ShadowDefaultAlgorithmWorkflowRequest request = new ShadowDefaultAlgorithmWorkflowRequest();
         WorkflowContextSnapshot snapshot = createSnapshot(request, "create");
-        assertThat(new ShadowWorkflowValidationService().validate(
-                snapshot, List.of(createRuleDistSQLArtifact("ALTER DEFAULT SHADOW ALGORITHM TYPE(NAME='sql_hint')"))).size(), is(0));
+        assertTrue(new ShadowWorkflowValidationService().validate(snapshot, List.of(createRuleDistSQLArtifact("ALTER DEFAULT SHADOW ALGORITHM TYPE(NAME='sql_hint')"))).isEmpty());
     }
     
     @Test
     void assertValidateApplyArtifactsIgnoresCleanupArtifact() {
-        assertThat(new ShadowWorkflowValidationService().validate(
-                createCleanupSnapshot(), List.of(createRuleDistSQLArtifact("DROP SHADOW ALGORITHM `unused_algorithm`"))).size(), is(0));
+        assertTrue(new ShadowWorkflowValidationService().validate(createCleanupSnapshot(), List.of(createRuleDistSQLArtifact("DROP SHADOW ALGORITHM `unused_algorithm`"))).isEmpty());
     }
     
     private ShadowWorkflowValidationService createService(final ShadowInspectionService inspectionService) {
-        try (
-                MockedConstruction<ShadowInspectionService> ignored = mockConstruction(
-                        ShadowInspectionService.class, withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(inspectionService)))) {
+        try (MockedConstruction<ShadowInspectionService> ignored = mockConstruction(ShadowInspectionService.class, withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(inspectionService)))) {
             return new ShadowWorkflowValidationService();
         }
     }
     
-    private Map<String, Object> validate(final ShadowWorkflowValidationService service, final WorkflowContextSnapshot snapshot,
-                                         final MCPFeatureQueryFacade queryFacade) {
+    private Map<String, Object> validate(final ShadowWorkflowValidationService service, final WorkflowContextSnapshot snapshot, final MCPFeatureQueryFacade queryFacade) {
         return service.validate(snapshot, queryFacade).toMap();
     }
     

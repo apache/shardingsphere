@@ -50,8 +50,7 @@ public final class ShardingInsertRouteContextChecker implements ShardingRouteCon
     private final ShardingConditions shardingConditions;
     
     @Override
-    public void check(final ShardingRule shardingRule, final QueryContext queryContext,
-                      final ShardingSphereDatabase database, final ConfigurationProperties props, final RouteContext routeContext) {
+    public void check(final ShardingRule shardingRule, final QueryContext queryContext, final ShardingSphereDatabase database, final ConfigurationProperties props, final RouteContext routeContext) {
         SQLStatementContext sqlStatementContext = queryContext.getSqlStatementContext();
         InsertStatement insertStatement = (InsertStatement) sqlStatementContext.getSqlStatement();
         Optional<SubquerySegment> insertSelect = insertStatement.getInsertSelect();

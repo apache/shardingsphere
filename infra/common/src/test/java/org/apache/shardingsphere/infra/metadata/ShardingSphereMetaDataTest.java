@@ -66,7 +66,7 @@ import static org.mockito.Mockito.withSettings;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class ShardingSphereMetaDataTest {
     
-    private final DatabaseType postgreSQLDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+    private final DatabaseType postgresqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
     
     private final DatabaseType oracleDatabaseType = TypedSPILoader.getService(DatabaseType.class, "Oracle");
     
@@ -86,10 +86,10 @@ class ShardingSphereMetaDataTest {
     @Test
     void assertAddDatabaseWithInsensitiveLookup() {
         ConfigurationProperties configProps = new ConfigurationProperties(new Properties());
-        ShardingSphereDatabase database = mockDatabase("foo_db", postgreSQLDatabaseType);
-        when(ShardingSphereDatabaseFactory.create("foo_db", postgreSQLDatabaseType, configProps)).thenReturn(database);
-        ShardingSphereMetaData metaData = createMetaData(postgreSQLDatabaseType);
-        metaData.addDatabase("foo_db", postgreSQLDatabaseType, configProps);
+        ShardingSphereDatabase database = mockDatabase("foo_db", postgresqlDatabaseType);
+        when(ShardingSphereDatabaseFactory.create("foo_db", postgresqlDatabaseType, configProps)).thenReturn(database);
+        ShardingSphereMetaData metaData = createMetaData(postgresqlDatabaseType);
+        metaData.addDatabase("foo_db", postgresqlDatabaseType, configProps);
         assertTrue(metaData.containsDatabase("FOO_DB"));
     }
     
@@ -115,7 +115,7 @@ class ShardingSphereMetaDataTest {
     
     @Test
     void assertDropDatabaseWithInsensitiveLookup() {
-        ShardingSphereMetaData metaData = createMetaData(postgreSQLDatabaseType, mockDatabase("foo_db", postgreSQLDatabaseType));
+        ShardingSphereMetaData metaData = createMetaData(postgresqlDatabaseType, mockDatabase("foo_db", postgresqlDatabaseType));
         metaData.dropDatabase("FOO_DB");
         assertFalse(metaData.containsDatabase("foo_db"));
     }
@@ -132,7 +132,7 @@ class ShardingSphereMetaDataTest {
     
     @Test
     void assertContainsDatabaseWithInsensitiveLookup() {
-        assertTrue(createMetaData(postgreSQLDatabaseType, mockDatabase("foo_db", postgreSQLDatabaseType)).containsDatabase("FOO_DB"));
+        assertTrue(createMetaData(postgresqlDatabaseType, mockDatabase("foo_db", postgresqlDatabaseType)).containsDatabase("FOO_DB"));
     }
     
     @Test
@@ -176,8 +176,8 @@ class ShardingSphereMetaDataTest {
     
     @Test
     void assertGetDatabaseWithInsensitiveLookup() {
-        ShardingSphereDatabase database = mockDatabase("foo_db", postgreSQLDatabaseType);
-        assertThat(createMetaData(postgreSQLDatabaseType, database).getDatabase("FOO_DB"), is(database));
+        ShardingSphereDatabase database = mockDatabase("foo_db", postgresqlDatabaseType);
+        assertThat(createMetaData(postgresqlDatabaseType, database).getDatabase("FOO_DB"), is(database));
     }
     
     @Test
@@ -204,15 +204,15 @@ class ShardingSphereMetaDataTest {
     
     @Test
     void assertPutDatabaseWithInsensitiveLookup() {
-        ShardingSphereMetaData metaData = createMetaData(postgreSQLDatabaseType);
-        ShardingSphereDatabase database = mockDatabase("foo_db", postgreSQLDatabaseType);
+        ShardingSphereMetaData metaData = createMetaData(postgresqlDatabaseType);
+        ShardingSphereDatabase database = mockDatabase("foo_db", postgresqlDatabaseType);
         metaData.putDatabase(database);
         assertThat(metaData.getDatabase("FOO_DB"), is(database));
     }
     
     @Test
     void assertLegacyConstructorUsesInsensitiveLookup() {
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase("foo_db", postgreSQLDatabaseType)),
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase("foo_db", postgresqlDatabaseType)),
                 new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()));
         assertTrue(metaData.containsDatabase("FOO_DB"));
     }
@@ -262,7 +262,7 @@ class ShardingSphereMetaDataTest {
     @Test
     void assertPutDatabaseWithUnchangedTable() {
         ShardingSphereTable previousTable = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereMetaData metaData = createMetaData(postgreSQLDatabaseType, createBindingDatabase("foo_db", previousTable));
+        ShardingSphereMetaData metaData = createMetaData(postgresqlDatabaseType, createBindingDatabase("foo_db", previousTable));
         ShardingSphereTable equivalentTable = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         metaData.putDatabase(createBindingDatabase("foo_db", equivalentTable));
         assertFalse(previousTable.isBindingInvalidated());
@@ -271,8 +271,8 @@ class ShardingSphereMetaDataTest {
     }
     
     private ShardingSphereDatabase createBindingDatabase(final String databaseName, final ShardingSphereTable table) {
-        return new ShardingSphereDatabase(databaseName, postgreSQLDatabaseType, new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
-                Collections.singleton(new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList())),
+        return new ShardingSphereDatabase(databaseName, postgresqlDatabaseType, new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
+                Collections.singleton(new ShardingSphereSchema("foo_schema", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList())),
                 new ConfigurationProperties(new Properties()));
     }
     
@@ -280,7 +280,7 @@ class ShardingSphereMetaDataTest {
     void assertDropDatabaseOnlyInvalidatesMatchingBindings() {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         ShardingSphereTable unrelated = new ShardingSphereTable("bar_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereMetaData metaData = createMetaData(postgreSQLDatabaseType, createBindingDatabase("foo_db", table));
+        ShardingSphereMetaData metaData = createMetaData(postgresqlDatabaseType, createBindingDatabase("foo_db", table));
         metaData.putDatabase(createBindingDatabase("Foo_Db", unrelated));
         assertFalse(table.isBindingInvalidated());
         metaData.dropDatabase("foo_db");
@@ -291,8 +291,8 @@ class ShardingSphereMetaDataTest {
     @Test
     void assertInheritBindingsWithRemovedDatabase() {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereMetaData previousMetaData = createMetaData(postgreSQLDatabaseType, createBindingDatabase("foo_db", table));
-        ShardingSphereMetaData metaData = createMetaData(postgreSQLDatabaseType);
+        ShardingSphereMetaData previousMetaData = createMetaData(postgresqlDatabaseType, createBindingDatabase("foo_db", table));
+        ShardingSphereMetaData metaData = createMetaData(postgresqlDatabaseType);
         metaData.inheritBindings(previousMetaData);
         assertTrue(table.isBindingInvalidated());
     }
@@ -300,7 +300,7 @@ class ShardingSphereMetaDataTest {
     @Test
     void assertCopyOnlyInvalidatedDatabase() {
         ShardingSphereTable stale = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereMetaData snapshot = createMetaData(postgreSQLDatabaseType, createBindingDatabase("foo_db", stale));
+        ShardingSphereMetaData snapshot = createMetaData(postgresqlDatabaseType, createBindingDatabase("foo_db", stale));
         snapshot.getDatabase("foo_db").onReplaced(null);
         ShardingSphereTable valid = new ShardingSphereTable("bar_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         ShardingSphereDatabase other = createBindingDatabase("bar_db", valid);

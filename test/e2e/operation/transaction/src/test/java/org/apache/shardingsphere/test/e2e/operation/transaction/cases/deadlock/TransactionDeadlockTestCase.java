@@ -101,22 +101,6 @@ public final class TransactionDeadlockTestCase extends BaseTransactionTestCase {
         }
     }
     
-    private boolean isTransferSuccessful(final Future<Void> future) {
-        try {
-            future.get();
-            return true;
-        } catch (final InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            return fail("Interrupted while waiting for a transfer result.", ex);
-        } catch (final ExecutionException ex) {
-            assertTrue(ex.getCause() instanceof SQLException);
-            SQLException actualException = (SQLException) ex.getCause();
-            assertThat(actualException.getMessage(),
-                    anyOf(containsString("Lock wait timeout exceeded; try restarting transaction"), containsString("Deadlock found when trying to get lock; try restarting transaction")));
-            return false;
-        }
-    }
-    
     private Void executeTransfer(final int sourceId, final int targetId) throws SQLException {
         try (Connection connection = getDataSource().getConnection()) {
             try {
@@ -133,6 +117,22 @@ public final class TransactionDeadlockTestCase extends BaseTransactionTestCase {
             }
         }
         return null;
+    }
+    
+    private boolean isTransferSuccessful(final Future<Void> future) {
+        try {
+            future.get();
+            return true;
+        } catch (final InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return fail("Interrupted while waiting for a transfer result.", ex);
+        } catch (final ExecutionException ex) {
+            assertTrue(ex.getCause() instanceof SQLException);
+            SQLException actualException = (SQLException) ex.getCause();
+            assertThat(actualException.getMessage(),
+                    anyOf(containsString("Lock wait timeout exceeded; try restarting transaction"), containsString("Deadlock found when trying to get lock; try restarting transaction")));
+            return false;
+        }
     }
     
     private void rollback(final Connection connection, final SQLException cause) {

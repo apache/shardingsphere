@@ -66,8 +66,7 @@ class ResourceDefinitionRegistryTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getSupportedResourcesFailureCases")
-    void assertGetSupportedResourcesFailure(final String name, final Collection<MCPResourceHandler<?>> handlers,
-                                            final Class<? extends Throwable> expectedCauseType, final String expectedMessage) {
+    void assertGetSupportedResourcesFailure(final String name, final Collection<MCPResourceHandler<?>> handlers, final Class<? extends Throwable> expectedCauseType, final String expectedMessage) {
         try (MockedStatic<ShardingSphereServiceLoader> mocked = mockStatic(ShardingSphereServiceLoader.class)) {
             MCPHandlerProvider provider = createHandlerProvider(handlers);
             mocked.when(() -> ShardingSphereServiceLoader.getServiceInstances(MCPHandlerProvider.class)).thenReturn(List.of(provider));
@@ -79,6 +78,12 @@ class ResourceDefinitionRegistryTest {
             assertThat(actualCause.getClass(), is(expectedCauseType));
             assertThat(actualCause.getMessage(), is(expectedMessage));
         }
+    }
+    
+    private static MCPHandlerProvider createHandlerProvider(final Collection<MCPResourceHandler<?>> resourceHandlers) {
+        MCPHandlerProvider result = mock(MCPHandlerProvider.class);
+        when(result.getResourceHandlers()).thenReturn(resourceHandlers);
+        return result;
     }
     
     @Test
@@ -151,12 +156,6 @@ class ResourceDefinitionRegistryTest {
         MCPResourceHandler<MCPFeatureRuntimeRequestContext> result = mock(MCPResourceHandler.class);
         when(result.getContextType()).thenReturn(MCPFeatureRuntimeRequestContext.class);
         when(result.getResourceUriTemplate()).thenReturn("shardingsphere://unsupported");
-        return result;
-    }
-    
-    private static MCPHandlerProvider createHandlerProvider(final Collection<MCPResourceHandler<?>> resourceHandlers) {
-        MCPHandlerProvider result = mock(MCPHandlerProvider.class);
-        when(result.getResourceHandlers()).thenReturn(resourceHandlers);
         return result;
     }
     

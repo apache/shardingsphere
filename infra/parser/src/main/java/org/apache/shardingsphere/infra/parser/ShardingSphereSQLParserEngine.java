@@ -51,12 +51,12 @@ public final class ShardingSphereSQLParserEngine implements SQLParserEngine {
     public SQLStatement parse(final String sql, final boolean useCache) {
         try {
             return sqlStatementParserEngine.parse(sql, useCache);
-        } catch (final SQLParsingException | ParseCancellationException originalEx) {
+        } catch (final SQLParsingException | ParseCancellationException ex) {
             try {
                 String trimSQL = SQLUtils.trimComment(sql);
                 return distSQLStatementParserEngine.parse(trimSQL);
             } catch (final SQLParsingException ignored) {
-                throw getException(originalEx);
+                throw getException(ex);
             }
         }
     }

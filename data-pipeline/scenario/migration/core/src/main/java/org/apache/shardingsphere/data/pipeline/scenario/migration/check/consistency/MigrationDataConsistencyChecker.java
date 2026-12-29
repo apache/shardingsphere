@@ -61,6 +61,7 @@ import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.metadata.database.resource.unit.StorageUnit;
 import org.apache.shardingsphere.infra.metadata.database.schema.QualifiedTable;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -137,6 +138,11 @@ public final class MigrationDataConsistencyChecker implements PipelineDataConsis
         return checkResultMap.entrySet().stream().collect(Collectors.toMap(entry -> entry.getKey().format(), Entry::getValue));
     }
     
+    private long getRecordsCount() {
+        Map<Integer, TransmissionJobItemProgress> jobProgress = new TransmissionJobManager(new MigrationJobType()).getJobProgress(jobConfig);
+        return jobProgress.values().stream().filter(Objects::nonNull).mapToLong(TransmissionJobItemProgress::getInventoryRecordsCount).sum();
+    }
+    
     private void transformDataSourceConfigurations(final Map<String, StorageUnit> targetStorageUnits) {
         Map<String, DataSourcePoolProperties> sourceDataSourcePoolProps =
                 new PipelineDataSourcePersistService().load(PipelineJobIdUtils.parseContextKey(jobConfig.getJobId()), new MigrationJobType().getType());
@@ -149,23 +155,24 @@ public final class MigrationDataConsistencyChecker implements PipelineDataConsis
         PipelineDataSourceConfigurationUtils.transformPipelineDataSourceConfiguration(jobConfig.getJobId(), (ShardingSpherePipelineDataSourceConfiguration) jobConfig.getTarget(), targetStorageUnits);
     }
     
-    private long getRecordsCount() {
-        Map<Integer, TransmissionJobItemProgress> jobProgress = new TransmissionJobManager(new MigrationJobType()).getJobProgress(jobConfig);
-        return jobProgress.values().stream().filter(Objects::nonNull).mapToLong(TransmissionJobItemProgress::getInventoryRecordsCount).sum();
-    }
-    
     private List<TableCheckRangePosition> splitCrossTables() {
         List<TableCheckRangePosition> result = new LinkedList<>();
-        int splittingItem = 0;
         for (JobDataNodeLine each : jobConfig.getJobShardingDataNodes()) {
-            for (JobDataNodeEntry entry : each.getEntries()) {
-                for (DataNode dataNode : entry.getDataNodes()) {
-                    result.add(new TableCheckRangePosition(splittingItem++, dataNode.format(), entry.getLogicTableName(),
-                            UniqueKeyIngestPosition.ofUnsplit(), UniqueKeyIngestPosition.ofUnsplit(), null));
-                }
-            }
+            appendTablePositions(result, each);
         }
         return result;
+    }
+    
+    private void appendTablePositions(final Collection<TableCheckRangePosition> positions, final JobDataNodeLine line) {
+        for (JobDataNodeEntry each : line.getEntries()) {
+            appendDataNodePositions(positions, each);
+        }
+    }
+    
+    private void appendDataNodePositions(final Collection<TableCheckRangePosition> positions, final JobDataNodeEntry nodeEntry) {
+        for (DataNode each : nodeEntry.getDataNodes()) {
+            positions.add(new TableCheckRangePosition(positions.size(), each.format(), nodeEntry.getLogicTableName(), UniqueKeyIngestPosition.ofUnsplit(), UniqueKeyIngestPosition.ofUnsplit(), null));
+        }
     }
     
     private TableDataConsistencyCheckResult checkSingleTableInventoryData(final TableCheckRangePosition checkRangePosition,

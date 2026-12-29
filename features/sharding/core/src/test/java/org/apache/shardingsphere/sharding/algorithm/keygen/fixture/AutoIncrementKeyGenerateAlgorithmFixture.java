@@ -26,6 +26,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+/**
+ * Auto-increment key generate algorithm fixture.
+ */
 @Getter
 public final class AutoIncrementKeyGenerateAlgorithmFixture implements KeyGenerateAlgorithm {
     

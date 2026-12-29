@@ -241,8 +241,7 @@ class MppdbDecodingPluginTest {
         tableData.setColumnsName(new String[]{"data"});
         tableData.setColumnsType(new String[]{"raw"});
         tableData.setColumnsVal(new String[]{"'7D'"});
-        List<String> dataList = Arrays.asList("BEGIN 1", JsonEngine.marshal(tableData), JsonEngine.marshal(tableData),
-                "COMMIT 1 (at 2022-10-27 04:19:39.476261+00) CSN 3468");
+        List<String> dataList = Arrays.asList("BEGIN 1", JsonEngine.marshal(tableData), JsonEngine.marshal(tableData), "COMMIT 1 (at 2022-10-27 04:19:39.476261+00) CSN 3468");
         MppdbDecodingPlugin mppdbDecodingPlugin = new MppdbDecodingPlugin(null, true, false);
         List<AbstractWALEvent> expectedEvent = new LinkedList<>();
         for (String each : dataList) {

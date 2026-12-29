@@ -140,6 +140,13 @@ class DistSQLExecutorAwareSetterTest {
         verify(executor).setRule(expectedRule);
     }
     
+    @SuppressWarnings("unchecked")
+    private GlobalRuleDefinitionExecutor<?, ShardingSphereRule> mockGlobalRuleDefinitionExecutor() {
+        GlobalRuleDefinitionExecutor<?, ShardingSphereRule> result = mock(GlobalRuleDefinitionExecutor.class);
+        when(result.getRuleClass()).thenReturn(ShardingSphereRule.class);
+        return result;
+    }
+    
     @Test
     void assertSetWithDistSQLConnectionContextAwareExecutor() {
         DistSQLExecutorConnectionContextAware executor = mock(DistSQLExecutorConnectionContextAware.class);
@@ -163,13 +170,6 @@ class DistSQLExecutorAwareSetterTest {
     @SuppressWarnings("unchecked")
     private DistSQLExecutorRuleAware<ShardingSphereRule> mockRuleAwareExecutor() {
         DistSQLExecutorRuleAware<ShardingSphereRule> result = mock(DistSQLExecutorRuleAware.class);
-        when(result.getRuleClass()).thenReturn(ShardingSphereRule.class);
-        return result;
-    }
-    
-    @SuppressWarnings("unchecked")
-    private GlobalRuleDefinitionExecutor<?, ShardingSphereRule> mockGlobalRuleDefinitionExecutor() {
-        GlobalRuleDefinitionExecutor<?, ShardingSphereRule> result = mock(GlobalRuleDefinitionExecutor.class);
         when(result.getRuleClass()).thenReturn(ShardingSphereRule.class);
         return result;
     }

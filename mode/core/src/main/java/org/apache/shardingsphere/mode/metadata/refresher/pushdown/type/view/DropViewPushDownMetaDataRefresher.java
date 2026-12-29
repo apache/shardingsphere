@@ -41,8 +41,7 @@ public final class DropViewPushDownMetaDataRefresher implements PushDownMetaData
     public void refresh(final MetaDataManagerPersistService metaDataManagerPersistService, final ShardingSphereDatabase database, final String logicDataSourceName,
                         final String schemaName, final DatabaseType databaseType, final DropViewStatement sqlStatement, final ConfigurationProperties props) {
         String actualSchemaName = SchemaRefreshUtils.getActualSchemaName(database, new IdentifierValue(schemaName));
-        Collection<IdentifierValue> viewIdentifierValues = sqlStatement.getViews().stream().map(SimpleTableSegment::getTableName)
-                .map(TableNameSegment::getIdentifier).collect(Collectors.toList());
+        Collection<IdentifierValue> viewIdentifierValues = sqlStatement.getViews().stream().map(SimpleTableSegment::getTableName).map(TableNameSegment::getIdentifier).collect(Collectors.toList());
         Collection<String> actualViewNames = TableRefreshUtils.getActualViewNames(database, actualSchemaName, viewIdentifierValues);
         metaDataManagerPersistService.dropTables(database, actualSchemaName, actualViewNames);
         metaDataManagerPersistService.dropViews(database, actualSchemaName, actualViewNames);

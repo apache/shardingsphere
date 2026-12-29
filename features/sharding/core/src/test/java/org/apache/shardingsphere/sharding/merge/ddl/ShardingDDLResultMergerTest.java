@@ -90,9 +90,7 @@ class ShardingDDLResultMergerTest {
         when(database.findDefaultSchema()).thenReturn(Optional.of(schema));
         CursorHeldSQLStatementContext sqlStatementContext = createCursorHeldSQLStatementContext(database);
         when(sqlStatementContext.getTablesContext().getSchemaName()).thenReturn(Optional.empty());
-        try (
-                MockedConstruction<FetchStreamMergedResult> ignored = mockConstruction(FetchStreamMergedResult.class,
-                        (mock, context) -> assertThat(context.arguments().get(2), is(schema)))) {
+        try (MockedConstruction<FetchStreamMergedResult> ignored = mockConstruction(FetchStreamMergedResult.class, (mock, context) -> assertThat(context.arguments().get(2), is(schema)))) {
             assertThat(merger.merge(createQueryResults(), sqlStatementContext, database, mock()), isA(FetchStreamMergedResult.class));
         }
     }

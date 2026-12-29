@@ -56,8 +56,8 @@ public final class StandardParameterBuilder implements ParameterBuilder {
     public void addAddedParameters(final int index, final Collection<Object> params) {
         addedParameterCount += params.size();
         maxAddedParameterIndex = Math.max(maxAddedParameterIndex, index);
-        Collection<Object> existedAddedIndexAndParameters = addedIndexAndParameters.computeIfAbsent(index, unused -> new LinkedList<>());
-        existedAddedIndexAndParameters.addAll(params);
+        Collection<Object> existedAddedIndexAndParams = addedIndexAndParameters.computeIfAbsent(index, unused -> new LinkedList<>());
+        existedAddedIndexAndParams.addAll(params);
     }
     
     /**

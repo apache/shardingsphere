@@ -37,12 +37,20 @@ public enum YamlExampleConfigurationSupportedValue {
     
     FEATURES("features", new HashSet<>(Arrays.asList("shadow", "sharding", "readwrite-splitting", "encrypt", "mask"))),
     
-    FRAMEWORKS("frameworks", new HashSet<>(Arrays.asList("jdbc", "spring-boot-starter-jdbc", "spring-boot-starter-jpa", "spring-boot-starter-mybatis", "spring-namespace-jdbc", "spring-namespace-jpa", "spring-namespace-mybatis")));
+    FRAMEWORKS("frameworks", new HashSet<>(Arrays.asList("jdbc", "spring-boot-starter-jdbc", "spring-boot-starter-jpa", "spring-boot-starter-mybatis", "spring-namespace-jdbc", "spring-namespace-jpa",
+            "spring-namespace-mybatis")));
     
     private final String configItem;
     
     private final Set<String> supportedValues;
     
+    /**
+     * Find the supported value for a configuration item.
+     *
+     * @param configItem configuration item
+     * @return supported value
+     * @throws IllegalArgumentException if the configuration item is unsupported
+     */
     public static YamlExampleConfigurationSupportedValue of(String configItem) {
         for (YamlExampleConfigurationSupportedValue each : values()) {
             if (each.getConfigItem().equals(configItem)) {

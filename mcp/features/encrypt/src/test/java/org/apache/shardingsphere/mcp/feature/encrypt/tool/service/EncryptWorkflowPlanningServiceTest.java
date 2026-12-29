@@ -85,8 +85,7 @@ class EncryptWorkflowPlanningServiceTest {
     void assertPlanRejectsMissingPlanningContext() {
         EncryptWorkflowPlanningService service = createService(mock(EncryptRuleInspectionService.class), mock(EncryptAlgorithmRecommendationService.class),
                 mock(EncryptAlgorithmPropertyTemplateService.class), mock(EncryptRuleDistSQLPlanningService.class));
-        WorkflowContextSnapshot actual = service.plan(new TestWorkflowSessionContext(), mock(MCPMetadataQueryFacade.class), createQueryFacade(),
-                new EncryptWorkflowRequest());
+        WorkflowContextSnapshot actual = service.plan(new TestWorkflowSessionContext(), mock(MCPMetadataQueryFacade.class), createQueryFacade(), new EncryptWorkflowRequest());
         assertThat(actual.getStatus(), is("clarifying"));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.DATABASE_REQUIRED));
     }
@@ -169,8 +168,7 @@ class EncryptWorkflowPlanningServiceTest {
         assertThat(actual.getStatus(), is(WorkflowLifecycle.STATUS_CLARIFYING));
         assertThat(actual.getClarifiedIntent().getUnresolvedFields(),
                 is(List.of(WorkflowFieldNames.REQUIRES_DECRYPT, WorkflowFieldNames.REQUIRES_EQUALITY_FILTER, WorkflowFieldNames.REQUIRES_LIKE_QUERY)));
-        assertThat(actual.getClarifiedIntent().getClarificationMessages(),
-                is(List.of("Do you need reversible decryption?", "Do you need equality query?", "Do you need LIKE query?")));
+        assertThat(actual.getClarifiedIntent().getClarificationMessages(), is(List.of("Do you need reversible decryption?", "Do you need equality query?", "Do you need LIKE query?")));
         assertTrue(actual.getRuleArtifacts().isEmpty());
     }
     
@@ -218,9 +216,7 @@ class EncryptWorkflowPlanningServiceTest {
     void assertPlanDoesNotApplyLikeQueryCandidateWithoutExplicitInput() {
         EncryptRuleInspectionService ruleInspectionService = mock(EncryptRuleInspectionService.class);
         when(ruleInspectionService.queryEncryptRules(any(), any(), any())).thenReturn(List.of());
-        when(ruleInspectionService.queryEncryptAlgorithms(any())).thenReturn(List.of(
-                Map.of("type", "AES", "supports_like", false),
-                Map.of("type", "FPE", "supports_like", true)));
+        when(ruleInspectionService.queryEncryptAlgorithms(any())).thenReturn(List.of(Map.of("type", "AES", "supports_like", false), Map.of("type", "FPE", "supports_like", true)));
         EncryptAlgorithmPropertyTemplateService propertyTemplateService = mock(EncryptAlgorithmPropertyTemplateService.class);
         when(propertyTemplateService.findRequirements(any(), any(), any())).thenReturn(List.of());
         EncryptWorkflowRequest request = createRequest("create");
@@ -249,8 +245,7 @@ class EncryptWorkflowPlanningServiceTest {
         request.setColumn("name");
         request.getOptions().setCipherColumnName("name_cipher");
         MCPMetadataQueryFacade metadataQueryFacade = createMetadataQueryFacade();
-        when(metadataQueryFacade.querySchemas(any())).thenReturn(List.of(new ShardingSphereSchema(
-                "public", mock(DatabaseType.class), List.of(createTableMetadata("t_user")), List.of())));
+        when(metadataQueryFacade.querySchemas(any())).thenReturn(List.of(new ShardingSphereSchema("public", mock(DatabaseType.class), List.of(createTableMetadata("t_user")), List.of())));
         WorkflowContextSnapshot actual = createService(ruleInspectionService, createPrimaryCandidateRecommendation(), new EncryptAlgorithmPropertyTemplateService(),
                 new EncryptRuleDistSQLPlanningService()).plan(new TestWorkflowSessionContext(), metadataQueryFacade, createQueryFacade(), request);
         String actualSQL = actual.getRuleArtifacts().getFirst().getSql();
@@ -372,8 +367,7 @@ class EncryptWorkflowPlanningServiceTest {
         MCPMetadataQueryFacade result = mock(MCPMetadataQueryFacade.class);
         when(result.queryDatabase(any())).thenReturn(Optional.of(createDatabaseMetadata()));
         when(result.querySchemas(any())).thenReturn(List.of(createSchemaMetadata()));
-        when(result.queryTableColumns(any(), any(), eq("orders"))).thenReturn(List.of(
-                createColumnMetadata("orders", "phone"), createColumnMetadata("orders", "email")));
+        when(result.queryTableColumns(any(), any(), eq("orders"))).thenReturn(List.of(createColumnMetadata("orders", "phone"), createColumnMetadata("orders", "email")));
         when(result.queryTableColumns(any(), any(), eq("t_user"))).thenReturn(List.of(createColumnMetadata("t_user", "name")));
         return result;
     }

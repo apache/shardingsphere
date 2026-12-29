@@ -44,11 +44,13 @@ public final class ConnectionTransaction {
     public ConnectionTransaction(final TransactionRule rule, final TransactionConnectionContext transactionContext) {
         transactionType = transactionContext.getTransactionType().isPresent() ? TransactionType.valueOf(transactionContext.getTransactionType().get()) : rule.getDefaultType();
         this.transactionContext = transactionContext;
+        ShardingSphereDistributedTransactionManager manager = null;
         if (transactionContext.getTransactionManager().isPresent()) {
-            distributedTransactionManager = (ShardingSphereDistributedTransactionManager) transactionContext.getTransactionManager().get();
-        } else {
-            distributedTransactionManager = TransactionType.LOCAL == transactionType ? null : rule.getResource().getTransactionManager(rule.getDefaultType());
+            manager = (ShardingSphereDistributedTransactionManager) transactionContext.getTransactionManager().get();
+        } else if (TransactionType.LOCAL != transactionType) {
+            manager = rule.getResource().getTransactionManager(rule.getDefaultType());
         }
+        distributedTransactionManager = manager;
     }
     
     /**

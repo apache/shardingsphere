@@ -33,8 +33,7 @@ class AbstractUnsupportedOperationSQLFederationResultSetTest {
     
     @Test
     void assertPrevious() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).previous());
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).previous());
         assertThat(ex.getMessage(), is("previous"));
     }
     
@@ -54,15 +53,13 @@ class AbstractUnsupportedOperationSQLFederationResultSetTest {
     
     @Test
     void assertIsFirst() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).isFirst());
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).isFirst());
         assertThat(ex.getMessage(), is("isFirst"));
     }
     
     @Test
     void assertIsLast() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).isLast());
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).isLast());
         assertThat(ex.getMessage(), is("isLast"));
     }
     
@@ -75,71 +72,61 @@ class AbstractUnsupportedOperationSQLFederationResultSetTest {
     
     @Test
     void assertAfterLast() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).afterLast());
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).afterLast());
         assertThat(ex.getMessage(), is("afterLast"));
     }
     
     @Test
     void assertFirst() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).first());
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).first());
         assertThat(ex.getMessage(), is("first"));
     }
     
     @Test
     void assertLast() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).last());
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).last());
         assertThat(ex.getMessage(), is("last"));
     }
     
     @Test
     void assertAbsolute() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).absolute(1));
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).absolute(1));
         assertThat(ex.getMessage(), is("absolute"));
     }
     
     @Test
     void assertRelative() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).relative(1));
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).relative(1));
         assertThat(ex.getMessage(), is("relative"));
     }
     
     @Test
     void assertGetRow() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).getRow());
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).getRow());
         assertThat(ex.getMessage(), is("getRow"));
     }
     
     @Test
     void assertInsertRow() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).insertRow());
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).insertRow());
         assertThat(ex.getMessage(), is("insertRow"));
     }
     
     @Test
     void assertUpdateRow() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).updateRow());
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).updateRow());
         assertThat(ex.getMessage(), is("updateRow"));
     }
     
     @Test
     void assertDeleteRow() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).deleteRow());
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).deleteRow());
         assertThat(ex.getMessage(), is("deleteRow"));
     }
     
     @Test
     void assertRefreshRow() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).refreshRow());
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).refreshRow());
         assertThat(ex.getMessage(), is("refreshRow"));
     }
     
@@ -173,15 +160,13 @@ class AbstractUnsupportedOperationSQLFederationResultSetTest {
     
     @Test
     void assertRowUpdated() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).rowUpdated());
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).rowUpdated());
         assertThat(ex.getMessage(), is("rowUpdated"));
     }
     
     @Test
     void assertRowDeleted() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).rowDeleted());
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).rowDeleted());
         assertThat(ex.getMessage(), is("rowDeleted"));
     }
     
@@ -201,8 +186,7 @@ class AbstractUnsupportedOperationSQLFederationResultSetTest {
     
     @Test
     void assertGetNClobWithColumnIndex() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).getNClob(1));
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).getNClob(1));
         assertThat(ex.getMessage(), is("getNClob"));
     }
     
@@ -229,22 +213,19 @@ class AbstractUnsupportedOperationSQLFederationResultSetTest {
     
     @Test
     void assertGetRefWithColumnIndex() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).getRef(1));
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).getRef(1));
         assertThat(ex.getMessage(), is("getRef"));
     }
     
     @Test
     void assertGetRefWithColumnLabel() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).getRef("c"));
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).getRef("c"));
         assertThat(ex.getMessage(), is("getRef"));
     }
     
     @Test
     void assertGetRowIdWithColumnIndex() {
-        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class,
-                () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).getRowId(1));
+        SQLFeatureNotSupportedException ex = assertThrows(SQLFeatureNotSupportedException.class, () -> mock(AbstractUnsupportedOperationSQLFederationResultSet.class, CALLS_REAL_METHODS).getRowId(1));
         assertThat(ex.getMessage(), is("getRowId"));
     }
     

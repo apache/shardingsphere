@@ -36,8 +36,6 @@ import org.apache.shardingsphere.test.infra.framework.extension.mock.StaticMockS
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Answers;
 import org.mockito.Mock;
 
@@ -164,27 +162,27 @@ class DatabaseMetaDataExecutorTest {
         assertThat(executor.getQueryResultMetaData().getColumnCount(), is(0));
     }
     
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"filtered_rows", "aligned_rows"})
-    void assertExecuteWithPreProcessedRows(final String scenario) throws SQLException {
-        if ("filtered_rows".equals(scenario)) {
-            Map<String, String> expectedResultSetMap = Collections.singletonMap("foo_column", "foo_value");
-            ShardingSphereDatabase database = new ShardingSphereDatabase("auth_db",
-                    databaseType, new ResourceMetaData(Collections.singletonMap("foo_ds", new MockedDataSource(mockConnection(expectedResultSetMap)))), mock(), Collections.emptyList(),
-                    new ConfigurationProperties(new Properties()));
-            DatabaseMetaDataExecutor executor = mock(DatabaseMetaDataExecutor.class, withSettings().useConstructor(
-                    "SELECT foo_column FROM foo_table", Collections.emptyList()).defaultAnswer(CALLS_REAL_METHODS));
-            doAnswer(invocation -> {
-                Map<String, Object> rows = invocation.getArgument(1);
-                rows.clear();
-                return null;
-            }).when(executor).preProcess(any(ShardingSphereDatabase.class), anyMap(), anyMap());
-            executor.execute(connectionSession, mockMetaData(database, Collections.singleton("auth_db")));
-            assertTrue(executor.getRows().isEmpty());
-            assertThat(executor.getQueryResultMetaData().getColumnCount(), is(1));
-            assertFalse(executor.getMergedResult().next());
-            return;
-        }
+    @Test
+    void assertExecuteWithFilteredRows() throws SQLException {
+        Map<String, String> expectedResultSetMap = Collections.singletonMap("foo_column", "foo_value");
+        ShardingSphereDatabase database = new ShardingSphereDatabase("auth_db", databaseType,
+                new ResourceMetaData(Collections.singletonMap("foo_ds", new MockedDataSource(mockConnection(expectedResultSetMap)))), mock(), Collections.emptyList(),
+                new ConfigurationProperties(new Properties()));
+        DatabaseMetaDataExecutor executor =
+                mock(DatabaseMetaDataExecutor.class, withSettings().useConstructor("SELECT foo_column FROM foo_table", Collections.emptyList()).defaultAnswer(CALLS_REAL_METHODS));
+        doAnswer(invocation -> {
+            Map<String, Object> rows = invocation.getArgument(1);
+            rows.clear();
+            return null;
+        }).when(executor).preProcess(any(ShardingSphereDatabase.class), anyMap(), anyMap());
+        executor.execute(connectionSession, mockMetaData(database, Collections.singleton("auth_db")));
+        assertTrue(executor.getRows().isEmpty());
+        assertThat(executor.getQueryResultMetaData().getColumnCount(), is(1));
+        assertFalse(executor.getMergedResult().next());
+    }
+    
+    @Test
+    void assertExecuteWithAlignedRows() throws SQLException {
         Map<String, String> firstResultSetMap = new LinkedHashMap<>(2, 1F);
         firstResultSetMap.put("foo_column", "foo_value");
         firstResultSetMap.put("bar_column", "bar_value");
@@ -234,11 +232,7 @@ class DatabaseMetaDataExecutorTest {
         for (int i = 0; i < keys.size(); i++) {
             when(result.getMetaData().getColumnName(i + 1)).thenReturn(keys.get(i));
             when(result.getMetaData().getColumnLabel(i + 1)).thenReturn(keys.get(i));
-            List<String> columnValues = new ArrayList<>(additionalExpectedResultSetMaps.length + 1);
-            columnValues.add(expectedResultSetMap.get(keys.get(i)));
-            for (Map<String, String> each : additionalExpectedResultSetMaps) {
-                columnValues.add(each.get(keys.get(i)));
-            }
+            List<String> columnValues = getColumnValues(keys.get(i), expectedResultSetMap, additionalExpectedResultSetMaps);
             when(result.getString(i + 1)).thenReturn(columnValues.get(0), columnValues.subList(1, columnValues.size()).toArray(new String[0]));
         }
         List<Boolean> nextResults = new ArrayList<>(additionalExpectedResultSetMaps.length + 2);
@@ -248,6 +242,15 @@ class DatabaseMetaDataExecutorTest {
         nextResults.add(false);
         when(result.next()).thenReturn(nextResults.get(0), nextResults.subList(1, nextResults.size()).toArray(new Boolean[0]));
         when(result.getMetaData().getColumnCount()).thenReturn(expectedResultSetMap.size());
+        return result;
+    }
+    
+    private List<String> getColumnValues(final String key, final Map<String, String> expectedResultSetMap, final Map<String, String>[] additionalExpectedResultSetMaps) {
+        List<String> result = new ArrayList<>(additionalExpectedResultSetMaps.length + 1);
+        result.add(expectedResultSetMap.get(key));
+        for (Map<String, String> each : additionalExpectedResultSetMaps) {
+            result.add(each.get(key));
+        }
         return result;
     }
     

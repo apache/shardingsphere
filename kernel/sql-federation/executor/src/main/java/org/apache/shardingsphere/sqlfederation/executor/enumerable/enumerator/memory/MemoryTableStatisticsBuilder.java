@@ -82,15 +82,19 @@ public final class MemoryTableStatisticsBuilder {
     
     private static Collection<RowStatistics> buildTableData(final Collection<ShardingSphereSchema> schemas) {
         Collection<RowStatistics> result = new LinkedList<>();
-        for (ShardingSphereSchema schema : schemas) {
-            for (ShardingSphereTable each : schema.getAllTables()) {
-                Object[] rows = new Object[10];
-                rows[0] = schema.getName();
-                rows[1] = each.getName();
-                result.add(new RowStatistics(Arrays.asList(rows)));
-            }
+        for (ShardingSphereSchema each : schemas) {
+            addSchemaTables(each, result);
         }
         return result;
+    }
+    
+    private static void addSchemaTables(final ShardingSphereSchema schema, final Collection<RowStatistics> tableRows) {
+        for (ShardingSphereTable each : schema.getAllTables()) {
+            Object[] rows = new Object[10];
+            rows[0] = schema.getName();
+            rows[1] = each.getName();
+            tableRows.add(new RowStatistics(Arrays.asList(rows)));
+        }
     }
     
     private static TableStatistics buildRoleData(final String tableName, final ShardingSphereMetaData metaData) {

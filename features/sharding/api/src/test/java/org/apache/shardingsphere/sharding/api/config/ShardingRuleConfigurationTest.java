@@ -315,6 +315,16 @@ class ShardingRuleConfigurationTest {
                         new SequenceKeyGenerateStrategiesRuleConfiguration("foo_key_generator", ""))));
     }
     
+    private static ShardingAutoTableRuleConfiguration createValidAutoTableRuleConfiguration() {
+        return createAutoTableRuleConfiguration("foo_auto_tbl", new HintShardingStrategyConfiguration("foo_hint"));
+    }
+    
+    private static ShardingAutoTableRuleConfiguration createAutoTableRuleConfiguration(final String logicTable, final ShardingStrategyConfiguration strategyConfig) {
+        ShardingAutoTableRuleConfiguration result = new ShardingAutoTableRuleConfiguration(logicTable, null);
+        result.setShardingStrategy(strategyConfig);
+        return result;
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("algorithmTypeArguments")
     void assertValidateAlgorithmType(final String name, final ShardingRuleConfiguration ruleConfig, final String expectedMessage) {
@@ -355,8 +365,7 @@ class ShardingRuleConfigurationTest {
         ShardingRuleConfiguration unconfiguredTableDatabaseShardingAlgorithm = createValidRuleConfiguration();
         unconfiguredTableDatabaseShardingAlgorithm.getTables().iterator().next().setDatabaseShardingStrategy(new StandardShardingStrategyConfiguration("user_id", "foo_{message}"));
         ShardingRuleConfiguration unconfiguredTableShardingAlgorithm = createValidRuleConfiguration();
-        unconfiguredTableShardingAlgorithm.getTables().iterator().next()
-                .setTableShardingStrategy(new ComplexShardingStrategyConfiguration("order_id,user_id", "bar_complex"));
+        unconfiguredTableShardingAlgorithm.getTables().iterator().next().setTableShardingStrategy(new ComplexShardingStrategyConfiguration("order_id,user_id", "bar_complex"));
         ShardingRuleConfiguration unconfiguredAutoTableShardingAlgorithm = createValidRuleConfiguration();
         unconfiguredAutoTableShardingAlgorithm.getAutoTables().iterator().next().setShardingStrategy(new HintShardingStrategyConfiguration("bar_hint"));
         ShardingRuleConfiguration unconfiguredDefaultDatabaseShardingAlgorithm = createValidRuleConfiguration();
@@ -392,16 +401,6 @@ class ShardingRuleConfigurationTest {
                 Arguments.of("Unsupported key generate strategies type", unsupportedKeyGenerateStrategies, "Property `keyGenerateStrategies` must use column or sequence key generation."));
     }
     
-    private static ShardingAutoTableRuleConfiguration createValidAutoTableRuleConfiguration() {
-        return createAutoTableRuleConfiguration("foo_auto_tbl", new HintShardingStrategyConfiguration("foo_hint"));
-    }
-    
-    private static ShardingAutoTableRuleConfiguration createAutoTableRuleConfiguration(final String logicTable, final ShardingStrategyConfiguration strategyConfig) {
-        ShardingAutoTableRuleConfiguration result = new ShardingAutoTableRuleConfiguration(logicTable, null);
-        result.setShardingStrategy(strategyConfig);
-        return result;
-    }
-    
     private static ShardingTableRuleConfiguration createTableRuleConfiguration(final StandardShardingStrategyConfiguration strategyConfig) {
         ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration("foo_tbl", null);
         result.setDatabaseShardingStrategy(strategyConfig);
@@ -426,8 +425,7 @@ class ShardingRuleConfigurationTest {
         return result;
     }
     
-    private static ShardingRuleConfiguration createKeyGenerateStrategiesRuleConfiguration(final String name,
-                                                                                          final KeyGenerateStrategiesConfiguration strategyConfig) {
+    private static ShardingRuleConfiguration createKeyGenerateStrategiesRuleConfiguration(final String name, final KeyGenerateStrategiesConfiguration strategyConfig) {
         ShardingRuleConfiguration result = new ShardingRuleConfiguration();
         result.getKeyGenerateStrategies().put(name, strategyConfig);
         return result;

@@ -84,8 +84,8 @@ public final class SampleOptionAssert {
         } else {
             assertNotNull(actual.getPartitions(), assertContext.getText("Actual partitions should exist."));
             int count = 0;
-            for (String partition : expected.getPartitions()) {
-                assertThat(assertContext.getText("partition assertion error: "), actual.getPartitions().get(count), is(partition));
+            for (String each : expected.getPartitions()) {
+                assertThat(assertContext.getText("partition assertion error: "), actual.getPartitions().get(count), is(each));
                 count++;
             }
         }

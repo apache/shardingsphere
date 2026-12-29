@@ -93,8 +93,7 @@ class ShardingSQLRouterIT {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getTestArguments")
-    void assertRoute(final String name, final String sql, final List<Object> params, final Set<String> expectedRouteUnits,
-                     final List<Set<String>> expectedOriginalDataNodes) {
+    void assertRoute(final String name, final String sql, final List<Object> params, final Set<String> expectedRouteUnits, final List<Set<String>> expectedOriginalDataNodes) {
         RouteContext actual = route(sql, params);
         assertThat(getRouteUnitSignatures(actual), is(expectedRouteUnits));
         assertThat(getOriginalDataNodeSignatures(actual), is(expectedOriginalDataNodes));
@@ -422,13 +421,17 @@ class ShardingSQLRouterIT {
     private static Set<String> getRouteUnitSignatures(final RouteContext routeContext) {
         Set<String> result = new TreeSet<>();
         for (RouteUnit each : routeContext.getRouteUnits()) {
-            Collection<String> tableMappers = new TreeSet<>();
-            for (RouteMapper tableMapper : each.getTableMappers()) {
-                tableMappers.add(tableMapper.getLogicName() + "=" + tableMapper.getActualName());
-            }
-            result.add(each.getDataSourceMapper().getActualName() + ":" + String.join(",", tableMappers));
+            result.add(getRouteUnitSignature(each));
         }
         return result;
+    }
+    
+    private static String getRouteUnitSignature(final RouteUnit routeUnit) {
+        Collection<String> tableMappers = new TreeSet<>();
+        for (RouteMapper each : routeUnit.getTableMappers()) {
+            tableMappers.add(each.getLogicName() + "=" + each.getActualName());
+        }
+        return routeUnit.getDataSourceMapper().getActualName() + ":" + String.join(",", tableMappers);
     }
     
     private static List<Set<String>> getOriginalDataNodeSignatures(final RouteContext routeContext) {

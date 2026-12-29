@@ -151,8 +151,7 @@ class AlterShadowRuleExecutorTest {
     private static Stream<Arguments> checkBeforeUpdateFailureArguments() {
         ShadowAlgorithmSegment duplicatedAlgorithmSegment = new ShadowAlgorithmSegment("duplicated_algorithm",
                 new AlgorithmSegment("SQL_HINT", PropertiesBuilder.build(new Property("type", "value"))));
-        ShadowAlgorithmSegment invalidTypeSegment = new ShadowAlgorithmSegment("invalid_type_algorithm",
-                new AlgorithmSegment("INVALID_TYPE", PropertiesBuilder.build(new Property("type", "value"))));
+        ShadowAlgorithmSegment invalidTypeSegment = new ShadowAlgorithmSegment("invalid_type_algorithm", new AlgorithmSegment("INVALID_TYPE", PropertiesBuilder.build(new Property("type", "value"))));
         return Stream.of(
                 Arguments.of("duplicate rule name", new AlterShadowRuleStatement(
                         Arrays.asList(new ShadowRuleSegment("rule_name", null, null, null),

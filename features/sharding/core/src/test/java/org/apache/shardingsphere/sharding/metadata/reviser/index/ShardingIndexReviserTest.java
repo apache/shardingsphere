@@ -72,11 +72,9 @@ class ShardingIndexReviserTest {
     @Test
     void assertReviseWithTruncatedNamedActualIndexNameUsingCandidates() {
         String logicIndexName = "named_index_boundary_case_abcdefghijklmnopqrstuvwxyz_0123456789";
-        IndexMetaData truncatedActualIndexMetaData = new IndexMetaData(
-                IndexMetaDataUtils.getActualIndexName(logicIndexName, "tbl_0", databaseType), Collections.singletonList("foo_col"));
+        IndexMetaData truncatedActualIndexMetaData = new IndexMetaData(IndexMetaDataUtils.getActualIndexName(logicIndexName, "tbl_0", databaseType), Collections.singletonList("foo_col"));
         IndexMetaData legacyActualIndexMetaData = new IndexMetaData(IndexMetaDataUtils.getLegacyActualIndexName(logicIndexName, "tbl_1"), Collections.singletonList("foo_col"));
-        Optional<IndexMetaData> actual = revise("tbl_0", truncatedActualIndexMetaData,
-                tableMetaData("tbl_0", truncatedActualIndexMetaData), tableMetaData("tbl_1", legacyActualIndexMetaData));
+        Optional<IndexMetaData> actual = revise("tbl_0", truncatedActualIndexMetaData, tableMetaData("tbl_0", truncatedActualIndexMetaData), tableMetaData("tbl_1", legacyActualIndexMetaData));
         assertTrue(actual.isPresent());
         assertThat(actual.get().getName(), is(logicIndexName));
     }
@@ -85,8 +83,7 @@ class ShardingIndexReviserTest {
     @Test
     void assertReviseThroughSharedIndexReviseEngineWithTruncatedNamedActualIndexName() {
         String logicIndexName = "named_index_boundary_case_abcdefghijklmnopqrstuvwxyz_0123456789";
-        IndexMetaData truncatedActualIndexMetaData = new IndexMetaData(
-                IndexMetaDataUtils.getActualIndexName(logicIndexName, "tbl_0", databaseType), Collections.singletonList("foo_col"));
+        IndexMetaData truncatedActualIndexMetaData = new IndexMetaData(IndexMetaDataUtils.getActualIndexName(logicIndexName, "tbl_0", databaseType), Collections.singletonList("foo_col"));
         IndexMetaData legacyActualIndexMetaData = new IndexMetaData(IndexMetaDataUtils.getLegacyActualIndexName(logicIndexName, "tbl_1"), Collections.singletonList("foo_col"));
         ShardingRule rule = mock(ShardingRule.class);
         MetaDataReviseEntry reviseEntry = mock(MetaDataReviseEntry.class);
@@ -102,10 +99,8 @@ class ShardingIndexReviserTest {
     @Test
     void assertReviseThroughSharedIndexReviseEngineWithAllTruncatedNamedActualIndexNamesUsingRevisionCandidates() {
         String logicIndexName = "named_index_boundary_case_abcdefghijklmnopqrstuvwxyz_0123456789";
-        IndexMetaData firstTruncatedActualIndexMetaData = new IndexMetaData(
-                IndexMetaDataUtils.getActualIndexName(logicIndexName, "tbl_0", databaseType), Collections.singletonList("foo_col"));
-        IndexMetaData secondTruncatedActualIndexMetaData = new IndexMetaData(
-                IndexMetaDataUtils.getActualIndexName(logicIndexName, "tbl_1", databaseType), Collections.singletonList("foo_col"));
+        IndexMetaData firstTruncatedActualIndexMetaData = new IndexMetaData(IndexMetaDataUtils.getActualIndexName(logicIndexName, "tbl_0", databaseType), Collections.singletonList("foo_col"));
+        IndexMetaData secondTruncatedActualIndexMetaData = new IndexMetaData(IndexMetaDataUtils.getActualIndexName(logicIndexName, "tbl_1", databaseType), Collections.singletonList("foo_col"));
         ShardingRule rule = mock(ShardingRule.class);
         MetaDataReviseEntry reviseEntry = mock(MetaDataReviseEntry.class);
         ShardingIndexReviser indexReviser = new ShardingIndexReviser(mockShardingTable());
@@ -133,16 +128,14 @@ class ShardingIndexReviserTest {
     
     @Test
     void assertReviseWithLegacyActualIndexName() {
-        Optional<IndexMetaData> actual = revise("tbl_0",
-                new IndexMetaData(IndexMetaDataUtils.getLegacyActualIndexName("foo_idx", "tbl_0"), Collections.singletonList("foo_col")));
+        Optional<IndexMetaData> actual = revise("tbl_0", new IndexMetaData(IndexMetaDataUtils.getLegacyActualIndexName("foo_idx", "tbl_0"), Collections.singletonList("foo_col")));
         assertTrue(actual.isPresent());
         assertThat(actual.get().getName(), is("foo_idx"));
     }
     
     @Test
     void assertReviseWithLegacyActualIndexNameForSecondActualTable() {
-        Optional<IndexMetaData> actual = revise("tbl_1",
-                new IndexMetaData(IndexMetaDataUtils.getLegacyActualIndexName("foo_idx", "tbl_1"), Collections.singletonList("foo_col")));
+        Optional<IndexMetaData> actual = revise("tbl_1", new IndexMetaData(IndexMetaDataUtils.getLegacyActualIndexName("foo_idx", "tbl_1"), Collections.singletonList("foo_col")));
         assertTrue(actual.isPresent());
         assertThat(actual.get().getName(), is("foo_idx"));
     }

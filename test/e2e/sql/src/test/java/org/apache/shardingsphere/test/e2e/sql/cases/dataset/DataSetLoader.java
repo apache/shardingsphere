@@ -68,18 +68,6 @@ public final class DataSetLoader {
         return DATA_SET_CACHE.computeIfAbsent(dataSetFile, DataSetLoader::loadDataSet);
     }
     
-    @SneakyThrows(JAXBException.class)
-    private static JAXBContext createJAXBContext() {
-        return JAXBContext.newInstance(DataSet.class);
-    }
-    
-    @SneakyThrows({JAXBException.class, IOException.class})
-    private static DataSet loadDataSet(final String dataSetFile) {
-        try (FileReader reader = new FileReader(dataSetFile)) {
-            return (DataSet) JAXB_CONTEXT.createUnmarshaller().unmarshal(reader);
-        }
-    }
-    
     private static String getFile(final String parentPath, final String scenario, final DatabaseType databaseType, final Mode mode, final String dataSetFile) {
         String result = String.join(File.separator, parentPath, DATA_SET_FOLDER_NAME, scenario, mode.name().toLowerCase(), databaseType.getType().toLowerCase(), dataSetFile);
         if (new File(result).exists()) {
@@ -106,5 +94,17 @@ public final class DataSetLoader {
         result = String.join(File.separator, parentPath, DATA_SET_FOLDER_NAME, dataSetFile);
         Preconditions.checkArgument(new File(result).exists(), "%s not found, path=%s, scenario=%s, databaseType=%s, mode=%s", dataSetFile, parentPath, scenario, databaseType.getType(), mode);
         return result;
+    }
+    
+    @SneakyThrows({JAXBException.class, IOException.class})
+    private static DataSet loadDataSet(final String dataSetFile) {
+        try (FileReader reader = new FileReader(dataSetFile)) {
+            return (DataSet) JAXB_CONTEXT.createUnmarshaller().unmarshal(reader);
+        }
+    }
+    
+    @SneakyThrows(JAXBException.class)
+    private static JAXBContext createJAXBContext() {
+        return JAXBContext.newInstance(DataSet.class);
     }
 }

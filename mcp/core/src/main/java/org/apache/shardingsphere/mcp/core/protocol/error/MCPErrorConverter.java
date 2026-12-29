@@ -79,6 +79,12 @@ public final class MCPErrorConverter {
         return createError(cause, "Service is temporarily unavailable.");
     }
     
+    private static MCPErrorPayload createError(final Throwable cause, final String defaultMessage) {
+        String causeMessage = Objects.toString(cause.getMessage(), "").trim();
+        String message = MCPQueryRecoveryPayloadFactory.isQueryFailure(cause) || causeMessage.isEmpty() ? defaultMessage : causeMessage;
+        return new MCPErrorPayload(message, MCPRecoveryPayloadFactory.create(cause));
+    }
+    
     private static String getJDBCErrorMessage(final MCPJDBCErrorCategory category) {
         return switch (category) {
             case SYNTAX -> "Invalid request.";
@@ -86,12 +92,6 @@ public final class MCPErrorConverter {
             case FEATURE_NOT_SUPPORTED -> "Unsupported MCP operation.";
             default -> "MCP query failed.";
         };
-    }
-    
-    private static MCPErrorPayload createError(final Throwable cause, final String defaultMessage) {
-        String causeMessage = Objects.toString(cause.getMessage(), "").trim();
-        String message = MCPQueryRecoveryPayloadFactory.isQueryFailure(cause) || causeMessage.isEmpty() ? defaultMessage : causeMessage;
-        return new MCPErrorPayload(message, MCPRecoveryPayloadFactory.create(cause));
     }
     
     private record ErrorMapping(Class<? extends Throwable> causeType, String defaultMessage) {

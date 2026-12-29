@@ -79,15 +79,18 @@ public final class ResourceDefinitionRegistry {
                     () -> new IllegalArgumentException(String.format("Duplicate resource URI template `%s` with `%s` and `%s`.",
                             pattern, previousPatternClass.getName(), entry.getValue().getClass().getName())));
         }
-        List<Entry<MCPUriTemplate, MCPResourceHandler<?>>> entries = new ArrayList<>(resourceHandlers.entrySet());
-        for (int i = 0; i < entries.size(); i++) {
-            Entry<MCPUriTemplate, MCPResourceHandler<?>> current = entries.get(i);
-            for (int j = i + 1; j < entries.size(); j++) {
-                Entry<MCPUriTemplate, MCPResourceHandler<?>> other = entries.get(j);
-                ShardingSpherePreconditions.checkState(!current.getKey().overlaps(other.getKey()), () -> new IllegalArgumentException(
-                        String.format("Overlapping resource URI templates `%s` with `%s` and `%s`.",
-                                current.getValue().getResourceUriTemplate(), current.getValue().getClass().getName(), other.getValue().getClass().getName())));
-            }
+        List<MCPUriTemplate> templates = new ArrayList<>(resourceHandlers.keySet());
+        for (int i = 0; i < templates.size(); i++) {
+            validateNonOverlappingTemplates(templates, i, resourceHandlers);
+        }
+    }
+    
+    private static void validateNonOverlappingTemplates(final List<MCPUriTemplate> templates, final int index, final Map<MCPUriTemplate, MCPResourceHandler<?>> resourceHandlers) {
+        MCPUriTemplate current = templates.get(index);
+        for (int j = index + 1; j < templates.size(); j++) {
+            MCPUriTemplate other = templates.get(j);
+            ShardingSpherePreconditions.checkState(!current.overlaps(other), () -> new IllegalArgumentException(String.format("Overlapping resource URI templates `%s` with `%s` and `%s`.",
+                    resourceHandlers.get(current).getResourceUriTemplate(), resourceHandlers.get(current).getClass().getName(), resourceHandlers.get(other).getClass().getName())));
         }
     }
     

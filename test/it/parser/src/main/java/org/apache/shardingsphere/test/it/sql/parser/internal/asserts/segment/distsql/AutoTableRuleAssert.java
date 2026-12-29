@@ -47,8 +47,7 @@ public final class AutoTableRuleAssert {
             assertNull(actual, assertContext.getText("Actual auto table rule should not exist."));
         } else {
             assertNotNull(actual, assertContext.getText("Actual auto table rule should exist."));
-            assertThat(assertContext.getText(String.format("`%s`'s auto table rule segment assertion error: ", actual.getClass().getSimpleName())),
-                    actual.getLogicTable(), is(expected.getName()));
+            assertThat(assertContext.getText(String.format("`%s`'s auto table rule segment assertion error: ", actual.getClass().getSimpleName())), actual.getLogicTable(), is(expected.getName()));
             assertThat(assertContext.getText(String.format("`%s`'s auto table rule segment assertion error: ", actual.getClass().getSimpleName())),
                     actual.getDataSourceNodes(), is(expected.getDataSources()));
             assertThat(assertContext.getText(String.format("`%s`'s auto table rule segment assertion error: ", actual.getClass().getSimpleName())),
