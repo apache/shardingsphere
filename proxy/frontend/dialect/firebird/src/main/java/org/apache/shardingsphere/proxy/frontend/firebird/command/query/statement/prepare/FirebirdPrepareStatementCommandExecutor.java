@@ -504,6 +504,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                 return Types.VARCHAR;
             case "gen_id":
             case "count":
+            case "current_connection":
+            case "current_transaction":
                 return Types.BIGINT;
             case "current_timestamp":
                 return Types.TIMESTAMP;
