@@ -212,8 +212,6 @@ public final class TestDecodingPlugin implements DecodingPlugin {
                 }
             case "bytea":
                 return decodeHex(readNextString(data).substring(2));
-            case "json", "jsonb":
-                return readNextJson(data);
             default:
                 return readNextString(data);
         }
@@ -263,34 +261,6 @@ public final class TestDecodingPlugin implements DecodingPlugin {
         int secondHexChar = Character.digit(hexString.charAt(index + 1), 16);
         Preconditions.checkArgument(-1 != firstHexChar && -1 != secondHexChar, "Illegal hex byte `%s` in index `%d`", hexString, index);
         return (byte) ((firstHexChar << 4) + secondHexChar);
-    }
-    
-    @Nullable
-    private String readNextJson(final ByteBuffer data) {
-        data.get();
-        int offset = 0;
-        int startPosition = data.position();
-        int level = 0;
-        while (data.hasRemaining()) {
-            offset++;
-            char c = (char) data.get();
-            if ('{' == c) {
-                level++;
-            } else if ('}' == c) {
-                level--;
-                if (0 != level) {
-                    continue;
-                }
-                if ('\'' != data.get()) {
-                    throw new IngestException("Read json data unexpected exception");
-                }
-                if (data.hasRemaining()) {
-                    data.get();
-                }
-                return readStringSegment(data, startPosition, offset).replace("''", "'");
-            }
-        }
-        return null;
     }
     
     private String readNextSegment(final ByteBuffer data) {
