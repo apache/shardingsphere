@@ -43,8 +43,7 @@ public final class ShardingCreateProcedureSupportedChecker implements SupportedS
     }
     
     @Override
-    public void check(final ShardingRule rule, final ShardingSphereDatabase database, final ShardingSphereSchema currentSchema,
-                      final CreateDatabaseObjectStatementContext sqlStatementContext) {
+    public void check(final ShardingRule rule, final ShardingSphereDatabase database, final ShardingSphereSchema currentSchema, final CreateDatabaseObjectStatementContext sqlStatementContext) {
         CreateProcedureStatement createProcedureStatement = (CreateProcedureStatement) sqlStatementContext.getSqlStatement();
         Optional<RoutineBodySegment> routineBodySegment = createProcedureStatement.getRoutineBody();
         if (!routineBodySegment.isPresent()) {
@@ -53,8 +52,8 @@ public final class ShardingCreateProcedureSupportedChecker implements SupportedS
         TableExtractor extractor = new TableExtractor();
         Collection<SimpleTableSegment> existTables = extractor.extractExistTableFromRoutineBody(routineBodySegment.get());
         ShardingSupportedCommonChecker.checkShardingTable(rule, "CREATE PROCEDURE", existTables);
-        ShardingSphereSchema schema = createProcedureStatement.getProcedureName().flatMap(optional -> optional.getOwner()
-                .map(owner -> database.getSchema(owner.getIdentifier().getValue()))).orElse(currentSchema);
+        ShardingSphereSchema schema = createProcedureStatement.getProcedureName().flatMap(procedureName -> procedureName.getOwner()
+                .map(optional -> database.getSchema(optional.getIdentifier().getValue()))).orElse(currentSchema);
         ShardingSupportedCommonChecker.checkTableExist(schema, existTables);
         ShardingSupportedCommonChecker.checkTableNotExist(schema, extractor.extractNotExistTableFromRoutineBody(routineBodySegment.get()));
     }

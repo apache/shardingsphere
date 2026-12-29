@@ -69,20 +69,16 @@ public final class PostgreSQLPreparedStatementMetadataFactory {
         QueryContext queryContext = new QueryContext(
                 sqlStatementContext, preparedStatement.getSql(), parameters, preparedStatement.getHintValueContext(), connectionSession.getConnectionContext(), metaData);
         ExecutionContext executionContext = new KernelProcessor().generateExecutionContext(queryContext, metaData.getGlobalRuleMetaData(), metaData.getProps());
-        ShardingSpherePreconditions.checkNotEmpty(executionContext.getExecutionUnits(),
-                () -> new PreparedStatementMetadataResolutionException("no execution unit was generated"));
+        ShardingSpherePreconditions.checkNotEmpty(executionContext.getExecutionUnits(), () -> new PreparedStatementMetadataResolutionException("no execution unit was generated"));
         ExecutionUnit executionUnit = executionContext.getExecutionUnits().iterator().next();
         ProxyDatabaseConnectionManager databaseConnectionManager = connectionSession.getDatabaseConnectionManager();
-        List<Connection> connections =
-                databaseConnectionManager.getConnections(connectionSession.getUsedDatabaseName(), executionUnit.getDataSourceName(), 0, 1, ConnectionMode.CONNECTION_STRICTLY);
-        ShardingSpherePreconditions.checkNotEmpty(connections,
-                () -> new PreparedStatementMetadataResolutionException("no backend connection was acquired"));
+        List<Connection> connections = databaseConnectionManager.getConnections(connectionSession.getUsedDatabaseName(), executionUnit.getDataSourceName(), 0, 1, ConnectionMode.CONNECTION_STRICTLY);
+        ShardingSpherePreconditions.checkNotEmpty(connections, () -> new PreparedStatementMetadataResolutionException("no backend connection was acquired"));
         String sql = executionUnit.getSqlUnit().getSql();
         PreparedStatement result = connections.iterator().next().prepareStatement(sql);
         try {
             if (executionContext.getExecutionUnits().size() > 1) {
-                Optional<DialectJDBCResultMetadataChecker> checker =
-                        DatabaseTypedSPILoader.findService(DialectJDBCResultMetadataChecker.class, connectionSession.getProtocolType());
+                Optional<DialectJDBCResultMetadataChecker> checker = DatabaseTypedSPILoader.findService(DialectJDBCResultMetadataChecker.class, connectionSession.getProtocolType());
                 if (checker.isPresent()) {
                     checker.get().check(executionContext.getExecutionUnits(), result, sql);
                 }

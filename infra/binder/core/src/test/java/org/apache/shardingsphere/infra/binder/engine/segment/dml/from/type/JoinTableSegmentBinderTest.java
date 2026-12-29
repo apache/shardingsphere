@@ -215,6 +215,17 @@ class JoinTableSegmentBinderTest {
         assertTrue(tableBinderContexts.containsKey(CaseInsensitiveString.of("i")));
     }
     
+    private JoinTableSegment mockLeftJoinSegment() {
+        JoinTableSegment result = mock(JoinTableSegment.class);
+        SimpleTableSegment leftTable = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")));
+        leftTable.setAlias(new AliasSegment(0, 0, new IdentifierValue("o")));
+        SimpleTableSegment rightTable = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")));
+        rightTable.setAlias(new AliasSegment(0, 0, new IdentifierValue("o2")));
+        when(result.getLeft()).thenReturn(leftTable);
+        when(result.getRight()).thenReturn(rightTable);
+        return result;
+    }
+    
     @Test
     void assertBindWithFunctionTable() {
         SimpleTableSegment leftTable = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")));
@@ -245,17 +256,6 @@ class JoinTableSegmentBinderTest {
         assertThat(actualInputColumn.getColumnBoundInfo().getOriginalColumn().getValue(), is("order_id"));
         assertTrue(tableBinderContexts.containsKey(CaseInsensitiveString.of("o")));
         assertTrue(tableBinderContexts.containsKey(CaseInsensitiveString.of("exploded_array")));
-    }
-    
-    private JoinTableSegment mockLeftJoinSegment() {
-        JoinTableSegment result = mock(JoinTableSegment.class);
-        SimpleTableSegment leftTable = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")));
-        leftTable.setAlias(new AliasSegment(0, 0, new IdentifierValue("o")));
-        SimpleTableSegment rightTable = new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")));
-        rightTable.setAlias(new AliasSegment(0, 0, new IdentifierValue("o2")));
-        when(result.getLeft()).thenReturn(leftTable);
-        when(result.getRight()).thenReturn(rightTable);
-        return result;
     }
     
     private ShardingSphereMetaData createMetaData() {

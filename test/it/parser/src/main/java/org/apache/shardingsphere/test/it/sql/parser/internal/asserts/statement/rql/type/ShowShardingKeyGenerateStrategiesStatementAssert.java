@@ -40,8 +40,7 @@ public final class ShowShardingKeyGenerateStrategiesStatementAssert {
      * @param actual actual show sharding key generate strategies statement
      * @param expected expected show sharding key generate strategies statement test case
      */
-    public static void assertIs(final SQLCaseAssertContext assertContext, final ShowShardingKeyGenerateStrategiesStatement actual,
-                                final ShowShardingKeyGenerateStrategiesStatementTestCase expected) {
+    public static void assertIs(final SQLCaseAssertContext assertContext, final ShowShardingKeyGenerateStrategiesStatement actual, final ShowShardingKeyGenerateStrategiesStatementTestCase expected) {
         ShowRulesStatementAssert.assertIs(assertContext, actual, expected);
         if (null == expected.getName()) {
             assertFalse(actual.getName().isPresent(), assertContext.getText("Actual key generate strategy name should not exist."));

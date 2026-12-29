@@ -71,10 +71,8 @@ public final class WALEventConverter {
     public WALEventConverter(final IncrementalDumperContext dumperContext, final PipelineTableMetaDataLoader metaDataLoader) {
         this.dumperContext = dumperContext;
         this.metaDataLoader = metaDataLoader;
-        schemaIdentifierCasePolicy = IdentifierNormalizeEngine.resolvePolicy(
-                dumperContext.getCommonContext().getDataSourceConfig().getDatabaseType(), null, IdentifierScope.SCHEMA);
-        tableIdentifierCasePolicy = IdentifierNormalizeEngine.resolvePolicy(
-                dumperContext.getCommonContext().getDataSourceConfig().getDatabaseType(), null, IdentifierScope.TABLE);
+        schemaIdentifierCasePolicy = IdentifierNormalizeEngine.resolvePolicy(dumperContext.getCommonContext().getDataSourceConfig().getDatabaseType(), null, IdentifierScope.SCHEMA);
+        tableIdentifierCasePolicy = IdentifierNormalizeEngine.resolvePolicy(dumperContext.getCommonContext().getDataSourceConfig().getDatabaseType(), null, IdentifierScope.TABLE);
         Map<ShardingSphereIdentifier, ShardingSphereIdentifier> tableNameMap = dumperContext.getCommonContext().getTableNameMapper().getTableNameMap();
         quotedTableNameMap = new HashMap<>(tableNameMap.size(), 1F);
         unquotedTableNameMap = new HashMap<>(tableNameMap.size(), 1F);
@@ -122,6 +120,10 @@ public final class WALEventConverter {
         throw new UnsupportedSQLOperationException("");
     }
     
+    private PlaceholderRecord createPlaceholderRecord(final AbstractWALEvent event) {
+        return new PlaceholderRecord(new WALPosition(event.getLogSequenceNumber()));
+    }
+    
     private ShardingSphereIdentifier getLogicTableName(final String actualTableName, final QuoteCharacter quoteCharacter) {
         Map<String, ShardingSphereIdentifier> tableNameMap = QuoteCharacter.NONE == quoteCharacter ? unquotedTableNameMap : quotedTableNameMap;
         return tableNameMap.get(getLookupKey(actualTableName, quoteCharacter));
@@ -146,10 +148,6 @@ public final class WALEventConverter {
     
     private static boolean isConcreteSchemaName(final String schemaName) {
         return null != schemaName && !schemaName.isEmpty() && !"*".equals(schemaName);
-    }
-    
-    private PlaceholderRecord createPlaceholderRecord(final AbstractWALEvent event) {
-        return new PlaceholderRecord(new WALPosition(event.getLogSequenceNumber()));
     }
     
     private DataRecord handleWriteRowEvent(final WriteRowEvent writeRowEvent, final PipelineTableMetaData tableMetaData, final ShardingSphereIdentifier logicTableName) {

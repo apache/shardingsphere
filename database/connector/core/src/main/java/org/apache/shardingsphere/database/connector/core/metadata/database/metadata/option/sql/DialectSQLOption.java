@@ -34,6 +34,15 @@ public interface DialectSQLOption {
     }
     
     /**
+     * Judge whether a nested WITH clause supports CTE name shadowing.
+     *
+     * @return whether CTE name shadowing is supported
+     */
+    default boolean isSupportCTENameShadowing() {
+        return false;
+    }
+    
+    /**
      * Get dummy table name.
      *
      * @return dummy table name, or empty if not declared

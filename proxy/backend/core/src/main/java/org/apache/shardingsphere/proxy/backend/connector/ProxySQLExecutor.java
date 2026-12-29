@@ -26,6 +26,7 @@ import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoa
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
 import org.apache.shardingsphere.database.exception.core.exception.transaction.TableModifyInTransactionException;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.segment.insert.keygen.GeneratedKeyContext;
 import org.apache.shardingsphere.infra.binder.context.segment.insert.values.InsertValueContext;
 import org.apache.shardingsphere.infra.binder.context.segment.table.TablesContext;
@@ -53,12 +54,13 @@ import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.rule.attribute.raw.RawExecutionRuleAttribute;
 import org.apache.shardingsphere.infra.session.connection.ConnectionContext;
 import org.apache.shardingsphere.infra.session.connection.transaction.TransactionConnectionContext;
+import org.apache.shardingsphere.infra.spi.ShardingSphereServiceLoader;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
 import org.apache.shardingsphere.mode.metadata.MetaDataContexts;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJDBCResultMetadataChecker;
+import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.DialectJdbcQueryResultFactory;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.executor.ProxyJDBCExecutor;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.statement.JDBCBackendStatement;
-import org.apache.shardingsphere.proxy.backend.connector.sane.DialectSaneQueryResultEngine;
 import org.apache.shardingsphere.proxy.backend.context.BackendExecutorContext;
 import org.apache.shardingsphere.proxy.backend.context.ProxyContext;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
@@ -83,7 +85,6 @@ import org.apache.shardingsphere.transaction.spi.TransactionHook;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -157,6 +158,15 @@ public final class ProxySQLExecutor {
         return true;
     }
     
+    // TODO should be removed after metadata refresh supported for all database.
+    private boolean isDDLWithoutMetaDataChanged(final DDLStatement sqlStatement) {
+        return isCursorStatement(sqlStatement) || sqlStatement instanceof TruncateStatement;
+    }
+    
+    private boolean isCursorStatement(final DDLStatement sqlStatement) {
+        return sqlStatement instanceof CursorStatement || sqlStatement instanceof CloseStatement || sqlStatement instanceof MoveStatement || sqlStatement instanceof FetchStatement;
+    }
+    
     private boolean isInXATransaction() {
         TransactionType transactionType = TransactionUtils.getTransactionType(databaseConnectionManager.getConnectionSession().getConnectionContext().getTransactionContext());
         TransactionStatus transactionStatus = databaseConnectionManager.getConnectionSession().getTransactionStatus();
@@ -165,15 +175,6 @@ public final class ProxySQLExecutor {
     
     private boolean isInLocalTransaction() {
         return databaseConnectionManager.getConnectionSession().getTransactionStatus().isInTransaction();
-    }
-    
-    // TODO should be removed after metadata refresh supported for all database.
-    private boolean isDDLWithoutMetaDataChanged(final DDLStatement sqlStatement) {
-        return isCursorStatement(sqlStatement) || sqlStatement instanceof TruncateStatement;
-    }
-    
-    private boolean isCursorStatement(final DDLStatement sqlStatement) {
-        return sqlStatement instanceof CursorStatement || sqlStatement instanceof CloseStatement || sqlStatement instanceof MoveStatement || sqlStatement instanceof FetchStatement;
     }
     
     private String getTableName(final TablesContext tablesContext) {
@@ -210,19 +211,15 @@ public final class ProxySQLExecutor {
     
     private List<ExecuteResult> rawExecute(final ExecutionContext executionContext, final Collection<ShardingSphereRule> rules, final int maxConnectionsSizePerQuery) throws SQLException {
         RawExecutionPrepareEngine prepareEngine = new RawExecutionPrepareEngine(maxConnectionsSizePerQuery, rules);
-        ExecutionGroupContext<RawSQLExecutionUnit> executionGroupContext;
-        try {
-            String databaseName = databaseConnectionManager.getConnectionSession().getUsedDatabaseName();
-            executionGroupContext = prepareEngine.prepare(databaseName, executionContext, executionContext.getExecutionUnits(),
-                    new ExecutionGroupReportContext(databaseConnectionManager.getConnectionSession().getProcessId(),
-                            databaseName, databaseConnectionManager.getConnectionSession().getConnectionContext().getGrantee()));
-        } catch (final SQLException ex) {
-            return getSaneExecuteResults(executionContext, ex);
-        }
+        String databaseName = databaseConnectionManager.getConnectionSession().getUsedDatabaseName();
+        ExecutionGroupContext<RawSQLExecutionUnit> executionGroupContext = prepareEngine.prepare(databaseName, executionContext, executionContext.getExecutionUnits(),
+                new ExecutionGroupReportContext(databaseConnectionManager.getConnectionSession().getProcessId(),
+                        databaseName, databaseConnectionManager.getConnectionSession().getConnectionContext().getGrantee()));
         // TODO handle query header
         return rawExecutor.execute(executionGroupContext, executionContext.getQueryContext(), new RawSQLExecutorCallback());
     }
     
+    @HighFrequencyInvocation
     private List<ExecuteResult> useDriverToExecute(final ExecutionContext executionContext, final Collection<ShardingSphereRule> rules,
                                                    final int maxConnectionsSizePerQuery, final boolean isReturnGeneratedKeys, final boolean isExceptionThrown) throws SQLException {
         JDBCBackendStatement statementManager = (JDBCBackendStatement) databaseConnectionManager.getConnectionSession().getStatementManager();
@@ -230,14 +227,9 @@ public final class ProxySQLExecutor {
         DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine = new DriverExecutionPrepareEngine<>(
                 type, maxConnectionsSizePerQuery, databaseConnectionManager, statementManager, new StatementOption(isReturnGeneratedKeys), rules,
                 ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData());
-        ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext;
-        try {
-            executionGroupContext = prepareEngine.prepare(databaseName, executionContext, executionContext.getExecutionUnits(),
-                    new ExecutionGroupReportContext(databaseConnectionManager.getConnectionSession().getProcessId(),
-                            databaseName, databaseConnectionManager.getConnectionSession().getConnectionContext().getGrantee()));
-        } catch (final SQLException ex) {
-            return getSaneExecuteResults(executionContext, ex);
-        }
+        ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext = prepareEngine.prepare(databaseName, executionContext, executionContext.getExecutionUnits(),
+                new ExecutionGroupReportContext(databaseConnectionManager.getConnectionSession().getProcessId(),
+                        databaseName, databaseConnectionManager.getConnectionSession().getConnectionContext().getGrantee()));
         if (executionContext.getExecutionUnits().size() > 1) {
             DatabaseType databaseType = ProxyContext.getInstance().getContextManager().getDatabase(databaseName).getProtocolType();
             Optional<DialectJDBCResultMetadataChecker> checker = DatabaseTypedSPILoader.findService(DialectJDBCResultMetadataChecker.class, databaseType);
@@ -247,7 +239,7 @@ public final class ProxySQLExecutor {
             }
         }
         executeTransactionHooksBeforeExecuteSQL(databaseConnectionManager.getConnectionSession());
-        return regularExecutor.execute(executionContext.getQueryContext(), executionGroupContext, isReturnGeneratedKeys, isExceptionThrown);
+        return regularExecutor.execute(executionContext.getQueryContext(), executionGroupContext, isReturnGeneratedKeys, isExceptionThrown, this::findDialectQueryResultFactory);
     }
     
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -266,11 +258,11 @@ public final class ProxySQLExecutor {
         return connectionSession.getDatabaseConnectionManager().getConnectionSession().getConnectionContext().getTransactionContext();
     }
     
-    private List<ExecuteResult> getSaneExecuteResults(final ExecutionContext executionContext, final SQLException originalException) throws SQLException {
-        DatabaseType databaseType = ProxyContext.getInstance().getContextManager().getDatabase(databaseConnectionManager.getConnectionSession().getUsedDatabaseName()).getProtocolType();
-        Optional<ExecuteResult> executeResult = DatabaseTypedSPILoader.findService(DialectSaneQueryResultEngine.class, databaseType)
-                .flatMap(optional -> optional.getSaneQueryResult(executionContext.getSqlStatementContext().getSqlStatement(), originalException));
-        return executeResult.map(Collections::singletonList).orElseThrow(() -> originalException);
+    @HighFrequencyInvocation
+    private Optional<DialectJdbcQueryResultFactory> findDialectQueryResultFactory(final DatabaseType protocolType) {
+        return !sqlFederationEngine.isSQLFederationEnabled() && ShardingSphereServiceLoader.getServiceInstances(AdvancedProxySQLExecutor.class).isEmpty()
+                ? DatabaseTypedSPILoader.findService(DialectJdbcQueryResultFactory.class, protocolType)
+                : Optional.empty();
     }
     
     /**
@@ -289,12 +281,10 @@ public final class ProxySQLExecutor {
         if (!insertStatementContext.getGeneratedKeyContext().isPresent()) {
             return false;
         }
-        
         GeneratedKeyContext generatedKeyContext = insertStatementContext.getGeneratedKeyContext().get();
         if (generatedKeyContext.isGenerated()) {
             return true;
         }
-        
         DialectGeneratedKeyOption generatedKeyOption = dialectDatabaseMetaData.getGeneratedKeyOption().get();
         return isReturnGeneratedKeysForExplicit(insertStatementContext, params, generatedKeyOption, generatedKeyContext.getColumnName());
     }

@@ -57,6 +57,12 @@ public final class AdvisorConfigurationLoader {
         return result;
     }
     
+    private static void mergeConfigurations(final Map<String, AdvisorConfiguration> advisorConfigMap, final Collection<AdvisorConfiguration> toBeMergedAdvisorConfigs) {
+        for (AdvisorConfiguration each : toBeMergedAdvisorConfigs) {
+            advisorConfigMap.computeIfAbsent(each.getTargetClassName(), key -> new AdvisorConfiguration(each.getTargetClassName())).getAdvisors().addAll(each.getAdvisors());
+        }
+    }
+    
     private static Collection<AdvisorConfiguration> loadAdvisorConfigurations(final Collection<JarFile> pluginJars, final String pluginType) {
         try (InputStream advisorsResourceStream = getResourceStream(pluginJars, pluginType)) {
             if (null == advisorsResourceStream) {
@@ -85,11 +91,5 @@ public final class AdvisorConfigurationLoader {
     
     private static String getFileName(final String pluginType) {
         return String.join("-", pluginType.toLowerCase(), "advisors.yaml");
-    }
-    
-    private static void mergeConfigurations(final Map<String, AdvisorConfiguration> advisorConfigMap, final Collection<AdvisorConfiguration> toBeMergedAdvisorConfigs) {
-        for (AdvisorConfiguration each : toBeMergedAdvisorConfigs) {
-            advisorConfigMap.computeIfAbsent(each.getTargetClassName(), key -> new AdvisorConfiguration(each.getTargetClassName())).getAdvisors().addAll(each.getAdvisors());
-        }
     }
 }

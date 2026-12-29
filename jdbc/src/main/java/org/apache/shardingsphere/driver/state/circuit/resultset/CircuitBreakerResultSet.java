@@ -251,7 +251,6 @@ public final class CircuitBreakerResultSet extends AbstractUnsupportedOperationR
     
     @Override
     public void clearWarnings() {
-        
     }
     
     @Override

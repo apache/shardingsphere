@@ -17,6 +17,9 @@
 
 package org.apache.shardingsphere.test.e2e.operation.pipeline.dao.orderitem.sqlbuilder;
 
+/**
+ * PostgreSQL SQL builder for order item tables with integer primary keys.
+ */
 public final class PostgreSQLIntPkOrderItemSQLBuilder implements IntPkOrderItemSQLBuilder {
     
     @Override

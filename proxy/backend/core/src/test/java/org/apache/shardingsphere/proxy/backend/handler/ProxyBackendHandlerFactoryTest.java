@@ -49,6 +49,7 @@ import org.apache.shardingsphere.proxy.backend.handler.data.DatabaseProxyBackend
 import org.apache.shardingsphere.proxy.backend.handler.data.type.UnicastDatabaseProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.handler.database.type.CreateDatabaseProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.handler.database.type.DropDatabaseProxyBackendHandler;
+import org.apache.shardingsphere.proxy.backend.handler.distsql.DistSQLProxyBackendHandlerFactory;
 import org.apache.shardingsphere.proxy.backend.handler.distsql.DistSQLQueryProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.handler.distsql.DistSQLUpdateProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.handler.skip.SkipProxyBackendHandler;
@@ -105,7 +106,7 @@ class ProxyBackendHandlerFactoryTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
     
-    private final DatabaseType postgreSQLDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+    private final DatabaseType postgresqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
     
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     private ConnectionSession connectionSession;
@@ -124,6 +125,10 @@ class ProxyBackendHandlerFactoryTest {
         ContextManager contextManager = mockContextManager();
         when(contextManager.getStateContext().getState()).thenReturn(ShardingSphereState.OK);
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
+        ProxyBackendHandlerFactory backendHandlerFactory = new ProxyBackendHandlerFactory(contextManager);
+        DistSQLProxyBackendHandlerFactory distSQLBackendHandlerFactory = new DistSQLProxyBackendHandlerFactory(contextManager);
+        when(ProxyContext.getInstance().getBackendHandlerFactory()).thenReturn(backendHandlerFactory);
+        when(ProxyContext.getInstance().getDistSQLBackendHandlerFactory()).thenReturn(distSQLBackendHandlerFactory);
     }
     
     private ConnectionContext mockConnectionContext() {
@@ -203,7 +208,6 @@ class ProxyBackendHandlerFactoryTest {
         QueryContext queryContext = mock(QueryContext.class);
         SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
         ShardingSphereMetaData metaData = mock(ShardingSphereMetaData.class);
-        final DatabaseProxyBackendHandler expected = mock(DatabaseProxyBackendHandler.class);
         when(queryContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
         when(queryContext.getMetaData()).thenReturn(metaData);
         when(queryContext.getSql()).thenReturn("sql");
@@ -211,6 +215,7 @@ class ProxyBackendHandlerFactoryTest {
         when(sqlStatementContext.getSqlStatement()).thenReturn(mock(SQLStatement.class));
         when(sqlStatementContext.getTablesContext().getDatabaseName()).thenReturn(Optional.of("db"));
         when(metaData.getDatabase("db")).thenReturn(mock(ShardingSphereDatabase.class));
+        DatabaseProxyBackendHandler expected = mock(DatabaseProxyBackendHandler.class);
         try (
                 MockedStatic<ShardingSphereServiceLoader> serviceLoader = mockStatic(ShardingSphereServiceLoader.class);
                 MockedStatic<DatabaseProxyBackendHandlerFactory> databaseFactory = mockStatic(DatabaseProxyBackendHandlerFactory.class)) {
@@ -225,7 +230,6 @@ class ProxyBackendHandlerFactoryTest {
     void assertNewInstanceWithNullDatabaseName() throws SQLException {
         QueryContext queryContext = mock(QueryContext.class);
         SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
-        final DatabaseProxyBackendHandler expected = mock(DatabaseProxyBackendHandler.class);
         when(queryContext.getSqlStatementContext()).thenReturn(sqlStatementContext);
         when(queryContext.getSql()).thenReturn("sql");
         when(queryContext.getParameters()).thenReturn(Collections.emptyList());
@@ -233,6 +237,7 @@ class ProxyBackendHandlerFactoryTest {
         when(sqlStatementContext.getTablesContext().getDatabaseName()).thenReturn(Optional.empty());
         when(connectionSession.getUsedDatabaseName()).thenReturn(null);
         when(DatabaseAdminProxyBackendHandlerFactory.newInstance(databaseType, sqlStatementContext, connectionSession, "sql", Collections.emptyList())).thenReturn(Optional.empty());
+        DatabaseProxyBackendHandler expected = mock(DatabaseProxyBackendHandler.class);
         try (MockedStatic<DatabaseProxyBackendHandlerFactory> databaseFactory = mockStatic(DatabaseProxyBackendHandlerFactory.class)) {
             databaseFactory.when(() -> DatabaseProxyBackendHandlerFactory.newInstance(queryContext, connectionSession, false)).thenReturn(expected);
             ProxyBackendHandler actual = ProxyBackendHandlerFactory.newInstance(databaseType, queryContext, connectionSession, false);
@@ -282,19 +287,30 @@ class ProxyBackendHandlerFactoryTest {
         assertThrows(UnsupportedSQLOperationException.class, () -> ProxyBackendHandlerFactory.newInstance(databaseType, queryContext, connectionSession, false));
     }
     
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("newInstanceWhenTransactionFailedWithPostgreSQLArguments")
-    void assertNewInstanceWhenTransactionFailedWithPostgreSQL(final String caseName, final String sql,
-                                                              final Optional<Class<? extends ProxyBackendHandler>> expectedHandlerType) throws SQLException {
+    @Test
+    void assertNewInstanceWhenSelectAfterFailedPostgreSQLTransaction() throws SQLException {
         when(connectionSession.getConnectionContext().getTransactionContext().isExceptionOccur()).thenReturn(true);
-        SQLStatement sqlStatement = ProxySQLComQueryParser.parse(sql, postgreSQLDatabaseType, connectionSession);
-        if (expectedHandlerType.isPresent()) {
-            ProxyBackendHandler actual = ProxyBackendHandlerFactory.newInstance(postgreSQLDatabaseType, sql, sqlStatement, connectionSession, new HintValueContext());
-            assertThat(caseName, actual, isA(expectedHandlerType.get()));
-            return;
-        }
-        assertThrows(SQLFeatureNotSupportedException.class,
-                () -> ProxyBackendHandlerFactory.newInstance(postgreSQLDatabaseType, sql, sqlStatement, connectionSession, new HintValueContext()), caseName);
+        String sql = "SELECT 1";
+        SQLStatement sqlStatement = ProxySQLComQueryParser.parse(sql, postgresqlDatabaseType, connectionSession);
+        assertThrows(SQLFeatureNotSupportedException.class, () -> ProxyBackendHandlerFactory.newInstance(postgresqlDatabaseType, sql, sqlStatement, connectionSession, new HintValueContext()));
+    }
+    
+    @Test
+    void assertNewInstanceWhenCommitAfterFailedPostgreSQLTransaction() throws SQLException {
+        when(connectionSession.getConnectionContext().getTransactionContext().isExceptionOccur()).thenReturn(true);
+        String sql = "COMMIT";
+        SQLStatement sqlStatement = ProxySQLComQueryParser.parse(sql, postgresqlDatabaseType, connectionSession);
+        ProxyBackendHandler actual = ProxyBackendHandlerFactory.newInstance(postgresqlDatabaseType, sql, sqlStatement, connectionSession, new HintValueContext());
+        assertThat(actual, isA(CommitProxyBackendHandler.class));
+    }
+    
+    @Test
+    void assertNewInstanceWhenRollbackAfterFailedPostgreSQLTransaction() throws SQLException {
+        when(connectionSession.getConnectionContext().getTransactionContext().isExceptionOccur()).thenReturn(true);
+        String sql = "ROLLBACK";
+        SQLStatement sqlStatement = ProxySQLComQueryParser.parse(sql, postgresqlDatabaseType, connectionSession);
+        ProxyBackendHandler actual = ProxyBackendHandlerFactory.newInstance(postgresqlDatabaseType, sql, sqlStatement, connectionSession, new HintValueContext());
+        assertThat(actual, isA(RollbackProxyBackendHandler.class));
     }
     
     @Test
@@ -315,18 +331,21 @@ class ProxyBackendHandlerFactoryTest {
         assertThat(actual, isA(UnicastDatabaseProxyBackendHandler.class));
     }
     
+    @Test
+    void assertNewInstanceWithNonQueryDistSQLInTransaction() throws SQLException {
+        when(connectionSession.getTransactionStatus().isInTransaction()).thenReturn(true);
+        String sql = "CREATE SHARDING TABLE RULE t_order (STORAGE_UNITS(ms_group_0,ms_group_1), SHARDING_COLUMN=order_id, TYPE(NAME='hash_mod', PROPERTIES('sharding-count'='4')));";
+        SQLStatement sqlStatement = ProxySQLComQueryParser.parse(sql, databaseType, connectionSession);
+        assertThrows(UnsupportedSQLOperationException.class, () -> ProxyBackendHandlerFactory.newInstance(databaseType, sql, sqlStatement, connectionSession, new HintValueContext()));
+    }
+    
     @ParameterizedTest(name = "{0}")
     @MethodSource("newInstanceWithDistSQLInTransactionArguments")
-    void assertNewInstanceWithDistSQLInTransaction(final String caseName, final String sql, final Optional<Class<? extends ProxyBackendHandler>> expectedHandlerType) throws SQLException {
+    void assertNewInstanceWithDistSQLInTransaction(final String caseName, final String sql) throws SQLException {
         when(connectionSession.getTransactionStatus().isInTransaction()).thenReturn(true);
         SQLStatement sqlStatement = ProxySQLComQueryParser.parse(sql, databaseType, connectionSession);
-        if (expectedHandlerType.isPresent()) {
-            ProxyBackendHandler actual = ProxyBackendHandlerFactory.newInstance(databaseType, sql, sqlStatement, connectionSession, new HintValueContext());
-            assertThat(caseName, actual, isA(expectedHandlerType.get()));
-            return;
-        }
-        assertThrows(UnsupportedSQLOperationException.class,
-                () -> ProxyBackendHandlerFactory.newInstance(databaseType, sql, sqlStatement, connectionSession, new HintValueContext()), caseName);
+        ProxyBackendHandler actual = ProxyBackendHandlerFactory.newInstance(databaseType, sql, sqlStatement, connectionSession, new HintValueContext());
+        assertThat(caseName, actual, isA(DistSQLQueryProxyBackendHandler.class));
     }
     
     private static Stream<Arguments> newInstanceWithDistSQLArguments() {
@@ -361,19 +380,10 @@ class ProxyBackendHandlerFactoryTest {
                 Arguments.of("SHOW COLLATION", "SHOW COLLATION", UnicastDatabaseProxyBackendHandler.class));
     }
     
-    private static Stream<Arguments> newInstanceWhenTransactionFailedWithPostgreSQLArguments() {
-        return Stream.of(
-                Arguments.of("transaction failed with SELECT", "SELECT 1", Optional.<Class<? extends ProxyBackendHandler>>empty()),
-                Arguments.of("transaction failed with COMMIT", "COMMIT", Optional.of(CommitProxyBackendHandler.class)),
-                Arguments.of("transaction failed with ROLLBACK", "ROLLBACK", Optional.of(RollbackProxyBackendHandler.class)));
-    }
-    
     private static Stream<Arguments> newInstanceWithDistSQLInTransactionArguments() {
         return Stream.of(
-                Arguments.of("non-query DistSQL in transaction", "CREATE SHARDING TABLE RULE t_order (STORAGE_UNITS(ms_group_0,ms_group_1),"
-                        + " SHARDING_COLUMN=order_id, TYPE(NAME='hash_mod', PROPERTIES('sharding-count'='4')));", Optional.empty()),
-                Arguments.of("queryable RAL in transaction", "SHOW DIST VARIABLES", Optional.of(DistSQLQueryProxyBackendHandler.class)),
-                Arguments.of("RQL in transaction", "SHOW DEFAULT SINGLE TABLE STORAGE UNIT", Optional.of(DistSQLQueryProxyBackendHandler.class)),
-                Arguments.of("RUL in transaction", "PREVIEW INSERT INTO account VALUES(1, 1, 1)", Optional.of(DistSQLQueryProxyBackendHandler.class)));
+                Arguments.of("queryable RAL in transaction", "SHOW DIST VARIABLES"),
+                Arguments.of("RQL in transaction", "SHOW DEFAULT SINGLE TABLE STORAGE UNIT"),
+                Arguments.of("RUL in transaction", "PREVIEW INSERT INTO account VALUES(1, 1, 1)"));
     }
 }

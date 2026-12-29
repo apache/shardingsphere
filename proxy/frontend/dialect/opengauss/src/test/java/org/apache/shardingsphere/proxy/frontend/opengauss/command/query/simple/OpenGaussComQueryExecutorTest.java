@@ -114,16 +114,18 @@ class OpenGaussComQueryExecutorTest {
         assertThat(actualPacketList.size(), is(1));
         PostgreSQLRowDescriptionPacket actualPacket = (PostgreSQLRowDescriptionPacket) actualPacketList.iterator().next();
         assertThat(queryExecutor.getResponseType(), is(ResponseType.QUERY));
-        Collection<?> columnDescriptions = (Collection<?>) Plugins.getMemberAccessor()
-                .get(PostgreSQLRowDescriptionPacket.class.getDeclaredField("columnDescriptions"), actualPacket);
+        Collection<?> columnDescriptions = (Collection<?>) Plugins.getMemberAccessor().get(PostgreSQLRowDescriptionPacket.class.getDeclaredField("columnDescriptions"), actualPacket);
         List<?> actualColumns = new LinkedList<>(columnDescriptions);
         PostgreSQLColumnDescription actualColumn = (PostgreSQLColumnDescription) actualColumns.get(0);
         assertThat(actualColumn.getColumnName(), is("label"));
         assertThat(actualColumn.getColumnIndex(), is(1));
+        assertThat(actualColumn.getTypeOID(), is(18));
+        assertThat(actualColumn.getColumnLength(), is(1));
         PostgreSQLColumnDescription actualCompositeColumn = (PostgreSQLColumnDescription) actualColumns.get(1);
         assertThat(actualCompositeColumn.getColumnName(), is("composite_label"));
         assertThat(actualCompositeColumn.getColumnIndex(), is(2));
         assertThat(actualCompositeColumn.getTypeOID(), is(2249));
+        assertThat(actualCompositeColumn.getColumnLength(), is(-1));
     }
     
     @Test

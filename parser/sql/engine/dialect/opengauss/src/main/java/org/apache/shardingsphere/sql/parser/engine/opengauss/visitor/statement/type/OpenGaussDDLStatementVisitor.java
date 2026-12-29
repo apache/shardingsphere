@@ -458,6 +458,7 @@ public final class OpenGaussDDLStatementVisitor extends OpenGaussStatementVisito
         if (null != columnDefinition) {
             AddColumnDefinitionSegment addColumnDefinition = new AddColumnDefinitionSegment(
                     ctx.columnDefinition().getStart().getStartIndex(), columnDefinition.getStop().getStopIndex(), Collections.singleton((ColumnDefinitionSegment) visit(columnDefinition)));
+            addColumnDefinition.setIfNotExists(null != ctx.ifNotExists());
             result.getValue().add(addColumnDefinition);
         }
         return result;
@@ -522,7 +523,10 @@ public final class OpenGaussDDLStatementVisitor extends OpenGaussStatementVisito
     
     @Override
     public ASTNode visitDropColumnSpecification(final DropColumnSpecificationContext ctx) {
-        return new DropColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), Collections.singleton((ColumnSegment) visit(ctx.columnName())));
+        DropColumnDefinitionSegment result = new DropColumnDefinitionSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(),
+                Collections.singleton((ColumnSegment) visit(ctx.columnName())));
+        result.setIfExists(null != ctx.ifExists());
+        return result;
     }
     
     @Override
@@ -557,13 +561,7 @@ public final class OpenGaussDDLStatementVisitor extends OpenGaussStatementVisito
                     .anonymousIndexStartIndex(ctx.ON().getSymbol().getStartIndex() - 1)
                     .build();
         }
-        return CreateIndexStatement.builder()
-                .databaseType(getDatabaseType())
-                .ifNotExists(null != ctx.ifNotExists())
-                .table(table)
-                .columns(columns)
-                .index((IndexSegment) visit(ctx.indexName()))
-                .build();
+        return CreateIndexStatement.builder().databaseType(getDatabaseType()).ifNotExists(null != ctx.ifNotExists()).table(table).columns(columns).index((IndexSegment) visit(ctx.indexName())).build();
     }
     
     @Override
@@ -1012,20 +1010,19 @@ public final class OpenGaussDDLStatementVisitor extends OpenGaussStatementVisito
     }
     
     @SuppressWarnings("unchecked")
-    private CommentStatement commentOnColumn(final CommentContext ctx) {
-        Iterator<NameSegment> nameSegmentIterator = ((CollectionValue<NameSegment>) visit(ctx.commentClauses().anyName())).getValue().iterator();
-        CommentStatement.CommentStatementBuilder result = CommentStatement.builder().databaseType(getDatabaseType())
-                .comment(new IdentifierValue(ctx.commentClauses().commentText().getText()));
-        Optional<NameSegment> columnName = nameSegmentIterator.hasNext() ? Optional.of(nameSegmentIterator.next()) : Optional.empty();
-        columnName.ifPresent(optional -> result.column(new ColumnSegment(optional.getStartIndex(), optional.getStopIndex(), optional.getIdentifier())));
-        return result.table(createTableSegment(nameSegmentIterator)).build();
-    }
-    
-    @SuppressWarnings("unchecked")
     private CommentStatement commentOnTable(final CommentContext ctx) {
         Iterator<NameSegment> nameSegmentIterator = ((CollectionValue<NameSegment>) visit(ctx.commentClauses().anyName())).getValue().iterator();
         return CommentStatement.builder().databaseType(getDatabaseType()).comment(new IdentifierValue(ctx.commentClauses().commentText().getText()))
                 .table(createTableSegment(nameSegmentIterator)).build();
+    }
+    
+    @SuppressWarnings("unchecked")
+    private CommentStatement commentOnColumn(final CommentContext ctx) {
+        Iterator<NameSegment> nameSegmentIterator = ((CollectionValue<NameSegment>) visit(ctx.commentClauses().anyName())).getValue().iterator();
+        CommentStatement.CommentStatementBuilder result = CommentStatement.builder().databaseType(getDatabaseType()).comment(new IdentifierValue(ctx.commentClauses().commentText().getText()));
+        Optional<NameSegment> columnName = nameSegmentIterator.hasNext() ? Optional.of(nameSegmentIterator.next()) : Optional.empty();
+        columnName.ifPresent(optional -> result.column(new ColumnSegment(optional.getStartIndex(), optional.getStopIndex(), optional.getIdentifier())));
+        return result.table(createTableSegment(nameSegmentIterator)).build();
     }
     
     private SimpleTableSegment createTableSegment(final Iterator<NameSegment> nameSegmentIterator) {

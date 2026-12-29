@@ -70,6 +70,15 @@ class ShowComputeNodeInfoExecutorTest {
         assertThat(row.getCell(7), is("foo_version"));
     }
     
+    private ComputeNodeInstanceContext createInstanceContext() {
+        ComputeNodeInstanceContext result = mock(ComputeNodeInstanceContext.class, RETURNS_DEEP_STUBS);
+        when(result.getInstance().getMetaData()).thenReturn(new ProxyInstanceMetaData("foo", "127.0.0.1@3309", "foo_version"));
+        when(result.getInstance().getState()).thenReturn(new InstanceStateContext());
+        when(result.getModeConfiguration()).thenReturn(new ModeConfiguration("Standalone", new StandalonePersistRepositoryConfiguration("H2", new Properties())));
+        when(result.getInstance().getWorkerId()).thenReturn(0);
+        return result;
+    }
+    
     @Test
     void assertExecuteWithJdbcInstance() {
         ComputeNodeInstance computeNodeInstance = new ComputeNodeInstance(new JDBCInstanceMetaData("jdbc_instance", "10.0.0.1", "jdbc_version", "logic_db"));
@@ -85,14 +94,5 @@ class ShowComputeNodeInfoExecutorTest {
         assertThat(row.getCell(5), is("Cluster"));
         assertThat(row.getCell(6), is("5"));
         assertThat(row.getCell(7), is("jdbc_version"));
-    }
-    
-    private ComputeNodeInstanceContext createInstanceContext() {
-        ComputeNodeInstanceContext result = mock(ComputeNodeInstanceContext.class, RETURNS_DEEP_STUBS);
-        when(result.getInstance().getMetaData()).thenReturn(new ProxyInstanceMetaData("foo", "127.0.0.1@3309", "foo_version"));
-        when(result.getInstance().getState()).thenReturn(new InstanceStateContext());
-        when(result.getModeConfiguration()).thenReturn(new ModeConfiguration("Standalone", new StandalonePersistRepositoryConfiguration("H2", new Properties())));
-        when(result.getInstance().getWorkerId()).thenReturn(0);
-        return result;
     }
 }

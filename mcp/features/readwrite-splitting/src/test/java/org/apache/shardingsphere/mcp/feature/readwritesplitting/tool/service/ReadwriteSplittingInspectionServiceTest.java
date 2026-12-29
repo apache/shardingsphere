@@ -74,11 +74,9 @@ class ReadwriteSplittingInspectionServiceTest {
     @Test
     void assertQueryLoadBalanceAlgorithmPluginsWithUnavailableDistSQL() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
-        MCPQueryFailedException expected = new MCPQueryFailedException(
-                "syntax error near 'LOAD BALANCE ALGORITHM PLUGINS'", new SQLSyntaxErrorException("syntax error"));
+        MCPQueryFailedException expected = new MCPQueryFailedException("syntax error near 'LOAD BALANCE ALGORITHM PLUGINS'", new SQLSyntaxErrorException("syntax error"));
         when(queryFacade.queryWithAnyDatabase("SHOW LOAD BALANCE ALGORITHM PLUGINS")).thenThrow(expected);
-        MCPQueryFailedException actual = assertThrows(
-                MCPQueryFailedException.class, () -> new ReadwriteSplittingInspectionService().queryLoadBalanceAlgorithmPlugins(queryFacade));
+        MCPQueryFailedException actual = assertThrows(MCPQueryFailedException.class, () -> new ReadwriteSplittingInspectionService().queryLoadBalanceAlgorithmPlugins(queryFacade));
         assertThat(actual, is(expected));
     }
     

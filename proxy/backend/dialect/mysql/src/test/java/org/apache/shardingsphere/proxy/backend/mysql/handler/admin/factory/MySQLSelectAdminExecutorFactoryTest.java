@@ -65,11 +65,7 @@ class MySQLSelectAdminExecutorFactoryTest {
     
     @Test
     void assertCreateSystemSchemaExecutor() {
-        SelectStatement selectStatement = SelectStatement.builder()
-                .databaseType(databaseType)
-                .projections(new ProjectionsSegment(0, 0))
-                .from(mock(TableSegment.class))
-                .build();
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).from(mock(TableSegment.class)).build();
         SelectStatementContext selectStatementContext = mock(SelectStatementContext.class);
         when(selectStatementContext.getSqlStatement()).thenReturn(selectStatement);
         DatabaseAdminExecutor expected = mock(DatabaseAdminExecutor.class);
@@ -82,11 +78,7 @@ class MySQLSelectAdminExecutorFactoryTest {
     
     @Test
     void assertSkipWhenSystemSchemaComplete() {
-        SelectStatement selectStatement = SelectStatement.builder()
-                .databaseType(databaseType)
-                .projections(new ProjectionsSegment(0, 0))
-                .from(mock(TableSegment.class))
-                .build();
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).from(mock(TableSegment.class)).build();
         SelectStatementContext selectStatementContext = mock(SelectStatementContext.class);
         when(selectStatementContext.getSqlStatement()).thenReturn(selectStatement);
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
@@ -98,11 +90,7 @@ class MySQLSelectAdminExecutorFactoryTest {
     
     @Test
     void assertSkipWhenNonSystemSchema() {
-        SelectStatement selectStatement = SelectStatement.builder()
-                .databaseType(databaseType)
-                .projections(new ProjectionsSegment(0, 0))
-                .from(mock(TableSegment.class))
-                .build();
+        SelectStatement selectStatement = SelectStatement.builder().databaseType(databaseType).projections(new ProjectionsSegment(0, 0)).from(mock(TableSegment.class)).build();
         SelectStatementContext selectStatementContext = mock(SelectStatementContext.class);
         when(selectStatementContext.getSqlStatement()).thenReturn(selectStatement);
         assertFalse(MySQLSelectAdminExecutorFactory.newInstance(selectStatementContext, "", Collections.emptyList(), "test_db", mock()).isPresent());

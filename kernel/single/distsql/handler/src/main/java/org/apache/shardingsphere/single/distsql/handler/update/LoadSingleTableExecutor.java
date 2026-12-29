@@ -105,13 +105,12 @@ public final class LoadSingleTableExecutor implements DatabaseRuleCreateExecutor
         }
     }
     
-    private void checkShouldExistActualTables(final LoadSingleTableStatement sqlStatement, final Collection<String> storageUnitNames, final String defaultSchemaName,
-                                              final boolean isSchemaWildcard) {
+    private void checkShouldExistActualTables(final LoadSingleTableStatement sqlStatement, final Collection<String> storageUnitNames, final String defaultSchemaName, final boolean isSchemaWildcard) {
         Map<String, DataSource> dataSourceMap = database.getResourceMetaData().getStorageUnits().entrySet()
                 .stream().collect(Collectors.toMap(Entry::getKey, entry -> entry.getValue().getDataSource()));
         Map<String, DataSource> aggregatedDataSourceMap = PhysicalDataSourceAggregator.getAggregatedDataSources(dataSourceMap, database.getRuleMetaData().getRules());
         Collection<String> invalidDataSources = storageUnitNames.stream().filter(each -> !aggregatedDataSourceMap.containsKey(each)).collect(Collectors.toList());
-        ShardingSpherePreconditions.checkState(invalidDataSources.isEmpty(), () -> new InvalidStorageUnitStatusException(String.format("`%s` is invalid, please use `%s`",
+        ShardingSpherePreconditions.checkMustEmpty(invalidDataSources, () -> new InvalidStorageUnitStatusException(String.format("`%s` is invalid, please use `%s`",
                 String.join(",", invalidDataSources), String.join(",", aggregatedDataSourceMap.keySet()))));
         Map<String, DatabaseType> storageUnitDatabaseTypes = getStorageUnitDatabaseTypes(storageUnitNames, aggregatedDataSourceMap);
         Map<String, Map<String, Collection<String>>> actualTableNodes = getActualTableNodes(storageUnitNames, aggregatedDataSourceMap, storageUnitDatabaseTypes);
@@ -120,11 +119,10 @@ public final class LoadSingleTableExecutor implements DatabaseRuleCreateExecutor
             String tableName = each.getTableName();
             if (!SingleTableConstants.ASTERISK.equals(tableName)) {
                 String storageUnitName = each.getStorageUnitName();
-                ShardingSpherePreconditions.checkState(actualTableNodes.containsKey(storageUnitName),
-                        () -> new TableNotFoundException(tableName, storageUnitName));
+                ShardingSpherePreconditions.checkContainsKey(actualTableNodes, storageUnitName, () -> new TableNotFoundException(tableName, storageUnitName));
                 DatabaseType storageUnitDatabaseType = storageUnitDatabaseTypes.get(storageUnitName);
                 Map<String, Collection<String>> schemaTableNames = actualTableNodes.get(storageUnitName);
-                boolean tableExists = each.getSchemaName().map(schemaName -> schemaTableNames.getOrDefault(schemaName, Collections.emptySet()).contains(tableName))
+                boolean tableExists = each.getSchemaName().map(optional -> schemaTableNames.getOrDefault(optional, Collections.emptySet()).contains(tableName))
                         .orElseGet(() -> isSchemaWildcard
                                 ? schemaTableNames.values().stream().anyMatch(tableNames -> tableNames.contains(tableName))
                                 : getDefaultSchemaTableNames(schemaTableNames, defaultSchemaName, storageUnitName, storageUnitDatabaseType,
@@ -134,15 +132,12 @@ public final class LoadSingleTableExecutor implements DatabaseRuleCreateExecutor
         }
     }
     
-    private Collection<String> getDefaultSchemaTableNames(final Map<String, Collection<String>> schemaTableNames, final String schemaName, final String storageUnitName,
-                                                          final DatabaseType storageUnitDatabaseType, final DataSource dataSource,
-                                                          final Map<String, IdentifierCasePolicy> schemaPolicies) {
-        if (isSameDatabaseType(database.getProtocolType(), storageUnitDatabaseType)) {
-            return schemaTableNames.getOrDefault(schemaName, Collections.emptySet());
+    private Map<String, DatabaseType> getStorageUnitDatabaseTypes(final Collection<String> storageUnitNames, final Map<String, DataSource> aggregatedDataSourceMap) {
+        Map<String, DatabaseType> result = new LinkedHashMap<>(storageUnitNames.size(), 1F);
+        for (String each : storageUnitNames) {
+            result.put(each, DatabaseTypeEngine.getStorageType(aggregatedDataSourceMap.get(each)));
         }
-        IdentifierCasePolicy schemaPolicy =
-                schemaPolicies.computeIfAbsent(storageUnitName, ignored -> IdentifierNormalizeEngine.resolvePolicy(storageUnitDatabaseType, dataSource, IdentifierScope.SCHEMA));
-        return IdentifierNormalizeEngine.findMatchedIdentifier(schemaTableNames.keySet(), schemaPolicy, schemaName).map(schemaTableNames::get).orElseGet(Collections::emptySet);
+        return result;
     }
     
     private Map<String, Map<String, Collection<String>>> getActualTableNodes(final Collection<String> storageUnitNames, final Map<String, DataSource> aggregatedDataSourceMap,
@@ -159,12 +154,15 @@ public final class LoadSingleTableExecutor implements DatabaseRuleCreateExecutor
         return result;
     }
     
-    private Map<String, DatabaseType> getStorageUnitDatabaseTypes(final Collection<String> storageUnitNames, final Map<String, DataSource> aggregatedDataSourceMap) {
-        Map<String, DatabaseType> result = new LinkedHashMap<>(storageUnitNames.size(), 1F);
-        for (String each : storageUnitNames) {
-            result.put(each, DatabaseTypeEngine.getStorageType(aggregatedDataSourceMap.get(each)));
+    private Collection<String> getDefaultSchemaTableNames(final Map<String, Collection<String>> schemaTableNames, final String schemaName, final String storageUnitName,
+                                                          final DatabaseType storageUnitDatabaseType, final DataSource dataSource,
+                                                          final Map<String, IdentifierCasePolicy> schemaPolicies) {
+        if (isSameDatabaseType(database.getProtocolType(), storageUnitDatabaseType)) {
+            return schemaTableNames.getOrDefault(schemaName, Collections.emptySet());
         }
-        return result;
+        IdentifierCasePolicy schemaPolicy =
+                schemaPolicies.computeIfAbsent(storageUnitName, ignored -> IdentifierNormalizeEngine.resolvePolicy(storageUnitDatabaseType, dataSource, IdentifierScope.SCHEMA));
+        return IdentifierNormalizeEngine.findMatchedIdentifier(schemaTableNames.keySet(), schemaPolicy, schemaName).map(schemaTableNames::get).orElseGet(Collections::emptySet);
     }
     
     private boolean isSameDatabaseType(final DatabaseType protocolType, final DatabaseType storageUnitDatabaseType) {

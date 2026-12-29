@@ -264,6 +264,31 @@ class MySQLBinlogEventPacketDecoderTest {
         assertThat(byteBufWithWarning.readableBytes(), is(0));
     }
     
+    private ByteBuf createFormatDescriptionEventByteBuf(final int extraBytesLength) {
+        ByteBuf result = Unpooled.buffer();
+        int bodyLength = 2 + 50 + 4 + 1 + (MySQLBinlogEventType.FORMAT_DESCRIPTION_EVENT.getValue() - 1) + 1 + 1 + extraBytesLength;
+        int checksumLength = 0;
+        int eventSize = MySQLBinlogEventHeader.MYSQL_BINLOG_EVENT_HEADER_LENGTH + bodyLength + checksumLength;
+        result.writeByte(0);
+        result.writeIntLE(1);
+        result.writeByte(MySQLBinlogEventType.FORMAT_DESCRIPTION_EVENT.getValue());
+        result.writeIntLE(1);
+        result.writeIntLE(eventSize);
+        result.writeIntLE(0);
+        result.writeShortLE(0);
+        result.writeShortLE(4);
+        result.writeZero(50);
+        result.writeIntLE(0);
+        result.writeByte(MySQLBinlogEventHeader.MYSQL_BINLOG_EVENT_HEADER_LENGTH);
+        result.writeZero(MySQLBinlogEventType.FORMAT_DESCRIPTION_EVENT.getValue() - 1);
+        result.writeByte(72);
+        result.writeZero(0);
+        result.writeByte(0);
+        result.writeZero(extraBytesLength);
+        result.writeZero(checksumLength);
+        return result;
+    }
+    
     private ByteBuf createPlaceholderEventByteBuf(final int eventType, final int eventSize, final int bodyLength) {
         ByteBuf result = Unpooled.buffer();
         result.writeByte(0);
@@ -299,31 +324,6 @@ class MySQLBinlogEventPacketDecoderTest {
         result.writeBytes(databaseBytes);
         result.writeByte(0);
         result.writeBytes(sqlBytes);
-        result.writeZero(checksumLength);
-        return result;
-    }
-    
-    private ByteBuf createFormatDescriptionEventByteBuf(final int extraBytesLength) {
-        ByteBuf result = Unpooled.buffer();
-        int bodyLength = 2 + 50 + 4 + 1 + (MySQLBinlogEventType.FORMAT_DESCRIPTION_EVENT.getValue() - 1) + 1 + 1 + extraBytesLength;
-        int checksumLength = 0;
-        int eventSize = MySQLBinlogEventHeader.MYSQL_BINLOG_EVENT_HEADER_LENGTH + bodyLength + checksumLength;
-        result.writeByte(0);
-        result.writeIntLE(1);
-        result.writeByte(MySQLBinlogEventType.FORMAT_DESCRIPTION_EVENT.getValue());
-        result.writeIntLE(1);
-        result.writeIntLE(eventSize);
-        result.writeIntLE(0);
-        result.writeShortLE(0);
-        result.writeShortLE(4);
-        result.writeZero(50);
-        result.writeIntLE(0);
-        result.writeByte(MySQLBinlogEventHeader.MYSQL_BINLOG_EVENT_HEADER_LENGTH);
-        result.writeZero(MySQLBinlogEventType.FORMAT_DESCRIPTION_EVENT.getValue() - 1);
-        result.writeByte(72);
-        result.writeZero(0);
-        result.writeByte(0);
-        result.writeZero(extraBytesLength);
         result.writeZero(checksumLength);
         return result;
     }

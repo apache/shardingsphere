@@ -53,6 +53,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.stream.Stream;
@@ -103,6 +104,22 @@ class ReadwriteSplittingRuleStatementCheckerTest {
     void assertCheckCreationWithValidTransactionalReadQueryStrategy(final String name, final String transactionalReadQueryStrategy) {
         ReadwriteSplittingRuleSegment segment = new ReadwriteSplittingRuleSegment("foo_rule_0", "write_ds_0", Arrays.asList("read_ds_0", "read_ds_1"), transactionalReadQueryStrategy, null);
         assertDoesNotThrow(() -> ReadwriteSplittingRuleStatementChecker.checkCreation(database, Collections.singleton(segment), null, false));
+    }
+    
+    @Test
+    void assertCheckCreationWithValidTransactionalReadQueryStrategyUnderTurkishLocale() {
+        Locale defaultLocale = Locale.getDefault();
+        Locale displayLocale = Locale.getDefault(Locale.Category.DISPLAY);
+        Locale formatLocale = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            ReadwriteSplittingRuleSegment segment = new ReadwriteSplittingRuleSegment("foo_rule_0", "write_ds_0", Arrays.asList("read_ds_0", "read_ds_1"), "primary", null);
+            assertDoesNotThrow(() -> ReadwriteSplittingRuleStatementChecker.checkCreation(database, Collections.singleton(segment), null, false));
+        } finally {
+            Locale.setDefault(defaultLocale);
+            Locale.setDefault(Locale.Category.DISPLAY, displayLocale);
+            Locale.setDefault(Locale.Category.FORMAT, formatLocale);
+        }
     }
     
     @ParameterizedTest(name = "{0}")
@@ -165,8 +182,18 @@ class ReadwriteSplittingRuleStatementCheckerTest {
         Collection<ReadwriteSplittingDataSourceGroupRuleConfiguration> dataSourceGroups = Collections.singleton(
                 new ReadwriteSplittingDataSourceGroupRuleConfiguration("rw_${0..1}", "write_ds_9", Collections.singletonList("read_ds_9"), "RANDOM"));
         ReadwriteSplittingRuleConfiguration currentRuleConfig = new ReadwriteSplittingRuleConfiguration(dataSourceGroups, Collections.emptyMap());
-        assertThrows(InvalidRuleConfigurationException.class,
-                () -> ReadwriteSplittingRuleStatementChecker.checkCreation(database, Collections.singleton(segment), currentRuleConfig, true));
+        assertThrows(InvalidRuleConfigurationException.class, () -> ReadwriteSplittingRuleStatementChecker.checkCreation(database, Collections.singleton(segment), currentRuleConfig, true));
+    }
+    
+    private RuleMetaData mockRuleMetaDataWithLogicDataSources(final Class<? extends ShardingSphereRule> ruleClass, final Collection<String> logicDataSourceNames) {
+        ShardingSphereRule rule = mock(ruleClass);
+        Map<String, Collection<String>> dataSourceMapper = new LinkedHashMap<>(logicDataSourceNames.size(), 1F);
+        for (String each : logicDataSourceNames) {
+            dataSourceMapper.put(each, Collections.singleton("actual_ds_0"));
+        }
+        DataSourceMapperRuleAttribute ruleAttribute = () -> dataSourceMapper;
+        lenient().when(rule.getAttributes()).thenReturn(new RuleAttributes(ruleAttribute));
+        return new RuleMetaData(Collections.singleton(rule));
     }
     
     @Test
@@ -236,17 +263,6 @@ class ReadwriteSplittingRuleStatementCheckerTest {
         assertThrows(MissingRequiredRuleException.class, () -> ReadwriteSplittingRuleStatementChecker.checkAlteration(database, Collections.singleton(segment), currentRuleConfig));
     }
     
-    private RuleMetaData mockRuleMetaDataWithLogicDataSources(final Class<? extends ShardingSphereRule> ruleClass, final Collection<String> logicDataSourceNames) {
-        ShardingSphereRule rule = mock(ruleClass);
-        Map<String, Collection<String>> dataSourceMapper = new LinkedHashMap<>(logicDataSourceNames.size(), 1F);
-        for (String each : logicDataSourceNames) {
-            dataSourceMapper.put(each, Collections.singleton("actual_ds_0"));
-        }
-        DataSourceMapperRuleAttribute ruleAttribute = () -> dataSourceMapper;
-        lenient().when(rule.getAttributes()).thenReturn(new RuleAttributes(ruleAttribute));
-        return new RuleMetaData(Collections.singleton(rule));
-    }
-    
     private RuleMetaData mockRuleMetaDataWithLogicDataSource(final Class<? extends ShardingSphereRule> ruleClass, final String logicDataSourceName) {
         ShardingSphereRule rule = mock(ruleClass);
         DataSourceMapperRuleAttribute ruleAttribute = () -> Collections.singletonMap(logicDataSourceName, Collections.singleton("actual_ds_0"));
@@ -268,9 +284,6 @@ class ReadwriteSplittingRuleStatementCheckerTest {
     }
     
     private static Stream<Arguments> validTransactionalReadQueryStrategyArguments() {
-        return Stream.of(
-                Arguments.of("lowercase strategy", "primary"),
-                Arguments.of("uppercase strategy", "PRIMARY"),
-                Arguments.of("mixed-case strategy", "PrImArY"));
+        return Stream.of(Arguments.of("lowercase strategy", "primary"), Arguments.of("uppercase strategy", "PRIMARY"), Arguments.of("mixed-case strategy", "PrImArY"));
     }
 }

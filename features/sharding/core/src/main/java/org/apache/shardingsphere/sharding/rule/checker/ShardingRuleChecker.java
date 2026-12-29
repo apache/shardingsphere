@@ -17,6 +17,7 @@
 
 package org.apache.shardingsphere.sharding.rule.checker;
 
+import com.cedarsoftware.util.CaseInsensitiveMap;
 import com.google.common.base.Splitter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.infra.algorithm.core.config.AlgorithmConfiguration;
@@ -27,6 +28,7 @@ import org.apache.shardingsphere.sharding.api.config.rule.ShardingTableReference
 import org.apache.shardingsphere.sharding.api.config.strategy.sharding.ComplexShardingStrategyConfiguration;
 import org.apache.shardingsphere.sharding.api.config.strategy.sharding.ShardingStrategyConfiguration;
 import org.apache.shardingsphere.sharding.api.config.strategy.sharding.StandardShardingStrategyConfiguration;
+import org.apache.shardingsphere.sharding.exception.metadata.DuplicateBindingTableException;
 import org.apache.shardingsphere.sharding.exception.metadata.DuplicateShardingActualDataNodeException;
 import org.apache.shardingsphere.sharding.exception.metadata.InvalidBindingTablesException;
 import org.apache.shardingsphere.sharding.exception.metadata.ShardingTableRuleNotFoundException;
@@ -43,8 +45,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+/**
+ * Sharding rule configuration checker.
+ */
 @RequiredArgsConstructor
-public class ShardingRuleChecker {
+public final class ShardingRuleChecker {
     
     private final ShardingRule shardingRule;
     
@@ -71,6 +76,7 @@ public class ShardingRuleChecker {
     
     private void checkBindingTableConfiguration(final ShardingRuleConfiguration ruleConfig) {
         checkBindingTablesNumericSuffix(ruleConfig.getBindingTableGroups(), shardingRule.getShardingTables());
+        checkDuplicatedBindingTables(ruleConfig.getBindingTableGroups());
         BindingTableCheckedConfiguration checkedConfig =
                 new BindingTableCheckedConfiguration(shardingRule.getDataSourceNames(), shardingRule.getShardingAlgorithms(), ruleConfig.getShardingAlgorithms(), ruleConfig.getBindingTableGroups(),
                         shardingRule.getDefaultDatabaseShardingStrategyConfig(), shardingRule.getDefaultTableShardingStrategyConfig(), shardingRule.getDefaultShardingColumn());
@@ -84,14 +90,24 @@ public class ShardingRuleChecker {
             if (bindingTables.size() <= 1) {
                 continue;
             }
-            for (String logicTable : bindingTables) {
-                ShardingSpherePreconditions.checkState(hasValidNumericSuffix(getShardingTable(logicTable, shardingTables)),
-                        () -> new InvalidBindingTablesException(String.format("Alphabetical table suffixes are not supported in binding tables '%s'.", each.getReference())));
-            }
+            checkNumericSuffix(each, bindingTables, shardingTables);
         }
     }
     
-    private boolean hasValidNumericSuffix(final ShardingTable shardingTable) {
+    private void checkNumericSuffix(final ShardingTableReferenceRuleConfiguration bindingGroup, final Collection<String> bindingTables, final Map<String, ShardingTable> shardingTables) {
+        for (String each : bindingTables) {
+            ShardingSpherePreconditions.checkState(hasValidNumericSuffix(getShardingTable(each, shardingTables)),
+                    () -> new InvalidBindingTablesException(String.format("Alphabetical table suffixes are not supported in binding tables '%s'.", bindingGroup.getReference())));
+        }
+    }
+    
+    /**
+     * Judge whether actual table names satisfy the binding-table suffix restriction.
+     *
+     * @param shardingTable sharding table
+     * @return whether the binding-table suffix restriction is satisfied
+     */
+    public static boolean hasValidNumericSuffix(final ShardingTable shardingTable) {
         String logicTable = shardingTable.getLogicTable();
         int logicTableLength = logicTable.length();
         for (DataNode each : shardingTable.getActualDataNodes()) {
@@ -104,6 +120,20 @@ public class ShardingRuleChecker {
             }
         }
         return true;
+    }
+    
+    private void checkDuplicatedBindingTables(final Collection<ShardingTableReferenceRuleConfiguration> bindingTableGroups) {
+        Map<String, String> groupNames = new CaseInsensitiveMap<>();
+        for (ShardingTableReferenceRuleConfiguration each : bindingTableGroups) {
+            checkDuplicatedBindingTables(each, groupNames);
+        }
+    }
+    
+    private void checkDuplicatedBindingTables(final ShardingTableReferenceRuleConfiguration bindingTableGroup, final Map<String, String> groupNames) {
+        for (String each : Splitter.on(",").trimResults().splitToList(bindingTableGroup.getReference())) {
+            String previousGroupName = groupNames.putIfAbsent(each, bindingTableGroup.getName());
+            ShardingSpherePreconditions.checkState(null == previousGroupName, () -> new DuplicateBindingTableException(each, previousGroupName, bindingTableGroup.getName()));
+        }
     }
     
     /**
@@ -119,16 +149,23 @@ public class ShardingRuleChecker {
             if (bindingTables.size() <= 1) {
                 continue;
             }
-            Iterator<String> iterator = bindingTables.iterator();
-            ShardingTable sampleShardingTable = getShardingTable(iterator.next(), shardingTables);
-            while (iterator.hasNext()) {
-                ShardingTable shardingTable = getShardingTable(iterator.next(), shardingTables);
-                if (!isValidActualDataSourceName(sampleShardingTable, shardingTable) || !isValidActualTableName(sampleShardingTable, shardingTable)) {
-                    return false;
-                }
-                if (!isBindingShardingAlgorithm(sampleShardingTable, shardingTable, true, checkedConfig) || !isBindingShardingAlgorithm(sampleShardingTable, shardingTable, false, checkedConfig)) {
-                    return false;
-                }
+            if (!isValidBindingTableGroup(bindingTables, shardingTables, checkedConfig)) {
+                return false;
+            }
+        }
+        return true;
+    }
+    
+    private boolean isValidBindingTableGroup(final Collection<String> bindingTables, final Map<String, ShardingTable> shardingTables, final BindingTableCheckedConfiguration checkedConfig) {
+        Iterator<String> iterator = bindingTables.iterator();
+        ShardingTable sampleShardingTable = getShardingTable(iterator.next(), shardingTables);
+        while (iterator.hasNext()) {
+            ShardingTable shardingTable = getShardingTable(iterator.next(), shardingTables);
+            if (!isValidActualDataSourceName(sampleShardingTable, shardingTable) || !isValidActualTableName(sampleShardingTable, shardingTable)) {
+                return false;
+            }
+            if (!isBindingShardingAlgorithm(sampleShardingTable, shardingTable, true, checkedConfig) || !isBindingShardingAlgorithm(sampleShardingTable, shardingTable, false, checkedConfig)) {
+                return false;
             }
         }
         return true;
@@ -149,7 +186,7 @@ public class ShardingRuleChecker {
             Collection<String> sampleActualTableNames = sampleShardingTable.getActualTableNames(each).stream()
                     .map(actualTableName -> actualTableName.replace(sampleShardingTable.getTableDataNode().getPrefix(), "")).collect(Collectors.toSet());
             Collection<String> actualTableNames =
-                    shardingTable.getActualTableNames(each).stream().map(optional -> optional.replace(shardingTable.getTableDataNode().getPrefix(), "")).collect(Collectors.toSet());
+                    shardingTable.getActualTableNames(each).stream().map(tableName -> tableName.replace(shardingTable.getTableDataNode().getPrefix(), "")).collect(Collectors.toSet());
             if (!sampleActualTableNames.equals(actualTableNames)) {
                 return false;
             }
@@ -175,16 +212,6 @@ public class ShardingRuleChecker {
         return algorithmConfiguration1.equals(algorithmConfiguration2);
     }
     
-    private AlgorithmConfiguration getAlgorithmConfiguration(final ShardingTable shardingTable, final boolean databaseAlgorithm, final BindingTableCheckedConfiguration checkedConfig) {
-        ShardingStrategyConfiguration shardingStrategyConfig = databaseAlgorithm
-                ? shardingRule.getDatabaseShardingStrategyConfiguration(shardingTable)
-                : shardingRule.getTableShardingStrategyConfiguration(shardingTable);
-        if (null == shardingStrategyConfig) {
-            return null;
-        }
-        return checkedConfig.getAlgorithmConfigs().get(shardingStrategyConfig.getShardingAlgorithmName());
-    }
-    
     private Optional<String> getAlgorithmExpression(final ShardingTable shardingTable, final boolean databaseAlgorithm, final BindingTableCheckedConfiguration checkedConfig) {
         ShardingStrategyConfiguration shardingStrategyConfig = databaseAlgorithm
                 ? shardingRule.getDatabaseShardingStrategyConfiguration(shardingTable)
@@ -204,6 +231,16 @@ public class ShardingRuleChecker {
             shardingColumn = ((StandardShardingStrategyConfiguration) shardingStrategyConfig).getShardingColumn();
         }
         return null == shardingColumn ? "" : shardingColumn;
+    }
+    
+    private AlgorithmConfiguration getAlgorithmConfiguration(final ShardingTable shardingTable, final boolean databaseAlgorithm, final BindingTableCheckedConfiguration checkedConfig) {
+        ShardingStrategyConfiguration shardingStrategyConfig = databaseAlgorithm
+                ? shardingRule.getDatabaseShardingStrategyConfiguration(shardingTable)
+                : shardingRule.getTableShardingStrategyConfiguration(shardingTable);
+        if (null == shardingStrategyConfig) {
+            return null;
+        }
+        return checkedConfig.getAlgorithmConfigs().get(shardingStrategyConfig.getShardingAlgorithmName());
     }
     
     /**

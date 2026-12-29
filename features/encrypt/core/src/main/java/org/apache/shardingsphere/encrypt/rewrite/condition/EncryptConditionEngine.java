@@ -145,6 +145,10 @@ public final class EncryptConditionEngine {
         return getEncryptConditions(tableName, expression, columnSegment.get());
     }
     
+    private boolean isLeftRightContainsSubquerySegment(final BinaryOperationExpression expression) {
+        return expression.getLeft() instanceof SubqueryExpressionSegment || expression.getRight() instanceof SubqueryExpressionSegment;
+    }
+    
     private Collection<EncryptCondition> getEncryptConditions(final String tableName, final BinaryOperationExpression expression, final ColumnSegment columnSegment) {
         ExpressionSegment compareValueSegment = isCompareValueSegment(expression.getLeft()) ? expression.getLeft() : expression.getRight();
         return getEncryptCondition(tableName, expression, compareValueSegment, columnSegment).map(Collections::singleton).orElseGet(Collections::emptySet);
@@ -162,17 +166,13 @@ public final class EncryptConditionEngine {
         return Optional.empty();
     }
     
-    private boolean isCompareValueSegment(final ExpressionSegment expressionSegment) {
-        return expressionSegment instanceof SimpleExpressionSegment || expressionSegment instanceof ListExpression;
-    }
-    
-    private boolean isLeftRightContainsSubquerySegment(final BinaryOperationExpression expression) {
-        return expression.getLeft() instanceof SubqueryExpressionSegment || expression.getRight() instanceof SubqueryExpressionSegment;
-    }
-    
     private EncryptBinaryCondition createEncryptBinaryOperationCondition(final String tableName, final BinaryOperationExpression expression, final ColumnSegment columnSegment,
                                                                          final ExpressionSegment compareValueSegment) {
         return new EncryptBinaryCondition(columnSegment, tableName, expression.getOperator(), compareValueSegment.getStartIndex(), compareValueSegment.getStopIndex(), compareValueSegment);
+    }
+    
+    private boolean isCompareValueSegment(final ExpressionSegment expressionSegment) {
+        return expressionSegment instanceof SimpleExpressionSegment || expressionSegment instanceof ListExpression;
     }
     
     private static Collection<EncryptCondition> createInEncryptCondition(final String tableName, final InExpression inExpression, final ExpressionSegment inRightValue) {

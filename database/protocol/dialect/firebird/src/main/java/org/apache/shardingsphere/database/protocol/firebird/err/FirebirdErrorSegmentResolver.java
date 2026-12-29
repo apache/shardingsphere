@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Resolver of Firebird status vector segments that preserves the native gdscode.
@@ -51,32 +52,23 @@ public final class FirebirdErrorSegmentResolver {
      * @param errorCode native error code reported by the backend driver
      * @param message error message stripped of the trailing SQLState/ISC code suffix
      * @param sqlState SQL state
+     * @param messageArgs typed message arguments, used instead of the recovered template arguments when they render the same text
      * @return resolved segments
      */
-    public static List<Segment> resolve(final int errorCode, final String message, final String sqlState) {
+    public static List<Segment> resolve(final int errorCode, final String message, final String sqlState, final List<Object> messageArgs) {
         int code = errorCode >= ISCConstants.isc_arith_except ? errorCode : ISCConstants.isc_random;
-        return buildSegments(code, message, sqlState);
+        return buildSegments(code, message, sqlState, messageArgs);
     }
     
-    private static List<Segment> buildSegments(final int code, final String message, final String sqlState) {
-        List<String> parameters = recoverParameters(code, message);
-        if (null != parameters) {
-            return buildTemplatedSegments(code, parameters, message);
+    private static List<Segment> buildSegments(final int code, final String message, final String sqlState, final List<Object> messageArgs) {
+        List<String> params = recoverParameters(code, message);
+        if (null != params) {
+            return buildTemplatedSegments(code, params, message, messageArgs);
         }
         if (GDSExceptionHelper.getMessage(code).getParamCount() >= 2) {
             return Collections.singletonList(new Segment(ISCConstants.isc_random, toArguments(message), Strings.emptyToNull(sqlState)));
         }
         return Collections.singletonList(new Segment(code, toArguments(message), null));
-    }
-    
-    private static List<Segment> buildTemplatedSegments(final int code, final List<String> parameters, final String message) {
-        List<Segment> result = new ArrayList<>();
-        result.add(new Segment(code, parameters, null));
-        String remainder = stripSeparator(message.substring(render(code, parameters).length()));
-        if (!remainder.isEmpty()) {
-            result.add(new Segment(ISCConstants.isc_random, Collections.singletonList(remainder), null));
-        }
-        return result;
     }
     
     private static List<String> recoverParameters(final int code, final String message) {
@@ -103,13 +95,28 @@ public final class FirebirdErrorSegmentResolver {
         return message.startsWith(render(code, result)) ? result : null;
     }
     
-    private static String render(final int code, final List<String> parameters) {
+    private static List<Segment> buildTemplatedSegments(final int code, final List<String> params, final String message, final List<Object> messageArgs) {
+        List<Segment> result = new ArrayList<>();
+        result.add(new Segment(code, toTypedArguments(params, messageArgs), null));
+        String remainder = stripSeparator(message.substring(render(code, params).length()));
+        if (!remainder.isEmpty()) {
+            result.add(new Segment(ISCConstants.isc_random, Collections.singletonList(remainder), null));
+        }
+        return result;
+    }
+    
+    private static List<Object> toTypedArguments(final List<String> params, final List<Object> messageArgs) {
+        List<String> renderedArgs = messageArgs.stream().map(String::valueOf).collect(Collectors.toList());
+        return params.equals(renderedArgs) ? messageArgs : new ArrayList<>(params);
+    }
+    
+    private static String render(final int code, final List<String> params) {
         GDSMessage template = GDSExceptionHelper.getMessage(code);
-        template.setParameters(parameters);
+        template.setParameters(params);
         return template.toString();
     }
     
-    private static List<String> toArguments(final String message) {
+    private static List<Object> toArguments(final String message) {
         return message.isEmpty() ? Collections.emptyList() : Collections.singletonList(message);
     }
     

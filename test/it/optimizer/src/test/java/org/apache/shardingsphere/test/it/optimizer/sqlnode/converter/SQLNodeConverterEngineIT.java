@@ -46,6 +46,9 @@ import java.util.stream.Stream;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 
+/**
+ * SQL node conversion integration test.
+ */
 public abstract class SQLNodeConverterEngineIT {
     
     private static final SQLCases SQL_CASES = SQLConverterCasesRegistry.getInstance().getCases();

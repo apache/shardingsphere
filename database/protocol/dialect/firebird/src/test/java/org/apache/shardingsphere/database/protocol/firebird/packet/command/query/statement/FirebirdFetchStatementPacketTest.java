@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.database.protocol.firebird.packet.command.query.statement;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.database.protocol.firebird.payload.FirebirdPacketPayload;
 import org.apache.shardingsphere.database.protocol.payload.PacketPayload;
@@ -31,10 +32,13 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Arrays;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -72,6 +76,28 @@ class FirebirdFetchStatementPacketTest {
     }
     
     @Test
+    void assertFetchStatementPacketWithOutputMetadata() {
+        ByteBuf blr = Unpooled.buffer().writeZero(4).writeShortLE(4).writeByte(BlrConstants.blr_text2).writeShortLE(4).writeShortLE(300).writeZero(2).writeByte(BlrConstants.blr_long).writeZero(3)
+                .writeByte(BlrConstants.blr_end);
+        when(payload.readInt4()).thenReturn(3, 7, 10);
+        when(payload.readBuffer()).thenReturn(blr);
+        try {
+            FirebirdFetchStatementPacket actual = new FirebirdFetchStatementPacket(payload);
+            assertNotNull(actual.getOutputMetadata());
+            assertThat(actual.getOutputMetadata().getLength(), is(18));
+            assertThat(actual.getOutputMetadata().getColumnTypes(), is(Arrays.asList(FirebirdBinaryColumnType.TEXT, FirebirdBinaryColumnType.LONG)));
+            assertThat(actual.getOutputMetadata().getColumnCharsets(), is(Arrays.asList(4, 0)));
+            assertThat(actual.getOutputMetadata().getColumnLengths(), is(Arrays.asList(300, 0)));
+            assertThat(actual.getParameterTypes(), is(Arrays.asList(FirebirdBinaryColumnType.TEXT, FirebirdBinaryColumnType.LONG)));
+            assertThat(actual.getStatementId(), is(3));
+            assertThat(actual.getMessage(), is(7));
+            assertThat(actual.getFetchSize(), is(10));
+        } finally {
+            blr.release();
+        }
+    }
+    
+    @Test
     void assertFetchStatementPacketWhenBLRIsNotReadable() {
         when(payload.readInt4()).thenReturn(3, 7, 10);
         when(payload.readBuffer()).thenReturn(byteBuf);
@@ -80,7 +106,12 @@ class FirebirdFetchStatementPacketTest {
         assertThat(packet.getStatementId(), is(3));
         assertThat(packet.getMessage(), is(7));
         assertThat(packet.getFetchSize(), is(10));
-        assertThat(packet.getParameterTypes().size(), is(0));
+        assertTrue(packet.getParameterTypes().isEmpty());
+        assertNotNull(packet.getOutputMetadata());
+        assertThat(packet.getOutputMetadata().getLength(), is(0));
+        assertTrue(packet.getOutputMetadata().getColumnTypes().isEmpty());
+        assertTrue(packet.getOutputMetadata().getColumnCharsets().isEmpty());
+        assertTrue(packet.getOutputMetadata().getColumnLengths().isEmpty());
     }
     
     @Test

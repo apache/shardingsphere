@@ -104,7 +104,7 @@ class QueryHeaderBuilderEngineTest {
             spiLoader.when(() -> DatabaseTypedSPILoader.getService(QueryHeaderBuilder.class, databaseType)).thenReturn(queryHeaderBuilder);
             QueryHeader actualQueryHeader = new QueryHeaderBuilderEngine(databaseType).build(sqlStatementContext, resultSetMetaData, resultSet, database, 1);
             assertThat(actualQueryHeader, is(expectedQueryHeader));
-            verify(queryHeaderBuilder).appendProtocolAttributes(expectedQueryHeader, resultSet);
+            verify(queryHeaderBuilder).appendProtocolAttributes(Collections.singleton(expectedQueryHeader), resultSet);
         }
     }
     
@@ -120,8 +120,7 @@ class QueryHeaderBuilderEngineTest {
         when(sqlStatementContext.getProjectionsContext()).thenReturn(projectionsContext);
         try (MockedStatic<DatabaseTypedSPILoader> spiLoader = mockStatic(DatabaseTypedSPILoader.class)) {
             spiLoader.when(() -> DatabaseTypedSPILoader.getService(QueryHeaderBuilder.class, databaseType)).thenReturn(mock(QueryHeaderBuilder.class));
-            assertThrows(ColumnIndexOutOfRangeException.class,
-                    () -> new QueryHeaderBuilderEngine(databaseType).build(sqlStatementContext, mock(ShardingSphereResultSetMetaData.class), mock(), 2));
+            assertThrows(ColumnIndexOutOfRangeException.class, () -> new QueryHeaderBuilderEngine(databaseType).build(sqlStatementContext, mock(ShardingSphereResultSetMetaData.class), mock(), 2));
         }
     }
     

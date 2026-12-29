@@ -43,7 +43,7 @@ import java.util.stream.LongStream;
 /**
  * Interval inline expression parser.
  */
-public class IntervalInlineExpressionParser implements InlineExpressionParser {
+public final class IntervalInlineExpressionParser implements InlineExpressionParser {
     
     /**
      * Abbreviation for prefix.
@@ -109,6 +109,25 @@ public class IntervalInlineExpressionParser implements InlineExpressionParser {
         return props.get(PREFIX_KEY);
     }
     
+    private DateTimeFormatter getSuffixPattern(final Map<String, String> props) {
+        String suffix = props.get(SUFFIX_PATTERN_KEY);
+        ShardingSpherePreconditions.checkNotEmpty(suffix, () -> new RuntimeException(String.format("%s can not be null or empty.", SUFFIX_PATTERN_KEY)));
+        Chronology chronology = getChronology(props);
+        return DateTimeFormatter.ofPattern(suffix).withChronology(chronology);
+    }
+    
+    private Chronology getChronology(final Map<String, String> props) {
+        if (props.containsKey(CHRONOLOGY_KEY)) {
+            String chronology = props.get(CHRONOLOGY_KEY);
+            return Chronology.getAvailableChronologies()
+                    .stream()
+                    .filter(chronologyInstance -> chronologyInstance.getId().equals(chronology))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException(String.format("Cannot find chronology for specified %s property: `%s`", CHRONOLOGY_KEY, chronology)));
+        }
+        return IsoChronology.INSTANCE;
+    }
+    
     private TemporalAccessor getDateTimeLower(final Map<String, String> props) {
         ShardingSpherePreconditions.checkContainsKey(props, DATE_TIME_LOWER_KEY, () -> new RuntimeException(String.format("%s can not be null.", DATE_TIME_LOWER_KEY)));
         return getDateTime(props.get(DATE_TIME_LOWER_KEY));
@@ -123,13 +142,6 @@ public class IntervalInlineExpressionParser implements InlineExpressionParser {
         return dateTimeFormatterForSuffixPattern.parse(dateTimeValue);
     }
     
-    private DateTimeFormatter getSuffixPattern(final Map<String, String> props) {
-        String suffix = props.get(SUFFIX_PATTERN_KEY);
-        ShardingSpherePreconditions.checkNotEmpty(suffix, () -> new RuntimeException(String.format("%s can not be null or empty.", SUFFIX_PATTERN_KEY)));
-        Chronology chronology = getChronology(props);
-        return DateTimeFormatter.ofPattern(suffix).withChronology(chronology);
-    }
-    
     private int getStepAmount(final Map<String, String> props) {
         ShardingSpherePreconditions.checkContainsKey(props, INTERVAL_AMOUNT_KEY, () -> new RuntimeException(String.format("%s can not be null.", INTERVAL_AMOUNT_KEY)));
         return Integer.parseInt(props.get(INTERVAL_AMOUNT_KEY));
@@ -142,18 +154,6 @@ public class IntervalInlineExpressionParser implements InlineExpressionParser {
                 .filter(chronoUnit -> chronoUnit.toString().equals(stepUnit))
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException(String.format("Cannot find step unit for specified %s property: `%s`", INTERVAL_UNIT_KEY, stepUnit)));
-    }
-    
-    private Chronology getChronology(final Map<String, String> props) {
-        if (props.containsKey(CHRONOLOGY_KEY)) {
-            String chronology = props.get(CHRONOLOGY_KEY);
-            return Chronology.getAvailableChronologies()
-                    .stream()
-                    .filter(chronologyInstance -> chronologyInstance.getId().equals(chronology))
-                    .findFirst()
-                    .orElseThrow(() -> new RuntimeException(String.format("Cannot find chronology for specified %s property: `%s`", CHRONOLOGY_KEY, chronology)));
-        }
-        return IsoChronology.INSTANCE;
     }
     
     @Override
@@ -179,6 +179,17 @@ public class IntervalInlineExpressionParser implements InlineExpressionParser {
         return convertStringFromTemporal(startTime.query(LocalDateTime::from), endTime.query(LocalDateTime::from));
     }
     
+    private List<String> convertStringFromTemporal(final Temporal startTimeAsTemporal, final Temporal endTimeAsTemporal) {
+        return LongStream.iterate(0L, x -> x + stepAmount)
+                .limit(stepUnit.between(startTimeAsTemporal, endTimeAsTemporal) / stepAmount + 1L)
+                .parallel()
+                .boxed()
+                .map(arithmeticSequence -> startTimeAsTemporal.plus(arithmeticSequence, stepUnit))
+                .map(dateTimeFormatterForSuffixPattern::format)
+                .map(suffix -> prefix + suffix)
+                .collect(Collectors.toList());
+    }
+    
     private List<String> convertStringFromMonth() {
         Month startTimeAsMonth = startTime.query(Month::from);
         Month endTimeAsMonth = endTime.query(Month::from);
@@ -187,17 +198,6 @@ public class IntervalInlineExpressionParser implements InlineExpressionParser {
                 .parallel()
                 .boxed()
                 .map(startTimeAsMonth::plus)
-                .map(dateTimeFormatterForSuffixPattern::format)
-                .map(suffix -> prefix + suffix)
-                .collect(Collectors.toList());
-    }
-    
-    private List<String> convertStringFromTemporal(final Temporal startTimeAsTemporal, final Temporal endTimeAsTemporal) {
-        return LongStream.iterate(0L, x -> x + stepAmount)
-                .limit(stepUnit.between(startTimeAsTemporal, endTimeAsTemporal) / stepAmount + 1L)
-                .parallel()
-                .boxed()
-                .map(arithmeticSequence -> startTimeAsTemporal.plus(arithmeticSequence, stepUnit))
                 .map(dateTimeFormatterForSuffixPattern::format)
                 .map(suffix -> prefix + suffix)
                 .collect(Collectors.toList());

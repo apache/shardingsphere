@@ -20,6 +20,9 @@ package org.apache.shardingsphere.test.e2e.operation.transaction.engine.database
 import org.apache.shardingsphere.test.e2e.operation.transaction.engine.base.TransactionBaseE2EIT;
 import org.apache.shardingsphere.test.e2e.operation.transaction.engine.base.TransactionE2ESettings;
 
+/**
+ * MySQL Proxy transaction end-to-end test.
+ */
 @TransactionE2ESettings(MySQLProxyTransactionE2EIT.class)
 public final class MySQLProxyTransactionE2EIT extends TransactionBaseE2EIT {
 }

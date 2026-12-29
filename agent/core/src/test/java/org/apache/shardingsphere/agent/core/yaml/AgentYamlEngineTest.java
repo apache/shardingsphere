@@ -65,59 +65,15 @@ class AgentYamlEngineTest {
         }
     }
     
+    private String getResourceURL() throws UnsupportedEncodingException {
+        return URLDecoder.decode(Objects.requireNonNull(Thread.currentThread().getContextClassLoader().getResource("")).getFile(), "UTF8");
+    }
+    
     @Test
     void assertUnmarshalYamlAdvisorsConfiguration() {
         InputStream inputStream = getClass().getResourceAsStream("/META-INF/conf/advisors.yaml");
         YamlAdvisorsConfiguration actual = AgentYamlEngine.unmarshalYamlAdvisorsConfiguration(inputStream);
         assertYamlAdvisorConfiguration(actual.getAdvisors().iterator().next());
-    }
-    
-    @Test
-    void assertUnmarshalYamlAgentConfigurationWithDuplicateKeys() {
-        assertThrows(DuplicateKeyException.class, () -> AgentYamlEngine.unmarshalYamlAgentConfiguration(
-                new ByteArrayInputStream("plugins:\n  logging:\n    foo:\n      port: 8080\n  logging:\n    bar:\n      port: 8081\n".getBytes(StandardCharsets.UTF_8))));
-    }
-    
-    @Test
-    void assertUnmarshalYamlAgentConfigurationWithBlankMapKey() {
-        ConstructorException actual = assertThrows(ConstructorException.class, () -> AgentYamlEngine.unmarshalYamlAgentConfiguration(
-                new ByteArrayInputStream("plugins:\n  logging:\n    '':\n      port: 8080\n".getBytes(StandardCharsets.UTF_8))));
-        assertThat(actual.getMessage(), containsString("YAML map key cannot be blank."));
-    }
-    
-    @Test
-    void assertUnmarshalYamlAgentConfigurationWithNullMapKey() {
-        ConstructorException actual = assertThrows(ConstructorException.class, () -> AgentYamlEngine.unmarshalYamlAgentConfiguration(
-                new ByteArrayInputStream("plugins:\n  logging:\n    null:\n      port: 8080\n".getBytes(StandardCharsets.UTF_8))));
-        assertThat(actual.getMessage(), containsString("YAML map key cannot be null."));
-    }
-    
-    private String getResourceURL() throws UnsupportedEncodingException {
-        return URLDecoder.decode(Objects.requireNonNull(Thread.currentThread().getContextClassLoader().getResource("")).getFile(), "UTF8");
-    }
-    
-    private void assertLogFixturePluginConfiguration(final PluginConfiguration actual) {
-        assertNull(actual.getHost());
-        assertNull(actual.getPassword());
-        assertThat(actual.getPort(), is(8080));
-        assertThat(actual.getProps().size(), is(1));
-        assertThat(actual.getProps().getProperty("key"), is("value"));
-    }
-    
-    private void assertMetricsPluginConfiguration(final PluginConfiguration actual) {
-        assertThat(actual.getHost(), is("localhost"));
-        assertThat(actual.getPassword(), is("random"));
-        assertThat(actual.getPort(), is(8081));
-        assertThat(actual.getProps().size(), is(1));
-        assertThat(actual.getProps().getProperty("key"), is("value"));
-    }
-    
-    private void assertTracingPluginConfiguration(final PluginConfiguration actual) {
-        assertThat(actual.getHost(), is("localhost"));
-        assertThat(actual.getPassword(), is("random"));
-        assertThat(actual.getPort(), is(8082));
-        assertThat(actual.getProps().size(), is(1));
-        assertThat(actual.getProps().getProperty("key"), is("value"));
     }
     
     private void assertYamlAdvisorConfiguration(final YamlAdvisorConfiguration actual) {
@@ -161,5 +117,49 @@ class AgentYamlEngineTest {
         result.setIndex(index);
         result.setType(type);
         return result;
+    }
+    
+    @Test
+    void assertUnmarshalYamlAgentConfigurationWithDuplicateKeys() {
+        assertThrows(DuplicateKeyException.class, () -> AgentYamlEngine.unmarshalYamlAgentConfiguration(
+                new ByteArrayInputStream("plugins:\n  logging:\n    foo:\n      port: 8080\n  logging:\n    bar:\n      port: 8081\n".getBytes(StandardCharsets.UTF_8))));
+    }
+    
+    @Test
+    void assertUnmarshalYamlAgentConfigurationWithBlankMapKey() {
+        ConstructorException actual = assertThrows(ConstructorException.class, () -> AgentYamlEngine.unmarshalYamlAgentConfiguration(
+                new ByteArrayInputStream("plugins:\n  logging:\n    '':\n      port: 8080\n".getBytes(StandardCharsets.UTF_8))));
+        assertThat(actual.getMessage(), containsString("YAML map key cannot be blank."));
+    }
+    
+    @Test
+    void assertUnmarshalYamlAgentConfigurationWithNullMapKey() {
+        ConstructorException actual = assertThrows(ConstructorException.class, () -> AgentYamlEngine.unmarshalYamlAgentConfiguration(
+                new ByteArrayInputStream("plugins:\n  logging:\n    null:\n      port: 8080\n".getBytes(StandardCharsets.UTF_8))));
+        assertThat(actual.getMessage(), containsString("YAML map key cannot be null."));
+    }
+    
+    private void assertLogFixturePluginConfiguration(final PluginConfiguration actual) {
+        assertNull(actual.getHost());
+        assertNull(actual.getPassword());
+        assertThat(actual.getPort(), is(8080));
+        assertThat(actual.getProps().size(), is(1));
+        assertThat(actual.getProps().getProperty("key"), is("value"));
+    }
+    
+    private void assertMetricsPluginConfiguration(final PluginConfiguration actual) {
+        assertThat(actual.getHost(), is("localhost"));
+        assertThat(actual.getPassword(), is("random"));
+        assertThat(actual.getPort(), is(8081));
+        assertThat(actual.getProps().size(), is(1));
+        assertThat(actual.getProps().getProperty("key"), is("value"));
+    }
+    
+    private void assertTracingPluginConfiguration(final PluginConfiguration actual) {
+        assertThat(actual.getHost(), is("localhost"));
+        assertThat(actual.getPassword(), is("random"));
+        assertThat(actual.getPort(), is(8082));
+        assertThat(actual.getProps().size(), is(1));
+        assertThat(actual.getProps().getProperty("key"), is("value"));
     }
 }

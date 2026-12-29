@@ -17,6 +17,9 @@
 
 package org.apache.shardingsphere.test.e2e.operation.pipeline.dao.order.small.sqlbuilder;
 
+/**
+ * PostgreSQL SQL builder for small order tables with string primary keys.
+ */
 public final class PostgreSQLStringPkSmallOrderSQLBuilder implements StringPkSmallOrderSQLBuilder {
     
     @Override

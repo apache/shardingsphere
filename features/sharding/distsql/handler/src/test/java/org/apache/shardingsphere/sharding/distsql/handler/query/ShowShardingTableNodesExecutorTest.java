@@ -65,7 +65,7 @@ class ShowShardingTableNodesExecutorTest {
     
     @SneakyThrows(IOException.class)
     private ShardingRule createShardingRule() {
-        URL url = getClass().getClassLoader().getResource("yaml/config_sharding_for_table_nodes.yaml");
+        URL url = getClass().getClassLoader().getResource("yaml/config-sharding-for-table-nodes.yaml");
         assertNotNull(url);
         YamlRootConfiguration yamlRootConfig = YamlEngine.unmarshal(new File(url.getFile()), YamlRootConfiguration.class);
         Optional<YamlShardingRuleConfiguration> yamlShardingRuleConfig = yamlRootConfig.getRules().stream()

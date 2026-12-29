@@ -103,9 +103,12 @@ class ConvertYamlConfigurationExecutorTest {
     @MethodSource("invalidInputCases")
     void assertExecuteWithInvalidInput(final String caseName, final String filePath, final boolean classPathResource,
                                        final Class<? extends Throwable> expectedExceptionType, final String expectedMessage) {
-        Throwable actual = assertThrows(expectedExceptionType,
-                () -> executor.getRows(new ConvertYamlConfigurationStatement(resolveFilePath(filePath, classPathResource)), mock()));
+        Throwable actual = assertThrows(expectedExceptionType, () -> executor.getRows(new ConvertYamlConfigurationStatement(resolveFilePath(filePath, classPathResource)), mock()));
         assertThat(actual.getMessage(), is(expectedMessage));
+    }
+    
+    private String resolveFilePath(final String filePath, final boolean classPathResource) {
+        return classPathResource ? Objects.requireNonNull(ConvertYamlConfigurationExecutorTest.class.getResource(filePath)).getPath() : filePath;
     }
     
     private void assertRowData(final Collection<LocalDataQueryResultRow> data, final String expectedRow) {
@@ -125,10 +128,6 @@ class ConvertYamlConfigurationExecutorTest {
         URL url = Objects.requireNonNull(ConvertYamlConfigurationExecutorTest.class.getResource(expectedFilePath));
         return Files.readAllLines(Paths.get(url.toURI())).stream().filter(each -> !each.startsWith("#")).collect(Collectors.joining(System.lineSeparator()))
                 + System.lineSeparator() + System.lineSeparator();
-    }
-    
-    private String resolveFilePath(final String filePath, final boolean classPathResource) {
-        return classPathResource ? Objects.requireNonNull(ConvertYamlConfigurationExecutorTest.class.getResource(filePath)).getPath() : filePath;
     }
     
     private static Stream<Arguments> resourceExpectedCases() {
@@ -161,8 +160,7 @@ class ConvertYamlConfigurationExecutorTest {
                         "URL='jdbc:mysql://127.0.0.1:3306/demo_convert_ds_0?useSSL=false',",
                         "USER='root',",
                         "PASSWORD='12345678',",
-                        "PROPERTIES('minPoolSize'='1','connectionTimeoutMilliseconds'='30000','maxLifetimeMilliseconds'='1800000',"
-                                + "'idleTimeoutMilliseconds'='60000','maxPoolSize'='50')",
+                        "PROPERTIES('minPoolSize'='1','connectionTimeoutMilliseconds'='30000','maxLifetimeMilliseconds'='1800000'," + "'idleTimeoutMilliseconds'='60000','maxPoolSize'='50')",
                         ");")),
                 Arguments.of("custom-pool-props", "/conf/convert/database-with-custom-pool-props.yaml", toExpectedRow(
                         "CREATE DATABASE custom_pool_props_db;",
@@ -190,8 +188,7 @@ class ConvertYamlConfigurationExecutorTest {
                         "URL='jdbc:mysql://127.0.0.1:3306/demo_convert_ds_0?useSSL=false',",
                         "USER='root',",
                         "PASSWORD='12345678',",
-                        "PROPERTIES('minPoolSize'='1','connectionTimeoutMilliseconds'='30000','maxLifetimeMilliseconds'='1800000',"
-                                + "'idleTimeoutMilliseconds'='60000','maxPoolSize'='50')",
+                        "PROPERTIES('minPoolSize'='1','connectionTimeoutMilliseconds'='30000','maxLifetimeMilliseconds'='1800000'," + "'idleTimeoutMilliseconds'='60000','maxPoolSize'='50')",
                         ");")),
                 Arguments.of("without-max-pool-size", createYamlConfigWithoutMaxPoolSize(), toExpectedRow(
                         "CREATE DATABASE without_max_pool_size_db;",

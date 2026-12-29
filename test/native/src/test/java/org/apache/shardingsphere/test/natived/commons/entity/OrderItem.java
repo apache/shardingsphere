@@ -23,6 +23,9 @@ import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 
+/**
+ * Order item used in sharding tests.
+ */
 @AllArgsConstructor
 @NoArgsConstructor
 @Data

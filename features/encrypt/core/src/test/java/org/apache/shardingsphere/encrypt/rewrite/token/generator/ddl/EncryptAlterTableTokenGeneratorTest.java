@@ -101,8 +101,7 @@ class EncryptAlterTableTokenGeneratorTest {
     }
     
     private EncryptColumn mockNewEncryptColumn() {
-        EncryptColumn result = new EncryptColumn(
-                "certificate_number_new", new CipherColumnItem("cipher_certificate_number_new", encryptAlgorithm));
+        EncryptColumn result = new EncryptColumn("certificate_number_new", new CipherColumnItem("cipher_certificate_number_new", encryptAlgorithm));
         result.setAssistedQuery(new AssistedQueryColumnItem("assisted_certificate_number_new", encryptAlgorithm));
         result.setLikeQuery(new LikeQueryColumnItem("like_certificate_number_new", encryptAlgorithm));
         return result;

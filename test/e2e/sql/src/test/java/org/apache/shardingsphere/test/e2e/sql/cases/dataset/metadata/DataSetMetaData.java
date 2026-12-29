@@ -27,6 +27,9 @@ import javax.xml.bind.annotation.XmlElement;
 import java.util.LinkedList;
 import java.util.List;
 
+/**
+ * Test data set metadata.
+ */
 @Getter
 @Setter
 @XmlAccessorType(XmlAccessType.FIELD)

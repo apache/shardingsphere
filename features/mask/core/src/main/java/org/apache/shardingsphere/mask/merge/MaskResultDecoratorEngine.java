@@ -38,9 +38,7 @@ public final class MaskResultDecoratorEngine implements ResultDecoratorEngine<Ma
     @Override
     public Optional<ResultDecorator> newInstance(final ShardingSphereMetaData metaData, final ShardingSphereDatabase database, final ConfigurationProperties props,
                                                  final SQLStatementContext sqlStatementContext) {
-        return sqlStatementContext instanceof SelectStatementContext
-                ? Optional.of(new MaskDQLResultDecorator(database, metaData, (SelectStatementContext) sqlStatementContext))
-                : Optional.empty();
+        return sqlStatementContext instanceof SelectStatementContext ? Optional.of(new MaskDQLResultDecorator(database, metaData, (SelectStatementContext) sqlStatementContext)) : Optional.empty();
     }
     
     @Override

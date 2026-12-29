@@ -22,6 +22,9 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import java.util.Collection;
 import java.util.Collections;
 
+/**
+ * Trunk database type fixture.
+ */
 public final class TrunkDatabaseTypeFixture implements DatabaseType {
     
     @Override

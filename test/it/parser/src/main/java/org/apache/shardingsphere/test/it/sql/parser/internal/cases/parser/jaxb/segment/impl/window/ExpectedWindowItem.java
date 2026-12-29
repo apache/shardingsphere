@@ -30,6 +30,9 @@ import javax.xml.bind.annotation.XmlElementWrapper;
 import java.util.Collection;
 import java.util.LinkedList;
 
+/**
+ * Expected window item.
+ */
 @Getter
 @XmlAccessorType(XmlAccessType.FIELD)
 public final class ExpectedWindowItem extends AbstractExpectedSQLSegment {

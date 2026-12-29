@@ -44,6 +44,9 @@ import java.util.LinkedList;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * Internal SQL parser integration test.
+ */
 public abstract class InternalSQLParserIT {
     
     private static final SQLCases SQL_CASES = SQLCasesRegistry.getInstance().getCases();

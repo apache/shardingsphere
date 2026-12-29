@@ -79,6 +79,14 @@ public final class RuleConfigurationValidator {
                 ruleType, violations.stream().map(RuleConfigurationValidator::formatViolation).sorted().collect(Collectors.joining("; "))));
     }
     
+    private static String formatViolation(final ConstraintViolation<?> violation) {
+        if (violation.getPropertyPath().toString().isEmpty()) {
+            return violation.getMessage();
+        }
+        String message = violation.getMessage();
+        return String.format("Property `%s` %s%s", violation.getPropertyPath(), message, message.endsWith(".") ? "" : ".");
+    }
+    
     /**
      * Validate rule item configuration.
      *
@@ -87,13 +95,5 @@ public final class RuleConfigurationValidator {
      */
     public static void validateRuleItem(final RuleConfiguration ruleConfig, final Object ruleItemConfig) {
         validate(ruleItemConfig, ruleConfig.getClass().getSimpleName());
-    }
-    
-    private static String formatViolation(final ConstraintViolation<?> violation) {
-        if (violation.getPropertyPath().toString().isEmpty()) {
-            return violation.getMessage();
-        }
-        String message = violation.getMessage();
-        return String.format("Property `%s` %s%s", violation.getPropertyPath(), message, message.endsWith(".") ? "" : ".");
     }
 }

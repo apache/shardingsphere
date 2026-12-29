@@ -21,15 +21,19 @@ import org.apache.shardingsphere.database.connector.core.spi.DatabaseTypedSPILoa
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.ShardingSphereResultSetMetaData;
 import org.apache.shardingsphere.driver.jdbc.core.resultset.VisibleColumnMapping;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.binder.context.segment.select.projection.Projection;
 import org.apache.shardingsphere.infra.binder.context.statement.SQLStatementContext;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.infra.exception.kernel.syntax.ColumnIndexOutOfRangeException;
+import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Collection;
+import java.util.Collections;
 
 /**
  * Query header builder engine.
@@ -92,7 +96,7 @@ public final class QueryHeaderBuilderEngine {
         QueryHeader result = null == projection
                 ? queryHeaderBuilder.build(resultSetMetaData, database, resultSetMetaData.getColumnName(columnIndex), resultSetMetaData.getColumnLabel(columnIndex), columnIndex)
                 : queryHeaderBuilder.build(resultSetMetaData, database, projection.getColumnName(), projection.getColumnLabel(), columnIndex);
-        queryHeaderBuilder.appendProtocolAttributes(result, resultSet);
+        queryHeaderBuilder.appendProtocolAttributes(Collections.singleton(result), resultSet);
         return result;
     }
     
@@ -106,5 +110,28 @@ public final class QueryHeaderBuilderEngine {
         }
         ShardingSpherePreconditions.checkState(columnIndex <= mapping.getColumnCount(), () -> new ColumnIndexOutOfRangeException(columnIndex));
         return mapping.findProjection(columnIndex);
+    }
+    
+    /**
+     * Append protocol attributes to query headers.
+     *
+     * @param queryHeaders query headers
+     * @param resultSet JDBC result set
+     * @throws SQLException SQL exception
+     */
+    public void appendProtocolAttributes(final Collection<QueryHeader> queryHeaders, final ResultSet resultSet) throws SQLException {
+        queryHeaderBuilder.appendProtocolAttributes(queryHeaders, resultSet);
+    }
+    
+    /**
+     * Append protocol attributes using the query result selected for this execution.
+     *
+     * @param queryHeaders query headers
+     * @param queryResult actual query result
+     * @throws SQLException SQL exception
+     */
+    @HighFrequencyInvocation
+    public void appendQueryResultProtocolAttributes(final Collection<QueryHeader> queryHeaders, final QueryResult queryResult) throws SQLException {
+        queryHeaderBuilder.appendQueryResultProtocolAttributes(queryHeaders, queryResult);
     }
 }

@@ -23,6 +23,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.protocol.mysql.packet.MySQLPacket;
 import org.apache.shardingsphere.database.protocol.mysql.payload.MySQLPacketPayload;
+import org.apache.shardingsphere.infra.annotation.HighFrequencyInvocation;
 import org.apache.shardingsphere.infra.exception.generic.UnknownSQLException;
 import org.apache.shardingsphere.infra.util.datetime.DateTimeFormatterFactory;
 
@@ -39,6 +40,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Locale;
 
 /**
  * Text result set row packet for MySQL.
@@ -95,29 +97,18 @@ public final class MySQLTextResultSetRowPacket extends MySQLPacket {
         }
     }
     
-    private byte[] readBlob(final Blob value) {
-        try (InputStream inputStream = value.getBinaryStream()) {
-            return ByteStreams.toByteArray(inputStream);
-        } catch (final IOException | SQLException ex) {
-            throw new UnknownSQLException(ex);
-        }
-    }
-    
-    private String readClob(final Clob value) {
-        try (Reader reader = value.getCharacterStream()) {
-            return CharStreams.toString(reader);
-        } catch (final IOException | SQLException ex) {
-            throw new UnknownSQLException(ex);
-        }
-    }
-    
+    @HighFrequencyInvocation
     private String formatLocalDateTime(final LocalDateTime value) {
+        int year = value.getYear();
+        if (year > 0 && year <= 9999) {
+            return formatLocalDateTimeWithAsciiDigits(value);
+        }
         int nanos = value.getNano();
         if (0 == nanos) {
             return DateTimeFormatterFactory.getDatetimeFormatter().format(value);
         }
         StringBuilder result = new StringBuilder(DateTimeFormatterFactory.getDatetimeFormatter().format(value)).append('.');
-        String microsecondsText = String.format("%06d", nanos / 1000);
+        String microsecondsText = String.format(Locale.ROOT, "%06d", nanos / 1000);
         int endIndex = microsecondsText.length();
         while (endIndex > 0 && '0' == microsecondsText.charAt(endIndex - 1)) {
             endIndex--;
@@ -127,6 +118,34 @@ public final class MySQLTextResultSetRowPacket extends MySQLPacket {
         }
         result.append(microsecondsText, 0, endIndex);
         return result.toString();
+    }
+    
+    private String formatLocalDateTimeWithAsciiDigits(final LocalDateTime value) {
+        char[] result = "0000-00-00 00:00:00.000000".toCharArray();
+        writeDigits(result, 0, 4, value.getYear());
+        writeDigits(result, 5, 2, value.getMonthValue());
+        writeDigits(result, 8, 2, value.getDayOfMonth());
+        writeDigits(result, 11, 2, value.getHour());
+        writeDigits(result, 14, 2, value.getMinute());
+        writeDigits(result, 17, 2, value.getSecond());
+        int microseconds = value.getNano() / 1000;
+        int length = 19;
+        if (0 != microseconds) {
+            writeDigits(result, 20, 6, microseconds);
+            length = result.length;
+            while ('0' == result[length - 1]) {
+                length--;
+            }
+        }
+        return new String(result, 0, length);
+    }
+    
+    private void writeDigits(final char[] target, final int offset, final int length, final int value) {
+        int remaining = value;
+        for (int i = offset + length - 1; i >= offset; i--) {
+            target[i] = (char) ('0' + remaining % 10);
+            remaining /= 10;
+        }
     }
     
     private String formatLocalTime(final LocalTime value) {
@@ -159,5 +178,21 @@ public final class MySQLTextResultSetRowPacket extends MySQLPacket {
             endIndex--;
         }
         return result.append(millisecondsText, 0, endIndex).toString();
+    }
+    
+    private byte[] readBlob(final Blob value) {
+        try (InputStream inputStream = value.getBinaryStream()) {
+            return ByteStreams.toByteArray(inputStream);
+        } catch (final IOException | SQLException ex) {
+            throw new UnknownSQLException(ex);
+        }
+    }
+    
+    private String readClob(final Clob value) {
+        try (Reader reader = value.getCharacterStream()) {
+            return CharStreams.toString(reader);
+        } catch (final IOException | SQLException ex) {
+            throw new UnknownSQLException(ex);
+        }
     }
 }

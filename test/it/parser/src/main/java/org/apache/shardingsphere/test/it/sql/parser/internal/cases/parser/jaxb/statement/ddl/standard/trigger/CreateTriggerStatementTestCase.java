@@ -54,6 +54,9 @@ public final class CreateTriggerStatementTestCase extends SQLParserTestCase {
     @XmlElement(name = "table")
     private final List<ExpectedSimpleTable> tables = new LinkedList<>();
     
+    @XmlElement(name = "update-column")
+    private final List<ExpectedColumn> updateColumns = new LinkedList<>();
+    
     @XmlElement(name = "pseudo-column")
     private final List<ExpectedColumn> pseudoColumns = new LinkedList<>();
 }

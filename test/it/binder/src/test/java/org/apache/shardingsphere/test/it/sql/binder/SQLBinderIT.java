@@ -67,6 +67,9 @@ import java.util.stream.Stream;
 
 import static org.mockito.Mockito.mock;
 
+/**
+ * SQL binding integration test.
+ */
 public abstract class SQLBinderIT {
     
     private static final SQLCases SQL_CASES = SQLBinderCasesRegistry.getInstance().getCases();

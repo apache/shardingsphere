@@ -112,9 +112,9 @@ public final class GeneratedKeyContextEngine {
     
     private Optional<Comparable<?>> getGeneratedValue(final List<Object> params, final ExpressionSegment expression) {
         if (expression instanceof ParameterMarkerExpressionSegment) {
-            if (params.size() > ((ParameterMarkerExpressionSegment) expression).getParameterMarkerIndex()
-                    && null != params.get(((ParameterMarkerExpressionSegment) expression).getParameterMarkerIndex())) {
-                return Optional.of((Comparable<?>) params.get(((ParameterMarkerExpressionSegment) expression).getParameterMarkerIndex()));
+            int parameterMarkerIndex = ((ParameterMarkerExpressionSegment) expression).getParameterMarkerIndex();
+            if (params.size() > parameterMarkerIndex && params.get(parameterMarkerIndex) instanceof Comparable<?>) {
+                return Optional.of((Comparable<?>) params.get(parameterMarkerIndex));
             }
             return Optional.empty();
         }

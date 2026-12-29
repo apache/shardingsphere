@@ -67,8 +67,7 @@ class ShadowAlgorithmCompletionHandlerTest {
                 Map.of("type", "")));
         MCPFeatureRequestContext handlerContext = mock(MCPFeatureRequestContext.class);
         when(handlerContext.getQueryFacade()).thenReturn(queryFacade);
-        MCPCompletionHandlerResult actual = new ShadowAlgorithmCompletionHandler().complete(handlerContext,
-                createRequestContext(ShadowFeatureDefinition.PLAN_RULE_PROMPT_NAME));
+        MCPCompletionHandlerResult actual = new ShadowAlgorithmCompletionHandler().complete(handlerContext, createRequestContext(ShadowFeatureDefinition.PLAN_RULE_PROMPT_NAME));
         Collection<MCPCompletionCandidate> actualCandidates = actual.getCandidates();
         assertThat(actualCandidates.size(), is(1));
         MCPCompletionCandidate actualCandidate = actualCandidates.iterator().next();
@@ -83,8 +82,7 @@ class ShadowAlgorithmCompletionHandlerTest {
         when(queryFacade.queryWithAnyDatabase("SHOW SHADOW ALGORITHM PLUGINS")).thenReturn(List.of(Map.of("type", "VALUE_MATCH"), Map.of("type", "SQL_HINT")));
         MCPFeatureRequestContext handlerContext = mock(MCPFeatureRequestContext.class);
         when(handlerContext.getQueryFacade()).thenReturn(queryFacade);
-        MCPCompletionHandlerResult actual = new ShadowAlgorithmCompletionHandler().complete(handlerContext,
-                createRequestContext(ShadowFeatureDefinition.PLAN_DEFAULT_ALGORITHM_PROMPT_NAME));
+        MCPCompletionHandlerResult actual = new ShadowAlgorithmCompletionHandler().complete(handlerContext, createRequestContext(ShadowFeatureDefinition.PLAN_DEFAULT_ALGORITHM_PROMPT_NAME));
         assertThat(actual.getCandidates().stream().map(MCPCompletionCandidate::getValue).toList(), is(List.of("SQL_HINT")));
     }
     

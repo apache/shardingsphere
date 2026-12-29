@@ -142,6 +142,20 @@ public final class SingleRuleConfigurationDecorator implements RuleConfiguration
         }
     }
     
+    private Collection<String> loadSpecifiedTablesWithoutExpand(final boolean isSchemaAvailable, final Map<String, Collection<DataNode>> actualDataNodes,
+                                                                final Collection<DataNode> configuredDataNodes) {
+        Collection<String> result = new LinkedHashSet<>(configuredDataNodes.size(), 1F);
+        for (DataNode each : configuredDataNodes) {
+            ShardingSpherePreconditions.checkContainsKey(actualDataNodes, each.getTableName(), () -> new SingleTableNotFoundException(getTableNodeString(isSchemaAvailable, each)));
+            DataNode actualDataNode = actualDataNodes.get(each.getTableName()).iterator().next();
+            String tableNodeStr = getTableNodeString(isSchemaAvailable, actualDataNode);
+            ShardingSpherePreconditions.checkState(isMatchedDataNode(isSchemaAvailable, actualDataNode, each), () -> new InvalidSingleRuleConfigurationException(
+                    String.format("Single table '%s' is found that does not match %s", tableNodeStr, getTableNodeString(isSchemaAvailable, each))));
+            result.add(tableNodeStr);
+        }
+        return result;
+    }
+    
     private Collection<String> loadSpecifiedTablesWithExpand(final boolean isSchemaAvailable, final Map<String, Collection<DataNode>> actualDataNodes,
                                                              final Collection<String> featureRequiredSingleTables, final Collection<String> expandDataSources,
                                                              final Map<String, Set<String>> expandDataSourceSchemas, final Map<String, DataNode> expectedDataNodes) {
@@ -172,20 +186,6 @@ public final class SingleRuleConfigurationDecorator implements RuleConfiguration
         return result;
     }
     
-    private Collection<String> loadSpecifiedTablesWithoutExpand(final boolean isSchemaAvailable, final Map<String, Collection<DataNode>> actualDataNodes,
-                                                                final Collection<DataNode> configuredDataNodes) {
-        Collection<String> result = new LinkedHashSet<>(configuredDataNodes.size(), 1F);
-        for (DataNode each : configuredDataNodes) {
-            ShardingSpherePreconditions.checkContainsKey(actualDataNodes, each.getTableName(), () -> new SingleTableNotFoundException(getTableNodeString(isSchemaAvailable, each)));
-            DataNode actualDataNode = actualDataNodes.get(each.getTableName()).iterator().next();
-            String tableNodeStr = getTableNodeString(isSchemaAvailable, actualDataNode);
-            ShardingSpherePreconditions.checkState(isMatchedDataNode(isSchemaAvailable, actualDataNode, each), () -> new InvalidSingleRuleConfigurationException(
-                    String.format("Single table '%s' is found that does not match %s", tableNodeStr, getTableNodeString(isSchemaAvailable, each))));
-            result.add(tableNodeStr);
-        }
-        return result;
-    }
-    
     private boolean isMatchedDataNode(final boolean isSchemaAvailable, final DataNode actualDataNode, final DataNode configuredDataNode) {
         if (isSchemaAvailable || !SingleTableConstants.ASTERISK.equals(configuredDataNode.getSchemaName())) {
             return actualDataNode.equals(configuredDataNode);
@@ -200,7 +200,7 @@ public final class SingleRuleConfigurationDecorator implements RuleConfiguration
     
     @RequiredArgsConstructor
     @Getter
-    private static class DataNodeClassification {
+    private static final class DataNodeClassification {
         
         private final Collection<String> expandDataSources;
         

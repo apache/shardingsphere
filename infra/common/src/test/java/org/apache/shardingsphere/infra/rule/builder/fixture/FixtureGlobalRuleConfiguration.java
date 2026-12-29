@@ -22,6 +22,9 @@ import org.apache.shardingsphere.infra.config.rule.scope.GlobalRuleConfiguration
 
 import javax.validation.constraints.NotBlank;
 
+/**
+ * Global rule configuration fixture.
+ */
 public final class FixtureGlobalRuleConfiguration implements GlobalRuleConfiguration {
     
     @Setter

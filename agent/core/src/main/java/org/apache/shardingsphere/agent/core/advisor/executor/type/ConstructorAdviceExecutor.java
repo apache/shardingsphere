@@ -57,16 +57,20 @@ public final class ConstructorAdviceExecutor implements AdviceExecutor {
     public void advice(@This final TargetAdviceObject target, @AllArguments final Object[] args) {
         try {
             for (Entry<String, Collection<ConstructorAdvice>> entry : advices.entrySet()) {
-                for (ConstructorAdvice each : entry.getValue()) {
-                    if (isPluginEnabled(each)) {
-                        each.onConstructor(target, args, entry.getKey());
-                    }
-                }
+                invokeOnConstructor(target, args, entry.getKey(), entry.getValue());
             }
             // CHECKSTYLE:OFF
         } catch (final Throwable ex) {
             // CHECKSTYLE:ON
             LOGGER.log(Level.SEVERE, "Constructor advice execution error. class: {0}, {1}", new String[]{target.getClass().getTypeName(), ex.getMessage()});
+        }
+    }
+    
+    private void invokeOnConstructor(final TargetAdviceObject target, final Object[] args, final String pluginName, final Collection<ConstructorAdvice> pluginAdvices) {
+        for (ConstructorAdvice each : pluginAdvices) {
+            if (isPluginEnabled(each)) {
+                each.onConstructor(target, args, pluginName);
+            }
         }
     }
     

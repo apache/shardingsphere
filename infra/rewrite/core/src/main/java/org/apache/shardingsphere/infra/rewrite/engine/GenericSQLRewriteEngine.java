@@ -58,11 +58,11 @@ public final class GenericSQLRewriteEngine {
         Map<String, StorageUnit> storageUnits = database.getResourceMetaData().getStorageUnits();
         DatabaseType storageType = storageUnits.isEmpty() ? protocolType : storageUnits.values().iterator().next().getStorageType();
         String sql = sqlRewriteContext.getSql();
-        List<Object> parameters = sqlRewriteContext.getParameterBuilder().getParameters();
-        Optional<SQLTranslatorContext> sqlTranslatorContext = translatorRule.translate(
-                new SQLBuilderEngine(sql, sqlRewriteContext.getSqlTokens()).buildSQL(), parameters, queryContext, storageType, database, globalRuleMetaData);
+        List<Object> params = sqlRewriteContext.getParameterBuilder().getParameters();
+        Optional<SQLTranslatorContext> sqlTranslatorContext = translatorRule.translate(new SQLBuilderEngine(sql, sqlRewriteContext.getSqlTokens()).buildSQL(), params, queryContext, storageType,
+                database, globalRuleMetaData);
         String translatedSQL = sqlTranslatorContext.isPresent() ? sqlTranslatorContext.get().getSql() : sql;
-        List<Object> translatedParameters = sqlTranslatorContext.isPresent() ? sqlTranslatorContext.get().getParameters() : parameters;
-        return new GenericSQLRewriteResult(new SQLRewriteUnit(translatedSQL, translatedParameters));
+        List<Object> translatedParams = sqlTranslatorContext.isPresent() ? sqlTranslatorContext.get().getParameters() : params;
+        return new GenericSQLRewriteResult(new SQLRewriteUnit(translatedSQL, translatedParams));
     }
 }

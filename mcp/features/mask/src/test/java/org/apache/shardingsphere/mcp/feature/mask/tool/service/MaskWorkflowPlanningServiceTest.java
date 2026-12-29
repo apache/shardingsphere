@@ -140,13 +140,12 @@ class MaskWorkflowPlanningServiceTest {
         request.setColumn("amount");
         request.getPrimaryAlgorithmProperties().put("from-x", "1");
         MCPMetadataQueryFacade metadataQueryFacade = createMetadataQueryFacade();
-        when(metadataQueryFacade.querySchemas(any())).thenReturn(List.of(
-                new ShardingSphereSchema("public", mock(DatabaseType.class), List.of(createTableMetadata()), List.of())));
+        when(metadataQueryFacade.querySchemas(any())).thenReturn(List.of(new ShardingSphereSchema("public", mock(DatabaseType.class), List.of(createTableMetadata()), List.of())));
         WorkflowContextSnapshot actual = createService(ruleInspectionService, createPrimaryCandidateRecommendation(), createEmptyPropertyTemplateService(),
                 new MaskRuleDistSQLPlanningService()).plan(new TestWorkflowSessionContext(), metadataQueryFacade, createQueryFacade(), request);
         assertThat(actual.getStatus(), is("clarifying"));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.MASK_RULE_REWRITE_LIMITED));
-        assertThat(actual.getRuleArtifacts().size(), is(0));
+        assertTrue(actual.getRuleArtifacts().isEmpty());
     }
     
     @Test
@@ -185,7 +184,7 @@ class MaskWorkflowPlanningServiceTest {
                 .plan(new TestWorkflowSessionContext(), createMetadataQueryFacade(), queryFacade, createRequest("drop"));
         assertThat(actual.getStatus(), is("clarifying"));
         assertThat(actual.getIssues().getFirst().getCode(), is(WorkflowIssueCode.MASK_RULE_REWRITE_LIMITED));
-        assertThat(actual.getRuleArtifacts().size(), is(0));
+        assertTrue(actual.getRuleArtifacts().isEmpty());
     }
     
     @Test
@@ -285,8 +284,7 @@ class MaskWorkflowPlanningServiceTest {
         MCPMetadataQueryFacade result = mock(MCPMetadataQueryFacade.class);
         when(result.queryDatabase(any())).thenReturn(Optional.of(createDatabaseMetadata()));
         when(result.querySchemas(any())).thenReturn(List.of(createSchemaMetadata()));
-        when(result.queryTableColumns(any(), any(), eq("orders"))).thenReturn(List.of(
-                createColumnMetadata("phone"), createColumnMetadata("amount"), createColumnMetadata("email")));
+        when(result.queryTableColumns(any(), any(), eq("orders"))).thenReturn(List.of(createColumnMetadata("phone"), createColumnMetadata("amount"), createColumnMetadata("email")));
         return result;
     }
     

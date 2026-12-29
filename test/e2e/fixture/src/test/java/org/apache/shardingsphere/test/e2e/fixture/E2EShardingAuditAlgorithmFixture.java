@@ -24,6 +24,9 @@ import org.apache.shardingsphere.sharding.spi.ShardingAuditAlgorithm;
 
 import java.util.List;
 
+/**
+ * End-to-end sharding audit algorithm fixture.
+ */
 public final class E2EShardingAuditAlgorithmFixture implements ShardingAuditAlgorithm {
     
     @Override

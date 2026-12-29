@@ -211,9 +211,9 @@ class ExpressionConverterTest {
         expectations.put(intervalExpression, expectedIntervalNode);
         expectations.put(quantifySubqueryExpression, expectedQuantifyNode);
         for (Entry<ExpressionSegment, SqlNode> entry : expectations.entrySet()) {
-            Optional<SqlNode> actualOptional = ExpressionConverter.convert(entry.getKey());
-            assertTrue(actualOptional.isPresent());
-            assertThat(actualOptional.orElse(null), is(entry.getValue()));
+            Optional<SqlNode> actual = ExpressionConverter.convert(entry.getKey());
+            assertTrue(actual.isPresent());
+            assertThat(actual.orElse(null), is(entry.getValue()));
         }
     }
     

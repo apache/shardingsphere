@@ -69,7 +69,6 @@ class ShadowSelectStatementDataSourceMappingsRetrieverTest {
         assertThat(actualCondition.getTable(), is("foo_tbl"));
         assertThat(actualCondition.getColumn(), is("foo_col"));
         assertThat(actualCondition.getValues(), is(Collections.singleton("foo")));
-        
     }
     
     @Test

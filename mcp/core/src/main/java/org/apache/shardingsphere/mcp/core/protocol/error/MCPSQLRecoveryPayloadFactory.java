@@ -57,6 +57,10 @@ final class MCPSQLRecoveryPayloadFactory {
         return result;
     }
     
+    private static String createSQLToolMismatchCategory(final SQLToolMismatchException cause) {
+        return CoreToolNames.EXECUTE_UPDATE.equals(cause.getTargetTool()) ? "unsafe_sql_attempted" : "read_only_sql_sent_to_update_tool";
+    }
+    
     static Map<String, Object> createExplainSQLSyntaxRecovery(final ExplainSQLSyntaxException cause) {
         Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery("invalid_explain_sql",
                 "Regenerate explain_sql for the same sql using database-native EXPLAIN syntax, then retry database_gateway_execute_explain_query. Do not use EXPLAIN ANALYZE.");
@@ -115,9 +119,7 @@ final class MCPSQLRecoveryPayloadFactory {
     }
     
     private static String createDatabaseCapabilityReason(final String database) {
-        return database.isEmpty()
-                ? "Choose a configured logical database before retrying rule DistSQL execution."
-                : "Verify the runtime database capabilities before retrying rule DistSQL execution.";
+        return database.isEmpty() ? "Choose a configured logical database before retrying rule DistSQL execution." : "Verify the runtime database capabilities before retrying rule DistSQL execution.";
     }
     
     private static List<Map<String, Object>> createRuleDistSQLExecutionNextActions(final String database) {
@@ -132,9 +134,9 @@ final class MCPSQLRecoveryPayloadFactory {
         result.put("statement_type", cause.getStatementType());
         List<Map<String, Object>> resourcesToRead = createMetadataIntrospectionResources(cause.getStatementType());
         result.put(MCPPayloadFieldNames.RESOURCES_TO_READ, resourcesToRead);
-        Map<String, Object> suggestedArguments = createMetadataSearchArguments(cause.getStatementType());
-        result.put("suggested_arguments", suggestedArguments);
-        result.put(MCPPayloadFieldNames.NEXT_ACTIONS, createMetadataIntrospectionNextActions(resourcesToRead, suggestedArguments));
+        Map<String, Object> suggestedArgs = createMetadataSearchArguments(cause.getStatementType());
+        result.put("suggested_arguments", suggestedArgs);
+        result.put(MCPPayloadFieldNames.NEXT_ACTIONS, createMetadataIntrospectionNextActions(resourcesToRead, suggestedArgs));
         return result;
     }
     
@@ -161,37 +163,35 @@ final class MCPSQLRecoveryPayloadFactory {
         }
     }
     
+    private static Map<String, Object> createResourceHint(final String uri, final String resourceKind, final String reason) {
+        return MCPResourceHintUtils.create(uri, resourceKind, "read_first", reason, MCPPayloadFieldNames.RESOURCES_TO_READ);
+    }
+    
     private static Map<String, Object> createMetadataSearchArguments(final String statementType) {
         return statementType.startsWith("SHOW STORAGE") || statementType.startsWith("SHOW RULES USED STORAGE UNIT")
                 ? Map.of("object_types", List.of("storage_unit"))
                 : Map.of("object_types", List.of("database"));
     }
     
-    private static List<Map<String, Object>> createMetadataIntrospectionNextActions(final List<Map<String, Object>> resourcesToRead,
-                                                                                    final Map<String, Object> suggestedArguments) {
+    private static List<Map<String, Object>> createMetadataIntrospectionNextActions(final List<Map<String, Object>> resourcesToRead, final Map<String, Object> suggestedArgs) {
         Map<String, Object> resource = resourcesToRead.getFirst();
-        Map<String, Object> readResource = MCPNextActionUtils.readResource(
-                String.valueOf(resource.get(MCPPayloadFieldNames.URI)), String.valueOf(resource.get(MCPPayloadFieldNames.REASON)));
-        if (List.of("storage_unit").equals(suggestedArguments.get("object_types"))) {
-            return MCPNextActionUtils.ordered(readResource,
+        Map<String, Object> readResource = MCPNextActionUtils.readResource(String.valueOf(resource.get(MCPPayloadFieldNames.URI)), String.valueOf(resource.get(MCPPayloadFieldNames.REASON)));
+        if (List.of("storage_unit").equals(suggestedArgs.get("object_types"))) {
+            return MCPNextActionUtils.ordered(
+                    readResource,
                     MCPNextActionUtils.dependsOn(MCPNextActionUtils.callTool(CoreToolNames.SEARCH_METADATA,
-                            "Search storage units with an explicit database or query scope instead of executing metadata SQL.", suggestedArguments), 1));
+                            "Search storage units with an explicit database or query scope instead of executing metadata SQL.", suggestedArgs), 1));
         }
-        return MCPNextActionUtils.ordered(readResource,
+        return MCPNextActionUtils.ordered(
+                readResource,
                 MCPNextActionUtils.dependsOn(MCPNextActionUtils.callTool(CoreToolNames.SEARCH_METADATA,
-                        "Search metadata with an explicit database, schema, query, or object_types scope instead of executing metadata SQL.", suggestedArguments), 1));
-    }
-    
-    private static Map<String, Object> createResourceHint(final String uri, final String resourceKind, final String reason) {
-        return MCPResourceHintUtils.create(uri, resourceKind, "read_first", reason, MCPPayloadFieldNames.RESOURCES_TO_READ);
+                        "Search metadata with an explicit database, schema, query, or object_types scope instead of executing metadata SQL.", suggestedArgs), 1));
     }
     
     static Map<String, Object> createMultipleStatementsRecovery() {
-        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery(
-                "multiple_sql_statements", "Split the user intent into separate MCP calls and handle each statement independently.");
+        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery("multiple_sql_statements", "Split the user intent into separate MCP calls and handle each statement independently.");
         result.put("suggested_arguments", Map.of(MCPPayloadFieldNames.EXECUTION_MODE, "preview"));
-        result.put(MCPPayloadFieldNames.NEXT_ACTIONS, List.of(MCPNextActionUtils.askUser(
-                "Ask the user which single statement should be handled first.", List.of("single_sql_statement"))));
+        result.put(MCPPayloadFieldNames.NEXT_ACTIONS, List.of(MCPNextActionUtils.askUser("Ask the user which single statement should be handled first.", List.of("single_sql_statement"))));
         return result;
     }
     
@@ -205,17 +205,12 @@ final class MCPSQLRecoveryPayloadFactory {
     }
     
     static Map<String, Object> createBannedStatementRecovery() {
-        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery(
-                "banned_sql_statement", "Do not execute this SQL through MCP; ask the user for a safer supported operation.");
+        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery("banned_sql_statement", "Do not execute this SQL through MCP; ask the user for a safer supported operation.");
         result.put(MCPPayloadFieldNames.RESOURCES_TO_READ, MCPRecoveryPayloadSupport.createResourceHintList(
                 "shardingsphere://capabilities", "capability", "Read supported safe alternatives before asking the user."));
         result.put(MCPPayloadFieldNames.NEXT_ACTIONS, List.of(MCPNextActionUtils.askUser(
                 "Ask for a safer supported operation instead of executing the banned SQL.", List.of("safe_sql_or_metadata_request"))));
         return result;
-    }
-    
-    private static String createSQLToolMismatchCategory(final SQLToolMismatchException cause) {
-        return CoreToolNames.EXECUTE_UPDATE.equals(cause.getTargetTool()) ? "unsafe_sql_attempted" : "read_only_sql_sent_to_update_tool";
     }
     
     private static String createSQLToolMismatchActionReason(final SQLToolMismatchException cause) {

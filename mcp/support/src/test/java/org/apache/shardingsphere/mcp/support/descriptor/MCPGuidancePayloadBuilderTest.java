@@ -82,6 +82,10 @@ class MCPGuidancePayloadBuilderTest {
         assertTrue(((Collection<?>) actualCompletion.get("optional_fields")).contains("resume_arguments"));
     }
     
+    private Map<?, ?> findByType(final List<Map<String, Object>> values, final String type) {
+        return findByKey(values, "type", type);
+    }
+    
     @Test
     void assertCreateCommonFlows() {
         List<Map<String, Object>> actual = MCPGuidancePayloadBuilder.createCommonFlows();
@@ -102,6 +106,10 @@ class MCPGuidancePayloadBuilderTest {
         assertThat(((Collection<?>) actualRecovery.get("steps")).iterator().next(), is("follow top-level next_actions"));
     }
     
+    private Map<?, ?> findByKey(final List<Map<String, Object>> values, final String key, final String value) {
+        return values.stream().filter(each -> value.equals(each.get(key))).findFirst().orElseThrow();
+    }
+    
     @Test
     void assertCreateSecurityHints() {
         Map<String, Object> actual = MCPGuidancePayloadBuilder.createSecurityHints();
@@ -112,14 +120,6 @@ class MCPGuidancePayloadBuilderTest {
         assertTrue(String.valueOf(actualClientSafetyPolicy.get("transport_scope")).contains("trusted session attribution"));
         assertThat(castToMap(castToMap(actualClientSafetyPolicy.get("runtime_protection")).get("tool_call_limit")).get("scope"), is("session"));
         assertTrue(String.valueOf(actualClientSafetyPolicy.get("external_model_boundary")).contains("never calls external model providers"));
-    }
-    
-    private Map<?, ?> findByType(final List<Map<String, Object>> values, final String type) {
-        return findByKey(values, "type", type);
-    }
-    
-    private Map<?, ?> findByKey(final List<Map<String, Object>> values, final String key, final String value) {
-        return values.stream().filter(each -> value.equals(each.get(key))).findFirst().orElseThrow();
     }
     
     private Map<?, ?> castToMap(final Object value) {

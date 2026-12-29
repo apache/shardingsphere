@@ -23,6 +23,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Map;
 
+/**
+ * Local transaction example scenario.
+ */
 public class LocalExampleScenario implements TransactionExampleScenario {
     
     @Override

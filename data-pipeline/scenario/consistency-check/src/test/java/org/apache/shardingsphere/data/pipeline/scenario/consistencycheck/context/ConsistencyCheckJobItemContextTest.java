@@ -32,6 +32,7 @@ import java.math.BigInteger;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ConsistencyCheckJobItemContextTest {
     
@@ -46,7 +47,7 @@ class ConsistencyCheckJobItemContextTest {
         ConsistencyCheckJobItemProgress jobItemProgress = new ConsistencyCheckJobItemProgress(TABLE, null, 0L, 10L, null, null, "H2");
         ConsistencyCheckJobItemContext actual = new ConsistencyCheckJobItemContext(new ConsistencyCheckJobConfiguration("", "", "DATA_MATCH", null, databaseType),
                 0, JobStatus.RUNNING, jobItemProgress);
-        assertThat(actual.getProgressContext().getTableCheckRangePositions().size(), is(0));
+        assertTrue(actual.getProgressContext().getTableCheckRangePositions().isEmpty());
     }
     
     @Test
@@ -89,8 +90,7 @@ class ConsistencyCheckJobItemContextTest {
     
     @Test
     void assertStatus() {
-        ConsistencyCheckJobItemContext actual = new ConsistencyCheckJobItemContext(
-                new ConsistencyCheckJobConfiguration("", "", "DATA_MATCH", null, databaseType), 0, JobStatus.PREPARING, null);
+        ConsistencyCheckJobItemContext actual = new ConsistencyCheckJobItemContext(new ConsistencyCheckJobConfiguration("", "", "DATA_MATCH", null, databaseType), 0, JobStatus.PREPARING, null);
         assertThat(actual.getStatus(), is(JobStatus.PREPARING));
         assertThat(actual.getProgressContext().getStatus(), is(JobStatus.PREPARING));
         actual.setStatus(JobStatus.EXECUTE_INVENTORY_TASK);

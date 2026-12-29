@@ -64,16 +64,16 @@ public final class GroovyUtils {
         return result;
     }
     
-    private static void handleSplitter(final int bracketsDepth, final StringBuilder segment, final char each, final List<String> result) {
+    private static void handleSplitter(final int bracketsDepth, final StringBuilder segment, final char character, final List<String> segments) {
         if (bracketsDepth > 0) {
-            segment.append(each);
+            segment.append(character);
         } else {
-            result.add(segment.toString().trim());
+            segments.add(segment.toString().trim());
             segment.setLength(0);
         }
     }
     
-    private static int handleDollarSign(final String inlineExpression, final int i, final int bracketsDepth, final StringBuilder segment, final char each) {
+    private static int handleDollarSign(final String inlineExpression, final int i, final int bracketsDepth, final StringBuilder segment, final char character) {
         int bracketsDepthResult = bracketsDepth;
         if (inlineExpression.startsWith("{", i + 1)) {
             bracketsDepthResult = bracketsDepthResult + 1;
@@ -81,12 +81,12 @@ public final class GroovyUtils {
         if (inlineExpression.startsWith("->{", i + 1)) {
             bracketsDepthResult = bracketsDepthResult + 1;
         }
-        segment.append(each);
+        segment.append(character);
         return bracketsDepthResult;
     }
     
-    private static int handleClosingBracket(final int bracketsDepth, final StringBuilder segment, final char each) {
-        segment.append(each);
+    private static int handleClosingBracket(final int bracketsDepth, final StringBuilder segment, final char character) {
+        segment.append(character);
         return bracketsDepth > 0 ? bracketsDepth - 1 : bracketsDepth;
     }
 }

@@ -44,8 +44,11 @@ public final class PostgreSQLException extends SQLException {
         this.serverErrorMessage = serverErrorMessage;
     }
     
+    /**
+     * Fields of a PostgreSQL server error.
+     */
     @Getter
-    public static class ServerErrorMessage implements Serializable {
+    public static final class ServerErrorMessage implements Serializable {
         
         private static final long serialVersionUID = -2823942573556507523L;
         

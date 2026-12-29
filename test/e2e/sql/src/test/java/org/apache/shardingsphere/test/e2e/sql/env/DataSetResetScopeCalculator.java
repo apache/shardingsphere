@@ -50,6 +50,9 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.Valu
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.complex.CommonTableExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubqueryExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.subquery.SubquerySegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.OrderBySegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.ExpressionOrderByItemSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.OrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.table.MultiTableConditionalIntoSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.table.MultiTableInsertIntoSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.WithSegment;
@@ -102,6 +105,18 @@ public final class DataSetResetScopeCalculator {
         return RESET_TABLE_NAMES_CACHE.computeIfAbsent(getResetTableNamesCacheKey(testParam), unused -> calculateResetTableNames(testParam));
     }
     
+    private String getResetTableNamesCacheKey(final E2ETestParameter testParam) {
+        StringBuilder result = new StringBuilder();
+        appendCacheKeyValue(result, testParam.getKey());
+        appendCacheKeyValue(result, testParam.getMode().name());
+        appendCacheKeyValue(result, testParam.getTestCaseContext().getParentPath());
+        appendCacheKeyValue(result, testParam.getTestCaseContext().getTestCase().getSql());
+        for (SQLE2ETestCaseAssertion each : getAssertions(testParam)) {
+            appendAssertionCacheKey(result, each);
+        }
+        return result.toString();
+    }
+    
     private Collection<String> calculateResetTableNames(final E2ETestParameter testParam) {
         Collection<String> result = new LinkedHashSet<>();
         if (!addParsedTableNames(result, testParam.getTestCaseContext().getTestCase().getSql(), testParam.getDatabaseType())) {
@@ -113,18 +128,6 @@ public final class DataSetResetScopeCalculator {
             }
         }
         return result;
-    }
-    
-    private String getResetTableNamesCacheKey(final E2ETestParameter testParam) {
-        StringBuilder result = new StringBuilder();
-        appendCacheKeyValue(result, testParam.getKey());
-        appendCacheKeyValue(result, testParam.getMode().name());
-        appendCacheKeyValue(result, testParam.getTestCaseContext().getParentPath());
-        appendCacheKeyValue(result, testParam.getTestCaseContext().getTestCase().getSql());
-        for (SQLE2ETestCaseAssertion each : getAssertions(testParam)) {
-            appendAssertionCacheKey(result, each);
-        }
-        return result.toString();
     }
     
     private void appendAssertionCacheKey(final StringBuilder cacheKey, final SQLE2ETestCaseAssertion assertion) {
@@ -155,16 +158,6 @@ public final class DataSetResetScopeCalculator {
             return false;
         }
         return addDataSetTableNames(tableNames, testParam, assertion.getExpectedDataFile());
-    }
-    
-    private Collection<SQLE2ETestCaseAssertion> getAssertions(final E2ETestParameter testParam) {
-        if (testParam instanceof AssertionTestParameter) {
-            return Collections.singleton(((AssertionTestParameter) testParam).getAssertion());
-        }
-        if (testParam instanceof CaseTestParameter) {
-            return testParam.getTestCaseContext().getTestCase().getAssertions();
-        }
-        return Collections.emptyList();
     }
     
     private boolean addSQLTableNames(final Collection<String> tableNames, final SQLE2ETestCaseAssertionSQL sql, final DatabaseType databaseType) {
@@ -202,6 +195,30 @@ public final class DataSetResetScopeCalculator {
         } catch (final SQLParsingException | ParseCancellationException | DialectSQLParsingException ignored) {
             return isTransactionControlSQL(sql);
         }
+    }
+    
+    private SQLParserEngine getSQLParserEngine(final DatabaseType databaseType) {
+        return SQL_PARSER_ENGINE_MAP.computeIfAbsent(databaseType.getType(), unused -> new ShardingSphereSQLParserEngine(databaseType, CACHE_OPTION, CACHE_OPTION));
+    }
+    
+    private boolean isUnextractedWithSQL(final String sql, final SQLStatement sqlStatement) {
+        return sql.trim().toUpperCase(Locale.ENGLISH).startsWith("WITH") && !containsWithSegment(sqlStatement);
+    }
+    
+    private boolean containsWithSegment(final SQLStatement sqlStatement) {
+        if (sqlStatement instanceof SelectStatement) {
+            return ((SelectStatement) sqlStatement).getWith().isPresent();
+        }
+        if (sqlStatement instanceof InsertStatement) {
+            return ((InsertStatement) sqlStatement).getWith().isPresent();
+        }
+        if (sqlStatement instanceof UpdateStatement) {
+            return ((UpdateStatement) sqlStatement).getWith().isPresent();
+        }
+        if (sqlStatement instanceof DeleteStatement) {
+            return ((DeleteStatement) sqlStatement).getWith().isPresent();
+        }
+        return sqlStatement instanceof MergeStatement && ((MergeStatement) sqlStatement).getWith().isPresent();
     }
     
     private void addSupplementalTableNames(final Collection<String> tableNames, final Collection<String> virtualTableNames, final SQLStatement sqlStatement) {
@@ -250,11 +267,21 @@ public final class DataSetResetScopeCalculator {
         updateStatement.getFrom().ifPresent(optional -> addTableSegmentTableNames(tableNames, virtualTableNames, optional));
         updateStatement.getWith().ifPresent(optional -> addWithTableNames(tableNames, virtualTableNames, optional));
         updateStatement.getAssignment().ifPresent(optional -> addSetAssignmentTableNames(tableNames, virtualTableNames, optional));
+        updateStatement.getOrderBy().ifPresent(optional -> addOrderByTableNames(tableNames, virtualTableNames, optional));
     }
     
     private void addDeleteStatementTableNames(final Collection<String> tableNames, final Collection<String> virtualTableNames, final DeleteStatement deleteStatement) {
         addTableSegmentTableNames(tableNames, virtualTableNames, deleteStatement.getTable());
         deleteStatement.getWith().ifPresent(optional -> addWithTableNames(tableNames, virtualTableNames, optional));
+        deleteStatement.getOrderBy().ifPresent(optional -> addOrderByTableNames(tableNames, virtualTableNames, optional));
+    }
+    
+    private void addOrderByTableNames(final Collection<String> tableNames, final Collection<String> virtualTableNames, final OrderBySegment orderBy) {
+        for (OrderByItemSegment each : orderBy.getOrderByItems()) {
+            if (each instanceof ExpressionOrderByItemSegment) {
+                addExpressionTableNames(tableNames, virtualTableNames, ((ExpressionOrderByItemSegment) each).getExpr());
+            }
+        }
     }
     
     private void addMergeStatementTableNames(final Collection<String> tableNames, final Collection<String> virtualTableNames, final MergeStatement mergeStatement) {
@@ -433,34 +460,20 @@ public final class DataSetResetScopeCalculator {
         tableNames.removeIf(each -> virtualTableNames.contains(each.toLowerCase(Locale.ENGLISH)));
     }
     
-    private boolean isUnextractedWithSQL(final String sql, final SQLStatement sqlStatement) {
-        return sql.trim().toUpperCase(Locale.ENGLISH).startsWith("WITH") && !containsWithSegment(sqlStatement);
-    }
-    
-    private boolean containsWithSegment(final SQLStatement sqlStatement) {
-        if (sqlStatement instanceof SelectStatement) {
-            return ((SelectStatement) sqlStatement).getWith().isPresent();
-        }
-        if (sqlStatement instanceof InsertStatement) {
-            return ((InsertStatement) sqlStatement).getWith().isPresent();
-        }
-        if (sqlStatement instanceof UpdateStatement) {
-            return ((UpdateStatement) sqlStatement).getWith().isPresent();
-        }
-        if (sqlStatement instanceof DeleteStatement) {
-            return ((DeleteStatement) sqlStatement).getWith().isPresent();
-        }
-        return sqlStatement instanceof MergeStatement && ((MergeStatement) sqlStatement).getWith().isPresent();
-    }
-    
     private boolean isTransactionControlSQL(final String sql) {
         String trimSQL = sql.trim().toUpperCase(Locale.ENGLISH);
         return trimSQL.startsWith("BEGIN") || trimSQL.startsWith("COMMIT") || trimSQL.startsWith("ROLLBACK") || trimSQL.startsWith("START TRANSACTION")
                 || trimSQL.startsWith("SAVEPOINT") || trimSQL.startsWith("RELEASE SAVEPOINT") || trimSQL.startsWith("SET AUTOCOMMIT");
     }
     
-    private SQLParserEngine getSQLParserEngine(final DatabaseType databaseType) {
-        return SQL_PARSER_ENGINE_MAP.computeIfAbsent(databaseType.getType(), unused -> new ShardingSphereSQLParserEngine(databaseType, CACHE_OPTION, CACHE_OPTION));
+    private Collection<SQLE2ETestCaseAssertion> getAssertions(final E2ETestParameter testParam) {
+        if (testParam instanceof AssertionTestParameter) {
+            return Collections.singleton(((AssertionTestParameter) testParam).getAssertion());
+        }
+        if (testParam instanceof CaseTestParameter) {
+            return testParam.getTestCaseContext().getTestCase().getAssertions();
+        }
+        return Collections.emptyList();
     }
     
     private boolean addDataSetTableNames(final Collection<String> tableNames, final E2ETestParameter testParam, final String expectedDataFile) {

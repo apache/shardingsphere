@@ -56,8 +56,7 @@ public final class MySQLSelectWithoutFromAdminExecutorFactory {
      * @param metaData meta data
      * @return created instance
      */
-    public static Optional<DatabaseAdminExecutor> newInstance(final SelectStatementContext selectStatementContext, final String sql,
-                                                              final String databaseName, final ShardingSphereMetaData metaData) {
+    public static Optional<DatabaseAdminExecutor> newInstance(final SelectStatementContext selectStatementContext, final String sql, final String databaseName, final ShardingSphereMetaData metaData) {
         SelectStatement selectStatement = selectStatementContext.getSqlStatement();
         Optional<DatabaseAdminExecutor> result = MySQLSystemVariableQueryExecutor.tryGetSystemVariableQueryExecutor(selectStatement);
         return result.isPresent() ? result : getSelectFunctionOrVariableExecutor(selectStatement, sql, databaseName, metaData);
@@ -102,13 +101,13 @@ public final class MySQLSelectWithoutFromAdminExecutorFactory {
         return isUseDatabase ? Optional.empty() : Optional.of(new UnicastResourceShowExecutor(sqlStatement, sql));
     }
     
-    private static boolean hasMultipleProjections(final SelectStatement sqlStatement) {
-        Collection<ProjectionSegment> projections = sqlStatement.getProjections().getProjections();
-        return projections.size() > 1;
-    }
-    
     private static boolean isEmptyResource(final ShardingSphereMetaData metaData) {
         Collection<ShardingSphereDatabase> databases = metaData.getAllDatabases();
         return databases.isEmpty() || databases.stream().noneMatch(ShardingSphereDatabase::containsDataSource);
+    }
+    
+    private static boolean hasMultipleProjections(final SelectStatement sqlStatement) {
+        Collection<ProjectionSegment> projections = sqlStatement.getProjections().getProjections();
+        return projections.size() > 1;
     }
 }

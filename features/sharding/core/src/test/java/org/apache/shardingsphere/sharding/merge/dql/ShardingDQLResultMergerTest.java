@@ -20,6 +20,7 @@ package org.apache.shardingsphere.sharding.merge.dql;
 import org.apache.shardingsphere.database.connector.core.metadata.database.enums.NullsOrderType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeRegistry;
+import org.apache.shardingsphere.infra.binder.context.segment.select.projection.impl.AggregationProjection;
 import org.apache.shardingsphere.infra.binder.context.statement.type.dml.SelectStatementContext;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.executor.sql.execute.result.query.QueryResult;
@@ -53,6 +54,7 @@ import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.Proj
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.item.ShorthandProjectionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.GroupBySegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.OrderBySegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.ColumnOrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.order.item.IndexOrderByItemSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.LimitSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.pagination.limit.NumberLiteralLimitValueSegment;
@@ -70,7 +72,9 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedConstruction;
 
+import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -108,8 +112,7 @@ class ShardingDQLResultMergerTest {
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
         SelectStatement selectStatement = buildSelectStatement(mysqlDatabaseType);
         selectStatement = withProjections(selectStatement, new ProjectionsSegment(0, 0));
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         assertThat(resultMerger.merge(createQueryResults(), selectStatementContext, createDatabase(), mock(ConnectionContext.class)), isA(IteratorStreamMergedResult.class));
     }
     
@@ -120,8 +123,7 @@ class ShardingDQLResultMergerTest {
         SelectStatement selectStatement = buildSelectStatement(mysqlDatabaseType);
         selectStatement = withProjections(selectStatement, new ProjectionsSegment(0, 0));
         selectStatement = withLimit(selectStatement, new LimitSegment(0, 0, new NumberLiteralLimitValueSegment(0, 0, 1L), null));
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         assertThat(resultMerger.merge(Collections.singletonList(createQueryResult()), selectStatementContext, createDatabase(), mock(ConnectionContext.class)), isA(IteratorStreamMergedResult.class));
     }
     
@@ -132,8 +134,7 @@ class ShardingDQLResultMergerTest {
         SelectStatement selectStatement = buildSelectStatement(mysqlDatabaseType);
         selectStatement = withProjections(selectStatement, new ProjectionsSegment(0, 0));
         selectStatement = withLimit(selectStatement, new LimitSegment(0, 0, new NumberLiteralLimitValueSegment(0, 0, 1L), null));
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         MergedResult actual = resultMerger.merge(createQueryResults(), selectStatementContext, createDatabase(), mock(ConnectionContext.class));
         assertThat(actual, isA(LimitDecoratorMergedResult.class));
         assertThat(((LimitDecoratorMergedResult) actual).getMergedResult(), isA(IteratorStreamMergedResult.class));
@@ -174,8 +175,7 @@ class ShardingDQLResultMergerTest {
         SelectStatement selectStatement = buildSelectStatement(sqlserverDatabaseType);
         selectStatement = withProjections(selectStatement, new ProjectionsSegment(0, 0));
         selectStatement = withLimit(selectStatement, new LimitSegment(0, 0, new NumberLiteralLimitValueSegment(0, 0, 1L), null));
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         MergedResult actual = resultMerger.merge(createQueryResults(), selectStatementContext, createSQLServerDatabase(), mock(ConnectionContext.class));
         assertThat(actual, isA(LimitDecoratorMergedResult.class));
         assertThat(((LimitDecoratorMergedResult) actual).getMergedResult(), isA(IteratorStreamMergedResult.class));
@@ -188,8 +188,7 @@ class ShardingDQLResultMergerTest {
         SelectStatement selectStatement = buildSelectStatement(sqlserverDatabaseType);
         selectStatement = withProjections(selectStatement, new ProjectionsSegment(0, 0));
         selectStatement = withLimit(selectStatement, new LimitSegment(0, 0, new NumberLiteralLimitValueSegment(0, 0, 10L), new NumberLiteralLimitValueSegment(0, 0, 10L)));
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         MergedResult actual = resultMerger.merge(createTwentyQueryResults(), selectStatementContext, createSQLServerDatabase(), mock(ConnectionContext.class));
         assertThat(actual, isA(LimitDecoratorMergedResult.class));
         assertThat(((LimitDecoratorMergedResult) actual).getMergedResult(), isA(IteratorStreamMergedResult.class));
@@ -230,8 +229,7 @@ class ShardingDQLResultMergerTest {
         SelectStatement selectStatement = buildSelectStatement(mysqlDatabaseType);
         selectStatement = withOrderBy(selectStatement, new OrderBySegment(0, 0, Collections.singletonList(new IndexOrderByItemSegment(0, 0, 1, OrderDirection.DESC, NullsOrderType.FIRST))));
         selectStatement = withProjections(selectStatement, new ProjectionsSegment(0, 0));
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         assertThat(resultMerger.merge(createQueryResults(), selectStatementContext, createDatabase(), mock(ConnectionContext.class)), isA(OrderByStreamMergedResult.class));
     }
     
@@ -243,12 +241,9 @@ class ShardingDQLResultMergerTest {
         SelectStatement selectStatement = buildSelectStatement(oracleDatabaseType);
         selectStatement = withOrderBy(selectStatement, new OrderBySegment(0, 0, Collections.singletonList(new IndexOrderByItemSegment(0, 0, 1, OrderDirection.DESC, NullsOrderType.FIRST))));
         selectStatement = withProjections(selectStatement, new ProjectionsSegment(0, 0));
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(mysqlDatabaseType);
-        try (
-                MockedConstruction<OrderByStreamMergedResult> ignored = mockConstruction(OrderByStreamMergedResult.class,
-                        (mock, context) -> assertThat(context.arguments().get(2), is(schema)))) {
+        try (MockedConstruction<OrderByStreamMergedResult> ignored = mockConstruction(OrderByStreamMergedResult.class, (mock, context) -> assertThat(context.arguments().get(2), is(schema)))) {
             assertThat(resultMerger.merge(createQueryResults(), selectStatementContext, database, mock(ConnectionContext.class)), isA(OrderByStreamMergedResult.class));
         }
     }
@@ -260,8 +255,7 @@ class ShardingDQLResultMergerTest {
         selectStatement = withProjections(selectStatement, new ProjectionsSegment(0, 0));
         selectStatement = withLimit(selectStatement, new LimitSegment(0, 0, new NumberLiteralLimitValueSegment(0, 0, 1L), null));
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(mysqlDatabaseType);
         MergedResult actual = resultMerger.merge(createQueryResults(), selectStatementContext, createDatabase(), mock(ConnectionContext.class));
         assertThat(actual, isA(LimitDecoratorMergedResult.class));
@@ -304,8 +298,7 @@ class ShardingDQLResultMergerTest {
         selectStatement = withProjections(selectStatement, new ProjectionsSegment(0, 0));
         selectStatement = withLimit(selectStatement, new LimitSegment(0, 0, new NumberLiteralRowNumberValueSegment(0, 0, 1L, true), null));
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(sqlserverDatabaseType);
         MergedResult actual = resultMerger.merge(createQueryResults(), selectStatementContext, createSQLServerDatabase(), mock(ConnectionContext.class));
         assertThat(actual, isA(TopAndRowNumberDecoratorMergedResult.class));
@@ -319,8 +312,7 @@ class ShardingDQLResultMergerTest {
         selectStatement = withOrderBy(selectStatement, new OrderBySegment(0, 0, Collections.singletonList(new IndexOrderByItemSegment(0, 0, 1, OrderDirection.DESC, NullsOrderType.FIRST))));
         selectStatement = withProjections(selectStatement, new ProjectionsSegment(0, 0));
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(mysqlDatabaseType);
         assertThat(resultMerger.merge(createQueryResults(), selectStatementContext, createDatabase(), mock(ConnectionContext.class)), isA(GroupByStreamMergedResult.class));
     }
@@ -332,8 +324,7 @@ class ShardingDQLResultMergerTest {
         selectStatement = withOrderBy(selectStatement, new OrderBySegment(0, 0, Collections.singletonList(new IndexOrderByItemSegment(0, 0, 1, OrderDirection.DESC, NullsOrderType.FIRST))));
         selectStatement = withProjections(selectStatement, new ProjectionsSegment(0, 0));
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(mysqlDatabaseType);
         assertThat(resultMerger.merge(createQueryResults(), selectStatementContext, createDatabase(), mock(ConnectionContext.class)), isA(GroupByStreamMergedResult.class));
     }
@@ -346,8 +337,7 @@ class ShardingDQLResultMergerTest {
         projectionsSegment.getProjections().add(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue("count(*)"))));
         selectStatement = withProjections(selectStatement, projectionsSegment);
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(mysqlDatabaseType);
         assertThat(resultMerger.merge(createQueryResults(), selectStatementContext, createDatabase(), mock(ConnectionContext.class)), isA(GroupByStreamMergedResult.class));
     }
@@ -424,8 +414,7 @@ class ShardingDQLResultMergerTest {
         selectStatement = withProjections(selectStatement, new ProjectionsSegment(0, 0));
         selectStatement = withLimit(selectStatement, new LimitSegment(0, 0, new NumberLiteralLimitValueSegment(0, 0, 1L), null));
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(mysqlDatabaseType);
         MergedResult actual = resultMerger.merge(createQueryResults(), selectStatementContext, createDatabase(), mock(ConnectionContext.class));
         assertThat(actual, isA(LimitDecoratorMergedResult.class));
@@ -470,8 +459,7 @@ class ShardingDQLResultMergerTest {
         selectStatement = withProjections(selectStatement, new ProjectionsSegment(0, 0));
         selectStatement = withLimit(selectStatement, new LimitSegment(0, 0, new NumberLiteralRowNumberValueSegment(0, 0, 1L, true), null));
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(sqlserverDatabaseType);
         MergedResult actual = resultMerger.merge(createQueryResults(), selectStatementContext, createSQLServerDatabase(), mock(ConnectionContext.class));
         assertThat(actual, isA(TopAndRowNumberDecoratorMergedResult.class));
@@ -485,8 +473,7 @@ class ShardingDQLResultMergerTest {
         SelectStatement selectStatement = buildSelectStatement(mysqlDatabaseType);
         selectStatement = withGroupBy(selectStatement, new GroupBySegment(0, 0, Collections.singletonList(new IndexOrderByItemSegment(0, 0, 1, OrderDirection.DESC, NullsOrderType.FIRST))));
         selectStatement = withProjections(selectStatement, new ProjectionsSegment(0, 0));
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         assertThat(resultMerger.merge(createQueryResults(), selectStatementContext, createDatabase(), mock(ConnectionContext.class)), isA(GroupByStreamMergedResult.class));
     }
     
@@ -497,8 +484,7 @@ class ShardingDQLResultMergerTest {
         selectStatement = withProjections(selectStatement, new ProjectionsSegment(0, 0));
         selectStatement = withLimit(selectStatement, new LimitSegment(0, 0, new NumberLiteralLimitValueSegment(0, 0, 1L), null));
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(mysqlDatabaseType);
         MergedResult actual = resultMerger.merge(createQueryResults(), selectStatementContext, createDatabase(), mock(ConnectionContext.class));
         assertThat(actual, isA(LimitDecoratorMergedResult.class));
@@ -546,8 +532,7 @@ class ShardingDQLResultMergerTest {
         projectionsSegment.getProjections().add(new ShorthandProjectionSegment(0, 0));
         selectStatement = withProjections(selectStatement, projectionsSegment);
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(mysqlDatabaseType);
         assertThat(resultMerger.merge(createQueryResults(), selectStatementContext, createDatabase(), mock(ConnectionContext.class)), isA(GroupByMemoryMergedResult.class));
     }
@@ -560,8 +545,7 @@ class ShardingDQLResultMergerTest {
         ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
         projectionsSegment.getProjections().add(new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT(*)"));
         selectStatement = withProjections(selectStatement, projectionsSegment);
-        SelectStatementContext selectStatementContext = new SelectStatementContext(
-                selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(database), "foo_db", Collections.emptyList());
         assertThat(resultMerger.merge(createQueryResults(), selectStatementContext, createDatabase(), mock(ConnectionContext.class)), isA(GroupByMemoryMergedResult.class));
     }
     
@@ -622,6 +606,104 @@ class ShardingDQLResultMergerTest {
         MergedResult actual = resultMerger.merge(createQueryResults(), selectStatementContext, createSQLServerDatabase(), mock(ConnectionContext.class));
         assertThat(actual, isA(TopAndRowNumberDecoratorMergedResult.class));
         assertThat(((TopAndRowNumberDecoratorMergedResult) actual).getMergedResult(), isA(GroupByMemoryMergedResult.class));
+    }
+    
+    @Test
+    void assertBuildGroupByMemoryMergedResultWithSQLServerEmptyColumnLabel() throws SQLException {
+        SelectStatement selectStatement = buildSelectStatement(sqlserverDatabaseType);
+        ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
+        projectionsSegment.getProjections().add(new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT(1)"));
+        selectStatement = withProjections(selectStatement, projectionsSegment);
+        SelectStatementContext selectStatementContext = new SelectStatementContext(
+                selectStatement, createShardingSphereMetaData(mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS)), "foo_db", Collections.emptyList());
+        List<QueryResult> queryResults = createQueryResults();
+        when(queryResults.get(0).getMetaData().getColumnLabel(1)).thenReturn("");
+        when(queryResults.get(0).getMetaData().getColumnName(1)).thenReturn("");
+        ShardingDQLResultMerger resultMerger = new ShardingDQLResultMerger(sqlserverDatabaseType);
+        MergedResult actual = resultMerger.merge(queryResults, selectStatementContext, createSQLServerDatabase(), mock(ConnectionContext.class));
+        assertThat(actual, isA(GroupByMemoryMergedResult.class));
+    }
+    
+    @Test
+    void assertMergeWithSQLServerShorthandEmptyColumnLabel() throws SQLException {
+        ShorthandProjectionSegment shorthandProjection = new ShorthandProjectionSegment(0, 0);
+        GroupBySegment groupBy = new GroupBySegment(0, 0, new ArrayList<>(3));
+        for (String each : Arrays.asList("col1", "col2", "col3")) {
+            ColumnSegment column = new ColumnSegment(0, 0, new IdentifierValue(each));
+            shorthandProjection.getActualProjectionSegments().add(new ColumnProjectionSegment(column));
+            groupBy.getGroupByItems().add(new ColumnOrderByItemSegment(column, OrderDirection.ASC, NullsOrderType.FIRST));
+        }
+        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
+        projections.getProjections().add(shorthandProjection);
+        projections.getProjections().add(new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT(1)"));
+        SelectStatement selectStatement = withGroupBy(withProjections(buildSelectStatement(sqlserverDatabaseType), projections), groupBy);
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS)), "foo_db",
+                Collections.emptyList());
+        String[] columnLabels = {"col1", "col2", "col3", ""};
+        List<QueryResult> queryResults = Arrays.asList(createSingleRowQueryResult(columnLabels, 1, 2, 3, 2), createSingleRowQueryResult(columnLabels, 1, 2, 3, 5));
+        MergedResult actual = new ShardingDQLResultMerger(sqlserverDatabaseType).merge(queryResults, selectStatementContext, createSQLServerDatabase(), mock(ConnectionContext.class));
+        assertThat(selectStatementContext.getProjectionsContext().getAggregationProjections().get(0).getIndex(), is(4));
+        assertTrue(actual.next());
+        assertThat(actual.getValue(1, Object.class), is(1));
+        assertThat(actual.getValue(2, Object.class), is(2));
+        assertThat(actual.getValue(3, Object.class), is(3));
+        assertThat(actual.getValue(4, Object.class), is(new BigDecimal("7")));
+        assertFalse(actual.next());
+    }
+    
+    private QueryResult createSingleRowQueryResult(final String[] columnLabels, final Object... values) throws SQLException {
+        QueryResult result = mock(QueryResult.class, RETURNS_DEEP_STUBS);
+        when(result.getMetaData().getColumnCount()).thenReturn(columnLabels.length);
+        for (int columnIndex = 1; columnIndex <= columnLabels.length; columnIndex++) {
+            when(result.getMetaData().getColumnLabel(columnIndex)).thenReturn(columnLabels[columnIndex - 1]);
+            when(result.getMetaData().getColumnName(columnIndex)).thenReturn(columnLabels[columnIndex - 1]);
+            when(result.getValue(columnIndex, Object.class)).thenReturn(values[columnIndex - 1]);
+        }
+        when(result.next()).thenReturn(true, false);
+        return result;
+    }
+    
+    @Test
+    void assertMergeWithSQLServerAverageEmptyColumnLabels() throws SQLException {
+        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
+        projections.getProjections().add(new AggregationProjectionSegment(0, 0, AggregationType.AVG, "AVG(col1)"));
+        projections.getProjections().add(new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT(1)"));
+        SelectStatement selectStatement = withProjections(buildSelectStatement(sqlserverDatabaseType), projections);
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS)), "foo_db",
+                Collections.emptyList());
+        String[] columnLabels = {"", "", "AVG_DERIVED_COUNT_0", "AVG_DERIVED_SUM_0"};
+        List<QueryResult> queryResults = Arrays.asList(createSingleRowQueryResult(columnLabels, 10, 2, 2, 20), createSingleRowQueryResult(columnLabels, 30, 6, 6, 180));
+        MergedResult actual = new ShardingDQLResultMerger(sqlserverDatabaseType).merge(queryResults, selectStatementContext, createSQLServerDatabase(), mock(ConnectionContext.class));
+        AggregationProjection actualAverageProjection = (AggregationProjection) selectStatementContext.getProjectionsContext().getExpandProjections().get(0);
+        assertThat(actualAverageProjection.getIndex(), is(1));
+        assertThat(actualAverageProjection.getDerivedAggregationProjections().get(0).getIndex(), is(3));
+        assertThat(actualAverageProjection.getDerivedAggregationProjections().get(1).getIndex(), is(4));
+        assertThat(((AggregationProjection) selectStatementContext.getProjectionsContext().getExpandProjections().get(1)).getIndex(), is(2));
+        assertTrue(actual.next());
+        assertThat(actual.getValue(1, Object.class), is(new BigDecimal("25.0000")));
+        assertThat(actual.getValue(2, Object.class), is(new BigDecimal("8")));
+        assertThat(actual.getValue(3, Object.class), is(new BigDecimal("8")));
+        assertThat(actual.getValue(4, Object.class), is(new BigDecimal("200")));
+        assertFalse(actual.next());
+    }
+    
+    @Test
+    void assertMergeWithSQLServerMultipleAggregationEmptyColumnLabels() throws SQLException {
+        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
+        projections.getProjections().add(new AggregationProjectionSegment(0, 0, AggregationType.COUNT, "COUNT(1)"));
+        projections.getProjections().add(new AggregationProjectionSegment(0, 0, AggregationType.SUM, "SUM(col1)"));
+        SelectStatement selectStatement = withProjections(buildSelectStatement(sqlserverDatabaseType), projections);
+        SelectStatementContext selectStatementContext = new SelectStatementContext(selectStatement, createShardingSphereMetaData(mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS)), "foo_db",
+                Collections.emptyList());
+        String[] columnLabels = {"", ""};
+        List<QueryResult> queryResults = Arrays.asList(createSingleRowQueryResult(columnLabels, 2, 20), createSingleRowQueryResult(columnLabels, 3, 90));
+        MergedResult actual = new ShardingDQLResultMerger(sqlserverDatabaseType).merge(queryResults, selectStatementContext, createSQLServerDatabase(), mock(ConnectionContext.class));
+        assertThat(selectStatementContext.getProjectionsContext().getAggregationProjections().get(0).getIndex(), is(1));
+        assertThat(selectStatementContext.getProjectionsContext().getAggregationProjections().get(1).getIndex(), is(2));
+        assertTrue(actual.next());
+        assertThat(actual.getValue(1, Object.class), is(new BigDecimal("5")));
+        assertThat(actual.getValue(2, Object.class), is(new BigDecimal("110")));
+        assertFalse(actual.next());
     }
     
     private ShardingSphereMetaData createShardingSphereMetaData(final ShardingSphereDatabase database) {

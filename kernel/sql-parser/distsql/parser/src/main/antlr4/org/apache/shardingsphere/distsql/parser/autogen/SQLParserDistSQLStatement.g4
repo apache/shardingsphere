@@ -21,6 +21,6 @@ import Symbol, RALStatement;
 
 execute
     : (showSQLParserRule
-    | alterSQLParserRule
-    ) SEMI_? EOF
+      | alterSQLParserRule
+      ) SEMI_? EOF
     ;

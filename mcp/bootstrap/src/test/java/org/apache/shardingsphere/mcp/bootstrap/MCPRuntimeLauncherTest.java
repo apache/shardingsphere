@@ -44,6 +44,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
@@ -89,7 +90,7 @@ class MCPRuntimeLauncherTest {
             MCPRuntimeServer actual = new MCPRuntimeLauncher("conf/mcp-http.yaml").launch(createLaunchConfiguration(true));
             assertThat(actual, is(mockedHttpServer.constructed().get(0)));
             assertThat(mockedHttpServer.constructed().size(), is(1));
-            assertThat(mockedStdioServer.constructed().size(), is(0));
+            assertTrue(mockedStdioServer.constructed().isEmpty());
             verify(actual).start();
             assertThat(appender.list.size(), is(1));
             assertThat(appender.list.getFirst().getLevel(), is(Level.INFO));
@@ -109,7 +110,7 @@ class MCPRuntimeLauncherTest {
             MCPRuntimeServer actual = new MCPRuntimeLauncher("conf/mcp-http.yaml").launch(createLaunchConfiguration(false));
             assertThat(actual, isA(StdioMCPServer.class));
             assertThat(actual, is(mockedStdioServer.constructed().get(0)));
-            assertThat(mockedHttpServer.constructed().size(), is(0));
+            assertTrue(mockedHttpServer.constructed().isEmpty());
             assertThat(mockedStdioServer.constructed().size(), is(1));
             verify(actual).start();
             assertThat(appender.list.size(), is(1));
@@ -129,7 +130,7 @@ class MCPRuntimeLauncherTest {
             MCPRuntimeServer actual = new MCPRuntimeLauncher("conf/mcp-http.yaml").launch(createLaunchConfiguration(true, Map.of()));
             assertThat(actual, is(mockedHttpServer.constructed().get(0)));
             assertThat(mockedHttpServer.constructed().size(), is(1));
-            assertThat(mockedStdioServer.constructed().size(), is(0));
+            assertTrue(mockedStdioServer.constructed().isEmpty());
             verify(actual).start();
         }
     }
@@ -173,8 +174,6 @@ class MCPRuntimeLauncherTest {
     }
     
     private MCPLaunchConfiguration createLaunchConfiguration(final boolean httpEnabled, final Map<String, RuntimeDatabaseConfiguration> databases) {
-        return httpEnabled
-                ? new MCPLaunchConfiguration(new HttpTransportConfiguration("127.0.0.1", 18080, "/mcp"), databases)
-                : new MCPLaunchConfiguration(databases);
+        return httpEnabled ? new MCPLaunchConfiguration(new HttpTransportConfiguration("127.0.0.1", 18080, "/mcp"), databases) : new MCPLaunchConfiguration(databases);
     }
 }

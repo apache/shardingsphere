@@ -50,9 +50,7 @@ class OpenGaussTest {
     
     @SuppressWarnings("resource")
     @Container
-    private final GenericContainer<?> container = new GenericContainer<>("opengauss/opengauss-server:7.0.0-RC3.B025-openEuler22.03")
-            .withEnv("GS_PASSWORD", password)
-            .withExposedPorts(5432);
+    private final GenericContainer<?> container = new GenericContainer<>("opengauss/opengauss-server:7.0.0-RC3.B025-openEuler22.03").withEnv("GS_PASSWORD", password).withExposedPorts(5432);
     
     private DataSource logicDataSource;
     
@@ -85,31 +83,13 @@ class OpenGaussTest {
         testShardingService.cleanEnvironment();
     }
     
-    private void initEnvironment() throws SQLException {
-        testShardingService.getOrderRepository().createTableIfNotExistsInPostgres();
-        testShardingService.getOrderItemRepository().createTableIfNotExistsInPostgres();
-        testShardingService.getAddressRepository().createTableIfNotExistsInMySQL();
-        testShardingService.getOrderRepository().truncateTable();
-        testShardingService.getOrderItemRepository().truncateTable();
-        testShardingService.getAddressRepository().truncateTable();
-    }
-    
-    private Connection openConnection() throws SQLException {
-        Properties props = new Properties();
-        props.setProperty("user", "gaussdb");
-        props.setProperty("password", password);
-        return DriverManager.getConnection(jdbcUrlPrefix + "postgres", props);
-    }
-    
     @SuppressWarnings({"SqlDialectInspection", "SqlNoDataSourceInspection"})
     private DataSource createDataSource() throws SQLException {
         Awaitility.await().atMost(Duration.ofMinutes(1L)).ignoreExceptions().until(() -> {
             openConnection().close();
             return true;
         });
-        try (
-                Connection connection = openConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = openConnection(); Statement statement = connection.createStatement()) {
             statement.executeUpdate("CREATE DATABASE demo_ds_0");
             statement.executeUpdate("CREATE DATABASE demo_ds_1");
             statement.executeUpdate("CREATE DATABASE demo_ds_2");
@@ -121,5 +101,21 @@ class OpenGaussTest {
         System.setProperty(systemPropKeyPrefix + "ds1.jdbc-url", jdbcUrlPrefix + "demo_ds_1");
         System.setProperty(systemPropKeyPrefix + "ds2.jdbc-url", jdbcUrlPrefix + "demo_ds_2");
         return new HikariDataSource(config);
+    }
+    
+    private Connection openConnection() throws SQLException {
+        Properties props = new Properties();
+        props.setProperty("user", "gaussdb");
+        props.setProperty("password", password);
+        return DriverManager.getConnection(jdbcUrlPrefix + "postgres", props);
+    }
+    
+    private void initEnvironment() throws SQLException {
+        testShardingService.getOrderRepository().createTableIfNotExistsInPostgres();
+        testShardingService.getOrderItemRepository().createTableIfNotExistsInPostgres();
+        testShardingService.getAddressRepository().createTableIfNotExistsInMySQL();
+        testShardingService.getOrderRepository().truncateTable();
+        testShardingService.getOrderItemRepository().truncateTable();
+        testShardingService.getAddressRepository().truncateTable();
     }
 }

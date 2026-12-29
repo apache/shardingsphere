@@ -46,11 +46,9 @@ class PlanShardingTableReferenceRuleToolHandlerTest {
                                 ShardingFeatureDefinition.TABLE_REFERENCE_WORKFLOW_KIND,
                                 "CREATE SHARDING TABLE REFERENCE RULE `ref_rule`(`t_order`, `t_order_item`)")))) {
             WorkflowContextFixture fixture = ShardingWorkflowToolHandlerTestFixture.createWorkflowContextFixture();
-            new PlanShardingTableReferenceRuleToolHandler()
-                    .handle(fixture.requestContext(), Map.of("database", "logic_db", "rule", "ref_rule", "reference_tables", "t_order,t_order_item"));
+            new PlanShardingTableReferenceRuleToolHandler().handle(fixture.requestContext(), Map.of("database", "logic_db", "rule", "ref_rule", "reference_tables", "t_order,t_order_item"));
             ArgumentCaptor<ShardingWorkflowRequest> requestCaptor = ArgumentCaptor.forClass(ShardingWorkflowRequest.class);
-            verify(mocked.constructed().getFirst()).planTableReferenceRule(
-                    eq(fixture.workflowSessionContext()), eq(fixture.queryFacade()), requestCaptor.capture());
+            verify(mocked.constructed().getFirst()).planTableReferenceRule(eq(fixture.workflowSessionContext()), eq(fixture.queryFacade()), requestCaptor.capture());
             assertThat(requestCaptor.getValue().getReferenceTables(), is(List.of("t_order", "t_order_item")));
         }
     }

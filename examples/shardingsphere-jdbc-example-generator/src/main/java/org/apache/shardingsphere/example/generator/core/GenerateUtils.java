@@ -51,7 +51,8 @@ public final class GenerateUtils {
      * @throws TemplateException template exception
      */
     @SuppressWarnings("ResultOfMethodCallIgnored")
-    public static void generateDirs(final Configuration templateConfig, final Map<String, String> dataModel, final Collection<String> paths, final String outputPath) throws IOException, TemplateException {
+    public static void generateDirs(final Configuration templateConfig, final Map<String, String> dataModel, final Collection<String> paths,
+                                    final String outputPath) throws IOException, TemplateException {
         if (null == paths || paths.isEmpty()) {
             new File(generatePath(templateConfig, dataModel, outputPath)).mkdirs();
             return;
@@ -71,7 +72,8 @@ public final class GenerateUtils {
      * @throws IOException IO exception
      * @throws TemplateException template exception
      */
-    public static void generateFile(final Configuration templateConfig, final String rootDir, final Map<String, String> dataModel, final Map<String, String> templateMap, final String path) throws IOException, TemplateException {
+    public static void generateFile(final Configuration templateConfig, final String rootDir, final Map<String, String> dataModel, final Map<String, String> templateMap,
+                                    final String path) throws IOException, TemplateException {
         String outputPath = generatePath(templateConfig, dataModel, path);
         for (Entry<String, String> entry : templateMap.entrySet()) {
             processFile(templateConfig, dataModel, rootDir + "/" + entry.getKey(), outputPath + "/" + entry.getValue());
@@ -121,17 +123,21 @@ public final class GenerateUtils {
         int len = combinations.size();
         Collection<String> result = new HashSet<>();
         for (int i = 0, size = 1 << len; i < size; i++) {
-            StringBuilder eachCombBuilder = new StringBuilder();
-            for (int j = 0; j < len; j++) {
-                if (0 != ((1 << j) & i)) {
-                    eachCombBuilder.append(combinations.get(j)).append(",");
-                }
-            }
-            if (0 != eachCombBuilder.length()) {
-                eachCombBuilder.deleteCharAt(eachCombBuilder.lastIndexOf(","));
-                result.add(eachCombBuilder.toString());
-            }
+            appendCombination(result, combinations, len, i);
         }
         return result;
+    }
+    
+    private static void appendCombination(final Collection<String> target, final List<String> combinations, final int len, final int mask) {
+        StringBuilder combination = new StringBuilder();
+        for (int j = 0; j < len; j++) {
+            if (0 != ((1 << j) & mask)) {
+                combination.append(combinations.get(j)).append(",");
+            }
+        }
+        if (0 != combination.length()) {
+            combination.deleteCharAt(combination.lastIndexOf(","));
+            target.add(combination.toString());
+        }
     }
 }

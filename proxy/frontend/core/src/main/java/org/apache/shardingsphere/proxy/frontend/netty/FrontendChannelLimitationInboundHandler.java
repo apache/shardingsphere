@@ -30,7 +30,7 @@ import org.apache.shardingsphere.proxy.frontend.spi.DatabaseProtocolFrontendEngi
  */
 @RequiredArgsConstructor
 @Slf4j
-public class FrontendChannelLimitationInboundHandler extends ChannelInboundHandlerAdapter {
+public final class FrontendChannelLimitationInboundHandler extends ChannelInboundHandlerAdapter {
     
     private final DatabaseProtocolFrontendEngine databaseProtocolFrontendEngine;
     

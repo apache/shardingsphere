@@ -95,14 +95,10 @@ class UnicastDatabaseProxyBackendHandlerTest {
                 new QueryContext(sqlStatementContext, EXECUTE_SQL, Collections.emptyList(), new HintValueContext(), mockConnectionContext(), mock()), mockContextManager(), connectionSession);
     }
     
-    private ContextManager mockContextManager() {
-        ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
-        ShardingSphereDatabase database =
-                new ShardingSphereDatabase("foo_db", databaseType, mock(ResourceMetaData.class, RETURNS_DEEP_STUBS), mock(), Collections.emptyList(), new ConfigurationProperties(new Properties()));
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(database), mock(), mock(), mock());
-        when(result.getMetaDataContexts()).thenReturn(new MetaDataContexts(metaData, ShardingSphereStatisticsFactory.create(metaData, new ShardingSphereStatistics())));
-        when(result.getDatabase("foo_db")).thenReturn(Collections.singleton(database).iterator().next());
-        return result;
+    private void mockDatabaseProxyConnector(final ResponseHeader responseHeader) throws SQLException {
+        DatabaseProxyConnector databaseProxyConnector = mock(DatabaseProxyConnector.class);
+        when(databaseProxyConnector.execute()).thenReturn(responseHeader);
+        when(DatabaseProxyConnectorFactory.newInstance(any(QueryContext.class), any(ProxyDatabaseConnectionManager.class), eq(false))).thenReturn(databaseProxyConnector);
     }
     
     private ConnectionContext mockConnectionContext() {
@@ -111,10 +107,14 @@ class UnicastDatabaseProxyBackendHandlerTest {
         return result;
     }
     
-    private void mockDatabaseProxyConnector(final ResponseHeader responseHeader) throws SQLException {
-        DatabaseProxyConnector databaseProxyConnector = mock(DatabaseProxyConnector.class);
-        when(databaseProxyConnector.execute()).thenReturn(responseHeader);
-        when(DatabaseProxyConnectorFactory.newInstance(any(QueryContext.class), any(ProxyDatabaseConnectionManager.class), eq(false))).thenReturn(databaseProxyConnector);
+    private ContextManager mockContextManager() {
+        ContextManager result = mock(ContextManager.class, RETURNS_DEEP_STUBS);
+        ShardingSphereDatabase database =
+                new ShardingSphereDatabase("foo_db", databaseType, mock(ResourceMetaData.class, RETURNS_DEEP_STUBS), mock(), Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(database), mock(), mock(), mock());
+        when(result.getMetaDataContexts()).thenReturn(new MetaDataContexts(metaData, ShardingSphereStatisticsFactory.create(metaData, new ShardingSphereStatistics())));
+        when(result.getDatabase("foo_db")).thenReturn(Collections.singleton(database).iterator().next());
+        return result;
     }
     
     @Test

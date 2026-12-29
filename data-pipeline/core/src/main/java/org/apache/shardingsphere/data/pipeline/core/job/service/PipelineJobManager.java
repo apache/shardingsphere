@@ -185,6 +185,10 @@ public final class PipelineJobManager {
         }
     }
     
+    private boolean isValidJob(final JobBriefInfo jobInfo) {
+        return !jobInfo.getJobName().startsWith("_") && jobType.getOption().isTransmissionJob() && jobType.getType().equals(PipelineJobIdUtils.parseJobType(jobInfo.getJobName()).getType());
+    }
+    
     @SuppressWarnings("unchecked")
     private Optional<PipelineJobInfo> createJobInfo(final JobBriefInfo jobInfo) {
         try {
@@ -194,10 +198,6 @@ public final class PipelineJobManager {
         } catch (final PipelineJobNotFoundException ignored) {
             return Optional.empty();
         }
-    }
-    
-    private boolean isValidJob(final JobBriefInfo jobInfo) {
-        return !jobInfo.getJobName().startsWith("_") && jobType.getOption().isTransmissionJob() && jobType.getType().equals(PipelineJobIdUtils.parseJobType(jobInfo.getJobName()).getType());
     }
     
     /**

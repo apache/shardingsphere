@@ -19,6 +19,9 @@ package org.apache.shardingsphere.infra.spi.type.ordered.fixture.impl;
 
 import org.apache.shardingsphere.infra.spi.type.ordered.fixture.OrderedSPINonSingletonFixture;
 
+/**
+ * Ordered SPI non-singleton fixture.
+ */
 public final class OrderedSPINonSingletonFixtureImpl implements OrderedSPINonSingletonFixture<OrderedInterfaceFixtureImpl> {
     
     @Override

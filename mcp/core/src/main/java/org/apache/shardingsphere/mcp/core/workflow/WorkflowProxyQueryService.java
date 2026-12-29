@@ -56,14 +56,44 @@ public final class WorkflowProxyQueryService implements MCPFeatureQueryFacade {
     @Override
     public List<Map<String, Object>> query(final String databaseName, final String sql) {
         String actualDatabaseName = WorkflowSQLUtils.normalizeIdentifier(databaseName);
-        try (
-                Connection connection = openConnection(actualDatabaseName);
-                Statement statement = connection.createStatement();
-                ResultSet resultSet = statement.executeQuery(sql)) {
+        try (Connection connection = openConnection(actualDatabaseName); Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
             return extractRows(resultSet);
         } catch (final SQLException ex) {
             throw createQueryFailedException(actualDatabaseName, ex);
         }
+    }
+    
+    private Connection openConnection(final String databaseName) throws SQLException {
+        RuntimeDatabaseConfiguration runtimeDatabaseConfig = sessionManager.getTransactionResourceManager().getRuntimeDatabases().get(databaseName);
+        if (null == runtimeDatabaseConfig) {
+            throw new MCPUnavailableException(String.format("Database `%s` is not configured.", databaseName));
+        }
+        return runtimeDatabaseConfig.openConnection(databaseName);
+    }
+    
+    private List<Map<String, Object>> extractRows(final ResultSet resultSet) throws SQLException {
+        ResultSetMetaData resultSetMetaData = resultSet.getMetaData();
+        List<Map<String, Object>> result = new LinkedList<>();
+        while (resultSet.next()) {
+            result.add(extractRow(resultSet, resultSetMetaData));
+        }
+        return result;
+    }
+    
+    private Map<String, Object> extractRow(final ResultSet resultSet, final ResultSetMetaData resultSetMetaData) throws SQLException {
+        Map<String, Object> result = new LinkedHashMap<>(resultSetMetaData.getColumnCount(), 1F);
+        for (int index = 1; index <= resultSetMetaData.getColumnCount(); index++) {
+            result.put(resultSetMetaData.getColumnLabel(index).toLowerCase(Locale.ENGLISH), resultSet.getObject(index));
+        }
+        return result;
+    }
+    
+    private MCPDatabaseQueryFailedException createQueryFailedException(final String databaseName, final SQLException cause) {
+        Optional<MCPDatabaseCapability> databaseCapability = databaseCapabilityProvider.provide(databaseName);
+        MCPJDBCErrorCategory category = databaseCapability.isPresent()
+                ? MCPJDBCExceptionClassifier.classify(databaseCapability.get().getDatabaseType(), cause)
+                : MCPJDBCExceptionClassifier.classify(cause);
+        return new MCPDatabaseQueryFailedException(category, cause);
     }
     
     @Override
@@ -83,37 +113,8 @@ public final class WorkflowProxyQueryService implements MCPFeatureQueryFacade {
         return WorkflowSQLUtils.isSameIdentifier(getDatabaseCapability(databaseName).getIdentifierContext(), identifierScope, identifier, existingIdentifier);
     }
     
-    private MCPDatabaseQueryFailedException createQueryFailedException(final String databaseName, final SQLException cause) {
-        Optional<MCPDatabaseCapability> databaseCapability = databaseCapabilityProvider.provide(databaseName);
-        MCPJDBCErrorCategory category = databaseCapability.isPresent()
-                ? MCPJDBCExceptionClassifier.classify(databaseCapability.get().getDatabaseType(), cause)
-                : MCPJDBCExceptionClassifier.classify(cause);
-        return new MCPDatabaseQueryFailedException(category, cause);
-    }
-    
-    private Connection openConnection(final String databaseName) throws SQLException {
-        RuntimeDatabaseConfiguration runtimeDatabaseConfig = sessionManager.getTransactionResourceManager().getRuntimeDatabases().get(databaseName);
-        if (null == runtimeDatabaseConfig) {
-            throw new MCPUnavailableException(String.format("Database `%s` is not configured.", databaseName));
-        }
-        return runtimeDatabaseConfig.openConnection(databaseName);
-    }
-    
     private MCPDatabaseCapability getDatabaseCapability(final String databaseName) {
         return databaseCapabilityProvider.provide(WorkflowSQLUtils.normalizeIdentifier(databaseName)).orElseThrow(DatabaseCapabilityNotFoundException::new);
-    }
-    
-    private List<Map<String, Object>> extractRows(final ResultSet resultSet) throws SQLException {
-        ResultSetMetaData resultSetMetaData = resultSet.getMetaData();
-        List<Map<String, Object>> result = new LinkedList<>();
-        while (resultSet.next()) {
-            Map<String, Object> row = new LinkedHashMap<>(resultSetMetaData.getColumnCount(), 1F);
-            for (int index = 1; index <= resultSetMetaData.getColumnCount(); index++) {
-                row.put(resultSetMetaData.getColumnLabel(index).toLowerCase(Locale.ENGLISH), resultSet.getObject(index));
-            }
-            result.add(row);
-        }
-        return result;
     }
     
 }

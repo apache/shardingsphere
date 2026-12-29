@@ -139,8 +139,7 @@ class ExpressionSegmentBinderTest {
         SubquerySegment subquerySegment = new SubquerySegment(0, 5, mock(SelectStatement.class), "SELECT 1");
         SubqueryExpressionSegment segment = new SubqueryExpressionSegment(subquerySegment);
         SQLStatementBinderContext binderContext = mock(SQLStatementBinderContext.class);
-        SubqueryExpressionSegment actual = (SubqueryExpressionSegment) ExpressionSegmentBinder.bind(
-                segment, SegmentType.PREDICATE, binderContext, tableBinderContexts, outerTableBinderContexts);
+        SubqueryExpressionSegment actual = (SubqueryExpressionSegment) ExpressionSegmentBinder.bind(segment, SegmentType.PREDICATE, binderContext, tableBinderContexts, outerTableBinderContexts);
         assertThat(actual.getSubquery(), is(boundSubquerySegment));
         assertThat(((ScopedTableSegmentBinderContexts) mergedContexts.get()).getNearestScopeTableBinderContexts(new OwnerSegment(0, 0, new IdentifierValue("t")), mock(DatabaseType.class)),
                 contains(currentTableBinderContext));

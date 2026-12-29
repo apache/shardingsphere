@@ -42,12 +42,6 @@ class MySQLNotFunctionTest {
     }
     
     private static Stream<Arguments> notTestCases() {
-        return Stream.of(
-                Arguments.of(null, null),
-                Arguments.of(0, 1L),
-                Arguments.of(5, 0L),
-                Arguments.of(true, 0L),
-                Arguments.of(false, 1L),
-                Arguments.of("foo", null));
+        return Stream.of(Arguments.of(null, null), Arguments.of(0, 1L), Arguments.of(5, 0L), Arguments.of(true, 0L), Arguments.of(false, 1L), Arguments.of("foo", null));
     }
 }

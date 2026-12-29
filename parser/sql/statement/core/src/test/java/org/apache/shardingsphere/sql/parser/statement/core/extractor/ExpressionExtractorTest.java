@@ -19,12 +19,16 @@ package org.apache.shardingsphere.sql.parser.statement.core.extractor;
 
 import org.apache.shardingsphere.sql.parser.statement.core.enums.ParameterMarkerType;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.column.ColumnSegment;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BetweenExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.BinaryOperationExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.CollateExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ExpressionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.FunctionSegment;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.InExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.IntervalExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.IntervalUnit;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.ListExpression;
+import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.NotExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.RowExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.TypeCastExpression;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.dml.expr.UnaryOperationExpression;
@@ -186,10 +190,8 @@ class ExpressionExtractorTest {
     
     @Test
     void assertExtractAllExpressionsWithOrOperation() {
-        BinaryOperationExpression expression1 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("age")),
-                new LiteralExpressionSegment(8, 9, "5"), ">", "age>5");
-        BinaryOperationExpression expression2 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("score")),
-                new LiteralExpressionSegment(19, 21, "10"), "<", "score<10");
+        BinaryOperationExpression expression1 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("age")), new LiteralExpressionSegment(8, 9, "5"), ">", "age>5");
+        BinaryOperationExpression expression2 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("score")), new LiteralExpressionSegment(19, 21, "10"), "<", "score<10");
         BinaryOperationExpression orExpression = new BinaryOperationExpression(0, 0, expression1, expression2, "OR", "age>5 OR score<10");
         Collection<ExpressionSegment> actual = ExpressionExtractor.extractAllExpressions(orExpression);
         assertThat(actual.size(), is(2));
@@ -200,13 +202,10 @@ class ExpressionExtractorTest {
     
     @Test
     void assertExtractAllExpressionsWithNestedOperations() {
-        BinaryOperationExpression expression1 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("A")),
-                new LiteralExpressionSegment(0, 0, "1"), "=", "A=1");
-        BinaryOperationExpression expression2 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("B")),
-                new LiteralExpressionSegment(0, 0, "2"), "=", "B=2");
+        BinaryOperationExpression expression1 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("A")), new LiteralExpressionSegment(0, 0, "1"), "=", "A=1");
+        BinaryOperationExpression expression2 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("B")), new LiteralExpressionSegment(0, 0, "2"), "=", "B=2");
         BinaryOperationExpression andExpression = new BinaryOperationExpression(0, 0, expression1, expression2, "AND", "A=1 AND B=2");
-        BinaryOperationExpression expression3 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("C")),
-                new LiteralExpressionSegment(0, 0, "3"), "=", "C=3");
+        BinaryOperationExpression expression3 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("C")), new LiteralExpressionSegment(0, 0, "3"), "=", "C=3");
         BinaryOperationExpression fullExpression = new BinaryOperationExpression(0, 0, andExpression, expression3, "OR", "A=1 AND B=2 OR C=3");
         Collection<ExpressionSegment> actual = ExpressionExtractor.extractAllExpressions(fullExpression);
         assertThat(actual.size(), is(3));
@@ -218,15 +217,10 @@ class ExpressionExtractorTest {
     
     @Test
     void assertExtractAllExpressionsWithComplexNestedExpressions() {
-        BinaryOperationExpression expression1 = new BinaryOperationExpression(0, 0, new ColumnSegment(21, 22, new IdentifierValue("A")),
-                new LiteralExpressionSegment(0, 0, "1"), "=", "A=1");
-        BinaryOperationExpression expression2 = new BinaryOperationExpression(0, 0, new ColumnSegment(14, 15, new IdentifierValue("B")),
-                new LiteralExpressionSegment(0, 0, "2"), "=", "B=2");
-        BinaryOperationExpression expression3 = new BinaryOperationExpression(0, 0, new ColumnSegment(7, 8, new IdentifierValue("C")),
-                new LiteralExpressionSegment(0, 0, "3"), "=", "C=3");
-        BinaryOperationExpression expression4 = new BinaryOperationExpression(0, 0,
-                new ColumnSegment(0, 0, new IdentifierValue("D")),
-                new LiteralExpressionSegment(0, 0, "4"), "=", "D=4");
+        BinaryOperationExpression expression1 = new BinaryOperationExpression(0, 0, new ColumnSegment(21, 22, new IdentifierValue("A")), new LiteralExpressionSegment(0, 0, "1"), "=", "A=1");
+        BinaryOperationExpression expression2 = new BinaryOperationExpression(0, 0, new ColumnSegment(14, 15, new IdentifierValue("B")), new LiteralExpressionSegment(0, 0, "2"), "=", "B=2");
+        BinaryOperationExpression expression3 = new BinaryOperationExpression(0, 0, new ColumnSegment(7, 8, new IdentifierValue("C")), new LiteralExpressionSegment(0, 0, "3"), "=", "C=3");
+        BinaryOperationExpression expression4 = new BinaryOperationExpression(0, 0, new ColumnSegment(0, 0, new IdentifierValue("D")), new LiteralExpressionSegment(0, 0, "4"), "=", "D=4");
         BinaryOperationExpression orExpression = new BinaryOperationExpression(0, 0, expression2, expression3, "OR", "B=2 OR C=3");
         BinaryOperationExpression innerAndExpression = new BinaryOperationExpression(0, 0, expression1, orExpression, "AND", "A=1 AND (B=2 OR C=3)");
         BinaryOperationExpression topLevelExpression = new BinaryOperationExpression(0, 0, innerAndExpression, expression4, "AND", "(A=1 AND (B=2 OR C=3)) AND D=4");
@@ -277,6 +271,11 @@ class ExpressionExtractorTest {
         innerRow.getItems().addAll(Arrays.asList(firstDollar, secondDollar));
         RowExpression row = new RowExpression(0, 20, "ROW(?, ROW($2, $1))");
         row.getItems().addAll(Arrays.asList(question, innerRow));
+        ParameterMarkerExpressionSegment intervalValue = new ParameterMarkerExpressionSegment(9, 9, 0);
+        ParameterMarkerExpressionSegment betweenLeft = new ParameterMarkerExpressionSegment(0, 0, 0);
+        ParameterMarkerExpressionSegment betweenFrom = new ParameterMarkerExpressionSegment(10, 10, 1);
+        ParameterMarkerExpressionSegment betweenTo = new ParameterMarkerExpressionSegment(16, 16, 2);
+        ParameterMarkerExpressionSegment notValue = new ParameterMarkerExpressionSegment(4, 4, 0);
         return Stream.of(
                 Arguments.of("Direct type cast", Collections.singleton(new TypeCastExpression(0, 0, "$2::varchar", direct, "varchar")), Collections.singletonList(direct)),
                 Arguments.of("Empty common expression", Collections.singleton(new CommonExpressionSegment(0, 0, "legacy", Collections.emptyList())), Collections.emptyList()),
@@ -285,7 +284,12 @@ class ExpressionExtractorTest {
                 Arguments.of("Nested row marker order", Collections.singleton(row), Arrays.asList(question, firstDollar, secondDollar)),
                 Arguments.of("Unary marker", Collections.singleton(new UnaryOperationExpression(0, 3, firstDollar, "~", "~$2")), Collections.singletonList(firstDollar)),
                 Arguments.of("Collate expression marker", Collections.singleton(new CollateExpression(0, 20, new LiteralExpressionSegment(18, 20, "C"), dollarCast)),
-                        Collections.singletonList(firstDollar)));
+                        Collections.singletonList(firstDollar)),
+                Arguments.of("Interval value marker", Collections.singleton(new IntervalExpression(0, 13, intervalValue, IntervalUnit.DAY, "INTERVAL ? DAY")),
+                        Collections.singletonList(intervalValue)),
+                Arguments.of("Between markers order", Collections.singleton(new BetweenExpression(0, 16, betweenLeft, betweenFrom, betweenTo, false)),
+                        Arrays.asList(betweenLeft, betweenFrom, betweenTo)),
+                Arguments.of("Not marker", Collections.singleton(new NotExpression(0, 4, notValue, false)), Collections.singletonList(notValue)));
     }
     
     @Test

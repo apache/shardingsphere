@@ -91,8 +91,7 @@ public final class MetaDataContextsFactory {
      * @param originalMetaDataContexts original meta data contexts
      * @return meta data contexts
      */
-    public MetaDataContexts createBySwitchResource(final String databaseName, final SwitchingResource switchingResource,
-                                                   final MetaDataContexts originalMetaDataContexts) {
+    public MetaDataContexts createBySwitchResource(final String databaseName, final SwitchingResource switchingResource, final MetaDataContexts originalMetaDataContexts) {
         ShardingSphereDatabase changedDatabase = createChangedDatabase(databaseName, switchingResource, null, originalMetaDataContexts);
         ConfigurationProperties props = originalMetaDataContexts.getMetaData().getProps();
         ShardingSphereMetaData clonedMetaData = cloneMetaData(originalMetaDataContexts.getMetaData(), changedDatabase);
@@ -112,8 +111,7 @@ public final class MetaDataContextsFactory {
      * @param originalMetaDataContexts original meta data contexts
      * @return meta data contexts
      */
-    public MetaDataContexts createByAlterRule(final String databaseName, final Collection<RuleConfiguration> ruleConfigs,
-                                              final MetaDataContexts originalMetaDataContexts) {
+    public MetaDataContexts createByAlterRule(final String databaseName, final Collection<RuleConfiguration> ruleConfigs, final MetaDataContexts originalMetaDataContexts) {
         ShardingSphereDatabase changedDatabase = createChangedDatabase(databaseName, null, ruleConfigs, originalMetaDataContexts);
         ShardingSphereMetaData clonedMetaData = cloneMetaData(originalMetaDataContexts.getMetaData(), changedDatabase);
         ConfigurationProperties props = originalMetaDataContexts.getMetaData().getProps();
@@ -196,8 +194,9 @@ public final class MetaDataContextsFactory {
     
     private DatabaseConfiguration getDatabaseConfiguration(final ResourceMetaData currentResourceMetaData, final SwitchingResource switchingResource,
                                                            final Collection<RuleConfiguration> toBeCreatedRuleConfigs, final MetaDataContexts metaDataContexts) {
-        Map<String, DataSourcePoolProperties> propsMap = null == switchingResource ? currentResourceMetaData.getStorageUnits().entrySet().stream()
-                .collect(Collectors.toMap(Entry::getKey, entry -> entry.getValue().getDataSourcePoolProperties(), (oldValue, currentValue) -> oldValue, LinkedHashMap::new))
+        Map<String, DataSourcePoolProperties> propsMap = null == switchingResource
+                ? currentResourceMetaData.getStorageUnits().entrySet().stream()
+                        .collect(Collectors.toMap(Entry::getKey, entry -> entry.getValue().getDataSourcePoolProperties(), (oldValue, currentValue) -> oldValue, LinkedHashMap::new))
                 : switchingResource.getMergedDataSourcePoolPropertiesMap();
         boolean isInstanceConnectionEnabled = metaDataContexts.getMetaData().getTemporaryProps().<Boolean>getValue(TemporaryConfigurationPropertyKey.INSTANCE_CONNECTION_ENABLED);
         Map<StorageNode, DataSource> storageNodeDataSources = getMergedStorageNodeDataSources(currentResourceMetaData, switchingResource);

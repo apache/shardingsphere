@@ -23,6 +23,9 @@ import org.apache.shardingsphere.infra.metadata.database.schema.reviser.schema.S
 
 import java.util.Optional;
 
+/**
+ * Metadata revise fixture.
+ */
 public final class FixtureMetaDataRevise implements MetaDataReviseEntry<FixtureGlobalRule> {
     
     @Override

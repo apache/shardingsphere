@@ -71,6 +71,11 @@ public final class EncryptWorkflowApplyArtifactValidator implements MCPWorkflowA
         }
     }
     
+    private boolean isEncryptRuleDistSQL(final String sql) {
+        String actualSQL = sql.trim().toUpperCase(Locale.ENGLISH);
+        return actualSQL.startsWith("CREATE ENCRYPT RULE");
+    }
+    
     private void addAlgorithmIssues(final List<Map<String, Object>> issues, final EncryptWorkflowRequest request, final String displaySql) {
         addEncryptAlgorithmIssue(issues, "encrypt", request.getAlgorithmType(), request.getPrimaryAlgorithmProperties(), displaySql);
         if (Boolean.TRUE.equals(request.getOptions().getRequiresEqualityFilter())) {
@@ -81,21 +86,15 @@ public final class EncryptWorkflowApplyArtifactValidator implements MCPWorkflowA
         }
     }
     
-    private void addEncryptAlgorithmIssue(final List<Map<String, Object>> issues, final String role, final String algorithmType,
-                                          final Map<String, String> properties, final String displaySql) {
+    private void addEncryptAlgorithmIssue(final List<Map<String, Object>> issues, final String role, final String algorithmType, final Map<String, String> props, final String displaySql) {
         if (algorithmType.isEmpty()) {
             return;
         }
-        if (!WorkflowAlgorithmUtils.isAlgorithmServiceAvailable(EncryptAlgorithm.class, algorithmType, properties)) {
+        if (!WorkflowAlgorithmUtils.isAlgorithmServiceAvailable(EncryptAlgorithm.class, algorithmType, props)) {
             issues.add(validationSupport
                     .createSQLExecutabilityIssue(String.format("Generated encrypt DistSQL references %s algorithm `%s`, but it cannot be loaded or initialized by EncryptAlgorithm SPI.",
                             role, algorithmType), displaySql));
         }
-    }
-    
-    private boolean isEncryptRuleDistSQL(final String sql) {
-        String actualSQL = sql.trim().toUpperCase(Locale.ENGLISH);
-        return actualSQL.startsWith("CREATE ENCRYPT RULE");
     }
     
 }

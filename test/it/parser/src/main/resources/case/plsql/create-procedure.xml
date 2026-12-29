@@ -91,6 +91,27 @@
         </sql-statements>
     </create-procedure>
 
+    <create-procedure sql-case-id="pl_sql_create_procedure_with_schema_qualified_type_attribute">
+        <procedure-name name="foo_proc" />
+        <table name="foo_table" start-index="50" stop-index="69">
+            <owner name="foo_schema" start-index="50" stop-index="59" />
+        </table>
+        <column name="foo_column" start-index="71" stop-index="80">
+            <owner name="foo_table" start-index="61" stop-index="69" />
+        </column>
+    </create-procedure>
+
+    <create-procedure sql-case-id="pl_sql_create_procedure_with_nested_table_rowtype_attribute">
+        <procedure-name name="foo_proc" />
+    </create-procedure>
+
+    <create-procedure sql-case-id="pl_sql_create_procedure_with_cte_select_into">
+        <procedure-name name="foo_proc" />
+        <sql-statements>
+            <sql-statement start-index="64" stop-index="159" statement-class-simple-name="SelectStatement" />
+        </sql-statements>
+    </create-procedure>
+
     <create-procedure sql-case-id="pl_sql_create_procedure_with_remote_procedure_call">
         <procedure-name name="foo_proc" />
         <procedure-calls>
@@ -107,6 +128,55 @@
         <procedure-name name="foo_proc" />
         <sql-statements>
             <sql-statement start-index="64" stop-index="120" statement-class-simple-name="SelectStatement" />
+        </sql-statements>
+    </create-procedure>
+    <create-procedure sql-case-id="pl_sql_create_procedure_with_package_type_parameter_and_variable">
+        <procedure-name name="foo_proc" />
+        <package-type-names>
+            <package-name name="foo_pkg" start-index="56" stop-index="62">
+                <owner name="foo_schema" start-index="45" stop-index="54" />
+            </package-name>
+            <package-name name="foo_pkg" start-index="87" stop-index="93" />
+        </package-type-names>
+    </create-procedure>
+    <create-procedure sql-case-id="pl_sql_create_procedure_with_package_collection_and_cursor_types">
+        <procedure-name name="foo_proc" />
+        <package-type-names>
+            <package-name name="foo_pkg" start-index="66" stop-index="72" />
+            <package-name name="foo_pkg" start-index="142" stop-index="148" />
+        </package-type-names>
+    </create-procedure>
+    <create-procedure sql-case-id="pl_sql_create_procedure_with_package_record_and_collection_variables">
+        <procedure-name name="foo_proc" />
+        <package-type-names>
+            <package-name name="foo_pkg" start-index="51" stop-index="57" />
+            <package-name name="foo_pkg" start-index="91" stop-index="97" />
+        </package-type-names>
+    </create-procedure>
+    <create-procedure sql-case-id="pl_sql_create_procedure_with_quoted_schema_package_type">
+        <procedure-name name="foo_proc" />
+        <package-type-names>
+            <package-name name="foo_pkg" start-delimiter="&quot;" end-delimiter="&quot;" start-index="58" stop-index="66">
+                <owner name="foo_schema" start-delimiter="&quot;" end-delimiter="&quot;" start-index="45" stop-index="56" />
+            </package-name>
+        </package-type-names>
+    </create-procedure>
+    <create-procedure sql-case-id="pl_sql_create_procedure_with_begin_column">
+        <procedure-name name="foo_proc" />
+        <sql-statements>
+            <sql-statement start-index="64" stop-index="106" statement-class-simple-name="SelectStatement" />
+        </sql-statements>
+    </create-procedure>
+    <create-procedure sql-case-id="pl_sql_create_procedure_with_remote_partition">
+        <procedure-name name="foo_proc" />
+        <sql-statements>
+            <sql-statement start-index="64" stop-index="146" statement-class-simple-name="SelectStatement" />
+        </sql-statements>
+    </create-procedure>
+    <create-procedure sql-case-id="pl_sql_create_procedure_with_query_without_into">
+        <procedure-name name="foo_proc" />
+        <sql-statements>
+            <sql-statement start-index="46" stop-index="76" statement-class-simple-name="SelectStatement" />
         </sql-statements>
     </create-procedure>
 </sql-parser-test-cases>

@@ -32,6 +32,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Transaction read operation test case.
+ */
 @TransactionTestCase
 public final class TransactionReadOperationTestCase extends BaseTransactionTestCase {
     
@@ -42,9 +45,7 @@ public final class TransactionReadOperationTestCase extends BaseTransactionTestC
     @Override
     protected void executeTest(final TransactionContainerComposer containerComposer) throws SQLException {
         assertStandardReadInTransactionTestCase();
-        try (
-                Connection connection = getDataSource().getConnection();
-                Connection queryConnection = getDataSource().getConnection()) {
+        try (Connection connection = getDataSource().getConnection(); Connection queryConnection = getDataSource().getConnection()) {
             connection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
             queryConnection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
             assertEmptyBeginAndCommit(connection);

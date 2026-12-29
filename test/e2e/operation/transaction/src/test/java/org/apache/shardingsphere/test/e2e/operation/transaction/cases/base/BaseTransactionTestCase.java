@@ -148,6 +148,9 @@ public abstract class BaseTransactionTestCase {
         return testCaseParam.getTransactionType();
     }
     
+    /**
+     * Transaction test case parameter.
+     */
     @RequiredArgsConstructor
     @Getter
     public static final class TransactionTestCaseParameter {

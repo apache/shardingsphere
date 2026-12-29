@@ -90,6 +90,19 @@ class ResourceSwitchManagerTest {
         }
     }
     
+    private ResourceMetaData createResourceMetaData(final StorageNode existingNode, final String anotherName) {
+        DataSource existingDataSource = mock(DataSource.class);
+        DataSource anotherDataSource = mock(DataSource.class);
+        Map<StorageNode, DataSource> dataSources = new LinkedHashMap<>(3, 1F);
+        dataSources.put(existingNode, existingDataSource);
+        dataSources.put(new StorageNode(anotherName), anotherDataSource);
+        dataSources.put(new StorageNode("extra_only"), mock(DataSource.class));
+        Map<String, StorageUnit> storageUnits = new LinkedHashMap<>(2, 1F);
+        storageUnits.put(existingNode.getName(), new StorageUnit(existingNode, createDataSourcePoolProperties(), existingDataSource));
+        storageUnits.put(anotherName, new StorageUnit(new StorageNode(anotherName), createDataSourcePoolProperties(), anotherDataSource));
+        return new ResourceMetaData(dataSources, storageUnits);
+    }
+    
     @Test
     void assertSwitchByUnregisterStorageUnit() {
         StorageNode sharedNode = new StorageNode("shared");
@@ -251,29 +264,15 @@ class ResourceSwitchManagerTest {
     }
     
     private static Stream<Arguments> provideRegisterStorageUnitArguments() {
-        return Stream.of(
-                Arguments.of(0, 1),
-                Arguments.of(1, 1),
-                Arguments.of(1, 2),
-                Arguments.of(3, 1),
-                Arguments.of(3, 3));
+        return Stream.of(Arguments.of(0, 1), Arguments.of(1, 1), Arguments.of(1, 2), Arguments.of(3, 1), Arguments.of(3, 3));
     }
     
     private static Stream<Arguments> provideAlterStorageUnitArguments() {
-        return Stream.of(
-                Arguments.of(1, 1),
-                Arguments.of(3, 1),
-                Arguments.of(3, 2),
-                Arguments.of(5, 3));
+        return Stream.of(Arguments.of(1, 1), Arguments.of(3, 1), Arguments.of(3, 2), Arguments.of(5, 3));
     }
     
     private static Stream<Arguments> provideUnregisterStorageUnitArguments() {
-        return Stream.of(
-                Arguments.of(1, 0),
-                Arguments.of(1, 1),
-                Arguments.of(3, 1),
-                Arguments.of(3, 2),
-                Arguments.of(5, 5));
+        return Stream.of(Arguments.of(1, 0), Arguments.of(1, 1), Arguments.of(3, 1), Arguments.of(3, 2), Arguments.of(5, 5));
     }
     
     private ResourceMetaData createResourceMetaDataWithMultipleUnits(final int count) {
@@ -301,19 +300,6 @@ class ResourceSwitchManagerTest {
         StorageNode storageNode = new StorageNode(name);
         DataSource dataSource = mock(DataSource.class);
         return new ResourceMetaData(Collections.singletonMap(storageNode, dataSource), Collections.singletonMap(name, new StorageUnit(storageNode, createDataSourcePoolProperties(), dataSource)));
-    }
-    
-    private ResourceMetaData createResourceMetaData(final StorageNode existingNode, final String anotherName) {
-        DataSource existingDataSource = mock(DataSource.class);
-        DataSource anotherDataSource = mock(DataSource.class);
-        Map<StorageNode, DataSource> dataSources = new LinkedHashMap<>(3, 1F);
-        dataSources.put(existingNode, existingDataSource);
-        dataSources.put(new StorageNode(anotherName), anotherDataSource);
-        dataSources.put(new StorageNode("extra_only"), mock(DataSource.class));
-        Map<String, StorageUnit> storageUnits = new LinkedHashMap<>(2, 1F);
-        storageUnits.put(existingNode.getName(), new StorageUnit(existingNode, createDataSourcePoolProperties(), existingDataSource));
-        storageUnits.put(anotherName, new StorageUnit(new StorageNode(anotherName), createDataSourcePoolProperties(), anotherDataSource));
-        return new ResourceMetaData(dataSources, storageUnits);
     }
     
     private DataSourcePoolProperties createDataSourcePoolProperties() {

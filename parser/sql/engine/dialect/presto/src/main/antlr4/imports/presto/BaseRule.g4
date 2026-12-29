@@ -67,12 +67,12 @@ literals
     | nullValueLiterals
     ;
 
-string_
+string
     : DOUBLE_QUOTED_TEXT | SINGLE_QUOTED_TEXT
     ;
 
 stringLiterals
-    : (UNDERSCORE_CHARSET | UL_BINARY )? string_ | NCHAR_TEXT
+    : (UNDERSCORE_CHARSET | UL_BINARY )? string | NCHAR_TEXT
     ;
 
 numberLiterals
@@ -577,7 +577,7 @@ identifierKeywordsAmbiguous4SystemVariables
     ;
 
 textOrIdentifier
-    : identifier | string_ | ipAddress
+    : identifier | string | ipAddress
     ;
 
 ipAddress
@@ -687,7 +687,7 @@ newColumn
 
 delimiterName
     : textOrIdentifier | ('\\'. | ~('\'' | '"' | '`' | '\\'))+
-    ; 
+    ;
 
 userIdentifierOrText
     : textOrIdentifier (AT_ textOrIdentifier)?
@@ -703,7 +703,7 @@ eventName
 
 serverName
     : textOrIdentifier
-    ; 
+    ;
 
 wrapperName
     : textOrIdentifier
@@ -758,7 +758,7 @@ shardLibraryName
     ;
 
 componentName
-    : string_
+    : string
     ;
 
 pluginName
@@ -766,7 +766,7 @@ pluginName
     ;
 
 hostname
-    : string_
+    : string
     ;
 
 port
@@ -778,7 +778,7 @@ cloneInstance
     ;
 
 cloneDir
-    : string_
+    : string
     ;
 
 channelName
@@ -794,7 +794,7 @@ roleName
     ;
 
 roleIdentifierOrText
-    : identifier | string_
+    : identifier | string
     ;
 
 engineRef
@@ -916,15 +916,15 @@ simpleExpr
     | (PLUS_ | MINUS_ | TILDE_ | notOperator | BINARY) simpleExpr
     | EXISTS? subquery
     | LBE_ identifier expr RBE_
-    | identifier (JSON_SEPARATOR | JSON_UNQUOTED_SEPARATOR) string_
-    | path (RETURNING dataType)? onEmptyError? 
+    | identifier (JSON_SEPARATOR_ | JSON_UNQUOTED_SEPARATOR_) string
+    | path (RETURNING dataType)? onEmptyError?
     | matchExpression
     | caseExpression
     | intervalExpression
     ;
 
 path
-    : string_
+    : string
     ;
 
 onEmptyError
@@ -952,12 +952,12 @@ aggregationFunction
     ;
 
 jsonFunction
-    : columnRef (JSON_SEPARATOR | JSON_UNQUOTED_SEPARATOR) path
+    : columnRef (JSON_SEPARATOR_ | JSON_UNQUOTED_SEPARATOR_) path
     | jsonFunctionName LP_ (expr? | expr (COMMA_ expr)*) RP_
     ;
 
 jsonFunctionName
-    : JSON_ARRAY | JSON_ARRAY_APPEND |  JSON_ARRAY_INSERT |  JSON_CONTAINS
+    : JSON_ARRAY | JSON_ARRAY_APPEND | JSON_ARRAY_INSERT | JSON_CONTAINS
     | JSON_CONTAINS_PATH | JSON_DEPTH | JSON_EXTRACT | JSON_INSERT | JSON_KEYS | JSON_LENGTH | JSON_MERGE | JSON_MERGE_PATCH
     | JSON_MERGE_PRESERVE | JSON_OBJECT | JSON_OVERLAPS | JSON_PRETTY | JSON_QUOTE | JSON_REMOVE | JSON_REPLACE
     | JSON_SCHEMA_VALID | JSON_SCHEMA_VALIDATION_REPORT | JSON_SEARCH | JSON_SET | JSON_STORAGE_FREE | JSON_STORAGE_SIZE
@@ -1016,12 +1016,12 @@ arrayFunction
     ;
 
 timezoneFunction
-    : TIMEZONE_HOUR LP_ TIMESTAMP string_ AT TIME ZONE string_ RP_
-    | TIMEZONE_MINUTE LP_ TIMESTAMP string_ AT TIME ZONE string_ RP_
+    : TIMEZONE_HOUR LP_ TIMESTAMP string AT TIME ZONE string RP_
+    | TIMEZONE_MINUTE LP_ TIMESTAMP string AT TIME ZONE string RP_
     ;
 
 indexFunction
-    : INDEX LP_ string_ ( COMMA_ string_)* RP_
+    : INDEX LP_ string ( COMMA_ string)* RP_
     ;
 
 currentUserFunction
@@ -1253,13 +1253,13 @@ stringList
     ;
 
 textString
-    : string_
+    : string
     | HEX_DIGIT_
     | BIT_NUM_
     ;
 
 textStringHash
-    : string_ | HEX_DIGIT_
+    : string | HEX_DIGIT_
     ;
 
 fieldOptions
@@ -1302,7 +1302,7 @@ defaultCollation
     ;
 
 defaultEncryption
-    : DEFAULT? ENCRYPTION EQ_? string_
+    : DEFAULT? ENCRYPTION EQ_? string
     ;
 
 defaultCharset
@@ -1383,5 +1383,5 @@ noWriteToBinLog
     ;
 
 channelOption
-    : FOR CHANNEL string_
+    : FOR CHANNEL string
     ;

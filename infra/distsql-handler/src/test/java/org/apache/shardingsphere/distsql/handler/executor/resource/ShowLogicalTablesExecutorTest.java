@@ -64,6 +64,13 @@ class ShowLogicalTablesExecutorTest {
         executor.setDatabase(database);
     }
     
+    private ShardingSphereTable mockShardingSphereTable(final String tableName) {
+        ShardingSphereTable result = mock(ShardingSphereTable.class);
+        when(result.getName()).thenReturn(tableName);
+        when(result.getType()).thenReturn(TableType.TABLE);
+        return result;
+    }
+    
     @Test
     void assertGetRowData() {
         Collection<LocalDataQueryResultRow> actual = executor.getRows(mock(ShowLogicalTablesStatement.class), mock(ContextManager.class));
@@ -90,12 +97,5 @@ class ShowLogicalTablesExecutorTest {
         LocalDataQueryResultRow row = actual.iterator().next();
         assertThat(row.getCell(1), is("t_order_item"));
         assertThat(row.getCell(2), is("TABLE"));
-    }
-    
-    private ShardingSphereTable mockShardingSphereTable(final String tableName) {
-        ShardingSphereTable result = mock(ShardingSphereTable.class);
-        when(result.getName()).thenReturn(tableName);
-        when(result.getType()).thenReturn(TableType.TABLE);
-        return result;
     }
 }

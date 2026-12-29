@@ -38,9 +38,7 @@ public final class PostgreSQLTCLStatementTestCase extends BaseTCLStatementTransa
     
     @Override
     protected void executeTest(final TransactionContainerComposer containerComposer) throws SQLException {
-        try (
-                Connection connection = getDataSource().getConnection();
-                Connection queryConnection = getDataSource().getConnection()) {
+        try (Connection connection = getDataSource().getConnection(); Connection queryConnection = getDataSource().getConnection()) {
             assertRollback(connection, queryConnection);
             assertCommit(connection, queryConnection);
             assertBegin(connection, queryConnection);

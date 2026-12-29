@@ -23,6 +23,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 
+/**
+ * Custom inline expression parser fixture.
+ */
 public final class CustomInlineExpressionParserFixture implements InlineExpressionParser {
     
     private String inlineExpression;

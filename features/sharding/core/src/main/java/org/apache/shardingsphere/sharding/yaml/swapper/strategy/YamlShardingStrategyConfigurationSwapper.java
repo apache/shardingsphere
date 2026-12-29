@@ -54,6 +54,13 @@ public final class YamlShardingStrategyConfigurationSwapper implements YamlConfi
         return result;
     }
     
+    private YamlStandardShardingStrategyConfiguration createYamlStandardShardingStrategyConfiguration(final StandardShardingStrategyConfiguration data) {
+        YamlStandardShardingStrategyConfiguration result = new YamlStandardShardingStrategyConfiguration();
+        result.setShardingColumn(data.getShardingColumn());
+        result.setShardingAlgorithmName(data.getShardingAlgorithmName());
+        return result;
+    }
+    
     @Override
     public ShardingStrategyConfiguration swapToObject(final YamlShardingStrategyConfiguration yamlConfig) {
         int shardingStrategyConfigCount = 0;
@@ -78,11 +85,8 @@ public final class YamlShardingStrategyConfigurationSwapper implements YamlConfi
         return result;
     }
     
-    private YamlStandardShardingStrategyConfiguration createYamlStandardShardingStrategyConfiguration(final StandardShardingStrategyConfiguration data) {
-        YamlStandardShardingStrategyConfiguration result = new YamlStandardShardingStrategyConfiguration();
-        result.setShardingColumn(data.getShardingColumn());
-        result.setShardingAlgorithmName(data.getShardingAlgorithmName());
-        return result;
+    private StandardShardingStrategyConfiguration createStandardShardingStrategyConfiguration(final YamlStandardShardingStrategyConfiguration yamlConfig) {
+        return new StandardShardingStrategyConfiguration(yamlConfig.getShardingColumn(), yamlConfig.getShardingAlgorithmName());
     }
     
     private YamlComplexShardingStrategyConfiguration createYamlComplexShardingStrategyConfiguration(final ComplexShardingStrategyConfiguration data) {
@@ -96,10 +100,6 @@ public final class YamlShardingStrategyConfigurationSwapper implements YamlConfi
         YamlHintShardingStrategyConfiguration result = new YamlHintShardingStrategyConfiguration();
         result.setShardingAlgorithmName(data.getShardingAlgorithmName());
         return result;
-    }
-    
-    private StandardShardingStrategyConfiguration createStandardShardingStrategyConfiguration(final YamlStandardShardingStrategyConfiguration yamlConfig) {
-        return new StandardShardingStrategyConfiguration(yamlConfig.getShardingColumn(), yamlConfig.getShardingAlgorithmName());
     }
     
     private ComplexShardingStrategyConfiguration createComplexShardingStrategyConfiguration(final YamlComplexShardingStrategyConfiguration yamlConfig) {

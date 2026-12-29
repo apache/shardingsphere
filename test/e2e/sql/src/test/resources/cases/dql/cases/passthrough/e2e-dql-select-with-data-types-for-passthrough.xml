@@ -28,4 +28,12 @@
     <test-case sql="SELECT * FROM t_data_type_longblob WHERE id = ?" db-types="MySQL" scenario-types="passthrough">
         <assertion parameters="1:int" expected-data-source-name="expected_dataset" />
     </test-case>
+
+    <test-case sql="SELECT * FROM t_data_type_bit WHERE id = ?" db-types="MySQL" scenario-types="passthrough">
+        <assertion parameters="1:int" expected-data-source-name="expected_dataset" />
+        <assertion parameters="2:int" expected-data-source-name="expected_dataset" />
+        <assertion parameters="3:int" expected-data-source-name="expected_dataset" />
+        <assertion parameters="4:int" expected-data-source-name="expected_dataset" />
+        <assertion parameters="5:int" expected-data-source-name="expected_dataset" />
+    </test-case>
 </e2e-test-cases>

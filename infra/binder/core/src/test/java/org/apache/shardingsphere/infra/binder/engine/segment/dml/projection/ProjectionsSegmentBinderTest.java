@@ -105,18 +105,18 @@ class ProjectionsSegmentBinderTest {
         assertThat(actualShorthand.getActualProjectionSegments().iterator().next().getColumnLabel(), is(expectedLabel));
     }
     
+    private TableSegmentBinderContext createSourceContext(final String column) {
+        TableSegmentBinderContext result = mock(TableSegmentBinderContext.class);
+        when(result.getProjectionSegments()).thenReturn(Collections.singleton(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue(column)))));
+        return result;
+    }
+    
     private static Stream<Arguments> shorthandScopeCases() {
         return Stream.of(
                 Arguments.of("correlated star without local FROM", "", true, "foo_outer"),
                 Arguments.of("unrelated local alias", "bar_source", true, "foo_outer"),
                 Arguments.of("local alias shadows outer", "foo_source", true, "foo_local"),
                 Arguments.of("unqualified star stays local", "foo_source", false, "foo_local"));
-    }
-    
-    private TableSegmentBinderContext createSourceContext(final String column) {
-        TableSegmentBinderContext result = mock(TableSegmentBinderContext.class);
-        when(result.getProjectionSegments()).thenReturn(Collections.singleton(new ColumnProjectionSegment(new ColumnSegment(0, 0, new IdentifierValue(column)))));
-        return result;
     }
     
     @Test

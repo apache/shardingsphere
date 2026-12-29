@@ -132,27 +132,24 @@ public final class SQLRewriteEngineTestParametersBuilder {
         Collection<SQLRewriteEngineTestParameters> result = new LinkedList<>();
         for (RewriteAssertionEntity each : rootAssertions.getAssertions()) {
             String ruleFile = Strings.isNullOrEmpty(each.getYamlRule()) ? rootAssertions.getYamlRule() : each.getYamlRule();
-            for (String databaseType : getDatabaseTypes(each.getDatabaseTypes())) {
-                String actualRuleFile = resolveRuleFile(ruleFile, databaseType);
-                boolean success = setSQLIfSQLFileNotNull(each);
-                if (success) {
-                    appendLiteralCases(type, fileName, actualRuleFile, each, databaseType, result);
-                    continue;
-                }
-                result.add(new SQLRewriteEngineTestParameters(type, each.getId(), fileName, actualRuleFile, each.getInput().getSql(),
-                        createParameters(each.getInput().getParameters(), each.getInput().getSql()), createOutputSQLs(each.getOutputs()), createOutputGroupedParameters(each.getOutputs()),
-                        databaseType, getSQLExecuteType(each)));
-            }
+            appendTestParameters(type, fileName, ruleFile, each, result);
         }
         return result;
     }
     
-    private static SQLExecuteType getSQLExecuteType(final RewriteAssertionEntity each) {
-        return null == each.getInput().getParameters() || each.getInput().getParameters().isEmpty() ? SQLExecuteType.LITERAL : SQLExecuteType.PLACEHOLDER;
-    }
-    
-    private static String resolveRuleFile(final String ruleFile, final String databaseType) {
-        return ruleFile.replace(DATABASE_TYPE_PLACEHOLDER, databaseType).replace(DATABASE_TYPE_LOWER_PLACEHOLDER, databaseType.toLowerCase(Locale.ENGLISH));
+    private static void appendTestParameters(final String type, final String fileName, final String ruleFile, final RewriteAssertionEntity assertion,
+                                             final Collection<SQLRewriteEngineTestParameters> params) {
+        for (String each : getDatabaseTypes(assertion.getDatabaseTypes())) {
+            String actualRuleFile = resolveRuleFile(ruleFile, each);
+            boolean success = setSQLIfSQLFileNotNull(assertion);
+            if (success) {
+                appendLiteralCases(type, fileName, actualRuleFile, assertion, each, params);
+                continue;
+            }
+            params.add(new SQLRewriteEngineTestParameters(type, assertion.getId(), fileName, actualRuleFile, assertion.getInput().getSql(),
+                    createParameters(assertion.getInput().getParameters(), assertion.getInput().getSql()), createOutputSQLs(assertion.getOutputs()),
+                    createOutputGroupedParameters(assertion.getOutputs()), each, getSQLExecuteType(assertion)));
+        }
     }
     
     private static Collection<String> getDatabaseTypes(final String databaseTypes) {
@@ -161,6 +158,10 @@ public final class SQLRewriteEngineTestParametersBuilder {
     
     private static Collection<String> getAllDatabaseTypes() {
         return Arrays.asList("MySQL", "PostgreSQL", "Oracle", "SQLServer", "SQL92", "openGauss");
+    }
+    
+    private static String resolveRuleFile(final String ruleFile, final String databaseType) {
+        return ruleFile.replace(DATABASE_TYPE_PLACEHOLDER, databaseType).replace(DATABASE_TYPE_LOWER_PLACEHOLDER, databaseType.toLowerCase(Locale.ENGLISH));
     }
     
     private static boolean setSQLIfSQLFileNotNull(final RewriteAssertionEntity entity) {
@@ -179,6 +180,11 @@ public final class SQLRewriteEngineTestParametersBuilder {
         return result;
     }
     
+    @SneakyThrows({IOException.class, URISyntaxException.class})
+    private static String getSQLFromFilePath(final URL fileURL) {
+        return Files.readAllLines(Paths.get(fileURL.toURI())).stream().collect(Collectors.joining(System.lineSeparator()));
+    }
+    
     private static void appendLiteralCases(final String type, final String fileName, final String ruleFile, final RewriteAssertionEntity assertionEntity,
                                            final String databaseType, final Collection<SQLRewriteEngineTestParameters> result) {
         if (null == assertionEntity.getInput().getParameters() || assertionEntity.getInput().getParameters().isEmpty()) {
@@ -195,6 +201,10 @@ public final class SQLRewriteEngineTestParametersBuilder {
         }
     }
     
+    private static SQLExecuteType getSQLExecuteType(final RewriteAssertionEntity each) {
+        return null == each.getInput().getParameters() || each.getInput().getParameters().isEmpty() ? SQLExecuteType.LITERAL : SQLExecuteType.PLACEHOLDER;
+    }
+    
     private static String getLiteralSQL(final String sql, final String parameters) {
         List<String> params =
                 Splitter.on(COMMA_WITH_SPACE_SEPARATOR).omitEmptyStrings().trimResults().splitToList(parameters).stream().map(SQLRewriteEngineTestParametersBuilder::createLiteralParameter)
@@ -205,11 +215,6 @@ public final class SQLRewriteEngineTestParametersBuilder {
     private static String createLiteralParameter(final String value) {
         String actualValue = replaceEscapedChars(value);
         return actualValue.startsWith(HEXTORAW_PARAMETER_PREFIX) ? String.format("HEXTORAW('%s')", actualValue.substring(HEXTORAW_PARAMETER_PREFIX.length())) : "'" + actualValue + "'";
-    }
-    
-    @SneakyThrows({IOException.class, URISyntaxException.class})
-    private static String getSQLFromFilePath(final URL fileURL) {
-        return Files.readAllLines(Paths.get(fileURL.toURI())).stream().collect(Collectors.joining(System.lineSeparator()));
     }
     
     private static List<Object> createParameters(final String inputParams, final String sql) {
@@ -225,10 +230,29 @@ public final class SQLRewriteEngineTestParametersBuilder {
         return result;
     }
     
+    private static List<String> splitParameters(final String parameters) {
+        return null == parameters ? Collections.emptyList() : Splitter.on(",").omitEmptyStrings().trimResults().splitToList(parameters);
+    }
+    
+    private static List<String> getIfNullColumnNames(final String sql) {
+        if (null == sql) {
+            return Collections.emptyList();
+        }
+        List<String> result = new LinkedList<>();
+        Matcher matcher = IFNULL_PARAMETER_COLUMN_PATTERN.matcher(sql);
+        while (matcher.find()) {
+            result.add(matcher.group(1).replace("`", ""));
+        }
+        return result;
+    }
+    
     private static Object createInputParameter(final String inputParam, final String ifNullColumnName) {
         String actualInputParam = replaceEscapedChars(inputParam);
         if ("NULL".equalsIgnoreCase(actualInputParam)) {
             return null;
+        }
+        if (actualInputParam.length() > 1 && actualInputParam.startsWith("'") && actualInputParam.endsWith("'")) {
+            return actualInputParam.substring(1, actualInputParam.length() - 1);
         }
         if (NumberUtils.isCreatable(actualInputParam) && null != ifNullColumnName) {
             String actualColumnName = ifNullColumnName.toLowerCase();
@@ -258,22 +282,6 @@ public final class SQLRewriteEngineTestParametersBuilder {
             return NumberUtils.createNumber(actualInputParam);
         }
         return actualInputParam;
-    }
-    
-    private static List<String> splitParameters(final String parameters) {
-        return null == parameters ? Collections.emptyList() : Splitter.on(",").omitEmptyStrings().trimResults().splitToList(parameters);
-    }
-    
-    private static List<String> getIfNullColumnNames(final String sql) {
-        if (null == sql) {
-            return Collections.emptyList();
-        }
-        List<String> result = new LinkedList<>();
-        Matcher matcher = IFNULL_PARAMETER_COLUMN_PATTERN.matcher(sql);
-        while (matcher.find()) {
-            result.add(matcher.group(1).replace("`", ""));
-        }
-        return result;
     }
     
     private static String replaceEscapedChars(final String value) {

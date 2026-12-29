@@ -21,6 +21,9 @@ import lombok.Getter;
 import org.apache.shardingsphere.infra.rewrite.sql.token.common.pojo.SQLToken;
 import org.apache.shardingsphere.infra.rewrite.sql.token.common.pojo.Substitutable;
 
+/**
+ * SQL token fixture.
+ */
 @Getter
 public final class SQLTokenFixture extends SQLToken implements Substitutable {
     

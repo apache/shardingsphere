@@ -69,6 +69,27 @@ public final class ReadwriteSplittingRuleWorkflowValidationService implements MC
         return result;
     }
     
+    private ValidationSection validateRules(final WorkflowContextSnapshot snapshot, final List<Map<String, Object>> rules,
+                                            final ValidationReport validationReport, final MCPFeatureQueryFacade queryFacade) {
+        ReadwriteSplittingRuleWorkflowRequest request = (ReadwriteSplittingRuleWorkflowRequest) snapshot.getRequest();
+        boolean ruleExists = containsRule(rules, queryFacade, request.getDatabase(), request.getRuleName());
+        boolean dropWorkflow = WorkflowLifecycleUtils.isDropWorkflow(snapshot);
+        boolean expectedRuleExists = !dropWorkflow;
+        if (expectedRuleExists != ruleExists) {
+            addRuleMismatch(validationReport, request.getRuleName(), dropWorkflow);
+            return new ValidationSection(WorkflowLifecycle.STATUS_FAILED, rules, "Readwrite-splitting rule state does not match the planned DistSQL artifact.");
+        }
+        if (!dropWorkflow && !matchesRuleShape(rules, queryFacade, request)) {
+            addRuleShapeMismatch(validationReport, request.getRuleName());
+            return new ValidationSection(WorkflowLifecycle.STATUS_FAILED, rules, "Readwrite-splitting rule fields do not match the planned DistSQL artifact.");
+        }
+        return new ValidationSection(WorkflowLifecycle.STATUS_PASSED, rules, "Readwrite-splitting rule state matches the planned DistSQL artifact.");
+    }
+    
+    private boolean containsRule(final List<Map<String, Object>> rules, final MCPFeatureQueryFacade queryFacade, final String databaseName, final String ruleName) {
+        return rules.stream().anyMatch(each -> queryFacade.isSameIdentifier(databaseName, IdentifierScope.TABLE, ruleName, WorkflowRuleValueUtils.getRuleValue(each, "name")));
+    }
+    
     private void addRuleDistSQLIssues(final List<Map<String, Object>> issues, final WorkflowContextSnapshot snapshot, final String sql, final String displaySql) {
         if (!isReadwriteSplittingRuleDistSQL(sql) || !(snapshot.getRequest() instanceof final ReadwriteSplittingRuleWorkflowRequest request)) {
             return;
@@ -102,37 +123,14 @@ public final class ReadwriteSplittingRuleWorkflowValidationService implements MC
         }
         for (String each : request.getLoadBalancerProperties().keySet()) {
             if (!request.getReadStorageUnits().contains(each)) {
-                issues.add(validationSupport.createSQLExecutabilityIssue(
-                        String.format("Generated readwrite-splitting DistSQL defines weight for unknown read storage unit `%s`.", each), displaySql));
+                issues.add(validationSupport.createSQLExecutabilityIssue(String.format("Generated readwrite-splitting DistSQL defines weight for unknown read storage unit `%s`.", each), displaySql));
             }
         }
         for (String each : request.getReadStorageUnits()) {
             if (!request.getLoadBalancerProperties().containsKey(each)) {
-                issues.add(validationSupport.createSQLExecutabilityIssue(
-                        String.format("Generated readwrite-splitting DistSQL is missing weight for read storage unit `%s`.", each), displaySql));
+                issues.add(validationSupport.createSQLExecutabilityIssue(String.format("Generated readwrite-splitting DistSQL is missing weight for read storage unit `%s`.", each), displaySql));
             }
         }
-    }
-    
-    private ValidationSection validateRules(final WorkflowContextSnapshot snapshot, final List<Map<String, Object>> rules,
-                                            final ValidationReport validationReport, final MCPFeatureQueryFacade queryFacade) {
-        ReadwriteSplittingRuleWorkflowRequest request = (ReadwriteSplittingRuleWorkflowRequest) snapshot.getRequest();
-        boolean ruleExists = containsRule(rules, queryFacade, request.getDatabase(), request.getRuleName());
-        boolean dropWorkflow = WorkflowLifecycleUtils.isDropWorkflow(snapshot);
-        boolean expectedRuleExists = !dropWorkflow;
-        if (expectedRuleExists != ruleExists) {
-            addRuleMismatch(validationReport, request.getRuleName(), dropWorkflow);
-            return new ValidationSection(WorkflowLifecycle.STATUS_FAILED, rules, "Readwrite-splitting rule state does not match the planned DistSQL artifact.");
-        }
-        if (!dropWorkflow && !matchesRuleShape(rules, queryFacade, request)) {
-            addRuleShapeMismatch(validationReport, request.getRuleName());
-            return new ValidationSection(WorkflowLifecycle.STATUS_FAILED, rules, "Readwrite-splitting rule fields do not match the planned DistSQL artifact.");
-        }
-        return new ValidationSection(WorkflowLifecycle.STATUS_PASSED, rules, "Readwrite-splitting rule state matches the planned DistSQL artifact.");
-    }
-    
-    private boolean containsRule(final List<Map<String, Object>> rules, final MCPFeatureQueryFacade queryFacade, final String databaseName, final String ruleName) {
-        return rules.stream().anyMatch(each -> queryFacade.isSameIdentifier(databaseName, IdentifierScope.TABLE, ruleName, WorkflowRuleValueUtils.getRuleValue(each, "name")));
     }
     
     private boolean matchesRuleShape(final List<Map<String, Object>> rules, final MCPFeatureQueryFacade queryFacade, final ReadwriteSplittingRuleWorkflowRequest request) {
