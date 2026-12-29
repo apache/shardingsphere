@@ -70,11 +70,9 @@ final class MCPSQLRecoveryPayloadFactory {
         result.put("rejected_explain_sql", cause.getExplainSql());
         result.put("suggested_arguments", createExplainRetryArguments(cause));
         result.put(MCPPayloadFieldNames.NEXT_ACTIONS, MCPNextActionUtils.ordered(
-                MCPNextActionUtils.readResource(createDatabaseCapabilityUri(cause.getDatabase()),
-                        "Read the target database type before regenerating database-native explain_sql."),
+                MCPNextActionUtils.readResource(createDatabaseCapabilityUri(cause.getDatabase()), "Read the target database type before regenerating database-native explain_sql."),
                 MCPNextActionUtils.dependsOn(MCPNextActionUtils.callTool(CoreToolNames.EXECUTE_EXPLAIN_QUERY,
-                        "Regenerate explain_sql from sql without changing sql, then retry the explain tool with the generated explain_sql.",
-                        createExplainRetryArguments(cause)), 1)));
+                        "Regenerate explain_sql from sql without changing sql, then retry the explain tool with the generated explain_sql.", createExplainRetryArguments(cause)), 1)));
         return result;
     }
     
@@ -129,8 +127,8 @@ final class MCPSQLRecoveryPayloadFactory {
     }
     
     static Map<String, Object> createMetadataIntrospectionSQLRecovery(final MetadataIntrospectionSQLStatementException cause) {
-        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery(
-                "metadata_introspection_sql", "Use logical metadata resources or database_gateway_search_metadata instead of console-style metadata SQL.");
+        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery("metadata_introspection_sql",
+                "Use logical metadata resources or database_gateway_search_metadata instead of console-style metadata SQL.");
         result.put("statement_type", cause.getStatementType());
         List<Map<String, Object>> resourcesToRead = createMetadataIntrospectionResources(cause.getStatementType());
         result.put(MCPPayloadFieldNames.RESOURCES_TO_READ, resourcesToRead);
@@ -196,8 +194,8 @@ final class MCPSQLRecoveryPayloadFactory {
     }
     
     static Map<String, Object> createUnsupportedStatementRecovery() {
-        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery(
-                "unsupported_sql_statement", "Ask the user for a supported SELECT, EXPLAIN, DML, DDL, DCL, transaction, or savepoint statement.");
+        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery("unsupported_sql_statement",
+                "Ask the user for a supported SELECT, EXPLAIN, DML, DDL, DCL, transaction, or savepoint statement.");
         result.put(MCPPayloadFieldNames.RESOURCES_TO_READ, MCPRecoveryPayloadSupport.createResourceHintList(
                 "shardingsphere://capabilities", "capability", "Read supported SQL statement classes before retrying."));
         result.put(MCPPayloadFieldNames.NEXT_ACTIONS, List.of(MCPNextActionUtils.readResource("shardingsphere://capabilities", "Read supported statement classes before retrying.")));
@@ -208,8 +206,8 @@ final class MCPSQLRecoveryPayloadFactory {
         Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery("banned_sql_statement", "Do not execute this SQL through MCP; ask the user for a safer supported operation.");
         result.put(MCPPayloadFieldNames.RESOURCES_TO_READ, MCPRecoveryPayloadSupport.createResourceHintList(
                 "shardingsphere://capabilities", "capability", "Read supported safe alternatives before asking the user."));
-        result.put(MCPPayloadFieldNames.NEXT_ACTIONS, List.of(MCPNextActionUtils.askUser(
-                "Ask for a safer supported operation instead of executing the banned SQL.", List.of("safe_sql_or_metadata_request"))));
+        result.put(MCPPayloadFieldNames.NEXT_ACTIONS, List.of(MCPNextActionUtils.askUser("Ask for a safer supported operation instead of executing the banned SQL.",
+                List.of("safe_sql_or_metadata_request"))));
         return result;
     }
     

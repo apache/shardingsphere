@@ -76,8 +76,8 @@ class ShadowDMLStatementDataSourceMappingsRetrieverTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("retrieveArguments")
-    void assertRetrieve(final String name,
-                        final Map<String, String> tableHintResult, final Map<String, String> columnRetrieverResult, final boolean hasShadowColumnRetriever, final Map<String, String> expected) {
+    void assertRetrieve(final String name, final Map<String, String> tableHintResult, final Map<String, String> columnRetrieverResult, final boolean hasShadowColumnRetriever,
+                        final Map<String, String> expected) {
         ShadowDMLStatementDataSourceMappingsRetriever retriever = new ShadowDMLStatementDataSourceMappingsRetriever(createQueryContext(createOtherSqlStatementContext()), ShadowOperationType.INSERT);
         ShadowRule rule = mock(ShadowRule.class);
         Collection<String> shadowTables = Collections.singleton("t_order");

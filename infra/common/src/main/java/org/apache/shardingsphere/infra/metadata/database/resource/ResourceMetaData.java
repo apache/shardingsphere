@@ -55,8 +55,8 @@ public final class ResourceMetaData {
         storageUnits = createStorageUnits(storageUnitNodeMap, dataSourcePoolPropsMap, dataSources);
     }
     
-    private Map<String, StorageUnit> createStorageUnits(final Map<String, StorageNode> storageUnitNodeMap,
-                                                        final Map<String, DataSourcePoolProperties> dataSourcePoolPropsMap, final Map<String, DataSource> dataSources) {
+    private Map<String, StorageUnit> createStorageUnits(final Map<String, StorageNode> storageUnitNodeMap, final Map<String, DataSourcePoolProperties> dataSourcePoolPropsMap,
+                                                        final Map<String, DataSource> dataSources) {
         return storageUnitNodeMap.entrySet().stream().collect(Collectors.toMap(Entry::getKey,
                 entry -> new StorageUnit(entry.getValue(), dataSourcePoolPropsMap.get(entry.getKey()), dataSources.get(entry.getValue().getName())),
                 (oldValue, currentValue) -> oldValue, CaseInsensitiveMap::new));

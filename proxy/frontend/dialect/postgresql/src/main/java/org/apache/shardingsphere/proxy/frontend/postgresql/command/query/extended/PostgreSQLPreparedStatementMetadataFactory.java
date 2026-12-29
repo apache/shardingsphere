@@ -66,8 +66,8 @@ public final class PostgreSQLPreparedStatementMetadataFactory {
         if (sqlStatementContext instanceof ParameterAware) {
             ((ParameterAware) sqlStatementContext).bindParameters(parameters);
         }
-        QueryContext queryContext = new QueryContext(
-                sqlStatementContext, preparedStatement.getSql(), parameters, preparedStatement.getHintValueContext(), connectionSession.getConnectionContext(), metaData);
+        QueryContext queryContext = new QueryContext(sqlStatementContext, preparedStatement.getSql(), parameters, preparedStatement.getHintValueContext(), connectionSession.getConnectionContext(),
+                metaData);
         ExecutionContext executionContext = new KernelProcessor().generateExecutionContext(queryContext, metaData.getGlobalRuleMetaData(), metaData.getProps());
         ShardingSpherePreconditions.checkNotEmpty(executionContext.getExecutionUnits(), () -> new PreparedStatementMetadataResolutionException("no execution unit was generated"));
         ExecutionUnit executionUnit = executionContext.getExecutionUnits().iterator().next();

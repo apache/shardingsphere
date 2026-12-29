@@ -216,12 +216,12 @@ public final class ShardingConditions {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean isSameShardingValue(final ShardingConditionValue shardingConditionValue1, final ShardingConditionValue shardingConditionValue2) {
         if (shardingConditionValue1 instanceof ListShardingConditionValue && shardingConditionValue2 instanceof ListShardingConditionValue) {
-            return SafeNumberOperationUtils.safeCollectionEquals(
-                    ((ListShardingConditionValue) shardingConditionValue1).getValues(), ((ListShardingConditionValue) shardingConditionValue2).getValues());
+            return SafeNumberOperationUtils.safeCollectionEquals(((ListShardingConditionValue) shardingConditionValue1).getValues(),
+                    ((ListShardingConditionValue) shardingConditionValue2).getValues());
         }
         if (shardingConditionValue1 instanceof RangeShardingConditionValue && shardingConditionValue2 instanceof RangeShardingConditionValue) {
-            return SafeNumberOperationUtils.safeRangeEquals(
-                    ((RangeShardingConditionValue) shardingConditionValue1).getValueRange(), ((RangeShardingConditionValue) shardingConditionValue2).getValueRange());
+            return SafeNumberOperationUtils.safeRangeEquals(((RangeShardingConditionValue) shardingConditionValue1).getValueRange(),
+                    ((RangeShardingConditionValue) shardingConditionValue2).getValueRange());
         }
         return false;
     }

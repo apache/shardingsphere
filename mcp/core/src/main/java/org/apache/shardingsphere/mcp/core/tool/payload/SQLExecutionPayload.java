@@ -156,7 +156,7 @@ public final class SQLExecutionPayload implements MCPSuccessPayload {
         if (!unavailableStatus.isEmpty()) {
             return unavailableStatus;
         }
-        return ROW_OBJECT_LIMIT < executionResult.getRows().size() ? "omitted_large_result" : "available";
+        return executionResult.getRows().size() > ROW_OBJECT_LIMIT ? "omitted_large_result" : "available";
     }
     
     private String getUnavailableRowObjectStatus() {

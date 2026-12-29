@@ -50,8 +50,8 @@ public final class MCPPromptSpecificationFactory {
     }
     
     private McpSchema.Prompt createPrompt(final MCPPromptDescriptor descriptor) {
-        return new McpSchema.Prompt(
-                descriptor.getName(), descriptor.getTitle(), descriptor.getDescription(), descriptor.getArguments().stream().map(this::createPromptArgument).toList(), descriptor.getMeta());
+        return new McpSchema.Prompt(descriptor.getName(), descriptor.getTitle(), descriptor.getDescription(), descriptor.getArguments().stream().map(this::createPromptArgument).toList(),
+                descriptor.getMeta());
     }
     
     private McpSchema.PromptArgument createPromptArgument(final MCPPromptArgumentDescriptor descriptor) {

@@ -26,6 +26,8 @@ import org.apache.curator.framework.api.GetChildrenBuilder;
 import org.apache.curator.framework.api.GetDataBuilder;
 import org.apache.curator.framework.api.ProtectACLCreateModeStatPathAndBytesable;
 import org.apache.curator.framework.api.SetDataBuilder;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
+import org.apache.shardingsphere.mode.repository.cluster.ClusterPersistRepository;
 import org.apache.shardingsphere.mode.repository.cluster.exception.ClusterRepositoryPersistException;
 import org.apache.zookeeper.CreateMode;
 import org.apache.zookeeper.KeeperException.ConnectionLossException;
@@ -45,6 +47,7 @@ import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,7 +66,7 @@ class ZookeeperRepositoryTest {
     
     @BeforeEach
     void setUp() throws Exception {
-        repository = new ZookeeperRepository();
+        repository = (ZookeeperRepository) TypedSPILoader.getService(ClusterPersistRepository.class, "ZooKeeper");
         fixture = new RepositoryClientFixture();
         Plugins.getMemberAccessor().set(ZookeeperRepository.class.getDeclaredField("client"), repository, fixture.createClient());
     }
@@ -278,13 +281,13 @@ class ZookeeperRepositoryTest {
             return result;
         }
         
-        private void collectChildren(final List<String> result, final Map<String, byte[]> data, final String key) {
+        private void collectChildren(final Collection<String> children, final Map<String, byte[]> data, final String key) {
             String prefix = key + "/";
             for (String each : data.keySet()) {
                 if (each.startsWith(prefix)) {
                     String child = each.substring(prefix.length());
                     if (!child.contains("/")) {
-                        result.add(child);
+                        children.add(child);
                     }
                 }
             }

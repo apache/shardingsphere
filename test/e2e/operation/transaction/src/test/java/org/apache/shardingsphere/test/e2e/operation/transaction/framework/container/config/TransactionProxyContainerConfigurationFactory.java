@@ -43,8 +43,8 @@ public final class TransactionProxyContainerConfigurationFactory {
      * @return created instance
      */
     public static AdaptorContainerConfiguration newInstance(final String scenario, final DatabaseType databaseType, final List<String> portBindings) {
-        return new AdaptorContainerConfiguration(
-                getProxyDatasourceName(scenario), portBindings, getMountedResource(scenario, databaseType), E2ETestEnvironment.getInstance().getDockerEnvironment().getProxyImage(), "");
+        return new AdaptorContainerConfiguration(getProxyDatasourceName(scenario), portBindings, getMountedResource(scenario, databaseType),
+                E2ETestEnvironment.getInstance().getDockerEnvironment().getProxyImage(), "");
     }
     
     private static String getProxyDatasourceName(final String scenario) {

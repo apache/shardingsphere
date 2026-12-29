@@ -66,8 +66,6 @@ public final class ConditionValueCompareOperatorGenerator implements ConditionVa
         }
         ExpressionSegment left = predicate.getLeft();
         ExpressionSegment right = predicate.getRight();
-        // MySQL evaluates BINARY range comparisons byte-wise, and range routing prunes partitions on converted endpoints,
-        // so unwrapping BINARY is semantics-preserving only for equality predicates; range predicates keep broadcast routing.
         if (EQUAL.equals(operator)) {
             left = unwrapBinaryOperator(left);
             right = unwrapBinaryOperator(right);

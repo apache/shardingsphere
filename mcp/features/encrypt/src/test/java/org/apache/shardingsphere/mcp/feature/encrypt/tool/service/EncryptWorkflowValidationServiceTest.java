@@ -244,8 +244,8 @@ class EncryptWorkflowValidationServiceTest {
     
     private EncryptWorkflowValidationService createService(final EncryptRuleInspectionService ruleInspectionService) {
         try (
-                MockedConstruction<EncryptRuleInspectionService> ignored = mockConstruction(
-                        EncryptRuleInspectionService.class, withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(ruleInspectionService)))) {
+                MockedConstruction<EncryptRuleInspectionService> ignored = mockConstruction(EncryptRuleInspectionService.class,
+                        withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(ruleInspectionService)))) {
             return new EncryptWorkflowValidationService();
         }
     }

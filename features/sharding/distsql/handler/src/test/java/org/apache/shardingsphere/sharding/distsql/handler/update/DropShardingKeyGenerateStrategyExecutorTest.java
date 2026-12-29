@@ -17,9 +17,11 @@
 
 package org.apache.shardingsphere.sharding.distsql.handler.update;
 
+import org.apache.shardingsphere.distsql.handler.executor.spi.update.rule.database.DatabaseRuleDefinitionExecutor;
 import org.apache.shardingsphere.infra.config.keygen.impl.ColumnKeyGenerateStrategiesRuleConfiguration;
 import org.apache.shardingsphere.infra.exception.kernel.metadata.rule.MissingRequiredRuleException;
 import org.apache.shardingsphere.infra.metadata.database.ShardingSphereDatabase;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.sharding.api.config.ShardingRuleConfiguration;
 import org.apache.shardingsphere.sharding.distsql.statement.DropShardingKeyGenerateStrategyStatement;
 import org.apache.shardingsphere.sharding.rule.ShardingRule;
@@ -38,7 +40,8 @@ import static org.mockito.Mockito.when;
 
 class DropShardingKeyGenerateStrategyExecutorTest {
     
-    private final DropShardingKeyGenerateStrategyExecutor executor = new DropShardingKeyGenerateStrategyExecutor();
+    private final DropShardingKeyGenerateStrategyExecutor executor =
+            (DropShardingKeyGenerateStrategyExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class, DropShardingKeyGenerateStrategyStatement.class);
     
     @BeforeEach
     void setUp() {

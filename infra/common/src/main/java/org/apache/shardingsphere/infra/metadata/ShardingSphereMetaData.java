@@ -80,19 +80,18 @@ public final class ShardingSphereMetaData implements AutoCloseable {
      * @deprecated Will be deleted, currently only testing references
      */
     @Deprecated
-    public ShardingSphereMetaData(final Collection<ShardingSphereDatabase> databases, final ResourceMetaData globalResourceMetaData,
-                                  final RuleMetaData globalRuleMetaData, final ConfigurationProperties props) {
+    public ShardingSphereMetaData(final Collection<ShardingSphereDatabase> databases, final ResourceMetaData globalResourceMetaData, final RuleMetaData globalRuleMetaData,
+                                  final ConfigurationProperties props) {
         this(databases, globalResourceMetaData, globalRuleMetaData, props, resolveProtocolType(databases, props), DatabaseIdentifierContextFactory.createDefault());
     }
     
-    public ShardingSphereMetaData(final Collection<ShardingSphereDatabase> databases, final ResourceMetaData globalResourceMetaData,
-                                  final RuleMetaData globalRuleMetaData, final ConfigurationProperties props, final DatabaseType protocolType) {
+    public ShardingSphereMetaData(final Collection<ShardingSphereDatabase> databases, final ResourceMetaData globalResourceMetaData, final RuleMetaData globalRuleMetaData,
+                                  final ConfigurationProperties props, final DatabaseType protocolType) {
         this(databases, globalResourceMetaData, globalRuleMetaData, props, protocolType, DatabaseIdentifierContextFactory.create(protocolType, props));
     }
     
-    private ShardingSphereMetaData(final Collection<ShardingSphereDatabase> databases, final ResourceMetaData globalResourceMetaData,
-                                   final RuleMetaData globalRuleMetaData, final ConfigurationProperties props, final DatabaseType protocolType,
-                                   final DatabaseIdentifierContext identifierContext) {
+    private ShardingSphereMetaData(final Collection<ShardingSphereDatabase> databases, final ResourceMetaData globalResourceMetaData, final RuleMetaData globalRuleMetaData,
+                                   final ConfigurationProperties props, final DatabaseType protocolType, final DatabaseIdentifierContext identifierContext) {
         this.globalResourceMetaData = globalResourceMetaData;
         this.globalRuleMetaData = globalRuleMetaData;
         this.props = props;

@@ -97,8 +97,8 @@ class TracingJDBCExecutorCallbackAdviceTest {
         private DatabaseType recordedDatabaseType;
         
         @Override
-        protected void recordExecuteInfo(final String parentSpan, final TargetAdviceObject target, final JDBCExecutionUnit executionUnit,
-                                         final boolean isTrunkThread, final ConnectionProperties connectionProps, final DatabaseType databaseType) {
+        protected void recordExecuteInfo(final String parentSpan, final TargetAdviceObject target, final JDBCExecutionUnit executionUnit, final boolean isTrunkThread,
+                                         final ConnectionProperties connectionProps, final DatabaseType databaseType) {
             recordedParentSpan = parentSpan;
             recordedTarget = target;
             recordedExecutionUnit = executionUnit;

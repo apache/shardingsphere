@@ -48,8 +48,8 @@ public final class MySQLLoadDataStatementBinder implements SQLStatementBinder<My
         result.setLocal(sqlStatement.isLocal());
         result.setIgnore(sqlStatement.isIgnore());
         result.setReplace(sqlStatement.isReplace());
-        sqlStatement.getPartitionDefinition().ifPresent(optional -> result.setPartitionDefinition(new PartitionDefinitionSegment(optional.getStartIndex(), optional.getStopIndex(),
-                boundTableSegment, result.getPartitions())));
+        sqlStatement.getPartitionDefinition().ifPresent(optional -> result.setPartitionDefinition(new PartitionDefinitionSegment(optional.getStartIndex(), optional.getStopIndex(), boundTableSegment,
+                result.getPartitions())));
         result.setFileName(sqlStatement.getFileName());
         result.getPartitions().addAll(sqlStatement.getPartitions());
         sqlStatement.getColumnSeparator().ifPresent(result::setColumnSeparator);

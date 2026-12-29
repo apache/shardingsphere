@@ -52,10 +52,19 @@ public final class CustomInlineExpressionParserFixture implements InlineExpressi
             case "winter":
                 return Arrays.asList("t_order_2023_12", "t_order_2024_01", "t_order_2024_02");
             default:
-                return Arrays.asList("t_order_2023_03", "t_order_2023_04", "t_order_2023_05",
-                        "t_order_2023_06", "t_order_2023_07", "t_order_2023_08",
-                        "t_order_2023_09", "t_order_2023_10", "t_order_2023_11",
-                        "t_order_2023_12", "t_order_2024_01", "t_order_2024_02");
+                return Arrays.asList(
+                        "t_order_2023_03",
+                        "t_order_2023_04",
+                        "t_order_2023_05",
+                        "t_order_2023_06",
+                        "t_order_2023_07",
+                        "t_order_2023_08",
+                        "t_order_2023_09",
+                        "t_order_2023_10",
+                        "t_order_2023_11",
+                        "t_order_2023_12",
+                        "t_order_2024_01",
+                        "t_order_2024_02");
         }
     }
     

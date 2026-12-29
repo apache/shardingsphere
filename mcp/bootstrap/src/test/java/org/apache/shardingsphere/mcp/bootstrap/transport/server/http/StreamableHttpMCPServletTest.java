@@ -153,7 +153,10 @@ class StreamableHttpMCPServletTest {
     }
     
     private static Stream<Arguments> unsupportedProtocolVersions() {
-        return Stream.of(Arguments.of("legacy protocol version", ProtocolVersions.MCP_2025_06_18), Arguments.of("unsupported protocol version", "2024-11-05"));
+        return Stream.of(
+                Arguments.of("legacy protocol version", ProtocolVersions.MCP_2025_06_18),
+                Arguments.of("unsupported protocol version", "2024-11-05"),
+                Arguments.of("malformed protocol version", "invalid"));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -171,7 +174,7 @@ class StreamableHttpMCPServletTest {
     }
     
     private static Stream<Arguments> missingProtocolVersions() {
-        return Stream.of(Arguments.of("null protocol version", null), Arguments.of("blank protocol version", "  "));
+        return Stream.of(Arguments.of("null protocol version", null), Arguments.of("blank protocol version", " "), Arguments.of("empty protocol version", ""));
     }
     
     @Test

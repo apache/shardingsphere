@@ -37,8 +37,8 @@ class EncryptPredicateColumnTokenGeneratorTest {
     
     @BeforeEach
     void setup() {
-        generator = new EncryptPredicateColumnTokenGenerator(
-                EncryptGeneratorFixtureBuilder.createEncryptRule(), new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newCasePreservingInsensitivePolicySet()));
+        generator = new EncryptPredicateColumnTokenGenerator(EncryptGeneratorFixtureBuilder.createEncryptRule(),
+                new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newCasePreservingInsensitivePolicySet()));
     }
     
     @Test

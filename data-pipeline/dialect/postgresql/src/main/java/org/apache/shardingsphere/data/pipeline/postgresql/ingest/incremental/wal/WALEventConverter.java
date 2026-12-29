@@ -141,7 +141,6 @@ public final class WALEventConverter {
         if (!isConcreteSchemaName(actualSchemaName)) {
             return false;
         }
-        // The mapper stores a canonical schema name, while the WAL decoders preserve the event identifier's quote characters.
         QuoteCharacter quoteCharacter = QuoteCharacter.getQuoteCharacter(actualSchemaName);
         return !schemaIdentifierCasePolicy.matches(expectedSchemaName, quoteCharacter.unwrap(actualSchemaName), quoteCharacter);
     }

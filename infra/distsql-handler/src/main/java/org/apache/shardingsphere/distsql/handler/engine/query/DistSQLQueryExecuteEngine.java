@@ -51,8 +51,8 @@ public final class DistSQLQueryExecuteEngine {
     @Getter
     private Collection<LocalDataQueryResultRow> rows;
     
-    public DistSQLQueryExecuteEngine(final DistSQLStatement sqlStatement, final String currentDatabaseName,
-                                     final ContextManager contextManager, final DistSQLConnectionContext distsqlConnectionContext) {
+    public DistSQLQueryExecuteEngine(final DistSQLStatement sqlStatement, final String currentDatabaseName, final ContextManager contextManager,
+                                     final DistSQLConnectionContext distsqlConnectionContext) {
         this.sqlStatement = sqlStatement;
         this.contextManager = contextManager;
         this.distsqlConnectionContext = distsqlConnectionContext;

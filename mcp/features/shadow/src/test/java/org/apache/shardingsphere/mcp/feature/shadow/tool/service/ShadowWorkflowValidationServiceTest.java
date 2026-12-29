@@ -326,14 +326,14 @@ class ShadowWorkflowValidationServiceTest {
         return result;
     }
     
-    private Map<String, Object> createRuleRow(final Map<String, String> algorithmProperties) {
+    private Map<String, Object> createRuleRow(final Map<String, String> algorithmProps) {
         return Map.of(
                 "rule_name", "shadow_rule",
                 "source_name", "demo_ds",
                 "shadow_name", "demo_ds_shadow",
                 "shadow_table", "t_order",
                 "algorithm_type", "VALUE_MATCH",
-                "algorithm_props", algorithmProperties);
+                "algorithm_props", algorithmProps);
     }
     
     private static Stream<Arguments> mismatchedRuleShapes() {

@@ -64,8 +64,8 @@ class CreateReadwriteSplittingRuleExecutorTest {
     @Mock
     private ResourceMetaData resourceMetaData;
     
-    private final CreateReadwriteSplittingRuleExecutor executor = (CreateReadwriteSplittingRuleExecutor) TypedSPILoader.getService(
-            DatabaseRuleDefinitionExecutor.class, CreateReadwriteSplittingRuleStatement.class);
+    private final CreateReadwriteSplittingRuleExecutor executor = (CreateReadwriteSplittingRuleExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class,
+            CreateReadwriteSplittingRuleStatement.class);
     
     @BeforeEach
     void setUp() {
@@ -137,8 +137,8 @@ class CreateReadwriteSplittingRuleExecutorTest {
     }
     
     private static ReadwriteSplittingRuleConfiguration createCurrentRuleConfiguration() {
-        ReadwriteSplittingDataSourceGroupRuleConfiguration dataSourceGroupConfig = new ReadwriteSplittingDataSourceGroupRuleConfiguration(
-                "readwrite_ds_0", "ds_write", Arrays.asList("read_ds_0", "read_ds_1"), "RANDOM");
+        ReadwriteSplittingDataSourceGroupRuleConfiguration dataSourceGroupConfig = new ReadwriteSplittingDataSourceGroupRuleConfiguration("readwrite_ds_0", "ds_write",
+                Arrays.asList("read_ds_0", "read_ds_1"), "RANDOM");
         return new ReadwriteSplittingRuleConfiguration(Collections.singleton(dataSourceGroupConfig), Collections.emptyMap());
     }
 }

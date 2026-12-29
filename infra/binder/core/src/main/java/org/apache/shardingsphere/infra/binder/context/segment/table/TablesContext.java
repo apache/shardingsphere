@@ -70,12 +70,11 @@ public final class TablesContext {
         simpleTables.add(simpleTable);
         tableNames.add(tableName.getIdentifier().getValue());
         // TODO support bind with all statement contains table segment @duanzhengqiang
-        tableName.getTableBoundInfo().filter(optional -> !Strings.isNullOrEmpty(optional.getOriginalSchema().getValue()))
-                .ifPresent(optional -> {
-                    schemaNames.add(optional.getOriginalSchema().getValue());
-                    identifierSchemaNames.add(optional.getOriginalSchema());
-                });
-        tableName.getTableBoundInfo().filter(optional -> !Strings.isNullOrEmpty(optional.getOriginalDatabase().getValue()))
+        tableName.getTableBoundInfo().filter(boundInfo -> !Strings.isNullOrEmpty(boundInfo.getOriginalSchema().getValue())).ifPresent(optional -> {
+            schemaNames.add(optional.getOriginalSchema().getValue());
+            identifierSchemaNames.add(optional.getOriginalSchema());
+        });
+        tableName.getTableBoundInfo().filter(boundInfo -> !Strings.isNullOrEmpty(boundInfo.getOriginalDatabase().getValue()))
                 .ifPresent(optional -> databaseNames.add(optional.getOriginalDatabase().getValue()));
     }
     

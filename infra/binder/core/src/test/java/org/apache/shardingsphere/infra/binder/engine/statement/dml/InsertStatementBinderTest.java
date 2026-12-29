@@ -224,8 +224,8 @@ class InsertStatementBinderTest {
     
     @Test
     void assertBindInsertValuesWithOnDuplicateKeyColumns() {
-        ColumnAssignmentSegment onDuplicateAssignment = new ColumnAssignmentSegment(0, 0,
-                Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("status"))), new LiteralExpressionSegment(0, 0, "UPDATED"));
+        ColumnAssignmentSegment onDuplicateAssignment = new ColumnAssignmentSegment(0, 0, Collections.singletonList(new ColumnSegment(0, 0, new IdentifierValue("status"))),
+                new LiteralExpressionSegment(0, 0, "UPDATED"));
         InsertStatement insertStatement = InsertStatement.builder().databaseType(databaseType)
                 .table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order"))))
                 .insertColumns(new InsertColumnsSegment(0, 0, Arrays.asList(new ColumnSegment(0, 0, new IdentifierValue("order_id")),

@@ -175,8 +175,8 @@ public final class MigrationDataConsistencyChecker implements PipelineDataConsis
         }
     }
     
-    private TableDataConsistencyCheckResult checkSingleTableInventoryData(final TableCheckRangePosition checkRangePosition,
-                                                                          final TableDataConsistencyChecker tableChecker, final PipelineDataSourceManager dataSourceManager) {
+    private TableDataConsistencyCheckResult checkSingleTableInventoryData(final TableCheckRangePosition checkRangePosition, final TableDataConsistencyChecker tableChecker,
+                                                                          final PipelineDataSourceManager dataSourceManager) {
         log.info("checkSingleTableInventoryData, jobId: {}, checkRangePosition: {}", jobConfig.getJobId(), checkRangePosition);
         DataNode dataNode = new DataNode(checkRangePosition.getSourceDataNode());
         QualifiedTable sourceTable = new QualifiedTable(dataNode.getSchemaName(), dataNode.getTableName());
@@ -198,8 +198,7 @@ public final class MigrationDataConsistencyChecker implements PipelineDataConsis
         QualifiedTable targetTable = new QualifiedTable(targetSchemaName, IdentifierNormalizeEngine.normalize(targetTableIdentifierPolicy, targetTableName));
         List<String> targetColumnNames = columnNames.stream().map(each -> IdentifierNormalizeEngine.normalize(targetColumnIdentifierPolicy, each)).collect(Collectors.toList());
         List<PipelineColumnMetaData> targetUniqueKeys = uniqueKeys.stream().map(each -> getTargetColumnMetaData(targetColumnIdentifierPolicy, each)).collect(Collectors.toList());
-        TableInventoryCheckParameter param = new TableInventoryCheckParameter(
-                jobConfig.getJobId(), checkRangePosition.getSplittingItem(), sourceDataSource, targetDataSource, sourceTable, targetTable,
+        TableInventoryCheckParameter param = new TableInventoryCheckParameter(jobConfig.getJobId(), checkRangePosition.getSplittingItem(), sourceDataSource, targetDataSource, sourceTable, targetTable,
                 columnNames, uniqueKeys, targetColumnNames, targetUniqueKeys, readRateLimitAlgorithm, progressContext, checkRangePosition.getQueryCondition());
         TableInventoryChecker tableInventoryChecker = tableChecker.buildTableInventoryChecker(param);
         currentTableInventoryChecker.set(tableInventoryChecker);
@@ -212,8 +211,7 @@ public final class MigrationDataConsistencyChecker implements PipelineDataConsis
     
     private PipelineColumnMetaData getTargetColumnMetaData(final IdentifierCasePolicy targetColumnIdentifierPolicy, final PipelineColumnMetaData sourceColumnMetaData) {
         return new PipelineColumnMetaData(sourceColumnMetaData.getOrdinalPosition(), IdentifierNormalizeEngine.normalize(targetColumnIdentifierPolicy, sourceColumnMetaData.getName()),
-                sourceColumnMetaData.getDataType(), sourceColumnMetaData.getDataTypeName(), sourceColumnMetaData.isNullable(),
-                sourceColumnMetaData.isPrimaryKey(), sourceColumnMetaData.isUniqueKey());
+                sourceColumnMetaData.getDataType(), sourceColumnMetaData.getDataTypeName(), sourceColumnMetaData.isNullable(), sourceColumnMetaData.isPrimaryKey(), sourceColumnMetaData.isUniqueKey());
     }
     
     @Override

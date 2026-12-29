@@ -118,8 +118,8 @@ public final class SingleTableDataNodeLoader {
         return result;
     }
     
-    private static Map<String, Collection<DataNode>> load(final String databaseName, final DatabaseType storageType, final String dataSourceName,
-                                                          final DataSource dataSource, final Collection<String> includedTables, final Collection<String> excludedTables) {
+    private static Map<String, Collection<DataNode>> load(final String databaseName, final DatabaseType storageType, final String dataSourceName, final DataSource dataSource,
+                                                          final Collection<String> includedTables, final Collection<String> excludedTables) {
         Map<String, Collection<String>> schemaTableNames = loadSchemaTableNames(databaseName, storageType, dataSource, dataSourceName, includedTables, excludedTables);
         Map<String, Collection<DataNode>> result = new LinkedHashMap<>(schemaTableNames.size(), 1F);
         for (Entry<String, Collection<String>> entry : schemaTableNames.entrySet()) {
@@ -175,9 +175,8 @@ public final class SingleTableDataNodeLoader {
         return result;
     }
     
-    private static Collection<String> getIncludedTables(final Map<String, DataSource> dataSourceMap, final Map<String, DatabaseType> storageTypes,
-                                                        final Map<DatabaseType, Boolean> schemaAvailability, final Collection<String> configuredTables,
-                                                        final Collection<DataNode> configuredDataNodes,
+    private static Collection<String> getIncludedTables(final Map<String, DataSource> dataSourceMap, final Map<String, DatabaseType> storageTypes, final Map<DatabaseType, Boolean> schemaAvailability,
+                                                        final Collection<String> configuredTables, final Collection<DataNode> configuredDataNodes,
                                                         final Collection<String> featureRequiredSingleTables) {
         if (!isSafeToFilterBeforeLoad(storageTypes, schemaAvailability, configuredTables) || !isSingleDataSource(dataSourceMap) && !featureRequiredSingleTables.isEmpty()) {
             return Collections.emptySet();

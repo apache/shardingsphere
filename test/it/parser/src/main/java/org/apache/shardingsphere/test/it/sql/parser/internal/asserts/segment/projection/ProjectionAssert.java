@@ -192,8 +192,8 @@ public final class ProjectionAssert {
         }
         if (expected instanceof ExpectedAggregationDistinctProjection) {
             assertTrue(actual instanceof AggregationDistinctProjectionSegment, assertContext.getText("Actual aggregation projection should be distinct."));
-            assertThat(assertContext.getText("Aggregation projection distinct inner expression assertion error: "),
-                    ((AggregationDistinctProjectionSegment) actual).getDistinctInnerExpression(), is(((ExpectedAggregationDistinctProjection) expected).getDistinctInnerExpression()));
+            assertThat(assertContext.getText("Aggregation projection distinct inner expression assertion error: "), ((AggregationDistinctProjectionSegment) actual).getDistinctInnerExpression(),
+                    is(((ExpectedAggregationDistinctProjection) expected).getDistinctInnerExpression()));
         } else {
             assertFalse(actual instanceof AggregationDistinctProjectionSegment, assertContext.getText("Actual aggregation projection should not be distinct."));
         }
@@ -221,11 +221,11 @@ public final class ProjectionAssert {
     
     private static void assertTopProjection(final SQLCaseAssertContext assertContext, final TopProjectionSegment actual, final ExpectedTopProjection expected) {
         if (actual.getTop() instanceof NumberLiteralRowNumberValueSegment) {
-            assertThat(assertContext.getText("Expression projection top value assertion error: "),
-                    ((NumberLiteralRowNumberValueSegment) actual.getTop()).getValue(), is(expected.getTopValue().getValue()));
+            assertThat(assertContext.getText("Expression projection top value assertion error: "), ((NumberLiteralRowNumberValueSegment) actual.getTop()).getValue(),
+                    is(expected.getTopValue().getValue()));
         } else {
-            assertThat(assertContext.getText("Expression projection top parameter index assertion error: "),
-                    ((ParameterMarkerRowNumberValueSegment) actual.getTop()).getParameterIndex(), is(expected.getTopValue().getParameterIndex()));
+            assertThat(assertContext.getText("Expression projection top parameter index assertion error: "), ((ParameterMarkerRowNumberValueSegment) actual.getTop()).getParameterIndex(),
+                    is(expected.getTopValue().getParameterIndex()));
         }
         assertThat(assertContext.getText("Expression projection alias assertion error: "), actual.getAlias(), is(expected.getAlias()));
         SQLSegmentAssert.assertIs(assertContext, actual, expected);

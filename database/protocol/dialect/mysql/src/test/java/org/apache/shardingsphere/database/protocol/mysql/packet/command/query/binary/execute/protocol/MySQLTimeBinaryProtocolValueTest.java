@@ -105,8 +105,8 @@ class MySQLTimeBinaryProtocolValueTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("localTimeArguments")
-    void assertWriteLocalTime(final String name, final LocalTime value, final int expectedLength, final int expectedHour, final int expectedMinute,
-                              final int expectedSecond, final long expectedMicroseconds) {
+    void assertWriteLocalTime(final String name, final LocalTime value, final int expectedLength, final int expectedHour, final int expectedMinute, final int expectedSecond,
+                              final long expectedMicroseconds) {
         ByteBuf buffer = Unpooled.buffer();
         try {
             binaryProtocolValue.write(new MySQLPacketPayload(buffer, StandardCharsets.UTF_8), value);

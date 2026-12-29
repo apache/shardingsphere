@@ -70,8 +70,8 @@ class MySQLSelectAdminExecutorFactoryTest {
         when(selectStatementContext.getSqlStatement()).thenReturn(selectStatement);
         DatabaseAdminExecutor expected = mock(DatabaseAdminExecutor.class);
         when(MySQLSystemSchemaQueryExecutorFactory.newInstance(selectStatementContext, "", Collections.emptyList(), "mysql")).thenReturn(Optional.of(expected));
-        Optional<DatabaseAdminExecutor> actual = MySQLSelectAdminExecutorFactory.newInstance(
-                selectStatementContext, "", Collections.emptyList(), "mysql", mock(ShardingSphereMetaData.class, RETURNS_DEEP_STUBS));
+        Optional<DatabaseAdminExecutor> actual = MySQLSelectAdminExecutorFactory.newInstance(selectStatementContext, "", Collections.emptyList(), "mysql",
+                mock(ShardingSphereMetaData.class, RETURNS_DEEP_STUBS));
         assertTrue(actual.isPresent());
         assertThat(actual.get(), is(expected));
     }

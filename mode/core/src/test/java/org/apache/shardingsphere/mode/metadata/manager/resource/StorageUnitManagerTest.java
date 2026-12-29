@@ -119,8 +119,8 @@ class StorageUnitManagerTest {
         MetaDataContexts metaDataContexts = mockMetaDataContexts();
         ResourceSwitchManager resourceSwitchManager = mock(ResourceSwitchManager.class);
         MockedDataSource newDataSource = new MockedDataSource();
-        SwitchingResource switchingResource = new SwitchingResource(Collections.singletonMap(new StorageNode("new_ds"), newDataSource),
-                Collections.emptyMap(), Collections.emptyList(), Collections.emptyMap());
+        SwitchingResource switchingResource = new SwitchingResource(Collections.singletonMap(new StorageNode("new_ds"), newDataSource), Collections.emptyMap(), Collections.emptyList(),
+                Collections.emptyMap());
         when(resourceSwitchManager.switchByRegisterStorageUnit(any(ResourceMetaData.class), any(Map.class), anyBoolean())).thenReturn(switchingResource);
         try (
                 MockedConstruction<MetaDataContextsFactory> ignored = mockConstruction(MetaDataContextsFactory.class,

@@ -75,8 +75,8 @@ public final class CreateRuleStatementAssert {
         if (actual instanceof CreateShardingKeyGeneratorStatement || expected instanceof CreateShardingKeyGeneratorStatementTestCase) {
             CreateShardingKeyGeneratorStatementAssert.assertIs(assertContext, (CreateShardingKeyGeneratorStatement) actual, (CreateShardingKeyGeneratorStatementTestCase) expected);
         } else if (actual instanceof CreateShardingKeyGenerateStrategyStatement || expected instanceof CreateShardingKeyGenerateStrategyStatementTestCase) {
-            CreateShardingKeyGenerateStrategyStatementAssert.assertIs(
-                    assertContext, (CreateShardingKeyGenerateStrategyStatement) actual, (CreateShardingKeyGenerateStrategyStatementTestCase) expected);
+            CreateShardingKeyGenerateStrategyStatementAssert.assertIs(assertContext, (CreateShardingKeyGenerateStrategyStatement) actual,
+                    (CreateShardingKeyGenerateStrategyStatementTestCase) expected);
         } else if (actual instanceof CreateEncryptRuleStatement) {
             CreateEncryptRuleStatementAssert.assertIs(assertContext, (CreateEncryptRuleStatement) actual, (CreateEncryptRuleStatementTestCase) expected);
         } else if (actual instanceof CreateReadwriteSplittingRuleStatement) {

@@ -87,7 +87,8 @@ class SQLFederationResultSetTest {
     }
     
     private List<Projection> createExpandProjections() {
-        return Arrays.asList(new ColumnProjection("o", "order_id", null, databaseType),
+        return Arrays.asList(
+                new ColumnProjection("o", "order_id", null, databaseType),
                 new ColumnProjection("o", "user_id", null, databaseType),
                 new ColumnProjection("o", "status", null, databaseType),
                 new ColumnProjection("i", "item_id", null, databaseType));
@@ -599,10 +600,8 @@ class SQLFederationResultSetTest {
         when(testEnumerator.current()).thenReturn(new Object[]{value});
         RelDataType columnType = SQLFederationDataTypeFactory.getInstance().createSqlType(sqlTypeName);
         RelDataType resultType = createResultType(new String[]{"value"}, columnType);
-        SQLFederationResultSet resultSet = new SQLFederationResultSet(
-                testEnumerator, mock(SQLFederationSchema.class),
-                Collections.singletonList(new ColumnProjection(null, "value", null, databaseType)),
-                databaseType, resultType, "contract");
+        SQLFederationResultSet resultSet = new SQLFederationResultSet(testEnumerator, mock(SQLFederationSchema.class),
+                Collections.singletonList(new ColumnProjection(null, "value", null, databaseType)), databaseType, resultType, "contract");
         try {
             assertTrue(resultSet.next());
             Object actualValue = resultSet.getObject(1);

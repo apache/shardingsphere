@@ -104,8 +104,8 @@ public final class ShardingTable {
         this(tableRuleConfig, dataSourceNames, null, defaultGenerateKeyColumn);
     }
     
-    public ShardingTable(final ShardingTableRuleConfiguration tableRuleConfig, final Collection<String> dataSourceNames,
-                         final KeyGenerateStrategyConfiguration keyGeneratorConfig, final String defaultGenerateKeyColumn) {
+    public ShardingTable(final ShardingTableRuleConfiguration tableRuleConfig, final Collection<String> dataSourceNames, final KeyGenerateStrategyConfiguration keyGeneratorConfig,
+                         final String defaultGenerateKeyColumn) {
         logicTable = tableRuleConfig.getLogicTable();
         Collection<String> dataNodes = InlineExpressionParserFactory.newInstance(tableRuleConfig.getActualDataNodes()).splitAndEvaluate();
         dataNodeIndexMap = new HashMap<>(dataNodes.size(), 1F);
@@ -121,14 +121,13 @@ public final class ShardingTable {
         checkRule(dataNodes);
     }
     
-    public ShardingTable(final ShardingAutoTableRuleConfiguration tableRuleConfig, final Collection<String> dataSourceNames,
-                         final ShardingAutoTableAlgorithm shardingAutoTableAlgorithm, final String defaultGenerateKeyColumn) {
+    public ShardingTable(final ShardingAutoTableRuleConfiguration tableRuleConfig, final Collection<String> dataSourceNames, final ShardingAutoTableAlgorithm shardingAutoTableAlgorithm,
+                         final String defaultGenerateKeyColumn) {
         this(tableRuleConfig, dataSourceNames, shardingAutoTableAlgorithm, null, defaultGenerateKeyColumn);
     }
     
-    public ShardingTable(final ShardingAutoTableRuleConfiguration tableRuleConfig, final Collection<String> dataSourceNames,
-                         final ShardingAutoTableAlgorithm shardingAutoTableAlgorithm, final KeyGenerateStrategyConfiguration keyGeneratorConfig,
-                         final String defaultGenerateKeyColumn) {
+    public ShardingTable(final ShardingAutoTableRuleConfiguration tableRuleConfig, final Collection<String> dataSourceNames, final ShardingAutoTableAlgorithm shardingAutoTableAlgorithm,
+                         final KeyGenerateStrategyConfiguration keyGeneratorConfig, final String defaultGenerateKeyColumn) {
         logicTable = tableRuleConfig.getLogicTable();
         databaseShardingStrategyConfig = new NoneShardingStrategyConfiguration();
         tableShardingStrategyConfig = tableRuleConfig.getShardingStrategy();

@@ -46,8 +46,8 @@ import java.util.stream.Collectors;
 public final class CreateIndexPushDownMetaDataRefresher implements PushDownMetaDataRefresher<CreateIndexStatement> {
     
     @Override
-    public void refresh(final MetaDataManagerPersistService metaDataManagerPersistService, final ShardingSphereDatabase database, final String logicDataSourceName,
-                        final String schemaName, final DatabaseType databaseType, final CreateIndexStatement sqlStatement, final ConfigurationProperties props) {
+    public void refresh(final MetaDataManagerPersistService metaDataManagerPersistService, final ShardingSphereDatabase database, final String logicDataSourceName, final String schemaName,
+                        final DatabaseType databaseType, final CreateIndexStatement sqlStatement, final ConfigurationProperties props) {
         Collection<IndexSegment> indexes = sqlStatement.getAttributes().getAttribute(IndexSQLStatementAttribute.class).getIndexes();
         Preconditions.checkArgument(1 == indexes.size());
         String tableName = TableRefreshUtils.getActualTableName(database, schemaName, sqlStatement.getTable().getTableName().getIdentifier());
@@ -59,9 +59,7 @@ public final class CreateIndexPushDownMetaDataRefresher implements PushDownMetaD
         IdentifierValue indexIdentifier = indexes.iterator().next().getIndexName().getIdentifier();
         String actualIndexName = TableRefreshUtils.getActualIndexName(database, schemaName, tableName, indexIdentifier);
         newTable.putIndex(new ShardingSphereIndex(actualIndexName,
-                TableRefreshUtils.getActualColumnNames(database, schemaName, tableName,
-                        sqlStatement.getColumns().stream().map(ColumnSegment::getIdentifier).collect(Collectors.toList())),
-                false));
+                TableRefreshUtils.getActualColumnNames(database, schemaName, tableName, sqlStatement.getColumns().stream().map(ColumnSegment::getIdentifier).collect(Collectors.toList())), false));
         metaDataManagerPersistService.alterTables(database, schemaName, Collections.singleton(newTable));
     }
     

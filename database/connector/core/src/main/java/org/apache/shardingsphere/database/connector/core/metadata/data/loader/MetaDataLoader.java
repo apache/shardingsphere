@@ -48,8 +48,8 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 public final class MetaDataLoader {
     
-    private static final ExecutorService EXECUTOR_SERVICE = new ThreadPoolExecutor(Runtime.getRuntime().availableProcessors() * 2, Runtime.getRuntime().availableProcessors() * 2,
-            0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(), new ThreadFactoryBuilder().setDaemon(true).setNameFormat("ShardingSphere-SchemaMetaDataLoaderEngine-%d").build());
+    private static final ExecutorService EXECUTOR_SERVICE = new ThreadPoolExecutor(Runtime.getRuntime().availableProcessors() * 2, Runtime.getRuntime().availableProcessors() * 2, 0L,
+            TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(), new ThreadFactoryBuilder().setDaemon(true).setNameFormat("ShardingSphere-SchemaMetaDataLoaderEngine-%d").build());
     
     /**
      * Load meta data.
@@ -69,7 +69,7 @@ public final class MetaDataLoader {
             for (Future<Collection<SchemaMetaData>> each : futures) {
                 merge(result, each.get());
             }
-        } catch (final InterruptedException ex) {
+        } catch (final InterruptedException ignored) {
             Thread.currentThread().interrupt();
         } catch (final ExecutionException ex) {
             if (ex.getCause() instanceof SQLException) {

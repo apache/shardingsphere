@@ -41,16 +41,16 @@ import static org.mockito.Mockito.when;
 class ShadowTableChangedProcessorTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleItemConfigurationChangedProcessor<ShadowRuleConfiguration, ShadowTableConfiguration> processor = TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("shadow", "tables"));
+    private final RuleItemConfigurationChangedProcessor<ShadowRuleConfiguration, ShadowTableConfiguration> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("shadow", "tables"));
     
     @Test
     void assertSwapRuleItemConfiguration() {
-        ShadowTableConfiguration actual = processor.swapRuleItemConfiguration("foo_ds", createYAMLContent());
+        ShadowTableConfiguration actual = processor.swapRuleItemConfiguration("foo_ds", createYamlContent());
         assertThat(actual, deepEqual(new ShadowTableConfiguration(Collections.singletonList("foo_ds"), Collections.singletonList("foo_algo"))));
     }
     
-    private String createYAMLContent() {
+    private String createYamlContent() {
         YamlShadowTableConfiguration yamlConfig = new YamlShadowTableConfiguration();
         yamlConfig.getDataSourceNames().add("foo_ds");
         yamlConfig.getShadowAlgorithmNames().add("foo_algo");

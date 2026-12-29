@@ -99,8 +99,8 @@ public final class DriverJDBCPushDownExecuteExecutor {
         storageType = executionContext.getExecutionUnits().isEmpty()
                 ? null
                 : database.getResourceMetaData().getStorageUnits().get(executionContext.getExecutionUnits().iterator().next().getDataSourceName()).getStorageType();
-        return new DriverTransactionalExecutor(connection).execute(
-                database, executionContext, () -> doExecute(database, executionContext, prepareEngine, executeCallback, addCallback, replayCallback));
+        return new DriverTransactionalExecutor(connection).execute(database, executionContext,
+                () -> doExecute(database, executionContext, prepareEngine, executeCallback, addCallback, replayCallback));
     }
     
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -122,8 +122,8 @@ public final class DriverJDBCPushDownExecuteExecutor {
             }
             PushDownMetaDataRefreshEngine pushDownMetaDataRefreshEngine = new PushDownMetaDataRefreshEngine(executionContext.getSqlStatementContext());
             if (pushDownMetaDataRefreshEngine.isNeedRefresh()) {
-                pushDownMetaDataRefreshEngine.refresh(connection.getContextManager().getPersistServiceFacade().getModeFacade().getMetaDataManagerService(),
-                        database, metaData.getProps(), executionContext.getRouteContext().getRouteUnits());
+                pushDownMetaDataRefreshEngine.refresh(connection.getContextManager().getPersistServiceFacade().getModeFacade().getMetaDataManagerService(), database, metaData.getProps(),
+                        executionContext.getRouteContext().getRouteUnits());
             }
             return null != results && !results.isEmpty() && null != results.get(0) && results.get(0);
         } finally {

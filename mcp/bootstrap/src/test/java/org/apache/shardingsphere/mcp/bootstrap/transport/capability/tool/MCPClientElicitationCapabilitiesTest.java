@@ -72,14 +72,11 @@ class MCPClientElicitationCapabilitiesTest {
         return Stream.of(
                 Arguments.of("without elicitation capabilities", new McpSchema.ClientCapabilities(Collections.emptyMap(), null, null, null), false, false),
                 Arguments.of("with default elicitation capabilities", McpSchema.ClientCapabilities.builder().elicitation().build(), true, false),
-                Arguments.of("with form elicitation capabilities", new McpSchema.ClientCapabilities(
-                        Collections.emptyMap(), null, null,
+                Arguments.of("with form elicitation capabilities", new McpSchema.ClientCapabilities(Collections.emptyMap(), null, null,
                         new McpSchema.ClientCapabilities.Elicitation(new McpSchema.ClientCapabilities.Elicitation.Form(), null)), true, false),
-                Arguments.of("with form and url elicitation capabilities", new McpSchema.ClientCapabilities(
-                        Collections.emptyMap(), null, null,
+                Arguments.of("with form and url elicitation capabilities", new McpSchema.ClientCapabilities(Collections.emptyMap(), null, null,
                         new McpSchema.ClientCapabilities.Elicitation(new McpSchema.ClientCapabilities.Elicitation.Form(), new McpSchema.ClientCapabilities.Elicitation.Url())), true, true),
-                Arguments.of("with url elicitation capabilities", new McpSchema.ClientCapabilities(
-                        Collections.emptyMap(), null, null,
+                Arguments.of("with url elicitation capabilities", new McpSchema.ClientCapabilities(Collections.emptyMap(), null, null,
                         new McpSchema.ClientCapabilities.Elicitation(null, new McpSchema.ClientCapabilities.Elicitation.Url())), false, true));
     }
 }

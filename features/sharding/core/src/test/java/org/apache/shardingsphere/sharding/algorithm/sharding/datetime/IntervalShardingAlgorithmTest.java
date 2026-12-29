@@ -233,18 +233,15 @@ class IntervalShardingAlgorithmTest {
         assertThat(algorithm.doSharding(availableTargetNames, shardingValueAsInstant).size(), is(expectSize));
         RangeShardingValue<Comparable<?>> shardingValueAsTimestamp = createShardingValue(Timestamp.valueOf(lower), Timestamp.valueOf(upper));
         assertThat(algorithm.doSharding(availableTargetNames, shardingValueAsTimestamp).size(), is(expectSize));
-        RangeShardingValue<Comparable<?>> shardingValueAsOffsetDateTime = createShardingValue(
-                OffsetDateTime.of(lower, OffsetDateTime.now().getOffset()),
+        RangeShardingValue<Comparable<?>> shardingValueAsOffsetDateTime = createShardingValue(OffsetDateTime.of(lower, OffsetDateTime.now().getOffset()),
                 OffsetDateTime.of(upper, OffsetDateTime.now().getOffset()));
         assertThat(algorithm.doSharding(availableTargetNames, shardingValueAsOffsetDateTime).size(), is(expectSize));
         RangeShardingValue<Comparable<?>> shardingValueAsZonedDateTime = createShardingValue(ZonedDateTime.of(lower, ZoneId.systemDefault()), ZonedDateTime.of(upper, ZoneId.systemDefault()));
         assertThat(algorithm.doSharding(availableTargetNames, shardingValueAsZonedDateTime).size(), is(expectSize));
-        RangeShardingValue<Comparable<?>> shardingValueAsUtilDate = createShardingValue(
-                Date.from(lower.atZone(ZoneId.systemDefault()).toInstant()),
+        RangeShardingValue<Comparable<?>> shardingValueAsUtilDate = createShardingValue(Date.from(lower.atZone(ZoneId.systemDefault()).toInstant()),
                 Date.from(upper.atZone(ZoneId.systemDefault()).toInstant()));
         assertThat(algorithm.doSharding(availableTargetNames, shardingValueAsUtilDate).size(), is(expectSize));
-        RangeShardingValue<Comparable<?>> shardingValueAsSqlDate = createShardingValue(
-                new java.sql.Date(lower.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()),
+        RangeShardingValue<Comparable<?>> shardingValueAsSqlDate = createShardingValue(new java.sql.Date(lower.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()),
                 new java.sql.Date(upper.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()));
         assertThrows(UnsupportedTemporalTypeException.class, () -> algorithm.doSharding(availableTargetNames, shardingValueAsSqlDate), "SQL Date values do not have a time component.");
         assertThat(createAlgorithm("yyyy-MM-dd", "2021-06-01", "2021-07-31", "yyyyMMdd", stepAmount, null).doSharding(availableTargetNames, shardingValueAsSqlDate).size(), is(expectSize));
@@ -261,10 +258,8 @@ class IntervalShardingAlgorithmTest {
         for (int j = 6; j <= 7; j++) {
             addTablesForMonth(availableTargetNames, j, stepAmount);
         }
-        Collection<String> actualAsLocalDate = createAlgorithm("yyyy-MM-dd", "2021-06-01",
-                "2021-07-31", "yyyyMMdd", stepAmount, null)
-                .doSharding(availableTargetNames,
-                        createShardingValue(LocalDate.of(2021, 6, 15), LocalDate.of(2021, 7, 31)));
+        Collection<String> actualAsLocalDate = createAlgorithm("yyyy-MM-dd", "2021-06-01", "2021-07-31", "yyyyMMdd", stepAmount, null)
+                .doSharding(availableTargetNames, createShardingValue(LocalDate.of(2021, 6, 15), LocalDate.of(2021, 7, 31)));
         assertThat(actualAsLocalDate.size(), is(24));
     }
     
@@ -279,8 +274,7 @@ class IntervalShardingAlgorithmTest {
         Collection<String> actualAsLocalTime = algorithm.doSharding(availableTablesForJDBCTimeDataSources, createShardingValue(LocalTime.of(2, 25, 27), LocalTime.of(12, 25, 27)));
         assertThat(actualAsLocalTime.size(), is(6));
         Collection<String> actualAsOffsetTime = algorithm.doSharding(availableTablesForJDBCTimeDataSources,
-                createShardingValue(OffsetTime.of(2, 25, 27, 0, OffsetDateTime.now().getOffset()),
-                        OffsetTime.of(12, 25, 27, 0, OffsetDateTime.now().getOffset())));
+                createShardingValue(OffsetTime.of(2, 25, 27, 0, OffsetDateTime.now().getOffset()), OffsetTime.of(12, 25, 27, 0, OffsetDateTime.now().getOffset())));
         assertThat(actualAsOffsetTime.size(), is(6));
     }
     
@@ -300,10 +294,8 @@ class IntervalShardingAlgorithmTest {
         for (int i = 2016; i <= 2021; i++) {
             addTablesForYear(availableTargetNames, i, 12);
         }
-        Collection<String> actualAsYearMonth = createAlgorithm("yyyy-MM", "2016-01",
-                "2021-12", "yyyyMM", 2, "Years")
-                .doSharding(availableTargetNames,
-                        createShardingValue(YearMonth.of(2016, 1), YearMonth.of(2020, 1)));
+        Collection<String> actualAsYearMonth = createAlgorithm("yyyy-MM", "2016-01", "2021-12", "yyyyMM", 2, "Years")
+                .doSharding(availableTargetNames, createShardingValue(YearMonth.of(2016, 1), YearMonth.of(2020, 1)));
         assertThat(actualAsYearMonth.size(), is(3));
     }
     
@@ -322,8 +314,7 @@ class IntervalShardingAlgorithmTest {
         assertThat(actualAsString.size(), is(7));
     }
     
-    private IntervalShardingAlgorithm createAlgorithm(final String datetimePattern, final String datetimeLower,
-                                                      final String datetimeUpper, final String shardingSuffixPattern,
+    private IntervalShardingAlgorithm createAlgorithm(final String datetimePattern, final String datetimeLower, final String datetimeUpper, final String shardingSuffixPattern,
                                                       final Integer datetimeIntervalAmount, final String datetimeIntervalUnit) {
         Properties props = PropertiesBuilder.build(
                 new Property("datetime-pattern", datetimePattern),

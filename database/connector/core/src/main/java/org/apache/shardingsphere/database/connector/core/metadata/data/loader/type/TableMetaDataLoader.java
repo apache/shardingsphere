@@ -87,8 +87,8 @@ public final class TableMetaDataLoader {
             if (!tableType.isPresent()) {
                 return Optional.empty();
             }
-            return Optional.of(new TableMetaData(tableName, ColumnMetaDataLoader.load(connection, tableNamePattern, databaseType),
-                    IndexMetaDataLoader.load(connection, tableNamePattern), Collections.emptyList(), tableType.get()));
+            return Optional.of(new TableMetaData(tableName, ColumnMetaDataLoader.load(connection, tableNamePattern, databaseType), IndexMetaDataLoader.load(connection, tableNamePattern),
+                    Collections.emptyList(), tableType.get()));
         }
     }
     

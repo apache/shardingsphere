@@ -38,7 +38,7 @@ public abstract class MaskAlgorithmExecuteArgumentsProvider implements Arguments
     private final Properties props;
     
     @Override
-    public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+    public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
         return getCaseAsserts().stream().map(each -> Arguments.of(type, each.getName(), props, each.getPlainValue(), each.getMaskedValue()));
     }
     

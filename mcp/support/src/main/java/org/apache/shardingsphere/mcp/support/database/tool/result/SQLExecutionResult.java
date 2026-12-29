@@ -64,9 +64,8 @@ public final class SQLExecutionResult {
      * @param normalizedSql normalized SQL
      * @return result-set result
      */
-    public static SQLExecutionResult resultSet(final SupportedMCPStatement statementClass, final String statementType,
-                                               final List<SQLExecutionColumnDefinition> columns, final List<List<Object>> rows, final boolean truncated,
-                                               final int appliedMaxRows, final int appliedTimeoutMs, final String normalizedSql) {
+    public static SQLExecutionResult resultSet(final SupportedMCPStatement statementClass, final String statementType, final List<SQLExecutionColumnDefinition> columns, final List<List<Object>> rows,
+                                               final boolean truncated, final int appliedMaxRows, final int appliedTimeoutMs, final String normalizedSql) {
         return new SQLExecutionResult(SQLExecutionResultKind.RESULT_SET, statementClass, statementType, columns, rows, 0, truncated, appliedMaxRows, appliedTimeoutMs, normalizedSql);
     }
     
@@ -81,8 +80,8 @@ public final class SQLExecutionResult {
      * @param normalizedSql normalized SQL
      * @return update-count result
      */
-    public static SQLExecutionResult updateCount(final SupportedMCPStatement statementClass, final String statementType, final int affectedRows,
-                                                 final int appliedMaxRows, final int appliedTimeoutMs, final String normalizedSql) {
+    public static SQLExecutionResult updateCount(final SupportedMCPStatement statementClass, final String statementType, final int affectedRows, final int appliedMaxRows, final int appliedTimeoutMs,
+                                                 final String normalizedSql) {
         return new SQLExecutionResult(SQLExecutionResultKind.UPDATE_COUNT, statementClass, statementType, List.of(), List.of(), affectedRows, false, appliedMaxRows, appliedTimeoutMs, normalizedSql);
     }
     
@@ -96,8 +95,8 @@ public final class SQLExecutionResult {
      * @param normalizedSql normalized SQL
      * @return statement-acknowledgement result
      */
-    public static SQLExecutionResult statementAck(final SupportedMCPStatement statementClass, final String statementType,
-                                                  final int appliedMaxRows, final int appliedTimeoutMs, final String normalizedSql) {
+    public static SQLExecutionResult statementAck(final SupportedMCPStatement statementClass, final String statementType, final int appliedMaxRows, final int appliedTimeoutMs,
+                                                  final String normalizedSql) {
         return new SQLExecutionResult(SQLExecutionResultKind.STATEMENT_ACK, statementClass, statementType, List.of(), List.of(), 0, false, appliedMaxRows, appliedTimeoutMs, normalizedSql);
     }
 }

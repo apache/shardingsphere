@@ -45,8 +45,8 @@ class DatabaseRuleDefinitionExecuteEngineTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertExecuteUpdateWithRefreshRequiredArguments")
-    void assertExecuteUpdateWithRefreshRequired(final String name, final boolean dropExecutor, final boolean currentRuleExists,
-                                                final boolean hasAnyOneToBeDropped, final boolean expectedNullCurrentRuleConfig) {
+    void assertExecuteUpdateWithRefreshRequired(final String name, final boolean dropExecutor, final boolean currentRuleExists, final boolean hasAnyOneToBeDropped,
+                                                final boolean expectedNullCurrentRuleConfig) {
         ContextManager contextManager = mock(ContextManager.class);
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
         RuleMetaData ruleMetaData = mock(RuleMetaData.class);

@@ -40,8 +40,8 @@ class MCPToolElicitationFallbackResponseFactoryTest extends AbstractMCPToolSpeci
     
     @Test
     void assertCreateStructuredFallback() {
-        MCPSuccessPayload actual = factory.create(Map.of(WorkflowFieldNames.PLAN_ID, "plan-1", "status", "clarifying"),
-                MCPToolElicitationFallbackReason.AMBIGUOUS_FIELD_BINDING, createClientCapabilities(McpSchema.ClientCapabilities.builder().elicitation().build()));
+        MCPSuccessPayload actual = factory.create(Map.of(WorkflowFieldNames.PLAN_ID, "plan-1", "status", "clarifying"), MCPToolElicitationFallbackReason.AMBIGUOUS_FIELD_BINDING,
+                createClientCapabilities(McpSchema.ClientCapabilities.builder().elicitation().build()));
         Map<String, Object> actualPayload = actual.toPayload();
         assertThat(actualPayload.get("fallback_reason"), is("ambiguous_field_binding"));
         Map<?, ?> actualSupport = (Map<?, ?>) actualPayload.get("elicitation_support");

@@ -113,8 +113,8 @@ public final class MySQLDMLStatementVisitor extends MySQLStatementVisitor implem
             for (IdentifierContext each : ctx.partitionNames().identifier()) {
                 result.getPartitions().add(new PartitionSegment(each.start.getStartIndex(), each.stop.getStopIndex(), (IdentifierValue) visit(each)));
             }
-            result.setPartitionDefinition(new PartitionDefinitionSegment(ctx.partitionNames().start.getStartIndex(), ctx.partitionNames().stop.getStopIndex(),
-                    result.getTable(), result.getPartitions()));
+            result.setPartitionDefinition(new PartitionDefinitionSegment(ctx.partitionNames().start.getStartIndex(), ctx.partitionNames().stop.getStopIndex(), result.getTable(),
+                    result.getPartitions()));
         }
         return result;
     }

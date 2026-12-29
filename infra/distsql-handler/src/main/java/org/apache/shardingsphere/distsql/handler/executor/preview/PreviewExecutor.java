@@ -77,8 +77,8 @@ public final class PreviewExecutor implements DistSQLQueryExecutor<PreviewStatem
                 && toBePreviewedStatementContext instanceof CursorHeldSQLStatementContext) {
             setUpCursorDefinition((CursorHeldSQLStatementContext) toBePreviewedStatementContext);
         }
-        QueryContext queryContext = new QueryContext(
-                toBePreviewedStatementContext, toBePreviewedSQL, Collections.emptyList(), hintValueContext, connectionContext.getQueryContext().getConnectionContext(), metaData);
+        QueryContext queryContext = new QueryContext(toBePreviewedStatementContext, toBePreviewedSQL, Collections.emptyList(), hintValueContext,
+                connectionContext.getQueryContext().getConnectionContext(), metaData);
         ShardingSphereDatabase database = queryContext.getUsedDatabaseNames().size() > 1 ? contextManager.getDatabase(currentDatabaseName) : queryContext.getUsedDatabase();
         ShardingSpherePreconditions.checkState(database.isComplete(), () -> new EmptyRuleException(database.getName()));
         Collection<ExecutionUnit> executionUnits = getExecutionUnits(contextManager, metaData, queryContext, database);

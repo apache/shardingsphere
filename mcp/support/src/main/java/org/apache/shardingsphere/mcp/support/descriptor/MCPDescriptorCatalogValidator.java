@@ -27,8 +27,8 @@ final class MCPDescriptorCatalogValidator {
         MCPResourceDescriptorValidator.validate(catalog);
         MCPToolDescriptorCatalogValidator.validate(catalog);
         MCPPromptDescriptorValidator.validate(catalog.getProtocolDescriptors().getPromptDescriptors(), catalog.getShardingSphereDescriptors().getPromptTemplateBindings());
-        MCPCompletionTargetDescriptorValidator.validate(catalog.getShardingSphereDescriptors().getCompletionTargetDescriptors(),
-                catalog.getProtocolDescriptors().getPromptDescriptors(), catalog.getProtocolDescriptors().getAllResourceDescriptors());
+        MCPCompletionTargetDescriptorValidator.validate(catalog.getShardingSphereDescriptors().getCompletionTargetDescriptors(), catalog.getProtocolDescriptors().getPromptDescriptors(),
+                catalog.getProtocolDescriptors().getAllResourceDescriptors());
         MCPResourceNavigationDescriptorValidator.validate(catalog.getShardingSphereDescriptors().getResourceNavigationDescriptors(), catalog);
     }
 }

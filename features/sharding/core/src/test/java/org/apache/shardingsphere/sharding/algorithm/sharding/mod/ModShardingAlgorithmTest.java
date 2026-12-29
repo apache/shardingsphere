@@ -67,8 +67,8 @@ class ModShardingAlgorithmTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertPreciseDoShardingArguments")
-    void assertPreciseDoSharding(final String name,
-                                 final ModShardingAlgorithm algorithm, final Collection<String> availableTargetNames, final Comparable<?> shardingValue, final String expectedTargetName) {
+    void assertPreciseDoSharding(final String name, final ModShardingAlgorithm algorithm, final Collection<String> availableTargetNames, final Comparable<?> shardingValue,
+                                 final String expectedTargetName) {
         assertThat(algorithm.doSharding(availableTargetNames, new PreciseShardingValue<>("t_order", "order_id", DATA_NODE_INFO, shardingValue)), is(expectedTargetName));
     }
     
@@ -77,8 +77,23 @@ class ModShardingAlgorithmTest {
         ModShardingAlgorithm algorithm = (ModShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "MOD",
                 PropertiesBuilder.build(new Property("sharding-count", "16"), new Property("start-offset", "10"), new Property("stop-offset", "1")));
         SQLException actual = assertThrows(ShardingValueOffsetException.class, () -> algorithm.doSharding(
-                Arrays.asList("t_order_8", "t_order_9", "t_order_10", "t_order_11", "t_order_12", "t_order_13", "t_order_14", "t_order_15",
-                        "t_order_0", "t_order_1", "t_order_2", "t_order_3", "t_order_4", "t_order_5", "t_order_6", "t_order_7"),
+                Arrays.asList(
+                        "t_order_8",
+                        "t_order_9",
+                        "t_order_10",
+                        "t_order_11",
+                        "t_order_12",
+                        "t_order_13",
+                        "t_order_14",
+                        "t_order_15",
+                        "t_order_0",
+                        "t_order_1",
+                        "t_order_2",
+                        "t_order_3",
+                        "t_order_4",
+                        "t_order_5",
+                        "t_order_6",
+                        "t_order_7"),
                 new PreciseShardingValue<>("t_order", "order_id", DATA_NODE_INFO, "1"))).toSQLException();
         assertThat(actual.getErrorCode(), is(20023));
         assertThat(actual.getSQLState(), is("44000"));
@@ -116,8 +131,23 @@ class ModShardingAlgorithmTest {
     @Test
     void assertRangeDoShardingWithPartTargets() {
         Collection<String> actual = defaultAlgorithm.doSharding(
-                Arrays.asList("t_order_8", "t_order_9", "t_order_10", "t_order_11", "t_order_12", "t_order_13", "t_order_14", "t_order_15",
-                        "t_order_0", "t_order_1", "t_order_2", "t_order_3", "t_order_4", "t_order_5", "t_order_6", "t_order_7"),
+                Arrays.asList(
+                        "t_order_8",
+                        "t_order_9",
+                        "t_order_10",
+                        "t_order_11",
+                        "t_order_12",
+                        "t_order_13",
+                        "t_order_14",
+                        "t_order_15",
+                        "t_order_0",
+                        "t_order_1",
+                        "t_order_2",
+                        "t_order_3",
+                        "t_order_4",
+                        "t_order_5",
+                        "t_order_6",
+                        "t_order_7"),
                 new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, (Range<Comparable<?>>) (Range<?>) Range.closed(1L, 2L)));
         assertThat(actual.size(), is(2));
         assertTrue(actual.contains("t_order_1"));
@@ -156,8 +186,23 @@ class ModShardingAlgorithmTest {
     }
     
     private Collection<String> createZeroPaddingTargetNames() {
-        return Arrays.asList("t_order_00", "t_order_01", "t_order_02", "t_order_03", "t_order_04", "t_order_05", "t_order_06", "t_order_07",
-                "t_order_08", "t_order_09", "t_order_10", "t_order_11", "t_order_12", "t_order_13", "t_order_14", "t_order_15");
+        return Arrays.asList(
+                "t_order_00",
+                "t_order_01",
+                "t_order_02",
+                "t_order_03",
+                "t_order_04",
+                "t_order_05",
+                "t_order_06",
+                "t_order_07",
+                "t_order_08",
+                "t_order_09",
+                "t_order_10",
+                "t_order_11",
+                "t_order_12",
+                "t_order_13",
+                "t_order_14",
+                "t_order_15");
     }
     
     @ParameterizedTest(name = "{0}")
@@ -197,8 +242,22 @@ class ModShardingAlgorithmTest {
                 Arguments.of("start offset zero and stop offset one", TypedSPILoader.getService(ShardingAlgorithm.class, "MOD",
                         PropertiesBuilder.build(new Property("sharding-count", "16"), new Property("start-offset", "0"), new Property("stop-offset", "1"))),
                         Arrays.asList(
-                                "t_order_8", "t_order_9", "t_order_10", "t_order_11", "t_order_12", "t_order_13", "t_order_14", "t_order_15",
-                                "t_order_0", "t_order_1", "t_order_2", "t_order_3", "t_order_4", "t_order_5", "t_order_6", "t_order_7"),
+                                "t_order_8",
+                                "t_order_9",
+                                "t_order_10",
+                                "t_order_11",
+                                "t_order_12",
+                                "t_order_13",
+                                "t_order_14",
+                                "t_order_15",
+                                "t_order_0",
+                                "t_order_1",
+                                "t_order_2",
+                                "t_order_3",
+                                "t_order_4",
+                                "t_order_5",
+                                "t_order_6",
+                                "t_order_7"),
                         "19", "t_order_1"));
     }
 }

@@ -48,8 +48,7 @@ public final class IndexReviseEngine<T extends ShardingSphereRule> {
      * @param indexNameRecoveryCandidateTables index name recovery candidate tables
      * @return revised index meta data
      */
-    public Collection<IndexMetaData> revise(final String tableName, final Collection<IndexMetaData> originalMetaDataList,
-                                            final Collection<TableMetaData> originalTableMetaDataList,
+    public Collection<IndexMetaData> revise(final String tableName, final Collection<IndexMetaData> originalMetaDataList, final Collection<TableMetaData> originalTableMetaDataList,
                                             final Collection<TableMetaData> indexNameRecoveryCandidateTables) {
         Optional<? extends IndexReviser<T>> reviser = reviseEntry.getIndexReviser(rule, tableName);
         return reviser.isPresent()

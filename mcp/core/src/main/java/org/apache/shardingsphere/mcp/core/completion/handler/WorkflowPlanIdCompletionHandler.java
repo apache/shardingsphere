@@ -37,8 +37,13 @@ import java.util.Set;
  */
 public final class WorkflowPlanIdCompletionHandler implements MCPCompletionHandler<MCPFeatureRequestContext> {
     
-    private static final Set<String> COMPLETION_ELIGIBLE_WORKFLOW_STATUSES = Set.of(WorkflowLifecycle.STATUS_AWAITING_MANUAL_EXECUTION,
-            WorkflowLifecycle.STATUS_EXECUTED, WorkflowLifecycle.STATUS_FAILED, WorkflowLifecycle.STATUS_PLANNED, WorkflowLifecycle.STATUS_PREVIEWED, WorkflowLifecycle.STATUS_VALIDATED);
+    private static final Set<String> COMPLETION_ELIGIBLE_WORKFLOW_STATUSES = Set.of(
+            WorkflowLifecycle.STATUS_AWAITING_MANUAL_EXECUTION,
+            WorkflowLifecycle.STATUS_EXECUTED,
+            WorkflowLifecycle.STATUS_FAILED,
+            WorkflowLifecycle.STATUS_PLANNED,
+            WorkflowLifecycle.STATUS_PREVIEWED,
+            WorkflowLifecycle.STATUS_VALIDATED);
     
     @Override
     public Class<MCPFeatureRequestContext> getContextType() {

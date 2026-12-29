@@ -160,9 +160,9 @@ class MCPPromptSpecificationFactoryTest {
         assertThat(actual.getJsonRpcError().message(), is("Required prompt argument `sql_intent` is missing."));
     }
     
-    private McpSchema.GetPromptResult renderPrompt(final String name, final Map<String, Object> arguments) {
+    private McpSchema.GetPromptResult renderPrompt(final String name, final Map<String, Object> args) {
         SyncPromptSpecification promptSpecification = findPrompt(new MCPPromptSpecificationFactory().createPromptSpecifications(), name);
-        return promptSpecification.promptHandler().apply(mock(McpSyncServerExchange.class), new McpSchema.GetPromptRequest(name, arguments));
+        return promptSpecification.promptHandler().apply(mock(McpSyncServerExchange.class), new McpSchema.GetPromptRequest(name, args));
     }
     
     private String readText(final McpSchema.GetPromptResult promptResult) {

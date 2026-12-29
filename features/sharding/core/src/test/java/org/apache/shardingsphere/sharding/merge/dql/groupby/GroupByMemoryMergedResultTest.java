@@ -201,8 +201,8 @@ class GroupByMemoryMergedResultTest {
     
     private SelectStatementContext createSelectStatementContextForWindowAggregation() {
         ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
-        AggregationProjectionSegment aggregationProjectionSegment = new AggregationProjectionSegment(
-                0, 0, AggregationType.MAX, "pg_catalog.max(ref_0.c36) over (partition by ref_0.c39 order by ref_0.vkey desc)");
+        AggregationProjectionSegment aggregationProjectionSegment = new AggregationProjectionSegment(0, 0, AggregationType.MAX,
+                "pg_catalog.max(ref_0.c36) over (partition by ref_0.c39 order by ref_0.vkey desc)");
         aggregationProjectionSegment.setAlias(new AliasSegment(0, 0, new IdentifierValue("c_5")));
         aggregationProjectionSegment.setWindow(new WindowItemSegment(29, 86));
         projectionsSegment.getProjections().add(aggregationProjectionSegment);

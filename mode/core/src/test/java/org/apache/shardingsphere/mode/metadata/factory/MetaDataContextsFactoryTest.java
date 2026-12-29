@@ -121,11 +121,10 @@ class MetaDataContextsFactoryTest {
         when(metaDataPersistFacade.getDatabaseMetaDataFacade().getSchema().load(anyString(), any(DatabaseType.class))).thenReturn(Collections.emptyList());
     }
     
-    private ShardingSphereDatabase createDatabaseFromConfiguration(final String databaseName, final DatabaseType protocolType,
-                                                                   final DatabaseConfiguration databaseConfiguration, final Collection<ShardingSphereSchema> schemas) {
-        return new ShardingSphereDatabase(databaseName, protocolType,
-                new ResourceMetaData(databaseConfiguration.getDataSources(), databaseConfiguration.getStorageUnits()), new RuleMetaData(Collections.emptyList()), schemas,
-                new ConfigurationProperties(new Properties()));
+    private ShardingSphereDatabase createDatabaseFromConfiguration(final String databaseName, final DatabaseType protocolType, final DatabaseConfiguration databaseConfig,
+                                                                   final Collection<ShardingSphereSchema> schemas) {
+        return new ShardingSphereDatabase(databaseName, protocolType, new ResourceMetaData(databaseConfig.getDataSources(), databaseConfig.getStorageUnits()),
+                new RuleMetaData(Collections.emptyList()), schemas, new ConfigurationProperties(new Properties()));
     }
     
     private Map<String, StorageNode> createStorageUnitNodeMap(final Map<String, DataSourcePoolProperties> dataSourcePoolPropsMap) {

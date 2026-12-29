@@ -179,7 +179,7 @@ public final class InsertClauseShardingConditionEngine {
         try {
             Integer value = Integer.valueOf(expressionSegment.getText());
             condition.getValues().add(new ListShardingConditionValue<>(shardingColumn, tableName, Collections.singletonList(value)));
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             condition.getValues().add(new ListShardingConditionValue<>(shardingColumn, tableName, Collections.singletonList(expressionSegment.getText())));
         }
     }

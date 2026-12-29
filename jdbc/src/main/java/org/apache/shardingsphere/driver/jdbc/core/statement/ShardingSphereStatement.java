@@ -213,8 +213,8 @@ public final class ShardingSphereStatement extends AbstractStatementAdapter {
             return 0;
         }
         ShardingSphereDatabase usedDatabase = metaData.getDatabase(usedDatabaseName);
-        return driverExecutorFacade.executeUpdate(usedDatabase, metaData, queryContext,
-                updateCallback, (StatementAddCallback<Statement>) (statements, parameterSets) -> this.statements.addAll(statements), createReplayCallback());
+        return driverExecutorFacade.executeUpdate(usedDatabase, metaData, queryContext, updateCallback,
+                (StatementAddCallback<Statement>) (statements, parameterSets) -> this.statements.addAll(statements), createReplayCallback());
     }
     
     @Override

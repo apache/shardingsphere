@@ -44,15 +44,14 @@ final class MCPWorkflowRecoveryPayloadFactory {
     }
     
     private static Map<String, Object> createMissingWorkflowExecutionModeRecovery(final MCPExecutionModeRequiredException cause) {
-        return createExecutionModeRecovery("missing_execution_mode",
-                "Retry database_gateway_apply_workflow with execution_mode=preview, then use review-then-execute or manual-only after review.",
+        return createExecutionModeRecovery("missing_execution_mode", "Retry database_gateway_apply_workflow with execution_mode=preview, then use review-then-execute or manual-only after review.",
                 cause.getToolName(), cause.getAllowedValues(), cause.getSuggestedArguments(), "Retry database_gateway_apply_workflow with execution_mode=preview first.", true, true);
     }
     
     private static Map<String, Object> createMissingUpdateExecutionModeRecovery(final MCPExecutionModeRequiredException cause) {
         return createExecutionModeRecovery("missing_execution_mode",
-                "Retry the same side-effecting tool with execution_mode=preview, then execute only when the requested side effect is still intended.",
-                cause.getToolName(), cause.getAllowedValues(), cause.getSuggestedArguments(), "Retry the same side-effecting tool in preview mode.", true, true);
+                "Retry the same side-effecting tool with execution_mode=preview, then execute only when the requested side effect is still intended.", cause.getToolName(), cause.getAllowedValues(),
+                cause.getSuggestedArguments(), "Retry the same side-effecting tool in preview mode.", true, true);
     }
     
     static Map<String, Object> createInvalidExecutionModeRecovery(final MCPInvalidExecutionModeException cause) {
@@ -60,8 +59,7 @@ final class MCPWorkflowRecoveryPayloadFactory {
     }
     
     private static Map<String, Object> createInvalidWorkflowExecutionModeRecovery(final MCPInvalidExecutionModeException cause) {
-        return createExecutionModeRecovery("invalid_enum_value",
-                "Retry database_gateway_apply_workflow with execution_mode=preview, then use review-then-execute or manual-only after review.",
+        return createExecutionModeRecovery("invalid_enum_value", "Retry database_gateway_apply_workflow with execution_mode=preview, then use review-then-execute or manual-only after review.",
                 cause.getToolName(), cause.getAllowedValues(), cause.getSuggestedArguments(), "Retry database_gateway_apply_workflow with execution_mode=preview first.", false, false);
     }
     
@@ -88,8 +86,8 @@ final class MCPWorkflowRecoveryPayloadFactory {
     }
     
     static Map<String, Object> createInvalidApprovedStepsRecovery(final MCPInvalidApprovedStepsException cause) {
-        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery(
-                "invalid_enum_value", "Retry database_gateway_apply_workflow with execution_mode=preview, review the returned preview_artifacts, "
+        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery("invalid_enum_value",
+                "Retry database_gateway_apply_workflow with execution_mode=preview, review the returned preview_artifacts, "
                         + "then pass explicit approved_steps copied from visible preview_artifacts.approval_step values.");
         Map<String, Object> suggestedArgs = MCPRecoveryPayloadSupport.getSuggestedArguments(cause.getSuggestedArguments(),
                 Map.of(WorkflowFieldNames.EXECUTION_MODE, WorkflowLifecycle.EXECUTION_MODE_PREVIEW));
@@ -102,8 +100,8 @@ final class MCPWorkflowRecoveryPayloadFactory {
     }
     
     static Map<String, Object> createWorkflowStateRecovery(final MCPWorkflowStateException cause) {
-        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery(
-                "stale_workflow", "Use current-session completion to select an available plan_id, or re-run the matching planning tool.");
+        Map<String, Object> result = MCPRecoveryPayloadSupport.createBaseRecovery("stale_workflow",
+                "Use current-session completion to select an available plan_id, or re-run the matching planning tool.");
         result.put(WorkflowFieldNames.PLAN_ID, cause.getPlanId());
         result.put(MCPPayloadFieldNames.RESOURCES_TO_READ, MCPRecoveryPayloadSupport.createResourceHintList(
                 "shardingsphere://capabilities", "capability", "Read workflow-capable MCP tools before re-planning."));

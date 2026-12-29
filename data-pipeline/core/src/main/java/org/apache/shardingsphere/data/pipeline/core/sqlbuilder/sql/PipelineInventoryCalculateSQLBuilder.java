@@ -57,8 +57,8 @@ public final class PipelineInventoryCalculateSQLBuilder {
      * @param shardingColumnsNames sharding columns names
      * @return built SQL
      */
-    public String buildRangeQueryOrderingSQL(final QualifiedTable qualifiedTable, final Collection<String> columnNames, final List<String> uniqueKeys, final Range<?> range,
-                                             final boolean pageQuery, final List<String> shardingColumnsNames) {
+    public String buildRangeQueryOrderingSQL(final QualifiedTable qualifiedTable, final Collection<String> columnNames, final List<String> uniqueKeys, final Range<?> range, final boolean pageQuery,
+                                             final List<String> shardingColumnsNames) {
         String result = buildRangeQueryOrderingSQL0(qualifiedTable, columnNames, uniqueKeys, range, shardingColumnsNames);
         return pageQuery ? dialectSQLBuilder.wrapWithPageQuery(result) : result;
     }

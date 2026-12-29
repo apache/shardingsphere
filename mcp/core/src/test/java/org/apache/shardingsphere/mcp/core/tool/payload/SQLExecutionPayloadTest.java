@@ -38,8 +38,8 @@ class SQLExecutionPayloadTest {
     @Test
     void assertQueryResultSet() {
         SQLExecutionColumnDefinition column = new SQLExecutionColumnDefinition("order_id", "INT", "INT", false);
-        Map<String, Object> actual = SQLExecutionPayload.query(SQLExecutionResult.resultSet(
-                SupportedMCPStatement.QUERY, "SELECT", List.of(column), List.of(List.of(1)), false, 10, 5000, "SELECT order_id FROM orders")).toPayload();
+        Map<String, Object> actual = SQLExecutionPayload.query(SQLExecutionResult.resultSet(SupportedMCPStatement.QUERY, "SELECT", List.of(column), List.of(List.of(1)), false, 10, 5000,
+                "SELECT order_id FROM orders")).toPayload();
         assertThat(actual, is(Map.ofEntries(
                 Map.entry("response_mode", "query"), Map.entry("result_kind", "result_set"), Map.entry("statement_class", "query"), Map.entry("statement_type", "SELECT"),
                 Map.entry("status", "OK"), Map.entry("summary", "Executed SELECT statement and returned 1 row(s)."),
@@ -52,8 +52,8 @@ class SQLExecutionPayloadTest {
     
     @Test
     void assertTruncatedQueryResultSet() {
-        Map<String, Object> actual = SQLExecutionPayload.query(SQLExecutionResult.resultSet(
-                SupportedMCPStatement.QUERY, "SELECT", List.of(), List.of(), true, 10, 0, "SELECT * FROM orders")).toPayload();
+        Map<String, Object> actual = SQLExecutionPayload.query(SQLExecutionResult.resultSet(SupportedMCPStatement.QUERY, "SELECT", List.of(), List.of(), true, 10, 0,
+                "SELECT * FROM orders")).toPayload();
         assertThat(actual.get("summary"), is("Executed SELECT statement and returned 0 row(s). Result was truncated."));
         assertThat(actual.get("next_actions"), is(List.of(MCPNextActionUtils.askUser(
                 "The result was truncated by max_rows. Ask for a narrower SELECT, stronger WHERE clause, or smaller projection before retrying.", List.of("sql")))));
@@ -71,8 +71,8 @@ class SQLExecutionPayloadTest {
     
     @Test
     void assertExecutedResultSet() {
-        Map<String, Object> actual = SQLExecutionPayload.executed(SQLExecutionResult.resultSet(
-                SupportedMCPStatement.DML, "SELECT", List.of(), List.of(List.of(1)), false, 100, 0, "WITH changed AS (...) SELECT * FROM changed")).toPayload();
+        Map<String, Object> actual = SQLExecutionPayload.executed(SQLExecutionResult.resultSet(SupportedMCPStatement.DML, "SELECT", List.of(), List.of(List.of(1)), false, 100, 0,
+                "WITH changed AS (...) SELECT * FROM changed")).toPayload();
         assertThat(actual.get("summary"), is("Executed side-effecting SQL (statement type SELECT) and returned 1 row(s)."));
         assertThat(actual.get("response_mode"), is("executed"));
         assertThat(actual.get("execution_mode"), is("execute"));
@@ -80,8 +80,8 @@ class SQLExecutionPayloadTest {
     
     @Test
     void assertTruncatedExecutedResultSet() {
-        Map<String, Object> actual = SQLExecutionPayload.executed(SQLExecutionResult.resultSet(
-                SupportedMCPStatement.DML, "SELECT", List.of(), List.of(List.of(1)), true, 1, 0, "WITH changed AS (...) SELECT * FROM changed")).toPayload();
+        Map<String, Object> actual = SQLExecutionPayload.executed(SQLExecutionResult.resultSet(SupportedMCPStatement.DML, "SELECT", List.of(), List.of(List.of(1)), true, 1, 0,
+                "WITH changed AS (...) SELECT * FROM changed")).toPayload();
         assertThat(actual.get("summary"), is("Executed side-effecting SQL (statement type SELECT) and returned 1 row(s). "
                 + "Returned rows were truncated; do not replay the statement automatically."));
         assertThat(actual.get("next_actions"), is(List.of(MCPNextActionUtils.stop(
@@ -108,16 +108,16 @@ class SQLExecutionPayloadTest {
     
     @Test
     void assertUnnamedColumns() {
-        Map<String, Object> actual = SQLExecutionPayload.query(SQLExecutionResult.resultSet(
-                SupportedMCPStatement.QUERY, "SELECT", List.of(), List.of(List.of(1)), false, 100, 0, "SELECT 1")).toPayload();
+        Map<String, Object> actual = SQLExecutionPayload.query(SQLExecutionResult.resultSet(SupportedMCPStatement.QUERY, "SELECT", List.of(), List.of(List.of(1)), false, 100, 0,
+                "SELECT 1")).toPayload();
         assertThat(actual.get("row_object_status"), is("unnamed_columns"));
         assertFalse(actual.containsKey("row_objects"));
     }
     
     @Test
     void assertBlankColumnName() {
-        Map<String, Object> actual = SQLExecutionPayload.query(SQLExecutionResult.resultSet(SupportedMCPStatement.QUERY, "SELECT",
-                List.of(new SQLExecutionColumnDefinition("", "INT", "INT", false)), List.of(List.of(1)), false, 100, 0, "SELECT 1")).toPayload();
+        Map<String, Object> actual = SQLExecutionPayload.query(SQLExecutionResult.resultSet(SupportedMCPStatement.QUERY, "SELECT", List.of(new SQLExecutionColumnDefinition("", "INT", "INT", false)),
+                List.of(List.of(1)), false, 100, 0, "SELECT 1")).toPayload();
         assertThat(actual.get("row_object_status"), is("unnamed_columns"));
         assertFalse(actual.containsKey("row_objects"));
     }
@@ -125,8 +125,8 @@ class SQLExecutionPayloadTest {
     @Test
     void assertDuplicateColumnLabels() {
         List<SQLExecutionColumnDefinition> columns = List.of(new SQLExecutionColumnDefinition("order_id", "INT", "INT", false), new SQLExecutionColumnDefinition("order_id", "INT", "INT", false));
-        Map<String, Object> actual = SQLExecutionPayload.query(SQLExecutionResult.resultSet(
-                SupportedMCPStatement.QUERY, "SELECT", columns, List.of(List.of(1, 2)), false, 100, 0, "SELECT order_id, order_id FROM orders")).toPayload();
+        Map<String, Object> actual = SQLExecutionPayload.query(SQLExecutionResult.resultSet(SupportedMCPStatement.QUERY, "SELECT", columns, List.of(List.of(1, 2)), false, 100, 0,
+                "SELECT order_id, order_id FROM orders")).toPayload();
         assertThat(actual.get("row_object_status"), is("duplicate_column_labels"));
         assertFalse(actual.containsKey("row_objects"));
     }

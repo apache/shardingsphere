@@ -34,8 +34,10 @@ import io.etcd.jetcd.watch.WatchEvent;
 import io.etcd.jetcd.watch.WatchResponse;
 import io.grpc.stub.StreamObserver;
 import lombok.SneakyThrows;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.event.DataChangedEvent;
 import org.apache.shardingsphere.mode.event.DataChangedEvent.Type;
+import org.apache.shardingsphere.mode.repository.cluster.ClusterPersistRepository;
 import org.apache.shardingsphere.mode.repository.cluster.etcd.props.EtcdProperties;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,7 +78,7 @@ import static org.mockito.Mockito.when;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class EtcdRepositoryTest {
     
-    private final EtcdRepository repository = new EtcdRepository();
+    private final EtcdRepository repository = (EtcdRepository) TypedSPILoader.getService(ClusterPersistRepository.class, "etcd");
     
     @Mock
     private Client client;
@@ -279,7 +281,7 @@ class EtcdRepositoryTest {
         return changedEventFuture.get(5L, TimeUnit.SECONDS);
     }
     
-    @SneakyThrows({NoSuchFieldException.class, SecurityException.class, IllegalAccessException.class})
+    @SneakyThrows({NoSuchFieldException.class, IllegalAccessException.class})
     private WatchResponse buildWatchResponse(final WatchEvent.EventType eventType, final long version) {
         WatchResponse result = new WatchResponse(mock(io.etcd.jetcd.api.WatchResponse.class), ByteSequence.EMPTY);
         List<WatchEvent> events = new LinkedList<>();

@@ -83,10 +83,8 @@ public final class ResourceTestDataFactory {
                                 List.of(createTable("orders", List.of("order_id"), List.of("order_idx")),
                                         createTable("order_items", List.of("item_id"), List.of())),
                                 List.of(createTable("orders_view", List.of("order_id"), List.of())), List.of()))),
-                createDatabase("runtime_db", "PostgreSQL", "",
-                        List.of(createSchema("public", List.of(), List.of(), List.of("order_seq")))),
-                createDatabase("warehouse", "Hive", "",
-                        List.of(createSchema("warehouse", List.of(createTable("facts", List.of(), List.of())), List.of(), List.of()))));
+                createDatabase("runtime_db", "PostgreSQL", "", List.of(createSchema("public", List.of(), List.of(), List.of("order_seq")))),
+                createDatabase("warehouse", "Hive", "", List.of(createSchema("warehouse", List.of(createTable("facts", List.of(), List.of())), List.of(), List.of()))));
     }
     
     /**
@@ -264,10 +262,10 @@ public final class ResourceTestDataFactory {
         return escaped ? result.append('\\').toString() : result.toString();
     }
     
-    private static void appendColumnRows(final List<Map<String, Object>> result, final List<TableMetadataFixture> objects, final String relationName) {
+    private static void appendColumnRows(final Collection<Map<String, Object>> rows, final List<TableMetadataFixture> objects, final String relationName) {
         for (TableMetadataFixture each : objects) {
             if (relationName.isEmpty() || each.name.equals(relationName)) {
-                appendTableColumnRows(result, each);
+                appendTableColumnRows(rows, each);
             }
         }
     }

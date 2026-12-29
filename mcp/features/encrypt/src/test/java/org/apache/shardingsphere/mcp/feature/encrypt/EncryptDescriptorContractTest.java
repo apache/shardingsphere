@@ -54,10 +54,10 @@ class EncryptDescriptorContractTest {
                 "like_query_algorithm_type", "plan_id");
     }
     
-    private void assertCompletionTargetArguments(final String promptName, final String... expectedArguments) {
+    private void assertCompletionTargetArguments(final String promptName, final String... expectedArgs) {
         MCPCompletionTargetDescriptor actual = MCPDescriptorCatalogLoader.load().getShardingSphereDescriptors().getCompletionTargetDescriptors().stream()
                 .filter(each -> "prompt".equals(each.getReferenceType()) && promptName.equals(each.getReference())).findFirst().orElseThrow();
-        assertThat(actual.getArguments(), is(List.of(expectedArguments)));
+        assertThat(actual.getArguments(), is(List.of(expectedArgs)));
     }
     
     @Test

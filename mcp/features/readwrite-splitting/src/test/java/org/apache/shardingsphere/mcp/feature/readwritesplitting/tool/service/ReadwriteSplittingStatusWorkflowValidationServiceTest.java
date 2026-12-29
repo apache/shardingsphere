@@ -74,8 +74,8 @@ class ReadwriteSplittingStatusWorkflowValidationServiceTest {
     
     private ReadwriteSplittingStatusWorkflowValidationService createService(final ReadwriteSplittingInspectionService inspectionService) {
         try (
-                MockedConstruction<ReadwriteSplittingInspectionService> ignored = mockConstruction(
-                        ReadwriteSplittingInspectionService.class, withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(inspectionService)))) {
+                MockedConstruction<ReadwriteSplittingInspectionService> ignored = mockConstruction(ReadwriteSplittingInspectionService.class,
+                        withSettings().defaultAnswer(AdditionalAnswers.delegatesTo(inspectionService)))) {
             return new ReadwriteSplittingStatusWorkflowValidationService();
         }
     }

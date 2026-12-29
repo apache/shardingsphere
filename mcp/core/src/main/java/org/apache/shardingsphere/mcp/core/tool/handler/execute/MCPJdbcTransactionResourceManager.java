@@ -216,7 +216,6 @@ public final class MCPJdbcTransactionResourceManager {
         try {
             rollbackAndClose(transactionResource.getConnection());
         } catch (final SQLException ignored) {
-            // Client disconnects can invalidate the connection before session teardown, so cleanup remains best-effort.
         } finally {
             transactionResources.remove(sessionId);
         }

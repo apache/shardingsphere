@@ -95,8 +95,8 @@ public final class ResourceDefinitionRegistry {
     }
     
     private static List<ResourceDefinition> createRegisteredResourceDefinitions(final Map<MCPUriTemplate, MCPResourceHandler<?>> handlers) {
-        return handlers.entrySet().stream().map(entry -> new ResourceDefinition(entry.getKey(),
-                MCPDescriptorCatalogIndex.getRequiredResourceDescriptor(entry.getValue().getResourceUriTemplate()), entry.getValue())).toList();
+        return handlers.entrySet().stream().map(entry -> new ResourceDefinition(entry.getKey(), MCPDescriptorCatalogIndex.getRequiredResourceDescriptor(entry.getValue().getResourceUriTemplate()),
+                entry.getValue())).toList();
     }
     
     private static void validateRegisteredResourceDescriptors() {

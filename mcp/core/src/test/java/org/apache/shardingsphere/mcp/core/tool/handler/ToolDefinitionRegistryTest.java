@@ -443,8 +443,8 @@ class ToolDefinitionRegistryTest {
         }
     }
     
-    private static MCPSuccessPayload dispatch(final String toolName, final Map<String, Object> arguments) {
-        return ToolDefinitionRegistry.dispatch(mock(MCPFeatureRuntimeRequestContext.class), ToolDefinitionRegistry.getToolDefinition(toolName), arguments);
+    private static MCPSuccessPayload dispatch(final String toolName, final Map<String, Object> args) {
+        return ToolDefinitionRegistry.dispatch(mock(MCPFeatureRuntimeRequestContext.class), ToolDefinitionRegistry.getToolDefinition(toolName), args);
     }
     
     private static MCPToolDescriptor createNestedFixtureToolDescriptor() {

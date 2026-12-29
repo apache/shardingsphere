@@ -105,8 +105,8 @@ public final class DriverExecutorFacade implements AutoCloseable {
                                   final StatementAddCallback addCallback, final StatementReplayCallback replayCallback) throws SQLException {
         SQLAuditEngine.audit(queryContext, database);
         LockTableStatementChecker.check(queryContext.getSqlStatementContext().getSqlStatement());
-        return queryExecutor.executeQuery(
-                database, queryContext, createDriverExecutionPrepareEngine(database, metaData, jdbcDriverType), statement, columnLabelAndIndexMap, addCallback, replayCallback);
+        return queryExecutor.executeQuery(database, queryContext, createDriverExecutionPrepareEngine(database, metaData, jdbcDriverType), statement, columnLabelAndIndexMap, addCallback,
+                replayCallback);
     }
     
     /**

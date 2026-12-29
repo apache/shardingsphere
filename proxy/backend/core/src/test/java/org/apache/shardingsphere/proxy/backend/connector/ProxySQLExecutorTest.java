@@ -235,8 +235,8 @@ class ProxySQLExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("checkExecutePrerequisitesScenarios")
-    void assertCheckExecutePrerequisites(final String name, final SQLStatement sqlStatement,
-                                         final TransactionType transactionType, final boolean inTransaction, final boolean hasTable, final boolean expectedThrowException) {
+    void assertCheckExecutePrerequisites(final String name, final SQLStatement sqlStatement, final TransactionType transactionType, final boolean inTransaction, final boolean hasTable,
+                                         final boolean expectedThrowException) {
         when(transactionRule.getDefaultType()).thenReturn(transactionType);
         when(connectionSession.getTransactionStatus().isInTransaction()).thenReturn(inTransaction);
         ProxySQLExecutor proxySQLExecutor = createProxySQLExecutor("foo_schema", true);
@@ -484,8 +484,8 @@ class ProxySQLExecutorTest {
         Collection<ExecutionUnit> executionUnits = Arrays.asList(executionUnit, new ExecutionUnit("foo_ds_1", new SQLUnit("SELECT 1", Collections.emptyList())));
         when(executionContext.getExecutionUnits()).thenReturn(executionUnits);
         JDBCExecutionUnit jdbcExecutionUnit = new JDBCExecutionUnit(executionUnit, ConnectionMode.CONNECTION_STRICTLY, statement);
-        ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext = new ExecutionGroupContext<>(
-                Collections.singletonList(new ExecutionGroup<>(Collections.singletonList(jdbcExecutionUnit))), mock(ExecutionGroupReportContext.class));
+        ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext = new ExecutionGroupContext<>(Collections.singletonList(new ExecutionGroup<>(Collections.singletonList(jdbcExecutionUnit))),
+                mock(ExecutionGroupReportContext.class));
         DialectJDBCResultMetadataChecker checker = mock(DialectJDBCResultMetadataChecker.class);
         SQLException expected = new SQLException("expected");
         doThrow(expected).when(checker).check(executionUnits, statement, "SELECT 1");

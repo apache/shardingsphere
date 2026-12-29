@@ -103,8 +103,8 @@ class LogicalScanTest {
     
     @Test
     void assertPushDownProject() {
-        LogicalProject logicalProject = LogicalProject.create(
-                tableScan, Collections.emptyList(), Collections.singletonList(rexBuilder.makeInputRef(rowType, 0)), Collections.singletonList("col"), Collections.emptySet());
+        LogicalProject logicalProject = LogicalProject.create(tableScan, Collections.emptyList(), Collections.singletonList(rexBuilder.makeInputRef(rowType, 0)), Collections.singletonList("col"),
+                Collections.emptySet());
         LogicalScan logicalScan = new LogicalScan(tableScan, "MySQL");
         logicalScan.pushDown(logicalProject);
         assertThat(logicalScan.getRowType(), is(logicalProject.getRowType()));

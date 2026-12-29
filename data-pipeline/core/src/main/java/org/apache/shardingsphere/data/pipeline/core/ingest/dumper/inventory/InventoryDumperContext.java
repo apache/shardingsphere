@@ -57,8 +57,8 @@ public final class InventoryDumperContext {
     private JobRateLimitAlgorithm rateLimitAlgorithm;
     
     public InventoryDumperContext(final DumperCommonContext commonContext) {
-        this.commonContext = new DumperCommonContext(
-                commonContext.getDataSourceName(), commonContext.getDataSourceConfig(), commonContext.getTableNameMapper(), commonContext.getTableAndSchemaNameMapper());
+        this.commonContext = new DumperCommonContext(commonContext.getDataSourceName(), commonContext.getDataSourceConfig(), commonContext.getTableNameMapper(),
+                commonContext.getTableAndSchemaNameMapper());
     }
     
     /**

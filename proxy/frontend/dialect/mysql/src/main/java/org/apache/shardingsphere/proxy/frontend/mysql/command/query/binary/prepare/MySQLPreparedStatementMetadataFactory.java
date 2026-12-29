@@ -85,8 +85,8 @@ public final class MySQLPreparedStatementMetadataFactory {
         if (connectionSession.getTransactionStatus().isTableLocked()) {
             hintValueContext.setWriteRouteOnly(true);
         }
-        QueryContext queryContext = new QueryContext(preparedStatement.getSqlStatementContext(), preparedStatement.getSql(),
-                Collections.emptyList(), hintValueContext, connectionSession.getConnectionContext(), metaData);
+        QueryContext queryContext = new QueryContext(preparedStatement.getSqlStatementContext(), preparedStatement.getSql(), Collections.emptyList(), hintValueContext,
+                connectionSession.getConnectionContext(), metaData);
         Collection<ExecutionUnit> executionUnits = mysqlOnly
                 ? createMetadataExecutionUnits(queryContext, metaData)
                 : new KernelProcessor().generateExecutionContext(queryContext, metaData.getGlobalRuleMetaData(), metaData.getProps()).getExecutionUnits();

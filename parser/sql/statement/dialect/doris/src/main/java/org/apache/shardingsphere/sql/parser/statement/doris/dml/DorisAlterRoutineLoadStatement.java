@@ -45,18 +45,38 @@ public final class DorisAlterRoutineLoadStatement extends DMLStatement {
         super(databaseType);
     }
     
+    /**
+     * Get the routine load job name.
+     *
+     * @return routine load job name
+     */
     public Optional<JobNameSegment> getJobName() {
         return Optional.ofNullable(jobName);
     }
     
+    /**
+     * Get the routine load job properties.
+     *
+     * @return routine load job properties
+     */
     public Optional<PropertiesSegment> getJobProperties() {
         return Optional.ofNullable(jobProperties);
     }
     
+    /**
+     * Get the routine load data source.
+     *
+     * @return routine load data source
+     */
     public Optional<String> getDataSource() {
         return Optional.ofNullable(dataSource);
     }
     
+    /**
+     * Get the routine load data source properties.
+     *
+     * @return routine load data source properties
+     */
     public Optional<PropertiesSegment> getDataSourceProperties() {
         return Optional.ofNullable(dataSourceProperties);
     }

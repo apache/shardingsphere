@@ -36,6 +36,7 @@ import org.apache.shardingsphere.infra.rule.attribute.datanode.MutableDataNodeRu
 import org.apache.shardingsphere.infra.rule.attribute.table.TableMapperRuleAttribute;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.metadata.refresher.pushdown.PushDownMetaDataManagerPersistServiceFixture;
+import org.apache.shardingsphere.mode.metadata.refresher.pushdown.PushDownMetaDataRefresher;
 import org.apache.shardingsphere.mode.persist.service.MetaDataManagerPersistService;
 import org.apache.shardingsphere.single.config.SingleRuleConfiguration;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
@@ -68,6 +69,8 @@ class CreateViewPushDownMetaDataRefresherTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "H2");
     
+    private final CreateViewPushDownMetaDataRefresher refresher = (CreateViewPushDownMetaDataRefresher) TypedSPILoader.getService(PushDownMetaDataRefresher.class, CreateViewStatement.class);
+    
     @Test
     void assertRefreshCreateViewUsesLoadedActualViewTable() throws SQLException {
         JdbcDataSource dataSource = createDataSource("create_view");
@@ -76,7 +79,7 @@ class CreateViewPushDownMetaDataRefresherTest {
         ShardingSphereDatabase database = createDatabase(dataSource, new RuleMetaData(Collections.emptyList()));
         CreateViewStatement sqlStatement = new CreateViewStatement(databaseType);
         sqlStatement.setView(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_View\""))));
-        new CreateViewPushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        refresher.refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertThat(persistService.getAlteredTableSchemaName(), is(SCHEMA_NAME));
         assertThat(persistService.getAlteredTables().iterator().next().getName(), is("Foo_View"));
         assertThat(persistService.getAlteredViewSchemaName(), is(SCHEMA_NAME));
@@ -93,7 +96,7 @@ class CreateViewPushDownMetaDataRefresherTest {
         RecordingMetaDataManagerPersistService persistService = new RecordingMetaDataManagerPersistService();
         CreateViewStatement sqlStatement = new CreateViewStatement(databaseType);
         sqlStatement.setView(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_View\""))));
-        new CreateViewPushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        refresher.refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertTrue(persistService.isAlterSingleRuleConfigurationCalled());
         assertThat(persistService.getAlterSingleRuleConfigurationDatabase(), is(database));
         assertThat(persistService.getAlterSingleRuleConfigurationRuleMetaData(), is(ruleMetaData));
@@ -107,7 +110,7 @@ class CreateViewPushDownMetaDataRefresherTest {
         RecordingMetaDataManagerPersistService persistService = new RecordingMetaDataManagerPersistService();
         CreateViewStatement sqlStatement = new CreateViewStatement(databaseType);
         sqlStatement.setView(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_View\""))));
-        new CreateViewPushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        refresher.refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertFalse(persistService.isAlterSingleRuleConfigurationCalled());
     }
     

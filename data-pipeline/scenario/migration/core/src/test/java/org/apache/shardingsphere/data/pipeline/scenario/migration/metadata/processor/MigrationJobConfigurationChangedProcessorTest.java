@@ -90,8 +90,8 @@ class MigrationJobConfigurationChangedProcessorTest {
         sources.put("ds_1", createPipelineDataSourceConfiguration("source_db_1"));
         PipelineDataSourceConfiguration target = createPipelineDataSourceConfiguration("target_db");
         JobDataNodeLine jobDataNodeLine = new JobDataNodeLine(Collections.singletonList(new JobDataNodeEntry("t_order", Collections.singletonList(new DataNode("ds_0.t_order")))));
-        MigrationJobConfiguration jobConfig = new MigrationJobConfiguration("job-branches", "logic_db", databaseType, databaseType, sources, target,
-                Collections.singletonList("t_order"), Collections.singletonMap("t_order", "public"), jobDataNodeLine, Collections.singletonList(jobDataNodeLine), 1, 1);
+        MigrationJobConfiguration jobConfig = new MigrationJobConfiguration("job-branches", "logic_db", databaseType, databaseType, sources, target, Collections.singletonList("t_order"),
+                Collections.singletonMap("t_order", "public"), jobDataNodeLine, Collections.singletonList(jobDataNodeLine), 1, 1);
         return YamlEngine.marshal(new YamlMigrationJobConfigurationSwapper().swapToYamlConfiguration(jobConfig));
     }
     

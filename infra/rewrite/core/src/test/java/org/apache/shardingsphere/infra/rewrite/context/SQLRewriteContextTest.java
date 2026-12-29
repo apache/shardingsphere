@@ -235,7 +235,8 @@ class SQLRewriteContextTest {
     }
     
     private static Stream<Arguments> getConflictParameterCases() {
-        return Stream.of(Arguments.of("target predicate and do nothing", true, " DO NOTHING", Arrays.<Object>asList(1, 2)),
+        return Stream.of(
+                Arguments.of("target predicate and do nothing", true, " DO NOTHING", Arrays.<Object>asList(1, 2)),
                 Arguments.of("target predicate and conditional update", true, " DO UPDATE SET foo = ? WHERE foo > ?", Arrays.<Object>asList(1, 2, 3, 4)),
                 Arguments.of("conditional update", false, " DO UPDATE SET foo = ? WHERE foo > ?", Arrays.<Object>asList(1, 3, 4)),
                 Arguments.of("target predicate and conditional select", true, " DO SELECT WHERE foo > ? RETURNING foo", Arrays.<Object>asList(1, 2, 3)));

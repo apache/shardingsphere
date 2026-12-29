@@ -75,14 +75,14 @@ public final class ExportStorageNodesExecutor implements DistSQLQueryExecutor<Ex
     }
     
     private Map<String, Collection<ExportedStorageNode>> getAllStorageNodes(final ShardingSphereMetaData metaData) {
-        Map<String, Collection<ExportedStorageNode>> storageNodes = new LinkedHashMap<>();
+        Map<String, Collection<ExportedStorageNode>> result = new LinkedHashMap<>();
         for (ShardingSphereDatabase each : metaData.getAllDatabases()) {
             if (each.getResourceMetaData().getAllInstanceDataSourceNames().isEmpty()) {
                 continue;
             }
-            storageNodes.putAll(generateDatabaseExportStorageNodesData(each));
+            result.putAll(generateDatabaseExportStorageNodesData(each));
         }
-        return storageNodes;
+        return result;
     }
     
     private Map<String, Collection<ExportedStorageNode>> generateDatabaseExportStorageNodesData(final ShardingSphereDatabase database) {
@@ -94,8 +94,8 @@ public final class ExportStorageNodesExecutor implements DistSQLQueryExecutor<Ex
                 continue;
             }
             Map<String, Object> standardProps = DataSourcePoolPropertiesCreator.create(entry.getValue().getDataSource()).getConnectionPropertySynonyms().getStandardProperties();
-            ExportedStorageNode exportedStorageNode = new ExportedStorageNode(connectionProps.getHostname(), String.valueOf(connectionProps.getPort()),
-                    String.valueOf(standardProps.get("username")), String.valueOf(standardProps.get("password")), connectionProps.getCatalog());
+            ExportedStorageNode exportedStorageNode = new ExportedStorageNode(connectionProps.getHostname(), String.valueOf(connectionProps.getPort()), String.valueOf(standardProps.get("username")),
+                    String.valueOf(standardProps.get("password")), connectionProps.getCatalog());
             storageNodes.put(databaseInstanceIp, exportedStorageNode);
         }
         return Collections.singletonMap(database.getName(), storageNodes.values());

@@ -143,7 +143,7 @@ public final class PipelineContainerComposer implements AutoCloseable {
         try (Connection connection = DriverManager.getConnection(jdbcUrl, ProxyContainerConstants.USER, ProxyContainerConstants.PASSWORD)) {
             cleanUpPipelineJobs(connection);
             cleanUpProxyDatabase(connection);
-            // Compatible with "drop database if exists sharding_db;" failed for now
+            // TODO Remove the second cleanup once DROP DATABASE IF EXISTS succeeds on the first attempt.
             cleanUpProxyDatabase(connection);
             createProxyDatabase(connection);
         }
@@ -239,7 +239,6 @@ public final class PipelineContainerComposer implements AutoCloseable {
         if (seconds <= 0) {
             return;
         }
-        // Awaitility: WaitConstraint defaultWaitConstraint = AtMostWaitConstraint.TEN_SECONDS
         Awaitility.waitAtMost(seconds + 1, TimeUnit.SECONDS).pollDelay(seconds, TimeUnit.SECONDS).until(() -> true);
     }
     

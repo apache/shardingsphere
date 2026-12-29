@@ -43,10 +43,58 @@ public final class WorkflowSQLUtils {
     private static final Pattern UNQUOTED_IDENTIFIER_PATTERN = Pattern.compile("[A-Za-z_][A-Za-z0-9_$]*");
     
     private static final Set<String> DIST_SQL_RESERVED_IDENTIFIERS = Set.of(
-            "address_random_replace", "aes", "algorithm", "alter", "and", "assisted_query", "assisted_query_algorithm", "assisted_query_column", "by", "cipher", "column", "columns", "count",
-            "create", "delete", "drop", "encrypt", "encrypt_algorithm", "exists", "false", "from", "generic_table_random_replace", "group", "if", "index", "insert", "keep_first_n_last_m",
-            "keep_from_x_to_y", "key", "like_query", "like_query_algorithm", "like_query_column", "mask", "mask_after_special_chars", "mask_before_special_chars", "mask_first_n_last_m",
-            "mask_from_x_to_y", "md5", "name", "not", "order", "plugins", "properties", "rule", "rules", "select", "show", "table", "true", "type", "update", "where");
+            "address_random_replace",
+            "aes",
+            "algorithm",
+            "alter",
+            "and",
+            "assisted_query",
+            "assisted_query_algorithm",
+            "assisted_query_column",
+            "by",
+            "cipher",
+            "column",
+            "columns",
+            "count",
+            "create",
+            "delete",
+            "drop",
+            "encrypt",
+            "encrypt_algorithm",
+            "exists",
+            "false",
+            "from",
+            "generic_table_random_replace",
+            "group",
+            "if",
+            "index",
+            "insert",
+            "keep_first_n_last_m",
+            "keep_from_x_to_y",
+            "key",
+            "like_query",
+            "like_query_algorithm",
+            "like_query_column",
+            "mask",
+            "mask_after_special_chars",
+            "mask_before_special_chars",
+            "mask_first_n_last_m",
+            "mask_from_x_to_y",
+            "md5",
+            "name",
+            "not",
+            "order",
+            "plugins",
+            "properties",
+            "rule",
+            "rules",
+            "select",
+            "show",
+            "table",
+            "true",
+            "type",
+            "update",
+            "where");
     
     private static final char BACK_QUOTE = '`';
     
@@ -192,8 +240,7 @@ public final class WorkflowSQLUtils {
     }
     
     private static String createPropertiesFragment(final Properties props) {
-        return new TreeMap<>(props).entrySet().stream()
-                .map(entry -> String.format("'%s'='%s'", escapeLiteral(String.valueOf(entry.getKey())), escapeLiteral(String.valueOf(entry.getValue()))))
+        return new TreeMap<>(props).entrySet().stream().map(entry -> String.format("'%s'='%s'", escapeLiteral(String.valueOf(entry.getKey())), escapeLiteral(String.valueOf(entry.getValue()))))
                 .collect(Collectors.joining(", "));
     }
     

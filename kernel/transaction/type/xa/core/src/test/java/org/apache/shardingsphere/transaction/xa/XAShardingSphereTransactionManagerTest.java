@@ -23,6 +23,7 @@ import lombok.SneakyThrows;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.transaction.api.TransactionType;
+import org.apache.shardingsphere.transaction.spi.ShardingSphereDistributedTransactionManager;
 import org.apache.shardingsphere.transaction.xa.fixture.DataSourceUtils;
 import org.apache.shardingsphere.transaction.xa.jta.datasource.XATransactionDataSource;
 import org.junit.jupiter.api.AfterEach;
@@ -48,7 +49,8 @@ import static org.mockito.Mockito.mock;
 
 class XAShardingSphereTransactionManagerTest {
     
-    private final XAShardingSphereTransactionManager xaTransactionManager = new XAShardingSphereTransactionManager();
+    private final XAShardingSphereTransactionManager xaTransactionManager =
+            (XAShardingSphereTransactionManager) TypedSPILoader.getService(ShardingSphereDistributedTransactionManager.class, TransactionType.XA.name());
     
     @BeforeEach
     void setUp() {

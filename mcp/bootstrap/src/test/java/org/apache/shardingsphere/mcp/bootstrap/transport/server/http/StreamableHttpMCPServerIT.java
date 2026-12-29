@@ -184,11 +184,11 @@ class StreamableHttpMCPServerIT {
         startServer(new HttpTransportConfiguration("127.0.0.1", 0, "/mcp"));
     }
     
-    private void startServer(final HttpTransportConfiguration configuration) throws IOException {
+    private void startServer(final HttpTransportConfiguration config) throws IOException {
         MCPRuntimeContext runtimeContext = new MCPRuntimeContext(new MCPSessionManager(Collections.emptyMap()), new MCPDatabaseCapabilityProvider(Collections.emptyMap()), MCPTransportType.HTTP);
-        server = new StreamableHttpMCPServer(configuration, runtimeContext);
+        server = new StreamableHttpMCPServer(config, runtimeContext);
         server.start();
-        endpoint = URI.create("http://127.0.0.1:" + server.getLocalPort() + configuration.getEndpointPath());
+        endpoint = URI.create("http://127.0.0.1:" + server.getLocalPort() + config.getEndpointPath());
     }
     
     private String initializeSession(final Map<String, String> attributionHeaders) throws IOException, InterruptedException {

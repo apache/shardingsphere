@@ -116,7 +116,7 @@ class DatabaseIdentifierContextFactoryTest {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, props);
         IdentifierCasePolicy actualRule = actual.getMetaDataPolicy(IdentifierScope.TABLE);
         assertThat(actualRule.getLookupMode(QuoteCharacter.NONE), is(expectedLookupMode));
-        assertThat(actualRule.matches(actualIdentifier, logicIdentifier, QuoteCharacter.NONE), is(expectedMatched));
+        assertTrue(actualRule.matches(actualIdentifier, logicIdentifier, QuoteCharacter.NONE) == expectedMatched);
     }
     
     @ParameterizedTest(name = "{0}")
@@ -127,7 +127,7 @@ class DatabaseIdentifierContextFactoryTest {
         DatabaseIdentifierContext actual = DatabaseIdentifierContextFactory.create(protocolType, resourceMetaData, props);
         IdentifierCasePolicy actualRule = actual.getMetaDataPolicy(IdentifierScope.TABLE);
         assertThat(actualRule.getLookupMode(QuoteCharacter.NONE), is(expectedLookupMode));
-        assertThat(actualRule.matches(actualIdentifier, logicIdentifier, QuoteCharacter.NONE), is(expectedMatched));
+        assertTrue(actualRule.matches(actualIdentifier, logicIdentifier, QuoteCharacter.NONE) == expectedMatched);
     }
     
     @Test
@@ -159,7 +159,7 @@ class DatabaseIdentifierContextFactoryTest {
         DatabaseIdentifierContextFactory.refresh(actual, protocolType, resourceMetaData, props);
         IdentifierCasePolicy actualRule = actual.getMetaDataPolicy(IdentifierScope.TABLE);
         assertThat(actualRule.getLookupMode(QuoteCharacter.NONE), is(expectedLookupMode));
-        assertThat(actualRule.matches(actualIdentifier, logicIdentifier, QuoteCharacter.NONE), is(expectedMatched));
+        assertTrue(actualRule.matches(actualIdentifier, logicIdentifier, QuoteCharacter.NONE) == expectedMatched);
     }
     
     @Test
@@ -449,7 +449,9 @@ class DatabaseIdentifierContextFactoryTest {
         return Stream.of(
                 Arguments.of("empty props use insensitive rules", DATABASE_TYPE, new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "Foo", "foo", true),
                 Arguments.of("insensitive props normalize identifiers", DATABASE_TYPE,
-                        createConfigurationProperties(MetadataIdentifierCaseSensitivity.INSENSITIVE), LookupMode.NORMALIZED, "Foo", "foo", true));
+                        createConfigurationProperties(MetadataIdentifierCaseSensitivity.INSENSITIVE), LookupMode.NORMALIZED, "Foo", "foo", true),
+                Arguments.of("database mode uses PostgreSQL rules", POSTGRESQL_DATABASE_TYPE, createConfigurationProperties(MetadataIdentifierCaseSensitivity.DATABASE), LookupMode.NORMALIZED, "foo",
+                        "Foo", true));
     }
     
     private static Stream<Arguments> createWithResourceMetaDataAndPropsArguments() {
@@ -457,7 +459,9 @@ class DatabaseIdentifierContextFactoryTest {
                 Arguments.of("null resource metadata and empty props use insensitive rules", DATABASE_TYPE, null, new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "Foo", "foo",
                         true),
                 Arguments.of("storage type overrides protocol type for oracle backend", MYSQL_DATABASE_TYPE, createResourceMetaDataWithStorageUrls("jdbc:oracle:thin:@localhost:1521:xe"),
-                        new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "T_ORDER", "t_order", true));
+                        new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "T_ORDER", "t_order", true),
+                Arguments.of("case-sensitive MySQL storage", MYSQL_DATABASE_TYPE, MYSQL_SENSITIVE_STORAGE_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()), LookupMode.EXACT,
+                        "t_order", "T_ORDER", false));
     }
     
     private static Stream<Arguments> refreshWithResourceMetaDataAndPropsArguments() {
@@ -466,7 +470,9 @@ class DatabaseIdentifierContextFactoryTest {
                         "foo",
                         true),
                 Arguments.of("refresh uses oracle storage type when protocol type is mysql", MYSQL_DATABASE_TYPE, createResourceMetaDataWithStorageUrls("jdbc:oracle:thin:@localhost:1521:xe"),
-                        new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "T_ORDER", "t_order", true));
+                        new ConfigurationProperties(new Properties()), LookupMode.NORMALIZED, "T_ORDER", "t_order", true),
+                Arguments.of("refresh with case-sensitive MySQL storage", MYSQL_DATABASE_TYPE, MYSQL_SENSITIVE_STORAGE_RESOURCE_META_DATA, new ConfigurationProperties(new Properties()),
+                        LookupMode.EXACT, "t_order", "T_ORDER", false));
     }
     
     private static Stream<Arguments> refreshWithSupportedDatabaseSchemaLookupArguments() {

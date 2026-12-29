@@ -34,8 +34,8 @@ import java.util.Optional;
 public final class CreateSchemaPushDownMetaDataRefresher implements PushDownMetaDataRefresher<CreateSchemaStatement> {
     
     @Override
-    public void refresh(final MetaDataManagerPersistService metaDataManagerPersistService, final ShardingSphereDatabase database, final String logicDataSourceName,
-                        final String schemaName, final DatabaseType databaseType, final CreateSchemaStatement sqlStatement, final ConfigurationProperties props) {
+    public void refresh(final MetaDataManagerPersistService metaDataManagerPersistService, final ShardingSphereDatabase database, final String logicDataSourceName, final String schemaName,
+                        final DatabaseType databaseType, final CreateSchemaStatement sqlStatement, final ConfigurationProperties props) {
         getSchemaName(sqlStatement).ifPresent(optional -> metaDataManagerPersistService.createSchema(database, SchemaRefreshUtils.getActualSchemaName(database, optional)));
     }
     

@@ -139,8 +139,8 @@ public final class OrderedSPILoader {
         CachedSingletonOrderedSPIRegistry(final Class<?> serviceInterface) {
             Map<Integer, T> orderServices = new TreeMap<>(Comparator.naturalOrder());
             for (Object each : ShardingSphereServiceLoader.getServiceInstances((Class) serviceInterface)) {
-                Preconditions.checkArgument(!orderServices.containsKey(((T) each).getOrder()),
-                        "Found same order `%s` with `%s` and `%s`", ((T) each).getOrder(), orderServices.get(((T) each).getOrder()), each);
+                Preconditions.checkArgument(!orderServices.containsKey(((T) each).getOrder()), "Found same order `%s` with `%s` and `%s`", ((T) each).getOrder(),
+                        orderServices.get(((T) each).getOrder()), each);
                 orderServices.put(((T) each).getOrder(), (T) each);
             }
             orderedServices = orderServices.values();

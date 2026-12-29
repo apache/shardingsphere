@@ -251,8 +251,8 @@ class MySQLSetVariableAdminExecutorTest {
     @Test
     void assertExecuteSetNamesWithImpermissibleClientCharacterSet() {
         SetStatement setStatement = parseSetStatement("SET NAMES utf16 COLLATE utf16_general_ci");
-        InvalidParameterValueException actual = assertThrows(
-                InvalidParameterValueException.class, () -> new MySQLSetVariableAdminExecutor(setStatement).execute(mock(ConnectionSession.class), mock()));
+        InvalidParameterValueException actual = assertThrows(InvalidParameterValueException.class,
+                () -> new MySQLSetVariableAdminExecutor(setStatement).execute(mock(ConnectionSession.class), mock()));
         assertThat(actual.getParameterName(), is("character_set_client"));
         assertThat(actual.getParameterValue(), is("utf16"));
     }

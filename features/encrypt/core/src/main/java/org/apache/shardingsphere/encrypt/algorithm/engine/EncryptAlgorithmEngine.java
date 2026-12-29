@@ -51,8 +51,8 @@ public final class EncryptAlgorithmEngine {
      * @param preferBinaryType prefer binary type
      * @return cipher value
      */
-    public static Object encrypt(final EncryptAlgorithm encryptAlgorithm, final Object plainValue, final AlgorithmSQLContext algorithmSQLContext,
-                                 final String encoder, final boolean preferBinaryType) {
+    public static Object encrypt(final EncryptAlgorithm encryptAlgorithm, final Object plainValue, final AlgorithmSQLContext algorithmSQLContext, final String encoder,
+                                 final boolean preferBinaryType) {
         Object result = encryptAlgorithm.encrypt(plainValue, algorithmSQLContext);
         return result instanceof byte[] && !preferBinaryType ? encode(encryptAlgorithm, (byte[]) result, encoder) : result;
     }

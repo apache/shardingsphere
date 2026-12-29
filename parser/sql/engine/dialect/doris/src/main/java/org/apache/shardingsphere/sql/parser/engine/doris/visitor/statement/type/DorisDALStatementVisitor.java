@@ -380,6 +380,7 @@ import org.apache.shardingsphere.sql.parser.statement.mysql.dal.table.MySQLCheck
 import org.apache.shardingsphere.sql.parser.statement.mysql.dal.table.MySQLOptimizeTableStatement;
 import org.apache.shardingsphere.sql.parser.statement.mysql.dal.table.MySQLRepairTableStatement;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -423,7 +424,9 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitShowCreateView(final ShowCreateViewContext ctx) {
+        // DORIS CHANGED BEGIN
         return new MySQLShowCreateViewStatement(getDatabaseType(), null);
+        // DORIS CHANGED END
     }
     
     @Override
@@ -545,8 +548,8 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
                 : ctx.cacheTableIndexList().stream().map(each -> (CacheTableIndexSegment) visit(each)).collect(Collectors.toList());
         PartitionDefinitionSegment partitionDefinition = null == ctx.partitionList()
                 ? null
-                : new PartitionDefinitionSegment(ctx.tableName().getStart().getStartIndex(), ctx.partitionList().getStop().getStopIndex(),
-                        (SimpleTableSegment) visit(ctx.tableName()), ((CollectionValue<PartitionSegment>) visit(ctx.partitionList())).getValue());
+                : new PartitionDefinitionSegment(ctx.tableName().getStart().getStartIndex(), ctx.partitionList().getStop().getStopIndex(), (SimpleTableSegment) visit(ctx.tableName()),
+                        ((CollectionValue<PartitionSegment>) visit(ctx.partitionList())).getValue());
         return new MySQLCacheIndexStatement(getDatabaseType(), name, tableIndexes, partitionDefinition);
     }
     
@@ -581,7 +584,10 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitFlush(final FlushContext ctx) {
-        return null == ctx.tablesOption() ? new MySQLFlushStatement(getDatabaseType(), Collections.emptyList(), false) : visit(ctx.tablesOption());
+        if (null != ctx.tablesOption()) {
+            return visit(ctx.tablesOption());
+        }
+        return new MySQLFlushStatement(getDatabaseType(), Collections.emptyList(), false);
     }
     
     @Override
@@ -589,23 +595,29 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         return new MySQLFlushStatement(getDatabaseType(), ctx.tableName().stream().map(each -> (SimpleTableSegment) visit(each)).collect(Collectors.toList()), true);
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitSync(final SyncContext ctx) {
         return new DorisSyncStatement(getDatabaseType());
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitKill(final KillContext ctx) {
+        // DORIS CHANGED BEGIN
         String processId = getProcessId(ctx);
         return new MySQLKillStatement(getDatabaseType(), processId, null);
+        // DORIS CHANGED END
     }
     
+    // DORIS ADDED BEGIN
     private String getProcessId(final KillContext ctx) {
         if (null != ctx.NUMBER_()) {
             return ctx.NUMBER_().getText();
         }
         return null == ctx.AT_() ? ctx.IDENTIFIER_().getText() : ctx.AT_().getText() + ctx.IDENTIFIER_().getText();
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitLoadIndexInfo(final LoadIndexInfoContext ctx) {
@@ -629,14 +641,17 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitInstallPlugin(final InstallPluginContext ctx) {
+        // DORIS CHANGED BEGIN
         if (null != ctx.pluginName()) {
             return new MySQLInstallPluginStatement(getDatabaseType(), ((IdentifierValue) visit(ctx.pluginName())).getValue());
         }
         String source = getPluginSource(ctx.pluginSource());
         Map<String, String> props = null == ctx.pluginPropertiesList() ? null : extractPluginProperties(ctx.pluginPropertiesList());
         return new MySQLInstallPluginStatement(getDatabaseType(), source, props);
+        // DORIS CHANGED END
     }
     
+    // DORIS ADDED BEGIN
     private String getPluginSource(final PluginSourceContext ctx) {
         if (null != ctx.identifier()) {
             return ((IdentifierValue) visit(ctx.identifier())).getValue();
@@ -671,6 +686,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         }
         return result.toString();
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitClone(final CloneContext ctx) {
@@ -709,18 +725,22 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         return new MySQLUseStatement(getDatabaseType(), ((DatabaseSegment) visit(ctx.databaseName())).getIdentifier().getValue());
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitSwitchCatalog(final SwitchCatalogContext ctx) {
         return new DorisSwitchStatement(getDatabaseType(), ((IdentifierValue) visit(ctx.catalogName())).getValue());
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitExplain(final ExplainContext ctx) {
+        // DORIS CHANGED BEGIN
         if (null == ctx.tableName()) {
             return new ExplainStatement(getDatabaseType(), getExplainableSQLStatement(ctx).orElse(null));
         }
         boolean showAll = null != ctx.ALL();
         return new MySQLDescribeStatement(getDatabaseType(), (SimpleTableSegment) visit(ctx.tableName()), getColumnWildcard(ctx), showAll);
+        // DORIS CHANGED END
     }
     
     private Optional<SQLStatement> getExplainableSQLStatement(final ExplainContext ctx) {
@@ -742,6 +762,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         return Optional.empty();
     }
     
+    @Nullable
     private ColumnSegment getColumnWildcard(final ExplainContext ctx) {
         if (null != ctx.columnRef()) {
             return (ColumnSegment) visit(ctx.columnRef());
@@ -786,13 +807,16 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitShowDatabases(final ShowDatabasesContext ctx) {
+        // DORIS CHANGED BEGIN
         ShowFilterSegment filter = null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter());
         String catalogName = null == ctx.catalogName() ? null : ((IdentifierValue) visit(ctx.catalogName())).getValue();
         MySQLShowDatabasesStatement result = new MySQLShowDatabasesStatement(getDatabaseType(), filter, catalogName);
+        // DORIS CHANGED END
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitShowDatabase(final ShowDatabaseContext ctx) {
         return new DorisShowDatabaseStatement(getDatabaseType(), parseIntegerToken(ctx.NUMBER_()));
@@ -810,11 +834,12 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         }
         return Long.parseLong(text);
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitShowEvents(final ShowEventsContext ctx) {
-        MySQLShowEventsStatement result = new MySQLShowEventsStatement(getDatabaseType(),
-                null == ctx.fromDatabase() ? null : (FromDatabaseSegment) visit(ctx.fromDatabase()), null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter()));
+        MySQLShowEventsStatement result = new MySQLShowEventsStatement(getDatabaseType(), null == ctx.fromDatabase() ? null : (FromDatabaseSegment) visit(ctx.fromDatabase()),
+                null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter()));
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
     }
@@ -829,8 +854,8 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitShowTriggers(final ShowTriggersContext ctx) {
-        MySQLShowTriggersStatement result = new MySQLShowTriggersStatement(getDatabaseType(),
-                null == ctx.fromDatabase() ? null : (FromDatabaseSegment) visit(ctx.fromDatabase()), null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter()));
+        MySQLShowTriggersStatement result = new MySQLShowTriggersStatement(getDatabaseType(), null == ctx.fromDatabase() ? null : (FromDatabaseSegment) visit(ctx.fromDatabase()),
+                null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter()));
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
     }
@@ -842,8 +867,8 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitShowTableStatus(final ShowTableStatusContext ctx) {
-        MySQLShowTableStatusStatement result = new MySQLShowTableStatusStatement(getDatabaseType(),
-                null == ctx.fromDatabase() ? null : (FromDatabaseSegment) visit(ctx.fromDatabase()), null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter()));
+        MySQLShowTableStatusStatement result = new MySQLShowTableStatusStatement(getDatabaseType(), null == ctx.fromDatabase() ? null : (FromDatabaseSegment) visit(ctx.fromDatabase()),
+                null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter()));
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
     }
@@ -886,8 +911,10 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitShowRelaylogEvent(final ShowRelaylogEventContext ctx) {
+        // DORIS CHANGED BEGIN
         return new MySQLShowRelayLogEventsStatement(getDatabaseType(), null == ctx.logName() ? null : ((StringLiteralValue) visit(ctx.logName().stringLiterals().string())).getValue(),
                 null == ctx.limitClause() ? null : (LimitSegment) visit(ctx.limitClause()), null == ctx.channelName() ? null : ((IdentifierValue) visit(ctx.channelName())).getValue());
+        // DORIS CHANGED END
     }
     
     @Override
@@ -933,8 +960,10 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     @Override
     public ASTNode visitFromTable(final FromTableContext ctx) {
         FromTableSegment result = new FromTableSegment();
+        // DORIS CHANGED BEGIN
         result.setStartIndex(ctx.getStart().getStartIndex());
         result.setStopIndex(ctx.getStop().getStopIndex());
+        // DORIS CHANGED END
         result.setTable((SimpleTableSegment) visit(ctx.tableName()));
         return result;
     }
@@ -967,6 +996,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         return result;
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitDescFunction(final DescFunctionContext ctx) {
         DorisDescFunctionStatement result = new DorisDescFunctionStatement(getDatabaseType());
@@ -995,6 +1025,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitShowProcedureStatus(final ShowProcedureStatusContext ctx) {
@@ -1005,8 +1036,8 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     
     @Override
     public ASTNode visitShowOpenTables(final ShowOpenTablesContext ctx) {
-        MySQLShowOpenTablesStatement result = new MySQLShowOpenTablesStatement(getDatabaseType(),
-                null == ctx.fromDatabase() ? null : (FromDatabaseSegment) visit(ctx.fromDatabase()), null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter()));
+        MySQLShowOpenTablesStatement result = new MySQLShowOpenTablesStatement(getDatabaseType(), null == ctx.fromDatabase() ? null : (FromDatabaseSegment) visit(ctx.fromDatabase()),
+                null == ctx.showFilter() ? null : (ShowFilterSegment) visit(ctx.showFilter()));
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
     }
@@ -1064,11 +1095,13 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         }
         int startIndex = ctx.start.getStartIndex();
         int stopIndex = ctx.stop.getStopIndex();
+        // DORIS CHANGED BEGIN
         String assignValue = ctx.charsetName().getText();
         List<VariableAssignSegment> result = new LinkedList<>();
         result.add(new VariableAssignSegment(startIndex, stopIndex, new VariableSegment(startIndex, stopIndex, "character_set_client"), assignValue));
         result.add(new VariableAssignSegment(startIndex, stopIndex, new VariableSegment(startIndex, stopIndex, "character_set_results"), assignValue));
         result.add(new VariableAssignSegment(startIndex, stopIndex, new VariableSegment(startIndex, stopIndex, "character_set_connection"), assignValue));
+        // DORIS CHANGED END
         return result;
     }
     
@@ -1076,14 +1109,18 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         if (null != ctx.optionValueNoOptionType()) {
             return getVariableAssignSegment(ctx.optionValueNoOptionType());
         }
-        VariableSegment variable = new VariableSegment(
-                ctx.internalVariableName().start.getStartIndex(), ctx.internalVariableName().stop.getStopIndex(), ctx.internalVariableName().getText(), ctx.optionType().getText());
+        // DORIS CHANGED BEGIN
+        VariableSegment variable = new VariableSegment(ctx.internalVariableName().start.getStartIndex(), ctx.internalVariableName().stop.getStopIndex(), ctx.internalVariableName().getText(),
+                ctx.optionType().getText());
+        // DORIS CHANGED END
         return new VariableAssignSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), variable, ctx.setExprOrDefault().getText());
     }
     
     private VariableAssignSegment getVariableAssignSegment(final OptionValueListContext ctx) {
-        VariableSegment variable = new VariableSegment(
-                ctx.internalVariableName().start.getStartIndex(), ctx.internalVariableName().stop.getStopIndex(), ctx.internalVariableName().getText(), ctx.optionType().getText());
+        // DORIS CHANGED BEGIN
+        VariableSegment variable = new VariableSegment(ctx.internalVariableName().start.getStartIndex(), ctx.internalVariableName().stop.getStopIndex(), ctx.internalVariableName().getText(),
+                ctx.optionType().getText());
+        // DORIS CHANGED END
         return new VariableAssignSegment(ctx.start.getStartIndex(), ctx.setExprOrDefault().stop.getStopIndex(), variable, ctx.setExprOrDefault().getText());
     }
     
@@ -1091,16 +1128,19 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         return new VariableAssignSegment(ctx.start.getStartIndex(), ctx.stop.getStopIndex(), getVariableSegment(ctx), getAssignValue(ctx));
     }
     
+    @Nullable
     private VariableSegment getVariableSegment(final OptionValueNoOptionTypeContext ctx) {
+        // DORIS CHANGED BEGIN
         if (null != ctx.internalVariableName()) {
             return new VariableSegment(ctx.internalVariableName().start.getStartIndex(), ctx.internalVariableName().stop.getStopIndex(), ctx.internalVariableName().getText());
         }
         if (null != ctx.userVariable()) {
             return new VariableSegment(ctx.userVariable().start.getStartIndex(), ctx.userVariable().stop.getStopIndex(), ctx.userVariable().getText());
         }
+        // DORIS CHANGED END
         if (null != ctx.setSystemVariable()) {
-            VariableSegment result = new VariableSegment(
-                    ctx.setSystemVariable().start.getStartIndex(), ctx.setSystemVariable().stop.getStopIndex(), ctx.setSystemVariable().internalVariableName().getText());
+            VariableSegment result = new VariableSegment(ctx.setSystemVariable().start.getStartIndex(), ctx.setSystemVariable().stop.getStopIndex(),
+                    ctx.setSystemVariable().internalVariableName().getText());
             OptionTypeContext optionType = ctx.setSystemVariable().optionType();
             result.setScope(null == optionType ? "SESSION" : optionType.getText());
             return result;
@@ -1108,13 +1148,16 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         return null;
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitUnsetVariable(final UnsetVariableContext ctx) {
         String scope = null == ctx.optionType() ? "SESSION" : ctx.optionType().getText();
         String variableName = ctx.unsetVariableName().getText();
         return new UnsetVariableStatement(getDatabaseType(), scope, variableName);
     }
+    // DORIS ADDED END
     
+    @Nullable
     private String getAssignValue(final OptionValueNoOptionTypeContext ctx) {
         if (null != ctx.NAMES()) {
             return ctx.charsetName().getText();
@@ -1135,10 +1178,12 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     public ASTNode visitSetCharacter(final SetCharacterContext ctx) {
         int startIndex = null == ctx.CHARSET() ? ctx.CHARACTER().getSymbol().getStartIndex() : ctx.CHARSET().getSymbol().getStartIndex();
         int stopIndex = null == ctx.CHARSET() ? ctx.SET(1).getSymbol().getStopIndex() : ctx.CHARSET().getSymbol().getStopIndex();
+        // DORIS CHANGED BEGIN
         // TODO Consider setting all three system variables: character_set_client, character_set_results, character_set_connection
         VariableSegment variable = new VariableSegment(startIndex, stopIndex, (null == ctx.CHARSET()) ? "character_set_client" : ctx.CHARSET().getText());
         String assignValue = null == ctx.DEFAULT() ? ctx.charsetName().getText() : ctx.DEFAULT().getText();
         return new SetStatement(getDatabaseType(), Collections.singletonList(new VariableAssignSegment(startIndex, stopIndex, variable, assignValue)));
+        // DORIS CHANGED END
     }
     
     @Override
@@ -1152,6 +1197,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         return new ShowLikeSegment(ctx.getStart().getStartIndex(), ctx.getStop().getStopIndex(), literalValue.getValue());
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitShowQueryStats(final ShowQueryStatsContext ctx) {
         DatabaseSegment database = null;
@@ -1179,6 +1225,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         result.addParameterMarkers(getParameterMarkerSegments());
         return result;
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitCreateLoadableFunction(final CreateLoadableFunctionContext ctx) {
@@ -1216,6 +1263,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         return new MySQLDropResourceGroupStatement(getDatabaseType(), ((IdentifierValue) visit(ctx.groupName())).getValue());
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitDropRepository(final DropRepositoryContext ctx) {
         DorisDropRepositoryStatement result = new DorisDropRepositoryStatement(getDatabaseType());
@@ -1237,12 +1285,14 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         result.setProperties(extractPropertiesSegment(ctx.propertiesClause()));
         return result;
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitAlterResourceGroup(final AlterResourceGroupContext ctx) {
         return new MySQLAlterResourceGroupStatement(getDatabaseType(), ((IdentifierValue) visit(ctx.groupName())).getValue());
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitAlterResource(final AlterResourceContext ctx) {
         String resourceName = getResourceName(ctx.resourceName());
@@ -1426,6 +1476,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         result.setProperties(extractPropertiesSegment(ctx.propertiesClause()));
         return result;
     }
+    // DORIS ADDED END
     
     // DORIS ADDED BEGIN
     @Override
@@ -1436,6 +1487,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
     }
     // DORIS ADDED END
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitCreateSqlBlockRule(final CreateSqlBlockRuleContext ctx) {
         DorisCreateSqlBlockRuleStatement result = new DorisCreateSqlBlockRuleStatement(getDatabaseType());
@@ -1669,6 +1721,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         String exactValue = SQLUtils.getExactlyValue(ctx.literals().getText());
         return exactValue.replace("\\\\", "\\").replace("\\\"", "\"").replace("\\'", "'");
     }
+    // DORIS ADDED END
     
     @Override
     public ASTNode visitChangeMasterTo(final ChangeMasterToContext ctx) {
@@ -1705,6 +1758,7 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         return new MySQLHelpStatement(getDatabaseType(), ctx.textOrIdentifier().getText());
     }
     
+    // DORIS ADDED BEGIN
     @Override
     public ASTNode visitRefresh(final RefreshContext ctx) {
         return new RefreshStatement(getDatabaseType());
@@ -1906,4 +1960,5 @@ public final class DorisDALStatementVisitor extends DorisStatementVisitor implem
         }
         return result;
     }
+    // DORIS ADDED END
 }

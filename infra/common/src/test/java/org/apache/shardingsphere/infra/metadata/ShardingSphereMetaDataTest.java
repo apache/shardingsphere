@@ -100,8 +100,8 @@ class ShardingSphereMetaDataTest {
         when(databaseRule1.getAttributes()).thenReturn(new RuleAttributes(staticDataSourceRuleAttribute));
         ShardingSphereRule databaseRule2 = mock(ShardingSphereRule.class, withSettings().extraInterfaces(AutoCloseable.class));
         when(databaseRule2.getAttributes()).thenReturn(new RuleAttributes());
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase(resourceMetaData, dataSource, databaseRule1, databaseRule2)),
-                mock(ResourceMetaData.class), new RuleMetaData(Collections.singleton(globalRule)), new ConfigurationProperties(new Properties()));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase(resourceMetaData, dataSource, databaseRule1, databaseRule2)), mock(ResourceMetaData.class),
+                new RuleMetaData(Collections.singleton(globalRule)), new ConfigurationProperties(new Properties()));
         metaData.dropDatabase("foo_db");
         assertTrue(metaData.getAllDatabases().isEmpty());
         Awaitility.await().pollDelay(10L, TimeUnit.MILLISECONDS).until(dataSource::isClosed);
@@ -147,8 +147,8 @@ class ShardingSphereMetaDataTest {
     void assertGetAllDatabases() {
         ShardingSphereRule globalRule = mock(ShardingSphereRule.class);
         ShardingSphereDatabase database = mockDatabase(mock(ResourceMetaData.class, RETURNS_DEEP_STUBS), new MockedDataSource(), globalRule);
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(database),
-                mock(ResourceMetaData.class), new RuleMetaData(Collections.singleton(globalRule)), new ConfigurationProperties(new Properties()));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(database), mock(ResourceMetaData.class), new RuleMetaData(Collections.singleton(globalRule)),
+                new ConfigurationProperties(new Properties()));
         assertThat(metaData.getAllDatabases().size(), is(1));
         assertTrue(metaData.getAllDatabases().contains(database));
     }
@@ -156,8 +156,8 @@ class ShardingSphereMetaDataTest {
     @SuppressWarnings("resource")
     @Test
     void assertNotContainsDatabase() {
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.emptyList(), new ResourceMetaData(Collections.emptyMap()),
-                new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.emptyList(), new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
+                new ConfigurationProperties(new Properties()));
         assertFalse(metaData.containsDatabase("foo_db"));
     }
     
@@ -192,8 +192,8 @@ class ShardingSphereMetaDataTest {
     @SuppressWarnings("resource")
     @Test
     void assertPutDatabase() {
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.emptyList(), new ResourceMetaData(Collections.emptyMap()),
-                new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.emptyList(), new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
+                new ConfigurationProperties(new Properties()));
         ShardingSphereDatabase database = mockDatabase(mock(), new MockedDataSource(), mock(ShardingSphereRule.class));
         metaData.putDatabase(database);
         assertThat(metaData.getDatabase("foo_db"), is(database));
@@ -209,8 +209,8 @@ class ShardingSphereMetaDataTest {
     
     @Test
     void assertLegacyConstructorUsesInsensitiveLookup() {
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase("foo_db", postgresqlDatabaseType)),
-                new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(mockDatabase("foo_db", postgresqlDatabaseType)), new ResourceMetaData(Collections.emptyMap()),
+                new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()));
         assertTrue(metaData.containsDatabase("FOO_DB"));
     }
     
@@ -219,20 +219,20 @@ class ShardingSphereMetaDataTest {
         GlobalRule closableGlobalRule = mock(GlobalRule.class, withSettings().extraInterfaces(AutoCloseable.class));
         MockedDataSource dataSource = new MockedDataSource();
         ShardingSphereDatabase database = mockDatabase(mock(ResourceMetaData.class), dataSource, mock(ShardingSphereRule.class));
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(
-                Collections.singleton(database), mock(), new RuleMetaData(Collections.singleton(closableGlobalRule)), new ConfigurationProperties(new Properties()));
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(database), mock(), new RuleMetaData(Collections.singleton(closableGlobalRule)),
+                new ConfigurationProperties(new Properties()));
         metaData.close();
         verify((AutoCloseable) closableGlobalRule).close();
     }
     
     private ShardingSphereMetaData createMetaData(final DatabaseType databaseType, final ShardingSphereDatabase database) {
-        return new ShardingSphereMetaData(Collections.singleton(database),
-                new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()), databaseType);
+        return new ShardingSphereMetaData(Collections.singleton(database), new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
+                new ConfigurationProperties(new Properties()), databaseType);
     }
     
     private ShardingSphereMetaData createMetaData(final DatabaseType databaseType) {
-        return new ShardingSphereMetaData(Collections.emptyList(),
-                new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()), new ConfigurationProperties(new Properties()), databaseType);
+        return new ShardingSphereMetaData(Collections.emptyList(), new ResourceMetaData(Collections.emptyMap()), new RuleMetaData(Collections.emptyList()),
+                new ConfigurationProperties(new Properties()), databaseType);
     }
     
     private ShardingSphereDatabase mockDatabase(final String databaseName, final DatabaseType databaseType) {

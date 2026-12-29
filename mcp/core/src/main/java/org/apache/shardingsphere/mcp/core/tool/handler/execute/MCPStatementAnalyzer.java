@@ -98,7 +98,7 @@ final class MCPStatementAnalyzer {
     
     private ClassificationResult analyzeSavepointStatement(final String actualSql, final String leadingSql, final String upperLeadingSql) {
         String savepointName = extractSavepointName(leadingSql);
-        ShardingSpherePreconditions.checkState(!savepointName.isEmpty(), () -> new MCPInvalidRequestException("Savepoint name is required."));
+        ShardingSpherePreconditions.checkNotEmpty(savepointName, () -> new MCPInvalidRequestException("Savepoint name is required."));
         return createTCLResult(SupportedMCPStatement.SAVEPOINT, extractTransactionStatementType(upperLeadingSql), actualSql, savepointName);
     }
     

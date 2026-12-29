@@ -76,8 +76,8 @@ class PaginationContextTest {
     
     @Test
     void assertGetActualOffsetWithNumberLiteralPaginationValueSegment() {
-        assertThat(new PaginationContext(getOffsetSegmentWithNumberLiteralPaginationValueSegment(),
-                getRowCountSegmentWithNumberLiteralPaginationValueSegment(), getParameters()).getActualOffset(), is(30L));
+        assertThat(new PaginationContext(getOffsetSegmentWithNumberLiteralPaginationValueSegment(), getRowCountSegmentWithNumberLiteralPaginationValueSegment(), getParameters()).getActualOffset(),
+                is(30L));
     }
     
     @Test
@@ -106,8 +106,8 @@ class PaginationContextTest {
     
     @Test
     void assertGetActualRowCountWithNumberLiteralPaginationValueSegment() {
-        assertThat(new PaginationContext(getOffsetSegmentWithNumberLiteralPaginationValueSegment(),
-                getRowCountSegmentWithNumberLiteralPaginationValueSegment(), getParameters()).getActualRowCount().orElse(null), is(20L));
+        assertThat(new PaginationContext(getOffsetSegmentWithNumberLiteralPaginationValueSegment(), getRowCountSegmentWithNumberLiteralPaginationValueSegment(),
+                getParameters()).getActualRowCount().orElse(null), is(20L));
     }
     
     @Test

@@ -273,8 +273,7 @@ class ReadwriteSplittingRuleStatementCheckerTest {
     private static Stream<Arguments> invalidWeightConfigurationArguments() {
         return Stream.of(
                 Arguments.of("empty weight properties",
-                        new ReadwriteSplittingRuleSegment("foo_rule_0", "write_ds_0", Arrays.asList("read_ds_0", "read_ds_1"), null,
-                                new AlgorithmSegment("weight", new Properties()))),
+                        new ReadwriteSplittingRuleSegment("foo_rule_0", "write_ds_0", Arrays.asList("read_ds_0", "read_ds_1"), null, new AlgorithmSegment("weight", new Properties()))),
                 Arguments.of("weight property has unknown read storage unit",
                         new ReadwriteSplittingRuleSegment("foo_rule_0", "write_ds_0", Arrays.asList("read_ds_0", "read_ds_1"), null,
                                 new AlgorithmSegment("weight", PropertiesBuilder.build(new Property("read_ds_0", "1"), new Property("read_ds_2", "1"))))),

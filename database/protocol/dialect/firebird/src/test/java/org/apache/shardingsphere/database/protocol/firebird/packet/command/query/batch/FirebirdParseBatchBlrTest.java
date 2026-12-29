@@ -57,8 +57,8 @@ class FirebirdParseBatchBlrTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("validSingleFieldArguments")
-    void assertParseSingleField(final String name, final int version, final byte[] fieldBlr, final FirebirdBinaryColumnType expectedType,
-                                final int expectedLength, final int expectedScale, final int expectedMessageLength, final int expectedNetLength) {
+    void assertParseSingleField(final String name, final int version, final byte[] fieldBlr, final FirebirdBinaryColumnType expectedType, final int expectedLength, final int expectedScale,
+                                final int expectedMessageLength, final int expectedNetLength) {
         ByteBuf blr = createBlr(version, fieldBlr, 2);
         FirebirdParseBatchBlr actual = FirebirdParseBatchBlr.parse(blr, blr.readableBytes());
         assertThat(actual.getFields().size(), is(1));
@@ -158,7 +158,8 @@ class FirebirdParseBatchBlrTest {
     private static Stream<Arguments> blobFieldArguments() {
         return Stream.of(
                 Arguments.of("blob2", new byte[]{(byte) BlrConstants.blr_blob2, 0, 0, 0, 0, (byte) BlrConstants.blr_short, 0}, 0),
-                Arguments.of("quad", new byte[]{(byte) BlrConstants.blr_quad, -3, (byte) BlrConstants.blr_short, 0}, -3));
+                Arguments.of("quad", new byte[]{(byte) BlrConstants.blr_quad, -3, (byte) BlrConstants.blr_short, 0}, -3),
+                Arguments.of("unscaled quad", new byte[]{(byte) BlrConstants.blr_quad, 0, (byte) BlrConstants.blr_short, 0}, 0));
     }
     
     private static Stream<Arguments> invalidTerminatorArguments() {
@@ -213,8 +214,8 @@ class FirebirdParseBatchBlrTest {
                 .writeShortLE(fieldCount).writeBytes(fields).writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc);
     }
     
-    private static void assertDescriptor(final FirebirdBatchColumnDescriptor actual, final FirebirdBinaryColumnType expectedType,
-                                         final int expectedLength, final int expectedScale, final int expectedOffset) {
+    private static void assertDescriptor(final FirebirdBatchColumnDescriptor actual, final FirebirdBinaryColumnType expectedType, final int expectedLength, final int expectedScale,
+                                         final int expectedOffset) {
         assertThat(actual.getType(), is(expectedType));
         assertThat(actual.getLength(), is(expectedLength));
         assertThat(actual.getScale(), is(expectedScale));

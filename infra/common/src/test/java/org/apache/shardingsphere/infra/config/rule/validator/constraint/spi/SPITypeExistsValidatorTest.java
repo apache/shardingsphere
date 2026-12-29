@@ -394,6 +394,12 @@ class SPITypeExistsValidatorTest {
      */
     public static final class ThrowingSPIConfiguration {
         
+        /**
+         * Simulate a type lookup failure.
+         *
+         * @return SPI type
+         * @throws IllegalStateException on every lookup
+         */
         public String getType() {
             throw new IllegalStateException("foo_getter");
         }
