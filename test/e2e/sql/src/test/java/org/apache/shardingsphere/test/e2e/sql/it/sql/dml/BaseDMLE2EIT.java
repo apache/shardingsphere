@@ -103,8 +103,8 @@ public abstract class BaseDMLE2EIT implements SQLE2EIT {
      * @throws JAXBException JAXB exception
      */
     protected void init(final E2ETestParameter testParam) throws IOException, JAXBException {
-        dataSetEnvironmentManager = new DataSetEnvironmentManager(
-                new ScenarioDataPath(testParam.getScenario(), Type.ACTUAL).getDataSetFile(), getEnvironmentEngine().getActualDataSourceMap(), testParam.getDatabaseType());
+        dataSetEnvironmentManager = new DataSetEnvironmentManager(new ScenarioDataPath(testParam.getScenario(), Type.ACTUAL).getDataSetFile(), getEnvironmentEngine().getActualDataSourceMap(),
+                testParam.getDatabaseType());
         resetTableNames = DATA_SET_RESET_SCOPE_CALCULATOR.getResetTableNames(testParam);
         fillActualDataSet(resetTableNames);
     }
@@ -370,8 +370,7 @@ public abstract class BaseDMLE2EIT implements SQLE2EIT {
     protected void assertGeneratedKeys(final AssertionTestParameter testParam, final ResultSet generatedKeys, final DatabaseType databaseType) throws SQLException {
         DataSet generatedKeyDataSet = null == testParam.getAssertion() || null == testParam.getAssertion().getExpectedGeneratedKeyDataFile()
                 ? null
-                : DataSetLoader.load(
-                        testParam.getTestCaseContext().getParentPath(), testParam.getScenario(), testParam.getDatabaseType(), testParam.getMode(),
+                : DataSetLoader.load(testParam.getTestCaseContext().getParentPath(), testParam.getScenario(), testParam.getDatabaseType(), testParam.getMode(),
                         testParam.getAssertion().getExpectedGeneratedKeyDataFile());
         if (null == generatedKeyDataSet) {
             return;

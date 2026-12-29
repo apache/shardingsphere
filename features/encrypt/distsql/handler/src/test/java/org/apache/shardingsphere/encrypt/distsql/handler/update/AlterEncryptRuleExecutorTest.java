@@ -100,8 +100,8 @@ class AlterEncryptRuleExecutorTest {
         AlterEncryptRuleExecutor executor = (AlterEncryptRuleExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class, AlterEncryptRuleStatement.class);
         executor.setRule(rule);
         EncryptColumnRuleConfiguration alteredColumn = new EncryptColumnRuleConfiguration("user_id", new EncryptColumnItemRuleConfiguration("user_cipher", "foo_cipher"));
-        EncryptRuleConfiguration toBeAlteredRuleConfig = new EncryptRuleConfiguration(
-                Collections.singleton(new EncryptTableRuleConfiguration("t_encrypt", Collections.singleton(alteredColumn))), Collections.emptyMap());
+        EncryptRuleConfiguration toBeAlteredRuleConfig = new EncryptRuleConfiguration(Collections.singleton(new EncryptTableRuleConfiguration("t_encrypt", Collections.singleton(alteredColumn))),
+                Collections.emptyMap());
         EncryptRuleConfiguration actual = executor.buildToBeDroppedRuleConfiguration(toBeAlteredRuleConfig);
         assertTrue(actual.getTables().isEmpty());
         assertThat(actual.getEncryptors().size(), is(2));
@@ -116,8 +116,8 @@ class AlterEncryptRuleExecutorTest {
         AlterEncryptRuleExecutor executor = (AlterEncryptRuleExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class, AlterEncryptRuleStatement.class);
         executor.setRule(rule);
         EncryptColumnRuleConfiguration alteredColumn = new EncryptColumnRuleConfiguration("user_id", new EncryptColumnItemRuleConfiguration("user_cipher", "foo_cipher"));
-        EncryptRuleConfiguration toBeAlteredRuleConfig = new EncryptRuleConfiguration(
-                Collections.singleton(new EncryptTableRuleConfiguration("T_ENCRYPT", Collections.singleton(alteredColumn))), Collections.emptyMap());
+        EncryptRuleConfiguration toBeAlteredRuleConfig = new EncryptRuleConfiguration(Collections.singleton(new EncryptTableRuleConfiguration("T_ENCRYPT", Collections.singleton(alteredColumn))),
+                Collections.emptyMap());
         EncryptRuleConfiguration actual = executor.buildToBeDroppedRuleConfiguration(toBeAlteredRuleConfig);
         assertTrue(actual.getTables().isEmpty());
         assertThat(actual.getEncryptors().size(), is(2));
@@ -134,8 +134,8 @@ class AlterEncryptRuleExecutorTest {
         EncryptColumnRuleConfiguration alteredColumn = new EncryptColumnRuleConfiguration("user_id", new EncryptColumnItemRuleConfiguration("user_cipher", "foo_cipher"));
         alteredColumn.setAssistedQuery(new EncryptColumnItemRuleConfiguration("user_assisted", "foo_assisted"));
         alteredColumn.setLikeQuery(new EncryptColumnItemRuleConfiguration("user_like", "foo_like"));
-        EncryptRuleConfiguration toBeAlteredRuleConfig = new EncryptRuleConfiguration(
-                Collections.singleton(new EncryptTableRuleConfiguration("t_encrypt", Collections.singleton(alteredColumn))), Collections.emptyMap());
+        EncryptRuleConfiguration toBeAlteredRuleConfig = new EncryptRuleConfiguration(Collections.singleton(new EncryptTableRuleConfiguration("t_encrypt", Collections.singleton(alteredColumn))),
+                Collections.emptyMap());
         EncryptRuleConfiguration actual = executor.buildToBeDroppedRuleConfiguration(toBeAlteredRuleConfig);
         assertTrue(actual.getTables().isEmpty());
         assertTrue(actual.getEncryptors().isEmpty());
@@ -153,8 +153,7 @@ class AlterEncryptRuleExecutorTest {
     }
     
     private AlterEncryptRuleStatement createSQLStatementWithAssistQueryAndLikeColumns() {
-        EncryptColumnSegment columnSegment = new EncryptColumnSegment("user_id",
-                new EncryptColumnItemSegment("user_cipher", new AlgorithmSegment("MD5", new Properties())),
+        EncryptColumnSegment columnSegment = new EncryptColumnSegment("user_id", new EncryptColumnItemSegment("user_cipher", new AlgorithmSegment("MD5", new Properties())),
                 new EncryptColumnItemSegment("assisted_column", new AlgorithmSegment("MD5", new Properties())),
                 new EncryptColumnItemSegment("like_column", new AlgorithmSegment("MD5", new Properties())));
         EncryptRuleSegment ruleSegment = new EncryptRuleSegment("t_encrypt", Collections.singleton(columnSegment));

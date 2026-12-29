@@ -72,8 +72,8 @@ public final class EncryptInsertValueParameterRewriter implements ParameterRewri
         }
     }
     
-    private void encryptInsertValues(final GroupedParameterBuilder paramBuilder, final InsertStatementContext insertStatementContext,
-                                     final String schemaName, final String tableName, final String columnName) {
+    private void encryptInsertValues(final GroupedParameterBuilder paramBuilder, final InsertStatementContext insertStatementContext, final String schemaName, final String tableName,
+                                     final String columnName) {
         EncryptColumn encryptColumn = rule.getEncryptTable(tableName).getEncryptColumn(columnName);
         int columnIndex = getColumnIndex(paramBuilder, insertStatementContext, columnName);
         int count = 0;
@@ -102,8 +102,8 @@ public final class EncryptInsertValueParameterRewriter implements ParameterRewri
         return columnNames.indexOf(encryptLogicColumnName);
     }
     
-    private void encryptInsertValue(final EncryptColumn encryptColumn, final int paramIndex, final Object originalValue,
-                                    final StandardParameterBuilder paramBuilder, final String schemaName, final String tableName) {
+    private void encryptInsertValue(final EncryptColumn encryptColumn, final int paramIndex, final Object originalValue, final StandardParameterBuilder paramBuilder, final String schemaName,
+                                    final String tableName) {
         String columnName = encryptColumn.getName();
         paramBuilder.addReplacedParameters(paramIndex, encryptColumn.getCipher().encrypt(database.getName(), schemaName, tableName, columnName, originalValue));
         Collection<Object> addedParams = new LinkedList<>();

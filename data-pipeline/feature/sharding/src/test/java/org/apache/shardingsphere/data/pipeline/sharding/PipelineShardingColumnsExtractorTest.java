@@ -41,8 +41,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PipelineShardingColumnsExtractorTest {
     
     @SuppressWarnings("unchecked")
-    private final PipelineRequiredColumnsExtractor<ShardingRuleConfiguration> extractor = OrderedSPILoader.getServicesByClass(
-            PipelineRequiredColumnsExtractor.class, Collections.singleton(ShardingRuleConfiguration.class)).get(ShardingRuleConfiguration.class);
+    private final PipelineRequiredColumnsExtractor<ShardingRuleConfiguration> extractor = OrderedSPILoader.getServicesByClass(PipelineRequiredColumnsExtractor.class,
+            Collections.singleton(ShardingRuleConfiguration.class)).get(ShardingRuleConfiguration.class);
     
     @Test
     void assertOrderedSPILoader() {

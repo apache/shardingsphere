@@ -75,8 +75,8 @@ public final class SearchMetadataToolService {
         return createSearchResult(collector.collectDatabases(), request, searchObjectTypes, true);
     }
     
-    private MetadataSearchResult createSearchResult(final List<MetadataSearchHit> metadataItems, final MetadataSearchRequest request,
-                                                    final Set<SupportedMCPMetadataObjectType> searchObjectTypes, final boolean broadSearchGuarded) {
+    private MetadataSearchResult createSearchResult(final List<MetadataSearchHit> metadataItems, final MetadataSearchRequest request, final Set<SupportedMCPMetadataObjectType> searchObjectTypes,
+                                                    final boolean broadSearchGuarded) {
         List<MetadataSearchHit> filteredItems = matcher.filterByQuery(metadataItems, request.getQuery());
         filteredItems.sort(this::compareSearchHits);
         List<MetadataSearchHit> returnedItems = pageSearchResult(filteredItems, request);

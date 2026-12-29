@@ -53,8 +53,7 @@ public final class SQLParserDistSQLStatementVisitor extends SQLParserDistSQLStat
     
     @Override
     public CacheOptionSegment visitCacheOption(final CacheOptionContext ctx) {
-        return new CacheOptionSegment(
-                null == ctx.initialCapacity() ? null : Integer.parseInt(IdentifierValueUtils.getValue(ctx.initialCapacity())),
+        return new CacheOptionSegment(null == ctx.initialCapacity() ? null : Integer.parseInt(IdentifierValueUtils.getValue(ctx.initialCapacity())),
                 null == ctx.maximumSize() ? null : Long.parseLong(IdentifierValueUtils.getValue(ctx.maximumSize())));
     }
 }

@@ -44,8 +44,8 @@ public final class IndexOrderByItemSegmentBinder {
      * @return bound index order by item segment
      */
     public static IndexOrderByItemSegment bind(final IndexOrderByItemSegment segment, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
-        IndexOrderByItemSegment result = new IndexOrderByItemSegment(segment.getStartIndex(),
-                segment.getStopIndex(), segment.getColumnIndex(), segment.getOrderDirection(), segment.getNullsOrderType().orElse(null));
+        IndexOrderByItemSegment result = new IndexOrderByItemSegment(segment.getStartIndex(), segment.getStopIndex(), segment.getColumnIndex(), segment.getOrderDirection(),
+                segment.getNullsOrderType().orElse(null));
         findBoundColumn(segment.getColumnIndex(), tableBinderContexts).ifPresent(result::setBoundColumn);
         return result;
     }

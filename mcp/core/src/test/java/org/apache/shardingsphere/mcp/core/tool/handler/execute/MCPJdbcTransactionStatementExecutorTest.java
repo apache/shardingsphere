@@ -143,8 +143,7 @@ class MCPJdbcTransactionStatementExecutorTest {
         sessionManager.createSession(new MCPSessionIdentity("session-1", "", "", Map.of()));
         MCPJdbcTransactionStatementExecutor executor = new MCPJdbcTransactionStatementExecutor(sessionManager);
         MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class,
-                () -> executor.execute("session-1", "logic_db", createCapability(),
-                        new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT 1", "", List.of(), false)));
+                () -> executor.execute("session-1", "logic_db", createCapability(), new ClassificationResult(SupportedMCPStatement.QUERY, "SELECT", "SELECT 1", "", List.of(), false)));
         assertThat(actual.getMessage(), is("Statement is not a transaction command."));
     }
     
@@ -153,8 +152,7 @@ class MCPJdbcTransactionStatementExecutorTest {
         MCPSessionManager sessionManager = new MCPSessionManager(Collections.emptyMap());
         MCPJdbcTransactionStatementExecutor executor = new MCPJdbcTransactionStatementExecutor(sessionManager);
         MCPSessionNotExistedException actual = assertThrows(MCPSessionNotExistedException.class,
-                () -> executor.execute("session-1", "logic_db", createCapability(),
-                        new ClassificationResult(SupportedMCPStatement.TRANSACTION_CONTROL, "BEGIN", "BEGIN", "", List.of(), false)));
+                () -> executor.execute("session-1", "logic_db", createCapability(), new ClassificationResult(SupportedMCPStatement.TRANSACTION_CONTROL, "BEGIN", "BEGIN", "", List.of(), false)));
         assertThat(actual.getMessage(), is("Session does not exist."));
     }
     
@@ -164,8 +162,7 @@ class MCPJdbcTransactionStatementExecutorTest {
         sessionManager.createSession(new MCPSessionIdentity("session-1", "", "", Map.of()));
         MCPJdbcTransactionStatementExecutor executor = new MCPJdbcTransactionStatementExecutor(sessionManager);
         MCPTransactionStateException actual = assertThrows(MCPTransactionStateException.class,
-                () -> executor.execute("session-1", "logic_db", createCapability(),
-                        new ClassificationResult(SupportedMCPStatement.TRANSACTION_CONTROL, "COMMIT", "COMMIT", "", List.of(), false)));
+                () -> executor.execute("session-1", "logic_db", createCapability(), new ClassificationResult(SupportedMCPStatement.TRANSACTION_CONTROL, "COMMIT", "COMMIT", "", List.of(), false)));
         assertThat(actual.getMessage(), is("No active transaction."));
     }
     
@@ -176,8 +173,7 @@ class MCPJdbcTransactionStatementExecutorTest {
         sessionManager.createSession(new MCPSessionIdentity("session-1", "", "", Map.of()));
         MCPJdbcTransactionStatementExecutor executor = new MCPJdbcTransactionStatementExecutor(sessionManager);
         MCPInvalidRequestException actual = assertThrows(MCPInvalidRequestException.class,
-                () -> executor.execute("session-1", "logic_db", createCapability(),
-                        new ClassificationResult(SupportedMCPStatement.SAVEPOINT, statementType, sql, "", List.of(), false)));
+                () -> executor.execute("session-1", "logic_db", createCapability(), new ClassificationResult(SupportedMCPStatement.SAVEPOINT, statementType, sql, "", List.of(), false)));
         assertThat(actual.getMessage(), is("Savepoint name is required."));
     }
     

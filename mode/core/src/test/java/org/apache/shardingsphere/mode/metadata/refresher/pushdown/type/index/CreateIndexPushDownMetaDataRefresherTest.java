@@ -56,8 +56,7 @@ class CreateIndexPushDownMetaDataRefresherTest {
     @Test
     void assertRefreshCreateIndex() {
         ShardingSphereSchema schema = new ShardingSphereSchema("Foo_Schema", databaseType,
-                Collections.singleton(new ShardingSphereTable("Foo_Tbl",
-                        Collections.singleton(new ShardingSphereColumn("Order_ID", 0, false, false, false, true, false, true)),
+                Collections.singleton(new ShardingSphereTable("Foo_Tbl", Collections.singleton(new ShardingSphereColumn("Order_ID", 0, false, false, false, true, false, true)),
                         Collections.emptyList(), Collections.emptyList())),
                 Collections.emptyList());
         ShardingSphereDatabase database = createDatabase(Collections.singleton(schema));
@@ -82,8 +81,8 @@ class CreateIndexPushDownMetaDataRefresherTest {
     @Test
     void assertRefreshThrowsWhenIndexCountInvalid() {
         CreateIndexStatement sqlStatement = CreateIndexStatement.builder().databaseType(databaseType).build();
-        assertThrows(IllegalArgumentException.class, () -> refresher.refresh(new PushDownMetaDataManagerPersistServiceFixture(),
-                createDatabase(Collections.emptyList()), "logic_ds", "Foo_Schema", databaseType, sqlStatement, new ConfigurationProperties(new Properties())));
+        assertThrows(IllegalArgumentException.class, () -> refresher.refresh(new PushDownMetaDataManagerPersistServiceFixture(), createDatabase(Collections.emptyList()), "logic_ds", "Foo_Schema",
+                databaseType, sqlStatement, new ConfigurationProperties(new Properties())));
     }
     
     private ShardingSphereDatabase createDatabase(final Collection<ShardingSphereSchema> schemas) {

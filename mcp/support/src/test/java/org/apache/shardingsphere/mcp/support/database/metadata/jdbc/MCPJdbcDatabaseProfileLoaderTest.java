@@ -307,8 +307,7 @@ class MCPJdbcDatabaseProfileLoaderTest {
         return createRuntimeDatabaseConfiguration(jdbcUrl, databaseVersion, supportsTransaction, supportsSavepoint, mock(Connection.class));
     }
     
-    private RuntimeDatabaseConfiguration createRuntimeDatabaseConfiguration(final String jdbcUrl, final String databaseVersion,
-                                                                            final boolean supportsTransaction, final boolean supportsSavepoint,
+    private RuntimeDatabaseConfiguration createRuntimeDatabaseConfiguration(final String jdbcUrl, final String databaseVersion, final boolean supportsTransaction, final boolean supportsSavepoint,
                                                                             final Connection connection) throws SQLException {
         RuntimeDatabaseConfiguration result = mock(RuntimeDatabaseConfiguration.class);
         DatabaseMetaData databaseMetaData = mock(DatabaseMetaData.class);

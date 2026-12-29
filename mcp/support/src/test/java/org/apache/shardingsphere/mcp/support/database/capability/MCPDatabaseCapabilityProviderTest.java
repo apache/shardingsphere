@@ -107,8 +107,8 @@ class MCPDatabaseCapabilityProviderTest {
                 Map.of(IdentifierScope.TABLE, IdentifierCasePolicyFactory.newSensitivePolicySet().getPolicy(IdentifierScope.TABLE), IdentifierScope.COLUMN,
                         insensitivePolicySet.getPolicy(IdentifierScope.COLUMN)));
         CapabilityFixture capabilityFixture = new CapabilityFixture(true, true, DialectSchemaSemantics.DATABASE_AS_SCHEMA);
-        MCPDatabaseCapabilityProvider provider = createCapabilityProvider(
-                Map.of("logic_db", createDatabaseProfile("logic_db", "MySQL", capabilityFixture, scopedPolicySet)), Map.of("MySQL", capabilityFixture));
+        MCPDatabaseCapabilityProvider provider = createCapabilityProvider(Map.of("logic_db", createDatabaseProfile("logic_db", "MySQL", capabilityFixture, scopedPolicySet)),
+                Map.of("MySQL", capabilityFixture));
         DatabaseIdentifierContext actual = provider.provide("logic_db").orElseThrow().getIdentifierContext();
         assertFalse(actual.matchesMetaData(IdentifierScope.TABLE, "phone", new IdentifierValue("Phone")));
         assertTrue(actual.matchesMetaData(IdentifierScope.COLUMN, "phone", new IdentifierValue("Phone")));
@@ -116,9 +116,8 @@ class MCPDatabaseCapabilityProviderTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideCapabilityMatrixArguments")
-    void assertProvideWithCapabilityMatrix(final String name, final String databaseType, final boolean expectedTransactionControl,
-                                           final boolean expectedSavepoint, final boolean expectedSequenceSupport,
-                                           final SchemaExecutionSemantics expectedSchemaExecutionSemantics, final boolean expectedExplainSupport) {
+    void assertProvideWithCapabilityMatrix(final String name, final String databaseType, final boolean expectedTransactionControl, final boolean expectedSavepoint,
+                                           final boolean expectedSequenceSupport, final SchemaExecutionSemantics expectedSchemaExecutionSemantics, final boolean expectedExplainSupport) {
         CapabilityFixture capabilityFixture = new CapabilityFixture(expectedTransactionControl, expectedSavepoint,
                 SchemaExecutionSemantics.FIXED_TO_DATABASE == expectedSchemaExecutionSemantics ? DialectSchemaSemantics.DATABASE_AS_SCHEMA : DialectSchemaSemantics.NATIVE_SCHEMA);
         Optional<MCPDatabaseCapability> actual = createCapabilityProvider(databaseType, capabilityFixture).provide("logic_db");
@@ -143,8 +142,7 @@ class MCPDatabaseCapabilityProviderTest {
     }
     
     private MCPDatabaseCapabilityProvider createCapabilityProvider(final String databaseType, final CapabilityFixture capabilityFixture) {
-        return createCapabilityProvider(Map.of("logic_db", createDatabaseProfile(
-                "logic_db", databaseType, capabilityFixture, IdentifierCasePolicyFactory.newSensitivePolicySet())),
+        return createCapabilityProvider(Map.of("logic_db", createDatabaseProfile("logic_db", databaseType, capabilityFixture, IdentifierCasePolicyFactory.newSensitivePolicySet())),
                 Map.of(databaseType, capabilityFixture));
     }
     

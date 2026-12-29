@@ -141,8 +141,8 @@ public final class InventoryDumper extends AbstractPipelineLifecycleRunnable imp
     }
     
     @HighFrequencyInvocation
-    private int dumpBatch(final List<DataRecord> dataRecords, final JobRateLimitAlgorithm rateLimitAlgorithm,
-                          final RecordTableInventoryDumpCalculator dumpCalculator, final String firstUniqueKey, final Range<?> range) {
+    private int dumpBatch(final List<DataRecord> dataRecords, final JobRateLimitAlgorithm rateLimitAlgorithm, final RecordTableInventoryDumpCalculator dumpCalculator, final String firstUniqueKey,
+                          final Range<?> range) {
         if (null != rateLimitAlgorithm) {
             rateLimitAlgorithm.intercept(PipelineSQLOperationType.SELECT, 1);
         }

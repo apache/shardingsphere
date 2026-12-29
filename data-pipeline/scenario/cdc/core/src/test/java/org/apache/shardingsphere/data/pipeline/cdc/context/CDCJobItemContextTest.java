@@ -98,8 +98,8 @@ class CDCJobItemContextTest {
     }
     
     private CDCJobConfiguration createJobConfiguration() {
-        return new CDCJobConfiguration(
-                "foo_job", "foo_db", Collections.emptyList(), true, TypedSPILoader.getService(DatabaseType.class, "FIXTURE"), mock(), null, Collections.emptyList(), true, null, 1, 0);
+        return new CDCJobConfiguration("foo_job", "foo_db", Collections.emptyList(), true, TypedSPILoader.getService(DatabaseType.class, "FIXTURE"), mock(), null, Collections.emptyList(), true, null,
+                1, 0);
     }
     
     private CDCTaskConfiguration createTaskConfiguration() {

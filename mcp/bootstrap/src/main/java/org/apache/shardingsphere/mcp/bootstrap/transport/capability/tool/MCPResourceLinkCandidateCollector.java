@@ -75,14 +75,9 @@ final class MCPResourceLinkCandidateCollector {
     }
     
     private OrderedResourceLinkCandidate createCandidate(final Map<?, ?> value, final String sourceField, final int order) {
-        return new OrderedResourceLinkCandidate(
-                Objects.toString(value.get(MCPPayloadFieldNames.URI), ""),
-                Objects.toString(value.get(MCPPayloadFieldNames.RESOURCE_KIND), "resource"),
-                Objects.toString(value.get(MCPPayloadFieldNames.REASON), DEFAULT_DESCRIPTION),
-                Objects.toString(value.get(MCPPayloadFieldNames.RESOURCE_KIND), ""),
-                Objects.toString(value.get(MCPPayloadFieldNames.PURPOSE), ""),
-                resolveSourceField(value, sourceField),
-                order);
+        return new OrderedResourceLinkCandidate(Objects.toString(value.get(MCPPayloadFieldNames.URI), ""), Objects.toString(value.get(MCPPayloadFieldNames.RESOURCE_KIND), "resource"),
+                Objects.toString(value.get(MCPPayloadFieldNames.REASON), DEFAULT_DESCRIPTION), Objects.toString(value.get(MCPPayloadFieldNames.RESOURCE_KIND), ""),
+                Objects.toString(value.get(MCPPayloadFieldNames.PURPOSE), ""), resolveSourceField(value, sourceField), order);
     }
     
     private String resolveSourceField(final Map<?, ?> value, final String sourceField) {

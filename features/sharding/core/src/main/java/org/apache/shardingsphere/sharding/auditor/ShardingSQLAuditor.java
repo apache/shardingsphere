@@ -48,8 +48,8 @@ public final class ShardingSQLAuditor implements SQLAuditor<ShardingRule> {
         }
     }
     
-    private void audit(final QueryContext queryContext, final ShardingSphereDatabase database, final ShardingRule rule,
-                       final ShardingAuditStrategyConfiguration auditStrategy, final Collection<String> disableAuditNames) {
+    private void audit(final QueryContext queryContext, final ShardingSphereDatabase database, final ShardingRule rule, final ShardingAuditStrategyConfiguration auditStrategy,
+                       final Collection<String> disableAuditNames) {
         for (String each : auditStrategy.getAuditorNames()) {
             if (!auditStrategy.isAllowHintDisable() || !disableAuditNames.contains(each)) {
                 rule.getAuditors().get(each).check(queryContext.getSqlStatementContext(), queryContext.getParameters(), queryContext.getMetaData().getGlobalRuleMetaData(), database);

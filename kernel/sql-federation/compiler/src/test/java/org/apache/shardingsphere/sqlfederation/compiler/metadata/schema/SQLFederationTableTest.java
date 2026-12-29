@@ -135,8 +135,8 @@ class SQLFederationTableTest {
         RelOptCluster relOptCluster = RelOptCluster.create(new VolcanoPlanner(), new RexBuilder(new JavaTypeFactoryImpl()));
         RelNode relNode = mock(RelNode.class);
         when(relNode.getCluster()).thenReturn(relOptCluster);
-        assertThrows(IllegalArgumentException.class, () -> new SQLFederationTable(table, databaseType).toModificationRel(relOptCluster, mock(), mock(), relNode,
-                TableModify.Operation.UPDATE, Collections.singletonList("id"), Collections.emptyList(), false));
+        assertThrows(IllegalArgumentException.class, () -> new SQLFederationTable(table, databaseType).toModificationRel(relOptCluster, mock(), mock(), relNode, TableModify.Operation.UPDATE,
+                Collections.singletonList("id"), Collections.emptyList(), false));
     }
     
     @Test

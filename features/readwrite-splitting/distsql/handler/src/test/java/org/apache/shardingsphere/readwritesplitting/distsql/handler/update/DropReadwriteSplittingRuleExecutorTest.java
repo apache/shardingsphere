@@ -61,8 +61,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class DropReadwriteSplittingRuleExecutorTest {
     
-    private final DropReadwriteSplittingRuleExecutor executor = (DropReadwriteSplittingRuleExecutor) TypedSPILoader.getService(
-            DatabaseRuleDefinitionExecutor.class, DropReadwriteSplittingRuleStatement.class);
+    private final DropReadwriteSplittingRuleExecutor executor = (DropReadwriteSplittingRuleExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class,
+            DropReadwriteSplittingRuleStatement.class);
     
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     private ShardingSphereDatabase database;
@@ -120,8 +120,8 @@ class DropReadwriteSplittingRuleExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("buildToBeDroppedRuleConfigurationArguments")
-    void assertBuildToBeDroppedRuleConfiguration(final String name,
-                                                 final ReadwriteSplittingRuleConfiguration currentRuleConfig, final int expectedDataSourceGroupCount, final int expectedLoadBalancerCount) {
+    void assertBuildToBeDroppedRuleConfiguration(final String name, final ReadwriteSplittingRuleConfiguration currentRuleConfig, final int expectedDataSourceGroupCount,
+                                                 final int expectedLoadBalancerCount) {
         setRule(currentRuleConfig);
         ReadwriteSplittingRuleConfiguration actual = executor.buildToBeDroppedRuleConfiguration(new DropReadwriteSplittingRuleStatement(false, Collections.singleton("readwrite_ds")));
         assertThat(actual.getDataSourceGroups().size(), is(expectedDataSourceGroupCount));

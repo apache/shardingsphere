@@ -76,8 +76,8 @@ public final class PipelineDDLDecorator {
      * @param sql SQL
      * @return decorated SQL
      */
-    public Optional<String> decorate(final DatabaseType databaseType, final String targetDatabaseName, final String schemaName, final String targetTableName,
-                                     final SQLParserEngine parserEngine, final String sql) {
+    public Optional<String> decorate(final DatabaseType databaseType, final String targetDatabaseName, final String schemaName, final String targetTableName, final SQLParserEngine parserEngine,
+                                     final String sql) {
         if (Strings.isNullOrEmpty(sql)) {
             return Optional.empty();
         }
@@ -115,8 +115,8 @@ public final class PipelineDDLDecorator {
         return SQLStatementContextFactory.newInstance(metaData, parserEngine.parse(sql, true), currentDatabaseName);
     }
     
-    private void appendFromIndexAndConstraint(final Map<SQLSegment, String> replaceMap, final String databaseName, final String schemaName,
-                                              final String targetTableName, final SQLStatementContext sqlStatementContext) {
+    private void appendFromIndexAndConstraint(final Map<SQLSegment, String> replaceMap, final String databaseName, final String schemaName, final String targetTableName,
+                                              final SQLStatementContext sqlStatementContext) {
         if (sqlStatementContext.getTablesContext().getSimpleTables().isEmpty()) {
             return;
         }
@@ -125,8 +125,8 @@ public final class PipelineDDLDecorator {
             SQLStatement sqlStatement = sqlStatementContext.getSqlStatement();
             Collection<String> candidateLogicIndexNames = findCandidateLogicIndexNames(databaseName, schemaName, targetTableName);
             sqlStatement.getAttributes().findAttribute(IndexSQLStatementAttribute.class).map(IndexSQLStatementAttribute::getIndexes).orElse(Collections.emptyList()).forEach(each -> {
-                String logicIndexName = IndexMetaDataUtils.findGeneratedLogicIndexName(
-                        each.getIndexName().getIdentifier().getValue(), sourceTableName, candidateLogicIndexNames).orElse(each.getIndexName().getIdentifier().getValue());
+                String logicIndexName = IndexMetaDataUtils.findGeneratedLogicIndexName(each.getIndexName().getIdentifier().getValue(), sourceTableName,
+                        candidateLogicIndexNames).orElse(each.getIndexName().getIdentifier().getValue());
                 replaceMap.put(each.getIndexName(), logicIndexName);
             });
             for (ConstraintSegment each : sqlStatement.getAttributes().findAttribute(ConstraintSQLStatementAttribute.class).map(ConstraintSQLStatementAttribute::getConstraints)

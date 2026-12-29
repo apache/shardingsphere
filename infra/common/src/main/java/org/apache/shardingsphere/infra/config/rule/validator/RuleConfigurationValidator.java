@@ -75,8 +75,8 @@ public final class RuleConfigurationValidator {
         } catch (final ValidationException ex) {
             throw new RuleConfigurationValidationException(ruleType, ex);
         }
-        ShardingSpherePreconditions.checkMustEmpty(violations, () -> new InvalidRuleConfigurationException(
-                ruleType, violations.stream().map(RuleConfigurationValidator::formatViolation).sorted().collect(Collectors.joining("; "))));
+        ShardingSpherePreconditions.checkMustEmpty(violations, () -> new InvalidRuleConfigurationException(ruleType,
+                violations.stream().map(RuleConfigurationValidator::formatViolation).sorted().collect(Collectors.joining("; "))));
     }
     
     private static String formatViolation(final ConstraintViolation<?> violation) {

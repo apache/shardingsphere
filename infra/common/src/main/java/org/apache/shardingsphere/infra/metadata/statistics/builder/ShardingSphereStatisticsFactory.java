@@ -51,8 +51,8 @@ public final class ShardingSphereStatisticsFactory {
         if (metaData.getAllDatabases().isEmpty()) {
             return result;
         }
-        Optional<DialectStatisticsAppender> dialectStatisticsAppender = DatabaseTypedSPILoader.findService(
-                DialectStatisticsAppender.class, metaData.getAllDatabases().iterator().next().getProtocolType());
+        Optional<DialectStatisticsAppender> dialectStatisticsAppender = DatabaseTypedSPILoader.findService(DialectStatisticsAppender.class,
+                metaData.getAllDatabases().iterator().next().getProtocolType());
         Collection<ShardingSphereDatabase> unloadedDatabases = metaData.getAllDatabases().stream()
                 .filter(each -> !loadedStatistics.containsDatabaseStatistics(each.getName())).collect(Collectors.toList());
         for (ShardingSphereDatabase each : unloadedDatabases) {

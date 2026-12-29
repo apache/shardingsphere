@@ -62,8 +62,8 @@ public final class CommonTableExpressionDataModificationBinder {
      */
     public static CommonTableExpressionSegment bind(final CommonTableExpressionSegment segment, final SQLStatementBinderContext context,
                                                     final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableContexts) {
-        SQLStatementBinderContext childContext = new SQLStatementBinderContext(context.getMetaData(), context.getCurrentDatabaseName(), context.getHintValueContext(),
-                segment.getDataModification(), context.getCurrentSchema());
+        SQLStatementBinderContext childContext = new SQLStatementBinderContext(context.getMetaData(), context.getCurrentDatabaseName(), context.getHintValueContext(), segment.getDataModification(),
+                context.getCurrentSchema());
         childContext.getExternalTableBinderContexts().putAll(context.getExternalTableBinderContexts());
         childContext.getExternalTableBinderContexts().putAll(tableContexts);
         childContext.getCommonTableExpressionsSegmentsUniqueAliases().addAll(context.getCommonTableExpressionsSegmentsUniqueAliases());

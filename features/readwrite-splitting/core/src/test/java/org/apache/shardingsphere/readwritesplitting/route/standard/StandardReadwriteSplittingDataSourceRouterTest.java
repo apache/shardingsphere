@@ -38,8 +38,7 @@ class StandardReadwriteSplittingDataSourceRouterTest {
     
     @BeforeEach
     void setUp() {
-        rule = new ReadwriteSplittingDataSourceGroupRule(
-                new ReadwriteSplittingDataSourceGroupRuleConfiguration("test_config", "write_ds", Arrays.asList("read_ds_0", "read_ds_1"), null),
+        rule = new ReadwriteSplittingDataSourceGroupRule(new ReadwriteSplittingDataSourceGroupRuleConfiguration("test_config", "write_ds", Arrays.asList("read_ds_0", "read_ds_1"), null),
                 TransactionalReadQueryStrategy.DYNAMIC, new RoundRobinLoadBalanceAlgorithm());
     }
     

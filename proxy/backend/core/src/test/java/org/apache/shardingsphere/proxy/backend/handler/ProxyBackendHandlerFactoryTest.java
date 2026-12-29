@@ -142,11 +142,11 @@ class ProxyBackendHandlerFactoryTest {
     private ContextManager mockContextManager() {
         MetaDataContexts metaDataContexts = mock(MetaDataContexts.class, RETURNS_DEEP_STUBS);
         ResourceMetaData dbResourceMetaData = mock(ResourceMetaData.class);
-        ShardingSphereDatabase database = new ShardingSphereDatabase("db", databaseType, dbResourceMetaData,
-                new RuleMetaData(Collections.emptyList()), Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("db", databaseType, dbResourceMetaData, new RuleMetaData(Collections.emptyList()), Collections.emptyList(),
+                new ConfigurationProperties(new Properties()));
         ResourceMetaData informationSchemaResourceMetaData = mock(ResourceMetaData.class);
-        ShardingSphereDatabase informationSchemaDatabase = new ShardingSphereDatabase("information_schema", databaseType, informationSchemaResourceMetaData,
-                new RuleMetaData(Collections.emptyList()), Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase informationSchemaDatabase = new ShardingSphereDatabase("information_schema", databaseType, informationSchemaResourceMetaData, new RuleMetaData(Collections.emptyList()),
+                Collections.emptyList(), new ConfigurationProperties(new Properties()));
         when(metaDataContexts.getMetaData().getDatabase("db")).thenReturn(database);
         when(metaDataContexts.getMetaData().getDatabase("information_schema")).thenReturn(informationSchemaDatabase);
         when(metaDataContexts.getMetaData().containsDatabase("db")).thenReturn(true);

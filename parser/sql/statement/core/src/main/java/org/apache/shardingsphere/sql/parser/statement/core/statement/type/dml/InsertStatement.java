@@ -100,13 +100,12 @@ public final class InsertStatement extends DMLStatement {
     private final SQLStatementAttributes attributes;
     
     @Builder
-    private InsertStatement(final DatabaseType databaseType, final SimpleTableSegment table, final InsertColumnsSegment insertColumns,
-                            final SubquerySegment insertSelect, final SetAssignmentSegment setAssignment, final OnDuplicateKeyColumnsSegment onDuplicateKeyColumns,
-                            final ValueReferenceSegment valueReference, final ReturningSegment returning, final ErrorLoggingSegment errorLogging, final OutputSegment output, final WithSegment with,
-                            final MultiTableInsertType multiTableInsertType, final MultiTableInsertIntoSegment multiTableInsertInto,
-                            final MultiTableConditionalIntoSegment multiTableConditionalInto, final WhereSegment where, final ExecSegment exec,
-                            final WithTableHintSegment withTableHint, final FunctionSegment rowSetFunction, final boolean ignore, final boolean replace,
-                            final boolean overwrite, final Collection<InsertValuesSegment> values, final Collection<ColumnSegment> derivedInsertColumns) {
+    private InsertStatement(final DatabaseType databaseType, final SimpleTableSegment table, final InsertColumnsSegment insertColumns, final SubquerySegment insertSelect,
+                            final SetAssignmentSegment setAssignment, final OnDuplicateKeyColumnsSegment onDuplicateKeyColumns, final ValueReferenceSegment valueReference,
+                            final ReturningSegment returning, final ErrorLoggingSegment errorLogging, final OutputSegment output, final WithSegment with,
+                            final MultiTableInsertType multiTableInsertType, final MultiTableInsertIntoSegment multiTableInsertInto, final MultiTableConditionalIntoSegment multiTableConditionalInto,
+                            final WhereSegment where, final ExecSegment exec, final WithTableHintSegment withTableHint, final FunctionSegment rowSetFunction, final boolean ignore,
+                            final boolean replace, final boolean overwrite, final Collection<InsertValuesSegment> values, final Collection<ColumnSegment> derivedInsertColumns) {
         super(databaseType);
         this.table = table;
         this.insertColumns = insertColumns;

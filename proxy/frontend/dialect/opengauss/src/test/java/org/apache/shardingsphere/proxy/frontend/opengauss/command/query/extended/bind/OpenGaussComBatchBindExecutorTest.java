@@ -95,8 +95,8 @@ class OpenGaussComBatchBindExecutorTest {
         String sql = "INSERT INTO bmsql (id) VALUES (?)";
         SQLStatementContext sqlStatementContext = mockSQLStatementContext(sql);
         ConnectionSession connectionSession = mockConnectionSession();
-        PostgreSQLServerPreparedStatement serverPreparedStatement = new PostgreSQLServerPreparedStatement(
-                sql, sqlStatementContext, new HintValueContext(), Collections.emptyList(), Collections.emptyList());
+        PostgreSQLServerPreparedStatement serverPreparedStatement = new PostgreSQLServerPreparedStatement(sql, sqlStatementContext, new HintValueContext(), Collections.emptyList(),
+                Collections.emptyList());
         connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(statement, serverPreparedStatement);
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);
@@ -113,8 +113,8 @@ class OpenGaussComBatchBindExecutorTest {
         SQLStatementContext sqlStatementContext = mockSQLStatementContext(sql);
         ConnectionSession connectionSession = mockConnectionSessionWithParameterMetaData();
         List<PostgreSQLBinaryColumnType> parameterTypes = new ArrayList<>(Collections.singletonList(PostgreSQLBinaryColumnType.UNSPECIFIED));
-        PostgreSQLServerPreparedStatement serverPreparedStatement = new PostgreSQLServerPreparedStatement(
-                sql, sqlStatementContext, new HintValueContext(), parameterTypes, Collections.singletonList(0));
+        PostgreSQLServerPreparedStatement serverPreparedStatement = new PostgreSQLServerPreparedStatement(sql, sqlStatementContext, new HintValueContext(), parameterTypes,
+                Collections.singletonList(0));
         connectionSession.getServerPreparedStatementRegistry().addPreparedStatement(statement, serverPreparedStatement);
         ContextManager contextManager = mockContextManager();
         when(ProxyContext.getInstance().getContextManager()).thenReturn(contextManager);

@@ -50,7 +50,12 @@ import java.util.stream.Collectors;
 public final class OpenGaussMetaDataLoader implements DialectMetaDataLoader {
     
     private static final Collection<String> OFFICIAL_CASE_INSENSITIVE_COLLATIONS = Arrays.asList(
-            "utf8mb4_general_ci", "utf8mb4_unicode_ci", "utf8_general_ci", "utf8_unicode_ci", "gbk_chinese_ci", "gb18030_chinese_ci");
+            "utf8mb4_general_ci",
+            "utf8mb4_unicode_ci",
+            "utf8_general_ci",
+            "utf8_unicode_ci",
+            "gbk_chinese_ci",
+            "gb18030_chinese_ci");
     
     private static final String BASIC_TABLE_META_DATA_SQL =
             "SELECT table_name, column_name, ordinal_position, data_type, udt_name, column_default, table_schema, is_nullable, collation_schema, collation_name"

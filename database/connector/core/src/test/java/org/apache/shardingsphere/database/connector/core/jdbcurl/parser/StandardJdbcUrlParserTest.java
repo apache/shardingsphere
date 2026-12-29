@@ -39,8 +39,8 @@ class StandardJdbcUrlParserTest {
     
     @ParameterizedTest(name = "{0}")
     @ArgumentsSource(TestCaseArgumentsProvider.class)
-    void assertParse(final String name, final String actualURL, final int defaultPort,
-                     final String expectedHostname, final int expectedPort, final String expectedDatabaseName, final String expectedSchemaName, final Properties expectedQueryProps) {
+    void assertParse(final String name, final String actualURL, final int defaultPort, final String expectedHostname, final int expectedPort, final String expectedDatabaseName,
+                     final String expectedSchemaName, final Properties expectedQueryProps) {
         ConnectionProperties actual = new StandardJdbcUrlParser().parse(actualURL, defaultPort);
         assertThat(actual.getHostname(), is(expectedHostname));
         assertThat(actual.getPort(), is(expectedPort));

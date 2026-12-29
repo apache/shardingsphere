@@ -105,8 +105,8 @@ public final class ComplexInlineShardingAlgorithm implements ComplexKeysSharding
         return result;
     }
     
-    private Collection<Map<String, Comparable<?>>> flatten(final Collection<Map<String, Comparable<?>>> columnNameAndShardingValueMaps,
-                                                           final String columnName, final Collection<Comparable<?>> shardingValues) {
+    private Collection<Map<String, Comparable<?>>> flatten(final Collection<Map<String, Comparable<?>>> columnNameAndShardingValueMaps, final String columnName,
+                                                           final Collection<Comparable<?>> shardingValues) {
         Collection<Map<String, Comparable<?>>> result = new LinkedList<>();
         for (Map<String, Comparable<?>> each : columnNameAndShardingValueMaps) {
             appendCombinations(result, each, columnName, shardingValues);

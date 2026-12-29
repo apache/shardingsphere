@@ -103,8 +103,8 @@ class SingleMutableDataNodeRuleAttributeTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("removeWithSchemaNamesArguments")
-    void assertRemoveWithSchemaNames(final String name, final Collection<DataNode> initialDataNodes, final Collection<String> schemaNames,
-                                     final int expectedDataNodeCount, final Collection<String> expectedTables, final boolean expectedTableInMap, final boolean expectedLogicTableExists) {
+    void assertRemoveWithSchemaNames(final String name, final Collection<DataNode> initialDataNodes, final Collection<String> schemaNames, final int expectedDataNodeCount,
+                                     final Collection<String> expectedTables, final boolean expectedTableInMap, final boolean expectedLogicTableExists) {
         SingleRuleConfiguration config = new SingleRuleConfiguration(new LinkedList<>(new LinkedHashSet<>(createDataNodeStrings(initialDataNodes))), null);
         Map<String, Collection<DataNode>> singleTableDataNodes = createSingleTableDataNodes(initialDataNodes);
         SingleTableMapperRuleAttribute tableMapperRuleAttribute = new SingleTableMapperRuleAttribute(singleTableDataNodes.values());
@@ -150,8 +150,8 @@ class SingleMutableDataNodeRuleAttributeTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("findTableDataNodeArguments")
-    void assertFindTableDataNode(final String name, final Collection<DataNode> initialDataNodes, final String schemaName, final String tableName,
-                                 final boolean expectedPresent, final String expectedDataSourceName) {
+    void assertFindTableDataNode(final String name, final Collection<DataNode> initialDataNodes, final String schemaName, final String tableName, final boolean expectedPresent,
+                                 final String expectedDataSourceName) {
         SingleRuleConfiguration ruleConfig = new SingleRuleConfiguration(new LinkedList<>(createDataNodeStrings(initialDataNodes)), null);
         Map<String, Collection<DataNode>> singleTableDataNodes = createSingleTableDataNodes(initialDataNodes);
         SingleTableMapperRuleAttribute tableMapperRuleAttribute = new SingleTableMapperRuleAttribute(singleTableDataNodes.values());

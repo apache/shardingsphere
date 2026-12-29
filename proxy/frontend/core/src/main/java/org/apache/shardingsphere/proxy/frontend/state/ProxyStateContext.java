@@ -51,8 +51,8 @@ public final class ProxyStateContext {
      * @param databaseProtocolFrontendEngine database protocol frontend engine
      * @param connectionSession connection session
      */
-    public static void execute(final ChannelHandlerContext context, final Object message,
-                               final DatabaseProtocolFrontendEngine databaseProtocolFrontendEngine, final ConnectionSession connectionSession) {
+    public static void execute(final ChannelHandlerContext context, final Object message, final DatabaseProtocolFrontendEngine databaseProtocolFrontendEngine,
+                               final ConnectionSession connectionSession) {
         InstanceState currentState = ProxyContext.getInstance().getContextManager().getComputeNodeInstanceContext().getInstance().getState().getCurrentState();
         STATES.get(currentState).execute(context, message, databaseProtocolFrontendEngine, connectionSession);
     }

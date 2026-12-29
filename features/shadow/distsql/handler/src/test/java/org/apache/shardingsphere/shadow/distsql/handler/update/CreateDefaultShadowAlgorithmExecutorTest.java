@@ -55,8 +55,8 @@ import static org.mockito.Mockito.when;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class CreateDefaultShadowAlgorithmExecutorTest {
     
-    private final CreateDefaultShadowAlgorithmExecutor executor = (CreateDefaultShadowAlgorithmExecutor) TypedSPILoader.getService(
-            DatabaseRuleDefinitionExecutor.class, CreateDefaultShadowAlgorithmStatement.class);
+    private final CreateDefaultShadowAlgorithmExecutor executor = (CreateDefaultShadowAlgorithmExecutor) TypedSPILoader.getService(DatabaseRuleDefinitionExecutor.class,
+            CreateDefaultShadowAlgorithmStatement.class);
     
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     private ShardingSphereDatabase database;
@@ -69,8 +69,8 @@ class CreateDefaultShadowAlgorithmExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("checkBeforeUpdateFailureArguments")
-    void assertCheckBeforeUpdateWithInvalidInput(final String name, final CreateDefaultShadowAlgorithmStatement sqlStatement,
-                                                 final ShadowRule rule, final Class<? extends Exception> expectedException) {
+    void assertCheckBeforeUpdateWithInvalidInput(final String name, final CreateDefaultShadowAlgorithmStatement sqlStatement, final ShadowRule rule,
+                                                 final Class<? extends Exception> expectedException) {
         executor.setRule(rule);
         assertThrows(expectedException, () -> executor.checkBeforeUpdate(sqlStatement));
     }

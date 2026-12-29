@@ -44,8 +44,8 @@ class CDCInventoryTaskTest {
     void assertStartWhenPositionFinished() {
         PipelineExecuteEngine inventoryDumperExecuteEngine = mock(PipelineExecuteEngine.class);
         PipelineExecuteEngine inventoryImporterExecuteEngine = mock(PipelineExecuteEngine.class);
-        CDCInventoryTask task = new CDCInventoryTask("task-id", inventoryDumperExecuteEngine, inventoryImporterExecuteEngine,
-                mock(Dumper.class), mock(Importer.class), new AtomicReference<>(new IngestFinishedPosition()));
+        CDCInventoryTask task = new CDCInventoryTask("task-id", inventoryDumperExecuteEngine, inventoryImporterExecuteEngine, mock(Dumper.class), mock(Importer.class),
+                new AtomicReference<>(new IngestFinishedPosition()));
         Collection<CompletableFuture<?>> actualFutures = task.start();
         assertTrue(actualFutures.isEmpty());
         verifyNoInteractions(inventoryDumperExecuteEngine, inventoryImporterExecuteEngine);

@@ -34,8 +34,8 @@ import java.util.Collection;
 public final class MaskRuleBuilder implements DatabaseRuleBuilder<MaskRuleConfiguration> {
     
     @Override
-    public MaskRule build(final MaskRuleConfiguration ruleConfig, final String databaseName, final DatabaseType protocolType,
-                          final ResourceMetaData resourceMetaData, final Collection<ShardingSphereRule> builtRules, final ComputeNodeInstanceContext computeNodeInstanceContext) {
+    public MaskRule build(final MaskRuleConfiguration ruleConfig, final String databaseName, final DatabaseType protocolType, final ResourceMetaData resourceMetaData,
+                          final Collection<ShardingSphereRule> builtRules, final ComputeNodeInstanceContext computeNodeInstanceContext) {
         return new MaskRule(ruleConfig);
     }
     

@@ -140,8 +140,8 @@ class ReadwriteSplittingRuleWorkflowPlanningServiceTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("missingRuleInputs")
-    void assertPlanClarifiesMissingRuleInputs(final String name, final String ruleName, final String writeStorageUnit,
-                                              final List<String> readStorageUnits, final String strategy, final List<String> expectedMissingInputs) {
+    void assertPlanClarifiesMissingRuleInputs(final String name, final String ruleName, final String writeStorageUnit, final List<String> readStorageUnits, final String strategy,
+                                              final List<String> expectedMissingInputs) {
         ReadwriteSplittingRuleWorkflowRequest request = createRuleRequest("create");
         request.setRuleName(ruleName);
         request.setWriteStorageUnit(writeStorageUnit);

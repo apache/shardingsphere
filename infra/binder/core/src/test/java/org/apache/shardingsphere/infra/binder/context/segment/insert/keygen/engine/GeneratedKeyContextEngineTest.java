@@ -60,10 +60,10 @@ class GeneratedKeyContextEngineTest {
     
     @BeforeEach
     void setUp() {
-        ShardingSphereTable fooTable = new ShardingSphereTable(
-                "foo_tbl", Collections.singletonList(new ShardingSphereColumn("id", Types.INTEGER, true, true, false, true, false, false)), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereTable barTable = new ShardingSphereTable(
-                "bar_tbl", Collections.singletonList(new ShardingSphereColumn("ID", Types.INTEGER, true, true, false, true, false, false)), Collections.emptyList(), Collections.emptyList());
+        ShardingSphereTable fooTable = new ShardingSphereTable("foo_tbl", Collections.singletonList(new ShardingSphereColumn("id", Types.INTEGER, true, true, false, true, false, false)),
+                Collections.emptyList(), Collections.emptyList());
+        ShardingSphereTable barTable = new ShardingSphereTable("bar_tbl", Collections.singletonList(new ShardingSphereColumn("ID", Types.INTEGER, true, true, false, true, false, false)),
+                Collections.emptyList(), Collections.emptyList());
         schema = new ShardingSphereSchema("foo_db", databaseType, Arrays.asList(fooTable, barTable), Collections.emptyList());
     }
     

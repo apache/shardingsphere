@@ -80,16 +80,14 @@ abstract class AbstractMCPToolSpecificationFactoryTest {
     }
     
     protected McpSchema.ClientCapabilities createFormAndUrlClientCapabilities() {
-        return new McpSchema.ClientCapabilities(
-                Collections.emptyMap(), null, null,
+        return new McpSchema.ClientCapabilities(Collections.emptyMap(), null, null,
                 new McpSchema.ClientCapabilities.Elicitation(new McpSchema.ClientCapabilities.Elicitation.Form(), new McpSchema.ClientCapabilities.Elicitation.Url()));
     }
     
     protected McpSyncServerExchange createUrlOnlyElicitationExchange() {
         McpSyncServerExchange result = mock(McpSyncServerExchange.class);
         when(result.sessionId()).thenReturn("session-id");
-        when(result.getClientCapabilities()).thenReturn(new McpSchema.ClientCapabilities(
-                Collections.emptyMap(), null, null,
+        when(result.getClientCapabilities()).thenReturn(new McpSchema.ClientCapabilities(Collections.emptyMap(), null, null,
                 new McpSchema.ClientCapabilities.Elicitation(null, new McpSchema.ClientCapabilities.Elicitation.Url())));
         return result;
     }
@@ -113,8 +111,8 @@ abstract class AbstractMCPToolSpecificationFactoryTest {
         return result;
     }
     
-    protected void mockToolDispatch(final MockedStatic<ToolDefinitionRegistry> mockedToolDefinitionRegistry, final MCPToolDefinition toolDefinition,
-                                    final Map<String, Object> arguments, final MCPSuccessPayload response) {
+    protected void mockToolDispatch(final MockedStatic<ToolDefinitionRegistry> mockedToolDefinitionRegistry, final MCPToolDefinition toolDefinition, final Map<String, Object> arguments,
+                                    final MCPSuccessPayload response) {
         mockedToolDefinitionRegistry.when(() -> ToolDefinitionRegistry.dispatch(any(MCPFeatureRuntimeRequestContext.class), eq(toolDefinition), eq(arguments))).thenReturn(response);
     }
     

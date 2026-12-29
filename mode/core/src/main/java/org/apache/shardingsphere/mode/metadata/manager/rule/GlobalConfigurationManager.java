@@ -61,9 +61,8 @@ public final class GlobalConfigurationManager {
         rules.addAll(GlobalRulesBuilder.buildSingleRules(ruleConfig, metaDataContexts.getMetaData().getAllDatabases(), metaDataContexts.getMetaData().getProps()));
         metaDataContexts.getMetaData().getGlobalRuleMetaData().getRules().clear();
         metaDataContexts.getMetaData().getGlobalRuleMetaData().getRules().addAll(rules);
-        metaDataContexts.update(new ShardingSphereMetaData(metaDataContexts.getMetaData().getAllDatabases(),
-                metaDataContexts.getMetaData().getGlobalResourceMetaData(), metaDataContexts.getMetaData().getGlobalRuleMetaData(),
-                metaDataContexts.getMetaData().getProps(), metaDataContexts.getMetaData().getProtocolType()), metaDataPersistFacade);
+        metaDataContexts.update(new ShardingSphereMetaData(metaDataContexts.getMetaData().getAllDatabases(), metaDataContexts.getMetaData().getGlobalResourceMetaData(),
+                metaDataContexts.getMetaData().getGlobalRuleMetaData(), metaDataContexts.getMetaData().getProps(), metaDataContexts.getMetaData().getProtocolType()), metaDataPersistFacade);
     }
     
     @SneakyThrows(Exception.class)
@@ -89,9 +88,8 @@ public final class GlobalConfigurationManager {
     public synchronized void alterProperties(final Properties props) {
         boolean isProxyMetaDataCollectorCronChanged = isProxyMetaDataCollectorCronChanged(props);
         ConfigurationProperties newProps = new ConfigurationProperties(props);
-        ShardingSphereMetaData newMetaData = new ShardingSphereMetaData(metaDataContexts.getMetaData().getAllDatabases(),
-                metaDataContexts.getMetaData().getGlobalResourceMetaData(), metaDataContexts.getMetaData().getGlobalRuleMetaData(),
-                newProps, metaDataContexts.getMetaData().getProtocolType());
+        ShardingSphereMetaData newMetaData = new ShardingSphereMetaData(metaDataContexts.getMetaData().getAllDatabases(), metaDataContexts.getMetaData().getGlobalResourceMetaData(),
+                metaDataContexts.getMetaData().getGlobalRuleMetaData(), newProps, metaDataContexts.getMetaData().getProtocolType());
         if (isMetadataIdentifierCaseSensitivityChanged(props)) {
             newMetaData.getAllDatabases().forEach(each -> each.refreshIdentifierContext(newProps));
         }

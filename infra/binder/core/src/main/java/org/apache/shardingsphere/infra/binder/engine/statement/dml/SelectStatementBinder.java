@@ -132,8 +132,8 @@ public final class SelectStatementBinder implements SQLStatementBinder<SelectSta
         return result;
     }
     
-    private void bindModelColumns(final Collection<ModelColumnSegment> segments, final Collection<ModelColumnSegment> boundSegments,
-                                  final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
+    private void bindModelColumns(final Collection<ModelColumnSegment> segments, final Collection<ModelColumnSegment> boundSegments, final SQLStatementBinderContext binderContext,
+                                  final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts) {
         for (ModelColumnSegment each : segments) {
             ModelColumnSegment boundSegment = new ModelColumnSegment(each.getStartIndex(), each.getStopIndex(),
                     ExpressionSegmentBinder.bind(each.getExpression(), SegmentType.PROJECTION, binderContext, tableBinderContexts, outerTableBinderContexts));
@@ -184,8 +184,8 @@ public final class SelectStatementBinder implements SQLStatementBinder<SelectSta
                                                                                                         final ProjectionsSegment boundProjections) {
         Multimap<CaseInsensitiveString, TableSegmentBinderContext> result = LinkedHashMultimap.create();
         TableSourceType tableSourceType = sqlStatement.getCombine().isPresent() ? TableSourceType.TEMPORARY_TABLE : TableSourceType.MIXED_TABLE;
-        Collection<ProjectionSegment> subqueryProjections = SubqueryTableBindUtils.createSubqueryProjections(
-                boundProjections.getProjections(), new IdentifierValue(""), binderContext.getSqlStatement().getDatabaseType(), tableSourceType);
+        Collection<ProjectionSegment> subqueryProjections = SubqueryTableBindUtils.createSubqueryProjections(boundProjections.getProjections(), new IdentifierValue(""),
+                binderContext.getSqlStatement().getDatabaseType(), tableSourceType);
         result.put(CaseInsensitiveString.of(""), new SimpleTableSegmentBinderContext(subqueryProjections, tableSourceType));
         return result;
     }

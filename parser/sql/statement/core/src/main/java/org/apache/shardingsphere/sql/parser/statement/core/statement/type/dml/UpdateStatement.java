@@ -75,10 +75,10 @@ public final class UpdateStatement extends DMLStatement {
     private final SQLStatementAttributes attributes;
     
     @Builder
-    private UpdateStatement(final DatabaseType databaseType, final TableSegment table, final SetAssignmentSegment setAssignment, final WhereSegment where,
-                            final OrderBySegment orderBy, final LimitSegment limit, final TableSegment from, final WhereSegment deleteWhere, final WithSegment with,
-                            final ReturningSegment returning, final ErrorLoggingSegment errorLogging, final WithTableHintSegment withTableHint, final OptionHintSegment optionHint,
-                            final OutputSegment output, final boolean targetTableIsFromAlias, final boolean ignore) {
+    private UpdateStatement(final DatabaseType databaseType, final TableSegment table, final SetAssignmentSegment setAssignment, final WhereSegment where, final OrderBySegment orderBy,
+                            final LimitSegment limit, final TableSegment from, final WhereSegment deleteWhere, final WithSegment with, final ReturningSegment returning,
+                            final ErrorLoggingSegment errorLogging, final WithTableHintSegment withTableHint, final OptionHintSegment optionHint, final OutputSegment output,
+                            final boolean targetTableIsFromAlias, final boolean ignore) {
         super(databaseType);
         this.table = table;
         this.setAssignment = setAssignment;

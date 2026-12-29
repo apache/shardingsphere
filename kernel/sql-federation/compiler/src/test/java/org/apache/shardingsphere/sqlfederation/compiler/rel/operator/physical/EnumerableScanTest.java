@@ -132,8 +132,8 @@ class EnumerableScanTest {
         EnumerableRelImplementor implementor = mock(EnumerableRelImplementor.class);
         when(implementor.getTypeFactory()).thenReturn((JavaTypeFactory) cluster.getTypeFactory());
         when(implementor.getRootExpression()).thenReturn(Expressions.parameter(DataContext.class, "root"));
-        EnumerableRel.Result actual = new EnumerableRel.Result(
-                Blocks.toBlock(Expressions.constant(1)), PhysTypeImpl.of((JavaTypeFactory) cluster.getTypeFactory(), rowType, JavaRowFormat.ARRAY), JavaRowFormat.ARRAY);
+        EnumerableRel.Result actual = new EnumerableRel.Result(Blocks.toBlock(Expressions.constant(1)), PhysTypeImpl.of((JavaTypeFactory) cluster.getTypeFactory(), rowType, JavaRowFormat.ARRAY),
+                JavaRowFormat.ARRAY);
         when(implementor.result(any(PhysType.class), any(BlockStatement.class))).thenReturn(actual);
         EnumerableScan scan = new EnumerableScan(cluster, cluster.traitSet(), relOptTable, LogicalTableScan.create(cluster, relOptTable, Collections.emptyList()), "MySQL");
         assertNotNull(scan.implement(implementor, EnumerableRel.Prefer.ARRAY));
@@ -145,8 +145,8 @@ class EnumerableScanTest {
         when(implementor.getTypeFactory()).thenReturn((JavaTypeFactory) cluster.getTypeFactory());
         when(implementor.getRootExpression()).thenReturn(Expressions.parameter(DataContext.class, "root"));
         ArgumentCaptor<BlockStatement> blockCaptor = ArgumentCaptor.forClass(BlockStatement.class);
-        EnumerableRel.Result actual = new EnumerableRel.Result(
-                Blocks.toBlock(Expressions.constant(1)), PhysTypeImpl.of((JavaTypeFactory) cluster.getTypeFactory(), rowType, JavaRowFormat.ARRAY), JavaRowFormat.ARRAY);
+        EnumerableRel.Result actual = new EnumerableRel.Result(Blocks.toBlock(Expressions.constant(1)), PhysTypeImpl.of((JavaTypeFactory) cluster.getTypeFactory(), rowType, JavaRowFormat.ARRAY),
+                JavaRowFormat.ARRAY);
         when(implementor.result(any(PhysType.class), blockCaptor.capture())).thenReturn(actual);
         SqlString sqlString = new SqlString(SQLDialectFactory.getSQLDialect("MySQL"), "SELECT 1", ImmutableList.of(1, 3));
         assertNotNull(new EnumerableScan(cluster, cluster.traitSet(), relOptTable, sqlString, rowType).implement(implementor, EnumerableRel.Prefer.ARRAY));

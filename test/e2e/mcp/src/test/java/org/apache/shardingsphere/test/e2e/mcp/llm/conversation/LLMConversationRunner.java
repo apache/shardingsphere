@@ -106,9 +106,7 @@ public final class LLMConversationRunner {
         List<LLMChatMessage> messages = new LinkedList<>();
         messages.add(LLMChatMessage.system(SYSTEM_PROMPT));
         messages.add(LLMChatMessage.user(scenario.question()));
-        Set<String> availableToolNames = toolDefinitions.stream()
-                .map(each -> LLMMCPJsonValues.castToMap(each.get("function")))
-                .map(each -> String.valueOf(each.get("name")))
+        Set<String> availableToolNames = toolDefinitions.stream().map(each -> LLMMCPJsonValues.castToMap(each.get("function"))).map(each -> String.valueOf(each.get("name")))
                 .collect(Collectors.toSet());
         for (int turnIndex = 0; turnIndex < maxTurns; turnIndex++) {
             LLMChatCompletion completion;

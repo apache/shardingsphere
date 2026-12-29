@@ -249,9 +249,8 @@ class WorkflowPlanPayloadBuilderTest {
         WorkflowRequest request = new WorkflowRequest();
         snapshot.setRequest(request);
         snapshot.setInteractionPlan(InteractionPlan.create("plan-1", request, "Readwrite-splitting status workflow plan.", List.of("Review"), List.of("status")));
-        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.CLUSTER_MODE_REQUIRED, "error", WorkflowLifecycle.STEP_DISCOVERING,
-                "Cluster mode is required.", "Connect to a Cluster-mode ShardingSphere Proxy.", false,
-                Map.of("required_mode", "Cluster", "actual_mode", "Standalone")));
+        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.CLUSTER_MODE_REQUIRED, "error", WorkflowLifecycle.STEP_DISCOVERING, "Cluster mode is required.",
+                "Connect to a Cluster-mode ShardingSphere Proxy.", false, Map.of("required_mode", "Cluster", "actual_mode", "Standalone")));
         Map<String, Object> actual = WorkflowPlanPayloadBuilder.build(snapshot);
         Map<?, ?> actualNextAction = (Map<?, ?>) ((List<?>) actual.get("next_actions")).getFirst();
         assertThat(actualNextAction.get("type"), is("terminal"));
@@ -268,8 +267,8 @@ class WorkflowPlanPayloadBuilderTest {
         WorkflowRequest request = new WorkflowRequest();
         snapshot.setRequest(request);
         snapshot.setInteractionPlan(InteractionPlan.create("plan-1", request, "Encrypt workflow plan.", List.of("Review"), List.of("rules")));
-        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.RULE_INPUT_CONFLICT, "error", WorkflowLifecycle.STEP_INTAKING,
-                "Conflicting inputs.", "Choose one input mode.", false, Map.of("conflicting_inputs", List.of("table", "tables"))));
+        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.RULE_INPUT_CONFLICT, "error", WorkflowLifecycle.STEP_INTAKING, "Conflicting inputs.", "Choose one input mode.", false,
+                Map.of("conflicting_inputs", List.of("table", "tables"))));
         Map<String, Object> actual = WorkflowPlanPayloadBuilder.build(snapshot);
         Map<?, ?> actualNextAction = (Map<?, ?>) ((List<?>) actual.get("next_actions")).getFirst();
         assertThat(actualNextAction.get("tool_name"), is("database_gateway_plan_encrypt_rule"));

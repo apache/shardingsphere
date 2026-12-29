@@ -597,8 +597,8 @@ public final class ExpressionAssert {
      * @param actual actual interval day to second expression
      * @param expected expected interval day to second expression
      */
-    private static void assertIntervalDayToSecondExpression(final SQLCaseAssertContext assertContext,
-                                                            final IntervalDayToSecondExpression actual, final ExpectedIntervalDayToSecondExpression expected) {
+    private static void assertIntervalDayToSecondExpression(final SQLCaseAssertContext assertContext, final IntervalDayToSecondExpression actual,
+                                                            final ExpectedIntervalDayToSecondExpression expected) {
         if (null == expected) {
             assertNull(actual, assertContext.getText("Actual interval expression should not exist."));
         } else {
@@ -623,8 +623,8 @@ public final class ExpressionAssert {
      * @param actual actual interval year to month expression
      * @param expected expected interval year to month expression
      */
-    private static void assertIntervalYearToMonthExpression(final SQLCaseAssertContext assertContext,
-                                                            final IntervalYearToMonthExpression actual, final ExpectedIntervalYearToMonthExpression expected) {
+    private static void assertIntervalYearToMonthExpression(final SQLCaseAssertContext assertContext, final IntervalYearToMonthExpression actual,
+                                                            final ExpectedIntervalYearToMonthExpression expected) {
         if (null == expected) {
             assertNull(actual, assertContext.getText("Actual interval expression should not exist."));
         } else {

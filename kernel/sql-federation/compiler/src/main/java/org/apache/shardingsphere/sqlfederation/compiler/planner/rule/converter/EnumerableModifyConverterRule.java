@@ -47,7 +47,7 @@ public final class EnumerableModifyConverterRule extends ConverterRule {
             return null;
         }
         RelTraitSet traitSet = modify.getTraitSet().replace(EnumerableConvention.INSTANCE);
-        return new EnumerableModify(modify.getCluster(), traitSet, modify.getTable(), modify.getCatalogReader(), convert(modify.getInput(), traitSet),
-                modify.getOperation(), modify.getUpdateColumnList(), modify.getSourceExpressionList(), modify.isFlattened());
+        return new EnumerableModify(modify.getCluster(), traitSet, modify.getTable(), modify.getCatalogReader(), convert(modify.getInput(), traitSet), modify.getOperation(),
+                modify.getUpdateColumnList(), modify.getSourceExpressionList(), modify.isFlattened());
     }
 }

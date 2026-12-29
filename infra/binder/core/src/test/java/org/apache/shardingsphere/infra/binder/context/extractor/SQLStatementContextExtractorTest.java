@@ -117,7 +117,10 @@ class SQLStatementContextExtractorTest {
         DeleteStatementContext deleteParent = mock(DeleteStatementContext.class);
         when(deleteParent.getBaseContext()).thenReturn(delete);
         when(delete.getDataModificationBaseContexts()).thenReturn(contexts);
-        return Stream.of(Arguments.of("SELECT", selectParent, contexts), Arguments.of("INSERT", insertParent, contexts), Arguments.of("UPDATE", updateParent, contexts),
+        return Stream.of(
+                Arguments.of("SELECT", selectParent, contexts),
+                Arguments.of("INSERT", insertParent, contexts),
+                Arguments.of("UPDATE", updateParent, contexts),
                 Arguments.of("DELETE", deleteParent, contexts));
     }
     
@@ -137,8 +140,8 @@ class SQLStatementContextExtractorTest {
         SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
         when(sqlStatementContext.getTablesContext().getTableNames()).thenReturn(Collections.emptyList());
         when(sqlStatementContext.getSqlStatement()).thenReturn(sqlStatement);
-        ShardingSphereTable table = new ShardingSphereTable(
-                "foo_tbl", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex("foo_idx", Collections.emptyList(), false)), Collections.emptyList());
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex("foo_idx", Collections.emptyList(), false)),
+                Collections.emptyList());
         ShardingSphereSchema schema = new ShardingSphereSchema("foo_default_schema", mock(DatabaseType.class), Collections.singleton(table), Collections.emptyList());
         ShardingSphereDatabase database = mock(ShardingSphereDatabase.class);
         when(database.getDefaultSchemaName()).thenReturn("foo_default_schema");

@@ -67,7 +67,8 @@ class SingleMetaDataReviseEngineTest {
     }
     
     private TableMetaData createTableMetaData() {
-        Collection<ColumnMetaData> columns = Arrays.asList(new ColumnMetaData("id", Types.INTEGER, true, false, false, true, false, true),
+        Collection<ColumnMetaData> columns = Arrays.asList(
+                new ColumnMetaData("id", Types.INTEGER, true, false, false, true, false, true),
                 new ColumnMetaData("name", Types.VARCHAR, false, false, false, true, false, false),
                 new ColumnMetaData("doc", Types.LONGVARCHAR, false, false, false, true, false, false));
         Collection<IndexMetaData> indexMetaDataList = Arrays.asList(new IndexMetaData("id"), new IndexMetaData("idx_name"));

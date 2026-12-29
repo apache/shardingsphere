@@ -66,11 +66,20 @@ class CryptographicAlgorithmValueUtilsTest {
     
     private static Stream<Arguments> acceptedBase64WhitespaceArguments() {
         return Stream.of(
-                Arguments.of("leading-space", " dGVzdA=="), Arguments.of("embedded-space", "dGVz dA=="), Arguments.of("trailing-space", "dGVzdA== "),
-                Arguments.of("leading-tab", "\tdGVzdA=="), Arguments.of("embedded-tab", "dGVz\tdA=="), Arguments.of("trailing-tab", "dGVzdA==\t"),
-                Arguments.of("leading-carriage-return", "\rdGVzdA=="), Arguments.of("embedded-carriage-return", "dGVz\rdA=="), Arguments.of("trailing-carriage-return", "dGVzdA==\r"),
-                Arguments.of("leading-line-feed", "\ndGVzdA=="), Arguments.of("embedded-line-feed", "dGVz\ndA=="), Arguments.of("trailing-line-feed", "dGVzdA==\n"),
-                Arguments.of("legacy-leading-form-feed", "\fdGVzdA=="), Arguments.of("legacy-trailing-vertical-tab", "dGVzdA==" + (char) 0x0B));
+                Arguments.of("leading-space", " dGVzdA=="),
+                Arguments.of("embedded-space", "dGVz dA=="),
+                Arguments.of("trailing-space", "dGVzdA== "),
+                Arguments.of("leading-tab", "\tdGVzdA=="),
+                Arguments.of("embedded-tab", "dGVz\tdA=="),
+                Arguments.of("trailing-tab", "dGVzdA==\t"),
+                Arguments.of("leading-carriage-return", "\rdGVzdA=="),
+                Arguments.of("embedded-carriage-return", "dGVz\rdA=="),
+                Arguments.of("trailing-carriage-return", "dGVzdA==\r"),
+                Arguments.of("leading-line-feed", "\ndGVzdA=="),
+                Arguments.of("embedded-line-feed", "dGVz\ndA=="),
+                Arguments.of("trailing-line-feed", "dGVzdA==\n"),
+                Arguments.of("legacy-leading-form-feed", "\fdGVzdA=="),
+                Arguments.of("legacy-trailing-vertical-tab", "dGVzdA==" + (char) 0x0B));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -81,8 +90,12 @@ class CryptographicAlgorithmValueUtilsTest {
     
     private static Stream<Arguments> invalidBase64CharacterArguments() {
         return Stream.of(
-                Arguments.of("punctuation", "dGVz#dA=="), Arguments.of("url-safe-hyphen", "dGVz-dA=="), Arguments.of("url-safe-underscore", "dGVz_dA=="),
-                Arguments.of("form-feed", "dGVz\fdA=="), Arguments.of("vertical-tab", "dGVz" + (char) 0x0B + "dA=="),
-                Arguments.of("non-breaking-space", "dGVz" + (char) 0x00A0 + "dA=="), Arguments.of("unicode-em-space", "dGVz" + (char) 0x2003 + "dA=="));
+                Arguments.of("punctuation", "dGVz#dA=="),
+                Arguments.of("url-safe-hyphen", "dGVz-dA=="),
+                Arguments.of("url-safe-underscore", "dGVz_dA=="),
+                Arguments.of("form-feed", "dGVz\fdA=="),
+                Arguments.of("vertical-tab", "dGVz" + (char) 0x0B + "dA=="),
+                Arguments.of("non-breaking-space", "dGVz" + (char) 0x00A0 + "dA=="),
+                Arguments.of("unicode-em-space", "dGVz" + (char) 0x2003 + "dA=="));
     }
 }

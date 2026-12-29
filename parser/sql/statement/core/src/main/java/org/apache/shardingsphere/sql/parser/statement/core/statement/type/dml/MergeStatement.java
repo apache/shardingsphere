@@ -72,8 +72,8 @@ public final class MergeStatement extends DMLStatement {
     private final SQLStatementAttributes attributes;
     
     @Builder
-    private MergeStatement(final DatabaseType databaseType, final TableSegment target, final TableSegment source, final ExpressionWithParamsSegment expression,
-                           final UpdateStatement update, final InsertStatement insert, final ErrorLoggingSegment errorLogging, final WithSegment with, final WithTableHintSegment withTableHint,
+    private MergeStatement(final DatabaseType databaseType, final TableSegment target, final TableSegment source, final ExpressionWithParamsSegment expression, final UpdateStatement update,
+                           final InsertStatement insert, final ErrorLoggingSegment errorLogging, final WithSegment with, final WithTableHintSegment withTableHint,
                            final Collection<IndexSegment> indexes, final OutputSegment output, final OptionHintSegment optionHint, final ReturningSegment returning,
                            final Collection<MergeWhenAndThenSegment> whenAndThens) {
         super(databaseType);

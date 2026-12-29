@@ -129,9 +129,8 @@ class DatabaseMetaDataExecutorTest {
     @Test
     void assertGetDatabasesWithAuthorizedFromAllDatabases() {
         when(connectionSession.getCurrentDatabaseName()).thenReturn("foo_db");
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "auth_db", databaseType, new ResourceMetaData(Collections.singletonMap("foo_ds", new MockedDataSource())), mock(), Collections.emptyList(),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("auth_db", databaseType, new ResourceMetaData(Collections.singletonMap("foo_ds", new MockedDataSource())), mock(),
+                Collections.emptyList(), new ConfigurationProperties(new Properties()));
         DatabaseMetaDataExecutor executor = new DatabaseMetaDataExecutor("SELECT 1", Collections.emptyList());
         Collection<ShardingSphereDatabase> actual = executor.getDatabases(connectionSession, mockMetaData(database, Collections.singleton("auth_db")));
         assertFalse(actual.isEmpty());
@@ -141,9 +140,8 @@ class DatabaseMetaDataExecutorTest {
     @Test
     void assertGetDatabasesReturnEmptyWhenUnauthorized() {
         when(connectionSession.getCurrentDatabaseName()).thenReturn("foo_db");
-        ShardingSphereDatabase database = new ShardingSphereDatabase(
-                "auth_db", databaseType, new ResourceMetaData(Collections.singletonMap("foo_ds", new MockedDataSource())), mock(), Collections.emptyList(),
-                new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("auth_db", databaseType, new ResourceMetaData(Collections.singletonMap("foo_ds", new MockedDataSource())), mock(),
+                Collections.emptyList(), new ConfigurationProperties(new Properties()));
         DatabaseMetaDataExecutor executor = new DatabaseMetaDataExecutor("SELECT 1", Collections.emptyList());
         assertTrue(executor.getDatabases(connectionSession, mockMetaData(database, Collections.emptySet())).isEmpty());
     }
@@ -189,9 +187,9 @@ class DatabaseMetaDataExecutorTest {
         Map<String, String> secondResultSetMap = new LinkedHashMap<>(2, 1F);
         secondResultSetMap.put("foo_column", "second_foo_value");
         secondResultSetMap.put("bar_column", "second_bar_value");
-        ShardingSphereDatabase database = new ShardingSphereDatabase("auth_db",
-                databaseType, new ResourceMetaData(Collections.singletonMap("foo_ds", new MockedDataSource(mockConnection(firstResultSetMap, secondResultSetMap)))), mock(),
-                Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("auth_db", databaseType,
+                new ResourceMetaData(Collections.singletonMap("foo_ds", new MockedDataSource(mockConnection(firstResultSetMap, secondResultSetMap)))), mock(), Collections.emptyList(),
+                new ConfigurationProperties(new Properties()));
         DatabaseMetaDataExecutor executor =
                 mock(DatabaseMetaDataExecutor.class, withSettings().useConstructor("SELECT foo_column, bar_column FROM foo_table", Collections.emptyList()).defaultAnswer(CALLS_REAL_METHODS));
         doAnswer(invocation -> {

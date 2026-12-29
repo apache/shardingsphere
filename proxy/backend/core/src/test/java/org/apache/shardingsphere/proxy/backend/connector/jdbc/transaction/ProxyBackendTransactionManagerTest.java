@@ -131,9 +131,9 @@ class ProxyBackendTransactionManagerTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideBeginScenarios")
-    void assertBeginScenarios(final String name, final TransactionType defaultType, final boolean initialInTransaction, final boolean hasDistributedManager,
-                              final boolean expectLocalBegin, final boolean expectDistributedBegin, final boolean expectCloseResources,
-                              final boolean expectSetInTransaction, final boolean expectTransactionTypeSet, final boolean hasHook) {
+    void assertBeginScenarios(final String name, final TransactionType defaultType, final boolean initialInTransaction, final boolean hasDistributedManager, final boolean expectLocalBegin,
+                              final boolean expectDistributedBegin, final boolean expectCloseResources, final boolean expectSetInTransaction, final boolean expectTransactionTypeSet,
+                              final boolean hasHook) {
         when(transactionStatus.isInTransaction()).thenReturn(initialInTransaction);
         TransactionHook transactionHook = hasHook ? mock(TransactionHook.class) : null;
         Map<ShardingSphereRule, TransactionHook> transactionHooks = hasHook ? Collections.singletonMap(mock(ShardingSphereRule.class), transactionHook) : Collections.emptyMap();
@@ -248,9 +248,8 @@ class ProxyBackendTransactionManagerTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("provideRollbackScenarios")
-    void assertRollbackScenarios(final String name, final TransactionType transactionType, final boolean secondInTransaction,
-                                 final boolean hasDistributedManager, final boolean expectDistributedRollback, final boolean hasHook,
-                                 final boolean expectAfterHook, final boolean expectClear) throws SQLException {
+    void assertRollbackScenarios(final String name, final TransactionType transactionType, final boolean secondInTransaction, final boolean hasDistributedManager,
+                                 final boolean expectDistributedRollback, final boolean hasHook, final boolean expectAfterHook, final boolean expectClear) throws SQLException {
         when(transactionStatus.isInTransaction()).thenReturn(true, secondInTransaction);
         ConnectionSavepointManager savepointManager = mock(ConnectionSavepointManager.class);
         when(ConnectionSavepointManager.getInstance()).thenReturn(savepointManager);

@@ -181,8 +181,8 @@ class MigrationJobExecutorCallbackTest {
             mockDatabaseTypeFactory(databaseTypeFactory);
             mockGovernanceFacade(pipelineAPIFactory, createSourceDataSourceYaml(10, 20));
             mockProxyContext(pipelineContextManager);
-            MigrationJobItemContext actual = new MigrationJobExecutorCallback().buildJobItemContext(
-                    createPostgreSQLJobConfiguration(), 0, null, mockProcessContext(), mock(PipelineDataSourceManager.class));
+            MigrationJobItemContext actual = new MigrationJobExecutorCallback().buildJobItemContext(createPostgreSQLJobConfiguration(), 0, null, mockProcessContext(),
+                    mock(PipelineDataSourceManager.class));
             CreateTableConfiguration actualCreateTableConfig = actual.getTaskConfig().getCreateTableConfigurations().iterator().next();
             assertThat(actualCreateTableConfig.getSourceName(), is(new QualifiedTable("UPPER_SCHEMA", "UPPER_TABLE")));
             assertThat(actualCreateTableConfig.getTargetName(), is(new QualifiedTable("upper_schema", "t_order")));
@@ -259,9 +259,8 @@ class MigrationJobExecutorCallbackTest {
     private MigrationJobConfiguration createJobConfiguration() {
         Map<String, PipelineDataSourceConfiguration> sources = new LinkedHashMap<>(1, 1F);
         sources.put(SOURCE_DATA_SOURCE_NAME, new StandardPipelineDataSourceConfiguration(createDataSourceProperties(SOURCE_JDBC_URL, 2, 3)));
-        return new MigrationJobConfiguration(createJobId(), DATABASE_NAME, databaseType, databaseType, sources,
-                new ShardingSpherePipelineDataSourceConfiguration(createRootConfiguration(4, 5)), Collections.singletonList("t_order"),
-                null, createJobDataNodeLine(), Collections.singletonList(createJobDataNodeLine()), 1, 3);
+        return new MigrationJobConfiguration(createJobId(), DATABASE_NAME, databaseType, databaseType, sources, new ShardingSpherePipelineDataSourceConfiguration(createRootConfiguration(4, 5)),
+                Collections.singletonList("t_order"), null, createJobDataNodeLine(), Collections.singletonList(createJobDataNodeLine()), 1, 3);
     }
     
     private MigrationJobConfiguration createPostgreSQLJobConfiguration() {
@@ -270,8 +269,8 @@ class MigrationJobExecutorCallbackTest {
         Map<String, PipelineDataSourceConfiguration> sources = new LinkedHashMap<>(1, 1F);
         sources.put(SOURCE_DATA_SOURCE_NAME, new StandardPipelineDataSourceConfiguration(createDataSourceProperties(SOURCE_JDBC_URL, 2, 3)));
         return new MigrationJobConfiguration(createJobId(jobDataNodeLine), DATABASE_NAME, databaseType, TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"), sources,
-                new ShardingSpherePipelineDataSourceConfiguration(createRootConfiguration(4, 5)), Collections.singletonList("T_ORDER"),
-                Collections.singletonMap("T_ORDER", "UPPER_SCHEMA"), jobDataNodeLine, Collections.singletonList(jobDataNodeLine), 1, 3);
+                new ShardingSpherePipelineDataSourceConfiguration(createRootConfiguration(4, 5)), Collections.singletonList("T_ORDER"), Collections.singletonMap("T_ORDER", "UPPER_SCHEMA"),
+                jobDataNodeLine, Collections.singletonList(jobDataNodeLine), 1, 3);
     }
     
     private MigrationJobConfiguration createMySQLJobConfiguration() {
@@ -280,8 +279,8 @@ class MigrationJobExecutorCallbackTest {
         Map<String, PipelineDataSourceConfiguration> sources = new LinkedHashMap<>(1, 1F);
         sources.put(SOURCE_DATA_SOURCE_NAME, new StandardPipelineDataSourceConfiguration(createDataSourceProperties(SOURCE_JDBC_URL, 2, 3)));
         return new MigrationJobConfiguration(createJobId(jobDataNodeLine), DATABASE_NAME, databaseType, TypedSPILoader.getService(DatabaseType.class, "MySQL"), sources,
-                new ShardingSpherePipelineDataSourceConfiguration(createRootConfiguration(4, 5)), Collections.singletonList("T_ORDER"),
-                Collections.singletonMap("T_ORDER", null), jobDataNodeLine, Collections.singletonList(jobDataNodeLine), 1, 3);
+                new ShardingSpherePipelineDataSourceConfiguration(createRootConfiguration(4, 5)), Collections.singletonList("T_ORDER"), Collections.singletonMap("T_ORDER", null), jobDataNodeLine,
+                Collections.singletonList(jobDataNodeLine), 1, 3);
     }
     
     private String createJobId() {

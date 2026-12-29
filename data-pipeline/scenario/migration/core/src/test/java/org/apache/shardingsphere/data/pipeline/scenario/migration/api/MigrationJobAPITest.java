@@ -161,9 +161,11 @@ class MigrationJobAPITest {
         when(database.getResourceMetaData().getStorageUnits()).thenReturn(Collections.singletonMap("target_ds", storageUnit));
         when(database.getRuleMetaData().getConfigurations()).thenReturn(Collections.singleton(new SingleRuleConfiguration(Collections.singletonList("target_ds.foo_target"), "target_ds")));
         MigrationSourceTargetEntry entry = new MigrationSourceTargetEntry(new DataNode("bar_ds", "bar_schema", "bar_tbl"), "foo_target");
-        Collection<MigrationSourceTargetEntry> entries = Arrays.asList(entry,
+        Collection<MigrationSourceTargetEntry> entries = Arrays.asList(
+                entry,
                 new MigrationSourceTargetEntry(new DataNode("foo_ds", (String) null, "foo_tbl_item"), "foo_item_target"),
-                new MigrationSourceTargetEntry(new DataNode("foo_ds", "foo_schema", "foo_tbl"), "bar_target"), entry);
+                new MigrationSourceTargetEntry(new DataNode("foo_ds", "foo_schema", "foo_tbl"), "bar_target"),
+                entry);
         try (MockedStatic<PipelineContextManager> ignored = mockStatic(PipelineContextManager.class)) {
             when(PipelineContextManager.getProxyContext()).thenReturn(contextManager);
             String actualJobId = jobAPI.schedule(contextKey, entries, "foo_db");
