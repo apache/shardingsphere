@@ -197,5 +197,5 @@ chapter = true
   例如，`nightly-e2e-operation.yml` 的顶层 `name` 为 `Nightly - E2E Operation`。
 - Step 下的 `name` 属性应该描述 step 的功能，每个单词首字母大写，介词小写。例如：`Build Project with Maven`。
 - Workflow 中的 `job` 属性命名，须在 Workflow 中保持唯一。
-- 使用 `matrix` 的时候，必须添加作业并行度限制为 20。例如：`max-parallel: 20`。
-- 必须为作业设置超时时间，最大不超过 1 小时。例如：`timeout-minutes: 10`。
+- 每个使用 `matrix` 的作业都必须在 `strategy` 下设置 `max-parallel: 15`。
+- 每个指定了 `runs-on` 的作业都必须设置 `timeout-minutes`，且不得超过 180 分钟（3 小时）。
