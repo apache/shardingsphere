@@ -55,7 +55,6 @@ public final class MySQLLocalTruncateTestCase extends BaseTransactionTestCase {
             }
             assertAccountRowCount(connection, 0);
             connection.rollback();
-            // Expected truncate operation cannot be rolled back in MySQL local transaction
             assertAccountRowCount(connection, 0);
             try (Connection queryConnection = getDataSource().getConnection()) {
                 assertAccountRowCount(queryConnection, 0);

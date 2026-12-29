@@ -78,19 +78,19 @@ class SQLFederationResultSetTest {
         federationResultSet = new SQLFederationResultSet(enumerator, mock(SQLFederationSchema.class), createExpandProjections(), databaseType, mock(RelDataType.class), "1");
     }
     
-    private List<Projection> createExpandProjections() {
-        return Arrays.asList(new ColumnProjection("o", "order_id", null, databaseType),
-                new ColumnProjection("o", "user_id", null, databaseType),
-                new ColumnProjection("o", "status", null, databaseType),
-                new ColumnProjection("i", "item_id", null, databaseType));
-    }
-    
     @SuppressWarnings("unchecked")
     private Enumerator<Object> createEnumerator() {
         Enumerator<Object> result = mock(Enumerator.class);
         when(result.moveNext()).thenReturn(true, false);
         when(result.current()).thenReturn(new Object[]{1, 1, "OK", 1});
         return result;
+    }
+    
+    private List<Projection> createExpandProjections() {
+        return Arrays.asList(new ColumnProjection("o", "order_id", null, databaseType),
+                new ColumnProjection("o", "user_id", null, databaseType),
+                new ColumnProjection("o", "status", null, databaseType),
+                new ColumnProjection("i", "item_id", null, databaseType));
     }
     
     @AfterEach

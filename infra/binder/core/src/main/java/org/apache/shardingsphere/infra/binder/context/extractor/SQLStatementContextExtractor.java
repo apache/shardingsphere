@@ -93,9 +93,7 @@ public final class SQLStatementContextExtractor {
         if (sqlStatementContext instanceof UpdateStatementContext) {
             return ((UpdateStatementContext) sqlStatementContext).getBaseContext().getDataModificationBaseContexts();
         }
-        return sqlStatementContext instanceof DeleteStatementContext
-                ? ((DeleteStatementContext) sqlStatementContext).getBaseContext().getDataModificationBaseContexts()
-                : Collections.emptyList();
+        return sqlStatementContext instanceof DeleteStatementContext ? ((DeleteStatementContext) sqlStatementContext).getBaseContext().getDataModificationBaseContexts() : Collections.emptyList();
     }
     
     /**

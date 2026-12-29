@@ -121,19 +121,18 @@ class MetaDataContextsFactoryTest {
         when(metaDataPersistFacade.getDatabaseMetaDataFacade().getSchema().load(anyString(), any(DatabaseType.class))).thenReturn(Collections.emptyList());
     }
     
+    private ShardingSphereDatabase createDatabaseFromConfiguration(final String databaseName, final DatabaseType protocolType, final DatabaseConfiguration databaseConfig,
+                                                                   final Collection<ShardingSphereSchema> schemas) {
+        return new ShardingSphereDatabase(databaseName, protocolType, new ResourceMetaData(databaseConfig.getDataSources(), databaseConfig.getStorageUnits()),
+                new RuleMetaData(Collections.emptyList()), schemas, new ConfigurationProperties(new Properties()));
+    }
+    
     private Map<String, StorageNode> createStorageUnitNodeMap(final Map<String, DataSourcePoolProperties> dataSourcePoolPropsMap) {
         Map<String, StorageNode> result = new LinkedHashMap<>(dataSourcePoolPropsMap.size(), 1F);
         for (String each : dataSourcePoolPropsMap.keySet()) {
             result.put(each, new StorageNode(each));
         }
         return result;
-    }
-    
-    private ShardingSphereDatabase createDatabaseFromConfiguration(final String databaseName, final DatabaseType protocolType,
-                                                                   final DatabaseConfiguration databaseConfiguration, final Collection<ShardingSphereSchema> schemas) {
-        return new ShardingSphereDatabase(databaseName, protocolType,
-                new ResourceMetaData(databaseConfiguration.getDataSources(), databaseConfiguration.getStorageUnits()), new RuleMetaData(Collections.emptyList()), schemas,
-                new ConfigurationProperties(new Properties()));
     }
     
     @Test
@@ -256,8 +255,7 @@ class MetaDataContextsFactoryTest {
     
     private ContextManagerBuilderParameter createContextManagerBuilderParameter() {
         DatabaseConfiguration databaseConfig = new DataSourceProvidedDatabaseConfiguration(Collections.singletonMap("foo", new MockedDataSource()), Collections.emptyList());
-        return new ContextManagerBuilderParameter(null, Collections.singletonMap("foo_db", databaseConfig), Collections.emptyMap(),
-                Collections.emptyList(), new Properties(), null);
+        return new ContextManagerBuilderParameter(null, Collections.singletonMap("foo_db", databaseConfig), Collections.emptyMap(), Collections.emptyList(), new Properties(), null);
     }
     
     private Map<String, DataSourcePoolProperties> createDataSourcePoolPropertiesMap(final String... storageUnitNames) {

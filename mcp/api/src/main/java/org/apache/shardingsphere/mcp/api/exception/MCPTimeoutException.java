@@ -20,7 +20,7 @@ package org.apache.shardingsphere.mcp.api.exception;
 /**
  * Exception for MCP timeouts.
  */
-public class MCPTimeoutException extends ShardingSphereMCPException {
+public final class MCPTimeoutException extends ShardingSphereMCPException {
     
     private static final long serialVersionUID = -2906226731211074383L;
     

@@ -33,6 +33,9 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+/**
+ * Base for JDBC shadow routing tests.
+ */
 public abstract class AbstractShadowDriverTest extends AbstractDriverTest {
     
     private static ShardingSphereDataSource dataSource;

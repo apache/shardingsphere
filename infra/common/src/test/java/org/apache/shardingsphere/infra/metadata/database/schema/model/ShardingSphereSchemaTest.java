@@ -41,32 +41,31 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ShardingSphereSchemaTest {
     
-    private final DatabaseType postgreSQLDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+    private final DatabaseType postgresqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
     
     private final DatabaseType oracleDatabaseType = TypedSPILoader.getService(DatabaseType.class, "Oracle");
     
     @Test
     void assertGetAllTables() {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        assertThat(new HashSet<>(new ShardingSphereSchema("foo_db", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList())
-                .getAllTables()), is(Collections.singleton(table)));
+        assertThat(new HashSet<>(new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList()).getAllTables()), is(Collections.singleton(table)));
     }
     
     @Test
     void assertContainsTable() {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        assertTrue(new ShardingSphereSchema("foo_db", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList()).containsTable("foo_tbl"));
+        assertTrue(new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList()).containsTable("foo_tbl"));
     }
     
     @Test
     void assertGetTable() {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        assertThat(new ShardingSphereSchema("foo_db", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList()).getTable("foo_tbl"), is(table));
+        assertThat(new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList()).getTable("foo_tbl"), is(table));
     }
     
     @Test
     void assertPutTable() {
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", postgreSQLDatabaseType);
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", postgresqlDatabaseType);
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         schema.putTable(table);
         assertThat(schema.getTable("foo_tbl"), is(table));
@@ -75,7 +74,7 @@ class ShardingSphereSchemaTest {
     @Test
     void assertRemoveTable() {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList());
         schema.removeTable("foo_tbl");
         assertNull(schema.getTable("foo_tbl"));
     }
@@ -83,32 +82,31 @@ class ShardingSphereSchemaTest {
     @Test
     void assertGetAllViews() {
         ShardingSphereView view = new ShardingSphereView("foo_view", "SELECT 1");
-        assertThat(new HashSet<>(new ShardingSphereSchema("foo_db", postgreSQLDatabaseType, Collections.emptyList(), Collections.singleton(view))
-                .getAllViews()), is(Collections.singleton(view)));
+        assertThat(new HashSet<>(new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.emptyList(), Collections.singleton(view)).getAllViews()), is(Collections.singleton(view)));
     }
     
     @Test
     void assertContainsView() {
         ShardingSphereView view = new ShardingSphereView("foo_view", "SELECT 1");
-        assertTrue(new ShardingSphereSchema("foo_db", postgreSQLDatabaseType, Collections.emptyList(), Collections.singleton(view)).containsView("foo_view"));
+        assertTrue(new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.emptyList(), Collections.singleton(view)).containsView("foo_view"));
     }
     
     @Test
     void assertGetView() {
         ShardingSphereView view = new ShardingSphereView("foo_view", "SELECT 1");
-        assertThat(new ShardingSphereSchema("foo_db", postgreSQLDatabaseType, Collections.emptyList(), Collections.singleton(view)).getView("foo_view"), is(view));
+        assertThat(new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.emptyList(), Collections.singleton(view)).getView("foo_view"), is(view));
     }
     
     @Test
     void assertPutView() {
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", postgreSQLDatabaseType, Collections.emptyList(), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.emptyList(), Collections.emptyList());
         schema.putView(new ShardingSphereView("foo_view", "SELECT * FROM test_table"));
         assertTrue(schema.containsView("foo_view"));
     }
     
     @Test
     void assertRemoveView() {
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", postgreSQLDatabaseType, Collections.emptyList(),
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.emptyList(),
                 Collections.singleton(new ShardingSphereView("foo_view", "SELECT * FROM test_table")));
         schema.removeView("foo_view");
         assertFalse(schema.containsView("foo_view"));
@@ -118,31 +116,31 @@ class ShardingSphereSchemaTest {
     void assertContainsIndex() {
         ShardingSphereTable table = new ShardingSphereTable(
                 "foo_tbl", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex("col_idx", Collections.emptyList(), false)), Collections.emptyList());
-        assertTrue(new ShardingSphereSchema("foo_db", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList()).containsIndex("foo_tbl", "col_idx"));
+        assertTrue(new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList()).containsIndex("foo_tbl", "col_idx"));
     }
     
     @Test
     void assertContainsIndexWithIndexNotExists() {
         ShardingSphereTable table = new ShardingSphereTable(
                 "foo_tbl", Collections.emptyList(), Collections.singleton(new ShardingSphereIndex("col_idx", Collections.emptyList(), false)), Collections.emptyList());
-        assertFalse(new ShardingSphereSchema("foo_db", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList()).containsIndex("foo_tbl", "foo_idx"));
+        assertFalse(new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList()).containsIndex("foo_tbl", "foo_idx"));
     }
     
     @Test
     void assertContainsIndexWithTableNotExists() {
-        assertFalse(new ShardingSphereSchema("foo_db", postgreSQLDatabaseType).containsIndex("nonexistent_tbl", "nonexistent_idx"));
+        assertFalse(new ShardingSphereSchema("foo_db", postgresqlDatabaseType).containsIndex("nonexistent_tbl", "nonexistent_idx"));
     }
     
     @Test
     void assertGetVisibleColumnNamesWhenTableNotExists() {
-        assertTrue(new ShardingSphereSchema("foo_tbl", postgreSQLDatabaseType, Collections.emptyList(), Collections.emptyList()).getVisibleColumnNames("nonexistent_tbl").isEmpty());
+        assertTrue(new ShardingSphereSchema("foo_tbl", postgresqlDatabaseType, Collections.emptyList(), Collections.emptyList()).getVisibleColumnNames("nonexistent_tbl").isEmpty());
     }
     
     @Test
     void assertGetVisibleColumnNamesWhenContainsKey() {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.singletonList(
                 new ShardingSphereColumn("foo_col", 0, false, false, false, true, false, false)), Collections.emptyList(), Collections.emptyList());
-        assertThat(new ShardingSphereSchema("foo_db", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList()).getVisibleColumnNames("foo_tbl"),
+        assertThat(new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList()).getVisibleColumnNames("foo_tbl"),
                 is(Collections.singletonList("foo_col")));
     }
     
@@ -150,14 +148,14 @@ class ShardingSphereSchemaTest {
     void assertGetVisibleColumnNamesWhenNotContainsKey() {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.singletonList(
                 new ShardingSphereColumn("foo_col", 0, false, false, false, false, true, false)), Collections.emptyList(), Collections.emptyList());
-        assertTrue(new ShardingSphereSchema("foo_db", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList()).getVisibleColumnNames("foo_tbl").isEmpty());
+        assertTrue(new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList()).getVisibleColumnNames("foo_tbl").isEmpty());
     }
     
     @Test
     void assertGetVisibleColumnAndIndexMapWhenContainsTable() {
         ShardingSphereColumn column = new ShardingSphereColumn("foo_col", 0, false, false, false, true, false, false);
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.singletonList(column), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList());
         Map<String, Integer> actual = schema.getVisibleColumnAndIndexMap("foo_tbl");
         assertThat(actual.size(), is(1));
         assertTrue(actual.containsKey("foo_col"));
@@ -165,30 +163,30 @@ class ShardingSphereSchemaTest {
     
     @Test
     void assertGetVisibleColumnAndIndexMapWhenNotContainsTable() {
-        assertTrue(new ShardingSphereSchema("foo_db", postgreSQLDatabaseType).getVisibleColumnAndIndexMap("nonexistent_tbl").isEmpty());
+        assertTrue(new ShardingSphereSchema("foo_db", postgresqlDatabaseType).getVisibleColumnAndIndexMap("nonexistent_tbl").isEmpty());
     }
     
     @Test
     void assertIsEmptyWithEmptyTable() {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        assertFalse(new ShardingSphereSchema("foo_db", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList()).isEmpty());
+        assertFalse(new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList()).isEmpty());
     }
     
     @Test
     void assertIsEmptyWithEmptyView() {
         ShardingSphereView view = new ShardingSphereView("foo_view", "");
-        assertFalse(new ShardingSphereSchema("foo_db", postgreSQLDatabaseType, Collections.emptyList(), Collections.singleton(view)).isEmpty());
+        assertFalse(new ShardingSphereSchema("foo_db", postgresqlDatabaseType, Collections.emptyList(), Collections.singleton(view)).isEmpty());
     }
     
     @Test
     void assertIsEmpty() {
-        assertTrue(new ShardingSphereSchema("foo_db", postgreSQLDatabaseType).isEmpty());
+        assertTrue(new ShardingSphereSchema("foo_db", postgresqlDatabaseType).isEmpty());
     }
     
     @Test
     void assertContainsUpperCaseTable() {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList());
         schema.refreshIdentifierContext(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newLowerCasePolicySet()));
         assertTrue(schema.containsTable("FOO_TBL"));
     }
@@ -204,7 +202,7 @@ class ShardingSphereSchemaTest {
     @Test
     void assertGetUpperCaseTable() {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList());
         schema.refreshIdentifierContext(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newLowerCasePolicySet()));
         assertThat(schema.getTable("FOO_TBL"), is(table));
     }
@@ -212,7 +210,7 @@ class ShardingSphereSchemaTest {
     @Test
     void assertContainsUpperCaseView() {
         ShardingSphereView view = new ShardingSphereView("foo_view", "SELECT 1");
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Collections.emptyList(), Collections.singleton(view));
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgresqlDatabaseType, Collections.emptyList(), Collections.singleton(view));
         schema.refreshIdentifierContext(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newLowerCasePolicySet()));
         assertTrue(schema.containsView("FOO_VIEW"));
     }
@@ -228,7 +226,7 @@ class ShardingSphereSchemaTest {
     @Test
     void assertGetUpperCaseView() {
         ShardingSphereView view = new ShardingSphereView("foo_view", "SELECT 1");
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Collections.emptyList(), Collections.singleton(view));
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgresqlDatabaseType, Collections.emptyList(), Collections.singleton(view));
         schema.refreshIdentifierContext(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newLowerCasePolicySet()));
         assertThat(schema.getView("FOO_VIEW"), is(view));
     }
@@ -236,7 +234,7 @@ class ShardingSphereSchemaTest {
     @Test
     void assertAttachIdentifierContext() {
         ShardingSphereTable table = new ShardingSphereTable("Foo_Tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList());
         assertTrue(schema.containsTable("FOO_TBL"));
         schema.refreshIdentifierContext(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newLowerCasePolicySet()));
         assertFalse(schema.containsTable("FOO_TBL"));
@@ -246,7 +244,7 @@ class ShardingSphereSchemaTest {
     void assertAttachIdentifierContextToTable() {
         ShardingSphereColumn column = new ShardingSphereColumn("Foo_Col", Types.INTEGER, false, true, false, true, false, false);
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.singleton(column), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList());
         schema.refreshIdentifierContext(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newLowerCasePolicySet()));
         assertFalse(schema.getTable("foo_tbl").containsColumn("FOO_COL"));
     }
@@ -254,7 +252,7 @@ class ShardingSphereSchemaTest {
     @Test
     void assertContainsTableByLogicalTableIndexWhenHeterogeneousLookupEnabled() {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList());
         DatabaseIdentifierContext context = createHeterogeneousIdentifierContext();
         schema.refreshIdentifierContext(context);
         assertTrue(schema.containsTable("FOO_TBL"));
@@ -265,7 +263,7 @@ class ShardingSphereSchemaTest {
     void assertGetTablePrioritizesPhysicalTableIndexWhenBothIndexesCanMatch() {
         ShardingSphereTable lowerCaseTable = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         ShardingSphereTable upperCaseTable = new ShardingSphereTable("FOO_TBL", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Arrays.asList(lowerCaseTable, upperCaseTable), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgresqlDatabaseType, Arrays.asList(lowerCaseTable, upperCaseTable), Collections.emptyList());
         DatabaseIdentifierContext context = createHeterogeneousIdentifierContext();
         schema.refreshIdentifierContext(context);
         assertThat(schema.getTable("FOO_TBL"), is(upperCaseTable));
@@ -274,7 +272,7 @@ class ShardingSphereSchemaTest {
     @Test
     void assertRemoveTableByLogicalTableIndexWhenHeterogeneousLookupEnabled() {
         ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList());
         DatabaseIdentifierContext context = createHeterogeneousIdentifierContext();
         schema.refreshIdentifierContext(context);
         schema.removeTable("FOO_TBL");
@@ -284,7 +282,7 @@ class ShardingSphereSchemaTest {
     @Test
     void assertRemoveTableByActualName() {
         ShardingSphereTable table = new ShardingSphereTable("Foo_Tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Collections.singleton(table), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgresqlDatabaseType, Collections.singleton(table), Collections.emptyList());
         schema.refreshIdentifierContext(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newLowerCasePolicySet()));
         schema.removeTable("Foo_Tbl");
         assertTrue(schema.getAllTables().isEmpty());
@@ -294,7 +292,7 @@ class ShardingSphereSchemaTest {
     void assertRemoveTablePrioritizesPhysicalTableIndexWhenBothIndexesCanMatch() {
         ShardingSphereTable lowerCaseTable = new ShardingSphereTable("foo_tbl", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
         ShardingSphereTable upperCaseTable = new ShardingSphereTable("FOO_TBL", Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Arrays.asList(lowerCaseTable, upperCaseTable), Collections.emptyList());
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgresqlDatabaseType, Arrays.asList(lowerCaseTable, upperCaseTable), Collections.emptyList());
         DatabaseIdentifierContext context = createHeterogeneousIdentifierContext();
         schema.refreshIdentifierContext(context);
         schema.removeTable("FOO_TBL");
@@ -304,7 +302,7 @@ class ShardingSphereSchemaTest {
     @Test
     void assertRemoveViewByActualName() {
         ShardingSphereView view = new ShardingSphereView("Foo_View", "SELECT 1");
-        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgreSQLDatabaseType, Collections.emptyList(), Collections.singleton(view));
+        ShardingSphereSchema schema = new ShardingSphereSchema("foo_schema", postgresqlDatabaseType, Collections.emptyList(), Collections.singleton(view));
         schema.refreshIdentifierContext(new DatabaseIdentifierContext(IdentifierCasePolicyFactory.newLowerCasePolicySet()));
         schema.removeView("Foo_View");
         assertTrue(schema.getAllViews().isEmpty());

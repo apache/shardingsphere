@@ -18,8 +18,10 @@
 package org.apache.shardingsphere.mode.repository.standalone.jdbc;
 
 import com.zaxxer.hikari.HikariDataSource;
+import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
 import org.apache.shardingsphere.infra.util.props.PropertiesBuilder.Property;
+import org.apache.shardingsphere.mode.repository.standalone.StandalonePersistRepository;
 import org.apache.shardingsphere.mode.repository.standalone.jdbc.sql.JDBCRepositorySQL;
 import org.apache.shardingsphere.mode.repository.standalone.jdbc.sql.JDBCRepositorySQLLoader;
 import org.junit.jupiter.api.AfterEach;
@@ -78,13 +80,12 @@ class JDBCRepositoryTest {
     void setup() throws SQLException {
         mockedConstruction = mockConstruction(HikariDataSource.class, (mock, context) -> when(mock.getConnection()).thenReturn(mockJdbcConnection));
         when(mockJdbcConnection.createStatement()).thenReturn(mockStatement);
-        repository = new JDBCRepository();
         Properties props = PropertiesBuilder.build(
                 new Property("jdbc_url", "jdbc:h2:mem:config;DB_CLOSE_DELAY=0;DATABASE_TO_UPPER=false;MODE=MYSQL"),
                 new Property("username", "sa"),
                 new Property("password", ""),
                 new Property("provider", "H2"));
-        repository.init(props);
+        repository = (JDBCRepository) TypedSPILoader.getService(StandalonePersistRepository.class, "JDBC", props);
         repositorySQL = JDBCRepositorySQLLoader.load("H2");
     }
     
@@ -190,13 +191,13 @@ class JDBCRepositoryTest {
         String key = "/parent/child/test1";
         String value = "test1_content";
         repository.persist(key, value);
-        int depthOfDirectory = (int) key.chars().filter(each -> each == '/').count();
+        int depthOfDirectory = (int) key.chars().filter(each -> '/' == each).count();
         int beginIndex = 0;
         String parentDirectory = "/";
         for (int i = 0; i < depthOfDirectory; i++) {
             int separatorIndex = key.indexOf('/', beginIndex);
             int nextSeparatorIndex = key.indexOf('/', separatorIndex + 1);
-            if (nextSeparatorIndex == -1) {
+            if (-1 == nextSeparatorIndex) {
                 nextSeparatorIndex = key.length();
             }
             String directoryPath = key.substring(0, nextSeparatorIndex);

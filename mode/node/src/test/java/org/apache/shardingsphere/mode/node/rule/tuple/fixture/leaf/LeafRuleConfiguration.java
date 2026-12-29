@@ -21,6 +21,9 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.infra.config.rule.scope.GlobalRuleConfiguration;
 
+/**
+ * Leaf rule configuration.
+ */
 @RequiredArgsConstructor
 @Getter
 public final class LeafRuleConfiguration implements GlobalRuleConfiguration {

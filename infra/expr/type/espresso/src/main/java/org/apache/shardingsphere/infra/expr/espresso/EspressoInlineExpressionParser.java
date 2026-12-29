@@ -77,29 +77,6 @@ public final class EspressoInlineExpressionParser implements InlineExpressionPar
         }
     }
     
-    private List<ReflectValue> evaluate(final ReflectContext context, final List<String> inlineExpressions) {
-        List<ReflectValue> result = new ArrayList<>(inlineExpressions.size());
-        for (String each : inlineExpressions) {
-            StringBuilder expression = new StringBuilder(handlePlaceHolder(each));
-            if (!each.startsWith("\"")) {
-                expression.insert(0, '"');
-            }
-            if (!each.endsWith("\"")) {
-                expression.append('"');
-            }
-            result.add(evaluate(context, expression.toString()));
-        }
-        return result;
-    }
-    
-    private ReflectValue evaluate(final ReflectContext context, final String expression) {
-        return context.getBindings("java")
-                .getMember("groovy.lang.GroovyShell")
-                .newInstance()
-                .invokeMember("parse/(Ljava/lang/String;)Lgroovy/lang/Script;", expression)
-                .invokeMember("run/()Ljava/lang/Object;");
-    }
-    
     /**
      * Flatten.
      *
@@ -155,6 +132,29 @@ public final class EspressoInlineExpressionParser implements InlineExpressionPar
             }
         }
         return Sets.cartesianProduct(result);
+    }
+    
+    private List<ReflectValue> evaluate(final ReflectContext context, final List<String> inlineExpressions) {
+        List<ReflectValue> result = new ArrayList<>(inlineExpressions.size());
+        for (String each : inlineExpressions) {
+            StringBuilder expression = new StringBuilder(handlePlaceHolder(each));
+            if (!each.startsWith("\"")) {
+                expression.insert(0, '"');
+            }
+            if (!each.endsWith("\"")) {
+                expression.append('"');
+            }
+            result.add(evaluate(context, expression.toString()));
+        }
+        return result;
+    }
+    
+    private ReflectValue evaluate(final ReflectContext context, final String expression) {
+        return context.getBindings("java")
+                .getMember("groovy.lang.GroovyShell")
+                .newInstance()
+                .invokeMember("parse/(Ljava/lang/String;)Lgroovy/lang/Script;", expression)
+                .invokeMember("run/()Ljava/lang/Object;");
     }
     
     /**

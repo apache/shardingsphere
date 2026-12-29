@@ -21,22 +21,22 @@ import Symbol, RALStatement, RQLStatement;
 
 execute
     : (showMigrationRule
-    | alterMigrationRule
-    | showMigrationList
-    | showMigrationStatus
-    | migrateTable
-    | startMigration
-    | stopMigration
-    | rollbackMigration
-    | commitMigration
-    | checkMigration
-    | showMigrationCheckAlgorithms
-    | registerMigrationSourceStorageUnit
-    | unregisterMigrationSourceStorageUnit
-    | showMigrationSourceStorageUnits
-    | showMigrationCheckStatus
-    | startMigrationCheck
-    | stopMigrationCheck
-    | dropMigrationCheck
-    ) SEMI_? EOF
+      | alterMigrationRule
+      | showMigrationList
+      | showMigrationStatus
+      | migrateTable
+      | startMigration
+      | stopMigration
+      | rollbackMigration
+      | commitMigration
+      | checkMigration
+      | showMigrationCheckAlgorithms
+      | registerMigrationSourceStorageUnit
+      | unregisterMigrationSourceStorageUnit
+      | showMigrationSourceStorageUnits
+      | showMigrationCheckStatus
+      | startMigrationCheck
+      | stopMigrationCheck
+      | dropMigrationCheck
+      ) SEMI_? EOF
     ;

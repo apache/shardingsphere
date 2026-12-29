@@ -78,14 +78,14 @@ public final class SubstitutableColumnNameToken extends SQLToken implements Subs
         return result.toString();
     }
     
-    private void appendProjections(final RouteUnit routeUnit, final StringBuilder result) {
+    private void appendProjections(final RouteUnit routeUnit, final StringBuilder builder) {
         Map<String, String> logicAndActualTables = getLogicAndActualTables(routeUnit);
         int index = 0;
         for (Projection each : projections) {
             if (index > 0) {
-                result.append(COLUMN_NAME_SPLITTER);
+                builder.append(COLUMN_NAME_SPLITTER);
             }
-            result.append(getColumnExpression(each, logicAndActualTables));
+            builder.append(getColumnExpression(each, logicAndActualTables));
             index++;
         }
     }

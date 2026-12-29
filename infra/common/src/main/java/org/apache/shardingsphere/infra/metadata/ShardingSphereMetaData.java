@@ -226,11 +226,11 @@ public final class ShardingSphereMetaData implements AutoCloseable {
         return result;
     }
     
-    private static ConfigurationProperties getProps(final ConfigurationProperties props) {
-        return null == props ? new ConfigurationProperties(new Properties()) : props;
-    }
-    
     private static DatabaseType resolveProtocolType(final Collection<ShardingSphereDatabase> databases, final ConfigurationProperties props) {
         return databases.isEmpty() ? DatabaseTypeEngine.getProtocolType(Collections.emptyMap(), getProps(props)) : databases.iterator().next().getProtocolType();
+    }
+    
+    private static ConfigurationProperties getProps(final ConfigurationProperties props) {
+        return null == props ? new ConfigurationProperties(new Properties()) : props;
     }
 }

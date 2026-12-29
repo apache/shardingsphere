@@ -95,8 +95,7 @@ public final class SQLFederationEngine implements AutoCloseable {
      * @param statistics statistics
      */
     @HighFrequencyInvocation
-    public SQLFederationEngine(final String currentDatabaseName, final String currentSchemaName, final ShardingSphereMetaData metaData,
-                               final ShardingSphereStatistics statistics) {
+    public SQLFederationEngine(final String currentDatabaseName, final String currentSchemaName, final ShardingSphereMetaData metaData, final ShardingSphereStatistics statistics) {
         this.metaData = metaData;
         this.currentDatabaseName = currentDatabaseName;
         this.currentSchemaName = currentSchemaName;
@@ -111,18 +110,6 @@ public final class SQLFederationEngine implements AutoCloseable {
      */
     public boolean isSQLFederationEnabled() {
         return sqlFederationRule.isSqlFederationEnabled();
-    }
-    
-    @SuppressWarnings("rawtypes")
-    private Map<ShardingSphereRule, SQLFederationDecider> getDeciders() {
-        if (null == deciders) {
-            synchronized (this) {
-                if (null == deciders) {
-                    deciders = OrderedSPILoader.getServices(SQLFederationDecider.class, metaData.getDatabase(currentDatabaseName).getRuleMetaData().getRules());
-                }
-            }
-        }
-        return deciders;
     }
     
     /**
@@ -165,6 +152,18 @@ public final class SQLFederationEngine implements AutoCloseable {
     
     private boolean isSupportedSQLStatement(final SQLStatement sqlStatement) {
         return sqlFederationRule.getProvider().isSupportedSQLStatement(sqlStatement);
+    }
+    
+    @SuppressWarnings("rawtypes")
+    private Map<ShardingSphereRule, SQLFederationDecider> getDeciders() {
+        if (null == deciders) {
+            synchronized (this) {
+                if (null == deciders) {
+                    deciders = OrderedSPILoader.getServices(SQLFederationDecider.class, metaData.getDatabase(currentDatabaseName).getRuleMetaData().getRules());
+                }
+            }
+        }
+        return deciders;
     }
     
     /**

@@ -79,16 +79,6 @@ public final class DataSourceSwapper {
         return (XADataSource) xaDataSourceClass.getDeclaredConstructor().newInstance();
     }
     
-    private Map<String, Object> getDatabaseAccessConfiguration(final DataSource dataSource) {
-        Map<String, Object> result = new HashMap<>(3, 1F);
-        Map<String, Object> standardProps = DataSourcePoolPropertiesCreator.create(
-                dataSource instanceof CatalogSwitchableDataSource ? ((CatalogSwitchableDataSource) dataSource).getDataSource() : dataSource).getAllStandardProperties();
-        result.put("url", dataSource instanceof CatalogSwitchableDataSource ? ((CatalogSwitchableDataSource) dataSource).getUrl() : standardProps.get("url"));
-        result.put("user", standardProps.get("username"));
-        result.put("password", standardProps.get("password"));
-        return result;
-    }
-    
     @SneakyThrows(ReflectiveOperationException.class)
     private void setProperties(final XADataSource xaDataSource, final Map<String, Object> databaseAccessConfig) {
         for (Entry<String, Object> entry : databaseAccessConfig.entrySet()) {
@@ -102,5 +92,15 @@ public final class DataSourceSwapper {
     private Optional<Method> findSetterMethod(final Method[] methods, final String property) {
         String setterMethodName = SETTER_PREFIX + CaseFormat.LOWER_CAMEL.to(CaseFormat.UPPER_CAMEL, property);
         return Arrays.stream(methods).filter(each -> each.getName().equals(setterMethodName) && 1 == each.getParameterTypes().length).findFirst();
+    }
+    
+    private Map<String, Object> getDatabaseAccessConfiguration(final DataSource dataSource) {
+        Map<String, Object> result = new HashMap<>(3, 1F);
+        Map<String, Object> standardProps = DataSourcePoolPropertiesCreator.create(
+                dataSource instanceof CatalogSwitchableDataSource ? ((CatalogSwitchableDataSource) dataSource).getDataSource() : dataSource).getAllStandardProperties();
+        result.put("url", dataSource instanceof CatalogSwitchableDataSource ? ((CatalogSwitchableDataSource) dataSource).getUrl() : standardProps.get("url"));
+        result.put("user", standardProps.get("username"));
+        result.put("password", standardProps.get("password"));
+        return result;
     }
 }

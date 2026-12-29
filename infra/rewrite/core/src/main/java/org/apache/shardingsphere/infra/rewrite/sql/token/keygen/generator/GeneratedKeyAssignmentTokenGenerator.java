@@ -50,7 +50,8 @@ public final class GeneratedKeyAssignmentTokenGenerator extends BaseGeneratedKey
         InsertStatement insertStatement = insertStatementContext.getSqlStatement();
         Preconditions.checkState(insertStatement.getSetAssignment().isPresent());
         int startIndex = insertStatement.getSetAssignment().get().getStopIndex() + 1;
-        return parameters.isEmpty() ? new LiteralGeneratedKeyAssignmentToken(startIndex, generatedKey.get().getColumnName(), generatedKey.get().getGeneratedValues().iterator().next())
+        return parameters.isEmpty()
+                ? new LiteralGeneratedKeyAssignmentToken(startIndex, generatedKey.get().getColumnName(), generatedKey.get().getGeneratedValues().iterator().next())
                 : new ParameterMarkerGeneratedKeyAssignmentToken(startIndex, generatedKey.get().getColumnName());
     }
 }

@@ -35,16 +35,16 @@ class FirebirdBatchCreateCommandPacketTest {
     void assertConstructor() {
         FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
         ByteBuf blrBuffer = mock(ByteBuf.class);
-        ByteBuf batchParametersBuffer = mock(ByteBuf.class);
+        ByteBuf batchParamsBuffer = mock(ByteBuf.class);
         when(payload.readInt4()).thenReturn(7);
-        when(payload.readBuffer()).thenReturn(blrBuffer, batchParametersBuffer);
+        when(payload.readBuffer()).thenReturn(blrBuffer, batchParamsBuffer);
         when(payload.readInt4Unsigned()).thenReturn(12L);
         when(blrBuffer.isReadable()).thenReturn(true);
         FirebirdBatchCreateCommandPacket actualPacket = new FirebirdBatchCreateCommandPacket(payload);
         assertThat(actualPacket.getStatementHandle(), is(7));
         assertThat(actualPacket.getBatchBlr(), is(blrBuffer));
         assertThat(actualPacket.getBatchMessageLength(), is(12L));
-        assertThat(actualPacket.getBatchParametersBuffer(), is(batchParametersBuffer));
+        assertThat(actualPacket.getBatchParametersBuffer(), is(batchParamsBuffer));
         verify(payload).skipReserved(4);
     }
     

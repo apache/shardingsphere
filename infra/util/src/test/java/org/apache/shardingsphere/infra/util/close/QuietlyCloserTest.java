@@ -24,7 +24,6 @@ import java.sql.SQLException;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 class QuietlyCloserTest {
@@ -34,7 +33,7 @@ class QuietlyCloserTest {
         AutoCloseable mockAutoCloseable = mock(AutoCloseable.class);
         doThrow(new SQLException("test")).when(mockAutoCloseable).close();
         QuietlyCloser.close(mockAutoCloseable);
-        assertDoesNotThrow(() -> verify(mockAutoCloseable, times(1)).close());
+        assertDoesNotThrow(() -> verify(mockAutoCloseable).close());
     }
     
     @Test

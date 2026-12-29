@@ -57,8 +57,8 @@ public final class ShadowSelectStatementDataSourceMappingsRetriever extends Shad
             if (1 != columns.size()) {
                 continue;
             }
-            ShadowExtractor.extractValues(each, parameters).map(values -> new ShadowColumnCondition(
-                    columns.iterator().next().getColumnBoundInfo().getOriginalTable().getValue(), shadowColumnName, values)).ifPresent(result::add);
+            ShadowExtractor.extractValues(each, parameters).map(optional -> new ShadowColumnCondition(
+                    columns.iterator().next().getColumnBoundInfo().getOriginalTable().getValue(), shadowColumnName, optional)).ifPresent(result::add);
         }
         return result;
     }

@@ -113,7 +113,7 @@ class DatabaseProxyConnectorFactoryTest {
     
     @ParameterizedTest
     @MethodSource("driverTypeProvider")
-    void assertDriverTypeSelection(final boolean preferPreparedStatement, final List<Object> parameters, final JDBCDriverType expected) throws ReflectiveOperationException {
+    void assertDriverTypeSelection(final boolean preferPreparedStatement, final List<Object> params, final JDBCDriverType expected) throws ReflectiveOperationException {
         ProxyDatabaseConnectionManager databaseConnectionManager = mock(ProxyDatabaseConnectionManager.class, RETURNS_DEEP_STUBS);
         when(databaseConnectionManager.getConnectionSession().getUsedDatabaseName()).thenReturn("foo_db");
         SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
@@ -121,7 +121,7 @@ class DatabaseProxyConnectorFactoryTest {
         when(sqlStatementContext.getSqlStatement().getDatabaseType()).thenReturn(databaseType);
         ShardingSphereDatabase database = mockDatabase();
         ShardingSphereMetaData metaData = new ShardingSphereMetaData(Collections.singleton(database), mock(), mock(), new ConfigurationProperties(new Properties()));
-        QueryContext queryContext = new QueryContext(sqlStatementContext, "schemaName", parameters, new HintValueContext(), mockConnectionContext(), metaData);
+        QueryContext queryContext = new QueryContext(sqlStatementContext, "schemaName", params, new HintValueContext(), mockConnectionContext(), metaData);
         ContextManager contextManager = mockContextManager(database);
         initBackendExecutorContext(contextManager);
         DatabaseProxyConnector connector = DatabaseProxyConnectorFactory.newInstance(queryContext, databaseConnectionManager, preferPreparedStatement);
@@ -156,6 +156,7 @@ class DatabaseProxyConnectorFactoryTest {
     private static Stream<Arguments> driverTypeProvider() {
         return Stream.of(
                 Arguments.of(true, Collections.emptyList(), JDBCDriverType.PREPARED_STATEMENT),
-                Arguments.of(false, Collections.singletonList(1), JDBCDriverType.PREPARED_STATEMENT));
+                Arguments.of(false, Collections.singletonList(1), JDBCDriverType.PREPARED_STATEMENT),
+                Arguments.of(true, Collections.singletonList(1), JDBCDriverType.PREPARED_STATEMENT));
     }
 }

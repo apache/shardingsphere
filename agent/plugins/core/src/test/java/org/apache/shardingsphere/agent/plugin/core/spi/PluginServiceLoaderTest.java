@@ -54,7 +54,7 @@ class PluginServiceLoaderTest {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private MockedStatic<ServiceLoader> mockServiceLoader(final PluginTypedSPI... services) {
         ServiceLoader<PluginTypedSPI> serviceLoader = mock(ServiceLoader.class);
-        Iterator<PluginTypedSPI> iterator = services.length == 0 ? Collections.emptyIterator() : Arrays.asList(services).iterator();
+        Iterator<PluginTypedSPI> iterator = 0 == services.length ? Collections.emptyIterator() : Arrays.asList(services).iterator();
         when(serviceLoader.iterator()).thenReturn(iterator);
         return mockStatic(ServiceLoader.class, invocation -> {
             if ("load".equals(invocation.getMethod().getName())) {

@@ -141,7 +141,7 @@ public final class DataSourcePoolPropertiesCreator {
         }
         try {
             return Long.parseLong(String.valueOf(props.get(name)));
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             return null;
         }
     }
@@ -152,7 +152,7 @@ public final class DataSourcePoolPropertiesCreator {
         }
         try {
             return Integer.parseInt(String.valueOf(props.get(name)));
-        } catch (final NumberFormatException ex) {
+        } catch (final NumberFormatException ignored) {
             return null;
         }
     }

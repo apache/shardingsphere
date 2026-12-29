@@ -52,7 +52,7 @@ public final class ShadowDeleteStatementDataSourceMappingsRetriever extends Shad
         Collection<ShadowColumnCondition> result = new LinkedList<>();
         for (ExpressionSegment each : getWhereSegment()) {
             String tableName = sqlStatementContext.getTablesContext().getTableNames().iterator().next();
-            ShadowExtractor.extractValues(each, parameters).map(values -> new ShadowColumnCondition(tableName, shadowColumnName, values)).ifPresent(result::add);
+            ShadowExtractor.extractValues(each, parameters).map(optional -> new ShadowColumnCondition(tableName, shadowColumnName, optional)).ifPresent(result::add);
         }
         return result;
     }

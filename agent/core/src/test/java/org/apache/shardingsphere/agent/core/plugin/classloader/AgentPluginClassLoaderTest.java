@@ -62,15 +62,12 @@ class AgentPluginClassLoaderTest {
     @Test
     void assertLoadClassWithManifestAndResources() throws IOException, ClassNotFoundException {
         Map<String, byte[]> pluginEntries = new HashMap<>(3, 1F);
-        pluginEntries.put("org/apache/shardingsphere/agent/core/plugin/fixture/PluginFixture.class",
-                createClassBytes("org.apache.shardingsphere.agent.core.plugin.fixture.PluginFixture"));
+        pluginEntries.put("org/apache/shardingsphere/agent/core/plugin/fixture/PluginFixture.class", createClassBytes("org.apache.shardingsphere.agent.core.plugin.fixture.PluginFixture"));
         pluginEntries.put("org/apache/shardingsphere/agent/core/plugin/fixture/AnotherPluginFixture.class",
                 createClassBytes("org.apache.shardingsphere.agent.core.plugin.fixture.AnotherPluginFixture"));
         pluginEntries.put("fixture-resource.txt", "foo_resource".getBytes(StandardCharsets.UTF_8));
         Manifest manifest = createManifest();
-        try (
-                JarFile emptyJar = createJar("foo-empty.jar", new HashMap<>(1, 1F), createBasicManifest());
-                JarFile pluginJar = createJar("foo-plugin.jar", pluginEntries, manifest)) {
+        try (JarFile emptyJar = createJar("foo-empty.jar", new HashMap<>(1, 1F), createBasicManifest()); JarFile pluginJar = createJar("foo-plugin.jar", pluginEntries, manifest)) {
             AgentPluginClassLoader classLoader = new AgentPluginClassLoader(new URLClassLoader(new URL[0], null), Arrays.asList(pluginJar, emptyJar));
             Class<?> loadedClass = classLoader.loadClass("org.apache.shardingsphere.agent.core.plugin.fixture.PluginFixture");
             Package loadedPackage = loadedClass.getPackage();
@@ -155,9 +152,9 @@ class AgentPluginClassLoaderTest {
     private JarFile createJar(final String fileName, final Map<String, byte[]> entries, final Manifest manifest) throws IOException {
         Path jarPath = tempDir.resolve(fileName);
         try (JarOutputStream out = null == manifest ? new JarOutputStream(Files.newOutputStream(jarPath)) : new JarOutputStream(Files.newOutputStream(jarPath), manifest)) {
-            for (Entry<String, byte[]> each : entries.entrySet()) {
-                out.putNextEntry(new JarEntry(each.getKey()));
-                out.write(each.getValue());
+            for (Entry<String, byte[]> entry : entries.entrySet()) {
+                out.putNextEntry(new JarEntry(entry.getKey()));
+                out.write(entry.getValue());
                 out.closeEntry();
             }
         }

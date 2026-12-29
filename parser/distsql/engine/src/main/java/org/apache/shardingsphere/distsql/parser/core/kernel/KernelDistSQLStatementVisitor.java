@@ -149,6 +149,17 @@ public final class KernelDistSQLStatementVisitor extends KernelDistSQLStatementB
                 : new URLBasedDataSourceSegment(IdentifierValueUtils.getValue(ctx.storageUnitName()), IdentifierValueUtils.getValue(ctx.urlSource().url()), user, password, props);
     }
     
+    private Properties getProperties(final PropertiesDefinitionContext ctx) {
+        Properties result = new Properties();
+        if (null == ctx || null == ctx.properties()) {
+            return result;
+        }
+        for (PropertyContext each : ctx.properties().property()) {
+            result.setProperty(QuoteCharacter.unwrapText(each.key.getText()), QuoteCharacter.unwrapText(each.value.getText()));
+        }
+        return result;
+    }
+    
     @Override
     public ASTNode visitShowComputeNodes(final ShowComputeNodesContext ctx) {
         return new ShowComputeNodesStatement();
@@ -181,17 +192,6 @@ public final class KernelDistSQLStatementVisitor extends KernelDistSQLStatementB
     @Override
     public ASTNode visitAlterComputeNode(final AlterComputeNodeContext ctx) {
         return new AlterComputeNodeStatement(IdentifierValueUtils.getValue(ctx.instanceId()), IdentifierValueUtils.getValue(ctx.variableName()), IdentifierValueUtils.getValue(ctx.variableValues()));
-    }
-    
-    private Properties getProperties(final PropertiesDefinitionContext ctx) {
-        Properties result = new Properties();
-        if (null == ctx || null == ctx.properties()) {
-            return result;
-        }
-        for (PropertyContext each : ctx.properties().property()) {
-            result.setProperty(QuoteCharacter.unwrapText(each.key.getText()), QuoteCharacter.unwrapText(each.value.getText()));
-        }
-        return result;
     }
     
     @Override

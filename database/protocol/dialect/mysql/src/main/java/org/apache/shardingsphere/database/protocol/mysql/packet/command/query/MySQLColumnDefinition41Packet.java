@@ -58,11 +58,6 @@ public final class MySQLColumnDefinition41Packet extends MySQLPacket {
     
     private final boolean containDefaultValues;
     
-    /*
-     * Field description of column definition Packet.
-     *
-     * @see <a href="https://github.com/apache/shardingsphere/issues/4358"></a>
-     */
     public MySQLColumnDefinition41Packet(final int characterSet, final String schema, final String table, final String orgTable,
                                          final String name, final String orgName, final int columnLength, final MySQLBinaryColumnType columnType,
                                          final int decimals, final boolean containDefaultValues) {

@@ -862,6 +862,18 @@ class PostgreSQLColumnPropertiesAppenderTest {
         assertThat((Collection<?>) actualColumn.get("edit_types"), contains("alpha", "numeric(5,2)"));
     }
     
+    private Map<String, Object> createUnmatchedColumn() {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("name", "other");
+        result.put("atttypid", 2);
+        result.put("cltype", "text");
+        result.put("typname", "text");
+        result.put("typnspname", "public");
+        result.put("attndims", 0);
+        result.put("atttypmod", -1);
+        return result;
+    }
+    
     private Map<String, Object> createInheritEntry(final long oid) {
         Map<String, Object> result = new LinkedHashMap<>(2, 1F);
         result.put("inherits", "parent");
@@ -888,18 +900,6 @@ class PostgreSQLColumnPropertiesAppenderTest {
         return result;
     }
     
-    private Map<String, Object> createUnmatchedColumn() {
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("name", "other");
-        result.put("atttypid", 2);
-        result.put("cltype", "text");
-        result.put("typname", "text");
-        result.put("typnspname", "public");
-        result.put("attndims", 0);
-        result.put("atttypmod", -1);
-        return result;
-    }
-    
     private Map<String, Object> createEditModeTypesEntry() {
         Map<String, Object> entry = new LinkedHashMap<>();
         entry.put("main_oid", "1");
@@ -919,7 +919,6 @@ class PostgreSQLColumnPropertiesAppenderTest {
         when(templateExecutor.executeByTemplate(anyMap(), eq("component/columns/%s/properties.ftl"))).thenReturn(Collections.singletonList(column));
         when(templateExecutor.executeByTemplate(anyMap(), eq("component/columns/%s/edit_mode_types_multi.ftl"))).thenReturn(Collections.emptyList());
         Map<String, Object> context = new LinkedHashMap<>();
-        
         appender.append(context);
         return getSingleColumn(context);
     }

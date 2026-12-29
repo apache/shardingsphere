@@ -180,9 +180,7 @@ public final class MaskWorkflowPlanningService {
     }
     
     private void planArtifacts(final ClarifiedIntent clarifiedIntent, final WorkflowRequest request, final WorkflowContextSnapshot snapshot) {
-        snapshot.getRuleArtifacts().add(isDropWorkflow(clarifiedIntent)
-                ? ruleDistSQLPlanningService.planMaskDropRule(request)
-                : ruleDistSQLPlanningService.planMaskRule(request));
+        snapshot.getRuleArtifacts().add(isDropWorkflow(clarifiedIntent) ? ruleDistSQLPlanningService.planMaskDropRule(request) : ruleDistSQLPlanningService.planMaskRule(request));
         snapshot.setFeatureData(new RuleWorkflowFeatureData(isDropWorkflow(clarifiedIntent) ? List.of() : List.of(createExpectedTargetRule(request))));
     }
     

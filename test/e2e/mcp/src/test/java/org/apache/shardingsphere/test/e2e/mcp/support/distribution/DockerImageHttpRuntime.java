@@ -75,8 +75,31 @@ public final class DockerImageHttpRuntime implements AutoCloseable {
      */
     public MCPInteractionClient openInteractionClient() throws IOException, InterruptedException {
         startIfNeeded();
-        return new ReadinessProbe(STARTUP_TIMEOUT_MILLIS, STARTUP_POLL_INTERVAL_MILLIS, STARTUP_POLL_INTERVAL_MILLIS)
-                .waitUntilReady(this::openInteractionClientIfReady, this::createStartupFailure);
+        return new ReadinessProbe(STARTUP_TIMEOUT_MILLIS, STARTUP_POLL_INTERVAL_MILLIS, STARTUP_POLL_INTERVAL_MILLIS).waitUntilReady(this::openInteractionClientIfReady, this::createStartupFailure);
+    }
+    
+    private void startIfNeeded() throws IOException {
+        if (null != process) {
+            return;
+        }
+        containerName = "shardingsphere-mcp-e2e-" + UUID.randomUUID();
+        try {
+            process = new ProcessBuilder(createDockerCommand(imageName, configFile, containerName)).redirectErrorStream(true).start();
+            outputCollector = startOutputCollector(process);
+        } catch (final IOException ex) {
+            containerName = null;
+            throw ex;
+        }
+    }
+    
+    private static List<String> createDockerCommand(final String imageName, final Path configFile, final String containerName) {
+        List<String> result = new LinkedList<>(List.of("docker", "run", "--rm", "--name", containerName,
+                "--add-host=host.docker.internal:host-gateway", "-p", "127.0.0.1::18088", "-e", "SHARDINGSPHERE_MCP_TRANSPORT=http"));
+        if (null != configFile) {
+            result.addAll(List.of("-v", configFile.toAbsolutePath().normalize() + ":" + CONTAINER_CONFIG_FILE + ":ro", "-e", "SHARDINGSPHERE_MCP_CONFIG=" + CONTAINER_CONFIG_FILE));
+        }
+        result.add(imageName);
+        return result;
     }
     
     @Override
@@ -103,31 +126,6 @@ public final class DockerImageHttpRuntime implements AutoCloseable {
             containerName = null;
             outputMessages.clear();
         }
-    }
-    
-    private void startIfNeeded() throws IOException {
-        if (null != process) {
-            return;
-        }
-        containerName = "shardingsphere-mcp-e2e-" + UUID.randomUUID();
-        try {
-            process = new ProcessBuilder(createDockerCommand(imageName, configFile, containerName)).redirectErrorStream(true).start();
-            outputCollector = startOutputCollector(process);
-        } catch (final IOException ex) {
-            containerName = null;
-            throw ex;
-        }
-    }
-    
-    private static List<String> createDockerCommand(final String imageName, final Path configFile, final String containerName) {
-        List<String> result = new LinkedList<>(List.of("docker", "run", "--rm", "--name", containerName,
-                "--add-host=host.docker.internal:host-gateway", "-p", "127.0.0.1::18088", "-e", "SHARDINGSPHERE_MCP_TRANSPORT=http"));
-        if (null != configFile) {
-            result.addAll(List.of("-v", configFile.toAbsolutePath().normalize() + ":" + CONTAINER_CONFIG_FILE + ":ro", "-e",
-                    "SHARDINGSPHERE_MCP_CONFIG=" + CONTAINER_CONFIG_FILE));
-        }
-        result.add(imageName);
-        return result;
     }
     
     private Thread startOutputCollector(final Process process) {

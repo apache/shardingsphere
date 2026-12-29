@@ -104,10 +104,10 @@ public final class ProxyWorkflowRuntimeTestSupport {
         }
     }
     
-    private static ShardingSphereProxyEmbeddedContainer createProxyContainer(final String globalConfigurationResource) {
+    private static ShardingSphereProxyEmbeddedContainer createProxyContainer(final String globalConfigResource) {
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "MySQL");
         Map<String, String> mountedResources = new LinkedHashMap<>(2, 1F);
-        mountedResources.put(globalConfigurationResource, "/opt/shardingsphere-proxy/conf/global.yaml");
+        mountedResources.put(globalConfigResource, "/opt/shardingsphere-proxy/conf/global.yaml");
         mountedResources.put("/proxy/workflow/database-logic-db.yaml", "/opt/shardingsphere-proxy/conf/database-logic-db.yaml");
         return new ShardingSphereProxyEmbeddedContainer(databaseType, new AdaptorContainerConfiguration(LOGICAL_DATABASE_NAME, List.of(), mountedResources, "", ""), 0);
     }

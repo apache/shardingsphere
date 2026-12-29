@@ -33,22 +33,37 @@ import static org.hamcrest.Matchers.not;
 /**
  * Test case for pom template generation.
  */
-public final class PomTemplateTest {
+public class PomTemplateTest {
     
     private Configuration templateConfig;
     
+    /**
+     * Set up the template loader.
+     */
     @BeforeEach
     public void setUp() {
         templateConfig = new Configuration(Configuration.VERSION_2_3_31);
         templateConfig.setClassLoaderForTemplateLoading(getClass().getClassLoader(), "/template");
     }
     
+    /**
+     * Assert that standalone mode uses the JDBC repository by default.
+     *
+     * @throws IOException if the template cannot be read or written
+     * @throws TemplateException if template processing fails
+     */
     @Test
     public void assertStandaloneRepositoryDefaultsToJdbcDependency() throws IOException, TemplateException {
         String content = renderPomTemplate(createBaseDataModel());
         assertThat(content, containsString("shardingsphere-standalone-mode-repository-jdbc"));
     }
     
+    /**
+     * Assert that the JDBC repository adds its dependency.
+     *
+     * @throws IOException if the template cannot be read or written
+     * @throws TemplateException if template processing fails
+     */
     @Test
     public void assertStandaloneJdbcRepository() throws IOException, TemplateException {
         Map<String, Object> dataModel = createBaseDataModel();
@@ -57,6 +72,12 @@ public final class PomTemplateTest {
         assertThat(content, containsString("shardingsphere-standalone-mode-repository-jdbc"));
     }
     
+    /**
+     * Assert that the file repository excludes the JDBC dependency.
+     *
+     * @throws IOException if the template cannot be read or written
+     * @throws TemplateException if template processing fails
+     */
     @Test
     public void assertNoStandaloneJdbcRepository() throws IOException, TemplateException {
         Map<String, Object> dataModel = createBaseDataModel();
@@ -65,6 +86,12 @@ public final class PomTemplateTest {
         assertThat(content, not(containsString("shardingsphere-standalone-mode-repository-jdbc")));
     }
     
+    /**
+     * Assert that the generated POM includes the sharding dependencies.
+     *
+     * @throws IOException if the template cannot be read or written
+     * @throws TemplateException if template processing fails
+     */
     @Test
     public void assertShardingDependencies() throws IOException, TemplateException {
         String content = renderPomTemplate(createBaseDataModel());
@@ -72,6 +99,12 @@ public final class PomTemplateTest {
         assertThat(content, containsString("shardingsphere-broadcast-core"));
     }
 
+    /**
+     * Assert that cluster mode includes the ZooKeeper repository dependency.
+     *
+     * @throws IOException if the template cannot be read or written
+     * @throws TemplateException if template processing fails
+     */
     @Test
     public void assertClusterZookeeperRepositoryDependency() throws IOException, TemplateException {
         Map<String, Object> dataModel = createBaseDataModel();
@@ -80,6 +113,12 @@ public final class PomTemplateTest {
         assertThat(content, containsString("shardingsphere-cluster-mode-repository-zookeeper"));
     }
 
+    /**
+     * Assert that cluster mode includes the etcd repository dependency.
+     *
+     * @throws IOException if the template cannot be read or written
+     * @throws TemplateException if template processing fails
+     */
     @Test
     public void assertClusterEtcdRepositoryDependency() throws IOException, TemplateException {
         Map<String, Object> dataModel = createBaseDataModel();
@@ -110,6 +149,12 @@ public final class PomTemplateTest {
         return writer.toString();
     }
     
+    /**
+     * Assert that the cluster configuration renders the namespace.
+     *
+     * @throws IOException if the template cannot be read or written
+     * @throws TemplateException if template processing fails
+     */
     @Test
     public void assertClusterNamespaceRendered() throws IOException, TemplateException {
         Map<String, Object> dataModel = new HashMap<>(1, 1F);

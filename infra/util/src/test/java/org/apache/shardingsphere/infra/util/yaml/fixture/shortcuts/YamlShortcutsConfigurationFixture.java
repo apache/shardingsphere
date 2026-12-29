@@ -21,6 +21,9 @@ import lombok.Getter;
 import lombok.Setter;
 import org.apache.shardingsphere.infra.util.yaml.YamlConfiguration;
 
+/**
+ * YAML shortcuts configuration fixture.
+ */
 @Getter
 @Setter
 public final class YamlShortcutsConfigurationFixture implements YamlConfiguration {

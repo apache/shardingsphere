@@ -114,7 +114,7 @@ public final class CreateIndexStatement extends DDLStatement {
         return Optional.ofNullable(lockTable);
     }
     
-    private class CreateIndexIndexSQLStatementAttribute implements IndexSQLStatementAttribute {
+    private final class CreateIndexIndexSQLStatementAttribute implements IndexSQLStatementAttribute {
         
         private static final String UNDERLINE = "_";
         

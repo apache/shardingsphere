@@ -55,8 +55,8 @@ public final class PlanBroadcastRuleToolHandler implements MCPToolHandler<MCPFea
         return new MCPMapPayload(WorkflowPlanPayloadBuilder.buildWithArtifacts(snapshot, snapshot.getRequest()));
     }
     
-    private void bindFeatureArguments(final BroadcastWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArguments) {
-        request.setTables(workflowPlanningArguments.getStringArgument(BroadcastFeatureDefinition.TABLES_FIELD));
+    private void bindFeatureArguments(final BroadcastWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArgs) {
+        request.setTables(workflowPlanningArgs.getStringArgument(BroadcastFeatureDefinition.TABLES_FIELD));
     }
     
 }

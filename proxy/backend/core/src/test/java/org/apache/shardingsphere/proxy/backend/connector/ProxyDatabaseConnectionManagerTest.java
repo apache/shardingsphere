@@ -214,6 +214,14 @@ class ProxyDatabaseConnectionManagerTest {
         assertTrue(connectionSession.getTransactionStatus().isInTransaction());
     }
     
+    @SneakyThrows(ReflectiveOperationException.class)
+    private void setConnectionPostProcessors() {
+        ConnectionPostProcessor connectionPostProcessor = mock(ConnectionPostProcessor.class);
+        Collection<ConnectionPostProcessor> connectionPostProcessors = new LinkedList<>();
+        connectionPostProcessors.add(connectionPostProcessor);
+        Plugins.getMemberAccessor().set(ProxyDatabaseConnectionManager.class.getDeclaredField("connectionPostProcessors"), databaseConnectionManager, connectionPostProcessors);
+    }
+    
     @Test
     void assertGetConnectionWithTransactionHook() throws SQLException {
         connectionSession.getTransactionStatus().setInTransaction(true);
@@ -223,6 +231,11 @@ class ProxyDatabaseConnectionManagerTest {
         when(backendDataSource.getConnections(anyString(), anyString(), eq(1), any(), any())).thenReturn(MockConnectionUtils.mockNewConnections(1));
         databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.MEMORY_STRICTLY);
         verify(transactionHook).afterCreateConnections(eq(rule), any(), anyList(), any());
+    }
+    
+    @SneakyThrows(ReflectiveOperationException.class)
+    private void setTransactionHooks(final Map<ShardingSphereRule, TransactionHook> transactionHooks) {
+        Plugins.getMemberAccessor().set(ProxyDatabaseConnectionManager.class.getDeclaredField("transactionHooks"), databaseConnectionManager, transactionHooks);
     }
     
     @Test
@@ -237,19 +250,6 @@ class ProxyDatabaseConnectionManagerTest {
         databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.MEMORY_STRICTLY);
         verify(connection).setReadOnly(true);
         verify(connection).setTransactionIsolation(anyInt());
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    private void setConnectionPostProcessors() {
-        ConnectionPostProcessor connectionPostProcessor = mock(ConnectionPostProcessor.class);
-        Collection<ConnectionPostProcessor> connectionPostProcessors = new LinkedList<>();
-        connectionPostProcessors.add(connectionPostProcessor);
-        Plugins.getMemberAccessor().set(ProxyDatabaseConnectionManager.class.getDeclaredField("connectionPostProcessors"), databaseConnectionManager, connectionPostProcessors);
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    private void setTransactionHooks(final Map<ShardingSphereRule, TransactionHook> transactionHooks) {
-        Plugins.getMemberAccessor().set(ProxyDatabaseConnectionManager.class.getDeclaredField("transactionHooks"), databaseConnectionManager, transactionHooks);
     }
     
     @SuppressWarnings("unchecked")
@@ -398,8 +398,7 @@ class ProxyDatabaseConnectionManagerTest {
         when(connection.createStatement().execute("SET key=value")).thenThrow(expectedException);
         databaseConnectionManager.getCachedConnections().put("foo_db.ds1", connection);
         databaseConnectionManager.markSessionVariablesDirty();
-        assertThat(assertThrows(SQLException.class,
-                () -> databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.CONNECTION_STRICTLY)), is(expectedException));
+        assertThat(assertThrows(SQLException.class, () -> databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.CONNECTION_STRICTLY)), is(expectedException));
         verify(connection).close();
         assertThat(databaseConnectionManager.getConnectionSize(), is(0));
     }
@@ -438,8 +437,7 @@ class ProxyDatabaseConnectionManagerTest {
         SQLException expectedException = new SQLException("");
         when(connection.getMetaData().getDatabaseProductName()).thenThrow(expectedException);
         when(backendDataSource.getConnections(anyString(), anyString(), eq(1), any(), any())).thenReturn(Collections.singletonList(connection));
-        assertThat(assertThrows(SQLException.class,
-                () -> databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.CONNECTION_STRICTLY)), is(expectedException));
+        assertThat(assertThrows(SQLException.class, () -> databaseConnectionManager.getConnections("foo_db", "ds1", 0, 1, ConnectionMode.CONNECTION_STRICTLY)), is(expectedException));
         verify(connection).close();
     }
     
@@ -622,7 +620,7 @@ class ProxyDatabaseConnectionManagerTest {
         backendStatement.createStorageResource(
                 new ExecutionUnit("ds", new SQLUnit("SELECT 1", Collections.singletonList(2))),
                 cachedConnection, 0, ConnectionMode.CONNECTION_STRICTLY, statementOption, firebirdDatabaseType);
-        verify(cachedConnection, times(1)).prepareStatement("SELECT 1");
+        verify(cachedConnection).prepareStatement("SELECT 1");
         verify(preparedStatement, times(2)).clearParameters();
         verify(preparedStatement).setObject(1, 1);
         verify(preparedStatement).setObject(1, 2);

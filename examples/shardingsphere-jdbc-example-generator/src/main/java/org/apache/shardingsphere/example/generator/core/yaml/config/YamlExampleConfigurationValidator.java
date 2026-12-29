@@ -55,13 +55,13 @@ public final class YamlExampleConfigurationValidator {
         });
     }
     
+    private static String getConfigValueErrorMessage(final String configItem, final Set<String> supportedValues, final String errorValue) {
+        return "Example configuration(in the config.yaml) error in the \"" + configItem + "\"" + ",it only supports:" + supportedValues.toString() + ",the currently configured value:" + errorValue;
+    }
+    
     private static void validateAccountConfigProperties(final Properties props) {
         Collection<String> accountConfigItems = Arrays.asList("host", "port", "username", "password");
         accountConfigItems.forEach(each -> Preconditions.checkArgument(null != props.get(each), getConfigItemErrorMessage(each)));
-    }
-    
-    private static String getConfigValueErrorMessage(final String configItem, final Set<String> supportedValues, final String errorValue) {
-        return "Example configuration(in the config.yaml) error in the \"" + configItem + "\"" + ",it only supports:" + supportedValues.toString() + ",the currently configured value:" + errorValue;
     }
     
     private static String getConfigItemErrorMessage(final String configItem) {

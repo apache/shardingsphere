@@ -59,7 +59,7 @@ public final class PostgreSQLQueryHeaderBuilder implements QueryHeaderBuilder {
     public void appendProtocolAttributes(final Collection<QueryHeader> queryHeaders, final ResultSet resultSet) throws SQLException {
         for (QueryHeader each : queryHeaders) {
             if (Types.STRUCT == each.getColumnType()) {
-                columnTypeOIDResolver.findTypeOID(resultSet.getStatement().getConnection(), each.getColumnTypeName()).ifPresent(typeOID -> each.getProtocolAttributes().put(TYPE_OID, typeOID));
+                columnTypeOIDResolver.findTypeOID(resultSet.getStatement().getConnection(), each.getColumnTypeName()).ifPresent(optional -> each.getProtocolAttributes().put(TYPE_OID, optional));
             }
         }
     }

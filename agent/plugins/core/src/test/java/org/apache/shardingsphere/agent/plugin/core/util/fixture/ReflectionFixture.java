@@ -20,6 +20,9 @@ package org.apache.shardingsphere.agent.plugin.core.util.fixture;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Reflection fixture.
+ */
 @RequiredArgsConstructor
 @Getter
 public final class ReflectionFixture {

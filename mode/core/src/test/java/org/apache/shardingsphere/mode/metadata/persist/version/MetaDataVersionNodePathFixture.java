@@ -20,6 +20,9 @@ package org.apache.shardingsphere.mode.metadata.persist.version;
 import org.apache.shardingsphere.mode.node.path.NodePath;
 import org.apache.shardingsphere.mode.node.path.NodePathEntity;
 
+/**
+ * Metadata version node path fixture.
+ */
 @NodePathEntity("/foo")
 public final class MetaDataVersionNodePathFixture implements NodePath {
 }

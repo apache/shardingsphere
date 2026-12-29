@@ -35,6 +35,7 @@ import java.util.Deque;
 import java.util.IdentityHashMap;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * MCP JDBC exception classifier.
@@ -51,7 +52,7 @@ public final class MCPJDBCExceptionClassifier {
      * @return error category
      */
     public static MCPJDBCErrorCategory classify(final Throwable cause) {
-        return classify(Optional.empty(), cause);
+        return classify(cause, ignored -> Optional.empty());
     }
     
     /**
@@ -62,10 +63,11 @@ public final class MCPJDBCExceptionClassifier {
      * @return error category
      */
     public static MCPJDBCErrorCategory classify(final String databaseType, final Throwable cause) {
-        return classify(TypedSPILoader.findService(MCPDialectSQLExceptionClassifier.class, databaseType), cause);
+        Optional<MCPDialectSQLExceptionClassifier> dialectClassifier = TypedSPILoader.findService(MCPDialectSQLExceptionClassifier.class, databaseType);
+        return classify(cause, dialectClassifier.isPresent() ? dialectClassifier.get()::classify : ignored -> Optional.empty());
     }
     
-    private static MCPJDBCErrorCategory classify(final Optional<MCPDialectSQLExceptionClassifier> dialectClassifier, final Throwable cause) {
+    private static MCPJDBCErrorCategory classify(final Throwable cause, final Function<SQLException, Optional<MCPJDBCErrorCategory>> dialectClassifier) {
         Deque<Throwable> pending = new ArrayDeque<>();
         pending.add(cause);
         Set<Throwable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -98,16 +100,16 @@ public final class MCPJDBCExceptionClassifier {
         return candidate;
     }
     
-    private static Optional<MCPJDBCErrorCategory> classifySQLException(final Optional<MCPDialectSQLExceptionClassifier> dialectClassifier, final SQLException cause) {
-        Optional<MCPJDBCErrorCategory> standardCategory = classifyJDBCInvariant(cause);
+    private static Optional<MCPJDBCErrorCategory> classifySQLException(final Function<SQLException, Optional<MCPJDBCErrorCategory>> dialectClassifier, final SQLException cause) {
+        Optional<MCPJDBCErrorCategory> standardCategory = classifyJdbcInvariant(cause);
         if (standardCategory.isPresent()) {
             return standardCategory;
         }
-        Optional<MCPJDBCErrorCategory> dialectCategory = dialectClassifier.flatMap(classifier -> classifier.classify(cause));
+        Optional<MCPJDBCErrorCategory> dialectCategory = dialectClassifier.apply(cause);
         return dialectCategory.isPresent() ? dialectCategory : classifyPortable(cause);
     }
     
-    private static Optional<MCPJDBCErrorCategory> classifyJDBCInvariant(final SQLException cause) {
+    private static Optional<MCPJDBCErrorCategory> classifyJdbcInvariant(final SQLException cause) {
         String sqlState = cause.getSQLState();
         if (cause instanceof SQLTimeoutException || "HYT00".equals(sqlState) || "HYT01".equals(sqlState)) {
             return Optional.of(MCPJDBCErrorCategory.TIMEOUT);

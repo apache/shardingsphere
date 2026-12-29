@@ -139,8 +139,7 @@ public final class MCPRegistryMetadataCommand {
     }
     
     private static String readOptionValue(final String[] args, final int index, final String optionName) {
-        ShardingSpherePreconditions.checkState(index < args.length && !args[index].startsWith("--"),
-                () -> new IllegalArgumentException(optionName + " requires a value."));
+        ShardingSpherePreconditions.checkState(index < args.length && !args[index].startsWith("--"), () -> new IllegalArgumentException(optionName + " requires a value."));
         return args[index];
     }
     
@@ -154,8 +153,7 @@ public final class MCPRegistryMetadataCommand {
     
     private static void validateServerJson(final Map<String, Object> server, final boolean allowSnapshot) {
         ShardingSpherePreconditions.checkState(REGISTRY_SCHEMA_URL.equals(server.get("$schema")), () -> new IllegalArgumentException("server.json must use the official MCP Registry schema."));
-        ShardingSpherePreconditions.checkState(SERVER_NAME.equals(server.get("name")),
-                () -> new IllegalArgumentException("server.json name must match the published ShardingSphere MCP server name."));
+        ShardingSpherePreconditions.checkState(SERVER_NAME.equals(server.get("name")), () -> new IllegalArgumentException("server.json name must match the published ShardingSphere MCP server name."));
         validateString(server, "description", 100);
         validateString(server, "version", 255);
         validateVersion("server version", String.valueOf(server.get("version")), allowSnapshot);
@@ -169,9 +167,15 @@ public final class MCPRegistryMetadataCommand {
         ShardingSpherePreconditions.checkState(SUPPORTED_TRANSPORTS.equals(transportTypes), () -> new IllegalArgumentException(PACKAGE_SHAPE_ERROR_MESSAGE));
     }
     
+    private static void validateString(final Map<String, Object> target, final String key, final int maxLength) {
+        Object value = target.get(key);
+        ShardingSpherePreconditions.checkState(value instanceof String string && !string.isBlank(), () -> new IllegalArgumentException("server.json field " + key + " must be a non-empty string."));
+        ShardingSpherePreconditions.checkState(((String) value).length() <= maxLength,
+                () -> new IllegalArgumentException("server.json field " + key + " must be at most " + maxLength + " characters."));
+    }
+    
     private static String validatePackage(final Map<String, Object> packageMetadata, final String serverVersion, final boolean allowSnapshot) {
-        ShardingSpherePreconditions.checkState("oci".equals(packageMetadata.get("registryType")),
-                () -> new IllegalArgumentException("MCP Registry package registryType must be oci."));
+        ShardingSpherePreconditions.checkState("oci".equals(packageMetadata.get("registryType")), () -> new IllegalArgumentException("MCP Registry package registryType must be oci."));
         String identifier = String.valueOf(packageMetadata.get("identifier"));
         ShardingSpherePreconditions.checkState(OCI_IDENTIFIER_PATTERN.matcher(identifier).matches(),
                 () -> new IllegalArgumentException("OCI identifier must target ghcr.io/apache/shardingsphere-mcp:<tag>."));
@@ -184,8 +188,7 @@ public final class MCPRegistryMetadataCommand {
         }
         Map<String, Object> transport = asMap(packageMetadata.get("transport"), "MCP Registry package transport must be an object.");
         String transportType = String.valueOf(transport.get("type"));
-        ShardingSpherePreconditions.checkState(SUPPORTED_TRANSPORTS.contains(transportType),
-                () -> new IllegalArgumentException("MCP Registry package transport type must be stdio or streamable-http."));
+        ShardingSpherePreconditions.checkContains(SUPPORTED_TRANSPORTS, transportType, () -> new IllegalArgumentException("MCP Registry package transport type must be stdio or streamable-http."));
         if ("streamable-http".equals(transportType)) {
             validateHttpUrl(transport.get("url"));
             validateStreamableHttpRuntime(packageMetadata);
@@ -198,10 +201,10 @@ public final class MCPRegistryMetadataCommand {
     private static void validateStreamableHttpRuntime(final Map<String, Object> packageMetadata) {
         ShardingSpherePreconditions.checkState(STREAMABLE_HTTP_RUNTIME_HINT.equals(packageMetadata.get("runtimeHint")),
                 () -> new IllegalArgumentException("streamable-http OCI package runtimeHint must be docker."));
-        Object runtimeArguments = packageMetadata.get("runtimeArguments");
-        ShardingSpherePreconditions.checkState(runtimeArguments instanceof List<?> && 1 == ((List<?>) runtimeArguments).size(),
+        Object runtimeArgs = packageMetadata.get("runtimeArguments");
+        ShardingSpherePreconditions.checkState(runtimeArgs instanceof List<?> && 1 == ((List<?>) runtimeArgs).size(),
                 () -> new IllegalArgumentException("streamable-http OCI package must define one Docker port runtime argument."));
-        Map<String, Object> portArgument = asMap(((List<?>) runtimeArguments).get(0), "streamable-http OCI package runtime argument must be an object.");
+        Map<String, Object> portArgument = asMap(((List<?>) runtimeArgs).get(0), "streamable-http OCI package runtime argument must be an object.");
         ShardingSpherePreconditions.checkState("named".equals(portArgument.get("type")) && "-p".equals(portArgument.get("name")) && STREAMABLE_HTTP_PORT_ARGUMENT.equals(portArgument.get("value")),
                 () -> new IllegalArgumentException("streamable-http OCI package must expose Docker port 18088 on 127.0.0.1."));
     }
@@ -218,18 +221,10 @@ public final class MCPRegistryMetadataCommand {
         return (Map<String, Object>) value;
     }
     
-    private static void validateString(final Map<String, Object> target, final String key, final int maxLength) {
-        Object value = target.get(key);
-        ShardingSpherePreconditions.checkState(value instanceof String string && !string.isBlank(), () -> new IllegalArgumentException("server.json field " + key + " must be a non-empty string."));
-        ShardingSpherePreconditions.checkState(((String) value).length() <= maxLength,
-                () -> new IllegalArgumentException("server.json field " + key + " must be at most " + maxLength + " characters."));
-    }
-    
     private static void validateVersion(final String label, final String value, final boolean allowSnapshot) {
         ShardingSpherePreconditions.checkState(!value.isBlank() && !"null".equals(value), () -> new IllegalArgumentException(label + " must be a non-empty string."));
         ShardingSpherePreconditions.checkState(!"latest".equals(value), () -> new IllegalArgumentException(label + " must not use latest."));
-        ShardingSpherePreconditions.checkState(!VERSION_RANGE_PATTERN.matcher(value).matches(),
-                () -> new IllegalArgumentException(label + " must be a specific version, not a range."));
+        ShardingSpherePreconditions.checkState(!VERSION_RANGE_PATTERN.matcher(value).matches(), () -> new IllegalArgumentException(label + " must be a specific version, not a range."));
         if (!allowSnapshot) {
             ShardingSpherePreconditions.checkState(!value.contains("SNAPSHOT"), () -> new IllegalArgumentException(label + " must not contain SNAPSHOT for publication."));
         }
@@ -254,8 +249,7 @@ public final class MCPRegistryMetadataCommand {
                 () -> new IllegalArgumentException(String.format("MCP Registry metadata for %s must declare isRequired as false.", name)));
         ShardingSpherePreconditions.checkState(Boolean.FALSE.equals(envVar.get("isSecret")),
                 () -> new IllegalArgumentException(String.format("MCP Registry metadata for %s must declare isSecret as false.", name)));
-        ShardingSpherePreconditions.checkState("string".equals(envVar.get("format")),
-                () -> new IllegalArgumentException(String.format("MCP Registry metadata for %s format must be string.", name)));
+        ShardingSpherePreconditions.checkState("string".equals(envVar.get("format")), () -> new IllegalArgumentException(String.format("MCP Registry metadata for %s format must be string.", name)));
     }
     
     private static Map<?, ?> findEnvironmentVariable(final List<?> envVars, final String name) {

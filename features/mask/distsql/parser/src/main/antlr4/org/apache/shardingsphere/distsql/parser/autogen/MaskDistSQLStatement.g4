@@ -21,10 +21,10 @@ import Symbol, RDLStatement, RQLStatement, RALStatement;
 
 execute
     : (createMaskRule
-    | alterMaskRule
-    | dropMaskRule
-    | showMaskRules
-    | countMaskRule
-    | showMaskAlgorithmPlugins
-    ) SEMI_? EOF
+      | alterMaskRule
+      | dropMaskRule
+      | showMaskRules
+      | countMaskRule
+      | showMaskAlgorithmPlugins
+      ) SEMI_? EOF
     ;

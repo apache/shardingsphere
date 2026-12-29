@@ -83,6 +83,10 @@ class ShardingRuleConfigurationYamlIT extends YamlRuleConfigurationIT {
         return result;
     }
     
+    private static KeyGenerateStrategiesConfiguration createColumnKeyGenerateStrategyRuleConfiguration() {
+        return new ColumnKeyGenerateStrategiesRuleConfiguration("snowflake", "t_order", "id");
+    }
+    
     @Override
     protected boolean assertYamlConfiguration(final YamlRuleConfiguration actual) {
         assertShardingRule((YamlShardingRuleConfiguration) actual);
@@ -141,10 +145,6 @@ class ShardingRuleConfigurationYamlIT extends YamlRuleConfigurationIT {
         assertThat(actual.getKeyGenerateStrategies().get("id_sequence").getKeyGenerateType(), is("sequence"));
         assertThat(actual.getKeyGenerateStrategies().get("id_sequence").getKeyGeneratorName(), is("snowflake"));
         assertThat(actual.getKeyGenerateStrategies().get("id_sequence").getKeyGenerateSequence(), is("sequence_name"));
-    }
-    
-    private static KeyGenerateStrategiesConfiguration createColumnKeyGenerateStrategyRuleConfiguration() {
-        return new ColumnKeyGenerateStrategiesRuleConfiguration("snowflake", "t_order", "id");
     }
     
     private static KeyGenerateStrategiesConfiguration createSequenceKeyGenerateStrategyRuleConfiguration() {

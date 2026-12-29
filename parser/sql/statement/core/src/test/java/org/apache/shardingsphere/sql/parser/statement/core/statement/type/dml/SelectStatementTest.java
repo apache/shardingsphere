@@ -47,7 +47,7 @@ class SelectStatementTest {
             values.add(new InsertValuesSegment(i * 3, i * 3 + 2, Collections.singletonList(new LiteralExpressionSegment(i * 3 + 1, i * 3 + 1, i))));
         }
         SelectStatement.SelectStatementBuilder builder = SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(new ProjectionsSegment(0, 0));
-        if (0 < rowCount) {
+        if (rowCount > 0) {
             builder.values(values);
         }
         SelectStatement actual = builder.build().withSubqueryType(SubqueryType.PROJECTION);

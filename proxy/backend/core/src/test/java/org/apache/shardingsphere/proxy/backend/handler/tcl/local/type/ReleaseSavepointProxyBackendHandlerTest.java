@@ -47,7 +47,7 @@ class ReleaseSavepointProxyBackendHandlerTest {
     
     @Test
     void assertReleaseSavepoint() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData("public");
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData("public");
         TransactionStatus transactionStatus = new TransactionStatus();
         transactionStatus.setInTransaction(true);
         ConnectionSession connectionSession = mock(ConnectionSession.class);
@@ -68,7 +68,7 @@ class ReleaseSavepointProxyBackendHandlerTest {
     
     @Test
     void assertReleaseWithDefaultSchemaMissing() throws SQLException {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(null);
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(null);
         TransactionStatus transactionStatus = new TransactionStatus();
         ConnectionSession connectionSession = mock(ConnectionSession.class);
         when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);
@@ -88,7 +88,7 @@ class ReleaseSavepointProxyBackendHandlerTest {
     
     @Test
     void assertReleaseWithInvalidStatus() {
-        final DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData("public");
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData("public");
         TransactionStatus transactionStatus = new TransactionStatus();
         ConnectionSession connectionSession = mock(ConnectionSession.class);
         when(connectionSession.getTransactionStatus()).thenReturn(transactionStatus);

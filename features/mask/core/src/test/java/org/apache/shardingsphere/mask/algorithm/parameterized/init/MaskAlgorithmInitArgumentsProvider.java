@@ -26,13 +26,16 @@ import org.junit.jupiter.params.support.ParameterDeclarations;
 import java.util.Collection;
 import java.util.stream.Stream;
 
+/**
+ * Arguments for mask algorithm initialization tests.
+ */
 @RequiredArgsConstructor
 public abstract class MaskAlgorithmInitArgumentsProvider implements ArgumentsProvider {
     
     private final String type;
     
     @Override
-    public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+    public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
         return getCaseAsserts().stream().map(each -> Arguments.of(type, each.getName(), each.getProps()));
     }
     

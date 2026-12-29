@@ -42,8 +42,7 @@ class EncryptRuleInspectionServiceTest {
     @Test
     void assertQueryEncryptRulesForDatabase() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
-        when(queryFacade.query("logic_db", "SHOW ENCRYPT RULES FROM logic_db"))
-                .thenReturn(List.of(Map.of("logic_column", "phone", "assisted_query_column", "phone_assisted")));
+        when(queryFacade.query("logic_db", "SHOW ENCRYPT RULES FROM logic_db")).thenReturn(List.of(Map.of("logic_column", "phone", "assisted_query_column", "phone_assisted")));
         List<Map<String, Object>> actual = service.queryEncryptRules(queryFacade, "logic_db");
         assertThat(actual.size(), is(1));
         assertThat(actual.getFirst().get("assisted_query_column"), is("phone_assisted"));
@@ -52,8 +51,7 @@ class EncryptRuleInspectionServiceTest {
     @Test
     void assertQueryEncryptRules() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
-        when(queryFacade.query("logic_db", "SHOW ENCRYPT TABLE RULE orders FROM logic_db"))
-                .thenReturn(List.of(Map.of("logic_column", "phone", "like_query_column", "phone_like")));
+        when(queryFacade.query("logic_db", "SHOW ENCRYPT TABLE RULE orders FROM logic_db")).thenReturn(List.of(Map.of("logic_column", "phone", "like_query_column", "phone_like")));
         List<Map<String, Object>> actual = service.queryEncryptRules(queryFacade, "logic_db", "orders");
         assertThat(actual.getFirst().get("like_query_column"), is("phone_like"));
     }
@@ -61,8 +59,7 @@ class EncryptRuleInspectionServiceTest {
     @Test
     void assertQueryEncryptRulesQuotesUnicodeNames() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
-        when(queryFacade.query("逻辑库", "SHOW ENCRYPT TABLE RULE `订单` FROM `逻辑库`"))
-                .thenReturn(List.of(Map.of("logic_column", "phone")));
+        when(queryFacade.query("逻辑库", "SHOW ENCRYPT TABLE RULE `订单` FROM `逻辑库`")).thenReturn(List.of(Map.of("logic_column", "phone")));
         List<Map<String, Object>> actual = service.queryEncryptRules(queryFacade, "逻辑库", "订单");
         assertThat(actual.getFirst().get("logic_column"), is("phone"));
     }
@@ -94,8 +91,7 @@ class EncryptRuleInspectionServiceTest {
     @Test
     void assertQueryEncryptAlgorithmsWithUnavailableDistSQL() {
         MCPFeatureQueryFacade queryFacade = mock(MCPFeatureQueryFacade.class);
-        MCPQueryFailedException expected = new MCPQueryFailedException(
-                "syntax error near 'ENCRYPT ALGORITHM PLUGINS'", new SQLSyntaxErrorException("syntax error"));
+        MCPQueryFailedException expected = new MCPQueryFailedException("syntax error near 'ENCRYPT ALGORITHM PLUGINS'", new SQLSyntaxErrorException("syntax error"));
         when(queryFacade.queryWithAnyDatabase("SHOW ENCRYPT ALGORITHM PLUGINS")).thenThrow(expected);
         MCPQueryFailedException actual = assertThrows(MCPQueryFailedException.class, () -> service.queryEncryptAlgorithms(queryFacade));
         assertThat(actual, is(expected));

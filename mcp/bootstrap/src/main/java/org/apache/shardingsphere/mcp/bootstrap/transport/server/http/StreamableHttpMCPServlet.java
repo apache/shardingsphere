@@ -153,6 +153,16 @@ final class StreamableHttpMCPServlet extends HttpServlet implements McpStreamabl
         }
     }
     
+    private long enterRequest(final HttpServletResponse response) throws IOException {
+        long result = lifecycleLock.readLock();
+        if (!closed.get()) {
+            return result;
+        }
+        lifecycleLock.unlockRead(result);
+        response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE, "Server is shutting down");
+        return 0L;
+    }
+    
     @Override
     protected void doGet(final HttpServletRequest request, final HttpServletResponse response) throws IOException {
         setUtf8Encoding(request, response);
@@ -231,13 +241,6 @@ final class StreamableHttpMCPServlet extends HttpServlet implements McpStreamabl
         }
     }
     
-    private void writeTransportSecurityError(final HttpServletResponse response, final MCPTransportSecurityException cause) throws IOException {
-        McpError error = MCPTransportErrorFactory.createError(cause);
-        response.setStatus(cause.getStatusCode());
-        response.setContentType(JSON_CONTENT_TYPE);
-        response.getWriter().write(JsonEngine.marshal(Map.of("jsonrpc", McpSchema.JSONRPC_VERSION, "error", error.getJsonRpcError())));
-    }
-    
     private Map<String, List<String>> extractHeaders(final HttpServletRequest request) {
         Enumeration<String> headerNames = request.getHeaderNames();
         if (null == headerNames) {
@@ -249,6 +252,13 @@ final class StreamableHttpMCPServlet extends HttpServlet implements McpStreamabl
             result.put(each, null == headerValues ? List.of() : Collections.list(headerValues));
         }
         return result;
+    }
+    
+    private void writeTransportSecurityError(final HttpServletResponse response, final MCPTransportSecurityException cause) throws IOException {
+        McpError error = MCPTransportErrorFactory.createError(cause);
+        response.setStatus(cause.getStatusCode());
+        response.setContentType(JSON_CONTENT_TYPE);
+        response.getWriter().write(JsonEngine.marshal(Map.of("jsonrpc", McpSchema.JSONRPC_VERSION, "error", error.getJsonRpcError())));
     }
     
     @Override
@@ -289,16 +299,6 @@ final class StreamableHttpMCPServlet extends HttpServlet implements McpStreamabl
         } finally {
             super.destroy();
         }
-    }
-    
-    private long enterRequest(final HttpServletResponse response) throws IOException {
-        long result = lifecycleLock.readLock();
-        if (!closed.get()) {
-            return result;
-        }
-        lifecycleLock.unlockRead(result);
-        response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE, "Server is shutting down");
-        return 0L;
     }
     
     private SessionAwareHttpServletResponse withInitializeSessionHeaders(final HttpServletRequest request, final HttpServletResponse response) {

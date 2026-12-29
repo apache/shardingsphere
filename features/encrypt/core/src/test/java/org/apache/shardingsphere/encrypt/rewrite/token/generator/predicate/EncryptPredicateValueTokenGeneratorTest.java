@@ -57,7 +57,6 @@ class EncryptPredicateValueTokenGeneratorTest {
     }
     
     private Collection<EncryptCondition> getEncryptConditions(final UpdateStatementContext updateStatementContext) {
-        return new EncryptConditionEngine(EncryptGeneratorFixtureBuilder.createEncryptRule())
-                .createEncryptConditions(updateStatementContext.getWhereSegments());
+        return new EncryptConditionEngine(EncryptGeneratorFixtureBuilder.createEncryptRule()).createEncryptConditions(updateStatementContext.getWhereSegments());
     }
 }

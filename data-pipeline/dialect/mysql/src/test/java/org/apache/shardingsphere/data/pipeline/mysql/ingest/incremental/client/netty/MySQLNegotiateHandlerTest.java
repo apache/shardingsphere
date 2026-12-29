@@ -187,7 +187,7 @@ class MySQLNegotiateHandlerTest {
     }
     
     private static Stream<Arguments> handshakeParams() {
-        return Stream.of(Arguments.of("password provided", PASSWORD, false), Arguments.of("empty password", "", true));
+        return Stream.of(Arguments.of("password provided", PASSWORD, false), Arguments.of("empty password", "", true), Arguments.of("null password", null, true));
     }
     
     @SneakyThrows(NoSuchAlgorithmException.class)
@@ -214,6 +214,6 @@ class MySQLNegotiateHandlerTest {
     }
     
     private static Stream<Arguments> publicKeyEncryptParams() {
-        return Stream.of(Arguments.of("8.0.5"), Arguments.of("5.7.22"));
+        return Stream.of(Arguments.of("8.0.5"), Arguments.of("5.7.22"), Arguments.of("8.0.4"));
     }
 }

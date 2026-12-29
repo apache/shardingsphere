@@ -21,6 +21,9 @@ import org.apache.shardingsphere.mask.spi.MaskAlgorithm;
 
 import java.util.Objects;
 
+/**
+ * DistSQL mask algorithm fixture.
+ */
 public final class DistSQLMaskAlgorithmFixture implements MaskAlgorithm<Object, String> {
     
     @Override

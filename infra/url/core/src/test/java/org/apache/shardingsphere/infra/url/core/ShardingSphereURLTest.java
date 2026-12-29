@@ -46,7 +46,7 @@ class ShardingSphereURLTest {
     private static final class TestCaseArgumentsProvider implements ArgumentsProvider {
         
         @Override
-        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations parameters, final ExtensionContext context) {
+        public Stream<? extends Arguments> provideArguments(final ParameterDeclarations params, final ExtensionContext context) {
             Map<String, String> multiParams = new HashMap<>(2, 1F);
             multiParams.put("databaseName", "sharding_db");
             multiParams.put("placeholder-type", "none");

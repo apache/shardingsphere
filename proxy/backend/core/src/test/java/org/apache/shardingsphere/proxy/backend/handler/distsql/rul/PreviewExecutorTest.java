@@ -337,16 +337,6 @@ class PreviewExecutorTest {
         return new ExecutionUnit(dataSourceName, new SQLUnit(sql, Collections.emptyList()));
     }
     
-    private JDBCExecutionUnit createJDBCExecutionUnit(final String dataSourceName, final String sql, final boolean isThrowSQLException) throws SQLException {
-        Statement statement = mock(Statement.class);
-        if (isThrowSQLException) {
-            when(statement.executeQuery(sql)).thenThrow(new SQLException("mock exception"));
-        } else {
-            when(statement.executeQuery(sql)).thenReturn(mock(ResultSet.class));
-        }
-        return new JDBCExecutionUnit(createExecutionUnit(dataSourceName, sql), ConnectionMode.MEMORY_STRICTLY, statement);
-    }
-    
     private void configureSQLFederationEngine(final SQLFederationEngine federationEngine, final MockedConstruction.Context context, final AtomicReference<String> actualSchemaName) {
         assertThat(context.arguments().get(0), is("foo_db"));
         actualSchemaName.set(context.arguments().get(1).toString());
@@ -358,12 +348,22 @@ class PreviewExecutorTest {
         SQLFederationContext sqlFederationContext = invocation.getArgument(2);
         assertThat(sqlFederationContext.getProcessId(), is("process_id"));
         JDBCExecutorCallback<? extends ExecuteResult> callback = invocation.getArgument(1);
-        callback.execute(Collections.singletonList(createJDBCExecutionUnit("foo_ds", "SELECT 2", false)), true, "process_id");
+        callback.execute(Collections.singletonList(createJdbcExecutionUnit("foo_ds", "SELECT 2", false)), true, "process_id");
         try {
-            callback.execute(Collections.singletonList(createJDBCExecutionUnit("bar_ds", "SELECT 3", true)), true, "process_id");
+            callback.execute(Collections.singletonList(createJdbcExecutionUnit("bar_ds", "SELECT 3", true)), true, "process_id");
         } catch (final SQLException ignored) {
         }
         sqlFederationContext.getPreviewExecutionUnits().add(createExecutionUnit("bar_ds", "SELECT 2"));
         return null;
+    }
+    
+    private JDBCExecutionUnit createJdbcExecutionUnit(final String dataSourceName, final String sql, final boolean isThrowSQLException) throws SQLException {
+        Statement statement = mock(Statement.class);
+        if (isThrowSQLException) {
+            when(statement.executeQuery(sql)).thenThrow(new SQLException("mock exception"));
+        } else {
+            when(statement.executeQuery(sql)).thenReturn(mock(ResultSet.class));
+        }
+        return new JDBCExecutionUnit(createExecutionUnit(dataSourceName, sql), ConnectionMode.MEMORY_STRICTLY, statement);
     }
 }

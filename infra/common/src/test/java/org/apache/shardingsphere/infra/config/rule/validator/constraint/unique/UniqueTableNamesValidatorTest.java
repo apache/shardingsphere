@@ -93,6 +93,9 @@ class UniqueTableNamesValidatorTest {
         assertThat(actual.getMessage(), is("Can not read property `name` from `java.lang.Object`."));
     }
     
+    /**
+     * Table fixture for name uniqueness checks.
+     */
     @RequiredArgsConstructor
     @Getter
     public static final class Table {
@@ -100,6 +103,9 @@ class UniqueTableNamesValidatorTest {
         private final String name;
     }
     
+    /**
+     * Alternative table fixture for name uniqueness checks.
+     */
     @RequiredArgsConstructor
     @Getter
     public static final class OtherTable {

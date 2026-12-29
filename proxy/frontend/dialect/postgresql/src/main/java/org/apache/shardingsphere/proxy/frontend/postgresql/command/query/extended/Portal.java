@@ -167,35 +167,6 @@ public final class Portal {
         return result;
     }
     
-    private List<PostgreSQLPacket> createParameterStatusResponse(final SetStatement sqlStatement) {
-        List<PostgreSQLPacket> result = new ArrayList<>(2);
-        result.add(new PostgreSQLCommandCompletePacket("SET", 0L));
-        for (VariableAssignSegment each : sqlStatement.getVariableAssigns()) {
-            String variableName = each.getVariable().getVariable();
-            String variableValue;
-            if (isClientEncodingVariable(variableName)) {
-                variableValue = UTF8;
-            } else {
-                variableValue = null == each.getAssignValue() ? null : QuoteCharacter.unwrapText(each.getAssignValue());
-            }
-            result.add(new PostgreSQLParameterStatusPacket(variableName, variableValue));
-        }
-        return result;
-    }
-    
-    private List<PostgreSQLPacket> createParameterStatusResponse(final PostgreSQLResetParameterStatement sqlStatement) {
-        List<PostgreSQLPacket> result = new ArrayList<>(2);
-        result.add(new PostgreSQLCommandCompletePacket("RESET", 0L));
-        if (isClientEncodingVariable(sqlStatement.getConfigurationParameter())) {
-            result.add(new PostgreSQLParameterStatusPacket(CLIENT_ENCODING, UTF8));
-        }
-        return result;
-    }
-    
-    private boolean isClientEncodingVariable(final String variableName) {
-        return CLIENT_ENCODING.equalsIgnoreCase(variableName);
-    }
-    
     private boolean hasNext() throws SQLException {
         return proxyBackendHandler.next();
     }
@@ -217,6 +188,33 @@ public final class Portal {
     
     private PostgreSQLValueFormat determineValueFormat(final int columnIndex) {
         return resultFormats.isEmpty() ? PostgreSQLValueFormat.TEXT : resultFormats.get(columnIndex % resultFormats.size());
+    }
+    
+    private List<PostgreSQLPacket> createParameterStatusResponse(final SetStatement sqlStatement) {
+        List<PostgreSQLPacket> result = new ArrayList<>(2);
+        result.add(new PostgreSQLCommandCompletePacket("SET", 0L));
+        for (VariableAssignSegment each : sqlStatement.getVariableAssigns()) {
+            String variableName = each.getVariable().getVariable();
+            String variableValue = UTF8;
+            if (!isClientEncodingVariable(variableName)) {
+                variableValue = null == each.getAssignValue() ? null : QuoteCharacter.unwrapText(each.getAssignValue());
+            }
+            result.add(new PostgreSQLParameterStatusPacket(variableName, variableValue));
+        }
+        return result;
+    }
+    
+    private List<PostgreSQLPacket> createParameterStatusResponse(final PostgreSQLResetParameterStatement sqlStatement) {
+        List<PostgreSQLPacket> result = new ArrayList<>(2);
+        result.add(new PostgreSQLCommandCompletePacket("RESET", 0L));
+        if (isClientEncodingVariable(sqlStatement.getConfigurationParameter())) {
+            result.add(new PostgreSQLParameterStatusPacket(CLIENT_ENCODING, UTF8));
+        }
+        return result;
+    }
+    
+    private boolean isClientEncodingVariable(final String variableName) {
+        return CLIENT_ENCODING.equalsIgnoreCase(variableName);
     }
     
     private BinaryCell createBinaryCell(final QueryResponseCell cell) {

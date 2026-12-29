@@ -71,8 +71,7 @@ class CDCSchemaTableUtilsTest {
     @Test
     void assertParseTableExpressionsWithUnqualifiedFullWildcard() {
         ShardingSphereSchema publicSchema = mockSchema("public", "t_order");
-        ShardingSphereDatabase database =
-                new ShardingSphereDatabase("sharding_db", databaseType, null, null, Collections.singleton(publicSchema), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("sharding_db", databaseType, null, null, Collections.singleton(publicSchema), new ConfigurationProperties(new Properties()));
         List<SchemaTable> schemaTables = Collections.singletonList(SchemaTable.newBuilder().setTable("*").build());
         Map<String, Set<String>> actualResult = CDCSchemaTableUtils.parseTableExpressions(database, schemaTables);
         Map<String, Set<String>> expectedResult = Collections.singletonMap("public", Collections.singleton("t_order"));
@@ -96,8 +95,7 @@ class CDCSchemaTableUtilsTest {
     void assertParseTableExpressionsWithSchemaWildcardAndQuotedTable() {
         ShardingSphereSchema fooSchema = mockSchema("foo_schema", "footable", "FooTable");
         ShardingSphereSchema barSchema = mockSchema("bar_schema", "footable");
-        ShardingSphereDatabase database =
-                new ShardingSphereDatabase("sharding_db", databaseType, null, null, Arrays.asList(fooSchema, barSchema), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("sharding_db", databaseType, null, null, Arrays.asList(fooSchema, barSchema), new ConfigurationProperties(new Properties()));
         List<SchemaTable> schemaTables = Collections.singletonList(SchemaTable.newBuilder().setSchema("*").setTable("\"FooTable\"").build());
         Map<String, Set<String>> actualResult = CDCSchemaTableUtils.parseTableExpressions(database, schemaTables);
         Map<String, Set<String>> expectedResult = Collections.singletonMap("foo_schema", Collections.singleton("FooTable"));
@@ -107,11 +105,8 @@ class CDCSchemaTableUtilsTest {
     @Test
     void assertParseTableExpressionsMergesSchemaWildcardResults() {
         ShardingSphereSchema publicSchema = mockSchema("public", "t_order", "t_order_item");
-        ShardingSphereDatabase database =
-                new ShardingSphereDatabase("sharding_db", databaseType, null, null, Collections.singleton(publicSchema), new ConfigurationProperties(new Properties()));
-        List<SchemaTable> schemaTables = Arrays.asList(
-                SchemaTable.newBuilder().setSchema("*").setTable("t_order").build(),
-                SchemaTable.newBuilder().setSchema("*").setTable("t_order_item").build());
+        ShardingSphereDatabase database = new ShardingSphereDatabase("sharding_db", databaseType, null, null, Collections.singleton(publicSchema), new ConfigurationProperties(new Properties()));
+        List<SchemaTable> schemaTables = Arrays.asList(SchemaTable.newBuilder().setSchema("*").setTable("t_order").build(), SchemaTable.newBuilder().setSchema("*").setTable("t_order_item").build());
         Map<String, Set<String>> actualResult = CDCSchemaTableUtils.parseTableExpressions(database, schemaTables);
         Map<String, Set<String>> expectedResult = Collections.singletonMap("public", new HashSet<>(Arrays.asList("t_order", "t_order_item")));
         assertThat(actualResult, is(expectedResult));
@@ -131,8 +126,7 @@ class CDCSchemaTableUtilsTest {
     @MethodSource("provideSchemaNames")
     void assertParseTableExpressionsResolvesCanonicalSchemaName(final String name, final String inputSchemaName, final String expectedSchemaName) {
         ShardingSphereSchema schema = mockSchema(expectedSchemaName, "t_order");
-        ShardingSphereDatabase database =
-                new ShardingSphereDatabase("sharding_db", databaseType, null, null, Collections.singleton(schema), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("sharding_db", databaseType, null, null, Collections.singleton(schema), new ConfigurationProperties(new Properties()));
         List<SchemaTable> schemaTables = Collections.singletonList(SchemaTable.newBuilder().setSchema(inputSchemaName).setTable("t_order").build());
         Map<String, Set<String>> actualResult = CDCSchemaTableUtils.parseTableExpressions(database, schemaTables);
         Map<String, Set<String>> expectedResult = Collections.singletonMap(expectedSchemaName, Collections.singleton("t_order"));
@@ -166,8 +160,7 @@ class CDCSchemaTableUtilsTest {
     @Test
     void assertParseTableExpressionsWithQuotedTable() {
         ShardingSphereSchema schema = mockSchema("foo_schema", "footable", "FooTable");
-        ShardingSphereDatabase database =
-                new ShardingSphereDatabase("sharding_db", databaseType, null, null, Collections.singleton(schema), new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = new ShardingSphereDatabase("sharding_db", databaseType, null, null, Collections.singleton(schema), new ConfigurationProperties(new Properties()));
         List<SchemaTable> schemaTables = Collections.singletonList(SchemaTable.newBuilder().setSchema("foo_schema").setTable("\"FooTable\"").build());
         Map<String, Set<String>> actualResult = CDCSchemaTableUtils.parseTableExpressions(database, schemaTables);
         Map<String, Set<String>> expectedResult = Collections.singletonMap("foo_schema", Collections.singleton("FooTable"));

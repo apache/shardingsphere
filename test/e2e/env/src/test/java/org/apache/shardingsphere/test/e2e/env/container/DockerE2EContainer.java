@@ -66,7 +66,7 @@ public abstract class DockerE2EContainer extends GenericContainer<DockerE2EConta
                     try {
                         return !each.isHealthy();
                         // CHECKSTYLE:OFF
-                    } catch (final Exception ex) {
+                    } catch (final Exception ignored) {
                         // CHECKSTYLE:ON
                         log.info("Failed to check container {} healthy.", each.getName());
                         return false;

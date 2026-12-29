@@ -38,7 +38,6 @@ public final class ExportDatabaseConfigurationStatement extends QueryableRALStat
     public ExportDatabaseConfigurationStatement(final String filePath, final FromDatabaseSegment fromDatabase) {
         this.filePath = filePath;
         attributes = new SQLStatementAttributes(new FromDatabaseSQLStatementAttribute(fromDatabase));
-        
     }
     
     /**

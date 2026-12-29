@@ -30,7 +30,6 @@ import org.apache.shardingsphere.proxy.frontend.firebird.authentication.authenti
 @Getter
 public enum FirebirdAuthenticatorType implements AuthenticatorType {
     
-    // SRP authenticators uses the same auth algorithm but different hash algorithms
     SRP(FirebirdSRPAuthenticator.class),
     
     SRP224(FirebirdSRPAuthenticator.class),

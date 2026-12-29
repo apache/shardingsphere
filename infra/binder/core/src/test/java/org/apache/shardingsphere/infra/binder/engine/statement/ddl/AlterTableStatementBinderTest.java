@@ -56,7 +56,8 @@ class AlterTableStatementBinderTest {
         SimpleTableSegment table = new SimpleTableSegment(new TableNameSegment(12, 18, new IdentifierValue("t_order")));
         PartitionSegment partition = "NAMED".equals(scenario) ? new PartitionSegment(39, 40, new IdentifierValue("p0")) : null;
         SimpleTableSegment exchangeTable = new SimpleTableSegment(new TableNameSegment(53, 63, new IdentifierValue("t_order_old")));
-        Collection<ExchangePartitionDefinitionSegment> expectedDefinitions = "NONE".equals(scenario) ? Collections.emptyList()
+        Collection<ExchangePartitionDefinitionSegment> expectedDefinitions = "NONE".equals(scenario)
+                ? Collections.emptyList()
                 : Collections.singletonList(new ExchangePartitionDefinitionSegment(20, 79, partition, exchangeTable));
         AlterTableStatement statement = AlterTableStatement.builder().databaseType(databaseType).table(table).exchangePartitionDefinitions(expectedDefinitions).build();
         SQLStatementBinderContext context = mock(SQLStatementBinderContext.class);

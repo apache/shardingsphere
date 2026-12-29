@@ -42,15 +42,13 @@ public final class SQLServerDeclareVariableStatementAssert {
      * @param actual actual declare variable statement
      * @param expected expected parser result
      */
-    public static void assertIs(final SQLCaseAssertContext assertContext, final DeclareVariableStatement actual,
-                                final SQLServerDeclareTableVariableStatementTestCase expected) {
+    public static void assertIs(final SQLCaseAssertContext assertContext, final DeclareVariableStatement actual, final SQLServerDeclareTableVariableStatementTestCase expected) {
         SQLSegmentAssert.assertIs(assertContext, actual.getVariableName(), expected.getVariableName());
         assertThat(assertContext.getText("Variable name assertion error: "), actual.getVariableName().getVariable(), is(expected.getVariableName().getVariable()));
         assertColumnDefinitions(assertContext, actual, expected);
     }
     
-    private static void assertColumnDefinitions(final SQLCaseAssertContext assertContext, final DeclareVariableStatement actual,
-                                                final SQLServerDeclareTableVariableStatementTestCase expected) {
+    private static void assertColumnDefinitions(final SQLCaseAssertContext assertContext, final DeclareVariableStatement actual, final SQLServerDeclareTableVariableStatementTestCase expected) {
         assertThat(assertContext.getText("Column definitions size assertion error: "), actual.getColumnDefinitions().size(), is(expected.getColumnDefinitions().size()));
         int count = 0;
         for (ColumnDefinitionSegment each : actual.getColumnDefinitions()) {

@@ -60,7 +60,7 @@ public final class DataSourceUnitPersistService {
         Collection<String> childrenKeys = repository.getChildrenKeys(NodePathGenerator.toPath(new StorageUnitNodePath(databaseName, null)));
         Map<String, DataSourcePoolProperties> result = new LinkedHashMap<>(childrenKeys.size(), 1F);
         for (String each : childrenKeys) {
-            load(databaseName, each).ifPresent(dataSourcePoolProps -> result.put(each, dataSourcePoolProps));
+            load(databaseName, each).ifPresent(optional -> result.put(each, optional));
         }
         return result;
     }

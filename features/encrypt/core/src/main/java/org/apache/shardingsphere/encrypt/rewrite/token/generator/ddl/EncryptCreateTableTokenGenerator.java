@@ -70,21 +70,20 @@ public final class EncryptCreateTableTokenGenerator implements CollectionSQLToke
         }
         boolean lastColumn = columns.size() - 1 == index;
         int columnStopIndex = lastColumn ? column.getStopIndex() : columns.get(index + 1).getStartIndex() - 1;
-        return Optional.of(new SubstituteColumnDefinitionToken(column.getStartIndex(), columnStopIndex, lastColumn,
-                createColumnDefinitionTokens(encryptTable.getEncryptColumn(columnName), column)));
+        return Optional.of(new SubstituteColumnDefinitionToken(column.getStartIndex(), columnStopIndex, lastColumn, createColumnDefinitionTokens(encryptTable.getEncryptColumn(columnName), column)));
     }
     
     private Collection<SQLToken> createColumnDefinitionTokens(final EncryptColumn encryptColumn, final ColumnDefinitionSegment column) {
         Collection<SQLToken> result = new LinkedList<>();
         String cipherDataType = EncryptColumnDataType.DEFAULT_DATA_TYPE;
         result.add(createColumnDefinitionToken(encryptColumn.getCipher().getName(), cipherDataType, column.getStartIndex()));
-        encryptColumn.getAssistedQuery().ifPresent(item -> {
+        encryptColumn.getAssistedQuery().ifPresent(optional -> {
             String dataType = EncryptColumnDataType.DEFAULT_DATA_TYPE;
-            result.add(createColumnDefinitionToken(item.getName(), dataType, column.getStartIndex()));
+            result.add(createColumnDefinitionToken(optional.getName(), dataType, column.getStartIndex()));
         });
-        encryptColumn.getLikeQuery().ifPresent(item -> {
+        encryptColumn.getLikeQuery().ifPresent(optional -> {
             String dataType = EncryptColumnDataType.DEFAULT_DATA_TYPE;
-            result.add(createColumnDefinitionToken(item.getName(), dataType, column.getStartIndex()));
+            result.add(createColumnDefinitionToken(optional.getName(), dataType, column.getStartIndex()));
         });
         return result;
     }

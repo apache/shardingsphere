@@ -20,7 +20,7 @@ package org.apache.shardingsphere.mcp.api.exception;
 /**
  * Exception for unavailable MCP services.
  */
-public class MCPUnavailableException extends ShardingSphereMCPException {
+public final class MCPUnavailableException extends ShardingSphereMCPException {
     
     private static final long serialVersionUID = 5302834723598338378L;
     

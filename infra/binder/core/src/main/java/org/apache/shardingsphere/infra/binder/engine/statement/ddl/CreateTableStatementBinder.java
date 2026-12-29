@@ -65,7 +65,8 @@ public final class CreateTableStatementBinder implements SQLStatementBinder<Crea
     private SQLStatementBinderContext createCreateTableBinderContext(final CreateTableStatement sqlStatement, final SQLStatementBinderContext binderContext,
                                                                      final SelectStatement boundSelectStatement) {
         Collection<IdentifierValue> schemaSearchPath = getCreateTableSchemaSearchPath(sqlStatement, binderContext, boundSelectStatement);
-        return schemaSearchPath.isEmpty() ? binderContext
+        return schemaSearchPath.isEmpty()
+                ? binderContext
                 : new SQLStatementBinderContext(binderContext.getMetaData(), binderContext.getCurrentDatabaseName(), binderContext.getHintValueContext(), sqlStatement, schemaSearchPath);
     }
     
