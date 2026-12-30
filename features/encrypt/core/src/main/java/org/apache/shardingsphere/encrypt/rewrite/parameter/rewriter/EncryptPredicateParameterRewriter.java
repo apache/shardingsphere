@@ -61,6 +61,14 @@ public final class EncryptPredicateParameterRewriter implements ParameterRewrite
         }
     }
     
+    private void encryptParameters(final ParameterBuilder paramBuilder, final Map<Integer, Integer> positionIndexes, final List<Object> encryptValues) {
+        if (!positionIndexes.isEmpty()) {
+            for (Entry<Integer, Integer> entry : positionIndexes.entrySet()) {
+                ((StandardParameterBuilder) paramBuilder).addReplacedParameters(entry.getValue(), encryptValues.get(entry.getKey()));
+            }
+        }
+    }
+    
     private List<Object> getEncryptedValues(final EncryptCondition encryptCondition, final List<Object> originalValues) {
         ColumnSegmentBoundInfo columnBoundInfo = encryptCondition.getColumnSegment().getColumnBoundInfo();
         String databaseName = columnBoundInfo.getOriginalDatabase().getValue();
@@ -77,24 +85,16 @@ public final class EncryptPredicateParameterRewriter implements ParameterRewrite
                 : encryptColumn.getCipher().encrypt(databaseName, schemaName, tableName, columnName, originalValues);
     }
     
-    private List<Object> getEncryptedLikeValues(final String databaseName, final String schemaName, final List<Object> originalValues, final EncryptColumn encryptColumn,
-                                                final String tableName, final String columnName) {
-        ShardingSpherePreconditions.checkState(encryptColumn.getLikeQuery().isPresent() || encryptColumn.getCipher().getEncryptor().getMetaData().isSupportLike(),
-                () -> new MissingMatchedEncryptQueryAlgorithmException(tableName, columnName, "LIKE"));
-        return encryptColumn.getLikeQuery()
-                .map(likeQueryColumnItem -> likeQueryColumnItem.encrypt(databaseName, schemaName, tableName, columnName, originalValues))
-                .orElseGet(() -> encryptColumn.getCipher().encrypt(databaseName, schemaName, tableName, columnName, originalValues));
-    }
-    
     private boolean containsLikeOperator(final EncryptBinaryCondition encryptCondition) {
         return EncryptConstants.LIKE_OPERATORS.contains(encryptCondition.getOperator());
     }
     
-    private void encryptParameters(final ParameterBuilder paramBuilder, final Map<Integer, Integer> positionIndexes, final List<Object> encryptValues) {
-        if (!positionIndexes.isEmpty()) {
-            for (Entry<Integer, Integer> entry : positionIndexes.entrySet()) {
-                ((StandardParameterBuilder) paramBuilder).addReplacedParameters(entry.getValue(), encryptValues.get(entry.getKey()));
-            }
-        }
+    private List<Object> getEncryptedLikeValues(final String databaseName, final String schemaName, final List<Object> originalValues, final EncryptColumn encryptColumn, final String tableName,
+                                                final String columnName) {
+        ShardingSpherePreconditions.checkState(encryptColumn.getLikeQuery().isPresent() || encryptColumn.getCipher().getEncryptor().getMetaData().isSupportLike(),
+                () -> new MissingMatchedEncryptQueryAlgorithmException(tableName, columnName, "LIKE"));
+        return encryptColumn.getLikeQuery()
+                .map(optional -> optional.encrypt(databaseName, schemaName, tableName, columnName, originalValues))
+                .orElseGet(() -> encryptColumn.getCipher().encrypt(databaseName, schemaName, tableName, columnName, originalValues));
     }
 }

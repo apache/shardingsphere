@@ -22,6 +22,9 @@ import org.apache.shardingsphere.infra.util.yaml.shortcuts.ShardingSphereYamlSho
 import java.util.Collections;
 import java.util.Map;
 
+/**
+ * ShardingSphere YAML shortcuts fixture.
+ */
 public final class ShardingSphereYamlShortcutsFixture implements ShardingSphereYamlShortcuts {
     
     @Override

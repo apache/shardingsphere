@@ -17,7 +17,6 @@
 
 package org.apache.shardingsphere.test.e2e.agent.fixture.proxy;
 
-import lombok.SneakyThrows;
 import org.apache.shardingsphere.test.e2e.agent.fixture.proxy.entity.OrderEntity;
 import org.apache.shardingsphere.test.e2e.agent.fixture.proxy.repository.AgentTestJDBCRepository;
 import org.awaitility.Awaitility;
@@ -54,7 +53,6 @@ public final class ProxyRequestExecutor implements Runnable {
     /**
      * Stop.
      */
-    @SneakyThrows(SecurityException.class)
     public void stop() {
         executor.shutdownNow();
     }

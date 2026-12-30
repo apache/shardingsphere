@@ -24,6 +24,7 @@ import io.modelcontextprotocol.spec.McpSchema;
 import org.apache.shardingsphere.mcp.support.descriptor.MCPShardingSphereMetadataKeys;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,7 +43,7 @@ class MCPPromptSpecificationFactoryTest {
     @Test
     void assertCreatePromptSpecifications() {
         List<SyncPromptSpecification> actual = new MCPPromptSpecificationFactory().createPromptSpecifications();
-        List<String> actualNames = actual.stream().map(each -> each.prompt().name()).toList();
+        Collection<String> actualNames = actual.stream().map(each -> each.prompt().name()).toList();
         assertTrue(actualNames.containsAll(Set.of("inspect_metadata", "safe_sql_execution", "recover_workflow", "plan_encrypt_rule", "plan_mask_rule")));
         SyncPromptSpecification actualPromptSpecification = findPrompt(actual, "safe_sql_execution");
         assertThat(actualPromptSpecification.prompt().title(), is("Safe SQL Execution"));
@@ -111,13 +112,13 @@ class MCPPromptSpecificationFactoryTest {
     
     @Test
     void assertRenderedPromptsContainNoGuessAndFinalAnswerRule() {
-        Map<String, Map<String, Object>> promptArguments = Map.of(
+        Map<String, Map<String, Object>> promptArgs = Map.of(
                 "inspect_metadata", Map.of("database", "logic_db", "schema", "public", "query", "orders"),
                 "safe_sql_execution", Map.of("database", "logic_db", "schema", "public", "sql_intent", "count orders"),
                 "recover_workflow", Map.of("plan_id", "plan-1", "failure_summary", "metadata mismatch"),
                 "plan_encrypt_rule", Map.of("database", "logic_db", "schema", "public", "table", "orders", "column", "phone", "algorithm_type", "AES", "plan_id", "plan-1"),
                 "plan_mask_rule", Map.of("database", "logic_db", "schema", "public", "table", "orders", "column", "phone", "algorithm_type", "KEEP_FIRST_N_LAST_M", "plan_id", "plan-1"));
-        for (Entry<String, Map<String, Object>> entry : promptArguments.entrySet()) {
+        for (Entry<String, Map<String, Object>> entry : promptArgs.entrySet()) {
             String actual = readText(renderPrompt(entry.getKey(), entry.getValue()));
             assertTrue(actual.contains("do not guess"), () -> "Missing no-guess guidance in " + entry.getKey());
             assertTrue(actual.contains("Final answer rule:"), () -> "Missing final answer rule heading in " + entry.getKey());
@@ -127,11 +128,11 @@ class MCPPromptSpecificationFactoryTest {
     
     @Test
     void assertMetadataAndWorkflowPromptsContainCompletionGuidance() {
-        Map<String, Map<String, Object>> promptArguments = Map.of(
+        Map<String, Map<String, Object>> promptArgs = Map.of(
                 "inspect_metadata", Map.of("database", "logic_db", "schema", "public", "query", "orders"),
                 "safe_sql_execution", Map.of("database", "logic_db", "schema", "public", "sql_intent", "count orders"),
                 "recover_workflow", Map.of("plan_id", "plan-1", "failure_summary", "metadata mismatch"));
-        for (Entry<String, Map<String, Object>> entry : promptArguments.entrySet()) {
+        for (Entry<String, Map<String, Object>> entry : promptArgs.entrySet()) {
             assertTrue(readText(renderPrompt(entry.getKey(), entry.getValue())).contains("completion/complete"), () -> "Missing completion guidance in " + entry.getKey());
         }
     }
@@ -160,9 +161,9 @@ class MCPPromptSpecificationFactoryTest {
         assertThat(actual.getJsonRpcError().message(), is("Required prompt argument `sql_intent` is missing."));
     }
     
-    private McpSchema.GetPromptResult renderPrompt(final String name, final Map<String, Object> arguments) {
+    private McpSchema.GetPromptResult renderPrompt(final String name, final Map<String, Object> args) {
         SyncPromptSpecification promptSpecification = findPrompt(new MCPPromptSpecificationFactory().createPromptSpecifications(), name);
-        return promptSpecification.promptHandler().apply(mock(McpSyncServerExchange.class), new McpSchema.GetPromptRequest(name, arguments));
+        return promptSpecification.promptHandler().apply(mock(McpSyncServerExchange.class), new McpSchema.GetPromptRequest(name, args));
     }
     
     private String readText(final McpSchema.GetPromptResult promptResult) {
@@ -170,7 +171,7 @@ class MCPPromptSpecificationFactoryTest {
     }
     
     private void assertRenderedLines(final String text, final List<String> expectedLines) {
-        List<String> actualLines = text.lines().toList();
+        Collection<String> actualLines = text.lines().toList();
         for (String each : expectedLines) {
             assertTrue(actualLines.contains(each), () -> "Missing rendered line: " + each);
         }

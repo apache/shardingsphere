@@ -156,6 +156,12 @@ class FirebirdFetchStatementCommandExecutorTest {
         assertFalse(executor.next());
     }
     
+    private void assertFetchRowResponse(final FirebirdFetchResponsePacket actualPacket) {
+        assertThat(actualPacket.getStatus(), is(ISCConstants.FETCH_OK));
+        assertThat(actualPacket.getCount(), is(1));
+        assertNotNull(actualPacket.getRow());
+    }
+    
     @Test
     void assertExecuteWhenBackendHandlerReturnsNoMoreRows() throws SQLException {
         FirebirdFetchStatementCache.getInstance().registerStatement(CONNECTION_ID, STATEMENT_ID, proxyBackendHandler);
@@ -182,12 +188,6 @@ class FirebirdFetchStatementCommandExecutorTest {
         assertThat(actualPacket.getStatus(), is(ISCConstants.FETCH_NO_MORE_ROWS));
         assertThat(actualPacket.getCount(), is(0));
         assertNull(actualPacket.getRow());
-    }
-    
-    private void assertFetchRowResponse(final FirebirdFetchResponsePacket actualPacket) {
-        assertThat(actualPacket.getStatus(), is(ISCConstants.FETCH_OK));
-        assertThat(actualPacket.getCount(), is(1));
-        assertNotNull(actualPacket.getRow());
     }
     
     private void assertFetchEndResponse(final FirebirdFetchResponsePacket actualPacket) {

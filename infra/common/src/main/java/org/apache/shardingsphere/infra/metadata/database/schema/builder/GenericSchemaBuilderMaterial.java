@@ -48,8 +48,8 @@ public final class GenericSchemaBuilderMaterial {
     
     private final Collection<ShardingSphereSchema> revisionCandidateSchemas;
     
-    public GenericSchemaBuilderMaterial(final Map<String, StorageUnit> storageUnits, final Collection<ShardingSphereRule> rules, final ConfigurationProperties props,
-                                        final String defaultSchemaName, final DatabaseIdentifierContext identifierContext) {
+    public GenericSchemaBuilderMaterial(final Map<String, StorageUnit> storageUnits, final Collection<ShardingSphereRule> rules, final ConfigurationProperties props, final String defaultSchemaName,
+                                        final DatabaseIdentifierContext identifierContext) {
         this(storageUnits, rules, props, defaultSchemaName, identifierContext, Collections.emptyList());
     }
 }

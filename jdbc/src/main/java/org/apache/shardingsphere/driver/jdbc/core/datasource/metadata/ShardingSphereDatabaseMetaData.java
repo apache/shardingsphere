@@ -25,6 +25,7 @@ import org.apache.shardingsphere.driver.jdbc.core.resultset.DatabaseMetaDataResu
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.rule.attribute.datanode.DataNodeRuleAttribute;
 
+import javax.annotation.Nullable;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
@@ -130,8 +131,8 @@ public final class ShardingSphereDatabaseMetaData extends AdaptedDatabaseMetaDat
     
     @Override
     public ResultSet getBestRowIdentifier(final String catalog, final String schema, final String table, final int scope, final boolean nullable) throws SQLException {
-        return createDatabaseMetaDataResultSet(getDatabaseMetaData().getBestRowIdentifier(getActualCatalog(catalog), getActualSchema(schema),
-                getActualTable(getActualCatalog(catalog), table), scope, nullable));
+        return createDatabaseMetaDataResultSet(getDatabaseMetaData().getBestRowIdentifier(getActualCatalog(catalog), getActualSchema(schema), getActualTable(getActualCatalog(catalog), table), scope,
+                nullable));
     }
     
     @Override
@@ -168,8 +169,8 @@ public final class ShardingSphereDatabaseMetaData extends AdaptedDatabaseMetaDat
     
     @Override
     public ResultSet getIndexInfo(final String catalog, final String schema, final String table, final boolean unique, final boolean approximate) throws SQLException {
-        return createDatabaseMetaDataResultSet(getDatabaseMetaData().getIndexInfo(getActualCatalog(catalog), getActualSchema(schema),
-                getActualTable(getActualCatalog(catalog), table), unique, approximate));
+        return createDatabaseMetaDataResultSet(getDatabaseMetaData().getIndexInfo(getActualCatalog(catalog), getActualSchema(schema), getActualTable(getActualCatalog(catalog), table), unique,
+                approximate));
     }
     
     @Override
@@ -201,11 +202,11 @@ public final class ShardingSphereDatabaseMetaData extends AdaptedDatabaseMetaDat
     private String getActualTableNamePattern(final String tableNamePattern) {
         return null == tableNamePattern
                 ? null
-                : findDataNodeRuleAttribute().filter(optional -> optional.findFirstActualTable(tableNamePattern).isPresent()).map(optional -> "%" + tableNamePattern + "%").orElse(tableNamePattern);
+                : findDataNodeRuleAttribute().filter(attribute -> attribute.findFirstActualTable(tableNamePattern).isPresent()).map(optional -> "%" + tableNamePattern + "%").orElse(tableNamePattern);
     }
     
     private String getActualTable(final String catalog, final String table) {
-        return null == table ? null : findDataNodeRuleAttribute().map(each -> findActualTable(each, catalog, table).orElse(table)).orElse(table);
+        return null == table ? null : findDataNodeRuleAttribute().map(optional -> findActualTable(optional, catalog, table).orElse(table)).orElse(table);
     }
     
     private Optional<String> findActualTable(final DataNodeRuleAttribute ruleAttribute, final String catalog, final String table) {
@@ -214,9 +215,9 @@ public final class ShardingSphereDatabaseMetaData extends AdaptedDatabaseMetaDat
     
     private Optional<DataNodeRuleAttribute> findDataNodeRuleAttribute() {
         for (ShardingSphereRule each : rules) {
-            Optional<DataNodeRuleAttribute> ruleAttribute = each.getAttributes().findAttribute(DataNodeRuleAttribute.class);
-            if (ruleAttribute.isPresent()) {
-                return ruleAttribute;
+            Optional<DataNodeRuleAttribute> result = each.getAttributes().findAttribute(DataNodeRuleAttribute.class);
+            if (result.isPresent()) {
+                return result;
             }
         }
         return Optional.empty();
@@ -226,6 +227,7 @@ public final class ShardingSphereDatabaseMetaData extends AdaptedDatabaseMetaDat
         return new DatabaseMetaDataResultSet(resultSet, rules);
     }
     
+    @Nullable
     private String getActualCatalog(final String catalog) {
         if (null == catalog) {
             return null;
@@ -235,6 +237,7 @@ public final class ShardingSphereDatabaseMetaData extends AdaptedDatabaseMetaDat
         return connectionProps.getCatalog();
     }
     
+    @Nullable
     private String getActualSchema(final String schema) {
         if (null == schema) {
             return null;

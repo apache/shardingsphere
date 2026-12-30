@@ -21,8 +21,8 @@ import Symbol, RDLStatement, RQLStatement;
 
 execute
     : (createBroadcastTableRule
-    | dropBroadcastTableRule
-    | showBroadcastTableRules
-    | countBroadcastRule
-    ) SEMI_? EOF
+      | dropBroadcastTableRule
+      | showBroadcastTableRules
+      | countBroadcastRule
+      ) SEMI_? EOF
     ;

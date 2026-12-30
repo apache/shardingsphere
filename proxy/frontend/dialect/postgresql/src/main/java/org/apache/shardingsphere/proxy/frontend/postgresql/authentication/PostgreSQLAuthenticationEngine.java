@@ -125,8 +125,7 @@ public final class PostgreSQLAuthenticationEngine implements AuthenticationEngin
     }
     
     private void login(final String databaseName, final String username, final byte[] md5Salt, final String digest, final AuthorityRule rule) {
-        ShardingSpherePreconditions.checkState(
-                Strings.isNullOrEmpty(databaseName) || ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().containsDatabase(databaseName),
+        ShardingSpherePreconditions.checkState(Strings.isNullOrEmpty(databaseName) || ProxyContext.getInstance().getContextManager().getMetaDataContexts().getMetaData().containsDatabase(databaseName),
                 () -> new UnknownDatabaseException(databaseName));
         Grantee grantee = new Grantee(username);
         ShardingSphereUser user = rule.findUser(grantee).orElseThrow(() -> new UnknownUsernameException(username));
@@ -151,8 +150,7 @@ public final class PostgreSQLAuthenticationEngine implements AuthenticationEngin
         String formattedClientEncoding = formatClientEncoding(clientEncoding);
         String lowerCaseClientEncoding = formattedClientEncoding.toLowerCase(Locale.ROOT);
         boolean isDefault = "default".equals(lowerCaseClientEncoding);
-        boolean isUtf8 = "utf8".equals(lowerCaseClientEncoding) || "utf-8".equals(lowerCaseClientEncoding) || "utf_8".equals(lowerCaseClientEncoding)
-                || "unicode".equals(lowerCaseClientEncoding);
+        boolean isUtf8 = "utf8".equals(lowerCaseClientEncoding) || "utf-8".equals(lowerCaseClientEncoding) || "utf_8".equals(lowerCaseClientEncoding) || "unicode".equals(lowerCaseClientEncoding);
         if (!isDefault && !isUtf8) {
             throw new InvalidParameterValueException("client_encoding", lowerCaseClientEncoding);
         }

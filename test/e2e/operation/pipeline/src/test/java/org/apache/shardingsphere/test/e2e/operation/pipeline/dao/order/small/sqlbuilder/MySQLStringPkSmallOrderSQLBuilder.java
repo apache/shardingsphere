@@ -17,6 +17,9 @@
 
 package org.apache.shardingsphere.test.e2e.operation.pipeline.dao.order.small.sqlbuilder;
 
+/**
+ * MySQL SQL builder for small order tables with string primary keys.
+ */
 public final class MySQLStringPkSmallOrderSQLBuilder implements StringPkSmallOrderSQLBuilder {
     
     @Override

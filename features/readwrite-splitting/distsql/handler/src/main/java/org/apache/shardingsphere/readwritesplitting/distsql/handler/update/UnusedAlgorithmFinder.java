@@ -38,8 +38,7 @@ public final class UnusedAlgorithmFinder {
      * @return found unused load balancers
      */
     public static Collection<String> findUnusedLoadBalancers(final ReadwriteSplittingRuleConfiguration ruleConfig) {
-        Collection<String> inUsedLoadBalancers = ruleConfig.getDataSourceGroups().stream().map(ReadwriteSplittingDataSourceGroupRuleConfiguration::getLoadBalancerName)
-                .collect(Collectors.toSet());
+        Collection<String> inUsedLoadBalancers = ruleConfig.getDataSourceGroups().stream().map(ReadwriteSplittingDataSourceGroupRuleConfiguration::getLoadBalancerName).collect(Collectors.toSet());
         return ruleConfig.getLoadBalancers().keySet().stream().filter(each -> !inUsedLoadBalancers.contains(each)).collect(Collectors.toSet());
     }
 }

@@ -58,7 +58,7 @@ public final class DatabaseRuleNodeGenerator {
                 continue;
             }
             String tupleName = YamlRuleConfigurationReflectionEngine.getRuleNodeItemName(each);
-            if (each.getType().equals(Map.class) || each.getType().equals(Collection.class) && null != each.getAnnotation(RuleNodeTupleKeyListNameGenerator.class)) {
+            if (Map.class.equals(each.getType()) || Collection.class.equals(each.getType()) && null != each.getAnnotation(RuleNodeTupleKeyListNameGenerator.class)) {
                 namedItems.add(tupleName);
             } else {
                 uniqueItems.add(tupleName);
@@ -79,13 +79,13 @@ public final class DatabaseRuleNodeGenerator {
     
     private static Optional<Class<? extends YamlRuleConfiguration>> findYamlRuleConfigurationClass(final String ruleType) {
         for (YamlRuleConfigurationSwapper<?, ?> each : ShardingSphereServiceLoader.getServiceInstances(YamlRuleConfigurationSwapper.class)) {
-            Optional<Class<? extends YamlRuleConfiguration>> yamlRuleConfigClass = findYamlRuleConfigurationClass(each.getClass());
-            if (!yamlRuleConfigClass.isPresent()) {
+            Optional<Class<? extends YamlRuleConfiguration>> result = findYamlRuleConfigurationClass(each.getClass());
+            if (!result.isPresent()) {
                 continue;
             }
-            RuleNodeTupleEntity entity = yamlRuleConfigClass.get().getAnnotation(RuleNodeTupleEntity.class);
+            RuleNodeTupleEntity entity = result.get().getAnnotation(RuleNodeTupleEntity.class);
             if (null != entity && entity.value().equals(ruleType)) {
-                return yamlRuleConfigClass;
+                return result;
             }
         }
         return Optional.empty();

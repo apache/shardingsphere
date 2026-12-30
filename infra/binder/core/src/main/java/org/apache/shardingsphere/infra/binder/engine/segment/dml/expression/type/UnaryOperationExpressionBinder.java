@@ -44,8 +44,8 @@ public final class UnaryOperationExpressionBinder {
      * @param outerTableBinderContexts outer table binder contexts
      * @return bound unary operation expression
      */
-    public static UnaryOperationExpression bind(final UnaryOperationExpression segment, final SegmentType parentSegmentType,
-                                                final SQLStatementBinderContext binderContext, final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
+    public static UnaryOperationExpression bind(final UnaryOperationExpression segment, final SegmentType parentSegmentType, final SQLStatementBinderContext binderContext,
+                                                final Multimap<CaseInsensitiveString, TableSegmentBinderContext> tableBinderContexts,
                                                 final Multimap<CaseInsensitiveString, TableSegmentBinderContext> outerTableBinderContexts) {
         ExpressionSegment boundExpression = ExpressionSegmentBinder.bind(segment.getExpression(), parentSegmentType, binderContext, tableBinderContexts, outerTableBinderContexts);
         return new UnaryOperationExpression(segment.getStartIndex(), segment.getStopIndex(), boundExpression, segment.getOperator(), segment.getText());

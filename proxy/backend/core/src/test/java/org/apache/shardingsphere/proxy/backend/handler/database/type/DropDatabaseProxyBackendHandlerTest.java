@@ -104,8 +104,8 @@ class DropDatabaseProxyBackendHandlerTest {
     @Test
     void assertExecuteDropWithoutCurrentDatabase() {
         when(sqlStatement.getDatabaseName()).thenReturn("foo_db");
-        ResponseHeader responseHeader = handler.execute();
-        assertThat(responseHeader, isA(UpdateResponseHeader.class));
+        ResponseHeader actual = handler.execute();
+        assertThat(actual, isA(UpdateResponseHeader.class));
         verify(connectionSession, never()).setCurrentDatabaseName(null);
     }
     
@@ -114,8 +114,8 @@ class DropDatabaseProxyBackendHandlerTest {
         when(connectionSession.getUsedDatabaseName()).thenReturn("foo_db");
         when(connectionSession.getProtocolType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "MySQL"));
         when(sqlStatement.getDatabaseName()).thenReturn("foo_db");
-        ResponseHeader responseHeader = handler.execute();
-        assertThat(responseHeader, isA(UpdateResponseHeader.class));
+        ResponseHeader actual = handler.execute();
+        assertThat(actual, isA(UpdateResponseHeader.class));
         verify(connectionSession).setCurrentDatabaseName(null);
     }
     
@@ -131,8 +131,8 @@ class DropDatabaseProxyBackendHandlerTest {
     void assertExecuteDropOtherDatabase() {
         when(connectionSession.getUsedDatabaseName()).thenReturn("foo_db");
         when(sqlStatement.getDatabaseName()).thenReturn("bar_db");
-        ResponseHeader responseHeader = handler.execute();
-        assertThat(responseHeader, isA(UpdateResponseHeader.class));
+        ResponseHeader actual = handler.execute();
+        assertThat(actual, isA(UpdateResponseHeader.class));
         verify(connectionSession, never()).setCurrentDatabaseName(null);
     }
 }

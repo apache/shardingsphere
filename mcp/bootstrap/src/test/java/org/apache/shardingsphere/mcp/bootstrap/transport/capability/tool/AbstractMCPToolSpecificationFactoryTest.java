@@ -76,22 +76,18 @@ abstract class AbstractMCPToolSpecificationFactoryTest {
     }
     
     protected McpSchema.ClientCapabilities createFormOnlyClientCapabilities() {
-        return new McpSchema.ClientCapabilities(
-                Collections.emptyMap(), null, null,
-                new McpSchema.ClientCapabilities.Elicitation(new McpSchema.ClientCapabilities.Elicitation.Form(), null));
+        return new McpSchema.ClientCapabilities(Collections.emptyMap(), null, null, new McpSchema.ClientCapabilities.Elicitation(new McpSchema.ClientCapabilities.Elicitation.Form(), null));
     }
     
     protected McpSchema.ClientCapabilities createFormAndUrlClientCapabilities() {
-        return new McpSchema.ClientCapabilities(
-                Collections.emptyMap(), null, null,
+        return new McpSchema.ClientCapabilities(Collections.emptyMap(), null, null,
                 new McpSchema.ClientCapabilities.Elicitation(new McpSchema.ClientCapabilities.Elicitation.Form(), new McpSchema.ClientCapabilities.Elicitation.Url()));
     }
     
     protected McpSyncServerExchange createUrlOnlyElicitationExchange() {
         McpSyncServerExchange result = mock(McpSyncServerExchange.class);
         when(result.sessionId()).thenReturn("session-id");
-        when(result.getClientCapabilities()).thenReturn(new McpSchema.ClientCapabilities(
-                Collections.emptyMap(), null, null,
+        when(result.getClientCapabilities()).thenReturn(new McpSchema.ClientCapabilities(Collections.emptyMap(), null, null,
                 new McpSchema.ClientCapabilities.Elicitation(null, new McpSchema.ClientCapabilities.Elicitation.Url())));
         return result;
     }
@@ -115,10 +111,9 @@ abstract class AbstractMCPToolSpecificationFactoryTest {
         return result;
     }
     
-    protected void mockToolDispatch(final MockedStatic<ToolDefinitionRegistry> mockedToolDefinitionRegistry, final MCPToolDefinition toolDefinition,
-                                    final Map<String, Object> arguments, final MCPSuccessPayload response) {
-        mockedToolDefinitionRegistry.when(() -> ToolDefinitionRegistry.dispatch(any(MCPFeatureRuntimeRequestContext.class), eq(toolDefinition), eq(arguments)))
-                .thenReturn(response);
+    protected void mockToolDispatch(final MockedStatic<ToolDefinitionRegistry> mockedToolDefinitionRegistry, final MCPToolDefinition toolDefinition, final Map<String, Object> arguments,
+                                    final MCPSuccessPayload response) {
+        mockedToolDefinitionRegistry.when(() -> ToolDefinitionRegistry.dispatch(any(MCPFeatureRuntimeRequestContext.class), eq(toolDefinition), eq(arguments))).thenReturn(response);
     }
     
     protected MCPRuntimeContext createRuntimeContext(final MCPTransportType activeTransport) {
@@ -141,13 +136,11 @@ abstract class AbstractMCPToolSpecificationFactoryTest {
         return result;
     }
     
-    protected CallToolResult callTool(final SyncToolSpecification toolSpecification, final McpSyncServerExchange exchange, final String toolName,
-                                      final Map<String, Object> arguments) {
+    protected CallToolResult callTool(final SyncToolSpecification toolSpecification, final McpSyncServerExchange exchange, final String toolName, final Map<String, Object> arguments) {
         return toolSpecification.callHandler().apply(exchange, new CallToolRequest(toolName, arguments));
     }
     
-    protected void assertStructuredFallback(final CallToolResult actual, final String expectedReason, final boolean expectedFormMode, final boolean expectedUrlMode,
-                                            final String expectedInteraction) {
+    protected void assertStructuredFallback(final CallToolResult actual, final String expectedReason, final boolean expectedFormMode, final boolean expectedUrlMode, final String expectedInteraction) {
         Map<String, Object> actualPayload = getStructuredContent(actual);
         assertThat(actualPayload.get("fallback_reason"), is(expectedReason));
         Map<?, ?> actualSupport = (Map<?, ?>) actualPayload.get("elicitation_support");
@@ -201,54 +194,44 @@ abstract class AbstractMCPToolSpecificationFactoryTest {
     }
     
     protected Map<String, Object> createClarifyingPayload(final Map<String, Object> question) {
-        return Map.of(
-                "plan_id", "plan-1",
-                "status", "clarifying",
-                "clarification_questions", List.of(question));
+        return Map.of("plan_id", "plan-1", "status", "clarifying", "clarification_questions", List.of(question));
     }
     
     protected Map<String, Object> createClarifyingPayloadWithoutPlanId() {
-        return Map.of(
-                "status", "clarifying",
-                "clarification_questions", List.of(createClarifyingQuestion("custom_properties.display-name", "string", false, "Provide display name.")));
+        return Map.of("status", "clarifying", "clarification_questions", List.of(createClarifyingQuestion("custom_properties.display-name", "string", false, "Provide display name.")));
     }
     
     protected Map<String, Object> createClarifyingQuestion(final String field, final String inputType, final boolean secret, final String displayMessage) {
         return Map.of("field", field, "input_type", inputType, "secret", secret, "display_message", displayMessage);
     }
     
-    protected Map<String, Object> createClarifyingQuestion(final String field, final String inputType, final boolean secret,
-                                                           final String displayMessage, final List<String> allowedValues) {
+    protected Map<String, Object> createClarifyingQuestion(final String field, final String inputType, final boolean secret, final String displayMessage, final List<String> allowedValues) {
         return Map.of("field", field, "input_type", inputType, "secret", secret, "display_message", displayMessage, "allowed_values", allowedValues);
     }
     
     protected Map<String, Object> createElicitedArguments() {
-        return Map.of(
-                "plan_id", "plan-1",
-                "custom_properties", Map.of("display-name", "foo_display"),
-                "intent", Map.of("requires_review", true));
+        return Map.of("plan_id", "plan-1", "custom_properties", Map.of("display-name", "foo_display"), "intent", Map.of("requires_review", true));
     }
     
     protected Map<String, Object> createExpectedElicitRequestedSchema() {
-        Map<String, Object> properties = new LinkedHashMap<>(2, 1F);
-        properties.put("field_1", Map.of("type", "string", "description", "Provide display name."));
-        properties.put("field_2", Map.of("type", "boolean", "description", "Require review?"));
+        Map<String, Object> props = new LinkedHashMap<>(2, 1F);
+        props.put("field_1", Map.of("type", "string", "description", "Provide display name."));
+        props.put("field_2", Map.of("type", "boolean", "description", "Require review?"));
         Map<String, Object> result = new LinkedHashMap<>(4, 1F);
         result.put("type", "object");
-        result.put("properties", properties);
+        result.put("properties", props);
         result.put("required", List.of("field_1", "field_2"));
         result.put("additionalProperties", false);
         return result;
     }
     
     protected MCPToolDescriptor createToolDescriptor(final String toolName) {
-        Map<String, Object> properties = new LinkedHashMap<>(2, 1F);
-        properties.put("query", Map.of("type", "string", "description", "Search query."));
-        properties.put("object_types", Map.of("type", "array", "description", "Optional object-type filter.",
-                "items", Map.of("type", "string", "description", "Object type.", "enum", List.of("TABLE", "VIEW"))));
-        return new MCPToolDescriptor(toolName, "Search Metadata", "Search database metadata.", createInputSchema(properties, List.of("query")),
-                Map.of("type", "object"), MCPToolAnnotations.builder()
-                        .title("Search Metadata").readOnlyHint(true).destructiveHint(false).idempotentHint(true).openWorldHint(true).build(),
+        Map<String, Object> props = new LinkedHashMap<>(2, 1F);
+        props.put("query", Map.of("type", "string", "description", "Search query."));
+        props.put("object_types", Map.of("type", "array", "description", "Optional object-type filter.", "items",
+                Map.of("type", "string", "description", "Object type.", "enum", List.of("TABLE", "VIEW"))));
+        return new MCPToolDescriptor(toolName, "Search Metadata", "Search database metadata.", createInputSchema(props, List.of("query")), Map.of("type", "object"),
+                MCPToolAnnotations.builder().title("Search Metadata").readOnlyHint(true).destructiveHint(false).idempotentHint(true).openWorldHint(true).build(),
                 Map.of(MCPShardingSphereMetadataKeys.RELATED_RESOURCE_URIS, List.of("shardingsphere://databases")));
     }
     
@@ -276,15 +259,13 @@ abstract class AbstractMCPToolSpecificationFactoryTest {
     }
     
     protected MCPToolDescriptor createPlanningToolDescriptor(final String toolName, final Map<String, Object> additionalProperties) {
-        Map<String, Object> properties = new LinkedHashMap<>(2, 1F);
-        properties.put("custom_properties", Map.of("type", "object", "description", "Custom properties.", "additionalProperties", true));
-        properties.put("intent", Map.of("type", "object", "description", "Intent.", "properties",
-                Map.of("requires_review", Map.of("type", "boolean", "description", "Requires review.")), "required", List.of(), "additionalProperties", false));
-        properties.putAll(additionalProperties);
-        return new MCPToolDescriptor(toolName, "Plan Custom Rule", "Plan a custom rule.", createInputSchema(properties, List.of()),
-                Map.of("type", "object"), MCPToolAnnotations.builder()
-                        .title("Plan Custom Rule").readOnlyHint(false).destructiveHint(false).idempotentHint(true).openWorldHint(true).build(),
-                Collections.emptyMap());
+        Map<String, Object> props = new LinkedHashMap<>(2, 1F);
+        props.put("custom_properties", Map.of("type", "object", "description", "Custom properties.", "additionalProperties", true));
+        props.put("intent", Map.of("type", "object", "description", "Intent.", "properties", Map.of("requires_review", Map.of("type", "boolean", "description", "Requires review.")), "required",
+                List.of(), "additionalProperties", false));
+        props.putAll(additionalProperties);
+        return new MCPToolDescriptor(toolName, "Plan Custom Rule", "Plan a custom rule.", createInputSchema(props, List.of()), Map.of("type", "object"),
+                MCPToolAnnotations.builder().title("Plan Custom Rule").readOnlyHint(false).destructiveHint(false).idempotentHint(true).openWorldHint(true).build(), Collections.emptyMap());
     }
     
     protected MCPToolDescriptor createAmbiguousPlanningToolDescriptor(final String toolName) {
@@ -294,13 +275,11 @@ abstract class AbstractMCPToolSpecificationFactoryTest {
                 "properties", Map.of("requires_review", Map.of("type", "boolean", "description", "Requires review.")),
                 "required", List.of(),
                 "additionalProperties", false);
-        Map<String, Object> properties = new LinkedHashMap<>(2, 1F);
-        properties.put("intent", objectProperty);
-        properties.put("review_policy", objectProperty);
-        return new MCPToolDescriptor(toolName, "Plan Custom Rule", "Plan a custom rule.", createInputSchema(properties, List.of()),
-                Map.of("type", "object"), MCPToolAnnotations.builder()
-                        .title("Plan Custom Rule").readOnlyHint(false).destructiveHint(false).idempotentHint(true).openWorldHint(true).build(),
-                Collections.emptyMap());
+        Map<String, Object> props = new LinkedHashMap<>(2, 1F);
+        props.put("intent", objectProperty);
+        props.put("review_policy", objectProperty);
+        return new MCPToolDescriptor(toolName, "Plan Custom Rule", "Plan a custom rule.", createInputSchema(props, List.of()), Map.of("type", "object"),
+                MCPToolAnnotations.builder().title("Plan Custom Rule").readOnlyHint(false).destructiveHint(false).idempotentHint(true).openWorldHint(true).build(), Collections.emptyMap());
     }
     
     protected Map<String, Object> createInputSchema(final Map<String, Object> properties, final List<String> required) {

@@ -131,22 +131,6 @@ class MySQLMetaDataLoaderTest {
         }
     }
     
-    @SuppressWarnings("JDBCResourceOpenedButNotSafelyClosed")
-    private DataSource mockDataSource() throws SQLException {
-        DataSource result = mock(DataSource.class, RETURNS_DEEP_STUBS);
-        ResultSet typeInfoResultSet = mockTypeInfoResultSet();
-        when(result.getConnection().getMetaData().getTypeInfo()).thenReturn(typeInfoResultSet);
-        return result;
-    }
-    
-    private ResultSet mockTypeInfoResultSet() throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, true, true, true, false);
-        when(result.getString("TYPE_NAME")).thenReturn("int", "varchar");
-        when(result.getInt("DATA_TYPE")).thenReturn(Types.INTEGER, Types.VARCHAR);
-        return result;
-    }
-    
     private ResultSet mockTableMetaDataResultSet() throws SQLException {
         ResultSet result = mock(ResultSet.class);
         when(result.next()).thenReturn(true, true, true, true, true, true, true, true, true, false);
@@ -161,16 +145,6 @@ class MySQLMetaDataLoaderTest {
         return result;
     }
     
-    private ResultSet mockSimpleIndexMetaDataResultSet() throws SQLException {
-        ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, false);
-        when(result.getString("INDEX_NAME")).thenReturn("PRIMARY");
-        when(result.getString("TABLE_NAME")).thenReturn("tbl");
-        when(result.getString("COLUMN_NAME")).thenReturn("id");
-        when(result.getString("NON_UNIQUE")).thenReturn("0");
-        return result;
-    }
-    
     private ResultSet mockCompositeIndexMetaDataResultSet() throws SQLException {
         ResultSet result = mock(ResultSet.class);
         when(result.next()).thenReturn(true, true, true, false);
@@ -181,12 +155,13 @@ class MySQLMetaDataLoaderTest {
         return result;
     }
     
-    private ResultSet mockConstraintMetaDataResultSet() throws SQLException {
+    private ResultSet mockSimpleIndexMetaDataResultSet() throws SQLException {
         ResultSet result = mock(ResultSet.class);
-        when(result.next()).thenReturn(true, true, false);
-        when(result.getString("CONSTRAINT_NAME")).thenReturn("fk_order", "fk_item");
-        when(result.getString("TABLE_NAME")).thenReturn("tbl", "tbl");
-        when(result.getString("REFERENCED_TABLE_NAME")).thenReturn("t_order", "t_item");
+        when(result.next()).thenReturn(true, false);
+        when(result.getString("INDEX_NAME")).thenReturn("PRIMARY");
+        when(result.getString("TABLE_NAME")).thenReturn("tbl");
+        when(result.getString("COLUMN_NAME")).thenReturn("id");
+        when(result.getString("NON_UNIQUE")).thenReturn("0");
         return result;
     }
     
@@ -194,6 +169,15 @@ class MySQLMetaDataLoaderTest {
         ResultSet result = mock(ResultSet.class);
         when(result.next()).thenReturn(true, false);
         when(result.getString(1)).thenReturn("tbl");
+        return result;
+    }
+    
+    private ResultSet mockConstraintMetaDataResultSet() throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, true, false);
+        when(result.getString("CONSTRAINT_NAME")).thenReturn("fk_order", "fk_item");
+        when(result.getString("TABLE_NAME")).thenReturn("tbl", "tbl");
+        when(result.getString("REFERENCED_TABLE_NAME")).thenReturn("t_order", "t_item");
         return result;
     }
     
@@ -246,6 +230,22 @@ class MySQLMetaDataLoaderTest {
         } else {
             assertTrue(actualConstraintMetaData.isEmpty());
         }
+    }
+    
+    @SuppressWarnings("JDBCResourceOpenedButNotSafelyClosed")
+    private DataSource mockDataSource() throws SQLException {
+        DataSource result = mock(DataSource.class, RETURNS_DEEP_STUBS);
+        ResultSet typeInfoResultSet = mockTypeInfoResultSet();
+        when(result.getConnection().getMetaData().getTypeInfo()).thenReturn(typeInfoResultSet);
+        return result;
+    }
+    
+    private ResultSet mockTypeInfoResultSet() throws SQLException {
+        ResultSet result = mock(ResultSet.class);
+        when(result.next()).thenReturn(true, true, true, true, false);
+        when(result.getString("TYPE_NAME")).thenReturn("int", "varchar");
+        when(result.getInt("DATA_TYPE")).thenReturn(Types.INTEGER, Types.VARCHAR);
+        return result;
     }
     
     private static Stream<Arguments> loadArguments() {

@@ -19,6 +19,8 @@ package org.apache.shardingsphere.database.connector.firebird.metadata.database.
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Collection;
+
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FirebirdFunctionOptionTest {
@@ -27,9 +29,12 @@ class FirebirdFunctionOptionTest {
     
     @Test
     void assertGetUnparenthesizedFunctionNames() {
-        assertTrue(functionOption.getUnparenthesizedFunctionNames().contains("CURRENT_DATE"));
-        assertTrue(functionOption.getUnparenthesizedFunctionNames().contains("CURRENT_TIME"));
-        assertTrue(functionOption.getUnparenthesizedFunctionNames().contains("CURRENT_TIMESTAMP"));
-        assertTrue(functionOption.getUnparenthesizedFunctionNames().contains("CURRENT_USER"));
+        Collection<String> actual = functionOption.getUnparenthesizedFunctionNames();
+        assertTrue(actual.contains("CURRENT_DATE"));
+        assertTrue(actual.contains("CURRENT_TIME"));
+        assertTrue(actual.contains("CURRENT_TIMESTAMP"));
+        assertTrue(actual.contains("CURRENT_USER"));
+        assertTrue(actual.contains("CURRENT_CONNECTION"));
+        assertTrue(actual.contains("CURRENT_TRANSACTION"));
     }
 }

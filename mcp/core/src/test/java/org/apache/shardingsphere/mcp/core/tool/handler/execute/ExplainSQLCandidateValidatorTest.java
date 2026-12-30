@@ -51,8 +51,8 @@ class ExplainSQLCandidateValidatorTest {
     
     @Test
     void assertValidateWithSignificantWhitespace() {
-        ClassificationResult actual = validator.validate("SELECT * FROM foo_orders WHERE status = 'READY  TO SHIP'",
-                "EXPLAIN QUERY TREE SELECT * FROM foo_orders WHERE status = 'READY  TO SHIP'", databaseCapability);
+        ClassificationResult actual = validator.validate("SELECT * FROM foo_orders WHERE status = 'READY  TO SHIP'", "EXPLAIN QUERY TREE SELECT * FROM foo_orders WHERE status = 'READY  TO SHIP'",
+                databaseCapability);
         assertThat(actual.getNormalizedSql(), is("EXPLAIN QUERY TREE SELECT * FROM foo_orders WHERE status = 'READY  TO SHIP'"));
     }
     

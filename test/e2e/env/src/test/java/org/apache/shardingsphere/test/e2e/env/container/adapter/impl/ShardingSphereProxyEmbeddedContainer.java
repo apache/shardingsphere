@@ -129,8 +129,8 @@ public final class ShardingSphereProxyEmbeddedContainer implements EmbeddedE2ECo
     
     @SneakyThrows({SQLException.class, IOException.class, InterruptedException.class})
     private void startProxy() {
-        Path tempConfigurationDirectory = getTempConfigurationDirectory();
-        ProxyConfigurationLoadResult loadResult = ProxyConfigurationLoader.load(tempConfigurationDirectory.toString());
+        Path tempConfigDirectory = getTempConfigurationDirectory();
+        ProxyConfigurationLoadResult loadResult = ProxyConfigurationLoader.load(tempConfigDirectory.toString());
         new BootstrapInitializer().init(loadResult, proxyPort);
         ProxySSLContext.init();
         proxy = new ShardingSphereProxy();
@@ -139,22 +139,18 @@ public final class ShardingSphereProxyEmbeddedContainer implements EmbeddedE2ECo
         log.info("ShardingSphere-Proxy {} mode started successfully", ProxyContext.getInstance().getContextManager().getComputeNodeInstanceContext().getModeConfiguration().getType());
     }
     
-    private int getBoundPort(final List<ChannelFuture> channelFutures) {
-        return ((InetSocketAddress) channelFutures.iterator().next().channel().localAddress()).getPort();
-    }
-    
     private Path getTempConfigurationDirectory() throws IOException {
         Map<String, String> networkAliasAndHostLinkMap = getNetworkAliasAndHostLinkMap();
         Map<String, String> storageConnectionInfoMap = getStorageConnectionInfoMap();
         Path result = createTempDirectory().toPath();
-        for (Entry<String, String> each : config.getMountedResources().entrySet()) {
-            File file = new File(Objects.requireNonNull(ShardingSphereProxyEmbeddedContainer.class.getResource(each.getKey())).getFile());
+        for (Entry<String, String> entry : config.getMountedResources().entrySet()) {
+            File file = new File(Objects.requireNonNull(ShardingSphereProxyEmbeddedContainer.class.getResource(entry.getKey())).getFile());
             if (file.isDirectory()) {
-                writeDirectoryToTempFile(each.getKey(), file, networkAliasAndHostLinkMap, storageConnectionInfoMap, result);
+                writeDirectoryToTempFile(entry.getKey(), file, networkAliasAndHostLinkMap, storageConnectionInfoMap, result);
             } else {
                 String content = IOUtils.toString(Files.newInputStream(file.toPath()), StandardCharsets.UTF_8);
                 content = replaceContent(networkAliasAndHostLinkMap, storageConnectionInfoMap, content);
-                writeToTempFile(each.getKey(), file, result, content);
+                writeToTempFile(entry.getKey(), file, result, content);
             }
         }
         return result;
@@ -175,11 +171,19 @@ public final class ShardingSphereProxyEmbeddedContainer implements EmbeddedE2ECo
     private Map<String, String> getNetworkAliasAndHostLinkMap(final GenericContainer<?> genericContainer) {
         Map<String, String> result = new LinkedHashMap<>();
         for (String each : genericContainer.getNetworkAliases()) {
-            for (Integer exposedPort : genericContainer.getExposedPorts()) {
-                result.put(each + ":" + exposedPort, "127.0.0.1:" + genericContainer.getMappedPort(exposedPort));
-            }
+            addHostLinks(genericContainer, each, result);
         }
         return result;
+    }
+    
+    private void addHostLinks(final GenericContainer<?> genericContainer, final String networkAlias, final Map<String, String> hostLinks) {
+        for (Integer each : genericContainer.getExposedPorts()) {
+            hostLinks.put(networkAlias + ":" + each, "127.0.0.1:" + genericContainer.getMappedPort(each));
+        }
+    }
+    
+    private int getBoundPort(final List<ChannelFuture> channelFutures) {
+        return ((InetSocketAddress) channelFutures.iterator().next().channel().localAddress()).getPort();
     }
     
     private Map<String, String> getStorageConnectionInfoMap() {
@@ -207,7 +211,7 @@ public final class ShardingSphereProxyEmbeddedContainer implements EmbeddedE2ECo
         try {
             Path result = SystemUtils.IS_OS_MAC ? Files.createTempDirectory(Paths.get(OS_MAC_TMP_DIR), E2E_PROXY_CONFIG_TMP_DIR_PREFIX) : Files.createTempDirectory(E2E_PROXY_CONFIG_TMP_DIR_PREFIX);
             return result.toFile();
-        } catch (final IOException ex) {
+        } catch (final IOException ignored) {
             return new File(E2E_PROXY_CONFIG_TMP_DIR_PREFIX + Base58.randomString(5));
         }
     }
@@ -253,8 +257,8 @@ public final class ShardingSphereProxyEmbeddedContainer implements EmbeddedE2ECo
     
     private DataSource createTargetDataSource(final String dataSourceName) {
         StorageContainerConnectOption storageContainerConnectOption = DatabaseTypedSPILoader.getService(StorageContainerOption.class, databaseType).getConnectOption();
-        return StorageContainerUtils.generateDataSource(storageContainerConnectOption.getURL(
-                "127.0.0.1", getProxyPort(), dataSourceName), ProxyContainerConstants.USER, ProxyContainerConstants.PASSWORD, 2);
+        return StorageContainerUtils.generateDataSource(storageContainerConnectOption.getURL("127.0.0.1", getProxyPort(), dataSourceName), ProxyContainerConstants.USER,
+                ProxyContainerConstants.PASSWORD, 2);
     }
     
     @Override

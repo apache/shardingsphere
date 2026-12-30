@@ -20,6 +20,9 @@ package org.apache.shardingsphere.infra.util.json;
 import lombok.Getter;
 import lombok.Setter;
 
+/**
+ * JSON configuration fixture.
+ */
 @Getter
 @Setter
 public final class JsonConfigurationFixture implements JsonConfiguration {

@@ -57,8 +57,8 @@ public final class InventoryDumperContext {
     private JobRateLimitAlgorithm rateLimitAlgorithm;
     
     public InventoryDumperContext(final DumperCommonContext commonContext) {
-        this.commonContext = new DumperCommonContext(
-                commonContext.getDataSourceName(), commonContext.getDataSourceConfig(), commonContext.getTableNameMapper(), commonContext.getTableAndSchemaNameMapper());
+        this.commonContext = new DumperCommonContext(commonContext.getDataSourceName(), commonContext.getDataSourceConfig(), commonContext.getTableNameMapper(),
+                commonContext.getTableAndSchemaNameMapper());
     }
     
     /**
@@ -68,9 +68,7 @@ public final class InventoryDumperContext {
      */
     public void setUniqueKeyColumns(final List<PipelineColumnMetaData> uniqueKeyColumns) {
         this.uniqueKeyColumns = uniqueKeyColumns;
-        targetUniqueKeysNames = hasUniqueKey()
-                ? uniqueKeyColumns.stream().map(each -> new ShardingSphereIdentifier(each.getName())).collect(Collectors.toList())
-                : Collections.emptyList();
+        targetUniqueKeysNames = hasUniqueKey() ? uniqueKeyColumns.stream().map(each -> new ShardingSphereIdentifier(each.getName())).collect(Collectors.toList()) : Collections.emptyList();
     }
     
     /**

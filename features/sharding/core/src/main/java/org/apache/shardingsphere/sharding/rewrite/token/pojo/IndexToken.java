@@ -49,8 +49,8 @@ public final class IndexToken extends SQLToken implements Substitutable, RouteUn
     
     private final ShardingSphereSchema schema;
     
-    public IndexToken(final int startIndex, final int stopIndex, final IdentifierValue identifier,
-                      final SQLStatementContext sqlStatementContext, final ShardingRule shardingRule, final ShardingSphereSchema schema) {
+    public IndexToken(final int startIndex, final int stopIndex, final IdentifierValue identifier, final SQLStatementContext sqlStatementContext, final ShardingRule shardingRule,
+                      final ShardingSphereSchema schema) {
         super(startIndex);
         this.stopIndex = stopIndex;
         this.identifier = identifier;
@@ -63,10 +63,6 @@ public final class IndexToken extends SQLToken implements Substitutable, RouteUn
     public String toString(final RouteUnit routeUnit) {
         String quotedIndexName = identifier.getQuoteCharacter().wrap(getIndexValue(routeUnit));
         return isGeneratedIndex() ? " " + quotedIndexName + " " : quotedIndexName;
-    }
-    
-    private boolean isGeneratedIndex() {
-        return sqlStatementContext.getSqlStatement() instanceof CreateIndexStatement && null == ((CreateIndexStatement) sqlStatementContext.getSqlStatement()).getIndex();
     }
     
     private String getIndexValue(final RouteUnit routeUnit) {
@@ -86,5 +82,9 @@ public final class IndexToken extends SQLToken implements Substitutable, RouteUn
             }
         }
         return Optional.empty();
+    }
+    
+    private boolean isGeneratedIndex() {
+        return sqlStatementContext.getSqlStatement() instanceof CreateIndexStatement && null == ((CreateIndexStatement) sqlStatementContext.getSqlStatement()).getIndex();
     }
 }

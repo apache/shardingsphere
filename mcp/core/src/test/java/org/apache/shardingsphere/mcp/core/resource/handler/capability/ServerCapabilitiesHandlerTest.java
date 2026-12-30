@@ -50,6 +50,11 @@ class ServerCapabilitiesHandlerTest {
         assertFalse(actual.containsKey("fingerprints"));
     }
     
+    private Map<String, Object> createCapabilitiesPayload() {
+        MCPFeatureRuntimeRequestContext requestContext = new MCPFeatureRuntimeRequestContext(ResourceTestDataFactory.createRuntimeContext(), new MCPSessionIdentity("session-1", "", "", Map.of()));
+        return new ServerCapabilitiesHandler().handle(requestContext, new MCPResourceURIVariables(Map.of())).toPayload();
+    }
+    
     @Test
     void assertHandleReturnsGuidanceContract() {
         Map<String, Object> actual = createGuidancePayload();
@@ -59,11 +64,6 @@ class ServerCapabilitiesHandlerTest {
         assertNextActionContract(actual);
         assertCommonFlows(actual);
         assertSecurityHints(actual);
-    }
-    
-    private Map<String, Object> createCapabilitiesPayload() {
-        MCPFeatureRuntimeRequestContext requestContext = new MCPFeatureRuntimeRequestContext(ResourceTestDataFactory.createRuntimeContext(), new MCPSessionIdentity("session-1", "", "", Map.of()));
-        return new ServerCapabilitiesHandler().handle(requestContext, new MCPResourceURIVariables(Map.of())).toPayload();
     }
     
     private Map<String, Object> createGuidancePayload() {
@@ -86,6 +86,10 @@ class ServerCapabilitiesHandlerTest {
         assertThat(actual.get("argument_completion_method"), is("completion/complete"));
         assertThat(actual.get("guidance_resource_role"),
                 is("shardingsphere://guidance complements MCP list methods with ShardingSphere domain guidance, workflow guidance, and side-effect notes."));
+    }
+    
+    private Map<String, Object> createOfficialDiscoveryMethods() {
+        return Map.of("tools", "tools/list", "resources", "resources/list", "resource_templates", "resources/templates/list", "prompts", "prompts/list");
     }
     
     private void assertModelContract(final Map<String, Object> capabilities) {
@@ -127,8 +131,7 @@ class ServerCapabilitiesHandlerTest {
         assertTrue(((List<?>) sideEffectingSql.get("steps")).contains("call_tool database_gateway_execute_update execution_mode=preview"));
         assertTrue(((List<?>) sideEffectingSql.get("steps")).contains("call_tool database_gateway_execute_update execution_mode=execute"));
         Map<?, ?> workflow = findByKey((List<?>) capabilities.get("common_flows"), "flow_id", "workflow_plan_apply_validate");
-        assertTrue(((List<?>) workflow.get("steps")).contains(
-                "call_tool database_gateway_apply_workflow execution_mode=review-then-execute approved_steps=<preview_artifacts.approval_step>"));
+        assertTrue(((List<?>) workflow.get("steps")).contains("call_tool database_gateway_apply_workflow execution_mode=review-then-execute approved_steps=<preview_artifacts.approval_step>"));
         assertThat(workflow.get("stop_condition"), is("Reuse the same current-session plan_id and stop after validation succeeds."));
     }
     
@@ -142,9 +145,5 @@ class ServerCapabilitiesHandlerTest {
     
     private Map<?, ?> findByKey(final List<?> values, final String key, final String expectedValue) {
         return values.stream().map(each -> (Map<?, ?>) each).filter(each -> expectedValue.equals(each.get(key))).findFirst().orElseThrow();
-    }
-    
-    private Map<String, Object> createOfficialDiscoveryMethods() {
-        return Map.of("tools", "tools/list", "resources", "resources/list", "resource_templates", "resources/templates/list", "prompts", "prompts/list");
     }
 }

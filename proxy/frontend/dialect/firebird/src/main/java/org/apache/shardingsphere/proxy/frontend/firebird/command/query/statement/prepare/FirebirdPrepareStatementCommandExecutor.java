@@ -183,6 +183,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return Collections.singleton(new FirebirdGenericResponsePacket().setData(returnPacket));
     }
     
+    @Nullable
     private FirebirdSQLInfoReturnValue getFirebirdStatementType(final SQLStatement statement) {
         if (statement instanceof SelectStatement) {
             return FirebirdSQLInfoReturnValue.SELECT;
@@ -217,19 +218,13 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return null;
     }
     
-    private void skipDescribe() {
-        while (packet.getCurrentItem() != FirebirdSQLInfoPacketType.DESCRIBE_END) {
-            packet.nextItem();
-        }
-    }
-    
     private void processDescribe(final SQLStatementContext sqlStatementContext, final Collection<FirebirdReturnColumnPacket> describeColumns, final boolean returnAll) {
         // TODO add exception if the first item is not DESCRIBE_VARS
         packet.nextItem();
         Collection<FirebirdSQLInfoPacketType> requestedItems = new LinkedList<>();
         while (packet.nextItem()) {
             requestedItems.add(packet.getCurrentItem());
-            if (packet.getCurrentItem() == FirebirdSQLInfoPacketType.DESCRIBE_END) {
+            if (FirebirdSQLInfoPacketType.DESCRIBE_END == packet.getCurrentItem()) {
                 Supplier<ShardingSphereDatabase> database = Suppliers.memoize(() -> ProxyContext.getInstance().getContextManager().getDatabase(connectionSession.getCurrentDatabaseName()));
                 Supplier<Optional<ShardingSphereSchema>> schema = Suppliers.memoize(() -> database.get().findDefaultSchema());
                 if (returnAll) {
@@ -242,9 +237,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
     }
     
-    private void processReturnValues(final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database,
-                                     final Supplier<Optional<ShardingSphereSchema>> schema, final Collection<FirebirdReturnColumnPacket> describeColumns,
-                                     final Collection<FirebirdSQLInfoPacketType> requestedItems) {
+    private void processReturnValues(final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema,
+                                     final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems) {
         int columnCount = 0;
         for (Projection each : getProjections(sqlStatementContext, database, schema)) {
             if (each instanceof ColumnProjection) {
@@ -317,18 +311,24 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         }
         Collection<Projection> result = new LinkedList<>();
         Optional<IdentifierValue> owner = projection.getOwner();
-        for (String tableName : getTableNames(sqlStatementContext)) {
-            if (sqlStatementContext instanceof SelectStatementContext && owner.isPresent() && !owner.get().getValue().equalsIgnoreCase(tableName)
-                    && !isAliasOf(owner.get().getValue(), tableName, sqlStatementContext)) {
+        for (String each : getTableNames(sqlStatementContext)) {
+            if (sqlStatementContext instanceof SelectStatementContext && owner.isPresent() && !owner.get().getValue().equalsIgnoreCase(each)
+                    && !isAliasOf(owner.get().getValue(), each, sqlStatementContext)) {
                 continue;
             }
-            ShardingSphereTable table = getTable(tableName, database, schema);
-            table.getAllColumns().forEach(each -> {
-                ColumnSegmentBoundInfo info = new ColumnSegmentBoundInfo(null, new IdentifierValue(table.getName()), new IdentifierValue(each.getName()), TableSourceType.PHYSICAL_TABLE);
-                result.add(new ColumnProjection(null, new IdentifierValue(each.getName()), null, sqlStatementContext.getSqlStatement().getDatabaseType(), null, null, info));
+            ShardingSphereTable table = getTable(each, database, schema);
+            table.getAllColumns().forEach(column -> {
+                ColumnSegmentBoundInfo info = new ColumnSegmentBoundInfo(null, new IdentifierValue(table.getName()), new IdentifierValue(column.getName()), TableSourceType.PHYSICAL_TABLE);
+                result.add(new ColumnProjection(null, new IdentifierValue(column.getName()), null, sqlStatementContext.getSqlStatement().getDatabaseType(), null, null, info));
             });
         }
         return result;
+    }
+    
+    private void skipDescribe() {
+        while (FirebirdSQLInfoPacketType.DESCRIBE_END != packet.getCurrentItem()) {
+            packet.nextItem();
+        }
     }
     
     private boolean isAliasOf(final String alias, final String tableName, final SQLStatementContext sqlStatementContext) {
@@ -355,41 +355,36 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return result;
     }
     
-    private void processParameters(final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database,
-                                   final Supplier<Optional<ShardingSphereSchema>> schema, final Collection<FirebirdReturnColumnPacket> describeColumns,
-                                   final Collection<FirebirdSQLInfoPacketType> requestedItems) {
+    private void processParameters(final SQLStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema,
+                                   final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems) {
         if (sqlStatementContext instanceof InsertStatementContext) {
             processInsertStatement((InsertStatementContext) sqlStatementContext, database, schema, describeColumns, requestedItems);
             return;
         }
         Collection<ColumnSegment> affectedColumns = findAffectedColumns(sqlStatementContext);
-        int parametersCount = sqlStatementContext.getSqlStatement().getParameterMarkers().size();
+        int paramsCount = sqlStatementContext.getSqlStatement().getParameterMarkers().size();
         int columnCount = 0;
-        for (ColumnSegment columnSegment : affectedColumns) {
-            ShardingSphereTable table = getTable(columnSegment.getColumnBoundInfo().getOriginalTable().getValue(), database, schema);
-            ShardingSphereColumn column = table.getColumn(columnSegment.getColumnBoundInfo().getOriginalColumn().getValue());
-            processColumn(describeColumns, requestedItems, table, column, columnSegment.getOwner().map(OwnerSegment::getIdentifier).orElse(null), columnSegment.getIdentifier(), ++columnCount);
+        for (ColumnSegment each : affectedColumns) {
+            ShardingSphereTable table = getTable(each.getColumnBoundInfo().getOriginalTable().getValue(), database, schema);
+            ShardingSphereColumn column = table.getColumn(each.getColumnBoundInfo().getOriginalColumn().getValue());
+            processColumn(describeColumns, requestedItems, table, column, each.getOwner().map(OwnerSegment::getIdentifier).orElse(null), each.getIdentifier(), ++columnCount);
         }
-        for (int i = 0; i < parametersCount - affectedColumns.size(); i++) {
+        for (int i = 0; i < paramsCount - affectedColumns.size(); i++) {
             processCustomColumn(null, null, null, 12, describeColumns, requestedItems, ++columnCount);
         }
     }
     
-    private void processInsertStatement(final InsertStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database,
-                                        final Supplier<Optional<ShardingSphereSchema>> schema, final Collection<FirebirdReturnColumnPacket> describeColumns,
-                                        final Collection<FirebirdSQLInfoPacketType> requestedItems) {
+    private void processInsertStatement(final InsertStatementContext sqlStatementContext, final Supplier<ShardingSphereDatabase> database, final Supplier<Optional<ShardingSphereSchema>> schema,
+                                        final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems) {
         Collection<String> tableNames = getTableNames(sqlStatementContext);
         Collection<String> affectedColumns = new LinkedList<>();
-        for (InsertValueContext context : sqlStatementContext.getInsertValueContexts()) {
-            affectedColumns.addAll(processInsertValueContext(sqlStatementContext, context));
+        for (InsertValueContext each : sqlStatementContext.getInsertValueContexts()) {
+            affectedColumns.addAll(processInsertValueContext(sqlStatementContext, each));
         }
         int columnCount = 0;
-        for (String tableName : tableNames) {
-            ShardingSphereTable table = getTable(tableName, database, schema);
-            for (String columnName : affectedColumns) {
-                ShardingSphereColumn column = table.getColumn(columnName);
-                processColumn(describeColumns, requestedItems, table, column, null, null, ++columnCount);
-            }
+        for (String each : tableNames) {
+            ShardingSphereTable table = getTable(each, database, schema);
+            columnCount = processInsertColumns(describeColumns, requestedItems, table, affectedColumns, columnCount);
         }
     }
     
@@ -403,6 +398,16 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return result;
     }
     
+    private int processInsertColumns(final Collection<FirebirdReturnColumnPacket> describeColumns, final Collection<FirebirdSQLInfoPacketType> requestedItems, final ShardingSphereTable table,
+                                     final Collection<String> affectedColumns, final int offset) {
+        int result = offset;
+        for (String each : affectedColumns) {
+            ShardingSphereColumn column = table.getColumn(each);
+            processColumn(describeColumns, requestedItems, table, column, null, null, ++result);
+        }
+        return result;
+    }
+    
     private Collection<String> getTableNames(final SQLStatementContext sqlStatementContext) {
         TablesContext tablesContext = sqlStatementContext.getTablesContext();
         return null == tablesContext ? Collections.emptyList() : tablesContext.getTableNames();
@@ -411,9 +416,9 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     private Collection<ColumnSegment> findAffectedColumns(final SQLStatementContext sqlStatementContext) {
         Collection<ColumnSegment> result = new LinkedList<>();
         if (sqlStatementContext instanceof UpdateStatementContext) {
-            for (ColumnAssignmentSegment segment : ((UpdateStatementContext) sqlStatementContext).getSqlStatement().getSetAssignment().getAssignments()) {
-                if (segment.getValue() instanceof ParameterMarkerExpressionSegment) {
-                    result.add(segment.getColumns().get(0));
+            for (ColumnAssignmentSegment each : ((UpdateStatementContext) sqlStatementContext).getSqlStatement().getSetAssignment().getAssignments()) {
+                if (each.getValue() instanceof ParameterMarkerExpressionSegment) {
+                    result.add(each.getColumns().get(0));
                 }
             }
         }
@@ -437,9 +442,9 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
     }
     
     private void appendCombineWhereSegments(final SelectStatement selectStatement, final Collection<WhereSegment> whereSegments) {
-        selectStatement.getCombine().ifPresent(combine -> {
-            appendBranchWhereSegments(combine.getLeft().getSelect(), whereSegments);
-            appendBranchWhereSegments(combine.getRight().getSelect(), whereSegments);
+        selectStatement.getCombine().ifPresent(optional -> {
+            appendBranchWhereSegments(optional.getLeft().getSelect(), whereSegments);
+            appendBranchWhereSegments(optional.getRight().getSelect(), whereSegments);
         });
     }
     
@@ -497,6 +502,8 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
                 return Types.VARCHAR;
             case "gen_id":
             case "count":
+            case "current_connection":
+            case "current_transaction":
                 return Types.BIGINT;
             case "current_timestamp":
                 return Types.TIMESTAMP;
@@ -573,6 +580,7 @@ public final class FirebirdPrepareStatementCommandExecutor implements CommandExe
         return subtype.isPresent() ? subtype.getAsInt() : null;
     }
     
+    @Nullable
     private Integer resolveColumnLength(final ShardingSphereTable table, final ShardingSphereColumn column) {
         if (null == table || null == column || !isDynamicLengthType(column.getDataType())) {
             return null;

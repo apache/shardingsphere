@@ -66,18 +66,18 @@ public final class EncryptBinaryCondition implements EncryptCondition {
     }
     
     private int putPositionMap(final int index, final ExpressionSegment expressionSegment) {
-        int parameterIndex = index;
+        int result = index;
         if (expressionSegment instanceof ParameterMarkerExpressionSegment) {
-            positionIndexMap.put(parameterIndex, ((ParameterMarkerExpressionSegment) expressionSegment).getParameterMarkerIndex());
-            return parameterIndex + 1;
+            positionIndexMap.put(result, ((ParameterMarkerExpressionSegment) expressionSegment).getParameterMarkerIndex());
+            return result + 1;
         } else if (expressionSegment instanceof LiteralExpressionSegment) {
-            positionValueMap.put(parameterIndex, ((LiteralExpressionSegment) expressionSegment).getLiterals());
-            return parameterIndex + 1;
+            positionValueMap.put(result, ((LiteralExpressionSegment) expressionSegment).getLiterals());
+            return result + 1;
         } else if (expressionSegment instanceof FunctionSegment && "CONCAT".equalsIgnoreCase(((FunctionSegment) expressionSegment).getFunctionName())) {
             for (ExpressionSegment each : ((FunctionSegment) expressionSegment).getParameters()) {
-                parameterIndex = putPositionMap(parameterIndex, each);
+                result = putPositionMap(result, each);
             }
         }
-        return parameterIndex;
+        return result;
     }
 }

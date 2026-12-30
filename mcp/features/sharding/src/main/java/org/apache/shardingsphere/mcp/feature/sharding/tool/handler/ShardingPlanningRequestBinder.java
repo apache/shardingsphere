@@ -40,6 +40,22 @@ public final class ShardingPlanningRequestBinder {
         return WorkflowRequestBinder.bindPlanningRequest(ShardingWorkflowRequest::new, arguments, this::bindTableRuleArguments);
     }
     
+    private void bindTableRuleArguments(final ShardingWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArgs) {
+        workflowPlanningArgs.applyStringArgument("rule", request::setRuleName);
+        workflowPlanningArgs.applyStringArgument("data_nodes", request::setDataNodes);
+        workflowPlanningArgs.applyStringArgument("storage_units", request::setStorageUnits);
+        workflowPlanningArgs.applyStringArgument("strategy_type", request::setStrategyType);
+        workflowPlanningArgs.applyStringArgument("sharding_columns", request::setShardingColumns);
+        workflowPlanningArgs.applyStringArgument("algorithm_type", request::setAlgorithmType);
+        workflowPlanningArgs.applyStringArgument("key_generate_column", request::setKeyGenerateColumn);
+        workflowPlanningArgs.applyStringArgument("key_generator", request::setKeyGeneratorName);
+        workflowPlanningArgs.applyStringArgument("key_generator_type", request::setKeyGeneratorType);
+        workflowPlanningArgs.applyStringArgument("allow_hint_disable", request::setAllowHintDisable);
+        request.putAlgorithmProperties(workflowPlanningArgs.getMapArgument("algorithm_properties"));
+        request.putKeyGeneratorProperties(workflowPlanningArgs.getMapArgument("key_generator_properties"));
+        replaceValues(request.getAuditorNames(), workflowPlanningArgs.getStringArgument("auditors"));
+    }
+    
     /**
      * Bind sharding table reference rule workflow request.
      *
@@ -48,6 +64,11 @@ public final class ShardingPlanningRequestBinder {
      */
     public ShardingWorkflowRequest bindTableReferenceRule(final Map<String, Object> arguments) {
         return WorkflowRequestBinder.bindPlanningRequest(ShardingWorkflowRequest::new, arguments, this::bindTableReferenceRuleArguments);
+    }
+    
+    private void bindTableReferenceRuleArguments(final ShardingWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArgs) {
+        workflowPlanningArgs.applyStringArgument("rule", request::setRuleName);
+        replaceValues(request.getReferenceTables(), workflowPlanningArgs.getStringArgument("reference_tables"));
     }
     
     /**
@@ -60,6 +81,14 @@ public final class ShardingPlanningRequestBinder {
         return WorkflowRequestBinder.bindPlanningRequest(ShardingWorkflowRequest::new, arguments, this::bindDefaultStrategyArguments);
     }
     
+    private void bindDefaultStrategyArguments(final ShardingWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArgs) {
+        workflowPlanningArgs.applyStringArgument("default_strategy_type", request::setDefaultStrategyType);
+        workflowPlanningArgs.applyStringArgument("strategy_type", request::setStrategyType);
+        workflowPlanningArgs.applyStringArgument("sharding_columns", request::setShardingColumns);
+        workflowPlanningArgs.applyStringArgument("algorithm_type", request::setAlgorithmType);
+        request.putAlgorithmProperties(workflowPlanningArgs.getMapArgument("algorithm_properties"));
+    }
+    
     /**
      * Bind sharding key generator workflow request.
      *
@@ -68,6 +97,12 @@ public final class ShardingPlanningRequestBinder {
      */
     public ShardingWorkflowRequest bindKeyGenerator(final Map<String, Object> arguments) {
         return WorkflowRequestBinder.bindPlanningRequest(ShardingWorkflowRequest::new, arguments, this::bindKeyGeneratorArguments);
+    }
+    
+    private void bindKeyGeneratorArguments(final ShardingWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArgs) {
+        workflowPlanningArgs.applyStringArgument("key_generator", request::setKeyGeneratorName);
+        workflowPlanningArgs.applyStringArgument("key_generator_type", request::setKeyGeneratorType);
+        request.putKeyGeneratorProperties(workflowPlanningArgs.getMapArgument("key_generator_properties"));
     }
     
     /**
@@ -80,6 +115,14 @@ public final class ShardingPlanningRequestBinder {
         return WorkflowRequestBinder.bindPlanningRequest(ShardingWorkflowRequest::new, arguments, this::bindKeyGenerateStrategyArguments);
     }
     
+    private void bindKeyGenerateStrategyArguments(final ShardingWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArgs) {
+        workflowPlanningArgs.applyStringArgument("key_generate_strategy", request::setKeyGenerateStrategyName);
+        workflowPlanningArgs.applyStringArgument("sequence", request::setSequenceName);
+        workflowPlanningArgs.applyStringArgument("key_generator", request::setKeyGeneratorName);
+        workflowPlanningArgs.applyStringArgument("key_generator_type", request::setKeyGeneratorType);
+        request.putKeyGeneratorProperties(workflowPlanningArgs.getMapArgument("key_generator_properties"));
+    }
+    
     /**
      * Bind sharding rule component cleanup workflow request.
      *
@@ -90,52 +133,9 @@ public final class ShardingPlanningRequestBinder {
         return WorkflowRequestBinder.bindPlanningRequest(ShardingWorkflowRequest::new, arguments, this::bindRuleComponentCleanupArguments);
     }
     
-    private void bindTableRuleArguments(final ShardingWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArguments) {
-        workflowPlanningArguments.applyStringArgument("rule", request::setRuleName);
-        workflowPlanningArguments.applyStringArgument("data_nodes", request::setDataNodes);
-        workflowPlanningArguments.applyStringArgument("storage_units", request::setStorageUnits);
-        workflowPlanningArguments.applyStringArgument("strategy_type", request::setStrategyType);
-        workflowPlanningArguments.applyStringArgument("sharding_columns", request::setShardingColumns);
-        workflowPlanningArguments.applyStringArgument("algorithm_type", request::setAlgorithmType);
-        workflowPlanningArguments.applyStringArgument("key_generate_column", request::setKeyGenerateColumn);
-        workflowPlanningArguments.applyStringArgument("key_generator", request::setKeyGeneratorName);
-        workflowPlanningArguments.applyStringArgument("key_generator_type", request::setKeyGeneratorType);
-        workflowPlanningArguments.applyStringArgument("allow_hint_disable", request::setAllowHintDisable);
-        request.putAlgorithmProperties(workflowPlanningArguments.getMapArgument("algorithm_properties"));
-        request.putKeyGeneratorProperties(workflowPlanningArguments.getMapArgument("key_generator_properties"));
-        replaceValues(request.getAuditorNames(), workflowPlanningArguments.getStringArgument("auditors"));
-    }
-    
-    private void bindTableReferenceRuleArguments(final ShardingWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArguments) {
-        workflowPlanningArguments.applyStringArgument("rule", request::setRuleName);
-        replaceValues(request.getReferenceTables(), workflowPlanningArguments.getStringArgument("reference_tables"));
-    }
-    
-    private void bindDefaultStrategyArguments(final ShardingWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArguments) {
-        workflowPlanningArguments.applyStringArgument("default_strategy_type", request::setDefaultStrategyType);
-        workflowPlanningArguments.applyStringArgument("strategy_type", request::setStrategyType);
-        workflowPlanningArguments.applyStringArgument("sharding_columns", request::setShardingColumns);
-        workflowPlanningArguments.applyStringArgument("algorithm_type", request::setAlgorithmType);
-        request.putAlgorithmProperties(workflowPlanningArguments.getMapArgument("algorithm_properties"));
-    }
-    
-    private void bindKeyGeneratorArguments(final ShardingWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArguments) {
-        workflowPlanningArguments.applyStringArgument("key_generator", request::setKeyGeneratorName);
-        workflowPlanningArguments.applyStringArgument("key_generator_type", request::setKeyGeneratorType);
-        request.putKeyGeneratorProperties(workflowPlanningArguments.getMapArgument("key_generator_properties"));
-    }
-    
-    private void bindKeyGenerateStrategyArguments(final ShardingWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArguments) {
-        workflowPlanningArguments.applyStringArgument("key_generate_strategy", request::setKeyGenerateStrategyName);
-        workflowPlanningArguments.applyStringArgument("sequence", request::setSequenceName);
-        workflowPlanningArguments.applyStringArgument("key_generator", request::setKeyGeneratorName);
-        workflowPlanningArguments.applyStringArgument("key_generator_type", request::setKeyGeneratorType);
-        request.putKeyGeneratorProperties(workflowPlanningArguments.getMapArgument("key_generator_properties"));
-    }
-    
-    private void bindRuleComponentCleanupArguments(final ShardingWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArguments) {
-        workflowPlanningArguments.applyStringArgument("component_type", request::setComponentType);
-        workflowPlanningArguments.applyStringArgument("component_name", request::setComponentName);
+    private void bindRuleComponentCleanupArguments(final ShardingWorkflowRequest request, final WorkflowPlanningArguments workflowPlanningArgs) {
+        workflowPlanningArgs.applyStringArgument("component_type", request::setComponentType);
+        workflowPlanningArgs.applyStringArgument("component_name", request::setComponentName);
     }
     
     private void replaceValues(final Collection<String> target, final String value) {

@@ -49,9 +49,7 @@ public final class BatchCommitAndRollbackTestCase extends BaseTransactionTestCas
     }
     
     private void assertRollback() throws SQLException {
-        try (
-                Connection connection = getDataSource().getConnection();
-                PreparedStatement statement = connection.prepareStatement(INSERT_SQL)) {
+        try (Connection connection = getDataSource().getConnection(); PreparedStatement statement = connection.prepareStatement(INSERT_SQL)) {
             connection.setAutoCommit(false);
             addBatch(statement);
             assertThat(statement.executeBatch(), is(new int[]{1, 1}));
@@ -66,9 +64,7 @@ public final class BatchCommitAndRollbackTestCase extends BaseTransactionTestCas
     }
     
     private void assertCommit() throws SQLException {
-        try (
-                Connection connection = getDataSource().getConnection();
-                PreparedStatement statement = connection.prepareStatement(INSERT_SQL)) {
+        try (Connection connection = getDataSource().getConnection(); PreparedStatement statement = connection.prepareStatement(INSERT_SQL)) {
             connection.setAutoCommit(false);
             addBatch(statement);
             assertThat(statement.executeBatch(), is(new int[]{1, 1}));

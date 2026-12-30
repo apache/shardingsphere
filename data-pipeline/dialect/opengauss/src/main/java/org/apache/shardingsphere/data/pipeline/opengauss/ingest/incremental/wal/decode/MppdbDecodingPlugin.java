@@ -38,6 +38,7 @@ import org.apache.shardingsphere.infra.util.json.JsonEngine;
 import org.opengauss.util.PGInterval;
 import org.opengauss.util.PGobject;
 
+import javax.annotation.Nullable;
 import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -65,36 +66,13 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         byte[] bytes = new byte[data.remaining()];
         data.get(bytes);
         String dataText = new String(bytes, StandardCharsets.UTF_8);
-        if (decodeWithTX) {
-            result = decodeDataWithTX(dataText);
-        } else {
-            result = decodeDataIgnoreTX(dataText);
-        }
+        result = decodeWithTX ? decodeDataWithTX(dataText) : decodeDataIgnoreTX(dataText);
         result.setLogSequenceNumber(logSequenceNumber);
         return result;
     }
     
     private AbstractWALEvent decodeDataWithTX(final String dataText) {
-        if (decodeParallelly) {
-            return decodeParallelly(dataText);
-        } else {
-            return decodeSerially(dataText);
-        }
-    }
-    
-    private AbstractWALEvent decodeSerially(final String dataText) {
-        AbstractWALEvent result = new PlaceholderEvent();
-        if (dataText.startsWith("BEGIN")) {
-            int beginIndex = dataText.indexOf("BEGIN") + "BEGIN".length() + 1;
-            result = new BeginTXEvent(Long.parseLong(dataText.substring(beginIndex)), null);
-        } else if (dataText.startsWith("COMMIT")) {
-            int commitBeginIndex = dataText.indexOf("COMMIT") + "COMMIT".length() + 1;
-            int csnBeginIndex = dataText.indexOf("CSN") + "CSN".length() + 1;
-            result = new CommitTXEvent(Long.parseLong(dataText.substring(commitBeginIndex, dataText.indexOf(' ', commitBeginIndex))), Long.parseLong(dataText.substring(csnBeginIndex)));
-        } else if (dataText.startsWith("{")) {
-            result = readTableEvent(dataText);
-        }
-        return result;
+        return decodeParallelly ? decodeParallelly(dataText) : decodeSerially(dataText);
     }
     
     private AbstractWALEvent decodeParallelly(final String dataText) {
@@ -113,6 +91,21 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         return result;
     }
     
+    private AbstractWALEvent decodeSerially(final String dataText) {
+        AbstractWALEvent result = new PlaceholderEvent();
+        if (dataText.startsWith("BEGIN")) {
+            int beginIndex = dataText.indexOf("BEGIN") + "BEGIN".length() + 1;
+            result = new BeginTXEvent(Long.parseLong(dataText.substring(beginIndex)), null);
+        } else if (dataText.startsWith("COMMIT")) {
+            int commitBeginIndex = dataText.indexOf("COMMIT") + "COMMIT".length() + 1;
+            int csnBeginIndex = dataText.indexOf("CSN") + "CSN".length() + 1;
+            result = new CommitTXEvent(Long.parseLong(dataText.substring(commitBeginIndex, dataText.indexOf(' ', commitBeginIndex))), Long.parseLong(dataText.substring(csnBeginIndex)));
+        } else if (dataText.startsWith("{")) {
+            result = readTableEvent(dataText);
+        }
+        return result;
+    }
+    
     private AbstractWALEvent decodeDataIgnoreTX(final String dataText) {
         return dataText.startsWith("{") ? readTableEvent(dataText) : new PlaceholderEvent();
     }
@@ -124,8 +117,8 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         PipelineSQLOperationType type;
         try {
             type = PipelineSQLOperationType.valueOf(rowEventType);
-        } catch (final IllegalArgumentException ex) {
-            throw new IngestException("Unknown rowEventType: " + rowEventType);
+        } catch (final IllegalArgumentException ignored) {
+            throw new IngestException(new StringBuilder("Unknown rowEventType: ").append(rowEventType).toString());
         }
         AbstractRowEvent result;
         switch (type) {
@@ -139,7 +132,7 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
                 result = readDeleteRowEvent(mppTableData);
                 break;
             default:
-                throw new IngestException("Unknown rowEventType: " + rowEventType);
+                throw new IngestException(new StringBuilder("Unknown rowEventType: ").append(rowEventType).toString());
         }
         String[] tableMetaData = mppTableData.getTableName().split("\\.");
         result.setSchemaName(tableMetaData[0]);
@@ -165,14 +158,6 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         return result;
     }
     
-    private List<Object> getColumnDataFromMppDataEvent(final MppTableData data) {
-        List<Object> result = new ArrayList<>(data.getColumnsType().length);
-        for (int i = 0; i < data.getColumnsType().length; i++) {
-            result.add(readColumnData(data.getColumnsVal()[i], data.getColumnsType()[i]));
-        }
-        return result;
-    }
-    
     private List<Object> getDeleteColumnDataFromMppDataEvent(final MppTableData data) {
         List<Object> result = new ArrayList<>(data.getOldKeysType().length);
         for (int i = 0; i < data.getOldKeysType().length; i++) {
@@ -181,6 +166,15 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         return result;
     }
     
+    private List<Object> getColumnDataFromMppDataEvent(final MppTableData data) {
+        List<Object> result = new ArrayList<>(data.getColumnsType().length);
+        for (int i = 0; i < data.getColumnsType().length; i++) {
+            result.add(readColumnData(data.getColumnsVal()[i], data.getColumnsType()[i]));
+        }
+        return result;
+    }
+    
+    @Nullable
     private Object readColumnData(final String data, final String columnType) {
         if ("null".equals(data)) {
             return null;
@@ -229,41 +223,8 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         }
     }
     
-    private PGobject decodeInterval(final String data) {
-        try {
-            return new PGInterval(decodeString(data));
-        } catch (final SQLException ignored) {
-            return null;
-        }
-    }
-    
-    private PGobject decodePgObject(final String data, final String type) {
-        try {
-            PGobject result = new PGobject();
-            result.setType(type);
-            result.setValue(decodeString(data));
-            return result;
-        } catch (final SQLException ignored) {
-            return null;
-        }
-    }
-    
     private Object decodeBytea(final String data) {
         return decodeHex(decodeString(data).substring(2));
-    }
-    
-    private String decodeMoney(final String data) {
-        String result = decodeString(data);
-        return '$' == result.charAt(0) ? result.substring(1) : result;
-    }
-    
-    private String decodeString(final String data) {
-        if (data.length() > 1) {
-            int begin = '\'' == data.charAt(0) ? 1 : 0;
-            int end = data.length() + (data.charAt(data.length() - 1) == '\'' ? -1 : 0);
-            return data.substring(begin, end);
-        }
-        return data;
     }
     
     private byte[] decodeHex(final String hexString) {
@@ -284,5 +245,40 @@ public final class MppdbDecodingPlugin implements DecodingPlugin {
         int secondHexChar = Character.digit(hexString.charAt(index + 1), 16);
         Preconditions.checkArgument(-1 != firstHexChar && -1 != secondHexChar, "Illegal hex byte `%s` in index `%d`", hexString, index);
         return (byte) ((firstHexChar << 4) + secondHexChar);
+    }
+    
+    @Nullable
+    private PGobject decodePgObject(final String data, final String type) {
+        try {
+            PGobject result = new PGobject();
+            result.setType(type);
+            result.setValue(decodeString(data));
+            return result;
+        } catch (final SQLException ignored) {
+            return null;
+        }
+    }
+    
+    private String decodeMoney(final String data) {
+        String result = decodeString(data);
+        return '$' == result.charAt(0) ? result.substring(1) : result;
+    }
+    
+    @Nullable
+    private PGobject decodeInterval(final String data) {
+        try {
+            return new PGInterval(decodeString(data));
+        } catch (final SQLException ignored) {
+            return null;
+        }
+    }
+    
+    private String decodeString(final String data) {
+        if (data.length() > 1) {
+            int begin = '\'' == data.charAt(0) ? 1 : 0;
+            int end = data.length() + ('\'' == data.charAt(data.length() - 1) ? -1 : 0);
+            return data.substring(begin, end);
+        }
+        return data;
     }
 }

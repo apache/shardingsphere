@@ -72,15 +72,12 @@ public final class StorageNodeAggregator {
         return result;
     }
     
-    private static StorageNode getStorageNode(final String dataSourceName, final String url, final String username,
-                                              final DatabaseType databaseType, final boolean isInstanceConnectionEnabled) {
+    private static StorageNode getStorageNode(final String dataSourceName, final String url, final String username, final DatabaseType databaseType, final boolean isInstanceConnectionEnabled) {
         try {
             ConnectionProperties connectionProps = DatabaseTypedSPILoader.getService(ConnectionPropertiesParser.class, databaseType).parse(url, username, null);
             boolean isInstanceConnectionAvailable = new DatabaseTypeRegistry(databaseType).getDialectDatabaseMetaData().getConnectionOption().isInstanceConnectionAvailable();
-            return isInstanceConnectionEnabled && isInstanceConnectionAvailable
-                    ? new StorageNode(connectionProps.getHostname(), connectionProps.getPort(), username)
-                    : new StorageNode(dataSourceName);
-        } catch (final UnrecognizedDatabaseURLException ex) {
+            return isInstanceConnectionEnabled && isInstanceConnectionAvailable ? new StorageNode(connectionProps.getHostname(), connectionProps.getPort(), username) : new StorageNode(dataSourceName);
+        } catch (final UnrecognizedDatabaseURLException ignored) {
             return new StorageNode(dataSourceName);
         }
     }

@@ -65,7 +65,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -80,6 +79,7 @@ class StatisticsCollectJobWorkerTest {
     
     private StatisticsCollectJobWorker jobWorker;
     
+    @Mock
     private MockedStatic<TypedSPILoader> serviceLoader;
     
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
@@ -94,7 +94,6 @@ class StatisticsCollectJobWorkerTest {
         workerInitialized = (AtomicBoolean) Plugins.getMemberAccessor().get(StatisticsCollectJobWorker.class.getDeclaredField("WORKER_INITIALIZED"), StatisticsCollectJobWorker.class);
         workerInitialized.set(false);
         jobWorker = new StatisticsCollectJobWorker();
-        serviceLoader = mockStatic(TypedSPILoader.class);
     }
     
     @AfterEach
@@ -103,7 +102,6 @@ class StatisticsCollectJobWorkerTest {
         setStaticField("scheduleJobBootstrap", null);
         setStaticField("contextManager", null);
         setStaticField("registryCenter", null);
-        serviceLoader.close();
     }
     
     @SneakyThrows(ReflectiveOperationException.class)
@@ -219,14 +217,14 @@ class StatisticsCollectJobWorkerTest {
                 new TemporaryConfigurationProperties(PropertiesBuilder.build(new Property(TemporaryConfigurationPropertyKey.PROXY_META_DATA_COLLECTOR_CRON.getKey(), "invalid"))));
         AtomicReference<Object> constructorRegistryCenter = new AtomicReference<>();
         try (
-                MockedConstruction<JobConfigurationAPIImpl> jobConfigurationAPIConstruction = mockConstruction(JobConfigurationAPIImpl.class,
+                MockedConstruction<JobConfigurationAPIImpl> jobConfigAPIConstruction = mockConstruction(JobConfigurationAPIImpl.class,
                         (mock, context) -> constructorRegistryCenter.set(context.arguments().get(0)))) {
             jobWorker.updateJobConfiguration();
             assertThat(constructorRegistryCenter.get(), is(registryCenter));
             ArgumentCaptor<JobConfigurationPOJO> argumentCaptor = ArgumentCaptor.forClass(JobConfigurationPOJO.class);
-            verify(jobConfigurationAPIConstruction.constructed().get(0)).updateJobConfiguration(argumentCaptor.capture());
-            JobConfiguration jobConfiguration = argumentCaptor.getValue().toJobConfiguration();
-            assertThat(jobConfiguration.getCron(), is(TemporaryConfigurationPropertyKey.PROXY_META_DATA_COLLECTOR_CRON.getDefaultValue()));
+            verify(jobConfigAPIConstruction.constructed().get(0)).updateJobConfiguration(argumentCaptor.capture());
+            JobConfiguration jobConfig = argumentCaptor.getValue().toJobConfiguration();
+            assertThat(jobConfig.getCron(), is(TemporaryConfigurationPropertyKey.PROXY_META_DATA_COLLECTOR_CRON.getDefaultValue()));
         }
     }
     
@@ -237,10 +235,10 @@ class StatisticsCollectJobWorkerTest {
         when(contextManager.getMetaDataContexts().getMetaData().getTemporaryProps()).thenReturn(
                 new TemporaryConfigurationProperties(PropertiesBuilder.build(new Property(TemporaryConfigurationPropertyKey.PROXY_META_DATA_COLLECTOR_CRON.getKey(), "0 0/2 * * * ?"))));
         try (
-                MockedConstruction<JobConfigurationAPIImpl> jobConfigurationAPIConstruction = mockConstruction(JobConfigurationAPIImpl.class,
+                MockedConstruction<JobConfigurationAPIImpl> jobConfigAPIConstruction = mockConstruction(JobConfigurationAPIImpl.class,
                         (mock, context) -> doThrow(RuntimeException.class).when(mock).updateJobConfiguration(any(JobConfigurationPOJO.class)))) {
             assertDoesNotThrow(() -> jobWorker.updateJobConfiguration());
-            verify(jobConfigurationAPIConstruction.constructed().get(0)).updateJobConfiguration(any(JobConfigurationPOJO.class));
+            verify(jobConfigAPIConstruction.constructed().get(0)).updateJobConfiguration(any(JobConfigurationPOJO.class));
         }
     }
     

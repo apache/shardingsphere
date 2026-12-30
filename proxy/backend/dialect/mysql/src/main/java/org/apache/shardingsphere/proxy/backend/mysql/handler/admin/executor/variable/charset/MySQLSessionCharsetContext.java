@@ -42,8 +42,8 @@ public final class MySQLSessionCharsetContext {
     
     private final MySQLCharacterSets connectionCollation;
     
-    private MySQLSessionCharsetContext(final MySQLCharacterSets clientCharacterSet, final Optional<MySQLCharacterSets> resultCharacterSet,
-                                       final Optional<String> resultCharacterSetName, final MySQLCharacterSets connectionCollation) {
+    private MySQLSessionCharsetContext(final MySQLCharacterSets clientCharacterSet, final Optional<MySQLCharacterSets> resultCharacterSet, final Optional<String> resultCharacterSetName,
+                                       final MySQLCharacterSets connectionCollation) {
         this.clientCharacterSet = clientCharacterSet;
         this.resultCharacterSet = resultCharacterSet;
         this.resultCharacterSetName = resultCharacterSetName;

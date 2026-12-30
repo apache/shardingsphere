@@ -39,7 +39,7 @@ import org.apache.shardingsphere.test.it.sql.parser.internal.asserts.statement.S
 import org.apache.shardingsphere.test.it.sql.parser.internal.asserts.statement.dml.standard.type.SelectStatementAssert;
 import org.apache.shardingsphere.test.it.sql.parser.internal.cases.parser.jaxb.statement.ddl.standard.table.CreateTableStatementTestCase;
 
-import java.util.List;
+import java.util.Collection;
 import java.util.Optional;
 
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -123,7 +123,7 @@ public final class CreateTableStatementAssert {
     }
     
     private static void assertCreateTableAsSelectStatementColumns(final SQLCaseAssertContext assertContext, final CreateTableStatement actual, final CreateTableStatementTestCase expected) {
-        List<ColumnSegment> columns = actual.getColumns();
+        Collection<ColumnSegment> columns = actual.getColumns();
         assertThat(assertContext.getText("Columns size assertion error: "), columns.size(), is(expected.getColumns().size()));
         int count = 0;
         for (ColumnSegment each : columns) {

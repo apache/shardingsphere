@@ -44,6 +44,15 @@ public final class YamlMCPLaunchConfigurationSwapper implements YamlConfiguratio
         return result;
     }
     
+    private YamlMCPTransportConfiguration createYamlTransportConfiguration(final MCPLaunchConfiguration data) {
+        YamlMCPTransportConfiguration result = new YamlMCPTransportConfiguration();
+        result.setType(data.getTransportType());
+        if (MCPTransportType.HTTP == data.getTransportType()) {
+            result.setHttp(httpTransportConfigSwapper.swapToYamlConfiguration(data.getHttpTransport()));
+        }
+        return result;
+    }
+    
     @Override
     public MCPLaunchConfiguration swapToObject(final YamlMCPLaunchConfiguration yamlConfig) {
         MCPConfigurationValidator.validate(yamlConfig, "MCP launch configuration");
@@ -52,14 +61,5 @@ public final class YamlMCPLaunchConfigurationSwapper implements YamlConfiguratio
         return MCPTransportType.HTTP == yamlTransportConfig.getType()
                 ? new MCPLaunchConfiguration(httpTransportConfigSwapper.swapToObject(yamlTransportConfig.getHttp()), runtimeDatabases)
                 : new MCPLaunchConfiguration(runtimeDatabases);
-    }
-    
-    private YamlMCPTransportConfiguration createYamlTransportConfiguration(final MCPLaunchConfiguration data) {
-        YamlMCPTransportConfiguration result = new YamlMCPTransportConfiguration();
-        result.setType(data.getTransportType());
-        if (MCPTransportType.HTTP == data.getTransportType()) {
-            result.setHttp(httpTransportConfigSwapper.swapToYamlConfiguration(data.getHttpTransport()));
-        }
-        return result;
     }
 }

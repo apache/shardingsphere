@@ -375,8 +375,7 @@ class SQLFederationResultSetMetaDataTest {
         when(javaBigIntegerType.getJavaClass()).thenReturn(BigInteger.class);
         when(javaBigIntegerType.getSqlTypeName()).thenReturn(SqlTypeName.DECIMAL);
         RelDataType resultType = createResultType(new String[]{"foo_col"}, javaBigIntegerType);
-        SQLFederationResultSetMetaData metaData = new SQLFederationResultSetMetaData(
-                mock(), Collections.emptyList(), databaseType, resultType, Collections.singletonMap(1, "foo_label"), mock());
+        SQLFederationResultSetMetaData metaData = new SQLFederationResultSetMetaData(mock(), Collections.emptyList(), databaseType, resultType, Collections.singletonMap(1, "foo_label"), mock());
         assertThat(metaData.getColumnClassName(1), is(BigInteger.class.getName()));
     }
     
@@ -387,8 +386,7 @@ class SQLFederationResultSetMetaDataTest {
         DialectSQLFederationColumnTypeConverter converter = mock(DialectSQLFederationColumnTypeConverter.class);
         doReturn(Optional.of(Integer.class)).when(converter).convertColumnValueClass(SqlTypeName.BOOLEAN);
         RelDataType resultType = createResultType(new String[]{"foo_col"}, booleanType);
-        SQLFederationResultSetMetaData metaData = new SQLFederationResultSetMetaData(
-                mock(), Collections.emptyList(), databaseType, resultType, Collections.singletonMap(1, "foo_label"), converter);
+        SQLFederationResultSetMetaData metaData = new SQLFederationResultSetMetaData(mock(), Collections.emptyList(), databaseType, resultType, Collections.singletonMap(1, "foo_label"), converter);
         assertThat(metaData.getColumnClassName(1), is(Integer.class.getName()));
     }
     
@@ -397,8 +395,7 @@ class SQLFederationResultSetMetaDataTest {
     void assertGetColumnClassNameByType(final String name, final SqlTypeName sqlTypeName, final String expectedClassName) {
         RelDataType relDataType = SQLFederationDataTypeFactory.getInstance().createSqlType(sqlTypeName);
         RelDataType resultType = createResultType(new String[]{"foo_col"}, relDataType);
-        SQLFederationResultSetMetaData metaData = new SQLFederationResultSetMetaData(
-                mock(), Collections.emptyList(), databaseType, resultType, Collections.singletonMap(1, "foo_label"), null);
+        SQLFederationResultSetMetaData metaData = new SQLFederationResultSetMetaData(mock(), Collections.emptyList(), databaseType, resultType, Collections.singletonMap(1, "foo_label"), null);
         assertThat(metaData.getColumnClassName(1), is(expectedClassName));
     }
     

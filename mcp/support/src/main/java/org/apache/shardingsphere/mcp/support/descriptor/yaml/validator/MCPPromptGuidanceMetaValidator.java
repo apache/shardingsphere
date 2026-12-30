@@ -45,12 +45,12 @@ public final class MCPPromptGuidanceMetaValidator implements ConstraintValidator
         return true;
     }
     
+    private boolean isNonEmptyCollection(final Object value) {
+        return value instanceof Collection && !((Collection<?>) value).isEmpty();
+    }
+    
     private void addViolation(final ConstraintValidatorContext context, final String key) {
         context.disableDefaultConstraintViolation();
         context.buildConstraintViolationWithTemplate("must declare " + key).addConstraintViolation();
-    }
-    
-    private boolean isNonEmptyCollection(final Object value) {
-        return value instanceof Collection && !((Collection<?>) value).isEmpty();
     }
 }

@@ -41,30 +41,30 @@ public final class OpenGaussXAConnectionWrapper implements XAConnectionWrapper {
         return createXAConnection(connection.unwrap(jdbcConnectionClass));
     }
     
+    @SneakyThrows(ReflectiveOperationException.class)
+    private XAConnection createXAConnection(final Connection connection) {
+        return (XAConnection) xaConnectionConstructor.newInstance(connection);
+    }
+    
     @Override
     public void init(final Properties props) {
         loadReflection();
     }
     
     private void loadReflection() {
-        jdbcConnectionClass = getJDBCConnectionClass();
+        jdbcConnectionClass = getJdbcConnectionClass();
         xaConnectionConstructor = getXAConnectionConstructor();
     }
     
     @SuppressWarnings("unchecked")
-    @SneakyThrows(ReflectiveOperationException.class)
-    private Class<Connection> getJDBCConnectionClass() {
+    @SneakyThrows(ClassNotFoundException.class)
+    private Class<Connection> getJdbcConnectionClass() {
         return (Class<Connection>) Class.forName("org.opengauss.core.BaseConnection");
     }
     
     @SneakyThrows(ReflectiveOperationException.class)
     private Constructor<?> getXAConnectionConstructor() {
         return Class.forName("org.opengauss.xa.PGXAConnection").getConstructor(Class.forName("org.opengauss.core.BaseConnection"));
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    private XAConnection createXAConnection(final Connection connection) {
-        return (XAConnection) xaConnectionConstructor.newInstance(connection);
     }
     
     @Override

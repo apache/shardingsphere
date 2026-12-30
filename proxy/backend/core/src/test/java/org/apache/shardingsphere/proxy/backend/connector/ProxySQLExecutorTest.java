@@ -228,17 +228,15 @@ class ProxySQLExecutorTest {
     void assertConstructorUseDefaultSchemaWhenSchemaMissing() {
         when(connectionSession.getCurrentDatabaseName()).thenReturn("foo_db");
         when(database.getDefaultSchemaName()).thenReturn("foo_default_schema");
-        try (
-                MockedConstruction<SQLFederationEngine> ignored = mockConstruction(SQLFederationEngine.class,
-                        (mock, context) -> assertThat(context.arguments().get(1), is("foo_default_schema")))) {
+        try (MockedConstruction<SQLFederationEngine> ignored = mockConstruction(SQLFederationEngine.class, (mock, context) -> assertThat(context.arguments().get(1), is("foo_default_schema")))) {
             assertNotNull(createProxySQLExecutor("foo_schema", false).getSqlFederationEngine());
         }
     }
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("checkExecutePrerequisitesScenarios")
-    void assertCheckExecutePrerequisites(final String name, final SQLStatement sqlStatement,
-                                         final TransactionType transactionType, final boolean inTransaction, final boolean hasTable, final boolean expectedThrowException) {
+    void assertCheckExecutePrerequisites(final String name, final SQLStatement sqlStatement, final TransactionType transactionType, final boolean inTransaction, final boolean hasTable,
+                                         final boolean expectedThrowException) {
         when(transactionRule.getDefaultType()).thenReturn(transactionType);
         when(connectionSession.getTransactionStatus().isInTransaction()).thenReturn(inTransaction);
         ProxySQLExecutor proxySQLExecutor = createProxySQLExecutor("foo_schema", true);
@@ -320,7 +318,6 @@ class ProxySQLExecutorTest {
         } else {
             verify(transactionHook, never()).beforeExecuteSQL(any(), any(), anyCollection(), any(), any());
         }
-        
     }
     
     private Stream<Arguments> executeScenarios() {
@@ -460,8 +457,8 @@ class ProxySQLExecutorTest {
         Collection<ExecutionUnit> executionUnits = Arrays.asList(executionUnit, new ExecutionUnit("foo_ds_1", new SQLUnit("SELECT 1", Collections.emptyList())));
         when(executionContext.getExecutionUnits()).thenReturn(executionUnits);
         JDBCExecutionUnit jdbcExecutionUnit = new JDBCExecutionUnit(executionUnit, ConnectionMode.CONNECTION_STRICTLY, statement);
-        ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext = new ExecutionGroupContext<>(
-                Collections.singletonList(new ExecutionGroup<>(Collections.singletonList(jdbcExecutionUnit))), mock(ExecutionGroupReportContext.class));
+        ExecutionGroupContext<JDBCExecutionUnit> executionGroupContext = new ExecutionGroupContext<>(Collections.singletonList(new ExecutionGroup<>(Collections.singletonList(jdbcExecutionUnit))),
+                mock(ExecutionGroupReportContext.class));
         DialectJDBCResultMetadataChecker checker = mock(DialectJDBCResultMetadataChecker.class);
         SQLException expected = new SQLException("expected");
         doThrow(expected).when(checker).check(executionUnits, statement, "SELECT 1");
@@ -516,7 +513,7 @@ class ProxySQLExecutorTest {
     
     @Test
     void assertCheckExecutePrerequisitesWithMetaDataRefreshInXATransaction() {
-        final DatabaseType databaseType = mock(DatabaseType.class);
+        DatabaseType databaseType = mock(DatabaseType.class);
         DialectDatabaseMetaData dialectDatabaseMetaData = mock(DialectDatabaseMetaData.class);
         when(dialectDatabaseMetaData.getTransactionOption()).thenReturn(
                 new DialectTransactionOption(false, DDLCommitPolicy.NO_ADDITIONAL_COMMIT, false, true, true, false, false, Collections.emptyList()));
@@ -668,10 +665,7 @@ class ProxySQLExecutorTest {
     }
     
     private CreateTableStatement createCreateTableStatement(final DatabaseType databaseType) {
-        return CreateTableStatement.builder()
-                .databaseType(databaseType)
-                .table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order"))))
-                .build();
+        return CreateTableStatement.builder().databaseType(databaseType).table(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("t_order")))).build();
     }
     
     private TruncateStatement createTruncateStatement(final DatabaseType databaseType) {

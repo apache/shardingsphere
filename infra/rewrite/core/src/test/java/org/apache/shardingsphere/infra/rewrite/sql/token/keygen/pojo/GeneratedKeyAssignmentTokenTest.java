@@ -35,28 +35,28 @@ class GeneratedKeyAssignmentTokenTest {
                 return "0";
             }
         };
-        String resultGeneratedKeyAssignmentTokenToString = generatedKeyAssignmentToken.toString();
-        assertThat(resultGeneratedKeyAssignmentTokenToString, is(", id = 0"));
+        String actual = generatedKeyAssignmentToken.toString();
+        assertThat(actual, is(", id = 0"));
     }
     
     @Test
     void assertLiteralGeneratedKeyAssignmentTokenToString() {
         generatedKeyAssignmentToken = new LiteralGeneratedKeyAssignmentToken(0, "id", "0");
-        String resultLiteralGeneratedKeyAssignmentTokenToString = generatedKeyAssignmentToken.toString();
-        assertThat(resultLiteralGeneratedKeyAssignmentTokenToString, is(", id = '0'"));
+        String actual = generatedKeyAssignmentToken.toString();
+        assertThat(actual, is(", id = '0'"));
     }
     
     @Test
     void assertLiteralGeneratedKeyAssignmentTokenByIntToString() {
         generatedKeyAssignmentToken = new LiteralGeneratedKeyAssignmentToken(0, "id", 0);
-        String resultLiteralGeneratedKeyAssignmentTokenToString = generatedKeyAssignmentToken.toString();
-        assertThat(resultLiteralGeneratedKeyAssignmentTokenToString, is(", id = 0"));
+        String actual = generatedKeyAssignmentToken.toString();
+        assertThat(actual, is(", id = 0"));
     }
     
     @Test
     void assertParameterMarkerGeneratedKeyAssignmentTokenToString() {
         generatedKeyAssignmentToken = new ParameterMarkerGeneratedKeyAssignmentToken(0, "id");
-        String resultParameterMarkerGeneratedKeyAssignmentTokenToString = generatedKeyAssignmentToken.toString();
-        assertThat(resultParameterMarkerGeneratedKeyAssignmentTokenToString, is(", id = ?"));
+        String actual = generatedKeyAssignmentToken.toString();
+        assertThat(actual, is(", id = ?"));
     }
 }

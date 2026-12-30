@@ -62,11 +62,6 @@ public final class CreateShardingTableRuleExecutor implements DatabaseRuleCreate
         rule.getShardingRuleChecker().checkToBeAddedDataNodes(ShardingTableRuleStatementConverter.convertDataNodes(sqlStatement.getRules()), false);
     }
     
-    @Override
-    public ShardingRuleConfiguration buildToBeCreatedRuleConfiguration(final CreateShardingTableRuleStatement sqlStatement) {
-        return ShardingTableRuleStatementConverter.convert(sqlStatement.getRules());
-    }
-    
     private Collection<String> getDuplicatedRuleNames(final CreateShardingTableRuleStatement sqlStatement) {
         Collection<String> currentShardingTables = null == rule ? Collections.emptyList() : getCurrentShardingTables();
         return sqlStatement.getRules().stream().map(AbstractTableRuleSegment::getLogicTable).filter(currentShardingTables::contains).collect(Collectors.toSet());
@@ -77,6 +72,11 @@ public final class CreateShardingTableRuleExecutor implements DatabaseRuleCreate
         result.addAll(rule.getConfiguration().getTables().stream().map(ShardingTableRuleConfiguration::getLogicTable).collect(Collectors.toSet()));
         result.addAll(rule.getConfiguration().getAutoTables().stream().map(ShardingAutoTableRuleConfiguration::getLogicTable).collect(Collectors.toSet()));
         return result;
+    }
+    
+    @Override
+    public ShardingRuleConfiguration buildToBeCreatedRuleConfiguration(final CreateShardingTableRuleStatement sqlStatement) {
+        return ShardingTableRuleStatementConverter.convert(sqlStatement.getRules());
     }
     
     @Override

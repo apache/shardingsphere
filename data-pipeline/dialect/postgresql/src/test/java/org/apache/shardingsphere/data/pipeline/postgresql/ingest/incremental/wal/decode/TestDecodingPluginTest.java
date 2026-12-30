@@ -249,9 +249,7 @@ class TestDecodingPluginTest {
     }
     
     private static Stream<String> provideIllegalByteaWal() {
-        return Stream.of(
-                "table public.test: INSERT: data[bytea]:'\\xff0'",
-                "table public.test: INSERT: data[bytea]:'\\xzz'");
+        return Stream.of("table public.test: INSERT: data[bytea]:'\\xff0'", "table public.test: INSERT: data[bytea]:'\\xzz'", "table public.test: INSERT: data[bytea]:'\\x0z'");
     }
     
     private static Stream<String> provideIngestExceptionWal() {
@@ -264,6 +262,7 @@ class TestDecodingPluginTest {
     private static Stream<Arguments> provideNullValueWal() {
         return Stream.of(
                 Arguments.of("table public.test: INSERT: col_null[integer]:null col_int[integer]:1", 2, 1),
-                Arguments.of("table public.test: INSERT: col_null[integer]:null", 1, null));
+                Arguments.of("table public.test: INSERT: col_null[integer]:null", 1, null),
+                Arguments.of("table public.test: INSERT: col_null[integer]:null col_int[integer]:0 col_more[integer]:null", 3, 0));
     }
 }

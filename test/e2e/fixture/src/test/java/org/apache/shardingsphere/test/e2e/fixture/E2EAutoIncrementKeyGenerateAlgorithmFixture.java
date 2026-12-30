@@ -25,6 +25,9 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+/**
+ * End-to-end auto-increment key generate algorithm fixture.
+ */
 public final class E2EAutoIncrementKeyGenerateAlgorithmFixture implements KeyGenerateAlgorithm {
     
     private final AtomicLong idGenerator = new AtomicLong(1L);

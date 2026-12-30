@@ -91,8 +91,8 @@ public final class PushDownMetaDataRefreshEngine {
         String schemaName = SchemaRefreshUtils.getActualSchemaName(database, sqlStatementContext);
         DatabaseType databaseType = routeUnits.stream().map(each -> database.getResourceMetaData().getStorageUnits().get(each.getDataSourceMapper().getActualName()))
                 .filter(Objects::nonNull).findFirst().map(StorageUnit::getStorageType).orElseGet(() -> sqlStatementContext.getSqlStatement().getDatabaseType());
-        refresher.get().refresh(metaDataManagerPersistService, database,
-                logicDataSourceNames.isEmpty() ? null : logicDataSourceNames.iterator().next(), schemaName, databaseType, sqlStatementContext.getSqlStatement(), props);
+        refresher.get().refresh(metaDataManagerPersistService, database, logicDataSourceNames.isEmpty() ? null : logicDataSourceNames.iterator().next(), schemaName, databaseType,
+                sqlStatementContext.getSqlStatement(), props);
     }
     
     @SuppressWarnings("rawtypes")

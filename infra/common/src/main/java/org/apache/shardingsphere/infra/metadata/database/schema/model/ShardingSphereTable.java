@@ -79,8 +79,8 @@ public final class ShardingSphereTable {
      * @param indexes indexes
      * @param constraints constraints
      */
-    public ShardingSphereTable(final String name, final Collection<ShardingSphereColumn> columns,
-                               final Collection<ShardingSphereIndex> indexes, final Collection<ShardingSphereConstraint> constraints) {
+    public ShardingSphereTable(final String name, final Collection<ShardingSphereColumn> columns, final Collection<ShardingSphereIndex> indexes,
+                               final Collection<ShardingSphereConstraint> constraints) {
         this(name, columns, indexes, constraints, TableType.TABLE);
     }
     
@@ -95,8 +95,8 @@ public final class ShardingSphereTable {
      * @param constraints constraints
      * @param type table type
      */
-    public ShardingSphereTable(final String name, final Collection<ShardingSphereColumn> columns,
-                               final Collection<ShardingSphereIndex> indexes, final Collection<ShardingSphereConstraint> constraints, final TableType type) {
+    public ShardingSphereTable(final String name, final Collection<ShardingSphereColumn> columns, final Collection<ShardingSphereIndex> indexes, final Collection<ShardingSphereConstraint> constraints,
+                               final TableType type) {
         this.name = name;
         DatabaseIdentifierContext identifierContext = DatabaseIdentifierContextFactory.createDefault();
         columnIndex = new IdentifierIndex<>(identifierContext, IdentifierScope.COLUMN);
@@ -129,9 +129,7 @@ public final class ShardingSphereTable {
     }
     
     private Map<String, ShardingSphereIndex> createIndexes(final Collection<ShardingSphereIndex> indexes) {
-        return indexes.stream()
-                .collect(Collectors.toMap(ShardingSphereIndex::getName, each -> each, (oldValue, currentValue) -> currentValue,
-                        () -> new LinkedHashMap<>(indexes.size(), 1F)));
+        return indexes.stream().collect(Collectors.toMap(ShardingSphereIndex::getName, each -> each, (oldValue, currentValue) -> currentValue, () -> new LinkedHashMap<>(indexes.size(), 1F)));
     }
     
     private Map<String, ShardingSphereConstraint> createConstraints(final Collection<ShardingSphereConstraint> constraints) {
@@ -389,7 +387,6 @@ public final class ShardingSphereTable {
     }
     
     private Map<String, ShardingSphereColumn> createColumnMap(final Collection<ShardingSphereColumn> columns) {
-        return columns.stream()
-                .collect(Collectors.toMap(ShardingSphereColumn::getName, each -> each, (oldValue, currentValue) -> oldValue, () -> new LinkedHashMap<>(columns.size(), 1F)));
+        return columns.stream().collect(Collectors.toMap(ShardingSphereColumn::getName, each -> each, (oldValue, currentValue) -> oldValue, () -> new LinkedHashMap<>(columns.size(), 1F)));
     }
 }

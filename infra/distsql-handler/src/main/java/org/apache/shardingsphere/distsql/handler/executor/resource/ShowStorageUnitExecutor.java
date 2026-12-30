@@ -53,13 +53,33 @@ public final class ShowStorageUnitExecutor implements DistSQLQueryExecutor<ShowS
     
     @Override
     public Collection<String> getColumnNames(final ShowStorageUnitsStatement sqlStatement) {
-        return Arrays.asList("name", "type", "host", "port", "db", "connection_timeout_milliseconds", "idle_timeout_milliseconds",
-                "max_lifetime_milliseconds", "max_pool_size", "min_pool_size", "read_only", "other_attributes");
+        return Arrays.asList(
+                "name",
+                "type",
+                "host",
+                "port",
+                "db",
+                "connection_timeout_milliseconds",
+                "idle_timeout_milliseconds",
+                "max_lifetime_milliseconds",
+                "max_pool_size",
+                "min_pool_size",
+                "read_only",
+                "other_attributes");
     }
     
     @Override
     public Collection<LocalDataQueryResultRow> getRows(final ShowStorageUnitsStatement sqlStatement, final ContextManager contextManager) {
         return getStorageUnits(sqlStatement).entrySet().stream().map(entry -> getRow(entry.getKey(), entry.getValue())).collect(Collectors.toList());
+    }
+    
+    private Map<String, StorageUnit> getStorageUnits(final ShowStorageUnitsStatement sqlStatement) {
+        return getLikePattern(sqlStatement).map(optional -> database.getResourceMetaData().getStorageUnits().entrySet().stream().filter(entry -> optional.matcher(entry.getKey()).matches())
+                .collect(Collectors.toMap(Entry::getKey, Entry::getValue))).orElseGet(() -> database.getResourceMetaData().getStorageUnits());
+    }
+    
+    private Optional<Pattern> getLikePattern(final ShowStorageUnitsStatement sqlStatement) {
+        return sqlStatement.getLikePattern().map(optional -> Pattern.compile(RegexUtils.convertLikePatternToRegex(optional), Pattern.CASE_INSENSITIVE));
     }
     
     private LocalDataQueryResultRow getRow(final String name, final StorageUnit storageUnit) {
@@ -71,15 +91,6 @@ public final class ShowStorageUnitExecutor implements DistSQLQueryExecutor<ShowS
                 getStandardProperty(poolProps, "connectionTimeoutMilliseconds"), getStandardProperty(poolProps, "idleTimeoutMilliseconds"),
                 getStandardProperty(poolProps, "maxLifetimeMilliseconds"), getStandardProperty(poolProps, "maxPoolSize"), getStandardProperty(poolProps, "minPoolSize"),
                 getStandardProperty(poolProps, "readOnly"), customProps);
-    }
-    
-    private Map<String, StorageUnit> getStorageUnits(final ShowStorageUnitsStatement sqlStatement) {
-        return getLikePattern(sqlStatement).map(optional -> database.getResourceMetaData().getStorageUnits().entrySet().stream().filter(entry -> optional.matcher(entry.getKey()).matches())
-                .collect(Collectors.toMap(Entry::getKey, Entry::getValue))).orElseGet(() -> database.getResourceMetaData().getStorageUnits());
-    }
-    
-    private Optional<Pattern> getLikePattern(final ShowStorageUnitsStatement sqlStatement) {
-        return sqlStatement.getLikePattern().map(optional -> Pattern.compile(RegexUtils.convertLikePatternToRegex(optional), Pattern.CASE_INSENSITIVE));
     }
     
     private DataSourcePoolProperties getDataSourcePoolProperties(final StorageUnit storageUnit) {

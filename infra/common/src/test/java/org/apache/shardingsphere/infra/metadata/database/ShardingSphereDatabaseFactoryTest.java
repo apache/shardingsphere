@@ -58,7 +58,7 @@ class ShardingSphereDatabaseFactoryTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "FIXTURE");
     
-    private final DatabaseType postgreSQLDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
+    private final DatabaseType postgresqlDatabaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
     
     private final ConfigurationProperties props = new ConfigurationProperties(new Properties());
     
@@ -121,8 +121,8 @@ class ShardingSphereDatabaseFactoryTest {
             mockedGenericSchemaBuilder.when(() -> GenericSchemaBuilder.buildWithInventoryCheck(eq(protocolType), argThat(material -> material.getRevisionCandidateSchemas().contains(candidateSchema))))
                     .thenReturn(Collections.singletonMap("foo_schema", new ShardingSphereSchema("foo_schema", protocolType)));
             mockedSystemSchemaBuilder.when(() -> SystemSchemaBuilder.build("foo_db", protocolType, props)).thenReturn(Collections.emptyMap());
-            ShardingSphereDatabase actual = ShardingSphereDatabaseFactory.createWithRevisionCandidateSchemas(
-                    "foo_db", protocolType, databaseConfig, props, computeNodeInstanceContext, Collections.singleton(candidateSchema));
+            ShardingSphereDatabase actual = ShardingSphereDatabaseFactory.createWithRevisionCandidateSchemas("foo_db", protocolType, databaseConfig, props, computeNodeInstanceContext,
+                    Collections.singleton(candidateSchema));
             mockedDefaultSchemaNameResolver.verify(() -> DefaultSchemaNameResolver.resolveProtocol(protocolType, "foo_db"));
             assertTrue(actual.containsSchema("foo_schema"));
         }
@@ -130,8 +130,8 @@ class ShardingSphereDatabaseFactoryTest {
     
     @Test
     void assertCreateWithSchemas() {
-        ShardingSphereDatabase actual = ShardingSphereDatabaseFactory.create(
-                "foo_db", databaseType, databaseConfig, mock(), Collections.singletonList(new ShardingSphereSchema("foo_schema", databaseType)));
+        ShardingSphereDatabase actual = ShardingSphereDatabaseFactory.create("foo_db", databaseType, databaseConfig, mock(),
+                Collections.singletonList(new ShardingSphereSchema("foo_schema", databaseType)));
         assertThat(actual.getName(), is("foo_db"));
         assertThat(actual.getProtocolType(), is(databaseType));
         assertThat(actual.getAllSchemas().size(), is(1));
@@ -141,7 +141,7 @@ class ShardingSphereDatabaseFactoryTest {
     
     @Test
     void assertCreateSystemDatabaseUsesProtocolAwareLookup() {
-        ShardingSphereDatabase database = ShardingSphereDatabaseFactory.create("foo_db", postgreSQLDatabaseType, new ConfigurationProperties(new Properties()));
+        ShardingSphereDatabase database = ShardingSphereDatabaseFactory.create("foo_db", postgresqlDatabaseType, new ConfigurationProperties(new Properties()));
         assertTrue(database.containsSchema("PUBLIC"));
     }
     

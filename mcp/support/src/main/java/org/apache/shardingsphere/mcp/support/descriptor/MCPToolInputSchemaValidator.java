@@ -37,7 +37,17 @@ public final class MCPToolInputSchemaValidator {
     private static final Collection<String> SUPPORTED_TOP_LEVEL_FIELDS = Set.of("type", "properties", "required", "additionalProperties");
     
     private static final Collection<String> SUPPORTED_FIELDS = Set.of(
-            "type", "properties", "required", "additionalProperties", "items", "enum", "minimum", "maximum", "default", "description", "examples");
+            "type",
+            "properties",
+            "required",
+            "additionalProperties",
+            "items",
+            "enum",
+            "minimum",
+            "maximum",
+            "default",
+            "description",
+            "examples");
     
     private static final Collection<String> SUPPORTED_TYPES = Set.of("string", "integer", "number", "boolean", "array", "object");
     
@@ -49,7 +59,7 @@ public final class MCPToolInputSchemaValidator {
     public static void validate(final MCPToolDescriptor descriptor) {
         Map<String, Object> inputSchema = descriptor.getInputSchema();
         for (String each : inputSchema.keySet()) {
-            ShardingSpherePreconditions.checkState(SUPPORTED_TOP_LEVEL_FIELDS.contains(each),
+            ShardingSpherePreconditions.checkContains(SUPPORTED_TOP_LEVEL_FIELDS, each,
                     () -> new IllegalStateException(String.format("Tool `%s` inputSchema contains unsupported top-level field `%s`.", descriptor.getName(), each)));
         }
         ShardingSpherePreconditions.checkState("object".equals(inputSchema.get("type")),
@@ -67,7 +77,7 @@ public final class MCPToolInputSchemaValidator {
     private static void validateSchema(final MCPToolDescriptor descriptor, final Map<?, ?> schema, final String path) {
         for (Object each : schema.keySet()) {
             String fieldName = String.valueOf(each);
-            ShardingSpherePreconditions.checkState(SUPPORTED_FIELDS.contains(fieldName),
+            ShardingSpherePreconditions.checkContains(SUPPORTED_FIELDS, fieldName,
                     () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s` contains unsupported field `%s`.", descriptor.getName(), path, fieldName)));
         }
         validateType(descriptor, schema, path);
@@ -95,10 +105,10 @@ public final class MCPToolInputSchemaValidator {
         }
         ShardingSpherePreconditions.checkState("object".equals(schema.get("type")),
                 () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s` must use type `object` with properties.", descriptor.getName(), path)));
-        Object properties = schema.get("properties");
-        ShardingSpherePreconditions.checkState(properties instanceof Map,
+        Object props = schema.get("properties");
+        ShardingSpherePreconditions.checkState(props instanceof Map,
                 () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s.properties` must be an object.", descriptor.getName(), path)));
-        for (Entry<?, ?> entry : ((Map<?, ?>) properties).entrySet()) {
+        for (Entry<?, ?> entry : ((Map<?, ?>) props).entrySet()) {
             ShardingSpherePreconditions.checkState(entry.getKey() instanceof String,
                     () -> new IllegalStateException(String.format("Tool `%s` inputSchema property name at `%s.properties` must be a string.", descriptor.getName(), path)));
             String propertyPath = path + ".properties." + entry.getKey();
@@ -121,13 +131,13 @@ public final class MCPToolInputSchemaValidator {
         Object required = schema.get("required");
         ShardingSpherePreconditions.checkState(required instanceof Collection,
                 () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s.required` must be an array.", descriptor.getName(), path)));
-        Collection<?> requiredProperties = (Collection<?>) required;
-        ShardingSpherePreconditions.checkState(requiredProperties.stream().allMatch(String.class::isInstance),
+        Collection<?> requiredProps = (Collection<?>) required;
+        ShardingSpherePreconditions.checkState(requiredProps.stream().allMatch(String.class::isInstance),
                 () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s.required` must contain only strings.", descriptor.getName(), path)));
-        ShardingSpherePreconditions.checkState(requiredProperties.stream().distinct().count() == requiredProperties.size(),
+        ShardingSpherePreconditions.checkState(requiredProps.stream().distinct().count() == requiredProps.size(),
                 () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s.required` must contain unique property names.", descriptor.getName(), path)));
-        Object properties = schema.get("properties");
-        ShardingSpherePreconditions.checkState(properties instanceof Map && ((Map<?, ?>) properties).keySet().containsAll(requiredProperties),
+        Object props = schema.get("properties");
+        ShardingSpherePreconditions.checkState(props instanceof Map && ((Map<?, ?>) props).keySet().containsAll(requiredProps),
                 () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s.required` references an undeclared property.", descriptor.getName(), path)));
     }
     
@@ -149,11 +159,11 @@ public final class MCPToolInputSchemaValidator {
         }
         ShardingSpherePreconditions.checkState("object".equals(schema.get("type")),
                 () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s` must use type `object` with additionalProperties.", descriptor.getName(), path)));
-        Object additionalProperties = schema.get("additionalProperties");
-        ShardingSpherePreconditions.checkState(additionalProperties instanceof Boolean || additionalProperties instanceof Map,
+        Object additionalProps = schema.get("additionalProperties");
+        ShardingSpherePreconditions.checkState(additionalProps instanceof Boolean || additionalProps instanceof Map,
                 () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s.additionalProperties` must be a boolean or object.", descriptor.getName(), path)));
-        if (additionalProperties instanceof Map) {
-            validateSchema(descriptor, (Map<?, ?>) additionalProperties, path + ".additionalProperties");
+        if (additionalProps instanceof Map) {
+            validateSchema(descriptor, (Map<?, ?>) additionalProps, path + ".additionalProperties");
         }
     }
     
@@ -189,15 +199,6 @@ public final class MCPToolInputSchemaValidator {
         }
     }
     
-    private static void validateIntegerRange(final MCPToolDescriptor descriptor, final Map<?, ?> schema, final String path) {
-        Object minimum = schema.get("minimum");
-        Object maximum = schema.get("maximum");
-        ShardingSpherePreconditions.checkState(isSupportedIntegerValue(minimum) && isSupportedIntegerValue(maximum),
-                () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s` minimum and maximum must be integers in the Java int range.", descriptor.getName(), path)));
-        ShardingSpherePreconditions.checkState(toBigInteger(minimum).compareTo(toBigInteger(maximum)) <= 0,
-                () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s` minimum must not exceed maximum.", descriptor.getName(), path)));
-    }
-    
     private static void validateIntegerDefault(final MCPToolDescriptor descriptor, final Map<?, ?> schema, final String path, final boolean hasRange) {
         Object defaultValue = schema.get("default");
         ShardingSpherePreconditions.checkState(isSupportedIntegerValue(defaultValue),
@@ -210,6 +211,15 @@ public final class MCPToolInputSchemaValidator {
         BigInteger maximum = toBigInteger(schema.get("maximum"));
         ShardingSpherePreconditions.checkState(actual.compareTo(minimum) >= 0 && actual.compareTo(maximum) <= 0,
                 () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s.default` must be within the declared range.", descriptor.getName(), path)));
+    }
+    
+    private static void validateIntegerRange(final MCPToolDescriptor descriptor, final Map<?, ?> schema, final String path) {
+        Object minimum = schema.get("minimum");
+        Object maximum = schema.get("maximum");
+        ShardingSpherePreconditions.checkState(isSupportedIntegerValue(minimum) && isSupportedIntegerValue(maximum),
+                () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s` minimum and maximum must be integers in the Java int range.", descriptor.getName(), path)));
+        ShardingSpherePreconditions.checkState(toBigInteger(minimum).compareTo(toBigInteger(maximum)) <= 0,
+                () -> new IllegalStateException(String.format("Tool `%s` inputSchema at `%s` minimum must not exceed maximum.", descriptor.getName(), path)));
     }
     
     private static void validateAnnotations(final MCPToolDescriptor descriptor, final Map<?, ?> schema, final String path) {

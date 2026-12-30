@@ -62,8 +62,8 @@ public interface PipelineJobType<T extends PipelineJobConfiguration> extends Typ
      * @return all logic tables check result
      * @throws UnsupportedOperationException unsupported operation exception
      */
-    default PipelineDataConsistencyChecker buildDataConsistencyChecker(final T jobConfig,
-                                                                       final TransmissionProcessContext processContext, final ConsistencyCheckJobItemProgressContext progressContext) {
+    default PipelineDataConsistencyChecker buildDataConsistencyChecker(final T jobConfig, final TransmissionProcessContext processContext,
+                                                                       final ConsistencyCheckJobItemProgressContext progressContext) {
         throw new UnsupportedOperationException("Build data consistency checker is not supported.");
     }
     

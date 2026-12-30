@@ -77,14 +77,6 @@ public abstract class AbstractExecutionPrepareEngine<T> implements ExecutionPrep
         return decorate(executionContext.getRouteContext(), result, reportContext);
     }
     
-    private List<List<ExecutionUnit>> group(final List<ExecutionUnit> sqlUnits) {
-        int desiredPartitionSize = Math.max(0 == sqlUnits.size() % maxConnectionsSizePerQuery ? sqlUnits.size() / maxConnectionsSizePerQuery : sqlUnits.size() / maxConnectionsSizePerQuery + 1, 1);
-        return Lists.partition(sqlUnits, desiredPartitionSize);
-    }
-    
-    protected abstract List<ExecutionGroup<T>> group(String databaseName, String dataSourceName,
-                                                     int connectionOffset, List<List<ExecutionUnit>> executionUnitGroups, ConnectionMode connectionMode) throws SQLException;
-    
     private Map<String, List<ExecutionUnit>> aggregateExecutionUnitGroups(final Collection<ExecutionUnit> executionUnits) {
         Map<String, List<ExecutionUnit>> result = new TreeMap<>();
         for (ExecutionUnit each : executionUnits) {
@@ -94,11 +86,19 @@ public abstract class AbstractExecutionPrepareEngine<T> implements ExecutionPrep
         return result;
     }
     
+    private List<List<ExecutionUnit>> group(final List<ExecutionUnit> sqlUnits) {
+        int desiredPartitionSize = Math.max(0 == sqlUnits.size() % maxConnectionsSizePerQuery ? sqlUnits.size() / maxConnectionsSizePerQuery : sqlUnits.size() / maxConnectionsSizePerQuery + 1, 1);
+        return Lists.partition(sqlUnits, desiredPartitionSize);
+    }
+    
+    protected abstract List<ExecutionGroup<T>> group(String databaseName, String dataSourceName,
+                                                     int connectionOffset, List<List<ExecutionUnit>> executionUnitGroups, ConnectionMode connectionMode) throws SQLException;
+    
     @SuppressWarnings({"unchecked", "rawtypes"})
     private ExecutionGroupContext<T> decorate(final RouteContext routeContext, final Collection<ExecutionGroup<T>> executionGroups, final ExecutionGroupReportContext reportContext) {
         Collection<ExecutionGroup<T>> result = executionGroups;
-        for (Entry<ShardingSphereRule, ExecutionPrepareDecorator> each : decorators.entrySet()) {
-            result = each.getValue().decorate(routeContext, each.getKey(), result);
+        for (Entry<ShardingSphereRule, ExecutionPrepareDecorator> entry : decorators.entrySet()) {
+            result = entry.getValue().decorate(routeContext, entry.getKey(), result);
         }
         return new ExecutionGroupContext(result, reportContext);
     }

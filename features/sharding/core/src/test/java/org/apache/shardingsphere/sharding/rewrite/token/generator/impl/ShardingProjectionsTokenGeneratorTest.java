@@ -106,7 +106,11 @@ class ShardingProjectionsTokenGeneratorTest {
     void assertGenerateSQLToken() {
         SelectStatementContext selectStatementContext = mock(SelectStatementContext.class, RETURNS_DEEP_STUBS);
         Collection<Projection> projections = Arrays.asList(
-                createAggregationProjection(), createDerivedProjectionWithOwner(), createDerivedProjectionWithoutOwner(), createOtherDerivedProjection(), mock());
+                createAggregationProjection(),
+                createDerivedProjectionWithOwner(),
+                createDerivedProjectionWithoutOwner(),
+                createOtherDerivedProjection(),
+                mock());
         when(selectStatementContext.getProjectionsContext().getProjections()).thenReturn(projections);
         when(selectStatementContext.getProjectionsContext().getStopIndex()).thenReturn(2);
         when(selectStatementContext.getSqlStatement()).thenReturn(SelectStatement.builder().databaseType(databaseType).build());

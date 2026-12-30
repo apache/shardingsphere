@@ -40,7 +40,8 @@ encryptTableRuleDefinition
     ;
 
 encryptColumnDefinition
-    : LP_ columnDefinition COMMA_ cipherColumnDefinition (COMMA_ assistedQueryColumnDefinition)? (COMMA_ likeQueryColumnDefinition)? COMMA_ encryptAlgorithm (COMMA_ assistedQueryAlgorithm)? (COMMA_ likeQueryAlgorithm)? RP_
+    : LP_ columnDefinition COMMA_ cipherColumnDefinition (COMMA_ assistedQueryColumnDefinition)? (COMMA_ likeQueryColumnDefinition)?
+      COMMA_ encryptAlgorithm (COMMA_ assistedQueryAlgorithm)? (COMMA_ likeQueryAlgorithm)? RP_
     ;
 
 columnDefinition
@@ -48,7 +49,7 @@ columnDefinition
     ;
 
 cipherColumnDefinition
-    :  CIPHER EQ_ cipherColumnName
+    : CIPHER EQ_ cipherColumnName
     ;
 
 cipherColumnName

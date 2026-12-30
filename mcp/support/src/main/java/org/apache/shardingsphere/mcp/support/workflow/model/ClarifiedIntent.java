@@ -38,6 +38,11 @@ public final class ClarifiedIntent {
     
     private final List<String> clarificationMessages = new LinkedList<>();
     
+    /**
+     * Set the operation type.
+     *
+     * @param operationType operation type, or {@code null} for an empty string
+     */
     public void setOperationType(final String operationType) {
         this.operationType = normalize(operationType);
     }

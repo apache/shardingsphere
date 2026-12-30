@@ -27,11 +27,12 @@ import org.apache.shardingsphere.mcp.bootstrap.transport.server.MCPSyncServerFac
 import org.apache.shardingsphere.mcp.core.context.MCPRuntimeContext;
 import org.apache.shardingsphere.mcp.core.session.MCPSessionManager;
 import org.apache.shardingsphere.mcp.support.database.capability.MCPDatabaseCapabilityProvider;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
+import org.mockito.Mock;
 import org.mockito.MockedConstruction;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -49,23 +50,14 @@ import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 class StreamableHttpMCPServerTest {
     
+    @Mock
     private MockedConstruction<MCPSyncServerFactory> mockedSyncServerFactories;
     
+    @Mock
     private MockedConstruction<StreamableHttpMCPServlet> mockedTransportServlets;
-    
-    @BeforeEach
-    void setUp() {
-        mockedSyncServerFactories = mockConstruction(MCPSyncServerFactory.class);
-        mockedTransportServlets = mockConstruction(StreamableHttpMCPServlet.class);
-    }
-    
-    @AfterEach
-    void tearDown() {
-        mockedTransportServlets.close();
-        mockedSyncServerFactories.close();
-    }
     
     @Test
     void assertGetLocalPortBeforeStart() {
@@ -140,16 +132,16 @@ class StreamableHttpMCPServerTest {
         return new StreamableHttpMCPServer(createConfig(port), createRuntimeContext());
     }
     
+    private HttpTransportConfiguration createConfig(final int port) {
+        return new HttpTransportConfiguration("127.0.0.1", port, "/mcp");
+    }
+    
     private MCPSyncServerFactory getSyncServerFactory() {
         return mockedSyncServerFactories.constructed().getFirst();
     }
     
     private StreamableHttpMCPServlet getTransportServlet() {
         return mockedTransportServlets.constructed().getFirst();
-    }
-    
-    private HttpTransportConfiguration createConfig(final int port) {
-        return new HttpTransportConfiguration("127.0.0.1", port, "/mcp");
     }
     
     private MCPRuntimeContext createRuntimeContext() {

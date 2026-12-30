@@ -120,8 +120,7 @@ public final class InventoryDumper extends AbstractPipelineLifecycleRunnable imp
         IngestPosition initialPosition = dumperContext.getCommonContext().getPosition();
         log.info("Dump by calculator start, dataSource={}, table={}, initialPosition={}", dumperContext.getCommonContext().getDataSourceName(), table, initialPosition);
         List<String> columnNames = dumperContext.getQueryColumnNames();
-        TableInventoryCalculateParameter calculateParam = new TableInventoryCalculateParameter(dataSource, table,
-                columnNames, dumperContext.getUniqueKeyColumns(), QueryType.RANGE_QUERY, null);
+        TableInventoryCalculateParameter calculateParam = new TableInventoryCalculateParameter(dataSource, table, columnNames, dumperContext.getUniqueKeyColumns(), QueryType.RANGE_QUERY, null);
         Range<?> range = Range.closed(((UniqueKeyIngestPosition<?>) initialPosition).getLowerBound(), ((UniqueKeyIngestPosition<?>) initialPosition).getUpperBound());
         calculateParam.setRange(range);
         RecordTableInventoryDumpCalculator dumpCalculator = new RecordTableInventoryDumpCalculator(dumperContext.getBatchSize());
@@ -142,8 +141,8 @@ public final class InventoryDumper extends AbstractPipelineLifecycleRunnable imp
     }
     
     @HighFrequencyInvocation
-    private int dumpBatch(final List<DataRecord> dataRecords, final JobRateLimitAlgorithm rateLimitAlgorithm,
-                          final RecordTableInventoryDumpCalculator dumpCalculator, final String firstUniqueKey, final Range<?> range) {
+    private int dumpBatch(final List<DataRecord> dataRecords, final JobRateLimitAlgorithm rateLimitAlgorithm, final RecordTableInventoryDumpCalculator dumpCalculator, final String firstUniqueKey,
+                          final Range<?> range) {
         if (null != rateLimitAlgorithm) {
             rateLimitAlgorithm.intercept(PipelineSQLOperationType.SELECT, 1);
         }
@@ -231,7 +230,7 @@ public final class InventoryDumper extends AbstractPipelineLifecycleRunnable imp
         Optional.ofNullable(runningStatement.get()).ifPresent(PipelineJdbcUtils::cancelStatement);
     }
     
-    private class RecordTableInventoryDumpCalculator extends AbstractRecordTableInventoryCalculator<List<DataRecord>, DataRecord> {
+    private final class RecordTableInventoryDumpCalculator extends AbstractRecordTableInventoryCalculator<List<DataRecord>, DataRecord> {
         
         RecordTableInventoryDumpCalculator(final int chunkSize) {
             super(chunkSize, StreamingRangeType.SMALL);

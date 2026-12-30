@@ -53,8 +53,8 @@ public final class GeneratedKeyContextEngine {
      * @param params SQL parameters
      * @return generate key context
      */
-    public Optional<GeneratedKeyContext> createGenerateKeyContext(final Map<String, Integer> insertColumnNamesAndIndexes,
-                                                                  final List<InsertValueContext> insertValueContexts, final List<Object> params) {
+    public Optional<GeneratedKeyContext> createGenerateKeyContext(final Map<String, Integer> insertColumnNamesAndIndexes, final List<InsertValueContext> insertValueContexts,
+                                                                  final List<Object> params) {
         IdentifierValue tableName = insertStatement.getTable().map(optional -> optional.getTableName().getIdentifier()).orElseGet(() -> new IdentifierValue(""));
         return findGenerateKeyColumn(tableName).map(optional -> containsGenerateKey(insertColumnNamesAndIndexes, tableName, optional)
                 ? findGeneratedKey(insertColumnNamesAndIndexes, insertValueContexts, params, optional)
@@ -91,8 +91,8 @@ public final class GeneratedKeyContextEngine {
         return 0;
     }
     
-    private GeneratedKeyContext findGeneratedKey(final Map<String, Integer> insertColumnNamesAndIndexes, final List<InsertValueContext> insertValueContexts,
-                                                 final List<Object> params, final String generateKeyColumnName) {
+    private GeneratedKeyContext findGeneratedKey(final Map<String, Integer> insertColumnNamesAndIndexes, final List<InsertValueContext> insertValueContexts, final List<Object> params,
+                                                 final String generateKeyColumnName) {
         int generateKeyIndex = findGenerateKeyIndex(insertColumnNamesAndIndexes, generateKeyColumnName);
         boolean generated = false;
         Collection<Comparable<?>> generatedValues = new LinkedList<>();

@@ -54,8 +54,8 @@ public final class AlterTransmissionRuleExecutor implements DistSQLUpdateExecuto
     }
     
     private PipelineProcessConfiguration convertToProcessConfiguration(final TransmissionRuleSegment segment) {
-        return new PipelineProcessConfiguration(
-                convertToReadConfiguration(segment.getReadSegment()), convertToWriteConfiguration(segment.getWriteSegment()), convertToAlgorithm(segment.getStreamChannel()));
+        return new PipelineProcessConfiguration(convertToReadConfiguration(segment.getReadSegment()), convertToWriteConfiguration(segment.getWriteSegment()),
+                convertToAlgorithm(segment.getStreamChannel()));
     }
     
     private PipelineReadConfiguration convertToReadConfiguration(final ReadOrWriteSegment readSegment) {

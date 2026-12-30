@@ -97,7 +97,7 @@ public final class SQLFederationResultSetMetaData extends SQLFederationWrapperAd
     
     @Override
     public int isNullable(final int column) {
-        Optional<Table> table = findTableName(column).flatMap(optional -> Optional.ofNullable(sqlFederationSchema.tables().get(optional)));
+        Optional<Table> table = findTableName(column).flatMap(tableName -> Optional.ofNullable(sqlFederationSchema.tables().get(tableName)));
         return !table.isPresent() || table.get().getRowType(typeFactory).isNullable() ? columnNullable : columnNoNulls;
     }
     
@@ -108,7 +108,7 @@ public final class SQLFederationResultSetMetaData extends SQLFederationWrapperAd
     
     @Override
     public int getColumnDisplaySize(final int column) {
-        return findTableName(column).flatMap(optional -> Optional.ofNullable(sqlFederationSchema.tables().get(optional))).map(optional -> optional.getRowType(typeFactory).getPrecision()).orElse(0);
+        return findTableName(column).flatMap(tableName -> Optional.ofNullable(sqlFederationSchema.tables().get(tableName))).map(optional -> optional.getRowType(typeFactory).getPrecision()).orElse(0);
     }
     
     @Override
@@ -128,13 +128,13 @@ public final class SQLFederationResultSetMetaData extends SQLFederationWrapperAd
     
     @Override
     public int getPrecision(final int column) {
-        Optional<Table> table = findTableName(column).flatMap(optional -> Optional.ofNullable(sqlFederationSchema.tables().get(optional)));
+        Optional<Table> table = findTableName(column).flatMap(tableName -> Optional.ofNullable(sqlFederationSchema.tables().get(tableName)));
         return !table.isPresent() || RelDataType.PRECISION_NOT_SPECIFIED == table.get().getRowType(typeFactory).getPrecision() ? 0 : table.get().getRowType(typeFactory).getPrecision();
     }
     
     @Override
     public int getScale(final int column) {
-        Optional<Table> table = findTableName(column).flatMap(optional -> Optional.ofNullable(sqlFederationSchema.tables().get(optional)));
+        Optional<Table> table = findTableName(column).flatMap(tableName -> Optional.ofNullable(sqlFederationSchema.tables().get(tableName)));
         return !table.isPresent() || RelDataType.SCALE_NOT_SPECIFIED == table.get().getRowType(typeFactory).getScale() ? 0 : table.get().getRowType(typeFactory).getScale();
     }
     
@@ -184,9 +184,7 @@ public final class SQLFederationResultSetMetaData extends SQLFederationWrapperAd
     @Override
     public String getColumnClassName(final int column) {
         RelDataType relDataType = resultColumnType.getFieldList().get(column - 1).getType();
-        Optional<Class<?>> convertedClass = null == columnTypeConverter
-                ? Optional.empty()
-                : columnTypeConverter.convertColumnValueClass(relDataType.getSqlTypeName());
+        Optional<Class<?>> convertedClass = null == columnTypeConverter ? Optional.empty() : columnTypeConverter.convertColumnValueClass(relDataType.getSqlTypeName());
         if (convertedClass.isPresent()) {
             return convertedClass.get().getName();
         }

@@ -38,7 +38,7 @@ import org.apache.shardingsphere.mode.manager.listener.ContextManagerLifecycleLi
 import org.apache.shardingsphere.mode.manager.listener.ContextManagerLifecycleListenerModeRequired;
 import org.apache.shardingsphere.schedule.spi.CoordinatorRegistryCenterProvider;
 
-import java.util.List;
+import java.util.Collection;
 import java.util.stream.Collectors;
 
 /**
@@ -74,7 +74,7 @@ public final class PipelineContextManagerLifecycleListener implements ContextMan
     
     private void dispatchEnablePipelineJobStartEvent(final PipelineContextKey contextKey) {
         JobConfigurationAPI jobConfigAPI = PipelineAPIFactory.getJobConfigurationAPI(contextKey);
-        List<JobBriefInfo> allJobsBriefInfo = PipelineAPIFactory.getJobStatisticsAPI(contextKey).getAllJobsBriefInfo()
+        Collection<JobBriefInfo> allJobsBriefInfo = PipelineAPIFactory.getJobStatisticsAPI(contextKey).getAllJobsBriefInfo()
                 .stream().filter(each -> !each.getJobName().startsWith("_")).collect(Collectors.toList());
         log.info("All job names: {}", allJobsBriefInfo.stream().map(JobBriefInfo::getJobName).collect(Collectors.joining(",")));
         for (JobBriefInfo each : allJobsBriefInfo) {
@@ -105,8 +105,7 @@ public final class PipelineContextManagerLifecycleListener implements ContextMan
     
     @Override
     public void onDestroyed(final ContextManager contextManager) {
-        PipelineContextKey contextKey = new PipelineContextKey(
-                contextManager.getPreSelectedDatabaseName(), contextManager.getComputeNodeInstanceContext().getInstance().getMetaData().getType());
+        PipelineContextKey contextKey = new PipelineContextKey(contextManager.getPreSelectedDatabaseName(), contextManager.getComputeNodeInstanceContext().getInstance().getMetaData().getType());
         try {
             PipelineAPIFactory.close(contextKey);
         } finally {

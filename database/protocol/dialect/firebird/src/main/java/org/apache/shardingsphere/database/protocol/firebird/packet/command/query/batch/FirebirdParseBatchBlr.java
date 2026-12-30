@@ -19,8 +19,8 @@ package org.apache.shardingsphere.database.protocol.firebird.packet.command.quer
 
 import io.netty.buffer.ByteBuf;
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.database.exception.core.exception.protocol.DatabaseProtocolException;
 import org.apache.shardingsphere.database.protocol.firebird.packet.command.query.FirebirdBinaryColumnType;
 import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
@@ -32,7 +32,7 @@ import java.util.List;
 /**
  * Firebird batch message format parser, port of {@code PARSE_msg_format} / {@code parse_format} from Firebird {@code parser.cpp}.
  */
-@AllArgsConstructor(access = AccessLevel.PRIVATE)
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 @Getter
 public final class FirebirdParseBatchBlr {
     
@@ -57,6 +57,13 @@ public final class FirebirdParseBatchBlr {
         FirebirdParseBatchBlr result = parseForFraming(blr, blrLength);
         validateSupported(result.fields);
         return result;
+    }
+    
+    private static void validateSupported(final List<FirebirdBatchColumnDescriptor> fields) {
+        for (FirebirdBatchColumnDescriptor each : fields) {
+            // TODO Implement BATCH_REGBLOB, BATCH_BLOB_STREAM and BATCH_SET_BPB before accepting BLOB fields.
+            ShardingSpherePreconditions.checkState(FirebirdBinaryColumnType.BLOB != each.getType(), () -> new DatabaseProtocolException("BLOB fields are not supported in Firebird batch operations"));
+        }
     }
     
     /**
@@ -85,27 +92,6 @@ public final class FirebirdParseBatchBlr {
         return result;
     }
     
-    private static void validateTermination(final ByteBuf buffer, final int startReaderIndex, final int blrLength) {
-        if (remainingWithinBlr(buffer, startReaderIndex, blrLength) < 1 || BlrConstants.blr_end != buffer.readUnsignedByte()) {
-            throw new IllegalArgumentException("Expected blr_end");
-        }
-        if (remainingWithinBlr(buffer, startReaderIndex, blrLength) < 1 || BlrConstants.blr_eoc != buffer.readUnsignedByte()) {
-            throw new IllegalArgumentException("Expected blr_eoc");
-        }
-        ShardingSpherePreconditions.checkState(0 == remainingWithinBlr(buffer, startReaderIndex, blrLength), () -> new IllegalArgumentException("Unexpected trailing bytes in BLR"));
-    }
-    
-    private static int remainingWithinBlr(final ByteBuf buffer, final int startReaderIndex, final int blrLength) {
-        return blrLength - (buffer.readerIndex() - startReaderIndex);
-    }
-    
-    private static void validateSupported(final List<FirebirdBatchColumnDescriptor> fields) {
-        for (FirebirdBatchColumnDescriptor each : fields) {
-            // TODO Implement BATCH_REGBLOB, BATCH_BLOB_STREAM and BATCH_SET_BPB before accepting BLOB fields.
-            ShardingSpherePreconditions.checkState(FirebirdBinaryColumnType.BLOB != each.getType(), () -> new DatabaseProtocolException("BLOB fields are not supported in Firebird batch operations"));
-        }
-    }
-    
     private static FirebirdParseBatchBlr parseFormat(final ByteBuf buffer) {
         int count = buffer.readUnsignedByte();
         count += buffer.readUnsignedByte() << 8;
@@ -123,6 +109,20 @@ public final class FirebirdParseBatchBlr {
             fields.add(descriptor);
         }
         return new FirebirdParseBatchBlr(fields, offset, netLength);
+    }
+    
+    private static void validateTermination(final ByteBuf buffer, final int startReaderIndex, final int blrLength) {
+        if (remainingWithinBlr(buffer, startReaderIndex, blrLength) < 1 || BlrConstants.blr_end != buffer.readUnsignedByte()) {
+            throw new IllegalArgumentException("Expected blr_end");
+        }
+        if (remainingWithinBlr(buffer, startReaderIndex, blrLength) < 1 || BlrConstants.blr_eoc != buffer.readUnsignedByte()) {
+            throw new IllegalArgumentException("Expected blr_eoc");
+        }
+        ShardingSpherePreconditions.checkState(0 == remainingWithinBlr(buffer, startReaderIndex, blrLength), () -> new IllegalArgumentException("Unexpected trailing bytes in BLR"));
+    }
+    
+    private static int remainingWithinBlr(final ByteBuf buffer, final int startReaderIndex, final int blrLength) {
+        return blrLength - (buffer.readerIndex() - startReaderIndex);
     }
     
     private static int alignmentOf(final int blrType) {

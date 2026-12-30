@@ -20,23 +20,23 @@ lexer grammar DollarQuotedStringLexer;
 import Symbol, PostgreSQLKeyword, Keyword, Comments, Literals;
 
 BEGIN_DOLLAR_STRING_CONSTANT
-   : '$' TAG? '$'
-   {dollarQuoteDelimiter.record(getText());} -> pushMode (DOLLAR_QUOTED_STRING_MODE)
-   ;
-
-fragment TAG
-   : IDENTIFIER_START_CHAR_ STRICT_IDENTIFIER_CHAR_*
-   ;
+    : '$' TAG? '$'
+      {dollarQuoteDelimiter.record(getText());} -> pushMode (DOLLAR_QUOTED_STRING_MODE)
+    ;
 
 mode DOLLAR_QUOTED_STRING_MODE;
 
 DOLLAR_TEXT
-   : ~ '$'+
-   | '$' ~ '$'*
-   ;
+    : ~ '$'+
+    | '$' ~ '$'*
+    ;
 
 END_DOLLAR_STRING_CONSTANT
-   : ('$' TAG? '$')
-   {dollarQuoteDelimiter.matches(getText())}?
-   {dollarQuoteDelimiter.clear();} -> popMode
-   ;
+    : ('$' TAG? '$')
+      {dollarQuoteDelimiter.matches(getText())}?
+      {dollarQuoteDelimiter.clear();} -> popMode
+    ;
+
+fragment TAG
+    : IDENTIFIER_START_CHAR_ STRICT_IDENTIFIER_CHAR_*
+    ;

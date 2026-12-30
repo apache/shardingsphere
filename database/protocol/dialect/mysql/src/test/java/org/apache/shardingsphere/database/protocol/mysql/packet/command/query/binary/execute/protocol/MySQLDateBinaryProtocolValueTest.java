@@ -67,7 +67,7 @@ class MySQLDateBinaryProtocolValueTest {
         }
         when(payload.readInt1()).thenReturn(readInt1Values[0], tailValues);
         when(payload.readInt2()).thenReturn(year);
-        if (0 <= microseconds) {
+        if (microseconds >= 0) {
             when(payload.readInt4()).thenReturn(microseconds);
         }
         Timestamp actual = (Timestamp) new MySQLDateBinaryProtocolValue().read(payload, false);
@@ -82,8 +82,8 @@ class MySQLDateBinaryProtocolValueTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("writeArguments")
-    void assertWrite(final String name, final Object value, final int expectedLength, final int year, final int month,
-                     final int dayOfMonth, final int hour, final int minute, final int second, final Integer expectedMicroseconds) {
+    void assertWrite(final String name, final Object value, final int expectedLength, final int year, final int month, final int dayOfMonth, final int hour, final int minute, final int second,
+                     final Integer expectedMicroseconds) {
         ByteBuf buffer = Unpooled.buffer();
         try {
             new MySQLDateBinaryProtocolValue().write(new MySQLPacketPayload(buffer, StandardCharsets.UTF_8), value);

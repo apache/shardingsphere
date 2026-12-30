@@ -121,7 +121,7 @@ public final class PipelineExecuteEngine {
             each.whenCompleteAsync((BiConsumer<Object, Throwable>) (unused, throwable) -> {
                 try {
                     futureQueue.put(each);
-                } catch (final InterruptedException ex) {
+                } catch (final InterruptedException ignored) {
                     Thread.currentThread().interrupt();
                 }
             }, CALLBACK_EXECUTOR);

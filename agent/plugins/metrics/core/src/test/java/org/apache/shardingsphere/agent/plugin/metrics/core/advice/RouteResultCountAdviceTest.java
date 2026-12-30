@@ -78,8 +78,8 @@ class RouteResultCountAdviceTest {
     }
     
     private QueryContext createQueryContext() {
-        return new QueryContext(new CommonSQLStatementContext(SelectStatement.builder().databaseType(DATABASE_TYPE).build(), createTablesContext()), "",
-                Collections.emptyList(), new HintValueContext(), mockConnectionContext(), mock(ShardingSphereMetaData.class));
+        return new QueryContext(new CommonSQLStatementContext(SelectStatement.builder().databaseType(DATABASE_TYPE).build(), createTablesContext()), "", Collections.emptyList(),
+                new HintValueContext(), mockConnectionContext(), mock(ShardingSphereMetaData.class));
     }
     
     private TablesContext createTablesContext() {

@@ -93,8 +93,7 @@ class ShardingSQLRouterIT {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getTestArguments")
-    void assertRoute(final String name, final String sql, final List<Object> params, final Set<String> expectedRouteUnits,
-                     final List<Set<String>> expectedOriginalDataNodes) {
+    void assertRoute(final String name, final String sql, final List<Object> params, final Set<String> expectedRouteUnits, final List<Set<String>> expectedOriginalDataNodes) {
         RouteContext actual = route(sql, params);
         assertThat(getRouteUnitSignatures(actual), is(expectedRouteUnits));
         assertThat(getOriginalDataNodeSignatures(actual), is(expectedOriginalDataNodes));
@@ -365,8 +364,8 @@ class ShardingSQLRouterIT {
     }
     
     private static ShardingSphereDatabase createDatabase(final DatabaseType databaseType, final ShardingRule shardingRule, final ConfigurationProperties props) {
-        return new ShardingSphereDatabase(DATABASE_NAME, databaseType, mock(ResourceMetaData.class, RETURNS_DEEP_STUBS),
-                new RuleMetaData(Collections.singleton(shardingRule)), buildSchemas(databaseType), props);
+        return new ShardingSphereDatabase(DATABASE_NAME, databaseType, mock(ResourceMetaData.class, RETURNS_DEEP_STUBS), new RuleMetaData(Collections.singleton(shardingRule)),
+                buildSchemas(databaseType), props);
     }
     
     private static Collection<ShardingSphereSchema> buildSchemas(final DatabaseType databaseType) {
@@ -395,7 +394,7 @@ class ShardingSQLRouterIT {
         config.getShardingAlgorithms().put("ds_hint_inline", createAlgorithm("HINT_INLINE", "ds_${value % 2}"));
         config.getShardingAlgorithms().put("t_hint_test_hint_inline", createAlgorithm("HINT_INLINE", "t_hint_test_${value % 2}"));
         config.getShardingAlgorithms().put("t_hint_test_inline", createAlgorithm("INLINE", "t_hint_test_${user_id % 2}"));
-        Map<String, DataSource> dataSources = new LinkedHashMap<>();
+        Map<String, DataSource> dataSources = new LinkedHashMap<>(3);
         dataSources.put("ds_0", new MockedDataSource());
         dataSources.put("ds_1", new MockedDataSource());
         return new ShardingRule(config, dataSources, mock(ComputeNodeInstanceContext.class), Collections.emptyList());
@@ -422,13 +421,17 @@ class ShardingSQLRouterIT {
     private static Set<String> getRouteUnitSignatures(final RouteContext routeContext) {
         Set<String> result = new TreeSet<>();
         for (RouteUnit each : routeContext.getRouteUnits()) {
-            Collection<String> tableMappers = new TreeSet<>();
-            for (RouteMapper tableMapper : each.getTableMappers()) {
-                tableMappers.add(tableMapper.getLogicName() + "=" + tableMapper.getActualName());
-            }
-            result.add(each.getDataSourceMapper().getActualName() + ":" + String.join(",", tableMappers));
+            result.add(getRouteUnitSignature(each));
         }
         return result;
+    }
+    
+    private static String getRouteUnitSignature(final RouteUnit routeUnit) {
+        Collection<String> tableMappers = new TreeSet<>();
+        for (RouteMapper each : routeUnit.getTableMappers()) {
+            tableMappers.add(each.getLogicName() + "=" + each.getActualName());
+        }
+        return routeUnit.getDataSourceMapper().getActualName() + ":" + String.join(",", tableMappers);
     }
     
     private static List<Set<String>> getOriginalDataNodeSignatures(final RouteContext routeContext) {

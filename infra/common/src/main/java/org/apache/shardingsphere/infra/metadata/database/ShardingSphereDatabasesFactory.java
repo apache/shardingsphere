@@ -50,15 +50,14 @@ public final class ShardingSphereDatabasesFactory {
      * @param protocolType protocol type
      * @return created databases
      */
-    public static Collection<ShardingSphereDatabase> create(final Map<String, DatabaseConfiguration> databaseConfigMap,
-                                                            final Map<String, Collection<ShardingSphereSchema>> schemas,
+    public static Collection<ShardingSphereDatabase> create(final Map<String, DatabaseConfiguration> databaseConfigMap, final Map<String, Collection<ShardingSphereSchema>> schemas,
                                                             final ConfigurationProperties props, final ComputeNodeInstanceContext instanceContext, final DatabaseType protocolType) {
         return databaseConfigMap.entrySet().stream()
                 .map(entry -> create(entry.getKey(), entry.getValue(), protocolType, schemas.get(entry.getKey()), props, instanceContext)).collect(Collectors.toList());
     }
     
-    private static ShardingSphereDatabase create(final String databaseName, final DatabaseConfiguration databaseConfig, final DatabaseType protocolType,
-                                                 final Collection<ShardingSphereSchema> schemas, final ConfigurationProperties props, final ComputeNodeInstanceContext computeNodeInstanceContext) {
+    private static ShardingSphereDatabase create(final String databaseName, final DatabaseConfiguration databaseConfig, final DatabaseType protocolType, final Collection<ShardingSphereSchema> schemas,
+                                                 final ConfigurationProperties props, final ComputeNodeInstanceContext computeNodeInstanceContext) {
         return databaseConfig.getStorageUnits().isEmpty()
                 ? ShardingSphereDatabaseFactory.create(databaseName, protocolType, props)
                 : ShardingSphereDatabaseFactory.create(databaseName, protocolType, databaseConfig, props, computeNodeInstanceContext, schemas);
@@ -74,9 +73,8 @@ public final class ShardingSphereDatabasesFactory {
      * @return created databases
      * @throws SQLException SQL exception
      */
-    public static Collection<ShardingSphereDatabase> create(final Map<String, DatabaseConfiguration> databaseConfigMap,
-                                                            final ConfigurationProperties props, final ComputeNodeInstanceContext instanceContext,
-                                                            final DatabaseType protocolType) throws SQLException {
+    public static Collection<ShardingSphereDatabase> create(final Map<String, DatabaseConfiguration> databaseConfigMap, final ConfigurationProperties props,
+                                                            final ComputeNodeInstanceContext instanceContext, final DatabaseType protocolType) throws SQLException {
         SystemDatabase systemDatabase = new SystemDatabase(protocolType);
         Collection<ShardingSphereDatabase> result = new LinkedList<>();
         result.addAll(createGenericDatabases(databaseConfigMap, protocolType, systemDatabase, props, instanceContext));
@@ -84,9 +82,9 @@ public final class ShardingSphereDatabasesFactory {
         return result;
     }
     
-    private static Collection<ShardingSphereDatabase> createGenericDatabases(final Map<String, DatabaseConfiguration> databaseConfigMap,
-                                                                             final DatabaseType protocolType, final SystemDatabase systemDatabase,
-                                                                             final ConfigurationProperties props, final ComputeNodeInstanceContext instanceContext) throws SQLException {
+    private static Collection<ShardingSphereDatabase> createGenericDatabases(final Map<String, DatabaseConfiguration> databaseConfigMap, final DatabaseType protocolType,
+                                                                             final SystemDatabase systemDatabase, final ConfigurationProperties props,
+                                                                             final ComputeNodeInstanceContext instanceContext) throws SQLException {
         Collection<ShardingSphereDatabase> result = new HashSet<>(databaseConfigMap.size(), 1F);
         for (Entry<String, DatabaseConfiguration> entry : databaseConfigMap.entrySet()) {
             String databaseName = entry.getKey();

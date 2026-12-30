@@ -66,21 +66,6 @@ public final class StatisticsStorageEngine {
         contextManager.getPersistServiceFacade().getMetaDataFacade().getStatisticsService().update(alteredDatabaseStatistics);
     }
     
-    private TableStatistics getCurrentTableStatistics() {
-        TableStatistics result = new TableStatistics(tableName);
-        ShardingSphereStatistics currentStatistics = contextManager.getMetaDataContexts().getStatistics();
-        if (!currentStatistics.containsDatabaseStatistics(databaseName)) {
-            return result;
-        }
-        DatabaseStatistics databaseStatistics = currentStatistics.getDatabaseStatistics(databaseName);
-        if (!databaseStatistics.containsSchemaStatistics(schemaName)) {
-            return result;
-        }
-        SchemaStatistics schemaStatistics = databaseStatistics.getSchemaStatistics(schemaName);
-        Optional.ofNullable(schemaStatistics.getTableStatistics(tableName)).ifPresent(optional -> result.getRows().addAll(optional.getRows()));
-        return result;
-    }
-    
     private AlteredDatabaseStatistics createAlteredDatabaseStatistics(final ShardingSphereTable table, final TableStatistics currentTableStatistics, final TableStatistics changedTableStatistics) {
         AlteredDatabaseStatistics result = new AlteredDatabaseStatistics(databaseName, schemaName, tableName);
         Map<String, RowStatistics> tableStatisticsMap = currentTableStatistics.getRows().stream().collect(Collectors.toMap(RowStatistics::getUniqueKey, Function.identity()));
@@ -98,6 +83,21 @@ public final class StatisticsStorageEngine {
                 result.getDeletedRows().add(swapper.swapToYamlConfiguration(entry.getValue()));
             }
         }
+        return result;
+    }
+    
+    private TableStatistics getCurrentTableStatistics() {
+        TableStatistics result = new TableStatistics(tableName);
+        ShardingSphereStatistics currentStatistics = contextManager.getMetaDataContexts().getStatistics();
+        if (!currentStatistics.containsDatabaseStatistics(databaseName)) {
+            return result;
+        }
+        DatabaseStatistics databaseStatistics = currentStatistics.getDatabaseStatistics(databaseName);
+        if (!databaseStatistics.containsSchemaStatistics(schemaName)) {
+            return result;
+        }
+        SchemaStatistics schemaStatistics = databaseStatistics.getSchemaStatistics(schemaName);
+        Optional.ofNullable(schemaStatistics.getTableStatistics(tableName)).ifPresent(optional -> result.getRows().addAll(optional.getRows()));
         return result;
     }
 }

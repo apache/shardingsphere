@@ -64,13 +64,13 @@ class MCPBootstrapTest {
         MCPRuntimeServer runtimeServer = mock(MCPRuntimeServer.class);
         Runtime runtime = mock(Runtime.class);
         try (
-                MockedStatic<MCPConfigurationLoader> mockedConfigurationLoader = mockStatic(MCPConfigurationLoader.class);
+                MockedStatic<MCPConfigurationLoader> mockedConfigLoader = mockStatic(MCPConfigurationLoader.class);
                 MockedStatic<Runtime> mockedRuntime = mockStatic(Runtime.class);
                 MockedStatic<SLF4JBridgeHandler> mockedLoggingBridge = mockStatic(SLF4JBridgeHandler.class);
                 MockedConstruction<MCPRuntimeLauncher> mockedConstruction = mockConstruction(MCPRuntimeLauncher.class,
                         (mock, context) -> when(mock.launch(launchConfig)).thenReturn(runtimeServer))) {
             mockedRuntime.when(Runtime::getRuntime).thenReturn(runtime);
-            mockedConfigurationLoader.when(() -> MCPConfigurationLoader.load(expectedConfigPath)).thenReturn(launchConfig);
+            mockedConfigLoader.when(() -> MCPConfigurationLoader.load(expectedConfigPath)).thenReturn(launchConfig);
             MCPBootstrap.main(args);
             mockedLoggingBridge.verify(SLF4JBridgeHandler::removeHandlersForRootLogger);
             mockedLoggingBridge.verify(SLF4JBridgeHandler::install);

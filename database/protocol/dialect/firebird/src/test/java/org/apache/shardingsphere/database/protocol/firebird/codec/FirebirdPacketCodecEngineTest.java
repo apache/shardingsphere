@@ -128,6 +128,14 @@ class FirebirdPacketCodecEngineTest {
         assertThat(((ByteBuf) out.get(0)).readableBytes(), is(packetLength));
     }
     
+    private ByteBuf createCommandPackets(final FirebirdCommandPacketType commandType, final int packetLength, final int packetCount) {
+        ByteBuf result = Unpooled.buffer(packetLength * packetCount);
+        for (int i = 0; i < packetCount; i++) {
+            result.writeBytes(createCommandPacket(commandType, packetLength));
+        }
+        return result;
+    }
+    
     @Test
     void assertDecodeWithIncompleteHeader() {
         ByteBuf pendingMessage = Unpooled.wrappedBuffer(new byte[]{1, 2});
@@ -480,6 +488,16 @@ class FirebirdPacketCodecEngineTest {
         assertTrue(getPendingMessages().isEmpty());
     }
     
+    private ByteBuf buildMixedBatchCreate() {
+        ByteBuf blr = Unpooled.buffer()
+                .writeByte(BlrConstants.blr_version5).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0).writeShortLE(6)
+                .writeByte(BlrConstants.blr_text).writeShortLE(3).writeByte(BlrConstants.blr_short).writeByte(0)
+                .writeByte(BlrConstants.blr_varying2).writeShortLE(4).writeShortLE(5).writeByte(BlrConstants.blr_short).writeByte(0)
+                .writeByte(BlrConstants.blr_long).writeByte(0).writeByte(BlrConstants.blr_short).writeByte(0)
+                .writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc);
+        return buildBatchCreate(blr, 22);
+    }
+    
     @Test
     void assertDecodeCoalescedBatchCreateAndSplitMessage() {
         ByteBuf batchMessage = buildBatchMessage(BATCH_STATEMENT_HANDLE, 100);
@@ -568,8 +586,8 @@ class FirebirdPacketCodecEngineTest {
     private void setUpBatchContext() {
         FirebirdBatchRegistry.getInstance().registerConnection(BATCH_CONNECTION_ID);
         FirebirdBatchRegistry.getInstance().registerBatchStatement(BATCH_CONNECTION_ID, BATCH_STATEMENT_HANDLE,
-                new FirebirdBatchStatement(BATCH_STATEMENT_HANDLE,
-                        Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.LONG, Integer.BYTES, 0, 0)), 256L * 1024 * 1024));
+                new FirebirdBatchStatement(BATCH_STATEMENT_HANDLE, Collections.singletonList(new FirebirdBatchColumnDescriptor(FirebirdBinaryColumnType.LONG, Integer.BYTES, 0, 0)),
+                        256L * 1024 * 1024));
     }
     
     private FirebirdBatchMessageCommandPacket createBatchSendMessagePacket(final ByteBuf byteBuf) {
@@ -581,22 +599,12 @@ class FirebirdPacketCodecEngineTest {
         result.writeInt(FirebirdCommandPacketType.BATCH_MSG.getValue());
         result.writeInt(statementHandle);
         result.writeInt(values.length);
-        for (int value : values) {
+        for (int each : values) {
             result.writeByte(0);
             result.writeZero(3);
-            result.writeInt(value);
+            result.writeInt(each);
         }
         return result;
-    }
-    
-    private ByteBuf buildMixedBatchCreate() {
-        ByteBuf blr = Unpooled.buffer()
-                .writeByte(BlrConstants.blr_version5).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0).writeShortLE(6)
-                .writeByte(BlrConstants.blr_text).writeShortLE(3).writeByte(BlrConstants.blr_short).writeByte(0)
-                .writeByte(BlrConstants.blr_varying2).writeShortLE(4).writeShortLE(5).writeByte(BlrConstants.blr_short).writeByte(0)
-                .writeByte(BlrConstants.blr_long).writeByte(0).writeByte(BlrConstants.blr_short).writeByte(0)
-                .writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc);
-        return buildBatchCreate(blr, 22);
     }
     
     private ByteBuf buildBatchCreate() {
@@ -619,14 +627,6 @@ class FirebirdPacketCodecEngineTest {
         result.writeByte(0).writeInt(3);
         result.writeCharSequence("def", StandardCharsets.UTF_8);
         result.writeByte(0).writeInt(42);
-        return result;
-    }
-    
-    private ByteBuf createCommandPackets(final FirebirdCommandPacketType commandType, final int packetLength, final int packetCount) {
-        ByteBuf result = Unpooled.buffer(packetLength * packetCount);
-        for (int i = 0; i < packetCount; i++) {
-            result.writeBytes(createCommandPacket(commandType, packetLength));
-        }
         return result;
     }
     

@@ -34,8 +34,8 @@ import static org.mockito.Mockito.mock;
 
 class PostgreSQLStatisticsCollectorTest {
     
-    private final DialectDatabaseStatisticsCollector collector = DatabaseTypedSPILoader.getService(
-            DialectDatabaseStatisticsCollector.class, TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
+    private final DialectDatabaseStatisticsCollector collector = DatabaseTypedSPILoader.getService(DialectDatabaseStatisticsCollector.class,
+            TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
     
     @Test
     void assertCollectRowColumnValuesWithExistingCollector() {

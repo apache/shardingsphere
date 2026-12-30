@@ -137,8 +137,8 @@ class SingleTableDataNodeLoaderTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("loadWithConfiguredTableExpressionArguments")
-    void assertLoadWithConfiguredTableExpressions(final String name, final Collection<ShardingSphereRule> builtRules,
-                                                  final Collection<String> configuredTables, final Map<String, Collection<String>> expectedTableDataSources) {
+    void assertLoadWithConfiguredTableExpressions(final String name, final Collection<ShardingSphereRule> builtRules, final Collection<String> configuredTables,
+                                                  final Map<String, Collection<String>> expectedTableDataSources) {
         Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load("foo_db", databaseType, dataSourceMap, builtRules, configuredTables);
         assertThat(new TreeSet<>(actual.keySet()), is(new TreeSet<>(expectedTableDataSources.keySet())));
         assertTableDataSources(actual, expectedTableDataSources);
@@ -161,8 +161,8 @@ class SingleTableDataNodeLoaderTest {
     
     @Test
     void assertLoadWithFeatureRequiredSingleTables() {
-        Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load(
-                "foo_db", databaseType, dataSourceMap, Collections.singleton(createRule(Collections.emptyList(), Collections.singleton("foo_tbl1"))), Collections.singleton("foo_ds.foo_tbl2"));
+        Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load("foo_db", databaseType, dataSourceMap,
+                Collections.singleton(createRule(Collections.emptyList(), Collections.singleton("foo_tbl1"))), Collections.singleton("foo_ds.foo_tbl2"));
         assertTrue(actual.containsKey("foo_tbl1"));
         assertTrue(actual.containsKey("foo_tbl2"));
         assertFalse(actual.containsKey("bar_tbl1"));
@@ -174,8 +174,8 @@ class SingleTableDataNodeLoaderTest {
     void assertLoadWithFeatureRequiredSingleTablesAndSingleDataSource() {
         Map<String, DataSource> localDataSourceMap = new LinkedHashMap<>(1, 1F);
         localDataSourceMap.put("foo_ds", dataSourceMap.get("foo_ds"));
-        Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load(
-                "foo_db", databaseType, localDataSourceMap, Collections.singleton(createRule(Collections.emptyList(), Collections.singleton("foo_tbl1"))), Collections.singleton("foo_ds.foo_tbl2"));
+        Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load("foo_db", databaseType, localDataSourceMap,
+                Collections.singleton(createRule(Collections.emptyList(), Collections.singleton("foo_tbl1"))), Collections.singleton("foo_ds.foo_tbl2"));
         assertTrue(actual.containsKey("foo_tbl1"));
         assertTrue(actual.containsKey("foo_tbl2"));
         assertThat(actual.get("foo_tbl1").iterator().next().getDataSourceName(), is("foo_ds"));
@@ -200,8 +200,7 @@ class SingleTableDataNodeLoaderTest {
                                 .thenAnswer(invocation -> dataSourceMap.get("foo_ds") == invocation.getArgument(1) ? fooSchemaTableNames : barSchemaTableNames))) {
             databaseTypeEngine.when(() -> DatabaseTypeEngine.getStorageType(dataSourceMap.get("foo_ds"))).thenReturn(databaseType);
             databaseTypeEngine.when(() -> DatabaseTypeEngine.getStorageType(dataSourceMap.get("bar_ds"))).thenReturn(databaseType);
-            Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load(
-                    "foo_db", databaseType, dataSourceMap, Collections.emptyList(), Arrays.asList("foo_ds.foo_tbl1", "bar_ds.*"));
+            Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load("foo_db", databaseType, dataSourceMap, Collections.emptyList(), Arrays.asList("foo_ds.foo_tbl1", "bar_ds.*"));
             assertThat(new TreeSet<>(actual.keySet()), is(new TreeSet<>(Arrays.asList("FOO_TBL1", "bar_tbl1", "bar_tbl2"))));
         }
     }
@@ -217,12 +216,11 @@ class SingleTableDataNodeLoaderTest {
         Map<String, DataSource> localDataSourceMap = new LinkedHashMap<>(2, 1F);
         localDataSourceMap.put("foo_ds", mockDataSource("foo_ds", Collections.singletonList("same_tbl")));
         localDataSourceMap.put("bar_ds", mockDataSource("bar_ds", Collections.singletonList("same_tbl")));
-        Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load(
-                "foo_db", databaseType, localDataSourceMap, Collections.emptyList(), Arrays.asList("foo_ds.same_tbl", "bar_ds.same_tbl"));
+        Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load("foo_db", databaseType, localDataSourceMap, Collections.emptyList(),
+                Arrays.asList("foo_ds.same_tbl", "bar_ds.same_tbl"));
         assertThat(actual.get("same_tbl").size(), is(2));
         logCaptureAssertion.assertLogCount(1);
-        logCaptureAssertion.assertLogContent(0, Level.WARN,
-                "Single table 'same_tbl' is loaded from multiple storage units [foo_ds, bar_ds] in database 'foo_db'.", true);
+        logCaptureAssertion.assertLogContent(0, Level.WARN, "Single table 'same_tbl' is loaded from multiple storage units [foo_ds, bar_ds] in database 'foo_db'.", true);
     }
     
     @Test
@@ -234,8 +232,7 @@ class SingleTableDataNodeLoaderTest {
         try (
                 MockedConstruction<SchemaMetaDataLoader> ignored = mockConstruction(SchemaMetaDataLoader.class,
                         (mock, context) -> when(mock.loadSchemaTableNames("foo_db", localDataSourceMap.get("foo_ds"), Collections.emptySet(), Collections.emptySet())).thenReturn(schemaTableNames))) {
-            Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load(
-                    "foo_db", databaseType, localDataSourceMap, Collections.emptyList(), Collections.singleton("*.*.*"));
+            Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load("foo_db", databaseType, localDataSourceMap, Collections.emptyList(), Collections.singleton("*.*.*"));
             assertThat(actual.get("same_tbl").size(), is(2));
             logCaptureAssertion.assertLogCount(0);
         }
@@ -246,16 +243,15 @@ class SingleTableDataNodeLoaderTest {
         Map<String, DataSource> localDataSourceMap = new LinkedHashMap<>(2, 1F);
         localDataSourceMap.put("foo_ds", mockDataSource("foo_ds", Collections.singletonList("same_tbl")));
         localDataSourceMap.put("bar_ds", mockDataSource("bar_ds", Collections.singletonList("same_tbl")));
-        Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load(
-                "foo_db", localDataSourceMap, Collections.emptySet(), Collections.emptySet(), createStorageTypes(localDataSourceMap));
+        Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load("foo_db", localDataSourceMap, Collections.emptySet(), Collections.emptySet(), createStorageTypes(localDataSourceMap));
         assertThat(actual.get("same_tbl").size(), is(2));
         logCaptureAssertion.assertLogCount(0);
     }
     
     @Test
     void assertLoadWithEmptyConfiguredTablesAndFeatureRequiredSingleTables() {
-        assertTrue(SingleTableDataNodeLoader.load(
-                "foo_db", databaseType, dataSourceMap, Collections.singleton(createRule(Collections.emptyList(), Collections.singleton("foo_tbl1"))), Collections.emptyList()).isEmpty());
+        assertTrue(SingleTableDataNodeLoader.load("foo_db", databaseType, dataSourceMap, Collections.singleton(createRule(Collections.emptyList(), Collections.singleton("foo_tbl1"))),
+                Collections.emptyList()).isEmpty());
     }
     
     @Test
@@ -284,8 +280,7 @@ class SingleTableDataNodeLoaderTest {
         localDataSourceMap.put("FOO_DS", mockDataSource("FOO_DS", Collections.singletonList("foo_tbl")));
         Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load("foo_db", localDataSourceMap, Collections.emptySet(), Collections.emptySet(), createStorageTypes(localDataSourceMap));
         assertThat(actual.get("foo_tbl").size(), is(2));
-        assertThat(actual.get("foo_tbl").stream().map(DataNode::getDataSourceName).collect(Collectors.toCollection(LinkedHashSet::new)),
-                is(new LinkedHashSet<>(Arrays.asList("foo_ds", "FOO_DS"))));
+        assertThat(actual.get("foo_tbl").stream().map(DataNode::getDataSourceName).collect(Collectors.toCollection(LinkedHashSet::new)), is(new LinkedHashSet<>(Arrays.asList("foo_ds", "FOO_DS"))));
     }
     
     @Test
@@ -294,8 +289,8 @@ class SingleTableDataNodeLoaderTest {
         localDataSourceMap.put("foo_ds", mockDataSource("foo_ds", Collections.singletonList("foo_tbl1")));
         try (MockedStatic<DatabaseTypeEngine> databaseTypeEngine = mockStatic(DatabaseTypeEngine.class)) {
             databaseTypeEngine.when(() -> DatabaseTypeEngine.getStorageType(localDataSourceMap.get("foo_ds"))).thenReturn(storageDatabaseType);
-            Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load(
-                    "foo_db", protocolDatabaseType, localDataSourceMap, Collections.emptyList(), Collections.singleton("foo_ds.foo_tbl1"));
+            Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load("foo_db", protocolDatabaseType, localDataSourceMap, Collections.emptyList(),
+                    Collections.singleton("foo_ds.foo_tbl1"));
             assertTrue(actual.containsKey("foo_tbl1"));
             assertThat(actual.get("foo_tbl1"), is(Collections.singletonList(new DataNode("foo_ds", "foo_db", "foo_tbl1"))));
         }
@@ -309,8 +304,8 @@ class SingleTableDataNodeLoaderTest {
                 MockedStatic<DefaultSchemaNameResolver> defaultSchemaNameResolver = mockStatic(DefaultSchemaNameResolver.class)) {
             databaseTypeEngine.when(() -> DatabaseTypeEngine.getStorageType(localDataSourceMap.get("foo_ds"))).thenReturn(storageDatabaseType);
             defaultSchemaNameResolver.when(() -> DefaultSchemaNameResolver.resolveStorage(storageDatabaseType, localDataSourceMap.get("foo_ds"), "Foo_DB")).thenReturn("foo_db");
-            Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load(
-                    "Foo_DB", protocolDatabaseType, localDataSourceMap, Collections.emptyList(), Collections.singleton("foo_ds.foo_tbl1"));
+            Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load("Foo_DB", protocolDatabaseType, localDataSourceMap, Collections.emptyList(),
+                    Collections.singleton("foo_ds.foo_tbl1"));
             assertThat(actual.get("foo_tbl1"), is(Collections.singletonList(new DataNode("foo_ds", "foo_db", "foo_tbl1"))));
         }
     }
@@ -327,11 +322,10 @@ class SingleTableDataNodeLoaderTest {
                         (mock, context) -> when(mock.loadSchemaTableNames(anyString(), any(DataSource.class), anyCollection(), anyCollection())).thenReturn(schemaTableNames))) {
             databaseTypeEngine.when(() -> DatabaseTypeEngine.getStorageType(dataSource)).thenReturn(storageDatabaseType);
             defaultSchemaNameResolver.when(() -> DefaultSchemaNameResolver.resolveStorage(storageDatabaseType, dataSource, "foo_db")).thenReturn("foo_db");
-            Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load(
-                    "foo_db", schemaAvailableProtocolDatabaseType, localDataSourceMap, Collections.emptyList(), Collections.singleton("foo_ds.foo_tbl.part.item"));
+            Map<String, Collection<DataNode>> actual = SingleTableDataNodeLoader.load("foo_db", schemaAvailableProtocolDatabaseType, localDataSourceMap, Collections.emptyList(),
+                    Collections.singleton("foo_ds.foo_tbl.part.item"));
             assertThat(actual.get("foo_tbl.part.item"), is(Collections.singletonList(new DataNode("foo_ds", "foo_db", "foo_tbl.part.item"))));
-            verify(schemaMetaDataLoader.constructed().get(0)).loadSchemaTableNames(
-                    "foo_db", dataSource, Collections.singleton("foo_tbl.part.item"), Collections.emptySet());
+            verify(schemaMetaDataLoader.constructed().get(0)).loadSchemaTableNames("foo_db", dataSource, Collections.singleton("foo_tbl.part.item"), Collections.emptySet());
         }
     }
     
@@ -344,18 +338,18 @@ class SingleTableDataNodeLoaderTest {
         when(dialectDatabaseMetaData.getSchemaOption().isSchemaAvailable()).thenReturn(schemaAvailable);
         try (
                 MockedStatic<DatabaseTypeEngine> databaseTypeEngine = mockStatic(DatabaseTypeEngine.class);
-                MockedConstruction<DatabaseTypeRegistry> ignored = mockConstruction(
-                        DatabaseTypeRegistry.class, (mock, context) -> when(mock.getDialectDatabaseMetaData()).thenReturn(dialectDatabaseMetaData))) {
+                MockedConstruction<DatabaseTypeRegistry> ignored = mockConstruction(DatabaseTypeRegistry.class,
+                        (mock, context) -> when(mock.getDialectDatabaseMetaData()).thenReturn(dialectDatabaseMetaData))) {
             databaseTypeEngine.when(() -> DatabaseTypeEngine.getStorageType(dataSource)).thenReturn(storageDatabaseType);
-            assertThrows(InvalidDataNodeFormatException.class, () -> SingleTableDataNodeLoader.load(
-                    "foo_db", storageDatabaseType, localDataSourceMap, Collections.emptyList(), Collections.singleton(configuredTable)));
+            assertThrows(InvalidDataNodeFormatException.class, () -> SingleTableDataNodeLoader.load("foo_db", storageDatabaseType, localDataSourceMap, Collections.emptyList(),
+                    Collections.singleton(configuredTable)));
         }
     }
     
     @Test
     void assertLoadSchemaTableNames() {
-        Map<String, Collection<String>> actual = SingleTableDataNodeLoader.loadSchemaTableNames("foo_db", databaseType, dataSourceMap.get("foo_ds"), "foo_ds",
-                Collections.emptySet(), Collections.singleton("foo_tbl2"));
+        Map<String, Collection<String>> actual = SingleTableDataNodeLoader.loadSchemaTableNames("foo_db", databaseType, dataSourceMap.get("foo_ds"), "foo_ds", Collections.emptySet(),
+                Collections.singleton("foo_tbl2"));
         assertThat(new TreeSet<>(actual.keySet()), is(new TreeSet<>(Collections.singleton("foo_db"))));
         assertThat(new TreeSet<>(actual.get("foo_db")), is(new TreeSet<>(Collections.singleton("foo_tbl1"))));
     }
@@ -421,8 +415,8 @@ class SingleTableDataNodeLoaderTest {
     
     private static Map<String, Collection<String>> createExpectedTableDataSources(final Map<String, Collection<String>> tableDataSources) {
         Map<String, Collection<String>> result = new LinkedHashMap<>(tableDataSources.size(), 1F);
-        for (Entry<String, Collection<String>> each : tableDataSources.entrySet()) {
-            result.put(each.getKey(), new LinkedHashSet<>(each.getValue()));
+        for (Entry<String, Collection<String>> entry : tableDataSources.entrySet()) {
+            result.put(entry.getKey(), new LinkedHashSet<>(entry.getValue()));
         }
         return result;
     }

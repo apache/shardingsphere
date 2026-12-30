@@ -19,6 +19,9 @@ package org.apache.shardingsphere.infra.datasource.pool.metadata.fixture;
 
 import org.apache.shardingsphere.infra.datasource.pool.metadata.DataSourcePoolFieldMetaData;
 
+/**
+ * Data source pool field metadata fixture.
+ */
 public final class DataSourcePoolFieldMetaDataFixture implements DataSourcePoolFieldMetaData {
     
     @Override

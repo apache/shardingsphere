@@ -91,9 +91,8 @@ class MCPToolSpecificationFactoryTest extends AbstractMCPToolSpecificationFactor
     @Test
     void assertCreateToolSpecificationsMapAnnotationPresence() {
         try (MockedStatic<ToolDefinitionRegistry> mockedToolDefinitionRegistry = mockStatic(ToolDefinitionRegistry.class)) {
-            mockedToolDefinitionRegistry.when(ToolDefinitionRegistry::getSupportedToolDescriptors).thenReturn(List.of(createToolDescriptor(
-                    "fixture_declared_defaults", MCPToolAnnotations.builder()
-                            .title(null).readOnlyHint(false).destructiveHint(true).idempotentHint(false).openWorldHint(true).build())));
+            mockedToolDefinitionRegistry.when(ToolDefinitionRegistry::getSupportedToolDescriptors).thenReturn(List.of(createToolDescriptor("fixture_declared_defaults",
+                    MCPToolAnnotations.builder().title(null).readOnlyHint(false).destructiveHint(true).idempotentHint(false).openWorldHint(true).build())));
             MCPToolSpecificationFactory actualFactory = new MCPToolSpecificationFactory(mock(MCPRuntimeContext.class, RETURNS_DEEP_STUBS));
             List<SyncToolSpecification> actual = actualFactory.createToolSpecifications();
             assertNotNull(actual.getFirst().tool().annotations());
@@ -156,8 +155,8 @@ class MCPToolSpecificationFactoryTest extends AbstractMCPToolSpecificationFactor
     
     @Test
     void assertCreateToolSpecificationsRejectInvalidInputSchema() {
-        SyncToolSpecification actualSpecification = findToolSpecification(
-                new MCPToolSpecificationFactory(createRuntimeContext(MCPTransportType.HTTP)).createToolSpecifications(), "database_gateway_search_metadata");
+        SyncToolSpecification actualSpecification = findToolSpecification(new MCPToolSpecificationFactory(createRuntimeContext(MCPTransportType.HTTP)).createToolSpecifications(),
+                "database_gateway_search_metadata");
         CallToolResult actual = callTool(actualSpecification, createExchange(), "database_gateway_search_metadata", Map.of("query", "order", "object_types", List.of("TABLE")));
         Map<String, Object> actualPayload = getTextContentPayload(actual);
         Map<?, ?> actualRecovery = (Map<?, ?>) actualPayload.get("recovery");

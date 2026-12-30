@@ -19,6 +19,9 @@ package org.apache.shardingsphere.sharding.api.config.fixture;
 
 import org.apache.shardingsphere.sharding.spi.ShardingAlgorithm;
 
+/**
+ * Sharding algorithm fixture.
+ */
 public final class ShardingAlgorithmFixture implements ShardingAlgorithm {
     
     @Override

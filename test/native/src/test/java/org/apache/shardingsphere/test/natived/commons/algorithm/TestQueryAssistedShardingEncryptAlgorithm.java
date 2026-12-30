@@ -26,6 +26,9 @@ import org.apache.shardingsphere.infra.algorithm.core.context.AlgorithmSQLContex
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 
+/**
+ * Test query assisted sharding encrypt algorithm.
+ */
 @Getter
 public final class TestQueryAssistedShardingEncryptAlgorithm implements EncryptAlgorithm {
     

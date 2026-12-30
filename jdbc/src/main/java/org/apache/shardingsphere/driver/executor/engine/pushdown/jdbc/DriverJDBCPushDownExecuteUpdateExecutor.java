@@ -90,8 +90,8 @@ public final class DriverJDBCPushDownExecuteUpdateExecutor {
     @SuppressWarnings("rawtypes")
     public int executeUpdate(final ShardingSphereDatabase database, final ExecutionContext executionContext, final DriverExecutionPrepareEngine<JDBCExecutionUnit, Connection> prepareEngine,
                              final StatementExecuteUpdateCallback updateCallback, final StatementAddCallback addCallback, final StatementReplayCallback replayCallback) throws SQLException {
-        return new DriverTransactionalExecutor(connection).execute(
-                database, executionContext, () -> doExecuteUpdate(database, executionContext, prepareEngine, updateCallback, addCallback, replayCallback));
+        return new DriverTransactionalExecutor(connection).execute(database, executionContext,
+                () -> doExecuteUpdate(database, executionContext, prepareEngine, updateCallback, addCallback, replayCallback));
     }
     
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -114,8 +114,8 @@ public final class DriverJDBCPushDownExecuteUpdateExecutor {
                 if (isCurrentTransactionCommitRequired(executionContext.getSqlStatementContext().getSqlStatement())) {
                     connection.commit();
                 }
-                pushDownMetaDataRefreshEngine.refresh(
-                        connection.getContextManager().getPersistServiceFacade().getModeFacade().getMetaDataManagerService(), database, props, executionContext.getRouteContext().getRouteUnits());
+                pushDownMetaDataRefreshEngine.refresh(connection.getContextManager().getPersistServiceFacade().getModeFacade().getMetaDataManagerService(), database, props,
+                        executionContext.getRouteContext().getRouteUnits());
             }
             return isNeedAccumulate(database.getRuleMetaData().getRules(), executionContext.getSqlStatementContext()) ? accumulate(updateCounts) : updateCounts.get(0);
         } finally {

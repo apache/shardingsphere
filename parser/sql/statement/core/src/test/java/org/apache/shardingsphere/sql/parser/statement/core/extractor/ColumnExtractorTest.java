@@ -181,56 +181,6 @@ class ColumnExtractorTest {
                 Arguments.of("NoOptionalSegments", createSelectStatementWithoutOptionalSegments(), true, Collections.emptyList()));
     }
     
-    private static Stream<Arguments> provideExpressions() {
-        return Stream.of(
-                Arguments.of("BinaryOperationColumns", createBinaryOperation("foo_left_col", "bar_right_col"), Arrays.asList("foo_left_col", "bar_right_col")),
-                Arguments.of("BinaryOperationOuterJoin", createBinaryOperationWithOuterJoin(), Arrays.asList("foo_outer_left", "bar_outer_right")),
-                Arguments.of("InExpressionWithColumnLeft", createInExpression(createColumnSegment("foo_in_left"),
-                        createBinaryOperation("foo_in_right_left", "bar_in_right_right")), Arrays.asList("foo_in_left", "foo_in_right_left", "bar_in_right_right")),
-                Arguments.of("InExpressionWithRowLeft", createInExpression(createRowExpression(),
-                        createBinaryOperation("foo_row_right_left", "bar_row_right_right")), Arrays.asList("foo_row_item", "foo_row_right_left", "bar_row_right_right")),
-                Arguments.of("InExpressionWithFunctionLeft",
-                        createInExpression(createFunctionWithSingleColumnParameter("foo_function_left_column"), createBinaryOperation("foo_function_right_left", "bar_function_right_right")),
-                        Arrays.asList("foo_function_left_column", "foo_function_right_left", "bar_function_right_right")),
-                Arguments.of("BetweenExpressionWithColumns", createBetweenExpressionWithColumns(), Arrays.asList("foo_between_left", "foo_between_between", "foo_between_and")),
-                Arguments.of("BetweenExpressionWithNonColumnOperands", createBetweenExpressionWithMixedOperands(),
-                        Arrays.asList("foo_between_function_column", "foo_between_binary_left", "bar_between_binary_right")),
-                Arguments.of("ListExpressionWithColumns", createListExpression(), Arrays.asList("foo_list_left", "bar_list_right")),
-                Arguments.of("TypeCastColumn", new TypeCastExpression(0, 0, "", createColumnSegment("foo_cast_column"), "text"), Collections.singletonList("foo_cast_column")),
-                Arguments.of("BinaryOperationWithTypeCastOperand", new BinaryOperationExpression(0, 0, new TypeCastExpression(0, 0, "", createColumnSegment("foo_cast_left"), "integer"),
-                        createColumnSegment("bar_cast_right"), "+", ""), Arrays.asList("bar_cast_right", "foo_cast_left")),
-                Arguments.of("AggregationProjectionWithFunctionParameters", createAggregationProjectionExpression(),
-                        Arrays.asList("foo_agg_direct", "foo_agg_func_direct", "foo_agg_func_binary_left", "bar_agg_func_binary_right")),
-                Arguments.of("AggregationProjectionWithWindow", createAggregationProjectionWithWindow(),
-                        Arrays.asList("foo_agg_window_param", "foo_agg_window_partition", "bar_agg_window_partition_func",
-                                "foo_agg_window_order_column", "foo_agg_window_order_expr_left", "bar_agg_window_order_expr_right", "foo_agg_window_frame_column")),
-                Arguments.of("FunctionSegmentWithNestedBinary", createFunctionWithColumnAndBinaryParameter(),
-                        Arrays.asList("foo_function_direct", "foo_function_binary_left", "bar_function_binary_right")),
-                Arguments.of("FunctionSegmentWithTypeCastParameters", createFunctionWithTypeCastParameters(), Collections.singletonList("foo_cast_column")),
-                Arguments.of("FunctionSegmentWithWindow", createFunctionWithWindow(),
-                        Arrays.asList("foo_function_param", "foo_window_partition", "bar_window_partition_func",
-                                "foo_window_order_column", "foo_window_order_expr_left", "bar_window_order_expr_right", "foo_window_frame_column")),
-                Arguments.of("XmlElementFunction", createXmlElementFunctionSegment("foo_xml_element_param", "bar_xml_element_attr"),
-                        Arrays.asList("foo_xml_element_param", "bar_xml_element_attr")),
-                Arguments.of("XmlSerializeFunction", createXmlSerializeFunctionSegment("foo_xml_serialize_param", "bar_xml_serialize_attr"),
-                        Arrays.asList("foo_xml_serialize_param", "bar_xml_serialize_attr")));
-    }
-    
-    private static FunctionSegment createFunctionWithTypeCastParameters() {
-        FunctionSegment result = new FunctionSegment(0, 0, "FUNC", "func");
-        result.getParameters().add(new TypeCastExpression(0, 0, "", new TypeCastExpression(0, 0, "", createColumnSegment("foo_cast_column"), "integer"), "text"));
-        result.getParameters().add(new TypeCastExpression(0, 0, "", new LiteralExpressionSegment(0, 0, 1), "integer"));
-        return result;
-    }
-    
-    private static Collection<WhereSegment> createWhereSegments() {
-        BinaryOperationExpression leftExpression = new BinaryOperationExpression(10, 24,
-                new ColumnSegment(10, 13, new IdentifierValue("foo_name")), new LiteralExpressionSegment(18, 22, "LiLei"), "=", "foo_name = 'LiLei'");
-        BinaryOperationExpression rightExpression = new BinaryOperationExpression(30, 44,
-                new ColumnSegment(30, 32, new IdentifierValue("bar_pwd")), new LiteralExpressionSegment(40, 45, "123456"), "=", "bar_pwd = '123456'");
-        return Collections.singleton(new WhereSegment(0, 0, new BinaryOperationExpression(0, 0, leftExpression, rightExpression, "AND", "foo_name = 'LiLei' AND bar_pwd = '123456'")));
-    }
-    
     private static SelectStatement createSelectStatementForExtraction() {
         ProjectionsSegment projections = new ProjectionsSegment(0, 0);
         projections.getProjections().add(new ColumnProjectionSegment(createColumnSegment("foo_projection_column")));
@@ -240,51 +190,13 @@ class ColumnExtractorTest {
         projections.getProjections().add(new DatetimeProjectionSegment(0, 0, createColumnSegment("foo_datetime_left"), createColumnSegment("foo_datetime_right"), "date_add"));
         projections.getProjections().add(new ExpressionProjectionSegment(0, 0, "foo_expression_projection", createColumnSegment("foo_expression_projection")));
         projections.getProjections().add(createXmlSerializeFunctionSegment("foo_xml_projection_param", "bar_xml_projection_attr"));
-        projections.getProjections().add(new IntervalExpressionProjection(0, 0, createColumnSegment("foo_interval_left"),
-                createColumnSegment("foo_interval_minus"), createColumnSegment("foo_interval_right"), "interval expr"));
+        projections.getProjections().add(new IntervalExpressionProjection(0, 0, createColumnSegment("foo_interval_left"), createColumnSegment("foo_interval_minus"),
+                createColumnSegment("foo_interval_right"), "interval expr"));
         projections.getProjections().add(new SubqueryProjectionSegment(new SubquerySegment(0, 0, createSelectStatementWithProjection("foo_subquery_projection_column"), ""), "subquery"));
         return SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(projections).from(createJoinTableForExtraction())
                 .where(new WhereSegment(0, 0, createBinaryOperation("foo_where_left", "bar_where_right"))).hierarchicalQuery(createHierarchicalQuerySegment())
                 .groupBy(createGroupBySegment()).having(new HavingSegment(0, 0, createBinaryOperation("foo_having_left", "bar_having_right")))
                 .orderBy(createOrderBySegment()).combine(createCombineSegment()).build();
-    }
-    
-    private static HierarchicalQuerySegment createHierarchicalQuerySegment() {
-        HierarchicalQuerySegment result = new HierarchicalQuerySegment(0, 0);
-        result.setStartWith(createBinaryOperation("foo_start_with_left", "bar_start_with_right"));
-        result.setConnectBy(createBinaryOperation("foo_connect_by_left", "bar_connect_by_right"));
-        return result;
-    }
-    
-    private static SelectStatement createSelectStatementWithoutOptionalSegments() {
-        return SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(new ProjectionsSegment(0, 0)).build();
-    }
-    
-    private static SelectStatement createSelectStatementSkippingSubquery() {
-        ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
-        projectionsSegment.getProjections().add(new SubqueryProjectionSegment(new SubquerySegment(0, 0, createSelectStatementWithProjection("foo_skip_projection"), ""), "sub"));
-        return SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(projectionsSegment)
-                .from(new SubqueryTableSegment(0, 0, new SubquerySegment(0, 0, createSelectStatementWithProjection("bar_skip_from"), ""))).build();
-    }
-    
-    private static GroupBySegment createGroupBySegment() {
-        Collection<OrderByItemSegment> groupByItems = new LinkedList<>();
-        groupByItems.add(new ColumnOrderByItemSegment(createColumnSegment("foo_group_by_column"), OrderDirection.ASC, NullsOrderType.FIRST));
-        groupByItems.add(new ExpressionOrderByItemSegment(0, 0, "group_by_expr", OrderDirection.ASC, NullsOrderType.FIRST, createColumnSegment("foo_group_by_expr_column")));
-        return new GroupBySegment(0, 0, groupByItems);
-    }
-    
-    private static OrderBySegment createOrderBySegment() {
-        Collection<OrderByItemSegment> orderByItems = new LinkedList<>();
-        orderByItems.add(new ColumnOrderByItemSegment(createColumnSegment("foo_order_by_column"), OrderDirection.DESC, NullsOrderType.LAST));
-        orderByItems.add(new ExpressionOrderByItemSegment(0, 0, "order_by_expr", OrderDirection.DESC, NullsOrderType.LAST, createColumnSegment("bar_order_by_expr_column")));
-        return new OrderBySegment(0, 0, orderByItems);
-    }
-    
-    private static CombineSegment createCombineSegment() {
-        SubquerySegment left = new SubquerySegment(0, 0, createSelectStatementWithProjection("foo_combine_left_column"), "");
-        SubquerySegment right = new SubquerySegment(0, 0, createSelectStatementWithProjection("bar_combine_right_column"), "");
-        return new CombineSegment(0, 0, left, CombineType.UNION, right);
     }
     
     private static JoinTableSegment createJoinTableForExtraction() {
@@ -308,14 +220,89 @@ class ColumnExtractorTest {
         return result;
     }
     
-    private static SelectStatement createSelectStatementWithProjection(final String columnName) {
-        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
-        projections.getProjections().add(new ColumnProjectionSegment(createColumnSegment(columnName)));
-        return SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(projections).build();
+    private static HierarchicalQuerySegment createHierarchicalQuerySegment() {
+        HierarchicalQuerySegment result = new HierarchicalQuerySegment(0, 0);
+        result.setStartWith(createBinaryOperation("foo_start_with_left", "bar_start_with_right"));
+        result.setConnectBy(createBinaryOperation("foo_connect_by_left", "bar_connect_by_right"));
+        return result;
     }
     
-    private static BinaryOperationExpression createBinaryOperation(final String leftColumnName, final String rightColumnName) {
-        return new BinaryOperationExpression(0, 0, createColumnSegment(leftColumnName), createColumnSegment(rightColumnName), "=", leftColumnName + " = " + rightColumnName);
+    private static GroupBySegment createGroupBySegment() {
+        Collection<OrderByItemSegment> groupByItems = new LinkedList<>();
+        groupByItems.add(new ColumnOrderByItemSegment(createColumnSegment("foo_group_by_column"), OrderDirection.ASC, NullsOrderType.FIRST));
+        groupByItems.add(new ExpressionOrderByItemSegment(0, 0, "group_by_expr", OrderDirection.ASC, NullsOrderType.FIRST, createColumnSegment("foo_group_by_expr_column")));
+        return new GroupBySegment(0, 0, groupByItems);
+    }
+    
+    private static OrderBySegment createOrderBySegment() {
+        Collection<OrderByItemSegment> orderByItems = new LinkedList<>();
+        orderByItems.add(new ColumnOrderByItemSegment(createColumnSegment("foo_order_by_column"), OrderDirection.DESC, NullsOrderType.LAST));
+        orderByItems.add(new ExpressionOrderByItemSegment(0, 0, "order_by_expr", OrderDirection.DESC, NullsOrderType.LAST, createColumnSegment("bar_order_by_expr_column")));
+        return new OrderBySegment(0, 0, orderByItems);
+    }
+    
+    private static CombineSegment createCombineSegment() {
+        SubquerySegment left = new SubquerySegment(0, 0, createSelectStatementWithProjection("foo_combine_left_column"), "");
+        SubquerySegment right = new SubquerySegment(0, 0, createSelectStatementWithProjection("bar_combine_right_column"), "");
+        return new CombineSegment(0, 0, left, CombineType.UNION, right);
+    }
+    
+    private static SelectStatement createSelectStatementSkippingSubquery() {
+        ProjectionsSegment projectionsSegment = new ProjectionsSegment(0, 0);
+        projectionsSegment.getProjections().add(new SubqueryProjectionSegment(new SubquerySegment(0, 0, createSelectStatementWithProjection("foo_skip_projection"), ""), "sub"));
+        return SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(projectionsSegment)
+                .from(new SubqueryTableSegment(0, 0, new SubquerySegment(0, 0, createSelectStatementWithProjection("bar_skip_from"), ""))).build();
+    }
+    
+    private static SelectStatement createSelectStatementWithoutOptionalSegments() {
+        return SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(new ProjectionsSegment(0, 0)).build();
+    }
+    
+    private static Stream<Arguments> provideExpressions() {
+        return Stream.of(
+                Arguments.of("BinaryOperationColumns", createBinaryOperation("foo_left_col", "bar_right_col"), Arrays.asList("foo_left_col", "bar_right_col")),
+                Arguments.of("BinaryOperationOuterJoin", createBinaryOperationWithOuterJoin(), Arrays.asList("foo_outer_left", "bar_outer_right")),
+                Arguments.of("InExpressionWithColumnLeft", createInExpression(createColumnSegment("foo_in_left"),
+                        createBinaryOperation("foo_in_right_left", "bar_in_right_right")), Arrays.asList("foo_in_left", "foo_in_right_left", "bar_in_right_right")),
+                Arguments.of("InExpressionWithRowLeft", createInExpression(createRowExpression(),
+                        createBinaryOperation("foo_row_right_left", "bar_row_right_right")), Arrays.asList("foo_row_item", "foo_row_right_left", "bar_row_right_right")),
+                Arguments.of("InExpressionWithFunctionLeft",
+                        createInExpression(createFunctionWithSingleColumnParameter("foo_function_left_column"), createBinaryOperation("foo_function_right_left", "bar_function_right_right")),
+                        Arrays.asList("foo_function_left_column", "foo_function_right_left", "bar_function_right_right")),
+                Arguments.of("BetweenExpressionWithColumns", createBetweenExpressionWithColumns(), Arrays.asList("foo_between_left", "foo_between_between", "foo_between_and")),
+                Arguments.of("BetweenExpressionWithNonColumnOperands", createBetweenExpressionWithMixedOperands(),
+                        Arrays.asList("foo_between_function_column", "foo_between_binary_left", "bar_between_binary_right")),
+                Arguments.of("ListExpressionWithColumns", createListExpression(), Arrays.asList("foo_list_left", "bar_list_right")),
+                Arguments.of("TypeCastColumn", new TypeCastExpression(0, 0, "", createColumnSegment("foo_cast_column"), "text"), Collections.singletonList("foo_cast_column")),
+                Arguments.of("BinaryOperationWithTypeCastOperand", new BinaryOperationExpression(0, 0, new TypeCastExpression(0, 0, "", createColumnSegment("foo_cast_left"), "integer"),
+                        createColumnSegment("bar_cast_right"), "+", ""), Arrays.asList("bar_cast_right", "foo_cast_left")),
+                Arguments.of("AggregationProjectionWithFunctionParameters", createAggregationProjectionExpression(),
+                        Arrays.asList("foo_agg_direct", "foo_agg_func_direct", "foo_agg_func_binary_left", "bar_agg_func_binary_right")),
+                Arguments.of("AggregationProjectionWithWindow", createAggregationProjectionWithWindow(),
+                        Arrays.asList(
+                                "foo_agg_window_param",
+                                "foo_agg_window_partition",
+                                "bar_agg_window_partition_func",
+                                "foo_agg_window_order_column",
+                                "foo_agg_window_order_expr_left",
+                                "bar_agg_window_order_expr_right",
+                                "foo_agg_window_frame_column")),
+                Arguments.of("FunctionSegmentWithNestedBinary", createFunctionWithColumnAndBinaryParameter(),
+                        Arrays.asList("foo_function_direct", "foo_function_binary_left", "bar_function_binary_right")),
+                Arguments.of("FunctionSegmentWithTypeCastParameters", createFunctionWithTypeCastParameters(), Collections.singletonList("foo_cast_column")),
+                Arguments.of("FunctionSegmentWithWindow", createFunctionWithWindow(),
+                        Arrays.asList(
+                                "foo_function_param",
+                                "foo_window_partition",
+                                "bar_window_partition_func",
+                                "foo_window_order_column",
+                                "foo_window_order_expr_left",
+                                "bar_window_order_expr_right",
+                                "foo_window_frame_column")),
+                Arguments.of("XmlElementFunction", createXmlElementFunctionSegment("foo_xml_element_param", "bar_xml_element_attr"),
+                        Arrays.asList("foo_xml_element_param", "bar_xml_element_attr")),
+                Arguments.of("XmlSerializeFunction", createXmlSerializeFunctionSegment("foo_xml_serialize_param", "bar_xml_serialize_attr"),
+                        Arrays.asList("foo_xml_serialize_param", "bar_xml_serialize_attr")));
     }
     
     private static BinaryOperationExpression createBinaryOperationWithOuterJoin() {
@@ -340,8 +327,7 @@ class ColumnExtractorTest {
     }
     
     private static BetweenExpression createBetweenExpressionWithMixedOperands() {
-        return new BetweenExpression(0, 0,
-                new LiteralExpressionSegment(0, 0, 1), createFunctionWithSingleColumnParameter("foo_between_function_column"),
+        return new BetweenExpression(0, 0, new LiteralExpressionSegment(0, 0, 1), createFunctionWithSingleColumnParameter("foo_between_function_column"),
                 createBinaryOperation("foo_between_binary_left", "bar_between_binary_right"), false);
     }
     
@@ -369,12 +355,6 @@ class ColumnExtractorTest {
         return result;
     }
     
-    private static FunctionSegment createFunctionWithSingleColumnParameter(final String columnName) {
-        FunctionSegment result = new FunctionSegment(0, 0, "FUNC", "func");
-        result.getParameters().add(createColumnSegment(columnName));
-        return result;
-    }
-    
     private static FunctionSegment createFunctionWithColumnAndBinaryParameter() {
         FunctionSegment result = new FunctionSegment(0, 0, "FUNC", "func");
         result.getParameters().add(createColumnSegment("foo_function_direct"));
@@ -382,10 +362,41 @@ class ColumnExtractorTest {
         return result;
     }
     
+    private static FunctionSegment createFunctionWithTypeCastParameters() {
+        FunctionSegment result = new FunctionSegment(0, 0, "FUNC", "func");
+        result.getParameters().add(new TypeCastExpression(0, 0, "", new TypeCastExpression(0, 0, "", createColumnSegment("foo_cast_column"), "integer"), "text"));
+        result.getParameters().add(new TypeCastExpression(0, 0, "", new LiteralExpressionSegment(0, 0, 1), "integer"));
+        return result;
+    }
+    
     private static FunctionSegment createFunctionWithWindow() {
         FunctionSegment result = new FunctionSegment(0, 0, "RANK", "RANK() OVER window");
         result.getParameters().add(createColumnSegment("foo_function_param"));
         result.setWindow(createWindowItemSegment("window"));
+        return result;
+    }
+    
+    private static Collection<WhereSegment> createWhereSegments() {
+        BinaryOperationExpression leftExpression = new BinaryOperationExpression(10, 24, new ColumnSegment(10, 13, new IdentifierValue("foo_name")), new LiteralExpressionSegment(18, 22, "LiLei"), "=",
+                "foo_name = 'LiLei'");
+        BinaryOperationExpression rightExpression = new BinaryOperationExpression(30, 44, new ColumnSegment(30, 32, new IdentifierValue("bar_pwd")), new LiteralExpressionSegment(40, 45, "123456"),
+                "=", "bar_pwd = '123456'");
+        return Collections.singleton(new WhereSegment(0, 0, new BinaryOperationExpression(0, 0, leftExpression, rightExpression, "AND", "foo_name = 'LiLei' AND bar_pwd = '123456'")));
+    }
+    
+    private static SelectStatement createSelectStatementWithProjection(final String columnName) {
+        ProjectionsSegment projections = new ProjectionsSegment(0, 0);
+        projections.getProjections().add(new ColumnProjectionSegment(createColumnSegment(columnName)));
+        return SelectStatement.builder().databaseType(mock(DatabaseType.class)).projections(projections).build();
+    }
+    
+    private static BinaryOperationExpression createBinaryOperation(final String leftColumnName, final String rightColumnName) {
+        return new BinaryOperationExpression(0, 0, createColumnSegment(leftColumnName), createColumnSegment(rightColumnName), "=", leftColumnName + " = " + rightColumnName);
+    }
+    
+    private static FunctionSegment createFunctionWithSingleColumnParameter(final String columnName) {
+        FunctionSegment result = new FunctionSegment(0, 0, "FUNC", "func");
+        result.getParameters().add(createColumnSegment(columnName));
         return result;
     }
     
@@ -413,8 +424,7 @@ class ColumnExtractorTest {
     }
     
     private static XmlSerializeFunctionSegment createXmlSerializeFunctionSegment(final String parameterColumnName, final String attributeColumnName) {
-        return new XmlSerializeFunctionSegment(0, 0, "XMLSERIALIZE", createXmlElementFunctionSegment(parameterColumnName, attributeColumnName),
-                "VARCHAR2(100)", null, null, null, "XMLSERIALIZE(...)");
+        return new XmlSerializeFunctionSegment(0, 0, "XMLSERIALIZE", createXmlElementFunctionSegment(parameterColumnName, attributeColumnName), "VARCHAR2(100)", null, null, null, "XMLSERIALIZE(...)");
     }
     
     private static ColumnSegment createColumnSegment(final String columnName) {

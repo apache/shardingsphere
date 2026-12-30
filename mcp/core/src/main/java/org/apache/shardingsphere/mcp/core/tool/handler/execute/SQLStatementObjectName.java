@@ -28,7 +28,6 @@ import org.apache.shardingsphere.sql.parser.statement.core.value.identifier.Iden
 import java.util.Collection;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
@@ -48,17 +47,17 @@ final class SQLStatementObjectName {
     
     static SQLStatementObjectName fromNormalizedName(final String objectName) {
         int qualifierSeparatorIndex = objectName.indexOf('.');
-        return new SQLStatementObjectName(objectName, -1 == qualifierSeparatorIndex ? objectName : objectName.substring(0, qualifierSeparatorIndex),
-                QuoteCharacter.NONE, -1 != qualifierSeparatorIndex, false);
+        return new SQLStatementObjectName(objectName, -1 == qualifierSeparatorIndex ? objectName : objectName.substring(0, qualifierSeparatorIndex), QuoteCharacter.NONE, -1 != qualifierSeparatorIndex,
+                false);
     }
     
     static SQLStatementObjectName fromNormalizedNamespaceName(final String objectName) {
         return new SQLStatementObjectName(objectName, objectName, QuoteCharacter.NONE, false, true);
     }
     
-    static SQLStatementObjectName from(final Optional<OwnerSegment> owner, final IdentifierValue identifier) {
+    static SQLStatementObjectName from(final OwnerSegment owner, final IdentifierValue identifier) {
         List<IdentifierValue> identifiers = new LinkedList<>();
-        owner.ifPresent(optional -> addOwnerIdentifiers(optional, identifiers));
+        addOwnerIdentifiers(owner, identifiers);
         identifiers.add(identifier);
         return from(identifiers);
     }
@@ -69,8 +68,13 @@ final class SQLStatementObjectName {
     
     private static SQLStatementObjectName from(final List<IdentifierValue> identifiers, final boolean namespaceTarget) {
         IdentifierValue firstIdentifier = identifiers.get(0);
-        return new SQLStatementObjectName(identifiers.stream().map(IdentifierValue::getValue).collect(Collectors.joining(".")),
-                firstIdentifier.getValue(), firstIdentifier.getQuoteCharacter(), 1 < identifiers.size(), namespaceTarget);
+        return new SQLStatementObjectName(identifiers.stream().map(IdentifierValue::getValue).collect(Collectors.joining(".")), firstIdentifier.getValue(), firstIdentifier.getQuoteCharacter(),
+                identifiers.size() > 1, namespaceTarget);
+    }
+    
+    private static void addOwnerIdentifiers(final OwnerSegment owner, final Collection<IdentifierValue> identifiers) {
+        owner.getOwner().ifPresent(optional -> addOwnerIdentifiers(optional, identifiers));
+        identifiers.add(owner.getIdentifier());
     }
     
     static SQLStatementObjectName fromNamespace(final List<IdentifierValue> identifiers) {
@@ -79,10 +83,5 @@ final class SQLStatementObjectName {
     
     static SQLStatementObjectName fromNamespace(final IdentifierValue identifier) {
         return new SQLStatementObjectName(identifier.getValue(), identifier.getValue(), identifier.getQuoteCharacter(), false, true);
-    }
-    
-    private static void addOwnerIdentifiers(final OwnerSegment owner, final Collection<IdentifierValue> result) {
-        owner.getOwner().ifPresent(optional -> addOwnerIdentifiers(optional, result));
-        result.add(owner.getIdentifier());
     }
 }

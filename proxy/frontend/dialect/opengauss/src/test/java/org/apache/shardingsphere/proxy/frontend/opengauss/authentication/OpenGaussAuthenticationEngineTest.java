@@ -134,7 +134,6 @@ class OpenGaussAuthenticationEngineTest {
     @Test
     void assertSSLUnwilling() {
         ProxySSLContext proxySSLContext = mock(ProxySSLContext.class);
-        when(proxySSLContext.isSSLEnabled()).thenReturn(false);
         when(ProxySSLContext.getInstance()).thenReturn(proxySSLContext);
         ByteBuf byteBuf = createByteBuf(8, 8);
         byteBuf.writeInt(8);
@@ -175,8 +174,8 @@ class OpenGaussAuthenticationEngineTest {
         payload.writeStringNul("client_encoding");
         payload.writeStringNul("UTF8");
         Map<String, AlgorithmConfiguration> authenticators = Collections.singletonMap(PostgreSQLAuthenticationMethod.MD5.getMethodName(), new AlgorithmConfiguration("MD5", new Properties()));
-        AuthorityRule authorityRule = createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", PostgreSQLAuthenticationMethod.MD5.getMethodName(), false),
-                authenticators, PostgreSQLAuthenticationMethod.MD5.getMethodName(), new AlgorithmConfiguration("ALL_PERMITTED", new Properties()));
+        AuthorityRule authorityRule = createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", PostgreSQLAuthenticationMethod.MD5.getMethodName(), false), authenticators,
+                PostgreSQLAuthenticationMethod.MD5.getMethodName(), new AlgorithmConfiguration("ALL_PERMITTED", new Properties()));
         MetaDataContexts metaDataContexts = createMetaDataContexts(authorityRule, true, DATABASE_NAME);
         mockProxyContext(metaDataContexts);
         assertFalse(authenticationEngine.authenticate(channelHandlerContext, payload).isFinished());
@@ -189,8 +188,8 @@ class OpenGaussAuthenticationEngineTest {
         payload.writeInt4(196608);
         payload.writeStringNul("client_encoding");
         payload.writeStringNul("UTF8");
-        MetaDataContexts metaDataContexts = createMetaDataContexts(createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", null, false),
-                Collections.emptyMap(), null, new AlgorithmConfiguration("ALL_PERMITTED", new Properties())), false, null);
+        MetaDataContexts metaDataContexts = createMetaDataContexts(createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", null, false), Collections.emptyMap(), null,
+                new AlgorithmConfiguration("ALL_PERMITTED", new Properties())), false, null);
         mockProxyContext(metaDataContexts);
         assertThrows(EmptyUsernameException.class, () -> authenticationEngine.authenticate(channelHandlerContext, payload));
     }
@@ -198,8 +197,8 @@ class OpenGaussAuthenticationEngineTest {
     @Test
     void assertStartupRequestMd5Authenticator() {
         Map<String, AlgorithmConfiguration> authenticators = Collections.singletonMap(PostgreSQLAuthenticationMethod.MD5.getMethodName(), new AlgorithmConfiguration("MD5", new Properties()));
-        AuthorityRule authorityRule = createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", PostgreSQLAuthenticationMethod.MD5.getMethodName(), false),
-                authenticators, PostgreSQLAuthenticationMethod.MD5.getMethodName(), new AlgorithmConfiguration("ALL_PERMITTED", new Properties()));
+        AuthorityRule authorityRule = createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", PostgreSQLAuthenticationMethod.MD5.getMethodName(), false), authenticators,
+                PostgreSQLAuthenticationMethod.MD5.getMethodName(), new AlgorithmConfiguration("ALL_PERMITTED", new Properties()));
         MetaDataContexts metaDataContexts = createMetaDataContexts(authorityRule, true, DATABASE_NAME);
         mockProxyContext(metaDataContexts);
         PostgreSQLPacketPayload payload = createStartupPayloadWithConnectionAttributes();
@@ -212,8 +211,8 @@ class OpenGaussAuthenticationEngineTest {
     
     @Test
     void assertStartupRequestScramWithProtocol350() {
-        AuthorityRule authorityRule = createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", OpenGaussAuthenticationMethod.SCRAM_SHA256.getMethodName(), false),
-                Collections.emptyMap(), null, new AlgorithmConfiguration("ALL_PERMITTED", new Properties()));
+        AuthorityRule authorityRule = createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", OpenGaussAuthenticationMethod.SCRAM_SHA256.getMethodName(), false), Collections.emptyMap(),
+                null, new AlgorithmConfiguration("ALL_PERMITTED", new Properties()));
         MetaDataContexts metaDataContexts = createMetaDataContexts(authorityRule, true, DATABASE_NAME);
         mockProxyContext(metaDataContexts);
         PostgreSQLPacketPayload payload = createStartupPayload(USERNAME, DATABASE_NAME, OpenGaussProtocolVersion.PROTOCOL_350.getVersion());
@@ -237,17 +236,22 @@ class OpenGaussAuthenticationEngineTest {
         PostgreSQLPacketPayload payload = new PostgreSQLPacketPayload(createByteBuf(8, 16), StandardCharsets.UTF_8);
         payload.writeInt1('F');
         payload.writeInt8(0L);
-        MetaDataContexts metaDataContexts = createMetaDataContexts(createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", null, false),
-                Collections.emptyMap(), null, new AlgorithmConfiguration("ALL_PERMITTED", new Properties())), true, DATABASE_NAME);
+        MetaDataContexts metaDataContexts = createMetaDataContexts(createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", null, false), Collections.emptyMap(), null,
+                new AlgorithmConfiguration("ALL_PERMITTED", new Properties())), true, DATABASE_NAME);
         mockProxyContext(metaDataContexts);
         assertThrows(ProtocolViolationException.class, () -> authenticationEngine.authenticate(channelHandlerContext, payload));
+    }
+    
+    @SneakyThrows(ReflectiveOperationException.class)
+    private void setAlreadyReceivedStartupMessage(final OpenGaussAuthenticationEngine target) {
+        Plugins.getMemberAccessor().set(OpenGaussAuthenticationEngine.class.getDeclaredField("startupMessageReceived"), target, true);
     }
     
     @Test
     void assertLoginWithUnknownDatabase() {
         Map<String, AlgorithmConfiguration> authenticators = Collections.singletonMap(PostgreSQLAuthenticationMethod.MD5.getMethodName(), new AlgorithmConfiguration("MD5", new Properties()));
-        AuthorityRule authorityRule = createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", PostgreSQLAuthenticationMethod.MD5.getMethodName(), false),
-                authenticators, PostgreSQLAuthenticationMethod.MD5.getMethodName(), new AlgorithmConfiguration("ALL_PERMITTED", new Properties()));
+        AuthorityRule authorityRule = createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", PostgreSQLAuthenticationMethod.MD5.getMethodName(), false), authenticators,
+                PostgreSQLAuthenticationMethod.MD5.getMethodName(), new AlgorithmConfiguration("ALL_PERMITTED", new Properties()));
         MetaDataContexts metaDataContexts = createMetaDataContexts(authorityRule, false, null);
         mockProxyContext(metaDataContexts);
         authenticationEngine.authenticate(channelHandlerContext, createStartupPayload(USERNAME, DATABASE_NAME, OpenGaussProtocolVersion.PROTOCOL_351.getVersion()));
@@ -270,8 +274,8 @@ class OpenGaussAuthenticationEngineTest {
     @Test
     void assertLoginWithInvalidPassword() {
         Map<String, AlgorithmConfiguration> authenticators = Collections.singletonMap(PostgreSQLAuthenticationMethod.MD5.getMethodName(), new AlgorithmConfiguration("MD5", new Properties()));
-        AuthorityRule authorityRule = createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", PostgreSQLAuthenticationMethod.MD5.getMethodName(), false),
-                authenticators, PostgreSQLAuthenticationMethod.MD5.getMethodName(), new AlgorithmConfiguration("ALL_PERMITTED", new Properties()));
+        AuthorityRule authorityRule = createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", PostgreSQLAuthenticationMethod.MD5.getMethodName(), false), authenticators,
+                PostgreSQLAuthenticationMethod.MD5.getMethodName(), new AlgorithmConfiguration("ALL_PERMITTED", new Properties()));
         MetaDataContexts metaDataContexts = createMetaDataContexts(authorityRule, true, DATABASE_NAME);
         mockProxyContext(metaDataContexts);
         authenticationEngine.authenticate(channelHandlerContext, createStartupPayload(USERNAME, DATABASE_NAME, OpenGaussProtocolVersion.PROTOCOL_351.getVersion()));
@@ -285,7 +289,6 @@ class OpenGaussAuthenticationEngineTest {
         AuthorityRule authorityRule = mock(AuthorityRule.class);
         ShardingSphereUser user = new ShardingSphereUser(USERNAME, PASSWORD, "");
         ShardingSpherePrivileges privileges = mock(ShardingSpherePrivileges.class);
-        when(privileges.hasPrivileges(DATABASE_NAME)).thenReturn(false);
         when(authorityRule.findUser(any(Grantee.class))).thenReturn(Optional.of(user));
         when(authorityRule.findPrivileges(any(Grantee.class))).thenReturn(Optional.of(privileges));
         when(authorityRule.getAuthenticatorType(user)).thenReturn(PostgreSQLAuthenticationMethod.MD5.getMethodName());
@@ -300,8 +303,8 @@ class OpenGaussAuthenticationEngineTest {
     @Test
     void assertLoginWithNullDatabaseSucceeds() {
         Map<String, AlgorithmConfiguration> authenticators = Collections.singletonMap(PostgreSQLAuthenticationMethod.MD5.getMethodName(), new AlgorithmConfiguration("MD5", new Properties()));
-        AuthorityRule authorityRule = createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", PostgreSQLAuthenticationMethod.MD5.getMethodName(), false),
-                authenticators, PostgreSQLAuthenticationMethod.MD5.getMethodName(), new AlgorithmConfiguration("ALL_PERMITTED", new Properties()));
+        AuthorityRule authorityRule = createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", PostgreSQLAuthenticationMethod.MD5.getMethodName(), false), authenticators,
+                PostgreSQLAuthenticationMethod.MD5.getMethodName(), new AlgorithmConfiguration("ALL_PERMITTED", new Properties()));
         MetaDataContexts metaDataContexts = createMetaDataContexts(authorityRule, false, null);
         mockProxyContext(metaDataContexts);
         authenticationEngine.authenticate(channelHandlerContext, createStartupPayload(USERNAME, null, OpenGaussProtocolVersion.PROTOCOL_351.getVersion()));
@@ -317,8 +320,8 @@ class OpenGaussAuthenticationEngineTest {
     
     @Test
     void assertLoginWithScramSucceeds() {
-        AuthorityRule authorityRule = createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", OpenGaussAuthenticationMethod.SCRAM_SHA256.getMethodName(), false),
-                Collections.emptyMap(), null, new AlgorithmConfiguration("ALL_PERMITTED", new Properties()));
+        AuthorityRule authorityRule = createAuthorityRule(new UserConfiguration(USERNAME, PASSWORD, "", OpenGaussAuthenticationMethod.SCRAM_SHA256.getMethodName(), false), Collections.emptyMap(),
+                null, new AlgorithmConfiguration("ALL_PERMITTED", new Properties()));
         MetaDataContexts metaDataContexts = createMetaDataContexts(authorityRule, true, DATABASE_NAME);
         mockProxyContext(metaDataContexts);
         authenticationEngine.authenticate(channelHandlerContext, createStartupPayload(USERNAME, DATABASE_NAME, OpenGaussProtocolVersion.PROTOCOL_351.getVersion()));
@@ -333,75 +336,9 @@ class OpenGaussAuthenticationEngineTest {
         assertThat(actual.getDatabase(), is(DATABASE_NAME));
     }
     
-    private ByteBuf createByteBuf(final int initialCapacity, final int maxCapacity) {
-        return new UnpooledHeapByteBuf(UnpooledByteBufAllocator.DEFAULT, initialCapacity, maxCapacity);
-    }
-    
-    private PostgreSQLPacketPayload createStartupPayload(final String username, final String databaseName, final int version) {
-        PostgreSQLPacketPayload payload = new PostgreSQLPacketPayload(createByteBuf(32, 256), StandardCharsets.UTF_8);
-        payload.writeInt4(64);
-        payload.writeInt4(version);
-        payload.writeStringNul("user");
-        payload.writeStringNul(username);
-        if (null != databaseName) {
-            payload.writeStringNul("database");
-            payload.writeStringNul(databaseName);
-        }
-        payload.writeStringNul("client_encoding");
-        payload.writeStringNul("UTF8");
-        return payload;
-    }
-    
-    private PostgreSQLPacketPayload createStartupPayloadWithConnectionAttributes() {
-        PostgreSQLPacketPayload result = createStartupPayload(USERNAME, DATABASE_NAME, OpenGaussProtocolVersion.PROTOCOL_351.getVersion());
-        result.writeStringNul("application_name");
-        result.writeStringNul("foo_app");
-        return result;
-    }
-    
-    private PostgreSQLPacketPayload createPasswordMessage(final String digest) {
-        PostgreSQLPacketPayload payload = new PostgreSQLPacketPayload(createByteBuf(16, 128), StandardCharsets.UTF_8);
-        payload.writeInt1('p');
-        payload.writeInt4(4 + digest.length() + 1);
-        payload.writeStringNul(digest);
-        return payload;
-    }
-    
-    private MetaDataContexts createMetaDataContexts(final AuthorityRule authorityRule, final boolean containsDatabase, final String databaseName) {
-        RuleMetaData ruleMetaData = new RuleMetaData(Collections.singleton(authorityRule));
-        Collection<ShardingSphereDatabase> databases = containsDatabase && null != databaseName ? Collections.singleton(createDatabase(databaseName)) : Collections.emptyList();
-        ShardingSphereMetaData metaData = new ShardingSphereMetaData(databases, mock(ResourceMetaData.class), ruleMetaData, new ConfigurationProperties(new Properties()));
-        return new MetaDataContexts(metaData, new ShardingSphereStatistics());
-    }
-    
-    private ShardingSphereDatabase createDatabase(final String databaseName) {
-        ShardingSphereDatabase database = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
-        when(database.getName()).thenReturn(databaseName);
-        when(database.getProtocolType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "openGauss"));
-        when(database.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.emptyList()));
-        return database;
-    }
-    
-    private AuthorityRule createAuthorityRule(final UserConfiguration userConfig, final Map<String, AlgorithmConfiguration> authenticators,
-                                              final String defaultAuthenticator, final AlgorithmConfiguration privilegeProvider) {
-        AuthorityRuleConfiguration ruleConfig = new AuthorityRuleConfiguration(Collections.singleton(userConfig), privilegeProvider, authenticators, defaultAuthenticator);
-        return new AuthorityRuleBuilder().build(ruleConfig, Collections.emptyList(), mock(ConfigurationProperties.class));
-    }
-    
-    private void mockProxyContext(final MetaDataContexts metaDataContexts) {
-        ContextManager contextManager = mock(ContextManager.class);
-        when(contextManager.getMetaDataContexts()).thenReturn(metaDataContexts);
-        ProxyContext proxyContext = mock(ProxyContext.class);
-        when(proxyContext.getContextManager()).thenReturn(contextManager);
-        when(ProxyContext.getInstance()).thenReturn(proxyContext);
-    }
-    
-    private String createMd5Digest(final String username, final String password, final byte[] md5Salt) {
-        String passwordHash = new String(Hex.encodeHex(DigestUtils.md5(password + username), true));
-        MessageDigest messageDigest = DigestUtils.getMd5Digest();
-        messageDigest.update(passwordHash.getBytes());
-        messageDigest.update(md5Salt);
-        return "md5" + new String(Hex.encodeHex(messageDigest.digest(), true));
+    @SneakyThrows(ReflectiveOperationException.class)
+    private OpenGaussAuthenticationHexData getAuthHexData(final OpenGaussAuthenticationEngine target) {
+        return (OpenGaussAuthenticationHexData) Plugins.getMemberAccessor().get(OpenGaussAuthenticationEngine.class.getDeclaredField("authHexData"), target);
     }
     
     @SneakyThrows({GeneralSecurityException.class, DecoderException.class})
@@ -428,19 +365,80 @@ class OpenGaussAuthenticationEngineTest {
         return result;
     }
     
-    @SneakyThrows(ReflectiveOperationException.class)
-    private void setAlreadyReceivedStartupMessage(final OpenGaussAuthenticationEngine target) {
-        Plugins.getMemberAccessor().set(OpenGaussAuthenticationEngine.class.getDeclaredField("startupMessageReceived"), target, true);
+    private ByteBuf createByteBuf(final int initialCapacity, final int maxCapacity) {
+        return new UnpooledHeapByteBuf(UnpooledByteBufAllocator.DEFAULT, initialCapacity, maxCapacity);
+    }
+    
+    private PostgreSQLPacketPayload createStartupPayload(final String username, final String databaseName, final int version) {
+        PostgreSQLPacketPayload result = new PostgreSQLPacketPayload(createByteBuf(32, 256), StandardCharsets.UTF_8);
+        result.writeInt4(64);
+        result.writeInt4(version);
+        result.writeStringNul("user");
+        result.writeStringNul(username);
+        if (null != databaseName) {
+            result.writeStringNul("database");
+            result.writeStringNul(databaseName);
+        }
+        result.writeStringNul("client_encoding");
+        result.writeStringNul("UTF8");
+        return result;
+    }
+    
+    private PostgreSQLPacketPayload createStartupPayloadWithConnectionAttributes() {
+        PostgreSQLPacketPayload result = createStartupPayload(USERNAME, DATABASE_NAME, OpenGaussProtocolVersion.PROTOCOL_351.getVersion());
+        result.writeStringNul("application_name");
+        result.writeStringNul("foo_app");
+        return result;
+    }
+    
+    private PostgreSQLPacketPayload createPasswordMessage(final String digest) {
+        PostgreSQLPacketPayload result = new PostgreSQLPacketPayload(createByteBuf(16, 128), StandardCharsets.UTF_8);
+        result.writeInt1('p');
+        result.writeInt4(4 + digest.length() + 1);
+        result.writeStringNul(digest);
+        return result;
+    }
+    
+    private MetaDataContexts createMetaDataContexts(final AuthorityRule authorityRule, final boolean containsDatabase, final String databaseName) {
+        RuleMetaData ruleMetaData = new RuleMetaData(Collections.singleton(authorityRule));
+        Collection<ShardingSphereDatabase> databases = containsDatabase && null != databaseName ? Collections.singleton(createDatabase(databaseName)) : Collections.emptyList();
+        ShardingSphereMetaData metaData = new ShardingSphereMetaData(databases, mock(ResourceMetaData.class), ruleMetaData, new ConfigurationProperties(new Properties()));
+        return new MetaDataContexts(metaData, new ShardingSphereStatistics());
+    }
+    
+    private ShardingSphereDatabase createDatabase(final String databaseName) {
+        ShardingSphereDatabase result = mock(ShardingSphereDatabase.class, RETURNS_DEEP_STUBS);
+        when(result.getName()).thenReturn(databaseName);
+        when(result.getProtocolType()).thenReturn(TypedSPILoader.getService(DatabaseType.class, "openGauss"));
+        when(result.getRuleMetaData()).thenReturn(new RuleMetaData(Collections.emptyList()));
+        return result;
+    }
+    
+    private AuthorityRule createAuthorityRule(final UserConfiguration userConfig, final Map<String, AlgorithmConfiguration> authenticators, final String defaultAuthenticator,
+                                              final AlgorithmConfiguration privilegeProvider) {
+        AuthorityRuleConfiguration ruleConfig = new AuthorityRuleConfiguration(Collections.singleton(userConfig), privilegeProvider, authenticators, defaultAuthenticator);
+        return new AuthorityRuleBuilder().build(ruleConfig, Collections.emptyList(), mock(ConfigurationProperties.class));
+    }
+    
+    private void mockProxyContext(final MetaDataContexts metaDataContexts) {
+        ContextManager contextManager = mock(ContextManager.class);
+        when(contextManager.getMetaDataContexts()).thenReturn(metaDataContexts);
+        ProxyContext proxyContext = mock(ProxyContext.class);
+        when(proxyContext.getContextManager()).thenReturn(contextManager);
+        when(ProxyContext.getInstance()).thenReturn(proxyContext);
+    }
+    
+    private String createMd5Digest(final String username, final String password, final byte[] md5Salt) {
+        String passwordHash = new String(Hex.encodeHex(DigestUtils.md5(password + username), true));
+        MessageDigest messageDigest = DigestUtils.getMd5Digest();
+        messageDigest.update(passwordHash.getBytes());
+        messageDigest.update(md5Salt);
+        return "md5" + new String(Hex.encodeHex(messageDigest.digest(), true));
     }
     
     @SneakyThrows(ReflectiveOperationException.class)
     private byte[] getMd5Salt(final OpenGaussAuthenticationEngine target) {
         return (byte[]) Plugins.getMemberAccessor().get(OpenGaussAuthenticationEngine.class.getDeclaredField("md5Salt"), target);
-    }
-    
-    @SneakyThrows(ReflectiveOperationException.class)
-    private OpenGaussAuthenticationHexData getAuthHexData(final OpenGaussAuthenticationEngine target) {
-        return (OpenGaussAuthenticationHexData) Plugins.getMemberAccessor().get(OpenGaussAuthenticationEngine.class.getDeclaredField("authHexData"), target);
     }
     
     @SneakyThrows(ReflectiveOperationException.class)

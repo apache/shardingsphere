@@ -37,8 +37,8 @@ import static org.mockito.Mockito.when;
 class DefaultShardingColumnChangedProcessorTest {
     
     @SuppressWarnings("unchecked")
-    private final RuleItemConfigurationChangedProcessor<ShardingRuleConfiguration, String> processor = TypedSPILoader.getService(
-            RuleItemConfigurationChangedProcessor.class, new RuleChangedItemType("sharding", "default_sharding_column"));
+    private final RuleItemConfigurationChangedProcessor<ShardingRuleConfiguration, String> processor = TypedSPILoader.getService(RuleItemConfigurationChangedProcessor.class,
+            new RuleChangedItemType("sharding", "default_sharding_column"));
     
     @Test
     void assertSwapRuleItemConfiguration() {

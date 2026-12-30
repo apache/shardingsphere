@@ -68,8 +68,8 @@ class DataNodeTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("databaseTypeDataNodeArguments")
-    void assertNewDataNodeWithDatabaseType(final String name, final String databaseName, final DatabaseType databaseType, final String dataNodeText,
-                                           final String expectedDataSourceName, final String expectedSchemaName, final String expectedTableName) {
+    void assertNewDataNodeWithDatabaseType(final String name, final String databaseName, final DatabaseType databaseType, final String dataNodeText, final String expectedDataSourceName,
+                                           final String expectedSchemaName, final String expectedTableName) {
         DataNode actual = new DataNode(databaseName, databaseType, dataNodeText);
         assertThat(actual.getDataSourceName(), is(expectedDataSourceName));
         assertThat(actual.getSchemaName(), is(expectedSchemaName));
@@ -83,8 +83,8 @@ class DataNodeTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("resolvedDefaultSchemaDataNodeArguments")
-    void assertCreateWithDefaultSchemaName(final String name, final String defaultSchemaName, final DatabaseType databaseType, final String dataNodeText,
-                                           final String expectedSchemaName, final String expectedTableName) {
+    void assertCreateWithDefaultSchemaName(final String name, final String defaultSchemaName, final DatabaseType databaseType, final String dataNodeText, final String expectedSchemaName,
+                                           final String expectedTableName) {
         DataNode actual = DataNode.createWithDefaultSchemaName(defaultSchemaName, databaseType, dataNodeText);
         assertThat(actual.getDataSourceName(), is("ds"));
         assertThat(actual.getSchemaName(), is(expectedSchemaName));
@@ -93,8 +93,7 @@ class DataNodeTest {
     
     @Test
     void assertCreateWithDefaultSchemaNameWithInvalidFormat() {
-        assertThrows(InvalidDataNodeFormatException.class,
-                () -> DataNode.createWithDefaultSchemaName("public", POSTGRESQL_DATABASE_TYPE, "invalid_format_without_delimiter"));
+        assertThrows(InvalidDataNodeFormatException.class, () -> DataNode.createWithDefaultSchemaName("public", POSTGRESQL_DATABASE_TYPE, "invalid_format_without_delimiter"));
     }
     
     @ParameterizedTest(name = "{0}")
@@ -183,7 +182,8 @@ class DataNodeTest {
     private static Stream<Arguments> formatArguments() {
         return Stream.of(
                 Arguments.of("with_schema", new DataNode("foo_ds", "foo_schema", "foo_tbl"), "foo_ds.foo_schema.foo_tbl"),
-                Arguments.of("without_schema", new DataNode("foo_ds", (String) null, "foo_tbl"), "foo_ds.foo_tbl"));
+                Arguments.of("without_schema", new DataNode("foo_ds", (String) null, "foo_tbl"), "foo_ds.foo_tbl"),
+                Arguments.of("all_schemas", new DataNode("foo_ds", "*", "foo_tbl"), "foo_ds.*.foo_tbl"));
     }
     
     private static Stream<Arguments> formatWithDatabaseTypeArguments() {

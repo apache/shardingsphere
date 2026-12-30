@@ -349,6 +349,12 @@ class ShardingRuleTest {
         assertThat(actual.get(), is("column"));
     }
     
+    private ShardingTableRuleConfiguration createTableRuleConfigWithTableStrategies() {
+        ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration("LOGIC_TABLE", "ds_${0..1}.table_${0..2}");
+        result.setTableShardingStrategy(new StandardShardingStrategyConfiguration("column", "standard"));
+        return result;
+    }
+    
     @Test
     void assertIsNotShardingColumn() {
         ShardingRuleConfiguration shardingRuleConfig = new ShardingRuleConfiguration();
@@ -654,12 +660,6 @@ class ShardingRuleTest {
         return result;
     }
     
-    private ShardingTableRuleConfiguration createTableRuleConfigWithTableStrategies() {
-        ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration("LOGIC_TABLE", "ds_${0..1}.table_${0..2}");
-        result.setTableShardingStrategy(new StandardShardingStrategyConfiguration("column", "standard"));
-        return result;
-    }
-    
     @Test
     void assertFindShardingColumnForComplexShardingStrategy() {
         ShardingRuleConfiguration shardingRuleConfig = new ShardingRuleConfiguration();
@@ -686,7 +686,6 @@ class ShardingRuleTest {
     @Test
     void assertIsAllBindingTableWithoutJoinQuery() {
         SelectStatementContext sqlStatementContext = mock(SelectStatementContext.class);
-        when(sqlStatementContext.isContainsJoinQuery()).thenReturn(false);
         assertTrue(createMaximumShardingRule().isBindingTablesUseShardingColumnsJoin(sqlStatementContext, Arrays.asList("logic_Table", "sub_Logic_Table")));
     }
     

@@ -51,7 +51,8 @@ public final class TransactionDistSQLStatementVisitor extends TransactionDistSQL
     
     @Override
     public ASTNode visitTransactionRuleDefinition(final TransactionRuleDefinitionContext ctx) {
-        return null == ctx.providerDefinition() ? new AlterTransactionRuleStatement(IdentifierValueUtils.getValue(ctx.defaultType()), new TransactionProviderSegment(null, null))
+        return null == ctx.providerDefinition()
+                ? new AlterTransactionRuleStatement(IdentifierValueUtils.getValue(ctx.defaultType()), new TransactionProviderSegment(null, null))
                 : new AlterTransactionRuleStatement(IdentifierValueUtils.getValue(ctx.defaultType()), (TransactionProviderSegment) visit(ctx.providerDefinition()));
     }
     

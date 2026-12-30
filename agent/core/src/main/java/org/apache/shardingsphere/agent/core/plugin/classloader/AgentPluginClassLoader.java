@@ -93,8 +93,8 @@ public final class AgentPluginClassLoader extends ClassLoader {
         definePackage(name, specTitle, specVersion, specVendor, implTitle, implVersion, implVendor, null);
     }
     
-    private Class<?> defineClass(final String name, final JarFile extraJar, final ZipEntry entry) throws IOException {
-        byte[] data = toByteArray(extraJar.getInputStream(entry));
+    private Class<?> defineClass(final String name, final JarFile extraJar, final ZipEntry zipEntry) throws IOException {
+        byte[] data = toByteArray(extraJar.getInputStream(zipEntry));
         return defineClass(name, data, 0, data.length);
     }
     
@@ -104,7 +104,7 @@ public final class AgentPluginClassLoader extends ClassLoader {
         try {
             byte[] buffer = new byte[buffSize];
             int len;
-            while ((len = inStream.read(buffer)) != -1) {
+            while (-1 != (len = inStream.read(buffer))) {
                 result.write(buffer, 0, len);
             }
         } finally {

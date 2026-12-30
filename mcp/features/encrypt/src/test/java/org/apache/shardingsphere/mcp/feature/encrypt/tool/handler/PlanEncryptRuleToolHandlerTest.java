@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -87,15 +88,12 @@ class PlanEncryptRuleToolHandlerTest {
         try (MockedConstruction<EncryptWorkflowPlanningService> mockedConstruction = mockConstruction(EncryptWorkflowPlanningService.class)) {
             PlanEncryptRuleToolHandler handler = new PlanEncryptRuleToolHandler();
             when(mockedConstruction.constructed().getFirst().plan(any(), any(), any(), any())).thenReturn(createDetailedSnapshot());
-            MCPSuccessPayload actual = handler.handle(createWorkflowContextFixture().requestContext, Map.of(
-                    "database", "logic_db",
-                    "table", "orders",
-                    "column", "phone"));
+            MCPSuccessPayload actual = handler.handle(createWorkflowContextFixture().requestContext, Map.of("database", "logic_db", "table", "orders", "column", "phone"));
             Map<String, Object> actualPayload = actual.toPayload();
             assertThat(((Map<?, ?>) ((Map<?, ?>) actualPayload.get("masked_property_preview")).get("primary")).get("aes-key-value"), is("******"));
             assertTrue(String.valueOf(((Map<?, ?>) ((List<?>) actualPayload.get("distsql_artifacts")).getFirst()).get("sql")).contains("******"));
             List<?> actualResourcesToRead = (List<?>) actualPayload.get("resources_to_read");
-            List<String> actualResourceUris = extractResourceUris(actualResourcesToRead);
+            Collection<String> actualResourceUris = extractResourceUris(actualResourcesToRead);
             assertTrue(actualResourceUris.contains("shardingsphere://features/encrypt/algorithms"));
             assertTrue(actualResourceUris.contains("shardingsphere://features/encrypt/databases/logic_db/rules"));
             assertTrue(actualResourceUris.contains("shardingsphere://features/encrypt/databases/logic_db/tables/orders/rules"));
@@ -108,6 +106,21 @@ class PlanEncryptRuleToolHandlerTest {
             assertThat(((Map<?, ?>) actualNextAction.get("arguments")).get("plan_id"), is("plan-1"));
             assertThat(((Map<?, ?>) actualNextAction.get("arguments")).get("execution_mode"), is("preview"));
         }
+    }
+    
+    private WorkflowContextSnapshot createDetailedSnapshot() {
+        EncryptWorkflowRequest request = new EncryptWorkflowRequest();
+        request.setDatabase("logic_db");
+        request.setSchema("public");
+        request.setTable("orders");
+        request.setColumn("phone");
+        request.getPrimaryAlgorithmProperties().put("aes-key-value", "123456");
+        WorkflowContextSnapshot result = createSnapshot("plan-1", "planned");
+        result.setRequest(request);
+        result.getPropertyRequirements().add(new AlgorithmPropertyRequirement("primary", "aes-key-value", true, true, "key", ""));
+        result.getRuleArtifacts().add(new RuleArtifact("create", "CREATE ENCRYPT RULE `orders` (PROPERTIES('aes-key-value'='123456'))"));
+        result.setInteractionPlan(createInteractionPlan());
+        return result;
     }
     
     @Test
@@ -148,25 +161,11 @@ class PlanEncryptRuleToolHandlerTest {
         try (MockedConstruction<EncryptWorkflowPlanningService> mockedConstruction = mockConstruction(EncryptWorkflowPlanningService.class)) {
             PlanEncryptRuleToolHandler handler = new PlanEncryptRuleToolHandler();
             when(mockedConstruction.constructed().getFirst().plan(any(), any(), any(), any())).thenReturn(createClarifyingSnapshot());
-            MCPSuccessPayload actual = handler.handle(createWorkflowContextFixture().requestContext, Map.of(
-                    "database", "logic_db",
-                    "table", "orders",
-                    "column", "phone"));
+            MCPSuccessPayload actual = handler.handle(createWorkflowContextFixture().requestContext, Map.of("database", "logic_db", "table", "orders", "column", "phone"));
             Map<String, Object> actualPayload = actual.toPayload();
             assertThat(((Map<?, ?>) ((Map<?, ?>) actualPayload.get("masked_property_preview")).get("primary")).get("aes-key-value"), is("******"));
             assertFalse(String.valueOf(actualPayload).contains("recovery-secret-value"));
         }
-    }
-    
-    private WorkflowContextSnapshot createSnapshot(final String planId, final String status) {
-        WorkflowContextSnapshot result = new WorkflowContextSnapshot();
-        result.setPlanId(planId);
-        result.setWorkflowKind(EncryptFeatureDefinition.WORKFLOW_KIND);
-        result.setStatus(status);
-        result.setRequest(new EncryptWorkflowRequest());
-        result.setClarifiedIntent(new ClarifiedIntent());
-        result.setInteractionPlan(createInteractionPlan());
-        return result;
     }
     
     private WorkflowContextSnapshot createClarifyingSnapshot() {
@@ -178,17 +177,13 @@ class PlanEncryptRuleToolHandlerTest {
         return result;
     }
     
-    private WorkflowContextSnapshot createDetailedSnapshot() {
-        EncryptWorkflowRequest request = new EncryptWorkflowRequest();
-        request.setDatabase("logic_db");
-        request.setSchema("public");
-        request.setTable("orders");
-        request.setColumn("phone");
-        request.getPrimaryAlgorithmProperties().put("aes-key-value", "123456");
-        WorkflowContextSnapshot result = createSnapshot("plan-1", "planned");
-        result.setRequest(request);
-        result.getPropertyRequirements().add(new AlgorithmPropertyRequirement("primary", "aes-key-value", true, true, "key", ""));
-        result.getRuleArtifacts().add(new RuleArtifact("create", "CREATE ENCRYPT RULE `orders` (PROPERTIES('aes-key-value'='123456'))"));
+    private WorkflowContextSnapshot createSnapshot(final String planId, final String status) {
+        WorkflowContextSnapshot result = new WorkflowContextSnapshot();
+        result.setPlanId(planId);
+        result.setWorkflowKind(EncryptFeatureDefinition.WORKFLOW_KIND);
+        result.setStatus(status);
+        result.setRequest(new EncryptWorkflowRequest());
+        result.setClarifiedIntent(new ClarifiedIntent());
         result.setInteractionPlan(createInteractionPlan());
         return result;
     }

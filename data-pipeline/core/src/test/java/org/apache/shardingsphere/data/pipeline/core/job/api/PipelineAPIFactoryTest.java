@@ -46,7 +46,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -57,9 +56,7 @@ class PipelineAPIFactoryTest {
         PipelineContextKey contextKey = new PipelineContextKey("foo_db", InstanceType.JDBC);
         CoordinatorRegistryCenter registryCenter = mock(CoordinatorRegistryCenter.class);
         CoordinatorRegistryCenterProvider provider = mock(CoordinatorRegistryCenterProvider.class);
-        try (
-                MockedStatic<PipelineContextManager> contextManager = mockStatic(PipelineContextManager.class);
-                MockedStatic<TypedSPILoader> serviceLoader = mockStatic(TypedSPILoader.class)) {
+        try (MockedStatic<PipelineContextManager> contextManager = mockStatic(PipelineContextManager.class); MockedStatic<TypedSPILoader> serviceLoader = mockStatic(TypedSPILoader.class)) {
             ClusterPersistRepositoryConfiguration repositoryConfig = mockContext(contextKey, contextManager);
             serviceLoader.when(() -> TypedSPILoader.getService(CoordinatorRegistryCenterProvider.class, repositoryConfig.getType())).thenReturn(provider);
             when(provider.create(repositoryConfig, PipelineMetaDataNode.getElasticJobNamespace())).thenReturn(registryCenter);
@@ -77,9 +74,7 @@ class PipelineAPIFactoryTest {
         PipelineContextKey contextKey = new PipelineContextKey("bar_db", InstanceType.JDBC);
         CoordinatorRegistryCenter registryCenter = mock(CoordinatorRegistryCenter.class);
         CoordinatorRegistryCenterProvider provider = mock(CoordinatorRegistryCenterProvider.class);
-        try (
-                MockedStatic<PipelineContextManager> contextManager = mockStatic(PipelineContextManager.class);
-                MockedStatic<TypedSPILoader> serviceLoader = mockStatic(TypedSPILoader.class)) {
+        try (MockedStatic<PipelineContextManager> contextManager = mockStatic(PipelineContextManager.class); MockedStatic<TypedSPILoader> serviceLoader = mockStatic(TypedSPILoader.class)) {
             ClusterPersistRepositoryConfiguration repositoryConfig = mockContext(contextKey, contextManager);
             serviceLoader.when(() -> TypedSPILoader.getService(CoordinatorRegistryCenterProvider.class, repositoryConfig.getType())).thenReturn(provider);
             when(provider.create(repositoryConfig, PipelineMetaDataNode.getElasticJobNamespace())).thenReturn(registryCenter);
@@ -97,7 +92,7 @@ class PipelineAPIFactoryTest {
             assertFalse(getMap(getHolderClass("RegistryCenterHolder"), "INSTANCE_MAP").containsKey(contextKey));
             PipelineAPIFactory.close(contextKey);
         }
-        verify(registryCenter, times(1)).close();
+        verify(registryCenter).close();
     }
     
     @Test

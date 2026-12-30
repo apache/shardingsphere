@@ -65,7 +65,7 @@ public final class ExecutorServiceManager {
                         }
                     }
                 }
-            } catch (final InterruptedException ex) {
+            } catch (final InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
         });

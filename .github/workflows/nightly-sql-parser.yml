@@ -15,7 +15,7 @@
 # limitations under the License.
 #
 
-name: Nightly - SQL parser loading from external cases
+name: Nightly - SQL Parser
 
 on:
   schedule:

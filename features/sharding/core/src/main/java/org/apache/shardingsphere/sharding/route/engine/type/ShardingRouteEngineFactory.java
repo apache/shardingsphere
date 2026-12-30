@@ -65,8 +65,8 @@ public final class ShardingRouteEngineFactory {
      * @param props ShardingSphere properties
      * @return created instance
      */
-    public static ShardingRouteEngine newInstance(final ShardingRule rule, final ShardingSphereDatabase database, final QueryContext queryContext,
-                                                  final ShardingConditions shardingConditions, final Collection<String> logicTableNames, final ConfigurationProperties props) {
+    public static ShardingRouteEngine newInstance(final ShardingRule rule, final ShardingSphereDatabase database, final QueryContext queryContext, final ShardingConditions shardingConditions,
+                                                  final Collection<String> logicTableNames, final ConfigurationProperties props) {
         SQLStatementContext sqlStatementContext = queryContext.getSqlStatementContext();
         SQLStatement sqlStatement = sqlStatementContext.getSqlStatement();
         if (sqlStatement instanceof DDLStatement) {
@@ -86,17 +86,8 @@ public final class ShardingRouteEngineFactory {
         return getDQLRouteEngine(rule, sqlStatementContext, queryContext, shardingConditions, logicTableNames, props);
     }
     
-    private static ShardingRouteEngine getDDLRouteEngine(final ShardingSphereDatabase database, final SQLStatement sqlStatement, final Collection<String> logicTableNames) {
-        boolean procedureStatement = sqlStatement instanceof CreateProcedureStatement || sqlStatement instanceof AlterProcedureStatement || sqlStatement instanceof DropProcedureStatement;
-        if (procedureStatement) {
-            return new ShardingDatabaseBroadcastRouteEngine();
-        }
-        return new ShardingTableBroadcastRouteEngine(database, sqlStatement, logicTableNames);
-    }
-    
-    private static ShardingRouteEngine getCursorRouteEngine(final ShardingRule rule, final SQLStatementContext sqlStatementContext,
-                                                            final HintValueContext hintValueContext, final ShardingConditions shardingConditions, final Collection<String> logicTableNames,
-                                                            final ConfigurationProperties props) {
+    private static ShardingRouteEngine getCursorRouteEngine(final ShardingRule rule, final SQLStatementContext sqlStatementContext, final HintValueContext hintValueContext,
+                                                            final ShardingConditions shardingConditions, final Collection<String> logicTableNames, final ConfigurationProperties props) {
         boolean allBindingTables = logicTableNames.size() > 1 && rule.isBindingTablesUseShardingColumnsJoin(sqlStatementContext, logicTableNames);
         if (isShardingStandardQuery(rule, logicTableNames, allBindingTables)) {
             return new ShardingStandardRouteEngine(getLogicTableName(shardingConditions, logicTableNames), shardingConditions, sqlStatementContext, hintValueContext, props);
@@ -104,22 +95,12 @@ public final class ShardingRouteEngineFactory {
         return new ShardingIgnoreRouteEngine();
     }
     
-    private static ShardingRouteEngine getDALRouteEngine(final ShardingSphereDatabase database, final SQLStatement sqlStatement,
-                                                         final ConnectionContext connectionContext, final Collection<String> logicTableNames) {
-        if (sqlStatement.getAttributes().findAttribute(TableBroadcastRouteSQLStatementAttribute.class).isPresent()) {
-            return new ShardingTableBroadcastRouteEngine(database, sqlStatement, logicTableNames);
+    private static ShardingRouteEngine getDDLRouteEngine(final ShardingSphereDatabase database, final SQLStatement sqlStatement, final Collection<String> logicTableNames) {
+        boolean procedureStatement = sqlStatement instanceof CreateProcedureStatement || sqlStatement instanceof AlterProcedureStatement || sqlStatement instanceof DropProcedureStatement;
+        if (procedureStatement) {
+            return new ShardingDatabaseBroadcastRouteEngine();
         }
-        return new ShardingUnicastRouteEngine(sqlStatement, logicTableNames, connectionContext);
-    }
-    
-    private static ShardingRouteEngine getDCLRouteEngine(final ShardingSphereDatabase database, final SQLStatementContext sqlStatementContext, final Collection<String> logicTableNames) {
-        return isDCLForSingleTable(sqlStatementContext) ? new ShardingTableBroadcastRouteEngine(database, sqlStatementContext.getSqlStatement(), logicTableNames)
-                : new ShardingInstanceBroadcastRouteEngine(database.getResourceMetaData());
-    }
-    
-    private static boolean isDCLForSingleTable(final SQLStatementContext sqlStatementContext) {
-        return 1 == sqlStatementContext.getTablesContext().getSimpleTables().size()
-                && !"*".equals(sqlStatementContext.getTablesContext().getSimpleTables().iterator().next().getTableName().getIdentifier().getValue());
+        return new ShardingTableBroadcastRouteEngine(database, sqlStatement, logicTableNames);
     }
     
     private static ShardingRouteEngine getDQLRouteEngine(final ShardingRule rule, final SQLStatementContext sqlStatementContext, final QueryContext queryContext,
@@ -139,6 +120,25 @@ public final class ShardingRouteEngineFactory {
         }
         // TODO config for cartesian set
         return new ShardingComplexRouteEngine(shardingConditions, sqlStatementContext, hintValueContext, props, logicTableNames);
+    }
+    
+    private static ShardingRouteEngine getDALRouteEngine(final ShardingSphereDatabase database, final SQLStatement sqlStatement, final ConnectionContext connectionContext,
+                                                         final Collection<String> logicTableNames) {
+        if (sqlStatement.getAttributes().findAttribute(TableBroadcastRouteSQLStatementAttribute.class).isPresent()) {
+            return new ShardingTableBroadcastRouteEngine(database, sqlStatement, logicTableNames);
+        }
+        return new ShardingUnicastRouteEngine(sqlStatement, logicTableNames, connectionContext);
+    }
+    
+    private static ShardingRouteEngine getDCLRouteEngine(final ShardingSphereDatabase database, final SQLStatementContext sqlStatementContext, final Collection<String> logicTableNames) {
+        return isDCLForSingleTable(sqlStatementContext)
+                ? new ShardingTableBroadcastRouteEngine(database, sqlStatementContext.getSqlStatement(), logicTableNames)
+                : new ShardingInstanceBroadcastRouteEngine(database.getResourceMetaData());
+    }
+    
+    private static boolean isDCLForSingleTable(final SQLStatementContext sqlStatementContext) {
+        return 1 == sqlStatementContext.getTablesContext().getSimpleTables().size()
+                && !"*".equals(sqlStatementContext.getTablesContext().getSimpleTables().iterator().next().getTableName().getIdentifier().getValue());
     }
     
     private static String getLogicTableName(final ShardingConditions shardingConditions, final Collection<String> tableNames) {

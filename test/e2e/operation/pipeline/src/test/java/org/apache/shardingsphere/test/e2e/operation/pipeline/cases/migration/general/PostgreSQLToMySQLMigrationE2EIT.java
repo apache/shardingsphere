@@ -152,7 +152,7 @@ class PostgreSQLToMySQLMigrationE2EIT extends AbstractMigrationE2EIT {
         try {
             Awaitility.waitAtMost(60L, TimeUnit.SECONDS).ignoreExceptions().pollInterval(3L, TimeUnit.SECONDS).until(() -> tableExists(connection, "t_order"));
             return true;
-        } catch (final ConditionTimeoutException ex) {
+        } catch (final ConditionTimeoutException ignored) {
             return false;
         }
     }

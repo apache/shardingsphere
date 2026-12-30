@@ -21,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.shardingsphere.data.pipeline.mysql.ingest.incremental.client.MySQLServerVersion;
 import org.apache.shardingsphere.data.pipeline.spi.JdbcQueryPropertiesExtension;
 
+import javax.annotation.Nullable;
 import java.util.Properties;
 
 /**
@@ -46,15 +47,15 @@ public final class MySQLJdbcQueryPropertiesExtension implements JdbcQueryPropert
     }
     
     private String getZeroDateTimeBehavior() {
-        // refer https://bugs.mysql.com/bug.php?id=91065
         return null != MYSQL_CONNECTOR_VERSION && new MySQLServerVersion(MYSQL_CONNECTOR_VERSION).greaterThanOrEqualTo(8, 0, 0) ? "CONVERT_TO_NULL" : "convertToNull";
     }
     
+    @Nullable
     private static String initMySQLConnectorVersion() {
         try {
             Class<?> driverClass = Thread.currentThread().getContextClassLoader().loadClass("com.mysql.jdbc.Driver");
             return driverClass.getPackage().getImplementationVersion();
-        } catch (final ClassNotFoundException ex) {
+        } catch (final ClassNotFoundException ignored) {
             log.warn("Can not find `com.mysql.jdbc.Driver` class.");
             return null;
         }

@@ -73,7 +73,7 @@ public final class ToolDefinitionRegistry {
     
     private static void validateRegisteredToolDescriptors() {
         for (MCPToolDescriptor each : MCPDescriptorCatalogIndex.getToolDescriptors()) {
-            ShardingSpherePreconditions.checkState(REGISTERED_TOOL_DEFINITIONS.containsKey(each.getName()),
+            ShardingSpherePreconditions.checkContainsKey(REGISTERED_TOOL_DEFINITIONS, each.getName(),
                     () -> new IllegalStateException(String.format("MCP tool descriptor `%s` has no registered handler.", each.getName())));
         }
     }
@@ -111,8 +111,7 @@ public final class ToolDefinitionRegistry {
         return dispatch(requestContext, definition.getHandler(), arguments);
     }
     
-    private static <T extends MCPRequestContext> MCPSuccessPayload dispatch(final MCPFeatureRuntimeRequestContext requestContext, final MCPToolHandler<T> handler,
-                                                                            final Map<String, Object> arguments) {
-        return handler.handle(handler.getContextType().cast(requestContext), arguments);
+    private static <T extends MCPRequestContext> MCPSuccessPayload dispatch(final MCPFeatureRuntimeRequestContext requestContext, final MCPToolHandler<T> handler, final Map<String, Object> args) {
+        return handler.handle(handler.getContextType().cast(requestContext), args);
     }
 }

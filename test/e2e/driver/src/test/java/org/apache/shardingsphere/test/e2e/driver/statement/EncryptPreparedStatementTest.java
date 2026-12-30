@@ -165,10 +165,10 @@ class EncryptPreparedStatementTest extends AbstractEncryptDriverTest {
     @Test
     void assertSelectWithExecuteWithProperties() throws SQLException {
         try (
-                PreparedStatement preparedStatement = getEncryptConnection().prepareStatement(
-                        SELECT_ALL_LOGICAL_SQL, ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY, ResultSet.HOLD_CURSORS_OVER_COMMIT)) {
-            boolean result = preparedStatement.execute();
-            assertTrue(result);
+                PreparedStatement preparedStatement = getEncryptConnection().prepareStatement(SELECT_ALL_LOGICAL_SQL, ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY,
+                        ResultSet.HOLD_CURSORS_OVER_COMMIT)) {
+            boolean actual = preparedStatement.execute();
+            assertTrue(actual);
             assertThat(preparedStatement.getResultSetType(), is(ResultSet.TYPE_FORWARD_ONLY));
             assertThat(preparedStatement.getResultSetConcurrency(), is(ResultSet.CONCUR_READ_ONLY));
             assertThat(preparedStatement.getResultSetHoldability(), is(ResultSet.HOLD_CURSORS_OVER_COMMIT));
@@ -176,9 +176,7 @@ class EncryptPreparedStatementTest extends AbstractEncryptDriverTest {
     }
     
     private void assertResultSet(final int resultSetCount, final int id, final Object pwd, final Object assistPwd) throws SQLException {
-        try (
-                Connection connection = getActualDataSources().get("encrypt").getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = getActualDataSources().get("encrypt").getConnection(); Statement statement = connection.createStatement()) {
             ResultSet resultSet = statement.executeQuery(SELECT_ALL_ACTUAL_SQL);
             int count = 1;
             while (resultSet.next()) {

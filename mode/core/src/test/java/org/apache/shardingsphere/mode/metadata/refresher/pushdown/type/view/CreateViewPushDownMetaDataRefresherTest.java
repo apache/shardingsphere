@@ -36,6 +36,7 @@ import org.apache.shardingsphere.infra.rule.attribute.datanode.MutableDataNodeRu
 import org.apache.shardingsphere.infra.rule.attribute.table.TableMapperRuleAttribute;
 import org.apache.shardingsphere.infra.spi.type.typed.TypedSPILoader;
 import org.apache.shardingsphere.mode.metadata.refresher.pushdown.PushDownMetaDataManagerPersistServiceFixture;
+import org.apache.shardingsphere.mode.metadata.refresher.pushdown.PushDownMetaDataRefresher;
 import org.apache.shardingsphere.mode.persist.service.MetaDataManagerPersistService;
 import org.apache.shardingsphere.single.config.SingleRuleConfiguration;
 import org.apache.shardingsphere.sql.parser.statement.core.segment.generic.table.SimpleTableSegment;
@@ -68,6 +69,8 @@ class CreateViewPushDownMetaDataRefresherTest {
     
     private final DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "H2");
     
+    private final CreateViewPushDownMetaDataRefresher refresher = (CreateViewPushDownMetaDataRefresher) TypedSPILoader.getService(PushDownMetaDataRefresher.class, CreateViewStatement.class);
+    
     @Test
     void assertRefreshCreateViewUsesLoadedActualViewTable() throws SQLException {
         JdbcDataSource dataSource = createDataSource("create_view");
@@ -76,8 +79,7 @@ class CreateViewPushDownMetaDataRefresherTest {
         ShardingSphereDatabase database = createDatabase(dataSource, new RuleMetaData(Collections.emptyList()));
         CreateViewStatement sqlStatement = new CreateViewStatement(databaseType);
         sqlStatement.setView(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_View\""))));
-        new CreateViewPushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME,
-                databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        refresher.refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertThat(persistService.getAlteredTableSchemaName(), is(SCHEMA_NAME));
         assertThat(persistService.getAlteredTables().iterator().next().getName(), is("Foo_View"));
         assertThat(persistService.getAlteredViewSchemaName(), is(SCHEMA_NAME));
@@ -94,8 +96,7 @@ class CreateViewPushDownMetaDataRefresherTest {
         RecordingMetaDataManagerPersistService persistService = new RecordingMetaDataManagerPersistService();
         CreateViewStatement sqlStatement = new CreateViewStatement(databaseType);
         sqlStatement.setView(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_View\""))));
-        new CreateViewPushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME,
-                databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        refresher.refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertTrue(persistService.isAlterSingleRuleConfigurationCalled());
         assertThat(persistService.getAlterSingleRuleConfigurationDatabase(), is(database));
         assertThat(persistService.getAlterSingleRuleConfigurationRuleMetaData(), is(ruleMetaData));
@@ -109,14 +110,13 @@ class CreateViewPushDownMetaDataRefresherTest {
         RecordingMetaDataManagerPersistService persistService = new RecordingMetaDataManagerPersistService();
         CreateViewStatement sqlStatement = new CreateViewStatement(databaseType);
         sqlStatement.setView(new SimpleTableSegment(new TableNameSegment(0, 0, new IdentifierValue("\"Foo_View\""))));
-        new CreateViewPushDownMetaDataRefresher().refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME,
-                databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
+        refresher.refresh(persistService, database, LOGIC_DATA_SOURCE_NAME, SCHEMA_NAME, databaseType, sqlStatement, new ConfigurationProperties(new Properties()));
         assertFalse(persistService.isAlterSingleRuleConfigurationCalled());
     }
     
     private ShardingSphereDatabase createDatabase(final JdbcDataSource dataSource, final RuleMetaData ruleMetaData) {
-        return new ShardingSphereDatabase("foo_db", databaseType,
-                new ResourceMetaData(Collections.singletonMap(LOGIC_DATA_SOURCE_NAME, dataSource)), ruleMetaData, Collections.emptyList(), new ConfigurationProperties(new Properties()));
+        return new ShardingSphereDatabase("foo_db", databaseType, new ResourceMetaData(Collections.singletonMap(LOGIC_DATA_SOURCE_NAME, dataSource)), ruleMetaData, Collections.emptyList(),
+                new ConfigurationProperties(new Properties()));
     }
     
     private JdbcDataSource createDataSource(final String databaseName) {
@@ -128,9 +128,7 @@ class CreateViewPushDownMetaDataRefresherTest {
     }
     
     private void executeUpdate(final JdbcDataSource dataSource, final String... sqls) throws SQLException {
-        try (
-                Connection connection = dataSource.getConnection();
-                Statement statement = connection.createStatement()) {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
             for (String each : sqls) {
                 statement.execute(each);
             }
@@ -139,7 +137,7 @@ class CreateViewPushDownMetaDataRefresherTest {
     
     private static final class SingleTableRule implements ShardingSphereRule {
         
-        private final RuleConfiguration configuration = new SingleRuleConfiguration();
+        private final RuleConfiguration config = new SingleRuleConfiguration();
         
         private final RuleAttributes attributes;
         
@@ -149,7 +147,7 @@ class CreateViewPushDownMetaDataRefresherTest {
         
         @Override
         public RuleConfiguration getConfiguration() {
-            return configuration;
+            return config;
         }
         
         @Override
@@ -196,8 +194,8 @@ class CreateViewPushDownMetaDataRefresherTest {
         }
         
         @Override
-        public ShardingSphereRule reloadRule(final RuleConfiguration ruleConfig, final String databaseName,
-                                             final Map<String, DataSource> dataSourceMap, final Collection<ShardingSphereRule> builtRules) {
+        public ShardingSphereRule reloadRule(final RuleConfiguration ruleConfig, final String databaseName, final Map<String, DataSource> dataSourceMap,
+                                             final Collection<ShardingSphereRule> builtRules) {
             throw new UnsupportedOperationException();
         }
     }

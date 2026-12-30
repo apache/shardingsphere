@@ -85,6 +85,10 @@ public final class ShadowRuleStatementChecker {
         ShardingSpherePreconditions.checkMustEmpty(notExisted, () -> thrower.apply(notExisted));
     }
     
+    private static Collection<String> getNotExisted(final Collection<String> required, final Collection<String> current) {
+        return required.stream().filter(each -> !current.contains(each)).collect(Collectors.toSet());
+    }
+    
     private static Collection<String> getDuplicated(final Collection<String> names) {
         return names.stream().collect(Collectors.groupingBy(each -> each, Collectors.counting())).entrySet().stream()
                 .filter(each -> each.getValue() > 1L).map(Entry::getKey).collect(Collectors.toSet());
@@ -92,10 +96,6 @@ public final class ShadowRuleStatementChecker {
     
     private static Collection<String> getDuplicated(final Collection<String> required, final Collection<String> current) {
         return required.stream().filter(current::contains).collect(Collectors.toSet());
-    }
-    
-    private static Collection<String> getNotExisted(final Collection<String> required, final Collection<String> current) {
-        return required.stream().filter(each -> !current.contains(each)).collect(Collectors.toSet());
     }
     
     /**

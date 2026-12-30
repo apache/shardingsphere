@@ -68,8 +68,8 @@ public final class MySQLExternalExternalTestParameterLoadTemplate implements Ext
     }
     
     @Override
-    public Collection<ExternalSQLTestParameter> load(final String sqlCaseFileName, final List<String> sqlCaseFileContent,
-                                                     final List<String> resultFileContent, final String databaseType, final String reportType) {
+    public Collection<ExternalSQLTestParameter> load(final String sqlCaseFileName, final List<String> sqlCaseFileContent, final List<String> resultFileContent, final String databaseType,
+                                                     final String reportType) {
         Collection<ExternalSQLTestParameter> result = new LinkedList<>();
         List<String> lines = new ArrayList<>();
         List<String> originalLines = new ArrayList<>();

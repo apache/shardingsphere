@@ -102,8 +102,8 @@ public final class OpenGaussSystemTableQueryExecutorFactory {
         if (selectedSchemaTables.isEmpty()) {
             return false;
         }
-        for (Entry<String, Collection<String>> each : selectedSchemaTables.entrySet()) {
-            if (!SystemSchemaManager.isSystemTable("openGauss", each.getKey(), each.getValue())) {
+        for (Entry<String, Collection<String>> entry : selectedSchemaTables.entrySet()) {
+            if (!SystemSchemaManager.isSystemTable("openGauss", entry.getKey(), entry.getValue())) {
                 return false;
             }
         }
@@ -127,18 +127,18 @@ public final class OpenGaussSystemTableQueryExecutorFactory {
     
     private static boolean isSelectedStatisticsSystemTable(final Map<String, Collection<String>> selectedSchemaTables) {
         Optional<DialectDatabaseStatisticsCollector> dialectStatisticsCollector = DatabaseTypedSPILoader.findService(DialectDatabaseStatisticsCollector.class, DATABASE_TYPE);
-        return dialectStatisticsCollector.map(dialectDatabaseStatisticsCollector -> dialectDatabaseStatisticsCollector.isStatisticsTables(selectedSchemaTables)).orElse(false);
+        return dialectStatisticsCollector.map(optional -> optional.isStatisticsTables(selectedSchemaTables)).orElse(false);
     }
     
     private static boolean isSelectedShardingSphereSystemTable(final Map<String, Collection<String>> selectedSchemaTables) {
         if (selectedSchemaTables.isEmpty()) {
             return false;
         }
-        for (Entry<String, Collection<String>> each : selectedSchemaTables.entrySet()) {
-            if (!SCHEMA_TABLES.containsKey(each.getKey())) {
+        for (Entry<String, Collection<String>> entry : selectedSchemaTables.entrySet()) {
+            if (!SCHEMA_TABLES.containsKey(entry.getKey())) {
                 return false;
             }
-            if (!SCHEMA_TABLES.get(each.getKey()).containsAll(each.getValue())) {
+            if (!SCHEMA_TABLES.get(entry.getKey()).containsAll(entry.getValue())) {
                 return false;
             }
         }

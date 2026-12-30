@@ -61,7 +61,7 @@ public final class YamlCDCJobConfiguration implements YamlPipelineJobConfigurati
      */
     @Getter
     @Setter
-    public static class YamlSinkConfiguration {
+    public static final class YamlSinkConfiguration {
         
         private String sinkType;
         

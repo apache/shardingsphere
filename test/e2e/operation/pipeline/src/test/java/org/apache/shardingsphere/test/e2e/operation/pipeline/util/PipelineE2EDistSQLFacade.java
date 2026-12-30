@@ -29,6 +29,7 @@ import org.apache.shardingsphere.test.e2e.operation.pipeline.cases.PipelineConta
 import org.awaitility.Awaitility;
 
 import java.sql.SQLException;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedList;
@@ -43,6 +44,9 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * DistSQL operations for pipeline end-to-end tests.
+ */
 @Getter
 @Slf4j
 public final class PipelineE2EDistSQLFacade {
@@ -80,8 +84,7 @@ public final class PipelineE2EDistSQLFacade {
                 .replace("${user}", username)
                 .replace("${password}", containerComposer.getPassword())
                 .replace("${driverClassName}", containerComposer.getDriverClassName())
-                .replace("${url}", containerComposer.getActualJdbcUrlTemplate(storageUnitName,
-                        RunEnvironment.Type.DOCKER == E2ETestEnvironment.getInstance().getRunEnvironment().getType()));
+                .replace("${url}", containerComposer.getActualJdbcUrlTemplate(storageUnitName, RunEnvironment.Type.DOCKER == E2ETestEnvironment.getInstance().getRunEnvironment().getType()));
         containerComposer.proxyExecuteOneSQLWithLog(registerStorageUnitSQL, 0);
         int timeout = containerComposer.getDatabaseType() instanceof OpenGaussDatabaseType ? 60 : 10;
         Awaitility.waitAtMost(timeout, TimeUnit.SECONDS).ignoreExceptions().pollInterval(3L, TimeUnit.SECONDS).until(() -> containerComposer.showStorageUnitsName().contains(storageUnitName));
@@ -228,7 +231,7 @@ public final class PipelineE2EDistSQLFacade {
         for (int i = 0; i < 10; i++) {
             List<Map<String, Object>> jobStatusRecords = containerComposer.queryForListWithLog(sql);
             log.info("Wait job Incremental stage started, job status records: {}", jobStatusRecords);
-            List<String> statusList = jobStatusRecords.stream().map(each -> String.valueOf(each.get("status"))).toList();
+            Collection<String> statusList = jobStatusRecords.stream().map(each -> String.valueOf(each.get("status"))).toList();
             if (statusList.stream().allMatch(each -> each.equals(jobStatus.name()))) {
                 return;
             }
@@ -246,25 +249,29 @@ public final class PipelineE2EDistSQLFacade {
     public List<Map<String, Object>> waitJobIncrementalStageFinished(final String jobId) {
         String sql = buildShowJobStatusDistSQL(jobId);
         for (int i = 0; i < 10; i++) {
-            List<Map<String, Object>> jobStatusRecords = containerComposer.queryForListWithLog(sql);
-            log.info("Wait job incremental stage finished, job status records: {}", jobStatusRecords);
-            Set<String> statusSet = new HashSet<>(jobStatusRecords.size(), 1F);
+            List<Map<String, Object>> result = containerComposer.queryForListWithLog(sql);
+            log.info("Wait job incremental stage finished, job status records: {}", result);
+            Set<String> statusSet = new HashSet<>(result.size(), 1F);
             List<Integer> incrementalIdleSecondsList = new LinkedList<>();
-            for (Map<String, Object> each : jobStatusRecords) {
-                assertTrue(Strings.isNullOrEmpty((String) each.get("error_message")), "error_message: `" + each.get("error_message") + "`");
-                statusSet.add(each.get("status").toString());
-                String incrementalIdleSeconds = (String) each.get("incremental_idle_seconds");
-                incrementalIdleSecondsList.add(Strings.isNullOrEmpty(incrementalIdleSeconds) ? 0 : Integer.parseInt(incrementalIdleSeconds));
-            }
+            collectJobStatus(result, statusSet, incrementalIdleSecondsList);
             if (Collections.min(incrementalIdleSecondsList) <= 5) {
                 containerComposer.sleepSeconds(3);
                 continue;
             }
             if (1 == statusSet.size() && statusSet.contains(JobStatus.EXECUTE_INCREMENTAL_TASK.name())) {
-                return jobStatusRecords;
+                return result;
             }
         }
         return Collections.emptyList();
+    }
+    
+    private void collectJobStatus(final Collection<Map<String, Object>> jobStatusRecords, final Set<String> statusSet, final Collection<Integer> incrementalIdleSecondsList) {
+        for (Map<String, Object> each : jobStatusRecords) {
+            assertTrue(Strings.isNullOrEmpty((String) each.get("error_message")), "error_message: `" + each.get("error_message") + "`");
+            statusSet.add(each.get("status").toString());
+            String incrementalIdleSeconds = (String) each.get("incremental_idle_seconds");
+            incrementalIdleSecondsList.add(Strings.isNullOrEmpty(incrementalIdleSeconds) ? 0 : Integer.parseInt(incrementalIdleSeconds));
+        }
     }
     
     private String buildShowJobStatusDistSQL(final String jobId) {
@@ -318,7 +325,7 @@ public final class PipelineE2EDistSQLFacade {
                 containerComposer.sleepSeconds(3);
                 continue;
             }
-            List<String> checkEndTimeList = checkStatusRecords.stream().map(map -> map.get("check_end_time").toString()).filter(each -> !Strings.isNullOrEmpty(each)).toList();
+            Collection<String> checkEndTimeList = checkStatusRecords.stream().map(map -> map.get("check_end_time").toString()).filter(each -> !Strings.isNullOrEmpty(each)).toList();
             if (checkEndTimeList.size() == checkStatusRecords.size()) {
                 break;
             } else {
@@ -327,9 +334,9 @@ public final class PipelineE2EDistSQLFacade {
         }
         log.info("Verify check, results: {}", checkStatusRecords);
         assertFalse(checkStatusRecords.isEmpty());
-        for (Map<String, Object> entry : checkStatusRecords) {
-            assertThat(entry.get("inventory_finished_percentage").toString(), is("100"));
-            assertTrue(Boolean.parseBoolean(entry.get("result").toString()));
+        for (Map<String, Object> each : checkStatusRecords) {
+            assertThat(each.get("inventory_finished_percentage").toString(), is("100"));
+            assertTrue(Boolean.parseBoolean(each.get("result").toString()));
         }
     }
     

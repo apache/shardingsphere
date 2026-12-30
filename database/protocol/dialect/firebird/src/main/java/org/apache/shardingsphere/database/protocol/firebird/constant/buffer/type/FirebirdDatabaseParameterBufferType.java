@@ -103,7 +103,6 @@ public enum FirebirdDatabaseParameterBufferType implements FirebirdParameterBuff
     GSTAT_ATTACH(67),
     SET_DB_CHARSET(68),
     
-    // Firebird 2.1 constants
     GSEC_ATTACH(69),
     ADDRESS_PATH(70),
     PROCESS_ID(71, FirebirdValueFormat.INT),
@@ -111,13 +110,11 @@ public enum FirebirdDatabaseParameterBufferType implements FirebirdParameterBuff
     TRUSTED_AUTH(73),
     PROCESS_NAME(74),
     
-    // Firebird 2.5 constants
     TRUSTED_ROLE(75),
     ORG_FILENAME(76),
     UTF8_FILENAME(77),
     EXT_CALL_DEPTH(78, FirebirdValueFormat.INT),
     
-    // Firebird 3.0 constants
     AUTH_BLOCK(79),
     CLIENT_VERSION(80),
     REMOTE_PROTOCOL(81),
@@ -131,7 +128,6 @@ public enum FirebirdDatabaseParameterBufferType implements FirebirdParameterBuff
     RESET_ICU(89, FirebirdValueFormat.BOOLEAN),
     MAP_ATTACH(90),
     
-    // Firebird 4 constants
     SESSION_TIME_ZONE(91),
     SET_DB_REPLICA(92, FirebirdValueFormat.INT),
     SET_BIND(93),
@@ -139,7 +135,6 @@ public enum FirebirdDatabaseParameterBufferType implements FirebirdParameterBuff
     DECFLOAT_TRAPS(95),
     CLEAR_MAP(96, FirebirdValueFormat.BOOLEAN),
     
-    // Firebird 5 constants
     PARALLEL_WORKERS(100, FirebirdValueFormat.INT),
     WORKER_ATTACH(101, FirebirdValueFormat.BOOLEAN);
     
@@ -178,7 +173,7 @@ public enum FirebirdDatabaseParameterBufferType implements FirebirdParameterBuff
      * @return is traditional type
      */
     public static boolean isTraditionalType(final int version) {
-        return version == 1;
+        return 1 == version;
     }
     
     /**

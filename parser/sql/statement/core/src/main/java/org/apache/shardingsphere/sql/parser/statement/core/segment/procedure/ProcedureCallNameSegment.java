@@ -42,6 +42,11 @@ public final class ProcedureCallNameSegment implements SQLSegment {
     
     private PackageSegment packageSegment;
     
+    /**
+     * Get the package containing the procedure.
+     *
+     * @return package containing the procedure
+     */
     public Optional<PackageSegment> getPackageSegment() {
         return Optional.ofNullable(packageSegment);
     }

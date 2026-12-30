@@ -56,11 +56,10 @@ public final class RQLStatementAssert {
      */
     public static void assertIs(final SQLCaseAssertContext assertContext, final RQLStatement actual, final SQLParserTestCase expected) {
         if (actual instanceof ShowShardingKeyGeneratorsStatement || expected instanceof ShowShardingKeyGeneratorsStatementTestCase) {
-            ShowShardingKeyGeneratorsStatementAssert.assertIs(
-                    assertContext, (ShowShardingKeyGeneratorsStatement) actual, (ShowShardingKeyGeneratorsStatementTestCase) expected);
+            ShowShardingKeyGeneratorsStatementAssert.assertIs(assertContext, (ShowShardingKeyGeneratorsStatement) actual, (ShowShardingKeyGeneratorsStatementTestCase) expected);
         } else if (actual instanceof ShowShardingKeyGenerateStrategiesStatement || expected instanceof ShowShardingKeyGenerateStrategiesStatementTestCase) {
-            ShowShardingKeyGenerateStrategiesStatementAssert.assertIs(
-                    assertContext, (ShowShardingKeyGenerateStrategiesStatement) actual, (ShowShardingKeyGenerateStrategiesStatementTestCase) expected);
+            ShowShardingKeyGenerateStrategiesStatementAssert.assertIs(assertContext, (ShowShardingKeyGenerateStrategiesStatement) actual,
+                    (ShowShardingKeyGenerateStrategiesStatementTestCase) expected);
         } else if (actual instanceof ShowDatabaseRulesStatement) {
             ShowRulesStatementAssert.assertIs(assertContext, (ShowDatabaseRulesStatement) actual, expected);
         } else if (actual instanceof ShowTablesStatement) {

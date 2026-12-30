@@ -18,6 +18,7 @@
 package org.apache.shardingsphere.mcp.core.tool.handler.execute;
 
 import lombok.RequiredArgsConstructor;
+import org.apache.shardingsphere.infra.exception.ShardingSpherePreconditions;
 import org.apache.shardingsphere.mcp.api.exception.MCPInvalidRequestException;
 import org.apache.shardingsphere.mcp.api.exception.MCPQueryFailedException;
 import org.apache.shardingsphere.mcp.api.exception.MCPTimeoutException;
@@ -85,34 +86,9 @@ public final class MCPJdbcStatementExecutor {
         }
     }
     
-    private RuntimeException createExecutionException(final SQLExecutionRequest executionRequest, final ClassificationResult classificationResult,
-                                                      final MCPDatabaseCapability databaseCapability, final SQLException cause) {
-        MCPJDBCErrorCategory category = MCPJDBCExceptionClassifier.classify(databaseCapability.getDatabaseType(), cause);
-        switch (category) {
-            case TIMEOUT:
-                return new MCPTimeoutException(cause.getMessage(), cause);
-            case FEATURE_NOT_SUPPORTED:
-                return new MCPUnsupportedException(cause.getMessage(), cause);
-            case SYNTAX:
-                return classificationResult.isRuleDistSQL()
-                        ? new RuleDistSQLExecutionException(executionRequest.getDatabase(), classificationResult, cause)
-                        : new MCPDatabaseSQLSyntaxException(cause);
-            default:
-                return new MCPDatabaseQueryFailedException(category, cause);
-        }
-    }
-    
     private Optional<Connection> findTransactionConnection(final SQLExecutionRequest executionRequest) {
         try {
             return transactionResourceManager.findTransactionConnection(executionRequest.getSessionId(), executionRequest.getDatabase());
-        } catch (final IllegalStateException ex) {
-            throw new MCPTransactionStateException(ex.getMessage(), ex);
-        }
-    }
-    
-    private Connection openOwnedConnection(final String databaseName) throws SQLException {
-        try {
-            return openConnection(databaseName);
         } catch (final IllegalStateException ex) {
             throw new MCPTransactionStateException(ex.getMessage(), ex);
         }
@@ -133,21 +109,6 @@ public final class MCPJdbcStatementExecutor {
                     : executeWithStatement(connection, executionRequest, classificationResult);
         } finally {
             closeOwnedConnection(connection);
-        }
-    }
-    
-    private SQLExecutionResult executeWithStatement(final Connection connection, final SQLExecutionRequest executionRequest,
-                                                    final ClassificationResult classificationResult) throws SQLException {
-        try (Statement statement = connection.createStatement()) {
-            configureStatement(statement, executionRequest);
-            return executeStatement(statement, executionRequest, classificationResult);
-        }
-    }
-    
-    private void closeOwnedConnection(final Connection connection) {
-        try {
-            connection.close();
-        } catch (final SQLException ignored) {
         }
     }
     
@@ -215,6 +176,49 @@ public final class MCPJdbcStatementExecutor {
         }
     }
     
+    private void closeOwnedConnection(final Connection connection) {
+        try {
+            connection.close();
+        } catch (final SQLException ignored) {
+        }
+    }
+    
+    private Connection openOwnedConnection(final String databaseName) throws SQLException {
+        try {
+            return openConnection(databaseName);
+        } catch (final IllegalStateException ex) {
+            throw new MCPTransactionStateException(ex.getMessage(), ex);
+        }
+    }
+    
+    private Connection openConnection(final String databaseName) throws SQLException {
+        RuntimeDatabaseConfiguration runtimeDatabaseConfig = Optional.ofNullable(runtimeDatabases.get(databaseName))
+                .orElseThrow(() -> new MCPUnavailableException(String.format("Database `%s` is not configured.", databaseName)));
+        return runtimeDatabaseConfig.openConnection(databaseName);
+    }
+    
+    private RuntimeException createExecutionException(final SQLExecutionRequest executionRequest, final ClassificationResult classificationResult, final MCPDatabaseCapability databaseCapability,
+                                                      final SQLException cause) {
+        MCPJDBCErrorCategory category = MCPJDBCExceptionClassifier.classify(databaseCapability.getDatabaseType(), cause);
+        switch (category) {
+            case TIMEOUT:
+                return new MCPTimeoutException(cause.getMessage(), cause);
+            case FEATURE_NOT_SUPPORTED:
+                return new MCPUnsupportedException(cause.getMessage(), cause);
+            case SYNTAX:
+                return classificationResult.isRuleDistSQL() ? new RuleDistSQLExecutionException(executionRequest.getDatabase(), classificationResult, cause) : new MCPDatabaseSQLSyntaxException(cause);
+            default:
+                return new MCPDatabaseQueryFailedException(category, cause);
+        }
+    }
+    
+    private SQLExecutionResult executeWithStatement(final Connection connection, final SQLExecutionRequest executionRequest, final ClassificationResult classificationResult) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            configureStatement(statement, executionRequest);
+            return executeStatement(statement, executionRequest, classificationResult);
+        }
+    }
+    
     private Throwable appendFailure(final Throwable previousFailure, final SQLException failure) {
         if (null == previousFailure) {
             return failure;
@@ -224,31 +228,32 @@ public final class MCPJdbcStatementExecutor {
     }
     
     private void configureStatement(final Statement statement, final SQLExecutionRequest executionRequest) throws SQLException {
-        if (0 < executionRequest.getMaxRows()) {
+        if (executionRequest.getMaxRows() > 0) {
             statement.setMaxRows(resolveStatementMaxRows(executionRequest.getMaxRows()));
         }
-        if (0 < executionRequest.getTimeoutMs()) {
+        if (executionRequest.getTimeoutMs() > 0) {
             statement.setQueryTimeout((executionRequest.getTimeoutMs() + 999) / 1000);
         }
     }
     
-    private SQLExecutionResult executeStatement(final Statement statement, final SQLExecutionRequest executionRequest,
-                                                final ClassificationResult classificationResult) throws SQLException {
+    private int resolveStatementMaxRows(final int maxRows) {
+        return Integer.MAX_VALUE == maxRows ? Integer.MAX_VALUE : maxRows + 1;
+    }
+    
+    private SQLExecutionResult executeStatement(final Statement statement, final SQLExecutionRequest executionRequest, final ClassificationResult classificationResult) throws SQLException {
         boolean hasResultSet = statement.execute(classificationResult.getNormalizedSql());
         switch (classificationResult.getStatementClass()) {
             case QUERY, EXPLAIN:
-                if (!hasResultSet) {
-                    throw new QueryDidNotReturnResultSetException();
-                }
+                ShardingSpherePreconditions.checkState(hasResultSet, QueryDidNotReturnResultSetException::new);
                 return createResultSetResult(statement.getResultSet(), executionRequest, classificationResult);
             case DML:
                 return hasResultSet
                         ? createResultSetResult(statement.getResultSet(), executionRequest, classificationResult)
-                        : SQLExecutionResult.updateCount(classificationResult.getStatementClass(), classificationResult.getStatementType(), statement.getUpdateCount(),
-                                executionRequest.getMaxRows(), executionRequest.getTimeoutMs(), classificationResult.getNormalizedSql());
+                        : SQLExecutionResult.updateCount(classificationResult.getStatementClass(), classificationResult.getStatementType(), statement.getUpdateCount(), executionRequest.getMaxRows(),
+                                executionRequest.getTimeoutMs(), classificationResult.getNormalizedSql());
             case DDL, DCL:
-                return SQLExecutionResult.statementAck(classificationResult.getStatementClass(), classificationResult.getStatementType(),
-                        executionRequest.getMaxRows(), executionRequest.getTimeoutMs(), classificationResult.getNormalizedSql());
+                return SQLExecutionResult.statementAck(classificationResult.getStatementClass(), classificationResult.getStatementType(), executionRequest.getMaxRows(),
+                        executionRequest.getTimeoutMs(), classificationResult.getNormalizedSql());
             default:
                 throw new StatementClassNotSupportedException();
         }
@@ -258,35 +263,29 @@ public final class MCPJdbcStatementExecutor {
         ResultSetMetaData resultSetMetaData = resultSet.getMetaData();
         LinkedList<SQLExecutionColumnDefinition> columns = new LinkedList<>();
         for (int index = 1; index <= resultSetMetaData.getColumnCount(); index++) {
-            columns.add(new SQLExecutionColumnDefinition(resultSetMetaData.getColumnLabel(index), resultSetMetaData.getColumnTypeName(index),
-                    resultSetMetaData.getColumnTypeName(index), ResultSetMetaData.columnNoNulls != resultSetMetaData.isNullable(index)));
+            columns.add(new SQLExecutionColumnDefinition(resultSetMetaData.getColumnLabel(index), resultSetMetaData.getColumnTypeName(index), resultSetMetaData.getColumnTypeName(index),
+                    ResultSetMetaData.columnNoNulls != resultSetMetaData.isNullable(index)));
         }
         LinkedList<List<Object>> rows = new LinkedList<>();
         boolean truncated = false;
-        int effectiveMaxRows = 0 >= executionRequest.getMaxRows() ? Integer.MAX_VALUE : executionRequest.getMaxRows();
+        int effectiveMaxRows = executionRequest.getMaxRows() <= 0 ? Integer.MAX_VALUE : executionRequest.getMaxRows();
         while (resultSet.next()) {
             if (rows.size() >= effectiveMaxRows) {
                 truncated = true;
                 break;
             }
-            LinkedList<Object> row = new LinkedList<>();
-            for (int index = 1; index <= resultSetMetaData.getColumnCount(); index++) {
-                row.add(resultSet.getObject(index));
-            }
-            rows.add(row);
+            rows.add(readRow(resultSet, resultSetMetaData));
         }
-        return SQLExecutionResult.resultSet(classificationResult.getStatementClass(), classificationResult.getStatementType(), columns, rows, truncated,
-                executionRequest.getMaxRows(), executionRequest.getTimeoutMs(), classificationResult.getNormalizedSql());
+        return SQLExecutionResult.resultSet(classificationResult.getStatementClass(), classificationResult.getStatementType(), columns, rows, truncated, executionRequest.getMaxRows(),
+                executionRequest.getTimeoutMs(), classificationResult.getNormalizedSql());
     }
     
-    private int resolveStatementMaxRows(final int maxRows) {
-        return Integer.MAX_VALUE == maxRows ? Integer.MAX_VALUE : maxRows + 1;
-    }
-    
-    private Connection openConnection(final String databaseName) throws SQLException {
-        RuntimeDatabaseConfiguration runtimeDatabaseConfig = Optional.ofNullable(runtimeDatabases.get(databaseName))
-                .orElseThrow(() -> new MCPUnavailableException(String.format("Database `%s` is not configured.", databaseName)));
-        return runtimeDatabaseConfig.openConnection(databaseName);
+    private List<Object> readRow(final ResultSet resultSet, final ResultSetMetaData resultSetMetaData) throws SQLException {
+        List<Object> result = new LinkedList<>();
+        for (int index = 1; index <= resultSetMetaData.getColumnCount(); index++) {
+            result.add(resultSet.getObject(index));
+        }
+        return result;
     }
     
     private void applySchema(final Connection connection, final String schemaName, final SchemaExecutionSemantics schemaExecutionSemantics) throws SQLException {

@@ -33,15 +33,18 @@ import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigInteger;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Locale;
 import java.util.Properties;
 import java.util.stream.Stream;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -64,8 +67,8 @@ class ModShardingAlgorithmTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertPreciseDoShardingArguments")
-    void assertPreciseDoSharding(final String name,
-                                 final ModShardingAlgorithm algorithm, final Collection<String> availableTargetNames, final Comparable<?> shardingValue, final String expectedTargetName) {
+    void assertPreciseDoSharding(final String name, final ModShardingAlgorithm algorithm, final Collection<String> availableTargetNames, final Comparable<?> shardingValue,
+                                 final String expectedTargetName) {
         assertThat(algorithm.doSharding(availableTargetNames, new PreciseShardingValue<>("t_order", "order_id", DATA_NODE_INFO, shardingValue)), is(expectedTargetName));
     }
     
@@ -74,8 +77,23 @@ class ModShardingAlgorithmTest {
         ModShardingAlgorithm algorithm = (ModShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "MOD",
                 PropertiesBuilder.build(new Property("sharding-count", "16"), new Property("start-offset", "10"), new Property("stop-offset", "1")));
         SQLException actual = assertThrows(ShardingValueOffsetException.class, () -> algorithm.doSharding(
-                Arrays.asList("t_order_8", "t_order_9", "t_order_10", "t_order_11", "t_order_12", "t_order_13", "t_order_14", "t_order_15",
-                        "t_order_0", "t_order_1", "t_order_2", "t_order_3", "t_order_4", "t_order_5", "t_order_6", "t_order_7"),
+                Arrays.asList(
+                        "t_order_8",
+                        "t_order_9",
+                        "t_order_10",
+                        "t_order_11",
+                        "t_order_12",
+                        "t_order_13",
+                        "t_order_14",
+                        "t_order_15",
+                        "t_order_0",
+                        "t_order_1",
+                        "t_order_2",
+                        "t_order_3",
+                        "t_order_4",
+                        "t_order_5",
+                        "t_order_6",
+                        "t_order_7"),
                 new PreciseShardingValue<>("t_order", "order_id", DATA_NODE_INFO, "1"))).toSQLException();
         assertThat(actual.getErrorCode(), is(20023));
         assertThat(actual.getSQLState(), is("44000"));
@@ -85,8 +103,7 @@ class ModShardingAlgorithmTest {
     @SuppressWarnings("unchecked")
     @ParameterizedTest(name = "{0}")
     @MethodSource("assertRangeDoShardingWithAllTargetsArguments")
-    void assertRangeDoShardingWithAllTargets(final String name,
-                                             final ModShardingAlgorithm algorithm, final Collection<String> availableTargetNames, final Range<?> range, final int expectedSize) {
+    void assertRangeDoShardingWithAllTargets(final String name, final ModShardingAlgorithm algorithm, final Collection<String> availableTargetNames, final Range<?> range, final int expectedSize) {
         assertThat(algorithm.doSharding(availableTargetNames, new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, (Range<Comparable<?>>) range)).size(), is(expectedSize));
     }
     
@@ -114,12 +131,78 @@ class ModShardingAlgorithmTest {
     @Test
     void assertRangeDoShardingWithPartTargets() {
         Collection<String> actual = defaultAlgorithm.doSharding(
-                Arrays.asList("t_order_8", "t_order_9", "t_order_10", "t_order_11", "t_order_12", "t_order_13", "t_order_14", "t_order_15",
-                        "t_order_0", "t_order_1", "t_order_2", "t_order_3", "t_order_4", "t_order_5", "t_order_6", "t_order_7"),
+                Arrays.asList(
+                        "t_order_8",
+                        "t_order_9",
+                        "t_order_10",
+                        "t_order_11",
+                        "t_order_12",
+                        "t_order_13",
+                        "t_order_14",
+                        "t_order_15",
+                        "t_order_0",
+                        "t_order_1",
+                        "t_order_2",
+                        "t_order_3",
+                        "t_order_4",
+                        "t_order_5",
+                        "t_order_6",
+                        "t_order_7"),
                 new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, (Range<Comparable<?>>) (Range<?>) Range.closed(1L, 2L)));
         assertThat(actual.size(), is(2));
         assertTrue(actual.contains("t_order_1"));
         assertTrue(actual.contains("t_order_2"));
+    }
+    
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"ar-EG", "fa-IR", "bn-BD"})
+    void assertPreciseDoShardingWithZeroPaddingAndNonAsciiDigitFormatLocale(final String formatLocale) {
+        ModShardingAlgorithm algorithm = (ModShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "MOD",
+                PropertiesBuilder.build(new Property("sharding-count", "16"), new Property("zero-padding", Boolean.TRUE.toString())));
+        Locale defaultFormatLocale = Locale.getDefault(Locale.Category.FORMAT);
+        Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag(formatLocale));
+        try {
+            assertThat(algorithm.doSharding(createZeroPaddingTargetNames(), new PreciseShardingValue<>("t_order", "order_id", DATA_NODE_INFO, 19L)), is("t_order_03"));
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, defaultFormatLocale);
+        }
+    }
+    
+    @SuppressWarnings("unchecked")
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"ar-EG", "fa-IR", "bn-BD"})
+    void assertRangeDoShardingWithZeroPaddingAndNonAsciiDigitFormatLocale(final String formatLocale) {
+        ModShardingAlgorithm algorithm = (ModShardingAlgorithm) TypedSPILoader.getService(ShardingAlgorithm.class, "MOD",
+                PropertiesBuilder.build(new Property("sharding-count", "16"), new Property("zero-padding", Boolean.TRUE.toString())));
+        Locale defaultFormatLocale = Locale.getDefault(Locale.Category.FORMAT);
+        Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag(formatLocale));
+        try {
+            Collection<String> actual = algorithm.doSharding(createZeroPaddingTargetNames(),
+                    new RangeShardingValue<>("t_order", "order_id", DATA_NODE_INFO, (Range<Comparable<?>>) (Range<?>) Range.closed(19L, 20L)));
+            assertThat(actual, containsInAnyOrder("t_order_03", "t_order_04"));
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, defaultFormatLocale);
+        }
+    }
+    
+    private Collection<String> createZeroPaddingTargetNames() {
+        return Arrays.asList(
+                "t_order_00",
+                "t_order_01",
+                "t_order_02",
+                "t_order_03",
+                "t_order_04",
+                "t_order_05",
+                "t_order_06",
+                "t_order_07",
+                "t_order_08",
+                "t_order_09",
+                "t_order_10",
+                "t_order_11",
+                "t_order_12",
+                "t_order_13",
+                "t_order_14",
+                "t_order_15");
     }
     
     @ParameterizedTest(name = "{0}")
@@ -159,8 +242,22 @@ class ModShardingAlgorithmTest {
                 Arguments.of("start offset zero and stop offset one", TypedSPILoader.getService(ShardingAlgorithm.class, "MOD",
                         PropertiesBuilder.build(new Property("sharding-count", "16"), new Property("start-offset", "0"), new Property("stop-offset", "1"))),
                         Arrays.asList(
-                                "t_order_8", "t_order_9", "t_order_10", "t_order_11", "t_order_12", "t_order_13", "t_order_14", "t_order_15",
-                                "t_order_0", "t_order_1", "t_order_2", "t_order_3", "t_order_4", "t_order_5", "t_order_6", "t_order_7"),
+                                "t_order_8",
+                                "t_order_9",
+                                "t_order_10",
+                                "t_order_11",
+                                "t_order_12",
+                                "t_order_13",
+                                "t_order_14",
+                                "t_order_15",
+                                "t_order_0",
+                                "t_order_1",
+                                "t_order_2",
+                                "t_order_3",
+                                "t_order_4",
+                                "t_order_5",
+                                "t_order_6",
+                                "t_order_7"),
                         "19", "t_order_1"));
     }
 }

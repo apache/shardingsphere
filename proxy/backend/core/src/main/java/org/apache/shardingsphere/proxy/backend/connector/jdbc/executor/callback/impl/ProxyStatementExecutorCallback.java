@@ -36,8 +36,7 @@ import java.util.function.Function;
 public final class ProxyStatementExecutorCallback extends ProxyJDBCExecutorCallback {
     
     public ProxyStatementExecutorCallback(final DatabaseType protocolType, final ResourceMetaData resourceMetaData, final SQLStatement sqlStatement,
-                                          final DatabaseProxyConnector databaseProxyConnector, final boolean isReturnGeneratedKeys,
-                                          final boolean isExceptionThrown, final boolean fetchMetaData,
+                                          final DatabaseProxyConnector databaseProxyConnector, final boolean isReturnGeneratedKeys, final boolean isExceptionThrown, final boolean fetchMetaData,
                                           final Function<DatabaseType, Optional<DialectJdbcQueryResultFactory>> queryResultFactorySelector) {
         super(protocolType, resourceMetaData, sqlStatement, databaseProxyConnector, isReturnGeneratedKeys, isExceptionThrown, fetchMetaData, queryResultFactorySelector);
     }

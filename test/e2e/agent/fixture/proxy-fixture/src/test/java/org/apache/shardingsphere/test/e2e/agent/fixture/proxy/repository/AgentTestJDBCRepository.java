@@ -113,9 +113,7 @@ public final class AgentTestJDBCRepository {
     public Collection<OrderEntity> queryAllOrders() {
         String sql = "SELECT * FROM t_order";
         Collection<OrderEntity> result = new LinkedList<>();
-        try (
-                PreparedStatement preparedStatement = connection.prepareStatement(sql);
-                ResultSet resultSet = preparedStatement.executeQuery()) {
+        try (PreparedStatement preparedStatement = connection.prepareStatement(sql); ResultSet resultSet = preparedStatement.executeQuery()) {
             while (resultSet.next()) {
                 result.add(new OrderEntity(resultSet.getLong(1), resultSet.getInt(2), resultSet.getString(3)));
             }

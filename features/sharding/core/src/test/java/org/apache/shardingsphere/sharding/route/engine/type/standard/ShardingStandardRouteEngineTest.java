@@ -92,8 +92,8 @@ class ShardingStandardRouteEngineTest {
     
     @Test
     void assertRouteByShardingConditions() {
-        ShardingStandardRouteEngine routeEngine = createShardingStandardRouteEngine("t_order",
-                ShardingRouteEngineFixtureBuilder.createShardingConditions("t_order"), mock(SQLStatementContext.class), new HintValueContext());
+        ShardingStandardRouteEngine routeEngine = createShardingStandardRouteEngine("t_order", ShardingRouteEngineFixtureBuilder.createShardingConditions("t_order"), mock(SQLStatementContext.class),
+                new HintValueContext());
         RouteContext routeContext = routeEngine.route(ShardingRouteEngineFixtureBuilder.createBasedShardingRule());
         List<RouteUnit> routeUnits = new ArrayList<>(routeContext.getRouteUnits());
         assertThat(routeContext.getRouteUnits().size(), is(1));
@@ -115,8 +115,8 @@ class ShardingStandardRouteEngineTest {
     void assertRouteByHint() {
         SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
         when(sqlStatementContext.getTablesContext().getTableNames()).thenReturn(Collections.singleton("t_hint_test"));
-        ShardingStandardRouteEngine routeEngine = createShardingStandardRouteEngine("t_hint_test",
-                new ShardingConditions(Collections.emptyList(), sqlStatementContext, mock(ShardingRule.class)), sqlStatementContext, new HintValueContext());
+        ShardingStandardRouteEngine routeEngine = createShardingStandardRouteEngine("t_hint_test", new ShardingConditions(Collections.emptyList(), sqlStatementContext, mock(ShardingRule.class)),
+                sqlStatementContext, new HintValueContext());
         HintManager hintManager = HintManager.getInstance();
         hintManager.addDatabaseShardingValue("t_hint_test", 1);
         hintManager.addTableShardingValue("t_hint_test", 1);
@@ -133,8 +133,8 @@ class ShardingStandardRouteEngineTest {
     void assertRouteByMixedWithHintDataSource() {
         SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
         when(sqlStatementContext.getTablesContext().getTableNames()).thenReturn(Collections.singleton("t_hint_ds_test"));
-        ShardingStandardRouteEngine routeEngine = createShardingStandardRouteEngine("t_hint_ds_test",
-                ShardingRouteEngineFixtureBuilder.createShardingConditions("t_hint_ds_test"), sqlStatementContext, new HintValueContext());
+        ShardingStandardRouteEngine routeEngine = createShardingStandardRouteEngine("t_hint_ds_test", ShardingRouteEngineFixtureBuilder.createShardingConditions("t_hint_ds_test"), sqlStatementContext,
+                new HintValueContext());
         HintManager hintManager = HintManager.getInstance();
         hintManager.addDatabaseShardingValue("t_hint_ds_test", 1);
         RouteContext routeContext = routeEngine.route(ShardingRouteEngineFixtureBuilder.createMixedShardingRule());
@@ -150,8 +150,8 @@ class ShardingStandardRouteEngineTest {
     void assertRouteByMixedWithHintDataSourceOnly() {
         SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
         when(sqlStatementContext.getTablesContext().getTableNames()).thenReturn(Collections.singleton("t_hint_ds_test"));
-        ShardingStandardRouteEngine routeEngine = createShardingStandardRouteEngine("t_hint_ds_test",
-                new ShardingConditions(Collections.emptyList(), sqlStatementContext, mock(ShardingRule.class)), sqlStatementContext, new HintValueContext());
+        ShardingStandardRouteEngine routeEngine = createShardingStandardRouteEngine("t_hint_ds_test", new ShardingConditions(Collections.emptyList(), sqlStatementContext, mock(ShardingRule.class)),
+                sqlStatementContext, new HintValueContext());
         HintManager hintManager = HintManager.getInstance();
         hintManager.addDatabaseShardingValue("t_hint_ds_test", 1);
         RouteContext routeContext = routeEngine.route(ShardingRouteEngineFixtureBuilder.createMixedShardingRule());
@@ -171,8 +171,8 @@ class ShardingStandardRouteEngineTest {
     void assertRouteByMixedWithHintTable() {
         SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
         when(sqlStatementContext.getTablesContext().getTableNames()).thenReturn(Collections.singleton("t_hint_table_test"));
-        ShardingStandardRouteEngine routeEngine = createShardingStandardRouteEngine("t_hint_table_test",
-                ShardingRouteEngineFixtureBuilder.createShardingConditions("t_hint_table_test"), sqlStatementContext, new HintValueContext());
+        ShardingStandardRouteEngine routeEngine = createShardingStandardRouteEngine("t_hint_table_test", ShardingRouteEngineFixtureBuilder.createShardingConditions("t_hint_table_test"),
+                sqlStatementContext, new HintValueContext());
         HintManager hintManager = HintManager.getInstance();
         hintManager.addTableShardingValue("t_hint_table_test", 1);
         RouteContext routeContext = routeEngine.route(ShardingRouteEngineFixtureBuilder.createMixedShardingRule());
@@ -188,8 +188,8 @@ class ShardingStandardRouteEngineTest {
     void assertRouteByMixedWithHintTableOnly() {
         SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
         when(sqlStatementContext.getTablesContext().getTableNames()).thenReturn(Collections.singleton("t_hint_table_test"));
-        ShardingStandardRouteEngine routeEngine = createShardingStandardRouteEngine("t_hint_table_test",
-                new ShardingConditions(Collections.emptyList(), sqlStatementContext, mock(ShardingRule.class)), sqlStatementContext, new HintValueContext());
+        ShardingStandardRouteEngine routeEngine = createShardingStandardRouteEngine("t_hint_table_test", new ShardingConditions(Collections.emptyList(), sqlStatementContext, mock(ShardingRule.class)),
+                sqlStatementContext, new HintValueContext());
         HintManager hintManager = HintManager.getInstance();
         hintManager.addTableShardingValue("t_hint_table_test", 1);
         RouteContext routeContext = routeEngine.route(ShardingRouteEngineFixtureBuilder.createMixedShardingRule());
@@ -209,8 +209,8 @@ class ShardingStandardRouteEngineTest {
     void assertRouteByIntervalTableShardingStrategyOnly() {
         SQLStatementContext sqlStatementContext = mock(SQLStatementContext.class, RETURNS_DEEP_STUBS);
         when(sqlStatementContext.getTablesContext().getTableNames()).thenReturn(Collections.singleton("t_interval_test"));
-        ShardingStandardRouteEngine routeEngine = createShardingStandardRouteEngine("t_interval_test",
-                ShardingRouteEngineFixtureBuilder.createIntervalShardingConditions("t_interval_test"), sqlStatementContext, new HintValueContext());
+        ShardingStandardRouteEngine routeEngine = createShardingStandardRouteEngine("t_interval_test", ShardingRouteEngineFixtureBuilder.createIntervalShardingConditions("t_interval_test"),
+                sqlStatementContext, new HintValueContext());
         RouteContext routeContext = routeEngine.route(ShardingRouteEngineFixtureBuilder.createIntervalTableShardingRule());
         List<RouteUnit> routeUnits = new ArrayList<>(routeContext.getRouteUnits());
         assertThat(routeContext.getRouteUnits().size(), is(1));
@@ -220,8 +220,8 @@ class ShardingStandardRouteEngineTest {
         assertThat(routeUnits.get(0).getTableMappers().iterator().next().getLogicName(), is("t_interval_test"));
     }
     
-    private ShardingStandardRouteEngine createShardingStandardRouteEngine(final String logicTableName, final ShardingConditions shardingConditions,
-                                                                          final SQLStatementContext sqlStatementContext, final HintValueContext hintValueContext) {
+    private ShardingStandardRouteEngine createShardingStandardRouteEngine(final String logicTableName, final ShardingConditions shardingConditions, final SQLStatementContext sqlStatementContext,
+                                                                          final HintValueContext hintValueContext) {
         return new ShardingStandardRouteEngine(logicTableName, shardingConditions, sqlStatementContext, hintValueContext, new ConfigurationProperties(new Properties()));
     }
 }

@@ -24,6 +24,9 @@ import org.apache.shardingsphere.infra.config.rule.RuleConfiguration;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Algorithm changed processor fixture rule configuration.
+ */
 @Getter
 public final class AlgorithmChangedProcessorFixtureRuleConfiguration implements RuleConfiguration {
     

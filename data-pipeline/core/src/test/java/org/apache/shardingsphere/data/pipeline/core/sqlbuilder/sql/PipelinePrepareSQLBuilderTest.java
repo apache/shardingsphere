@@ -55,8 +55,7 @@ class PipelinePrepareSQLBuilderTest {
     @Test
     void assertBuildDropSQLWithActualIdentifiers() {
         DatabaseType databaseType = TypedSPILoader.getService(DatabaseType.class, "PostgreSQL");
-        when((Object) DatabaseTypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType))
-                .thenReturn(TypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType));
+        when((Object) DatabaseTypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType)).thenReturn(TypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType));
         when((Object) DatabaseTypedSPILoader.getService(DialectPipelineSQLBuilder.class, databaseType)).thenReturn(mock(DialectPipelineSQLBuilder.class));
         PipelinePrepareSQLBuilder builder = new PipelinePrepareSQLBuilder(TypedSPILoader.getService(DatabaseType.class, "PostgreSQL"));
         assertThat(builder.buildDropSQL("Foo_SCHEMA", "T_Order"), is("DROP TABLE IF EXISTS \"Foo_SCHEMA\".\"T_Order\""));

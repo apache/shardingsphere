@@ -51,8 +51,8 @@ class ShowPluginsExecutorTest {
     
     @ParameterizedTest(name = "{0}")
     @MethodSource("getColumnNamesArguments")
-    void assertGetColumnNames(final String name, final ShowPluginsStatement sqlStatement, final Class<? extends TypedSPI> mappedPluginClass,
-                              final Collection<String> expectedColumnNames, final Class<? extends Throwable> expectedExceptionType, final String expectedExceptionMessage) {
+    void assertGetColumnNames(final String name, final ShowPluginsStatement sqlStatement, final Class<? extends TypedSPI> mappedPluginClass, final Collection<String> expectedColumnNames,
+                              final Class<? extends Throwable> expectedExceptionType, final String expectedExceptionMessage) {
         try (MockedStatic<TypedSPILoader> mockedStatic = mockStatic(TypedSPILoader.class)) {
             if (null != mappedPluginClass) {
                 PluginTypeAndClassMapper pluginTypeAndClassMapper = mock(PluginTypeAndClassMapper.class);
@@ -70,12 +70,10 @@ class ShowPluginsExecutorTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("getRowsArguments")
     @SuppressWarnings({"rawtypes", "unchecked"})
-    void assertGetRows(final String name, final ShowPluginsStatement sqlStatement, final Class<? extends TypedSPI> mappedPluginClass,
-                       final Class<? extends TypedSPI> servicePluginClass, final Collection<TypedSPI> serviceInstances, final Collection<DatabaseType> databaseTypes,
-                       final Collection<String> expectedCells, final Class<? extends Throwable> expectedExceptionType, final String expectedExceptionMessage) {
-        try (
-                MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class);
-                MockedStatic<ShardingSphereServiceLoader> serviceLoader = mockStatic(ShardingSphereServiceLoader.class)) {
+    void assertGetRows(final String name, final ShowPluginsStatement sqlStatement, final Class<? extends TypedSPI> mappedPluginClass, final Class<? extends TypedSPI> servicePluginClass,
+                       final Collection<TypedSPI> serviceInstances, final Collection<DatabaseType> databaseTypes, final Collection<String> expectedCells,
+                       final Class<? extends Throwable> expectedExceptionType, final String expectedExceptionMessage) {
+        try (MockedStatic<TypedSPILoader> typedSPILoader = mockStatic(TypedSPILoader.class); MockedStatic<ShardingSphereServiceLoader> serviceLoader = mockStatic(ShardingSphereServiceLoader.class)) {
             if (null != mappedPluginClass) {
                 PluginTypeAndClassMapper pluginTypeAndClassMapper = mock(PluginTypeAndClassMapper.class);
                 when(pluginTypeAndClassMapper.getPluginClass()).thenAnswer(inv -> mappedPluginClass);

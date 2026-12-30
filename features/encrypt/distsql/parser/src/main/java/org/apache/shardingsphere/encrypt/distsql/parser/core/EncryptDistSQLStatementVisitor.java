@@ -89,8 +89,8 @@ public final class EncryptDistSQLStatementVisitor extends EncryptDistSQLStatemen
     
     @Override
     public ASTNode visitEncryptColumnDefinition(final EncryptColumnDefinitionContext ctx) {
-        EncryptColumnItemSegment cipher = new EncryptColumnItemSegment(
-                IdentifierValueUtils.getValue(ctx.cipherColumnDefinition().cipherColumnName()), (AlgorithmSegment) visit(ctx.encryptAlgorithm().algorithmDefinition()));
+        EncryptColumnItemSegment cipher = new EncryptColumnItemSegment(IdentifierValueUtils.getValue(ctx.cipherColumnDefinition().cipherColumnName()),
+                (AlgorithmSegment) visit(ctx.encryptAlgorithm().algorithmDefinition()));
         EncryptColumnItemSegment assistedQuery = null == ctx.assistedQueryColumnDefinition()
                 ? null
                 : new EncryptColumnItemSegment(IdentifierValueUtils.getValue(ctx.assistedQueryColumnDefinition().assistedQueryColumnName()), getAssistedEncryptor(ctx));

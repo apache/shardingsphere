@@ -92,18 +92,18 @@ public final class FirebirdSRPAuthenticationData {
     }
     
     private static byte[] stripLeadingZeroes(final byte[] bytes) {
-        if (bytes[0] != 0) {
+        if (0 != bytes[0]) {
             return bytes;
         }
         int i = 1;
-        while (i < bytes.length && bytes[i] == 0) {
+        while (i < bytes.length && 0 == bytes[i]) {
             i++;
         }
         return Arrays.copyOfRange(bytes, i, bytes.length);
     }
     
     private static String padHexBinary(final String hexString) {
-        return (hexString.length() % 2 != 0) ? '0' + hexString : hexString;
+        return (0 != hexString.length() % 2) ? '0' + hexString : hexString;
     }
     
     private byte[] sha1(final byte[] bytes) {
@@ -128,18 +128,14 @@ public final class FirebirdSRPAuthenticationData {
         return byteArray.length > SRP_KEY_SIZE ? Arrays.copyOfRange(byteArray, byteArray.length - SRP_KEY_SIZE, byteArray.length) : byteArray;
     }
     
-    private BigInteger getScramble(final BigInteger x, final BigInteger y) {
-        return fromBigByteArray(sha1(pad(x), pad(y)));
-    }
-    
     private static BigInteger generateSecret() {
         return new BigInteger(SRP_KEY_SIZE, RANDOM);
     }
     
     private static byte[] generateSalt() {
-        byte[] saltBytes = new byte[SRP_SALT_SIZE];
-        RANDOM.nextBytes(saltBytes);
-        return saltBytes;
+        byte[] result = new byte[SRP_SALT_SIZE];
+        RANDOM.nextBytes(result);
+        return result;
     }
     
     private BigInteger computePublicKey() {
@@ -160,14 +156,6 @@ public final class FirebirdSRPAuthenticationData {
         return fromBigByteArray(sha1(salt, hash1));
     }
     
-    private byte[] computeServerSessionKey() {
-        BigInteger u = getScramble(clientPublicKey, publicKey);
-        BigInteger vu = verifier.modPow(u, N);
-        BigInteger avu = clientPublicKey.multiply(vu).mod(N);
-        BigInteger sessionSecret = avu.modPow(privateKey, N);
-        return sha1(toBigByteArray(sessionSecret));
-    }
-    
     /**
      * Generate server proof for SRP (Secure Remote Password) authentication.
      *
@@ -184,6 +172,23 @@ public final class FirebirdSRPAuthenticationData {
         return clientProof;
     }
     
+    private byte[] computeServerSessionKey() {
+        BigInteger u = getScramble(clientPublicKey, publicKey);
+        BigInteger vu = verifier.modPow(u, N);
+        BigInteger avu = clientPublicKey.multiply(vu).mod(N);
+        BigInteger sessionSecret = avu.modPow(privateKey, N);
+        return sha1(toBigByteArray(sessionSecret));
+    }
+    
+    private BigInteger getScramble(final BigInteger x, final BigInteger y) {
+        return fromBigByteArray(sha1(pad(x), pad(y)));
+    }
+    
+    /**
+     * Get the public key in hexadecimal.
+     *
+     * @return public key in hexadecimal
+     */
     public String getPublicKeyHex() {
         return ByteArrayHelper.toHexString(pad(publicKey));
     }
@@ -191,11 +196,11 @@ public final class FirebirdSRPAuthenticationData {
     private byte[] clientProofHash(final byte[]... arrays) {
         try {
             MessageDigest md = MessageDigest.getInstance(clientProofHashAlgorithm);
-            for (byte[] array : arrays) {
-                md.update(array);
+            for (byte[] each : arrays) {
+                md.update(each);
             }
             return md.digest();
-        } catch (final NoSuchAlgorithmException ex) {
+        } catch (final NoSuchAlgorithmException ignored) {
             throw new DatabaseProtocolException("Unrecognised hash algorithm `%s`.", clientProofHashAlgorithm);
         }
     }
@@ -210,7 +215,7 @@ public final class FirebirdSRPAuthenticationData {
         if (Strings.isNullOrEmpty(login)) {
             return login;
         }
-        if (login.length() > 2 && login.charAt(0) == '"' && login.charAt(login.length() - 1) == '"') {
+        if (login.length() > 2 && '"' == login.charAt(0) && '"' == login.charAt(login.length() - 1)) {
             return normalizeQuotedLogin(login);
         }
         return login.toUpperCase(Locale.ROOT);

@@ -64,11 +64,19 @@ class ShardingRuleCheckerTest {
         shardingRuleConfig.setDefaultTableShardingStrategy(new NoneShardingStrategyConfiguration());
         ShardingRule shardingRule = new ShardingRule(shardingRuleConfig, createDataSourcesForInline(), mock(ComputeNodeInstanceContext.class, RETURNS_DEEP_STUBS), Collections.emptyList());
         ShardingTableReferenceRuleConfiguration bindingTableGroup = new ShardingTableReferenceRuleConfiguration("", "t_order,t_order_item");
-        BindingTableCheckedConfiguration checkedConfig = new BindingTableCheckedConfiguration(
-                shardingRule.getDataSourceNames(), shardingRule.getShardingAlgorithms(), shardingRuleConfig.getShardingAlgorithms(), Collections.singleton(bindingTableGroup),
-                shardingRuleConfig.getDefaultDatabaseShardingStrategy(), shardingRuleConfig.getDefaultTableShardingStrategy(), shardingRule.getDefaultShardingColumn());
+        BindingTableCheckedConfiguration checkedConfig = new BindingTableCheckedConfiguration(shardingRule.getDataSourceNames(), shardingRule.getShardingAlgorithms(),
+                shardingRuleConfig.getShardingAlgorithms(), Collections.singleton(bindingTableGroup), shardingRuleConfig.getDefaultDatabaseShardingStrategy(),
+                shardingRuleConfig.getDefaultTableShardingStrategy(), shardingRule.getDefaultShardingColumn());
         ShardingRuleChecker checker = new ShardingRuleChecker(shardingRule);
         assertTrue(checker.isValidBindingTableConfiguration(shardingRule.getShardingTables(), checkedConfig));
+    }
+    
+    private ShardingTableRuleConfiguration createTableRuleConfigurationWithInlineAlgorithm(final String tableName, final String actualDataNodes, final String databaseAlgorithmName,
+                                                                                           final String tableAlgorithmName) {
+        ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration(tableName, actualDataNodes);
+        result.setDatabaseShardingStrategy(new StandardShardingStrategyConfiguration("user_id", databaseAlgorithmName));
+        result.setTableShardingStrategy(new StandardShardingStrategyConfiguration("order_id", tableAlgorithmName));
+        return result;
     }
     
     @Test
@@ -77,18 +85,14 @@ class ShardingRuleCheckerTest {
         shardingRuleConfig.getTables().add(createTableRuleConfiguration("t_order", "ds_${0..7}.t_order"));
         shardingRuleConfig.getTables().add(createTableRuleConfiguration("t_order_item", "ds_${0..7}.t_order_item"));
         shardingRuleConfig.getTables().add(createTableRuleConfiguration("t_product", "ds_${0..7}.t_product"));
-        shardingRuleConfig.getShardingAlgorithms().put("mod_hash",
-                new AlgorithmConfiguration("MOD.HASH.FIXTURE", PropertiesBuilder.build(new Property("sharding-count", "8"))));
+        shardingRuleConfig.getShardingAlgorithms().put("mod_hash", new AlgorithmConfiguration("MOD.HASH.FIXTURE", PropertiesBuilder.build(new Property("sharding-count", "8"))));
         shardingRuleConfig.setDefaultDatabaseShardingStrategy(new NoneShardingStrategyConfiguration());
         shardingRuleConfig.setDefaultTableShardingStrategy(new NoneShardingStrategyConfiguration());
-        ShardingRule shardingRule =
-                new ShardingRule(shardingRuleConfig, createDataSources(), mock(ComputeNodeInstanceContext.class, RETURNS_DEEP_STUBS), Collections.emptyList());
-        ShardingTableReferenceRuleConfiguration bindingTableGroup = new ShardingTableReferenceRuleConfiguration("",
-                "t_order,t_order_item,t_product");
-        BindingTableCheckedConfiguration checkedConfig = new BindingTableCheckedConfiguration(
-                shardingRule.getDataSourceNames(), shardingRule.getShardingAlgorithms(), shardingRuleConfig.getShardingAlgorithms(),
-                Collections.singleton(bindingTableGroup), shardingRuleConfig.getDefaultDatabaseShardingStrategy(), shardingRuleConfig.getDefaultTableShardingStrategy(),
-                shardingRule.getDefaultShardingColumn());
+        ShardingRule shardingRule = new ShardingRule(shardingRuleConfig, createDataSources(), mock(ComputeNodeInstanceContext.class, RETURNS_DEEP_STUBS), Collections.emptyList());
+        ShardingTableReferenceRuleConfiguration bindingTableGroup = new ShardingTableReferenceRuleConfiguration("", "t_order,t_order_item,t_product");
+        BindingTableCheckedConfiguration checkedConfig = new BindingTableCheckedConfiguration(shardingRule.getDataSourceNames(), shardingRule.getShardingAlgorithms(),
+                shardingRuleConfig.getShardingAlgorithms(), Collections.singleton(bindingTableGroup), shardingRuleConfig.getDefaultDatabaseShardingStrategy(),
+                shardingRuleConfig.getDefaultTableShardingStrategy(), shardingRule.getDefaultShardingColumn());
         ShardingRuleChecker checker = new ShardingRuleChecker(shardingRule);
         assertTrue(checker.isValidBindingTableConfiguration(shardingRule.getShardingTables(), checkedConfig));
     }
@@ -142,14 +146,6 @@ class ShardingRuleCheckerTest {
         shardingRuleConfig.getBindingTableGroups().add(new ShardingTableReferenceRuleConfiguration("foo_group_1", "t_order,t_order_item"));
         shardingRuleConfig.getBindingTableGroups().add(new ShardingTableReferenceRuleConfiguration("foo_group_2", "t_product,t_product_detail"));
         assertDoesNotThrow(() -> new ShardingRule(shardingRuleConfig, createDataSources(), mock(ComputeNodeInstanceContext.class, RETURNS_DEEP_STUBS), Collections.emptyList()));
-    }
-    
-    private ShardingTableRuleConfiguration createTableRuleConfigurationWithInlineAlgorithm(final String tableName, final String actualDataNodes,
-                                                                                           final String databaseAlgorithmName, final String tableAlgorithmName) {
-        ShardingTableRuleConfiguration result = new ShardingTableRuleConfiguration(tableName, actualDataNodes);
-        result.setDatabaseShardingStrategy(new StandardShardingStrategyConfiguration("user_id", databaseAlgorithmName));
-        result.setTableShardingStrategy(new StandardShardingStrategyConfiguration("order_id", tableAlgorithmName));
-        return result;
     }
     
     private ShardingTableRuleConfiguration createTableRuleConfiguration(final String tableName, final String actualDataNodes) {

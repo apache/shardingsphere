@@ -41,8 +41,8 @@ final class ShardingWorkflowInputValidator {
         }
         snapshot.getClarifiedIntent().getUnresolvedFields().add("database");
         snapshot.getClarifiedIntent().getClarificationMessages().add("Please provide logical database first.");
-        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.DATABASE_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING,
-                "Database is required before planning sharding DistSQL.", "Provide the logical database name.", true, Map.of()));
+        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.DATABASE_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING, "Database is required before planning sharding DistSQL.",
+                "Provide the logical database name.", true, Map.of()));
         snapshot.setStatus(WorkflowLifecycle.STATUS_CLARIFYING);
         return false;
     }
@@ -60,8 +60,8 @@ final class ShardingWorkflowInputValidator {
         if (supported) {
             return true;
         }
-        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.UNSUPPORTED_IDENTIFIER, "error", WorkflowLifecycle.STEP_INTAKING,
-                "A sharding identifier contains unsupported characters.", "Use reviewable DistSQL identifiers only.", false, Map.of()));
+        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.UNSUPPORTED_IDENTIFIER, "error", WorkflowLifecycle.STEP_INTAKING, "A sharding identifier contains unsupported characters.",
+                "Use reviewable DistSQL identifiers only.", false, Map.of()));
         snapshot.setStatus(WorkflowLifecycle.STATUS_FAILED);
         return false;
     }
@@ -166,8 +166,8 @@ final class ShardingWorkflowInputValidator {
     }
     
     private boolean addConflict(final WorkflowContextSnapshot snapshot, final String message, final List<String> conflictingInputs) {
-        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.RULE_INPUT_CONFLICT, "error", WorkflowLifecycle.STEP_INTAKING,
-                message, "Remove conflicting inputs and start a new plan without plan_id.", false, Map.of("conflicting_inputs", conflictingInputs)));
+        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.RULE_INPUT_CONFLICT, "error", WorkflowLifecycle.STEP_INTAKING, message,
+                "Remove conflicting inputs and start a new plan without plan_id.", false, Map.of("conflicting_inputs", conflictingInputs)));
         snapshot.setStatus(WorkflowLifecycle.STATUS_FAILED);
         return false;
     }
@@ -312,19 +312,16 @@ final class ShardingWorkflowInputValidator {
         if (request.getComponentName().isEmpty()) {
             return require(snapshot, "", "component_name", "Please provide component name.");
         }
-        return isComponentType(request.getComponentType())
-                || clarify(snapshot, "component_type", "Please provide component_type as algorithm, key-generator, or auditor.");
+        return isComponentType(request.getComponentType()) || clarify(snapshot, "component_type", "Please provide component_type as algorithm, key-generator, or auditor.");
     }
     
     void addRequiredInputIssue(final WorkflowContextSnapshot snapshot) {
-        Map<String, Object> details = snapshot.getClarifiedIntent().getUnresolvedFields().isEmpty()
-                ? Map.of()
-                : Map.of("missing_inputs", snapshot.getClarifiedIntent().getUnresolvedFields());
+        Map<String, Object> details = snapshot.getClarifiedIntent().getUnresolvedFields().isEmpty() ? Map.of() : Map.of("missing_inputs", snapshot.getClarifiedIntent().getUnresolvedFields());
         String message = snapshot.getClarifiedIntent().getClarificationMessages().isEmpty()
                 ? "Sharding workflow requires additional input."
                 : snapshot.getClarifiedIntent().getClarificationMessages().getLast();
-        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.RULE_INPUT_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING,
-                message, "Provide the missing inputs and continue with the existing plan_id.", true, details));
+        snapshot.getIssues().add(new WorkflowIssue(WorkflowIssueCode.RULE_INPUT_REQUIRED, "error", WorkflowLifecycle.STEP_INTAKING, message,
+                "Provide the missing inputs and continue with the existing plan_id.", true, details));
         snapshot.setStatus(WorkflowLifecycle.STATUS_CLARIFYING);
     }
     
