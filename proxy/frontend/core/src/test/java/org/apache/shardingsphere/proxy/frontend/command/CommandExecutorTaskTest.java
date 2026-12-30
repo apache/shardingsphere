@@ -29,6 +29,10 @@ import org.apache.shardingsphere.database.protocol.packet.command.CommandPacketT
 import org.apache.shardingsphere.database.protocol.payload.PacketPayload;
 import org.apache.shardingsphere.infra.config.props.ConfigurationProperties;
 import org.apache.shardingsphere.infra.config.props.ConfigurationPropertyKey;
+import org.apache.shardingsphere.infra.executor.kernel.model.ExecutionGroupContext;
+import org.apache.shardingsphere.infra.executor.kernel.model.ExecutionGroupReportContext;
+import org.apache.shardingsphere.infra.executor.sql.process.Process;
+import org.apache.shardingsphere.infra.executor.sql.process.ProcessRegistry;
 import org.apache.shardingsphere.infra.metadata.ShardingSphereMetaData;
 import org.apache.shardingsphere.infra.metadata.user.Grantee;
 import org.apache.shardingsphere.infra.util.props.PropertiesBuilder;
@@ -59,10 +63,12 @@ import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.Collections;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.sameInstance;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -109,9 +115,12 @@ class CommandExecutorTaskTest {
     @Mock
     private DatabasePacket databasePacket;
     
+    private final AtomicBoolean closed = new AtomicBoolean(false);
+    
     @BeforeEach
     void setup() {
         when(connectionSession.getDatabaseConnectionManager()).thenReturn(databaseConnectionManager);
+        when(databaseConnectionManager.getClosed()).thenReturn(closed);
         when(handlerContext.channel().attr(CommonConstants.CHARSET_ATTRIBUTE_KEY).get()).thenReturn(StandardCharsets.UTF_8);
         when(engine.getCommandExecuteEngine().getCommandPacket(payload, commandPacketType, connectionSession)).thenReturn(commandPacket);
         when(engine.getCommandExecuteEngine().getCommandPacketType(payload)).thenReturn(commandPacketType);
@@ -307,6 +316,26 @@ class CommandExecutorTaskTest {
         assertThat(expectedError.getSuppressed()[0], is(expectedCloseException));
         verify(commandExecutor).close();
         logCaptureAssertion.assertErrorLog(actualLogException -> assertThat(((ThrowableProxy) actualLogException).getThrowable(), sameInstance(actualException)));
+    }
+    
+    @Test
+    void assertRunDisconnectsProcessRegisteredAfterCleanupWhenClosed() throws SQLException, BackendConnectionException {
+        mockProxyContext(false);
+        String processId = "foo_pid";
+        when(connectionSession.getProcessId()).thenReturn(processId);
+        closed.set(true);
+        when(commandExecutor.execute()).thenAnswer(invocation -> {
+            ProcessRegistry.getInstance().add(new Process(new ExecutionGroupContext<>(Collections.emptyList(), new ExecutionGroupReportContext(processId, "foo_db"))));
+            return Collections.singleton(databasePacket);
+        });
+        when(engine.getCommandExecuteEngine().getCommandExecutor(commandPacketType, commandPacket, connectionSession)).thenReturn(commandExecutor);
+        when(engine.getCodecEngine().createPacketPayload(message, StandardCharsets.UTF_8)).thenReturn(payload);
+        try {
+            new CommandExecutorTask(engine, connectionSession, handlerContext, message).run();
+            assertNull(ProcessRegistry.getInstance().get(processId));
+        } finally {
+            ProcessRegistry.getInstance().remove(processId);
+        }
     }
     
     private void mockProxyContext(final boolean sqlShowEnabled) {

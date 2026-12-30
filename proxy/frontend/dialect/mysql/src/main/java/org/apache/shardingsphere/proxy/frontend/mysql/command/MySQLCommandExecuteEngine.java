@@ -91,8 +91,8 @@ public final class MySQLCommandExecuteEngine implements CommandExecuteEngine {
     }
     
     @HighFrequencyInvocation
-    private void writeQueryDataAndConsumeRemaining(final ChannelHandlerContext context, final ProxyDatabaseConnectionManager databaseConnectionManager,
-                                                   final QueryCommandExecutor queryCommandExecutor, final int flushThreshold) throws SQLException {
+    private void writeQueryDataAndConsumeRemaining(final ChannelHandlerContext context, final ProxyDatabaseConnectionManager databaseConnectionManager, final QueryCommandExecutor queryCommandExecutor,
+                                                   final int flushThreshold) throws SQLException {
         int count = 0;
         while (queryCommandExecutor.next()) {
             if (!context.channel().isActive()) {

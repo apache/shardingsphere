@@ -74,7 +74,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
@@ -280,7 +279,7 @@ class ProxyJDBCExecutorCallbackTest {
         SQLException actual = assertThrows(SQLException.class, () -> callback.executeSQL("foo_sql", statement, ConnectionMode.MEMORY_STRICTLY, databaseType));
         assertThat(actual.getMessage(), is("Execution aborted because frontend channel disconnected"));
         verify(databaseProxyConnector).add(statement);
-        verify(statement, never()).execute(anyString(), anyInt());
+        verify(callback, never()).execute(anyString(), any(Statement.class), anyBoolean());
     }
     
     @Test

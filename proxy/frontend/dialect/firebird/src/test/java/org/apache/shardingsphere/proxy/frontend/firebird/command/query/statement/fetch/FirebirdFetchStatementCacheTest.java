@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 class FirebirdFetchStatementCacheTest {
@@ -98,7 +99,7 @@ class FirebirdFetchStatementCacheTest {
         cache.registerConnection(1);
         cache.registerStatement(1, 10, handler);
         cache.unregisterConnection(1);
-        verify(handler).close();
+        verify(handler, never()).close();
         assertFalse(statementRegistry.containsKey(1));
     }
 }

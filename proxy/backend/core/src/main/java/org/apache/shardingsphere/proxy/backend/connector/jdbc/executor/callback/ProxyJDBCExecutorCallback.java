@@ -81,8 +81,7 @@ public abstract class ProxyJDBCExecutorCallback extends JDBCExecutorCallback<Exe
     public ExecuteResult executeSQL(final String sql, final Statement statement, final ConnectionMode connectionMode, final DatabaseType storageType) throws SQLException {
         hasMetaData = fetchMetaData && !hasMetaData;
         databaseProxyConnector.add(statement);
-        ShardingSpherePreconditions.checkState(!databaseProxyConnector.isDisconnected(),
-                () -> new SQLException("Execution aborted because frontend channel disconnected"));
+        ShardingSpherePreconditions.checkState(!databaseProxyConnector.isDisconnected(), () -> new SQLException("Execution aborted because frontend channel disconnected"));
         if (execute(sql, statement, isReturnGeneratedKeys)) {
             ResultSet resultSet = statement.getResultSet();
             databaseProxyConnector.add(resultSet);

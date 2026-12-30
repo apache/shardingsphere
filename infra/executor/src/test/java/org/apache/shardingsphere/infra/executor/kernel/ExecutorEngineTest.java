@@ -43,6 +43,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.isA;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -114,7 +115,7 @@ class ExecutorEngineTest {
         ExecutorCallback<Object, String> interruptingFirstCallback = (inputs, isTrunkThread, processId) -> {
             try {
                 asyncStarted.await(30L, TimeUnit.SECONDS);
-            } catch (final InterruptedException ex) {
+            } catch (final InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
             Thread.currentThread().interrupt();
@@ -150,7 +151,7 @@ class ExecutorEngineTest {
         ExecutorCallback<Object, String> throwingFirstCallback = (inputs, isTrunkThread, processId) -> {
             try {
                 asyncStarted.await(30L, TimeUnit.SECONDS);
-            } catch (final InterruptedException ex) {
+            } catch (final InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
             syncThrown.countDown();
@@ -160,7 +161,7 @@ class ExecutorEngineTest {
             asyncStarted.countDown();
             try {
                 asyncRelease.await(30L, TimeUnit.SECONDS);
-            } catch (final InterruptedException ex) {
+            } catch (final InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
             asyncCompleted.set(true);
@@ -206,7 +207,7 @@ class ExecutorEngineTest {
         ExecutorCallback<Object, String> throwingFirstCallback = (inputs, isTrunkThread, processId) -> {
             try {
                 asyncStarted.await(30L, TimeUnit.SECONDS);
-            } catch (final InterruptedException ex) {
+            } catch (final InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
             syncThrown.countDown();
@@ -216,12 +217,113 @@ class ExecutorEngineTest {
             asyncStarted.countDown();
             try {
                 syncThrown.await(30L, TimeUnit.SECONDS);
-            } catch (final InterruptedException ex) {
+            } catch (final InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
             throw expected;
         };
         SQLException actual = assertThrows(SQLException.class, () -> executorEngine.execute(executionGroupContext, throwingFirstCallback, throwingCallback, false));
         assertThat(actual, sameInstance(expected));
+    }
+    
+    @Test
+    void assertParallelExecuteAwaitsWorkerExitWhenInterrupted() throws Exception {
+        CountDownLatch asyncStarted = new CountDownLatch(1);
+        CountDownLatch workerInterrupted = new CountDownLatch(1);
+        CountDownLatch exitRelease = new CountDownLatch(1);
+        AtomicBoolean workerCompleted = new AtomicBoolean(false);
+        AtomicBoolean interruptPreserved = new AtomicBoolean(false);
+        AtomicReference<Thread> trunkThread = new AtomicReference<>();
+        ExecutorCallback<Object, String> interruptingFirstCallback = (inputs, isTrunkThread, processId) -> {
+            try {
+                asyncStarted.await(30L, TimeUnit.SECONDS);
+            } catch (final InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+            Thread.currentThread().interrupt();
+            return Collections.singletonList("succeed");
+        };
+        ExecutorCallback<Object, String> delayingCallback = (inputs, isTrunkThread, processId) -> {
+            asyncStarted.countDown();
+            try {
+                exitRelease.await(30L, TimeUnit.SECONDS);
+            } catch (final InterruptedException ignored) {
+                workerInterrupted.countDown();
+            }
+            awaitUninterruptibly(exitRelease);
+            workerCompleted.set(true);
+            return Collections.singletonList("succeed");
+        };
+        ExecutorService executorService = Executors.newSingleThreadExecutor();
+        try {
+            Future<List<String>> future = executorService.submit(() -> {
+                trunkThread.set(Thread.currentThread());
+                try {
+                    return executorEngine.execute(executionGroupContext, interruptingFirstCallback, delayingCallback, false);
+                } finally {
+                    interruptPreserved.set(Thread.currentThread().isInterrupted());
+                }
+            });
+            assertTrue(workerInterrupted.await(30L, TimeUnit.SECONDS));
+            awaitJoinPoint(trunkThread.get(), future);
+            assertFalse(future.isDone());
+            exitRelease.countDown();
+            ExecutionException actual = assertThrows(ExecutionException.class, future::get);
+            assertThat(actual.getCause(), isA(UnknownSQLException.class));
+            assertTrue(workerCompleted.get());
+            assertTrue(interruptPreserved.get());
+        } finally {
+            executorService.shutdownNow();
+            exitRelease.countDown();
+        }
+    }
+    
+    private void awaitUninterruptibly(final CountDownLatch latch) {
+        while (true) {
+            try {
+                latch.await();
+                return;
+            } catch (final InterruptedException ignored) {
+                continue;
+            }
+        }
+    }
+    
+    @Test
+    void assertParallelExecuteCompletesWhenExecutorShutDown() throws Exception {
+        ExecutorEngine shutdownEngine = ExecutorEngine.createExecutorEngineWithSize(1);
+        CountDownLatch asyncStarted = new CountDownLatch(1);
+        CountDownLatch workerBlocked = new CountDownLatch(1);
+        SQLException expected = new SQLException("sync");
+        ExecutorCallback<Object, String> throwingFirstCallback = (inputs, isTrunkThread, processId) -> {
+            try {
+                asyncStarted.await(30L, TimeUnit.SECONDS);
+            } catch (final InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+            throw expected;
+        };
+        ExecutorCallback<Object, String> blockingCallback = (inputs, isTrunkThread, processId) -> {
+            asyncStarted.countDown();
+            try {
+                workerBlocked.await(30L, TimeUnit.SECONDS);
+            } catch (final InterruptedException ignored) {
+                return Collections.singletonList("interrupted");
+            }
+            return Collections.singletonList("succeed");
+        };
+        ExecutorService executorService = Executors.newSingleThreadExecutor();
+        try {
+            ExecutionGroupContext<Object> context = createMockedExecutionGroups(3, 2);
+            Future<List<String>> future = executorService.submit(() -> shutdownEngine.execute(context, throwingFirstCallback, blockingCallback, false));
+            assertTrue(asyncStarted.await(30L, TimeUnit.SECONDS));
+            shutdownEngine.close();
+            ExecutionException actual = assertThrows(ExecutionException.class, () -> future.get(30L, TimeUnit.SECONDS));
+            assertThat(actual.getCause(), sameInstance(expected));
+        } finally {
+            executorService.shutdownNow();
+            workerBlocked.countDown();
+            shutdownEngine.close();
+        }
     }
 }

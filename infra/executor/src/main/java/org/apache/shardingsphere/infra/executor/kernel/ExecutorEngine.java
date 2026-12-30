@@ -31,7 +31,9 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 
@@ -92,7 +94,7 @@ public final class ExecutorEngine implements AutoCloseable {
     private <I, O> List<O> parallelExecute(final Iterator<ExecutionGroup<I>> executionGroups, final String processId, final ExecutorCallback<I, O> firstCallback,
                                            final ExecutorCallback<I, O> callback) throws SQLException {
         ExecutionGroup<I> firstInputs = executionGroups.next();
-        Collection<Future<Collection<O>>> restResultFutures = asyncExecute(executionGroups, processId, callback);
+        Collection<AsyncTask<O>> asyncTasks = asyncExecute(executionGroups, processId, callback);
         Collection<Exception> exceptions = new LinkedList<>();
         List<O> result = new LinkedList<>();
         try {
@@ -104,7 +106,7 @@ public final class ExecutorEngine implements AutoCloseable {
             // CHECKSTYLE:ON
             exceptions.add(ex);
         }
-        getGroupResults(restResultFutures, result, exceptions);
+        getGroupResults(asyncTasks, result, exceptions);
         return result;
     }
     
@@ -112,26 +114,29 @@ public final class ExecutorEngine implements AutoCloseable {
         return callback.execute(executionGroup.getInputs(), true, processId);
     }
     
-    private <I, O> Collection<Future<Collection<O>>> asyncExecute(final Iterator<ExecutionGroup<I>> executionGroups, final String processId, final ExecutorCallback<I, O> callback) {
-        Collection<Future<Collection<O>>> result = new LinkedList<>();
+    private <I, O> Collection<AsyncTask<O>> asyncExecute(final Iterator<ExecutionGroup<I>> executionGroups, final String processId, final ExecutorCallback<I, O> callback) {
+        Collection<AsyncTask<O>> result = new LinkedList<>();
         while (executionGroups.hasNext()) {
             result.add(asyncExecute(executionGroups.next(), processId, callback));
         }
         return result;
     }
     
-    private <I, O> Future<Collection<O>> asyncExecute(final ExecutionGroup<I> executionGroup, final String processId, final ExecutorCallback<I, O> callback) {
-        return executorServiceManager.getExecutorService().submit(() -> callback.execute(executionGroup.getInputs(), false, processId));
+    private <I, O> AsyncTask<O> asyncExecute(final ExecutionGroup<I> executionGroup, final String processId, final ExecutorCallback<I, O> callback) {
+        AsyncTask<O> result = new AsyncTask<>(() -> callback.execute(executionGroup.getInputs(), false, processId));
+        result.setFuture(executorServiceManager.getExecutorService().submit(result));
+        return result;
     }
     
-    private <O> void getGroupResults(final Collection<Future<Collection<O>>> restFutures, final List<O> result, final Collection<Exception> exceptions) throws SQLException {
-        for (Future<Collection<O>> each : restFutures) {
+    private <O> void getGroupResults(final Collection<AsyncTask<O>> asyncTasks, final Collection<O> groupResults, final Collection<Exception> exceptions) throws SQLException {
+        for (AsyncTask<O> each : asyncTasks) {
             try {
-                result.addAll(each.get());
+                groupResults.addAll(each.getFuture().get());
             } catch (final InterruptedException ex) {
-                Thread.currentThread().interrupt();
                 exceptions.add(new UnknownSQLException(ex));
-                cancelFutures(restFutures);
+                cancelAndAwait(asyncTasks);
+                Thread.currentThread().interrupt();
+                break;
             } catch (final ExecutionException ex) {
                 exceptions.add(toException(ex));
             } catch (final CancellationException ignored) {
@@ -141,9 +146,27 @@ public final class ExecutorEngine implements AutoCloseable {
         throwIfNotEmpty(exceptions);
     }
     
-    private <O> void cancelFutures(final Collection<Future<Collection<O>>> futures) {
-        for (Future<Collection<O>> each : futures) {
-            each.cancel(true);
+    private <O> void cancelAndAwait(final Collection<AsyncTask<O>> asyncTasks) {
+        boolean interrupted = Thread.interrupted();
+        for (AsyncTask<O> each : asyncTasks) {
+            if (each.cancel()) {
+                interrupted |= awaitCompletion(each);
+            }
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
+        }
+    }
+    
+    private <O> boolean awaitCompletion(final AsyncTask<O> asyncTask) {
+        boolean result = false;
+        while (true) {
+            try {
+                asyncTask.awaitCompletion();
+                return result;
+            } catch (final InterruptedException ignored) {
+                result = true;
+            }
         }
     }
     
@@ -179,5 +202,63 @@ public final class ExecutorEngine implements AutoCloseable {
     @Override
     public void close() {
         executorServiceManager.close();
+    }
+    
+    private static final class AsyncTask<O> implements Callable<Collection<O>> {
+        
+        private final Callable<Collection<O>> delegate;
+        
+        private final CountDownLatch completionLatch = new CountDownLatch(1);
+        
+        private final Object startLock = new Object();
+        
+        private boolean started;
+        
+        private boolean cancelledBeforeStart;
+        
+        private Future<Collection<O>> future;
+        
+        AsyncTask(final Callable<Collection<O>> delegate) {
+            this.delegate = delegate;
+        }
+        
+        void setFuture(final Future<Collection<O>> future) {
+            this.future = future;
+        }
+        
+        Future<Collection<O>> getFuture() {
+            return future;
+        }
+        
+        @Override
+        public Collection<O> call() throws Exception {
+            synchronized (startLock) {
+                if (cancelledBeforeStart) {
+                    return Collections.emptyList();
+                }
+                started = true;
+            }
+            try {
+                return delegate.call();
+            } finally {
+                completionLatch.countDown();
+            }
+        }
+        
+        boolean cancel() {
+            synchronized (startLock) {
+                if (!started) {
+                    cancelledBeforeStart = true;
+                    future.cancel(true);
+                    return false;
+                }
+            }
+            future.cancel(true);
+            return true;
+        }
+        
+        void awaitCompletion() throws InterruptedException {
+            completionLatch.await();
+        }
     }
 }
