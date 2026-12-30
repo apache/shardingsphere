@@ -310,6 +310,78 @@ class FirebirdPrepareStatementCommandExecutorTest {
     }
     
     @Test
+    void assertDescribeScalarSubqueryTextColumnReturnsInnerColumnTypeAndLength() throws Exception {
+        addNameColumnToFooTable();
+        FirebirdReturnColumnPacket columnPacket = describeScalarSubquery("SELECT (SELECT NAME FROM foo_tbl WHERE ID = -1) FROM RDB$DATABASE");
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        when(payload.getCharset()).thenReturn(StandardCharsets.UTF_8);
+        columnPacket.write(payload);
+        verify(payload, times(2)).writeBytes("name".getBytes(StandardCharsets.UTF_8));
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(payload).writeInt4LE(20);
+    }
+    
+    @Test
+    void assertDescribeScalarSubqueryIntegerColumnReturnsInnerColumnType() throws Exception {
+        addNameColumnToFooTable();
+        FirebirdReturnColumnPacket columnPacket = describeScalarSubquery("SELECT (SELECT ID FROM foo_tbl WHERE ID = -1) FROM RDB$DATABASE");
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        when(payload.getCharset()).thenReturn(StandardCharsets.UTF_8);
+        columnPacket.write(payload);
+        verify(payload, times(2)).writeBytes("id".getBytes(StandardCharsets.UTF_8));
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.LONG.getValue() + 1);
+    }
+    
+    @Test
+    void assertDescribeScalarSubqueryWithOuterAliasReturnsOuterAlias() throws Exception {
+        addNameColumnToFooTable();
+        FirebirdReturnColumnPacket columnPacket = describeScalarSubquery("SELECT (SELECT NAME FROM foo_tbl WHERE ID = -1) AS sub_name FROM RDB$DATABASE");
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        when(payload.getCharset()).thenReturn(StandardCharsets.UTF_8);
+        columnPacket.write(payload);
+        verify(payload).writeBytes("name".getBytes(StandardCharsets.UTF_8));
+        verify(payload).writeBytes("sub_name".getBytes(StandardCharsets.UTF_8));
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(payload).writeInt4LE(20);
+    }
+    
+    @Test
+    void assertDescribeScalarSubqueryOfSystemTextColumnReturnsSystemColumnLength() throws Exception {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        SystemSchemaBuilder.build("foo_db", databaseType, new ConfigurationProperties(PropertiesBuilder.build())).values().forEach(database::addSchema);
+        FirebirdReturnColumnPacket columnPacket = describeScalarSubquery("SELECT (SELECT RDB$CHARACTER_SET_NAME FROM RDB$CHARACTER_SETS) FROM RDB$DATABASE");
+        FirebirdPacketPayload payload = mock(FirebirdPacketPayload.class);
+        when(payload.getCharset()).thenReturn(StandardCharsets.UTF_8);
+        columnPacket.write(payload);
+        verify(payload, times(2)).writeBytes("RDB$CHARACTER_SET_NAME".getBytes(StandardCharsets.UTF_8));
+        verify(payload).writeInt4LE(FirebirdBinaryColumnType.VARYING.getValue() + 1);
+        verify(payload).writeInt4LE(63);
+    }
+    
+    private void addNameColumnToFooTable() {
+        ShardingSphereDatabase database = ProxyContext.getInstance().getContextManager().getDatabase("foo_db");
+        addSystemSchema(database);
+        ShardingSphereColumn idColumn = new ShardingSphereColumn("id", Types.INTEGER, false, false, true, true, false, true);
+        ShardingSphereColumn nameColumn = new ShardingSphereColumn("name", Types.VARCHAR, false, false, true, true, false, true);
+        ShardingSphereTable table = new ShardingSphereTable("foo_tbl", Arrays.asList(idColumn, nameColumn, new ShardingSphereColumn("content", Types.BLOB, false, false, true, true, false, true)),
+                Collections.emptyList(), Collections.emptyList());
+        database.addSchema(new ShardingSphereSchema("foo_db", databaseType, Collections.singleton(table), Collections.emptyList()));
+        when(database.findDefaultSchema()).thenCallRealMethod();
+        FirebirdNonFixedLengthColumnSizeRegistry.refreshTable("foo_db", "foo_tbl", Collections.singletonMap("name", 20));
+    }
+    
+    private FirebirdReturnColumnPacket describeScalarSubquery(final String sql) throws Exception {
+        when(packet.getSQL()).thenReturn(sql);
+        when(packet.nextItem()).thenReturn(true, true, true, true, true, true, true, true, false);
+        when(packet.getCurrentItem()).thenReturn(FirebirdSQLInfoPacketType.STMT_TYPE, FirebirdSQLInfoPacketType.SELECT, FirebirdSQLInfoPacketType.FIELD, FirebirdSQLInfoPacketType.FIELD,
+                FirebirdSQLInfoPacketType.ALIAS, FirebirdSQLInfoPacketType.ALIAS, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.TYPE, FirebirdSQLInfoPacketType.LENGTH,
+                FirebirdSQLInfoPacketType.LENGTH, FirebirdSQLInfoPacketType.DESCRIBE_END, FirebirdSQLInfoPacketType.DESCRIBE_END);
+        FirebirdPrepareStatementReturnPacket actualReturnPacket = executeAndGetReturnPacket();
+        assertThat(actualReturnPacket.getDescribeSelect().size(), is(1));
+        return actualReturnPacket.getDescribeSelect().get(0);
+    }
+    
+    @Test
     void assertDescribeDerivedTableSelect() throws Exception {
         when(packet.getSQL()).thenReturn("SELECT * FROM (SELECT id FROM foo_tbl) derived_tbl");
         mockDescribeRequest(FirebirdSQLInfoPacketType.SELECT);
