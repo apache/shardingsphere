@@ -24,6 +24,7 @@ import org.apache.shardingsphere.proxy.backend.handler.ProxyBackendHandler;
 import org.apache.shardingsphere.proxy.backend.response.header.ResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResponseHeader;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.CommitStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.RollbackStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.TCLStatement;
 
@@ -51,7 +52,11 @@ public final class CommitProxyBackendHandler implements ProxyBackendHandler {
     
     @Override
     public ResponseHeader execute() throws SQLException {
-        transactionManager.commit();
+        if (sqlStatement instanceof CommitStatement && ((CommitStatement) sqlStatement).isRetain()) {
+            transactionManager.commit(true);
+        } else {
+            transactionManager.commit();
+        }
         return new UpdateResponseHeader(isReturnRollbackStatement() ? new RollbackStatement(connectionSession.getProtocolType()) : sqlStatement);
     }
     

@@ -27,4 +27,9 @@
     <rollback sql-case-id="rollback_work_force" />
     <rollback sql-case-id="abort" />
     <rollback sql-case-id="rollback_sql92" />
+    <rollback sql-case-id="rollback_work" />
+    <rollback sql-case-id="rollback_retain" retain="true" />
+    <rollback sql-case-id="rollback_work_retain" retain="true" />
+    <rollback sql-case-id="rollback_retain_snapshot" retain="true" />
+    <rollback sql-case-id="rollback_work_retain_snapshot" retain="true" />
 </sql-parser-test-cases>

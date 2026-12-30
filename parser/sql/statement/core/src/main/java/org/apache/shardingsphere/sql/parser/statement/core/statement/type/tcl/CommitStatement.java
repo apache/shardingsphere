@@ -24,7 +24,23 @@ import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
  */
 public final class CommitStatement extends TCLStatement {
     
+    private final boolean retain;
+    
     public CommitStatement(final DatabaseType databaseType) {
+        this(databaseType, false);
+    }
+    
+    public CommitStatement(final DatabaseType databaseType, final boolean retain) {
         super(databaseType);
+        this.retain = retain;
+    }
+    
+    /**
+     * Whether commit retains the transaction.
+     *
+     * @return retain or not
+     */
+    public boolean isRetain() {
+        return retain;
     }
 }

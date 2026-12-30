@@ -17,9 +17,11 @@
 
 package org.apache.shardingsphere.proxy.backend.handler.tcl.local.type;
 
+import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
 import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyBackendTransactionManager;
 import org.apache.shardingsphere.proxy.backend.response.header.ResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResponseHeader;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.RollbackStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.TCLStatement;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedConstruction;
@@ -30,6 +32,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 class RollbackProxyBackendHandlerTest {
@@ -42,6 +45,19 @@ class RollbackProxyBackendHandlerTest {
             ResponseHeader actual = handler.execute();
             ProxyBackendTransactionManager transactionManager = mockedConstruction.constructed().get(0);
             verify(transactionManager).rollback();
+            assertThat(((UpdateResponseHeader) actual).getSqlStatement(), is(sqlStatement));
+        }
+    }
+    
+    @Test
+    void assertExecuteRollbackRetaining() throws SQLException {
+        RollbackStatement sqlStatement = new RollbackStatement(mock(DatabaseType.class), null, true);
+        try (MockedConstruction<ProxyBackendTransactionManager> mockedConstruction = mockConstruction(ProxyBackendTransactionManager.class)) {
+            RollbackProxyBackendHandler handler = new RollbackProxyBackendHandler(sqlStatement, mock());
+            ResponseHeader actual = handler.execute();
+            ProxyBackendTransactionManager transactionManager = mockedConstruction.constructed().get(0);
+            verify(transactionManager).rollback(true);
+            verify(transactionManager, never()).rollback();
             assertThat(((UpdateResponseHeader) actual).getSqlStatement(), is(sqlStatement));
         }
     }

@@ -19,9 +19,11 @@ package org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction;
 
 import lombok.RequiredArgsConstructor;
 import org.apache.shardingsphere.proxy.backend.connector.ProxyDatabaseConnectionManager;
+import org.apache.shardingsphere.transaction.savepoint.ConnectionSavepointManager;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -31,6 +33,10 @@ import java.util.LinkedList;
  */
 @RequiredArgsConstructor
 public final class LocalTransactionManager {
+    
+    private static final String COMMIT_RETAIN_SQL = "COMMIT RETAIN";
+    
+    private static final String ROLLBACK_RETAIN_SQL = "ROLLBACK RETAIN";
     
     private final ProxyDatabaseConnectionManager databaseConnectionManager;
     
@@ -61,6 +67,43 @@ public final class LocalTransactionManager {
         for (Connection each : databaseConnectionManager.getCachedConnections().values()) {
             try {
                 each.commit();
+            } catch (final SQLException ex) {
+                result.add(ex);
+            }
+        }
+        return result;
+    }
+    
+    /**
+     * Commit transaction and retain it.
+     *
+     * @throws SQLException SQL exception
+     */
+    public void commitRetaining() throws SQLException {
+        Collection<SQLException> exceptions = new LinkedList<>();
+        if (databaseConnectionManager.getConnectionSession().getConnectionContext().getTransactionContext().isExceptionOccur()) {
+            exceptions.addAll(executeRetainingSQL(ROLLBACK_RETAIN_SQL));
+        } else {
+            exceptions.addAll(executeRetainingSQL(COMMIT_RETAIN_SQL));
+        }
+        throwSQLExceptionIfNecessary(exceptions);
+    }
+    
+    /**
+     * Rollback transaction and retain it.
+     *
+     * @throws SQLException SQL exception
+     */
+    public void rollbackRetaining() throws SQLException {
+        throwSQLExceptionIfNecessary(executeRetainingSQL(ROLLBACK_RETAIN_SQL));
+    }
+    
+    private Collection<SQLException> executeRetainingSQL(final String sql) {
+        Collection<SQLException> result = new LinkedList<>();
+        for (Connection each : databaseConnectionManager.getCachedConnections().values()) {
+            try (Statement statement = each.createStatement()) {
+                statement.execute(sql);
+                ConnectionSavepointManager.getInstance().transactionFinished(each);
             } catch (final SQLException ex) {
                 result.add(ex);
             }

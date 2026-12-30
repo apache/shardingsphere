@@ -25,8 +25,12 @@
     <sql-case id="commit_prepare" value="COMMIT PREPARED 'transaction1'" db-types="PostgreSQL,openGauss" />
     <sql-case id="commit_in_pg" value="COMMIT TRANSACTION AND NO CHAIN" db-types="PostgreSQL,openGauss" />
     <sql-case id="commit_work_with_comment" value="COMMIT WORK COMMENT 'comment1'" db-types="Oracle" />
-    <sql-case id="commit_work" value="COMMIT WORK" db-types="Oracle" />
+    <sql-case id="commit_work" value="COMMIT WORK" db-types="Oracle,Firebird" />
     <sql-case id="commit_write_batch" value="COMMIT WRITE BATCH" db-types="Oracle" />
     <sql-case id="commit_work_force" value="COMMIT WORK FORCE '22.14.67'" db-types="Oracle" />
     <sql-case id="commit_sql92" value="COMMIT" db-types="SQL92" />
+    <sql-case id="commit_retain" value="COMMIT RETAIN" db-types="Firebird" />
+    <sql-case id="commit_work_retain" value="COMMIT WORK RETAIN" db-types="Firebird" />
+    <sql-case id="commit_retain_snapshot" value="COMMIT RETAIN SNAPSHOT" db-types="Firebird" />
+    <sql-case id="commit_work_retain_snapshot" value="COMMIT WORK RETAIN SNAPSHOT" db-types="Firebird" />
 </sql-cases>

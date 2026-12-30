@@ -17,7 +17,9 @@
 
 package org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction;
 
+import org.apache.shardingsphere.database.connector.core.exception.UnsupportedStorageTypeException;
 import org.apache.shardingsphere.database.connector.core.type.DatabaseType;
+import org.apache.shardingsphere.database.connector.core.type.DatabaseTypeFactory;
 import org.apache.shardingsphere.infra.rule.ShardingSphereRule;
 import org.apache.shardingsphere.infra.session.connection.transaction.TransactionConnectionContext;
 import org.apache.shardingsphere.infra.spi.type.ordered.OrderedSPILoader;
@@ -33,6 +35,7 @@ import org.apache.shardingsphere.transaction.spi.TransactionHook;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.SQLFeatureNotSupportedException;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -108,32 +111,86 @@ public final class ProxyBackendTransactionManager {
      * @throws SQLException SQL exception
      */
     public void commit() throws SQLException {
+        commit(false);
+    }
+    
+    /**
+     * Commit transaction.
+     *
+     * @param retain retain transaction or not
+     * @throws SQLException SQL exception
+     */
+    public void commit(final boolean retain) throws SQLException {
         if (!connection.getConnectionSession().getTransactionStatus().isInTransaction()) {
             return;
+        }
+        if (retain) {
+            checkRetainSupported();
         }
         DatabaseType databaseType = ProxyContext.getInstance().getContextManager().getDatabaseType();
         boolean isNeedLock = isNeedLockWhenCommit();
         if (isNeedLock) {
             // FIXME if timeout when lock required, TSO not assigned, but commit will continue, solution is use redis lock in impl to instead of reg center's lock. #35041
-            ProxyContext.getInstance().getContextManager().getExclusiveOperatorEngine().operate(new TransactionCommitOperation(), 200L, () -> commit(databaseType));
+            ProxyContext.getInstance().getContextManager().getExclusiveOperatorEngine().operate(new TransactionCommitOperation(), 200L, () -> commit(databaseType, retain));
         } else {
-            commit(databaseType);
+            commit(databaseType, retain);
         }
     }
     
-    private void commit(final DatabaseType databaseType) throws SQLException {
+    private void commit(final DatabaseType databaseType, final boolean retain) throws SQLException {
+        boolean success = false;
         try {
             // FIXME if timeout when lock required, TSO not assigned, but commit will continue, solution is use redis lock in impl to instead of reg center's lock. #35041
             for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
                 entry.getValue().beforeCommit(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
             }
             if (TransactionType.LOCAL == TransactionUtils.getTransactionType(transactionContext) || null == distributedTransactionManager) {
-                localTransactionManager.commit();
+                commitLocal(retain);
             } else {
                 distributedTransactionManager.commit(transactionContext.isExceptionOccur());
             }
+            success = true;
         } finally {
+            finish(retain, success);
+        }
+    }
+    
+    private void commitLocal(final boolean retain) throws SQLException {
+        if (retain) {
+            localTransactionManager.commitRetaining();
+        } else {
+            localTransactionManager.commit();
+        }
+    }
+    
+    private void checkRetainSupported() throws SQLException {
+        if (TransactionType.LOCAL != TransactionUtils.getTransactionType(transactionContext)) {
+            throw new SQLFeatureNotSupportedException("Retain transaction is only supported for local transaction.");
+        }
+        for (Connection each : connection.getCachedConnections().values()) {
+            DatabaseType storageType;
+            try {
+                storageType = DatabaseTypeFactory.get(each.getMetaData());
+            } catch (final UnsupportedStorageTypeException ex) {
+                throw new SQLFeatureNotSupportedException("Retain transaction is only supported for Firebird.", ex);
+            }
+            if (!"Firebird".equals(storageType.getTrunkDatabaseType().orElse(storageType).getType())) {
+                throw new SQLFeatureNotSupportedException("Retain transaction is only supported for Firebird.");
+            }
+        }
+    }
+    
+    private void resetAfterRetain() {
+        transactionContext.setExceptionOccur(false);
+    }
+    
+    private void finish(final boolean retain, final boolean success) {
+        if (!retain) {
             clear();
+            return;
+        }
+        if (success) {
+            resetAfterRetain();
         }
     }
     
@@ -160,26 +217,49 @@ public final class ProxyBackendTransactionManager {
      * @throws SQLException SQL exception
      */
     public void rollback() throws SQLException {
+        rollback(false);
+    }
+    
+    /**
+     * Rollback transaction.
+     *
+     * @param retain retain transaction or not
+     * @throws SQLException SQL exception
+     */
+    public void rollback(final boolean retain) throws SQLException {
         if (!connection.getConnectionSession().getTransactionStatus().isInTransaction()) {
             return;
+        }
+        if (retain) {
+            checkRetainSupported();
         }
         DatabaseType databaseType = ProxyContext.getInstance().getContextManager().getDatabaseType();
         for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
             entry.getValue().beforeRollback(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
         }
         if (connection.getConnectionSession().getTransactionStatus().isInTransaction()) {
+            boolean success = false;
             try {
                 if (TransactionType.LOCAL == TransactionUtils.getTransactionType(transactionContext) || null == distributedTransactionManager) {
-                    localTransactionManager.rollback();
+                    rollbackLocal(retain);
                 } else {
                     distributedTransactionManager.rollback();
                 }
+                success = true;
             } finally {
                 for (Entry<ShardingSphereRule, TransactionHook> entry : transactionHooks.entrySet()) {
                     entry.getValue().afterRollback(entry.getKey(), databaseType, connection.getCachedConnections().values(), transactionContext);
                 }
-                clear();
+                finish(retain, success);
             }
+        }
+    }
+    
+    private void rollbackLocal(final boolean retain) throws SQLException {
+        if (retain) {
+            localTransactionManager.rollbackRetaining();
+        } else {
+            localTransactionManager.rollback();
         }
     }
     

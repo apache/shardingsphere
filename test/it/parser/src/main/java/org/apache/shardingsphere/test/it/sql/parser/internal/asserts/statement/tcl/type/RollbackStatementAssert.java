@@ -48,5 +48,6 @@ public final class RollbackStatementAssert {
             assertTrue(actual.getSavepointName().isPresent(), assertContext.getText("Actual savepoint name should exist."));
             assertThat(assertContext.getText("Savepoint name assertion error."), actual.getSavepointName().get(), is(expected.getSavepointName()));
         }
+        assertThat(assertContext.getText("Retain assertion error."), actual.isRetain(), is(expected.isRetain()));
     }
 }

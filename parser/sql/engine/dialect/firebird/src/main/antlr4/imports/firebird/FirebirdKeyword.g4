@@ -699,6 +699,14 @@ WORK
     : W O R K
     ;
 
+RETAIN
+    : R E T A I N
+    ;
+
+SNAPSHOT
+    : S N A P S H O T
+    ;
+
 WRITE
     : W R I T E
     ;

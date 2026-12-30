@@ -28,6 +28,7 @@ import org.apache.shardingsphere.proxy.backend.connector.jdbc.transaction.ProxyB
 import org.apache.shardingsphere.proxy.backend.response.header.ResponseHeader;
 import org.apache.shardingsphere.proxy.backend.response.header.update.UpdateResponseHeader;
 import org.apache.shardingsphere.proxy.backend.session.ConnectionSession;
+import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.CommitStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.RollbackStatement;
 import org.apache.shardingsphere.sql.parser.statement.core.statement.type.tcl.TCLStatement;
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,7 @@ import static org.hamcrest.Matchers.isA;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -87,6 +89,27 @@ class CommitProxyBackendHandlerTest {
             ResponseHeader actual = new CommitProxyBackendHandler(sqlStatement, connectionSession).execute();
             ProxyBackendTransactionManager transactionManager = mockedConstruction.constructed().get(0);
             verify(transactionManager).commit();
+            assertThat(((UpdateResponseHeader) actual).getSqlStatement(), is(sqlStatement));
+        }
+    }
+    
+    @Test
+    void assertCommitRetainingStatement() throws SQLException {
+        DialectDatabaseMetaData dialectDatabaseMetaData = mockDialectDatabaseMetaData(false);
+        ConnectionSession connectionSession = mock(ConnectionSession.class);
+        when(connectionSession.getProtocolType()).thenReturn(databaseType);
+        ConnectionContext connectionContext = new ConnectionContext(Collections::emptyList);
+        when(connectionSession.getConnectionContext()).thenReturn(connectionContext);
+        when(connectionSession.getDatabaseConnectionManager()).thenReturn(mock(ProxyDatabaseConnectionManager.class));
+        CommitStatement sqlStatement = new CommitStatement(databaseType, true);
+        try (
+                MockedStatic<DatabaseTypedSPILoader> mockedStatic = mockStatic(DatabaseTypedSPILoader.class);
+                MockedConstruction<ProxyBackendTransactionManager> mockedConstruction = mockConstruction(ProxyBackendTransactionManager.class)) {
+            mockedStatic.when(() -> DatabaseTypedSPILoader.getService(DialectDatabaseMetaData.class, databaseType)).thenReturn(dialectDatabaseMetaData);
+            ResponseHeader actual = new CommitProxyBackendHandler(sqlStatement, connectionSession).execute();
+            ProxyBackendTransactionManager transactionManager = mockedConstruction.constructed().get(0);
+            verify(transactionManager).commit(true);
+            verify(transactionManager, never()).commit();
             assertThat(((UpdateResponseHeader) actual).getSqlStatement(), is(sqlStatement));
         }
     }
