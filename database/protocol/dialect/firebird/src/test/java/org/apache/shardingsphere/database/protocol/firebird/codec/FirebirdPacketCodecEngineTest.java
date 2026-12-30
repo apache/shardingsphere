@@ -59,6 +59,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
@@ -515,6 +516,33 @@ class FirebirdPacketCodecEngineTest {
     }
     
     @Test
+    void assertDecodeCoalescedBatchCreateWithoutBLREocAndMessage() {
+        ByteBuf create = buildBatchCreateWithoutBLREoc();
+        ByteBuf message = buildBatchMessage(BATCH_STATEMENT_HANDLE, 100);
+        ByteBuf in = Unpooled.wrappedUnmodifiableBuffer(create, message);
+        List<Object> actual = new ArrayList<>(2);
+        try {
+            codecEngine.decode(context, in, actual);
+            verify(context, never()).writeAndFlush(any());
+            assertThat(actual.size(), is(2));
+            assertThat(((ByteBuf) actual.get(0)).getInt(0), is(FirebirdCommandPacketType.BATCH_CREATE.getValue()));
+            assertThat(((ByteBuf) actual.get(1)).getInt(0), is(FirebirdCommandPacketType.BATCH_MSG.getValue()));
+            assertThat(createBatchSendMessagePacket((ByteBuf) actual.get(1)).getMessageCount(), is(1L));
+            assertNull(getPendingPacketType());
+            assertTrue(getPendingMessages().isEmpty());
+        } finally {
+            for (Object each : actual) {
+                ((ByteBuf) each).release();
+            }
+            in.release();
+        }
+    }
+    
+    private ByteBuf buildBatchCreateWithoutBLREoc() {
+        return buildBatchCreate(false);
+    }
+    
+    @Test
     void assertDecodeStandaloneBatchCreateWithBlobBlrDefersToCommandPath() {
         ByteBuf in = buildBlobBatchCreate();
         List<Object> out = new LinkedList<>();
@@ -608,17 +636,26 @@ class FirebirdPacketCodecEngineTest {
     }
     
     private ByteBuf buildBatchCreate() {
+        return buildBatchCreate(true);
+    }
+    
+    private ByteBuf buildBatchCreate(final boolean withBLREoc) {
         ByteBuf blr = Unpooled.buffer()
                 .writeByte(BlrConstants.blr_version5).writeByte(BlrConstants.blr_begin).writeByte(BlrConstants.blr_message).writeByte(0)
                 .writeShortLE(2).writeByte(BlrConstants.blr_long).writeByte(0).writeByte(BlrConstants.blr_short).writeByte(0)
-                .writeByte(BlrConstants.blr_end).writeByte(BlrConstants.blr_eoc);
+                .writeByte(BlrConstants.blr_end);
+        if (withBLREoc) {
+            blr.writeByte(BlrConstants.blr_eoc);
+        }
         return buildBatchCreate(blr, 6);
     }
     
     private ByteBuf buildBatchCreate(final ByteBuf blr, final int messageLength) {
         int blrLength = blr.readableBytes();
-        return Unpooled.buffer().writeInt(FirebirdCommandPacketType.BATCH_CREATE.getValue()).writeInt(BATCH_STATEMENT_HANDLE)
+        ByteBuf result = Unpooled.buffer().writeInt(FirebirdCommandPacketType.BATCH_CREATE.getValue()).writeInt(BATCH_STATEMENT_HANDLE)
                 .writeInt(blrLength).writeBytes(blr).writeZero((4 - blrLength % 4) % 4).writeInt(messageLength).writeInt(0);
+        blr.release();
+        return result;
     }
     
     private ByteBuf buildMixedBatchMessage() {
