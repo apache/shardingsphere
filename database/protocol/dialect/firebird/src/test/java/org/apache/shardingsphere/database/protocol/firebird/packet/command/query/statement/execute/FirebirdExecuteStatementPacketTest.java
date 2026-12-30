@@ -76,6 +76,10 @@ class FirebirdExecuteStatementPacketTest {
             when(payload.readInt8()).thenReturn(123L);
         } else if (FirebirdBinaryColumnType.BOOLEAN == expectedParameterType) {
             when(payload.readInt1Unsigned()).thenReturn(1);
+        } else if (FirebirdBinaryColumnType.LEGACY_TEXT == expectedParameterType) {
+            when(byteBuf.getUnsignedShortLE(anyInt())).thenReturn(2);
+            when(payload.readBytes(2)).thenReturn(Unpooled.copiedBuffer("ab", StandardCharsets.UTF_8));
+            when(payload.getCharset()).thenReturn(StandardCharsets.UTF_8);
         }
         when(payload.readBuffer()).thenReturn(byteBuf);
         when(byteBuf.isReadable()).thenReturn(true);
@@ -149,6 +153,18 @@ class FirebirdExecuteStatementPacketTest {
         packetPayload.writeInt4(123);
         FirebirdExecuteStatementPacket actual = new FirebirdExecuteStatementPacket(packetPayload, FirebirdProtocolVersion.PROTOCOL_VERSION13);
         assertThat(actual.getParameterValues(), is(Collections.singletonList("foo")));
+        assertThat(packetPayload.readInt4(), is(123));
+    }
+    
+    @Test
+    void assertExecuteStatementPacketWithLegacyTextParameter() {
+        ByteBuf blr = Unpooled.buffer().writeZero(4).writeByte(2).writeByte(0).writeByte(BlrConstants.blr_text).writeShortLE(4).writeZero(2).writeByte(BlrConstants.blr_end);
+        FirebirdPacketPayload packetPayload = createExecutePayload(blr, 0);
+        packetPayload.writeBytes("abcd".getBytes(StandardCharsets.UTF_8));
+        packetPayload.writeInt4(123);
+        FirebirdExecuteStatementPacket actual = new FirebirdExecuteStatementPacket(packetPayload, FirebirdProtocolVersion.PROTOCOL_VERSION13);
+        assertThat(actual.getParameterTypes(), is(Collections.singletonList(FirebirdBinaryColumnType.LEGACY_TEXT)));
+        assertThat(actual.getParameterValues(), is(Collections.singletonList("abcd")));
         assertThat(packetPayload.readInt4(), is(123));
     }
     
@@ -269,7 +285,7 @@ class FirebirdExecuteStatementPacketTest {
     private static Stream<Arguments> assertExecuteStatementPacketArguments() {
         return Stream.of(
                 Arguments.of("skip_count_4", (short) BlrConstants.blr_varying2, FirebirdBinaryColumnType.VARYING, null),
-                Arguments.of("skip_count_2", (short) BlrConstants.blr_text, FirebirdBinaryColumnType.LEGACY_TEXT, null),
+                Arguments.of("skip_count_2", (short) BlrConstants.blr_text, FirebirdBinaryColumnType.LEGACY_TEXT, "ab"),
                 Arguments.of("skip_count_1", (short) BlrConstants.blr_long, FirebirdBinaryColumnType.LONG, 123),
                 Arguments.of("skip_count_0", (short) BlrConstants.blr_bool, FirebirdBinaryColumnType.BOOLEAN, true),
                 Arguments.of("blob_parameter", (short) BlrConstants.blr_quad, FirebirdBinaryColumnType.BLOB, 123L));

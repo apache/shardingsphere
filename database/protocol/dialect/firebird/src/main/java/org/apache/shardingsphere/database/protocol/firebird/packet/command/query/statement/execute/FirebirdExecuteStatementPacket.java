@@ -107,7 +107,7 @@ public final class FirebirdExecuteStatementPacket extends FirebirdCommandPacket 
     private Object readParameterValue(final FirebirdPacketPayload payload, final FirebirdBlrRowMetadata parameterMetadata, final int index) {
         FirebirdBinaryColumnType type = parameterMetadata.getColumnTypes().get(index);
         boolean octets = ISCConstants.CS_BINARY == parameterMetadata.getColumnCharsets().get(index);
-        if (FirebirdBinaryColumnType.TEXT == type) {
+        if (FirebirdBinaryColumnType.TEXT == type || FirebirdBinaryColumnType.LEGACY_TEXT == type) {
             return readFixedLengthTextValue(payload, parameterMetadata.getColumnLengths().get(index), octets);
         }
         if (FirebirdBinaryColumnType.VARYING == type && octets) {
